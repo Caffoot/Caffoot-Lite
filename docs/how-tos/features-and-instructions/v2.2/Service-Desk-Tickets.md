@@ -211,13 +211,13 @@ Authorised technicians use **IT → Service Desk**, with effective Read access t
 4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are acknowledged for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
 5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-![IT Service Desk queue showing one unread item beside each new fictional ticket and a distinct-ticket sidebar count.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png)
+![Desktop light-mode Ticket Queue showing fictional tickets SD-0005 and SD-0006 with one unread item each, and six unread tickets beside Service Desk in the sidebar.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png)
 
-*An original request contributes one unread item, including a request submitted with an attachment.*
+*SD-0005 and SD-0006 each show 1 unread item; the latter includes an original attachment. The sidebar shows 6 distinct unread tickets across the fixture, including tickets outside the Open filter. The fixture installation time zone is Europe/London.*
 
-![IT Updates showing a recorded original request followed by a later technician reply.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
+![IT Updates with the prominent Device / Asset: Reception Laptop header, the original request, an employee-visible reply and file, and an internal IT note.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
 
-*Original Request appears inside the existing Updates conversation. Read status belongs to the signed-in account.*
+*Original Request appears first in Updates. The Device / Asset line remains beneath the ticket heading; requester, status and priority appear below it. Read status belongs to the signed-in account.*
 
 For example, Alex raises a laptop ticket. Sam and Dave can both read that equipment's tickets. Each sees one unread item. When Sam reads Updates, Sam's original-request indicator clears; Dave's remains until Dave reads it. If Dave raises a separate ticket, it creates an original-request unread item for Sam, but none for Dave. Internal IT notes are eligible only in authorised IT views; employee indicators retain their existing reply-only behaviour described in [Recognise And Read New Replies](#recognise-and-read-new-replies).
 
@@ -265,6 +265,8 @@ If the equipment disappears or the category is unavailable, reopen the form and 
 
 ## Review And Correct Ticket Details
 
+The ticket number and subject form the primary heading. **Device / Asset** appears prominently beneath it using the linked equipment’s existing display name. Requester, status and priority follow in smaller text. This header stays visible across **Overview**, **Updates** and **History**, with long equipment names wrapping in both themes and on narrow screens. The **Equipment & Requester** panel remains in Overview.
+
 1. Open a ticket. **Overview** shows its status, category, priority, technician, linked equipment, requester and original problem.
 2. With **Service Desk Edit**, choose the pencil **Edit** button to the right of **Ticket Category** or **Priority** in **Ticket Information**. The saved value appears below its heading. Select an available category or **Low**, **Medium** or **High**.
 3. Choose **Save** to record the correction in **History**. **Cancel** leaves the saved classification in place. Changing a software ticket to a category where its software selection does not apply clears the current **Affected Software** field. The original category and software label remain in the attributed history.
@@ -272,9 +274,13 @@ If the equipment disappears or the category is unavailable, reopen the form and 
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-![Ticket Details Overview showing Close Ticket on the left and Close Window on the right. Ticket Category and Priority have pencil Edit buttons beside their headings.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/ticket-details-light-1440.png)
+![IT Ticket Details Overview with Device / Asset: Reception Laptop beneath the ticket number and subject, smaller requester/status/priority metadata, and the Equipment & Requester panel.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-overview.png)
 
-*Overview presents the three tabs and groups technician actions in the footer. Priority and category are corrected within Ticket Information.*
+*Overview retains the three tabs, Equipment & Requester panel and footer actions. Priority and category are corrected within Ticket Information.*
+
+![IT Ticket Details History retaining the same Reception Laptop equipment header above the attributed ticket events.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-history.png)
+
+*History keeps the same ticket, equipment and metadata header while showing attributed events.*
 
 ## Assign, Pause, Resolve Or Reopen A Ticket
 
@@ -303,7 +309,7 @@ Use **Cancel** to return to details before submitting. If a reason or resolution
 
 Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
-![Ticket Updates displays internal notes, employee-visible messages and an authorised attachment.](../../../development-handovers/evidence/it-service-desk/updates-desktop-light.png)
+![IT Updates beneath the Reception Laptop equipment header, showing the original request, an employee-visible reply with fictional-support-steps.txt, and an Internal · IT Only note.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
 
 *Visibility labels identify which conversation and files an authorised employee can access.*
 

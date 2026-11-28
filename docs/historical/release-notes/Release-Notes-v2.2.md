@@ -10,6 +10,8 @@ Activity Details presents recorded role memberships, role grants, individual ove
 
 IT Service Desk includes each other account's original request as one unread item, including tickets with no replies and existing private tickets. Original files do not duplicate counts. Updates displays the original request and acknowledges the displayed conversation separately for each account; employee reply indicators retain their existing behaviour. See [Audit Trail](../../how-tos/features-and-instructions/v2.2/Audit-Trail.md) and [Service Desk Tickets](../../how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md#recognise-new-requests-in-it-service-desk).
 
+IT Ticket Details keeps the ticket number and subject as its primary heading, with a prominent **Device / Asset** line above the smaller requester, status and priority metadata. The same header appears across Overview, Updates and History; the existing equipment panel remains.
+
 ## People, Accounts And Access
 
 - **Staff Members and Departments:** record people with or without logins, maintain Department membership and inspect permitted equipment and history. Departments are independent groups; membership grants no application permissions.
