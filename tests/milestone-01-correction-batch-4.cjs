@@ -45,7 +45,11 @@ async function main(){
  event('Security','Recorded Security Example',{'MFA status':'Not enrolled'},{'MFA status':'Enabled'},['MFA status']),
  event('Settings','Recorded Settings Example',{enabled:false},{enabled:true},['enabled']),
  event('Device','Recorded Value Example',{a:null,b:'',c:false,d:0,same:'context'},{a:'',b:null,c:0,d:false,extra:'<script>fictional</script>',same:'context'},['a','b','c','d','extra']),
- event('Device','Recorded One-sided Example',null,{deviceId:'one-sided'},['deviceId']),
+ event('Device','Recorded Structured Example',{sampleDetails:{enabled:false,items:[{name:'Old item'}],empty:[]}},{sampleDetails:{enabled:true,items:[{name:'New item'}],empty:{}}},['sampleDetails']),
+  event('Device','Recorded One-sided Example',null,{deviceId:'one-sided'},['deviceId']),
+ event('Device','Recorded Empty Missing Example',{},undefined,['deviceId']),
+ event('Device','Recorded Empty Groups Example',{},{},['deviceId']),
+ event('Device','Recorded Empty Populated Example',{},{deviceId:'populated'},['deviceId']),
  event('Device','Recorded No-diff Example',{deviceId:'unchanged'},{deviceId:'unchanged'},['deviceId'])];
  py('import sqlite3,json,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n db.executemany("INSERT INTO inventory_change_history(record_json) VALUES(?)",[(json.dumps(e),) for e in json.loads(sys.argv[2])])',database,JSON.stringify(fixtures));
  const access=(override,effective)=>({roles:[{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read'}}],sections:{Devices:{sources:[{roleId:7,level:'read'}],inherited:'read',override,effective,featureEnabled:true,canRead:effective!==null,canEdit:effective==='edit'}},active:true,isAdmin:false});
@@ -117,12 +121,13 @@ async function main(){
    wordingTrigger=await open('Recorded No-diff Example');
    await body.getByText('No differing before-and-after values were captured for this event.',{exact:true}).waitFor();
    await close(wordingTrigger);
-   const readerId=Number(py("import sqlite3,sys\nfrom backend.permissions import create_user\nwith sqlite3.connect(sys.argv[1]) as db:\n reader=create_user(db,1,'audit-wording-reader','Fictional-Audit-Reader-Password-2026!')\n db.execute(\"UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?\",(sys.argv[2],reader))\n db.execute(\"INSERT INTO account_permission_overrides VALUES(?,'Devices','read')\",(reader,))\n print(reader)",database,credentials.secret));
+    const readerPassword=require('node:crypto').randomBytes(24).toString('hex')+'Aa1!';
+   const readerId=Number(py("import sqlite3,sys\nfrom backend.permissions import create_user\nwith sqlite3.connect(sys.argv[1]) as db:\n reader=create_user(db,1,'audit-wording-reader',sys.argv[3])\n db.execute(\"UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?\",(sys.argv[2],reader))\n db.execute(\"INSERT INTO account_permission_overrides VALUES(?,'Devices','read')\",(reader,))\n print(reader)",database,credentials.secret,readerPassword));
    assert.ok(readerId>0);
    const reader=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000},locale:'en-GB'});
    try{
      const readerCode=py('from backend.mfa import code_at;import sys,time;print(code_at(sys.argv[1],time.time()))',credentials.secret);
-     const logged=await reader.request.post(address+'/api/login',{headers:{Origin:address},data:{username:'audit-wording-reader',password:'Fictional-Audit-Reader-Password-2026!',mfa_code:readerCode}});
+     const logged=await reader.request.post(address+'/api/login',{headers:{Origin:address},data:{username:'audit-wording-reader',password:readerPassword,mfa_code:readerCode}});
      assert.equal(logged.status(),200,await logged.text());
      const restricted=await reader.newPage();restricted.on('pageerror',e=>errors.push(e.message));
      await restricted.goto(address+'/inventory');await restricted.locator('#app[aria-busy="false"]').waitFor();
@@ -145,13 +150,19 @@ async function main(){
  let finalTrigger=await open('Fictional override example');
  assert.equal(await mainRows.count(),3);assert.match(await mainText(),/Individual override — Devices\s+Inherit from roles\s+Edit/);
  assert.match(await mainText(),/Effective access — Devices\s+Read\s+Edit/);assert.doesNotMatch(await mainText(),/Fictional Technician|Account active|\{/);
- await shot('audit-final-permissions');await summary.click();assert.match(await technical.innerText(),/"override":"edit"/);await close(finalTrigger);
+ await shot('audit-final-permissions');await summary.click();
+  const permissionContext=await technical.innerText();
+  assert.match(permissionContext,/Individual override\s+Inherit from roles\s+Edit/);
+  assert.match(permissionContext,/Effective access\s+Read\s+Edit/);
+  assert.match(permissionContext,/Fictional Technician/);
+  assert.doesNotMatch(permissionContext,/\{"|\[\{|\[object Object\]|"override":/);
+  await shot('audit-final-permissions-readable-context');await close(finalTrigger);
  finalTrigger=await open('Fictional Technician','Roles or individual permissions changed');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role grant — Devices\s+Read\s+Edit/);await close(finalTrigger);
  finalTrigger=await open('Fictional membership example');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role membership.*Fictional Technician/);await close(finalTrigger);
  finalTrigger=await open('Fictional invalid permission level');assert.match(await mainText(),/unsupported format/);assert.doesNotMatch(await mainText(),/\[object Object\]|__proto__/);await close(finalTrigger);
  finalTrigger=await open('Fictional malformed access');assert.doesNotMatch(await mainText(),/\{|\[|invalid/);assert.match(await mainText(),/unsupported format/);await close(finalTrigger);
  finalTrigger=await open('Fictional historical Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Department added/);assert.match(await mainText(),/Department removed/);assert.match(await mainText(),/Historical name not recorded/);await shot('audit-final-historical-departments');await close(finalTrigger);
- finalTrigger=await open('Fictional named Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Fictional Facilities/);assert.match(await mainText(),/Fictional Operations/);assert.doesNotMatch(await mainText(),/assignmentId|DepartmentIds|\{/);await shot('audit-final-departments');await close(finalTrigger);
+ finalTrigger=await open('Fictional named Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Fictional Facilities/);assert.match(await mainText(),/Fictional Operations/);assert.doesNotMatch(await mainText(),/assignmentId|DepartmentIds|\{/);await shot('audit-final-departments');await summary.click();assert.match(await technical.innerText(),/Added Departments/);assert.match(await technical.innerText(),/Fictional Facilities/);assert.doesNotMatch(await technical.innerText(),/\{"|\[\{|\[object Object\]/);await close(finalTrigger);
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    await page.setViewportSize(viewport);
    for(const theme of ['light','dark']){
@@ -174,9 +185,9 @@ async function main(){
  await summary.focus();await page.keyboard.press('Enter');assert.equal(await technical.evaluate(el=>el.open),true);
  assert.match(await technical.innerText(),/Internal Record ID/);
  assert.match(await technical.innerText(),/Record Name Source/);
- assert.match(await technical.innerText(),/deviceId/);
- assert.match(await technical.innerText(),/supplierId/);
- assert.match(await technical.innerText(),/supplierText/);
+ assert.match(await technical.innerText(),/Device Reference/);
+ assert.match(await technical.innerText(),/Supplier/);
+ assert.match(await technical.innerText(),/Supplier Name/);
  await shot('audit-legacy-technical');await close(trigger);
  await verifyDialogWidth();
  trigger=await open('Recorded Device Example');
@@ -192,7 +203,22 @@ async function main(){
  for(const text of ['Null (recorded)','Empty (recorded)','False','0','Not recorded','<script>fictional</script>'])assert.ok(values.join(' ').includes(text),text);
  assert.equal(await body.locator('script').count(),0);assert.doesNotMatch(values.join(' '),/context/);
  await close(trigger);
- trigger=await open('Recorded One-sided Example');assert.equal(await mainRows.count(),0);await body.getByText('No paired before-and-after values are available for this event.',{exact:true}).waitFor();await summary.click();assert.match(await technical.innerText(),/one-sided/);await close(trigger);
+ trigger=await open('Recorded Structured Example');
+  assert.match(await mainText(),/Sample Details — Enabled\s+False\s+True/);
+  assert.match(await mainText(),/Items — Item 1 — Name\s+Old item\s+New item/);
+  assert.match(await mainText(),/Empty list \(recorded\)\s+Empty group \(recorded\)/);
+  await summary.click();assert.doesNotMatch(await body.innerText(),/\{"|\[\{|\[object Object\]/);
+  await close(trigger);
+  trigger=await open('Recorded One-sided Example');assert.equal(await mainRows.count(),0);await body.getByText('No paired before-and-after values are available for this event.',{exact:true}).waitFor();await summary.click();assert.match(await technical.innerText(),/Recorded value\s+Null \(recorded\)\s+Recorded group/);assert.match(await technical.innerText(),/Device Reference\s+Not recorded\s+one-sided/);assert.doesNotMatch(await technical.innerText(),/\{"|\[\{|\[object Object\]/);await close(trigger);
+  for(const [label,expected] of [
+    ['Recorded Empty Missing Example',/Recorded value\s+Empty group \(recorded\)\s+Not recorded/],
+    ['Recorded Empty Groups Example',/Recorded value\s+Empty group \(recorded\)\s+Empty group \(recorded\)/],
+    ['Recorded Empty Populated Example',/Recorded value\s+Empty group \(recorded\)\s+Recorded group/]
+  ]){
+    trigger=await open(label);await summary.click();assert.match(await technical.innerText(),expected);
+    if(label==='Recorded Empty Populated Example')assert.match(await technical.innerText(),/Device Reference\s+Not recorded\s+populated/);
+    await close(trigger);
+  }
  trigger=await open('Recorded No-diff Example');assert.equal(await mainRows.count(),0);await summary.click();assert.match(await technical.innerText(),/unchanged/);await close(trigger);
  const downloaded=page.waitForEvent('download');await page.locator('[data-action="export-audit"]').click();
  const json=JSON.parse(fs.readFileSync(await (await downloaded).path(),'utf8'));
@@ -200,6 +226,6 @@ async function main(){
  }
  assert.deepEqual(stored().slice(0,original.length),original);assert.deepEqual(errors,[]);
  if(output){const pngs=fs.readdirSync(output).filter(f=>f.endsWith('.png'));fs.writeFileSync(path.join(output,'Provenance.json'),JSON.stringify({revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),browser:browser.version(),viewport:{width:1440,height:1000},fixture:'Disposable HTTPS/SQLite; actual Supplier and Device saves, separately seeded fictional historical role/permission and Department records',sourceHashes:Object.fromEntries(['interface/application.js','backend/shared_devices.py','tests/milestone-01-correction-batch-4.cjs'].map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex')])),hashes:Object.fromEntries(pngs.map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(output,f))).digest('hex')]))},null,2));}
- console.log(process.env.CAFFOOT_BATCH4_WIDTH_ONLY==='1'?'Audit Details: approved width, three affected visual states, keyboard/focus and immutable stored history verified.':'Audit Details: event-time name, legacy fallback, raw context, representative labels, null/empty/false/zero, escaping, keyboard/focus, immutable history and JSON export verified.');
+ console.log(process.env.CAFFOOT_BATCH4_WIDTH_ONLY==='1'?'Audit Details: approved width, three affected visual states, keyboard/focus and immutable stored history verified.':'Audit Details: event-time name, legacy fallback, readable context, representative labels, null/empty/false/zero, escaping, keyboard/focus, immutable history and JSON export verified.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server)server.kill('SIGKILL');fs.rmSync(tmp,{recursive:true,force:true});});

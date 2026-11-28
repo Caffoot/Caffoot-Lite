@@ -48,6 +48,10 @@ These restrictions apply to every development, investigation, review and accepta
 
 These restrictions do not waive any security, functional, accessibility, visual, compatibility or release acceptance requirement.
 
+## Mandatory User Interface Readability Standard
+
+Every user-facing part of Caffoot Lite, including administrative, audit and technical-detail views, must present recorded information in clear, human-readable language. Do not render internal JSON objects, arrays, programming structures or raw machine-readable representations as a substitute for readable labels and values. Preserve authorised underlying records, access restrictions and explicitly intended machine-readable exports; do not invent missing historical values. Verify expanded details as well as the default view. This applies to all future development and does not authorise unrelated redesign or data changes.
+
 ## Mandatory Documentation Quality Standard
 
 **Every new or materially changed feature must have comprehensive, accurate user and administrator instructions written alongside the implementation.** This applies to existing and future Caffoot Lite versions, including the approved Stage 1–3 draft guides and forthcoming Stage 4–6 features. Do not leave the guide until the end of a milestone or treat a brief feature summary as sufficient.
