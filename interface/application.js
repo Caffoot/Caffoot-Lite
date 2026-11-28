@@ -1035,7 +1035,7 @@ function hierarchyValidateTypes(subnets) {
               const names=after[namesKey],matches=Array.isArray(names)?names.filter(item=>auditValueObject(item)&&item.id===id):[];
               const name=matches.length===1?matches[0].name:undefined;
               const value=typeof name==='string'&&name.trim()&&name.length<=200&&!/[\u0000-\u001f\u007f]/.test(name)?
-                name+' (Department reference '+id+')':'Historical name not recorded (Department reference '+id+')';
+                name:'Historical name not recorded (Department reference '+id+')';
               rows.push(auditDiffRow(added?'Department added':'Department removed',added?'Not assigned':value,added?value:'Not assigned'));
             }
           }
