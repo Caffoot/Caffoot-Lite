@@ -885,11 +885,19 @@ function hierarchyValidateTypes(subnets) {
           staffId:'Staff Reference',accountId:'Account Reference',assignedAt:'Assigned At',
           first_name:'First Name',last_name:'Last Name',department_id:'Department Reference',
           firstName:'First Name',lastName:'Last Name',active:'Active',archived:'Archived',
-          enabled:'Enabled',hidden:'Hidden',effectiveAt:'Effective At',value:'Value'
+          enabled:'Enabled',hidden:'Hidden',effectiveAt:'Effective At',value:'Value',
+          roles:'Assigned roles',grants:'Role grants',sections:'Section permissions',sources:'Inherited role grants',
+          roleId:'Role reference',level:'Permission level',override:'Individual override',inherited:'Inherited access',
+          effective:'Effective access',featureEnabled:'Section enabled',canRead:'Can read',canEdit:'Can edit',
+          isAdmin:'Administrator',mfaEnrolled:'MFA enrolled',mfaMandatory:'MFA mandatory',requiresMfa:'MFA required',mfaPending:'MFA pending',
+          assignmentId:'Assignment reference',addedDepartmentIds:'Added Department references',removedDepartmentIds:'Removed Department references',
+          addedDepartments:'Added Departments',removedDepartments:'Removed Departments'
         });
         function auditFieldLabel(key,row){
           if(key==='Department'&&row.kind==='Staff Member')return 'Department Reference';
-          return Object.hasOwn(auditFieldLabels,key)?auditFieldLabels[key]:key;
+          if(Object.hasOwn(auditFieldLabels,key))return auditFieldLabels[key];
+          const label=key.replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();
+          return label?label[0].toUpperCase()+label.slice(1):'Unnamed field';
         }
         function auditValueObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
         function auditValuesEqual(left,right){
@@ -898,15 +906,46 @@ function hierarchyValidateTypes(subnets) {
           const keys=Object.keys(left);
           return keys.length===Object.keys(right).length&&keys.every(key=>Object.hasOwn(right,key)&&auditValuesEqual(left[key],right[key]));
         }
-        function auditValueText(values,key,raw=false){
-          if(!auditValueObject(values)||!Object.hasOwn(values,key))return 'Not recorded';
-          const value=values[key];
-          if(raw)return JSON.stringify(value);
+        // Present projected, recorded values as readable rows, not serialised data.
+        function auditReadableValue(value,path){
+          if(value===undefined)return 'Not recorded';
+          const key=path[path.length-1],access=path[0]==='Roles and permissions';
+          if(access&&(['override','inherited','effective','level'].includes(key)||path[path.length-2]==='grants')){
+            const empty={override:'Inherit from roles',inherited:'No inherited access',effective:'No access'};
+            if(value===null)return Object.hasOwn(empty,key)?empty[key]:'No grant';
+            const levels={read:'Read',edit:'Edit',deny:'Denied'};
+            return typeof value==='string'&&Object.hasOwn(levels,value)?levels[value]:'Recorded value has an unsupported format';
+          }
           if(value===null)return 'Null (recorded)';
           if(value==='')return 'Empty (recorded)';
-          if(typeof value==='object')return JSON.stringify(value);
-          if(typeof value==='boolean')return value?'True':'False';
+          if(Array.isArray(value))return value.length?'Recorded list':'Empty list (recorded)';
+          if(auditValueObject(value))return Object.keys(value).length?'Recorded group':'Empty group (recorded)';
+          if(typeof value==='boolean')return access?(value?'Yes':'No'):(value?'True':'False');
           return String(value);
+        }
+        function auditReadableRows(label,left,right,row,includeUnchanged=false,path=[]){
+          if(!includeUnchanged&&auditValuesEqual(left,right))return [];
+          const shape=value=>Array.isArray(value)?'list':auditValueObject(value)?'group':'value';
+          const a=shape(left),b=shape(right),matching=a===b||left===undefined||right===undefined;
+          const kind=left===undefined?b:a;
+          const children=(before,after,type)=>{
+            if(type==='value')return [];
+            const keys=[...new Set([...Object.keys(before||{}),...Object.keys(after||{})])];
+            return keys.flatMap(key=>{
+              const childLabel=type==='list'?'Item '+(Number(key)+1):auditFieldLabel(key,row);
+              const old=before&&Object.hasOwn(before,key)?before[key]:undefined;
+              const now=after&&Object.hasOwn(after,key)?after[key]:undefined;
+              return auditReadableRows(label+' — '+childLabel,old,now,row,includeUnchanged,[...path,key]);
+            });
+          };
+          // Retain empty, missing and differently shaped values without inventing comparisons.
+          const rows=[];
+          if(!matching||kind==='value'||left===undefined||right===undefined||
+            (kind!=='value'&&(!Object.keys(left||{}).length||!Object.keys(right||{}).length))){
+            rows.push(auditDiffRow(label,auditReadableValue(left,path),auditReadableValue(right,path)));
+          }
+          if(matching)return rows.concat(children(left,right,kind));
+          return rows.concat(children(left,undefined,a),children(undefined,right,b));
         }
         function auditSupplierValue(values,isDevice){
           if(!auditValueObject(values)||!Object.hasOwn(values,'supplierId'))return 'Not recorded';
@@ -944,7 +983,7 @@ function hierarchyValidateTypes(subnets) {
             for(const [key,label] of [['name','Name'],['enabled','Enabled']])add(prefix+label,left?.[key],right?.[key]);
             grants(left?.grants,right?.grants,prefix+'Role grant');
           };
-          // Only known recorded structures are interpreted; raw originals remain below.
+          // Only known recorded access structures are interpreted; readable context remains below.
           if(!auditValueObject(before)||!auditValueObject(after)){
             add('Recorded role',before,after,v=>v===null?'Role not present (recorded)':auditValueObject(v)?text(v.name):text(v));
             return rows;
@@ -1023,7 +1062,7 @@ function hierarchyValidateTypes(subnets) {
             }
             differences.push(...keys.filter(key=>changed(key)&&!(supplierAssociation&&supplierKeys.includes(key)))
               .flatMap(key=>key==='Roles and permissions'&&['Account','Role'].includes(row.kind)?
-                auditAccessDifferences(before[key],after[key]):[auditDiffRow(auditFieldLabel(key,row),auditValueText(before,key),auditValueText(after,key))]));
+                auditAccessDifferences(before[key],after[key]):auditReadableRows(auditFieldLabel(key,row),before[key],after[key],row,false,[key])));
           }
           let fields=differences.length?renderInterfaceTemplate("audit-trail/fields-1",[])+differences.join(''):
             row.fields.length?'<h3 class="detail-section">Recorded field names</h3><p class="detail-description">'+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p><p class="detail-description">'+(pair?'No differing before-and-after values were captured for this event.':'No paired before-and-after values are available for this event.')+'</p>':
@@ -1034,12 +1073,14 @@ function hierarchyValidateTypes(subnets) {
           const technicalIdentity='<dl class="identity-grid">'+
             [['Internal Record ID',row.canonicalId],['Record Name Source',row.labelSource],['Original recorded label',row.originalLabel]]
               .map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join('')+'</dl>';
-          const originalFields=row.fields.length?'<p class="detail-description">Original recorded field names: '+escapeHtml(row.fields.join(', '))+'</p>':'';
-          const rawValues=keys.length?'<h3 class="detail-section">Original recorded values (including unchanged context)</h3><div class="diff-head"><span>Field</span><span>Previous value</span><span>New value</span></div>'+
-            keys.map(key=>auditDiffRow(key,auditValueText(before,key,true),auditValueText(after,key,true))).join(''):'';
-          const rawNonObject=[['Previous value',row.before],['New value',row.after]].filter(([,value])=>value!==undefined&&!auditValueObject(value))
-            .map(([label,value])=>'<p class="detail-description">'+escapeHtml(label+': '+JSON.stringify(value))+'</p>').join('');
-          const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalFields+rawValues+rawNonObject+'</details>';
+          const originalFields=row.fields.length?'<p class="detail-description">Recorded fields: '+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p>':'';
+          const contextRows=keys.flatMap(key=>auditReadableRows(auditFieldLabel(key,row),before[key],after[key],row,true,[key]));
+          if((row.before!==undefined&&!auditValueObject(row.before))||(row.after!==undefined&&!auditValueObject(row.after))){
+            contextRows.push(...auditReadableRows('Recorded value',auditValueObject(row.before)?undefined:row.before,
+              auditValueObject(row.after)?undefined:row.after,row,true,[]));
+          }
+          const recordedValues=contextRows.length?'<h3 class="detail-section">Recorded values (including unchanged context)</h3><div class="diff-head"><span>Field</span><span>Previous value</span><span>New value</span></div>'+contextRows.join(''):'';
+          const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalFields+recordedValues+'</details>';
           document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed by</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(row.reason)+'</p>'+identity+fields+technical;
           layer.hidden=false;
           layer.querySelector('[data-action="audit-close-detail"]').focus();
