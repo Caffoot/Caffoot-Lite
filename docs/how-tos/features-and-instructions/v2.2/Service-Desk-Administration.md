@@ -40,11 +40,19 @@ Ordinary Staff use equipment-scoped access through their Staff account link. The
 
 When troubleshooting, check the effective role and individual override, account status, MFA, the equipment feature switch and the equipment section’s Read access. The Service Desk uses the existing permission model and the Devices and IT Assets switches.
 
-## Understand Unread Reply Indicators
+<a id="understand-unread-reply-indicators"></a>
 
-Read state is saved separately for each account and message and survives a restart. Opening Overview does not acknowledge replies: select **Updates** and wait for the conversation to load. A failed load retains unread indicators. Reading a shared ticket does not acknowledge it for other accounts, and a later reply becomes unread again. Internal IT notes contribute only to authorised IT indicators. Clean Start clears receipts with their tickets.
+## Understand Unread Indicators
 
-If badges seem wrong, check filters, both employee tabs and other pages, then check the current equipment assignment and access. Do not grant wider permissions merely to make a badge appear. See [Recognise And Read New Replies](Service-Desk-Tickets.md#recognise-and-read-new-replies).
+IT Service Desk counts one original-request item for each other authorised account entitled to access the equipment's ticket. It also counts existing eligible replies by other accounts. The creator is excluded from their own original-request count; initial attachments do not duplicate it. Existing private tickets are eligible too. Per-ticket accessible labels say **unread items**; the sidebar still counts distinct tickets. Employee **My Tickets** and **Department Tickets** retain reply-only indicators and their existing access rules.
+
+Read status is saved separately for each account, original ticket and reply message, and survives restart. An authorised reader can acknowledge their own state without editing rights. **Overview**, **History** and background requests do not acknowledge anything. Select **Updates** and wait for the original request and conversation to display successfully; a failed or incomplete load retains unread state. A later reply outside that loaded snapshot remains unread. Internal IT notes and their files remain restricted to authorised IT, and Department/shared-custody restrictions remain unchanged.
+
+For a practical check, use fictional accounts Sam and Dave with the appropriate Service Desk and equipment Read permissions. Have a different authorised account raise a ticket. Verify that Sam and Dave each see one item, that reading Updates clears only Sam's indicator, and that a later eligible reply creates its own unread item. Check the creator sees no indicator for their own submission. Use the account's actual permissions and current equipment access when interpreting results; do not reset receipts or edit ticket records to clear a badge.
+
+If badges seem wrong, clear filters, review all statuses/pages and check equipment access, account status, required MFA and feature switches. If **Updates** reports that items could not be marked read, reopen that tab after resolving connectivity or access problems. Existing message receipts are preserved when original-request receipts are introduced. Clean Start clears both types with their tickets; deleting an account removes that account's receipts and does not mark other accounts read. There is no general notification reset control.
+
+See [New Requests In IT Service Desk](Service-Desk-Tickets.md#recognise-new-requests-in-it-service-desk) and [Employee New Replies](Service-Desk-Tickets.md#recognise-and-read-new-replies).
 
 ## Configure The IT Support Mailbox
 
@@ -231,7 +239,7 @@ Clean Start returns Caffoot Lite to an empty operational starting point. Before 
 
 The reset restores the standard inventory options, category lists and lifecycle defaults. User accounts, roles, permission overrides, sign-in safeguards, Optional Features choices and central **Change History** are retained. The central reset entry records the action without copying ticket contents.
 
-Service Desk message read receipts are cleared with their tickets. Central Audit Trail records are retained; there is no ordinary ticket-delete or automatic ticket-expiry control in this baseline.
+Service Desk original-request and message read receipts are cleared with their tickets. Central Audit Trail records are retained; there is no ordinary ticket-delete or automatic ticket-expiry control in this baseline.
 
 The reset is one database operation, including ticket attachments. An error rolls back the entire operation. Equipment assignments and returns are part of the reset. Ordinary deletion and legacy inventory import continue to protect referenced equipment. [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md)
 

@@ -1088,7 +1088,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = read_ticket(connection, actor_id, scope, ticket_id, resource)
                     if resource == 'messages':
                         result['readProof'] = conversation_read_proof(
-                            connection, actor_id, scope, ticket_id, read_session_cookie(cookie), result['messages'])
+                            connection, actor_id, scope, ticket_id, read_session_cookie(cookie), result['messages'],
+                            original_request=result.get('originalRequest'))
                 elif resource == 'read':
                     require_ticket(connection, actor_id, scope, ticket_id)
                     result = acknowledge_conversation(connection, actor_id, scope, ticket_id,

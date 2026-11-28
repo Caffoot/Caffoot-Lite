@@ -4,6 +4,14 @@
 
 v2.2 brings people, equipment and support work together. Keep one permanent Device record while receiving, assigning, returning, preparing and reissuing equipment; give employees a restricted view of their equipment and support requests; and keep purchasing and lifecycle information alongside the inventory.
 
+## Final native acceptance corrections
+
+Activity Details presents recorded role memberships, role grants, individual overrides and effective access as readable differences. Device Department edits record names at the time of the event; older ID-only events use an explicit historical-name fallback. Original permitted data remains in Technical Details and authorised JSON exports.
+
+IT Service Desk includes each other account's original request as one unread item, including tickets with no replies and existing private tickets. Original files do not duplicate counts. Updates displays the original request and acknowledges the displayed conversation separately for each account; employee reply indicators retain their existing behaviour. See [Audit Trail](../../how-tos/features-and-instructions/v2.2/Audit-Trail.md) and [Service Desk Tickets](../../how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md#recognise-new-requests-in-it-service-desk).
+
+IT Ticket Details keeps the ticket number and subject as its primary heading, with a prominent **Device / Asset** line above the smaller requester, status and priority metadata. The same header appears across Overview, Updates and History; the existing equipment panel remains.
+
 ## People, Accounts And Access
 
 - **Staff Members and Departments:** record people with or without logins, maintain Department membership and inspect permitted equipment and history. Departments are independent groups; membership grants no application permissions.
@@ -62,6 +70,6 @@ Date controls use **DD/MM/YYYY**, with keyboard-accessible calendars. Desktop na
 
 ## Installation And Recovery Limits
 
-Published v2.1 uses schema 10; the v2.2 candidate uses schema 31. A supported production v2.1 → v2.2 upgrade and complete-volume recovery for the current candidate have not been established. The draft [installation](../../how-tos/features-and-instructions/v2.2/Installation.md) and [upgrade/recovery](../../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) guides are for separately authorised isolated review.
+Published v2.1 uses schema 10; the v2.2 final correction candidate uses schema 32. A supported production v2.1 → v2.2 upgrade and complete-volume recovery for the current candidate have not been established. The draft [installation](../../how-tos/features-and-instructions/v2.2/Installation.md) and [upgrade/recovery](../../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) guides are for separately authorised isolated review.
 
 Preserve the complete stopped `/data` mount, private configuration and matching image before any authorised upgrade. An older image must not open an upgraded database; rollback needs its complete matching pre-upgrade backup. Inventory JSON cannot restore accounts, MFA, tickets, attachments, branding, TLS or private email settings.

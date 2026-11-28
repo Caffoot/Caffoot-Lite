@@ -8,7 +8,7 @@ from backend.service_desk_access import (EQUIPMENT_COLUMNS, employee_ticket_equi
                                         ticket_equipment_for_creation, ticket_scope_filter)
 from backend.service_desk_attachments import insert_ticket_attachments
 from backend.service_desk_calendar import measure_resolution_attempt, utc_timestamp
-from backend.service_desk_reads import UNREAD_COUNT, unread_parameters
+from backend.service_desk_reads import UNREAD_COUNT, unread_parameters, original_ticket_request
 from backend.service_desk_schema import OTHER_TICKET_CATEGORY_ID, SOFTWARE_TICKET_CATEGORY_ID
 from backend.shared_devices import current_departments
 from backend.stock_circulation import associated_issue_custodies, stock_issue_records
@@ -258,7 +258,10 @@ def read_ticket(connection, actor_id, scope, ticket_id, resource=None):
             FROM service_desk_attachments attachment JOIN service_desk_messages message
               ON message.ticket_id=attachment.ticket_id AND message.id=attachment.message_id
             WHERE attachment.ticket_id=?""" + visibility + ' ORDER BY attachment.id', (ticket_id,)))
-        return {'messages': messages, 'attachments': attachments}
+        result = {'messages': messages, 'attachments': attachments}
+        if scope == 'it':
+            result['originalRequest'] = original_ticket_request(connection, ticket_id)
+        return result
     if resource == 'history':
         private_details = ',private_details' if scope == 'it' else ''
         events = ticket_rows(connection.execute("""

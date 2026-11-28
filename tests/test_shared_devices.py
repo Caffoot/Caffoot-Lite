@@ -175,6 +175,10 @@ class SharedDeviceHttpTests(unittest.TestCase):
             change, = json.loads(event)['changes']
             self.assertEqual(change['label'], 'device')
             self.assertEqual(change['recordSubject'], {'kind': 'Device', 'id': 'device', 'name': 'Laptop'})
+            self.assertEqual(change['after']['addedDepartments'], [{'id': 'other', 'name': 'Finance'}])
+            self.assertEqual(change['after']['removedDepartments'], [])
+            connection.execute("UPDATE departments SET name='Renamed Finance' WHERE id='other'")
+            self.assertEqual(connection.execute("SELECT record_json FROM inventory_change_history WHERE json_extract(record_json,'$.reason')='Device Departments changed'").fetchone()[0], event)
             connection.execute("UPDATE departments SET archived=1 WHERE id='other'")
         self.assertEqual(self.manage(['dept','other'])[0], 200)
         self.assertEqual(self.request('/api/my-equipment', actor=5)[1]['sharedWithMyDepartment'][0]['id'], 'device')

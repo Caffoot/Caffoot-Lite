@@ -48,6 +48,16 @@ async function main(){
  event('Device','Recorded One-sided Example',null,{deviceId:'one-sided'},['deviceId']),
  event('Device','Recorded No-diff Example',{deviceId:'unchanged'},{deviceId:'unchanged'},['deviceId'])];
  py('import sqlite3,json,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n db.executemany("INSERT INTO inventory_change_history(record_json) VALUES(?)",[(json.dumps(e),) for e in json.loads(sys.argv[2])])',database,JSON.stringify(fixtures));
+ const access=(override,effective)=>({roles:[{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read'}}],sections:{Devices:{sources:[{roleId:7,level:'read'}],inherited:'read',override,effective,featureEnabled:true,canRead:effective!==null,canEdit:effective==='edit'}},active:true,isAdmin:false});
+ const permissionEvents=[
+   event('Account','Fictional override example',{'Roles and permissions':access(null,'read')},{'Roles and permissions':access('edit','edit')},['Roles and permissions'],'Roles or individual permissions changed'),
+   event('Role','Fictional role grant example',{'Roles and permissions':{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read',IPAM:'read'}}},{'Roles and permissions':{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'edit',IPAM:'read'}}},['Roles and permissions'],'Roles or individual permissions changed'),
+   event('Account','Fictional membership example',{'Roles and permissions':{roles:[],sections:{}}},{'Roles and permissions':{roles:[{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read'}}],sections:{}}},['Roles and permissions'],'Roles or individual permissions changed'),
+   event('Account','Fictional invalid permission level',{'Roles and permissions':{sections:{Devices:{override:null}}}},{'Roles and permissions':{sections:{Devices:{override:'__proto__'}}}},['Roles and permissions'],'Roles or individual permissions changed'),
+   event('Account','Fictional malformed access',{'Roles and permissions':{sections:{Devices:[]}}},{'Roles and permissions':{sections:{Devices:'invalid'}}},['Roles and permissions'],'Roles or individual permissions changed'),
+   event('Device','Fictional historical Department change',undefined,{assignmentId:1,addedDepartmentIds:['department-old'],removedDepartmentIds:['department-removed']},['Assignment'],'Device Departments changed'),
+   event('Device','Fictional named Department change',undefined,{assignmentId:1,addedDepartmentIds:['department-new'],removedDepartmentIds:['department-old'],addedDepartments:[{id:'department-new',name:'Fictional Facilities'}],removedDepartments:[{id:'department-old',name:'Fictional Operations'}]},['Assignment'],'Device Departments changed')];
+ py('import sqlite3,json,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n db.executemany("INSERT INTO inventory_change_history(record_json) VALUES(?)",[(json.dumps(e),) for e in json.loads(sys.argv[2])])',database,JSON.stringify(permissionEvents));
  const original=stored();
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(address+'/inventory');await page.locator('#app[aria-busy="false"]').waitFor();
@@ -95,7 +105,7 @@ async function main(){
    console.log('Audit dialogue width: 850px desktop, existing narrow width preserved, light and dark verified.');
  }
  async function shot(name){
-   if(!output)return;
+   if(!output||(process.env.CAFFOOT_FINAL_AUDIT_CAPTURE==='1'&&!name.startsWith('audit-final-')))return;
    fs.mkdirSync(output,{recursive:true});
    await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
  }
@@ -132,6 +142,28 @@ async function main(){
    console.log('Unavailable values wording verified for one-sided and genuinely restricted history; no-difference wording unchanged.');
    return;
  }
+ let finalTrigger=await open('Fictional override example');
+ assert.equal(await mainRows.count(),3);assert.match(await mainText(),/Individual override — Devices\s+Inherit from roles\s+Edit/);
+ assert.match(await mainText(),/Effective access — Devices\s+Read\s+Edit/);assert.doesNotMatch(await mainText(),/Fictional Technician|Account active|\{/);
+ await shot('audit-final-permissions');await summary.click();assert.match(await technical.innerText(),/"override":"edit"/);await close(finalTrigger);
+ finalTrigger=await open('Fictional Technician','Roles or individual permissions changed');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role grant — Devices\s+Read\s+Edit/);await close(finalTrigger);
+ finalTrigger=await open('Fictional membership example');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role membership.*Fictional Technician/);await close(finalTrigger);
+ finalTrigger=await open('Fictional invalid permission level');assert.match(await mainText(),/unsupported format/);assert.doesNotMatch(await mainText(),/\[object Object\]|__proto__/);await close(finalTrigger);
+ finalTrigger=await open('Fictional malformed access');assert.doesNotMatch(await mainText(),/\{|\[|invalid/);assert.match(await mainText(),/unsupported format/);await close(finalTrigger);
+ finalTrigger=await open('Fictional historical Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Department added/);assert.match(await mainText(),/Department removed/);assert.match(await mainText(),/Historical name not recorded/);await shot('audit-final-historical-departments');await close(finalTrigger);
+ finalTrigger=await open('Fictional named Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Fictional Facilities/);assert.match(await mainText(),/Fictional Operations/);assert.doesNotMatch(await mainText(),/assignmentId|DepartmentIds|\{/);await shot('audit-final-departments');await close(finalTrigger);
+ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+   await page.setViewportSize(viewport);
+   for(const theme of ['light','dark']){
+     await page.evaluate(theme=>caffootSetTheme(theme),theme);
+     finalTrigger=await open('Fictional override example');
+     const geometry=await body.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,viewport:innerWidth}));
+     assert.ok(geometry.scroll<=geometry.width+1&&geometry.left>=0&&geometry.right<=geometry.viewport,JSON.stringify(geometry));
+     await close(finalTrigger);
+   }
+ }
+ await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>caffootSetTheme('light'));
+ console.log('Final Audit correction: overrides/effective access, role grants/membership, malformed values, named/historical Department additions/removals, light/dark responsive rendering verified.');
  let trigger=await open('AST-LAP-014','Equipment Supplier association');
  assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Supplier\s+Not assigned\s+Northlight Ltd/);
  assert.doesNotMatch(await mainText(),/Northlight Services|deviceId|supplierId/);
@@ -167,7 +199,7 @@ async function main(){
  for(const [,raw] of original)assert.ok(json.events.some(e=>JSON.stringify(e)===JSON.stringify(JSON.parse(raw))));
  }
  assert.deepEqual(stored().slice(0,original.length),original);assert.deepEqual(errors,[]);
- if(output){const pngs=fs.readdirSync(output).filter(f=>f.endsWith('.png'));fs.writeFileSync(path.join(output,'Provenance.json'),JSON.stringify({revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),browser:browser.version(),viewport:{width:1440,height:1000},fixture:'Disposable HTTPS/SQLite; actual Supplier and Device saves, separately seeded fictional historical records',hashes:Object.fromEntries(pngs.map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(output,f))).digest('hex')]))},null,2));}
+ if(output){const pngs=fs.readdirSync(output).filter(f=>f.endsWith('.png'));fs.writeFileSync(path.join(output,'Provenance.json'),JSON.stringify({revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),browser:browser.version(),viewport:{width:1440,height:1000},fixture:'Disposable HTTPS/SQLite; actual Supplier and Device saves, separately seeded fictional historical role/permission and Department records',sourceHashes:Object.fromEntries(['interface/application.js','backend/shared_devices.py','tests/milestone-01-correction-batch-4.cjs'].map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex')])),hashes:Object.fromEntries(pngs.map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(output,f))).digest('hex')]))},null,2));}
  console.log(process.env.CAFFOOT_BATCH4_WIDTH_ONLY==='1'?'Audit Details: approved width, three affected visual states, keyboard/focus and immutable stored history verified.':'Audit Details: event-time name, legacy fallback, raw context, representative labels, null/empty/false/zero, escaping, keyboard/focus, immutable history and JSON export verified.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server)server.kill('SIGKILL');fs.rmSync(tmp,{recursive:true,force:true});});

@@ -40,7 +40,7 @@ window.caffootServiceDesk = (() => {
     }
 
     function unreadLabel(value, type) {
-        return value + ' unread ' + (type === 'reply' ? (value === 1 ? 'reply' : 'replies')
+        return value + ' unread ' + (type === 'item' ? (value === 1 ? 'item' : 'items') : type === 'reply' ? (value === 1 ? 'reply' : 'replies')
             : (value === 1 ? 'ticket' : 'tickets'));
     }
 
@@ -79,11 +79,11 @@ window.caffootServiceDesk = (() => {
         for (const audience of employee ? ['personal','department'] : ['it']) {
             const tickets = data.tickets?.[audience] || {};
             for (const badge of document.querySelectorAll('[data-unread-ticket][data-unread-scope="' + audience + '"]'))
-                setUnreadBadge(badge, tickets[badge.dataset.unreadTicket], 'reply');
+                setUnreadBadge(badge, tickets[badge.dataset.unreadTicket], audience === 'it' ? 'item' : 'reply');
             const dialog = currentDialog;
             if (dialog?.scope === audience && dialog.ticket && ticketDialogActive(dialog)) {
                 dialog.ticket.unreadCount = tickets[dialog.id] || 0;
-                setUnreadBadge(dialog.root.querySelector('[data-unread-updates]'), dialog.ticket.unreadCount, 'reply');
+                setUnreadBadge(dialog.root.querySelector('[data-unread-updates]'), dialog.ticket.unreadCount, dialog.scope === 'it' ? 'item' : 'reply');
             }
         }
     }
@@ -183,7 +183,7 @@ window.caffootServiceDesk = (() => {
         const employee = scope !== 'it';
         const assignment = scope === 'personal' ? 'Assigned to Me' : 'Shared with My Department';
         return tickets.map(ticket => `<tr>
-          <td><div class="ticket-number-line"><button class="device-name" type="button" data-ticket-open="${ticket.id}">${ticketNumber(ticket.id)}</button>${unreadBadge(ticket.unreadCount, 'reply', `data-unread-ticket="${ticket.id}" data-unread-scope="${scope}"`)}</div><div class="device-detail">${escapeHtml(ticket.subject)}</div></td>
+          <td><div class="ticket-number-line"><button class="device-name" type="button" data-ticket-open="${ticket.id}">${ticketNumber(ticket.id)}</button>${unreadBadge(ticket.unreadCount, scope === 'it' ? 'item' : 'reply', `data-unread-ticket="${ticket.id}" data-unread-scope="${scope}"`)}</div><div class="device-detail">${escapeHtml(ticket.subject)}</div></td>
           <td>${escapeHtml(ticket.employee || ticket.author)}</td><td>${escapeHtml(ticket.equipmentLabel || ticket.equipmentId)}
             ${employee ? `<div class="device-detail">${assignment}</div>` : ''}</td>
           <td>${ticketTag(ticket.priority)}</td><td>${ticketTag(ticket.status)}</td>
@@ -972,9 +972,19 @@ window.caffootServiceDesk = (() => {
             dialog.ticket = ticket;
             dialog.root.querySelector('h2').textContent = ticketNumber(ticket.id) + ' — ' + ticket.subject;
             const equipment = ticket.equipmentLabel || ticket.equipmentId;
+            if (!dialog.employee) {
+                let equipmentLine = dialog.root.querySelector('[data-ticket-equipment]');
+                if (!equipmentLine) {
+                    equipmentLine = document.createElement('p');
+                    equipmentLine.className = 'service-desk-ticket-equipment';
+                    equipmentLine.dataset.ticketEquipment = '';
+                    dialog.root.querySelector('h2').after(equipmentLine);
+                }
+                equipmentLine.textContent = `Device / Asset: ${equipment}`;
+            }
             dialog.root.querySelector('[data-ticket-subtitle]').textContent = dialog.employee
                 ? `${equipment} · ${ticket.status} · ${ticket.technician || 'Unassigned'}`
-                : `${equipment} · Requester: ${ticket.employee || ticket.author} · ${ticket.status} · ${ticket.priority} Priority`;
+                : `Requester: ${ticket.employee || ticket.author} · ${ticket.status} · ${ticket.priority} Priority`;
             await showTicketTab(dialog);
         } catch (error) {
             if (ticketDialogActive(dialog)) {
@@ -1038,14 +1048,16 @@ window.caffootServiceDesk = (() => {
           <p>PNG, JPEG, PDF, TXT, DOCX or XLSX. Up to 10 MB per file and 100 MB retained per ticket.</p>`;
     }
 
-    function renderTicketUpdates(ticket, messages, attachments, scope) {
+    function renderTicketUpdates(ticket, messages, attachments, scope, originalRequest) {
         const employee = scope !== 'it';
+        if (!employee && (!originalRequest || ['author','body','createdAt'].some(key => typeof originalRequest[key] !== 'string')))
+            throw new Error('The original request could not be loaded. Reopen Updates to try again.');
         const conversation = employee ? [
             {author:ticket.author, kind:'Original Request', body:ticket.description, createdAt:ticket.createdAt}, ...messages
-        ] : messages;
+        ] : [{...originalRequest, kind:'Original Request', employeeVisible:true}, ...messages];
         const entries = conversation.map(message => {
             const files = attachments.filter(attachment => attachment.messageId === message.id);
-            const label = employee || message.kind === 'Resolution Note' ? ' · ' + message.kind : '';
+            const label = employee || ['Resolution Note','Original Request'].includes(message.kind) ? ' · ' + message.kind : '';
             return `<article class="service-desk-message">
               <div class="service-desk-message-head"><div><strong>${escapeHtml(message.author + label)}</strong>
               <small>${ticketDate(message.createdAt)}${message.editedAt ? ' · Edited (Audited)' : ''}</small></div>
@@ -1072,7 +1084,7 @@ window.caffootServiceDesk = (() => {
               </section></div>`;
         }
         return `<div class="device-review-grid">
-          <section class="device-review-panel full"><h3>Ticket Updates</h3><p>Chronological employee replies and technician notes, with permitted visibility.</p>
+          <section class="device-review-panel full"><h3>Ticket Updates</h3><p>Original request, employee replies and technician notes, with permitted visibility.</p>
             ${entries || '<p>No updates have been added to this ticket yet.</p>'}</section>
           ${ticket.canEdit ? `<section class="device-review-panel full"><h3>${ticket.status === 'Closed' ? 'Add Internal Note' : 'Add Ticket Update'}</h3>
             <form data-ticket-form="messages">
@@ -1136,7 +1148,7 @@ window.caffootServiceDesk = (() => {
         nav.hidden = false;
         nav.innerHTML = tabs.map(name => `<button type="button" class="device-review-tab" role="tab"
           id="ticket-tab-${name.toLowerCase()}" aria-controls="service-desk-tab-panel" data-ticket-tab="${name}"
-          tabindex="${name === tab ? 0 : -1}" aria-selected="${name === tab}">${name}${name === 'Updates' ? unreadBadge(ticket.unreadCount, 'reply', 'data-unread-updates') : ''}</button>`).join('');
+          tabindex="${name === tab ? 0 : -1}" aria-selected="${name === tab}">${name}${name === 'Updates' ? unreadBadge(ticket.unreadCount, dialog.scope === 'it' ? 'item' : 'reply', 'data-unread-updates') : ''}</button>`).join('');
         if (focusTab) nav.querySelector('[aria-selected="true"]').focus();
         const employeeAction = ticket.status === 'Closed'
             ? '<form id="reopen-employee-ticket" data-ticket-form="reopen"></form><button type="submit" form="reopen-employee-ticket" class="btn btn-primary">Reopen Ticket</button>'
@@ -1173,7 +1185,7 @@ window.caffootServiceDesk = (() => {
             const data = await requestTickets(path + (tab === 'Updates' ? 'messages' : 'history'), undefined, undefined, dialog.scope);
             if (!ticketDialogActive(dialog) || tab !== dialog.tab || load !== dialog.tabLoad || dialog.action) return;
             if (tab === 'Updates') dialog.updates = data;
-            body.innerHTML = tab === 'Updates' ? renderTicketUpdates(ticket, data.messages, data.attachments, dialog.scope)
+            body.innerHTML = tab === 'Updates' ? renderTicketUpdates(ticket, data.messages, data.attachments, dialog.scope, data.originalRequest)
                 : renderTicketHistory(data.history, dialog.employee);
             if (tab === 'Updates' && data.readProof) {
                 dialog.pendingRead = {load, proof:data.readProof};
@@ -1199,12 +1211,12 @@ window.caffootServiceDesk = (() => {
                 {proof:pending.proof}, undefined, dialog.scope);
             if (!unreadStopped && !window.caffootSessionRedirectPending && ticketDialogActive(dialog)) {
                 dialog.ticket.unreadCount = result.unreadCount;
-                setUnreadBadge(dialog.root.querySelector('[data-unread-updates]'), result.unreadCount, 'reply');
+                setUnreadBadge(dialog.root.querySelector('[data-unread-updates]'), result.unreadCount, dialog.scope === 'it' ? 'item' : 'reply');
             }
             void refreshUnread();
         } catch (error) {
             if (ticketDialogActive(dialog) && dialog.tabLoad === pending.load && dialog.tab === 'Updates' && !dialog.action)
-                showTicketError(dialog, 'Unable to mark replies as read. Reopen Updates to try again.');
+                showTicketError(dialog, dialog.scope === 'it' ? 'Unable to mark items as read. Reopen Updates to try again.' : 'Unable to mark replies as read. Reopen Updates to try again.');
             if ([401,403,404].includes(error.status)) void refreshUnread();
         }
     }

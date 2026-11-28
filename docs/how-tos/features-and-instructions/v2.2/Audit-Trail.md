@@ -55,6 +55,30 @@ Older Staff records may contain only an internal identifier. That is not a fault
 
 *Unavailable values are not disclosed by expanding Technical Details.*
 
+## Read role, individual permission and Department changes
+
+In **All Activity**, find the account or role and select **View Details**. The existing **Field**, **Previous value** and **New value** columns show the recorded differences:
+
+- **Role membership** means a role was assigned to or removed from the account. **Role grant** describes a change to the role's configured Read or Edit permission; it does not mean that every account's effective access necessarily changed.
+- **Individual override** describes the account's own choice for that section. **Inherit from roles** removes the individual choice; **Denied** explicitly blocks access. **Effective access** is the resulting recorded access. An Edit override can change effective Read access to Edit; an override can also change while effective access stays the same. Only differing recorded values are shown.
+- **Inherited access**, **Inherited role grants**, section availability and effective read/edit flags appear when those recorded values differ. Unchanged role or account context is retained in **Technical Details**, rather than presented as a change.
+
+For example, fictional technician Morgan inherits Read access to Devices. An administrator confirms an individual Edit override. The event shows the override changing from **Inherit from roles** to **Edit**, and effective access changing from **Read** to **Edit**. It does not list the unchanged role as newly assigned. The event describes the saved decision at that time, not a live permission check.
+
+![Activity Details showing an individual Devices override and effective access changing to Edit.](../../../development-handovers/evidence/milestone-01-final-native-corrections/audit/audit-final-permissions.png)
+
+*Individual choices and their recorded effective access appear separately.*
+
+For **Device Departments changed**, the comparison shows **Department added** and **Department removed**. **Not assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
+
+![Activity Details showing Fictional Facilities added and Fictional Operations removed from a Device assignment.](../../../development-handovers/evidence/milestone-01-final-native-corrections/audit/audit-final-departments.png)
+
+*Department names describe the assignment change when it was recorded.*
+
+Older Department events may contain references without names. **Historical name not recorded (Department reference …)** identifies this limit explicitly; today's directory name is never substituted. Missing values remain **Not recorded**. Unsupported historical structures are labelled as having an unsupported format, rather than being interpreted as a permission decision. Expand **Technical Details** to inspect the original permitted recorded values, then select **Close** or press Escape. These actions do not save or change anything.
+
+If your access does not permit the original values, the existing **No paired before-and-after values are available for this event.** explanation applies. Technical Details does not reveal restricted data. Ask an authorised administrator to review the event if necessary; do not change database history to supply a name or reconstruct a permission decision. Search, filters, UTC timestamps, attribution and JSON export retain their existing behaviour.
+
 ## Follow history by record
 
 1. Open **Asset History**.

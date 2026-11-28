@@ -41,7 +41,7 @@ class ServiceDeskSchemaTests(unittest.TestCase):
         self.connection.execute("INSERT INTO device_lifecycle(device_id,purchase_date) VALUES('host','2026-11-20')")
         self.connection.commit()
         schema.initialise_database(self.connection)
-        self.assertEqual(self.connection.execute('SELECT max(version) FROM schema_migrations').fetchone(), (31,))
+        self.assertEqual(self.connection.execute('SELECT max(version) FROM schema_migrations').fetchone(), (32,))
         self.assertEqual(self.connection.execute('SELECT name FROM service_desk_categories ORDER BY id').fetchall(),
                          [(name,) for name in DEFAULT_TICKET_CATEGORIES])
         ticket = insert_ticket(self.connection)
@@ -114,7 +114,7 @@ class ServiceDeskSchemaTests(unittest.TestCase):
                   for (table,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
                   if table != 'schema_migrations'}
         schema.initialise_database(db)
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (31,))
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (32,))
         self.assertEqual(db.execute('SELECT * FROM service_desk_message_reads').fetchall(), [])
         for table, rows in before.items():
             self.assertEqual(db.execute(f'SELECT * FROM "{table}"').fetchall(), rows, table)

@@ -1,5 +1,11 @@
 # Published And Development Versions
 
+## Final native correction development — 28 November 2026
+
+Owner-approved #496/#497 correction branch starts directly at verified remote `904cba1a0978c2210e7aa0094b49aeaa23967a02`. #496 is implemented with readable role/access and Department comparisons, future event-time Department names, preserved history/export/redaction and focused checks. [Bounded correction handover and genuine evidence](../development-handovers/Milestone-01-Final-Native-Corrections.md). #497 adds schema-32 per-account original-request receipts through the existing IT Updates acknowledgement/count path, preserving employee indicators and message receipts. Fresh, schema-10 and schema-31 migration checks and focused security/browser checks are recorded in the same handover. This is draft development, not independent review or native acceptance; earlier checkpoint and acceptance records below remain historical.
+
+The [combined follow-up approved after review](https://github.com/Caffoot/Caffoot-Lite/pull/498#issuecomment-7240572462) adds #499’s prominent IT Ticket Details Device / Asset line and corrects the unread queue illustration. The focused header/screenshot fixture covers Device and IT Asset names, all three tabs, long labels and responsive light/dark rendering; exact results and refreshed provenance are in the correction handover. The reviewed #496/#497 implementation and unaffected evidence remain. PR #498 stays draft for independent review of the changed head and separate owner acceptance; schema remains 32.
+
 ## Current Boundary — 28 November 2026
 
 Milestone 01 targets **unreleased v2.2**. The accepted documentation and repository preparation were merged through PR #472 into `milestone-1` at `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31. All eight documentation batches are accepted; do not repeat the editorial review or recapture screenshots. [Acceptance and merge record](https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7228963307).

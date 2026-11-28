@@ -157,7 +157,7 @@ class ServiceDeskHttpTests(unittest.TestCase):
             return self.request(path, actor=actor, headers={'X-CSRF-Token': csrf_for_session(self.tokens[actor])})
         self.assertEqual(unread(personal, 4)[1], {'personal': 0, 'department': 0, 'combined': 0,
                                                    'tickets': {'personal': {}, 'department': {}}})
-        self.assertEqual(unread(it, 3)[1], {'it': 0, 'tickets': {'it': {}}})
+        self.assertEqual(unread(it, 3)[1], {'it': 1, 'tickets': {'it': {str(ticket): 1}}})
         self.assertEqual(self.request(personal, actor=4)[0], 403)
         self.assertEqual(self.request(personal, actor=4,
                                      headers={'X-CSRF-Token': csrf_for_session(self.tokens[3])})[0], 403)
@@ -166,7 +166,7 @@ class ServiceDeskHttpTests(unittest.TestCase):
         self.assertEqual(self.save('it', ticket, 'messages', {'body': 'Visible reply', 'employeeVisible': True})[0], 200)
         self.assertEqual(unread(personal, 4)[1], {'personal': 1, 'department': 0, 'combined': 1,
                                                    'tickets': {'personal': {str(ticket): 1}, 'department': {}}})
-        self.assertEqual(unread(it, 3)[1], {'it': 1, 'tickets': {'it': {str(ticket): 3}}})
+        self.assertEqual(unread(it, 3)[1], {'it': 1, 'tickets': {'it': {str(ticket): 4}}})
         self.assertEqual(unread(it, 4)[0], 403)
         path = self.ticket_path('personal', f'/{ticket}')
         self.assertEqual(self.request(path, actor=4)[1]['unreadCount'], 1)
@@ -1134,7 +1134,7 @@ class ServiceDeskHttpTests(unittest.TestCase):
                            'account_permission_overrides', 'organisation_features')
         cleared_tables = (
             'service_desk_tickets', 'service_desk_events', 'service_desk_messages', 'service_desk_message_reads',
-            'service_desk_attachments', 'service_desk_closures', 'inventory_devices', 'inventory_racks',
+            'service_desk_ticket_reads', 'service_desk_attachments', 'service_desk_closures', 'inventory_devices', 'inventory_racks',
             'inventory_rack_accessories', 'inventory_subnets', 'inventory_vlans', 'inventory_ip_allocations',
             'device_assignments', 'device_equipment_associations',
             'it_asset_stock_items', 'it_asset_stock_units', 'it_asset_stock_movements', 'it_asset_stock_entries',
