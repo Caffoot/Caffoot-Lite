@@ -47,6 +47,9 @@ async function main(){
  event('Device','Recorded Value Example',{a:null,b:'',c:false,d:0,same:'context'},{a:'',b:null,c:0,d:false,extra:'<script>fictional</script>',same:'context'},['a','b','c','d','extra']),
  event('Device','Recorded Structured Example',{sampleDetails:{enabled:false,items:[{name:'Old item'}],empty:[]}},{sampleDetails:{enabled:true,items:[{name:'New item'}],empty:{}}},['sampleDetails']),
   event('Device','Recorded One-sided Example',null,{deviceId:'one-sided'},['deviceId']),
+ event('Device','Recorded Empty Missing Example',{},undefined,['deviceId']),
+ event('Device','Recorded Empty Groups Example',{},{},['deviceId']),
+ event('Device','Recorded Empty Populated Example',{},{deviceId:'populated'},['deviceId']),
  event('Device','Recorded No-diff Example',{deviceId:'unchanged'},{deviceId:'unchanged'},['deviceId'])];
  py('import sqlite3,json,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n db.executemany("INSERT INTO inventory_change_history(record_json) VALUES(?)",[(json.dumps(e),) for e in json.loads(sys.argv[2])])',database,JSON.stringify(fixtures));
  const access=(override,effective)=>({roles:[{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read'}}],sections:{Devices:{sources:[{roleId:7,level:'read'}],inherited:'read',override,effective,featureEnabled:true,canRead:effective!==null,canEdit:effective==='edit'}},active:true,isAdmin:false});
@@ -206,7 +209,16 @@ async function main(){
   assert.match(await mainText(),/Empty list \(recorded\)\s+Empty group \(recorded\)/);
   await summary.click();assert.doesNotMatch(await body.innerText(),/\{"|\[\{|\[object Object\]/);
   await close(trigger);
-  trigger=await open('Recorded One-sided Example');assert.equal(await mainRows.count(),0);await body.getByText('No paired before-and-after values are available for this event.',{exact:true}).waitFor();await summary.click();assert.match(await technical.innerText(),/one-sided/);assert.doesNotMatch(await technical.innerText(),/\{"|\[\{|\[object Object\]/);await close(trigger);
+  trigger=await open('Recorded One-sided Example');assert.equal(await mainRows.count(),0);await body.getByText('No paired before-and-after values are available for this event.',{exact:true}).waitFor();await summary.click();assert.match(await technical.innerText(),/Recorded value\s+Null \(recorded\)\s+Recorded group/);assert.match(await technical.innerText(),/Device Reference\s+Not recorded\s+one-sided/);assert.doesNotMatch(await technical.innerText(),/\{"|\[\{|\[object Object\]/);await close(trigger);
+  for(const [label,expected] of [
+    ['Recorded Empty Missing Example',/Recorded value\s+Empty group \(recorded\)\s+Not recorded/],
+    ['Recorded Empty Groups Example',/Recorded value\s+Empty group \(recorded\)\s+Empty group \(recorded\)/],
+    ['Recorded Empty Populated Example',/Recorded value\s+Empty group \(recorded\)\s+Recorded group/]
+  ]){
+    trigger=await open(label);await summary.click();assert.match(await technical.innerText(),expected);
+    if(label==='Recorded Empty Populated Example')assert.match(await technical.innerText(),/Device Reference\s+Not recorded\s+populated/);
+    await close(trigger);
+  }
  trigger=await open('Recorded No-diff Example');assert.equal(await mainRows.count(),0);await summary.click();assert.match(await technical.innerText(),/unchanged/);await close(trigger);
  const downloaded=page.waitForEvent('download');await page.locator('[data-action="export-audit"]').click();
  const json=JSON.parse(fs.readFileSync(await (await downloaded).path(),'utf8'));

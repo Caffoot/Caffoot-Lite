@@ -1075,10 +1075,10 @@ function hierarchyValidateTypes(subnets) {
             [['Internal Record ID',row.canonicalId],['Record Name Source',row.labelSource],['Original recorded label',row.originalLabel]]
               .map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join('')+'</dl>';
           const originalFields=row.fields.length?'<p class="detail-description">Recorded fields: '+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p>':'';
-          const contextRows=keys.flatMap(key=>auditReadableRows(auditFieldLabel(key,row),auditOwnValue(before,key),auditOwnValue(after,key),row,true,[key]));
-          if((row.before!==undefined&&!auditValueObject(row.before))||(row.after!==undefined&&!auditValueObject(row.after))){
-            contextRows.push(...auditReadableRows('Recorded value',auditValueObject(row.before)?undefined:row.before,
-              auditValueObject(row.after)?undefined:row.after,row,true,[]));
+          const contextRows=pair?keys.flatMap(key=>auditReadableRows(auditFieldLabel(key,row),auditOwnValue(before,key),auditOwnValue(after,key),row,true,[key])):
+            (row.before!==undefined||row.after!==undefined)?auditReadableRows('Recorded value',row.before,row.after,row,true,[]):[];
+          if(pair&&(!Object.keys(before).length||!Object.keys(after).length)){
+            contextRows.unshift(auditDiffRow('Recorded value',auditReadableValue(row.before,[]),auditReadableValue(row.after,[])));
           }
           const recordedValues=contextRows.length?'<h3 class="detail-section">Recorded values (including unchanged context)</h3><div class="diff-head"><span>Field</span><span>Previous value</span><span>New value</span></div>'+contextRows.join(''):'';
           const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalFields+recordedValues+'</details>';
