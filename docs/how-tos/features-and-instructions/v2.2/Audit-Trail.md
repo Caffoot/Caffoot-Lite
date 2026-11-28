@@ -65,11 +65,7 @@ For example, fictional technician Morgan inherits Read access to Devices. An adm
 
 *Individual choices and their recorded effective access appear separately.*
 
-For **Device Departments changed**, the comparison shows **Department added** and **Department removed**. **Not assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
-
-![Activity Details showing Fictional Facilities added and Fictional Operations removed from a Device assignment.](../../../development-handovers/evidence/milestone-01-final-native-corrections/audit/audit-final-departments.png)
-
-*Department names describe the assignment change when it was recorded.*
+For **Device Departments changed**, the comparison shows **Department added** and **Department removed**. **Not assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. When a recorded name is available, the ordinary comparison shows only that name; its internal reference remains available in **Technical Details**. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
 
 Older Department events may contain references without names. **Historical name not recorded (Department reference …)** identifies this limit explicitly; today's directory name is never substituted. Missing values remain **Not recorded**. Unsupported historical structures are labelled as having an unsupported format, rather than being interpreted as a permission decision. Expand **Technical Details** to inspect the original permitted recorded values, then select **Close** or press Escape. These actions do not save or change anything.
 
