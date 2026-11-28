@@ -133,7 +133,8 @@ def manage_departments(connection, actor, token, payload):
         if connection.execute("""SELECT 1 FROM device_edit_reservations
             WHERE device_id=? AND expires_at>strftime('%s','now')""", (device_id,)).fetchone():
             raise FileExistsError('Device is being edited. Try again after editing finishes.')
-        previous = {item['id'] for item in current_departments(connection, identity)}
+        previous_names = {item['id']: item['label'] for item in current_departments(connection, identity)}
+        previous = set(previous_names)
         selected = department_selection(connection, payload['departmentIds'], current=previous)
         added, removed = sorted(selected.keys() - previous), sorted(previous - selected.keys())
         if added or removed:
@@ -151,7 +152,9 @@ def manage_departments(connection, actor, token, payload):
             record_actor_event(connection, actor, kind='Device', action='Updated', label=device_id,
                 reason='Device Departments changed', fields=['Assignment'],
                 subject=('Device', device_id, row[4]),
-                after=dict(assignmentId=identity, addedDepartmentIds=added, removedDepartmentIds=removed))
+                after=dict(assignmentId=identity, addedDepartmentIds=added, removedDepartmentIds=removed,
+                           addedDepartments=[dict(id=department, name=selected[department]) for department in added],
+                           removedDepartments=[dict(id=department, name=previous_names[department]) for department in removed]))
         connection.commit()
         return dict(assignmentId=identity, revision=revision, addedDepartmentIds=added, removedDepartmentIds=removed)
     except BaseException:

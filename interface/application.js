@@ -923,6 +923,83 @@ function hierarchyValidateTypes(subnets) {
         function auditDiffRow(label,before,after){
           return '<div class="diff-row"><b>'+escapeHtml(label)+'</b><span class="before">'+escapeHtml(before)+'</span><span class="after">'+escapeHtml(after)+'</span></div>';
         }
+        function auditAccessDifferences(before,after){
+          const rows=[],missing='Not recorded',invalid='Recorded value has an unsupported format';
+          const own=(value,key)=>auditValueObject(value)&&Object.hasOwn(value,key);
+          const text=value=>value===undefined?missing:value===null?'Null (recorded)':
+            typeof value==='boolean'?(value?'Yes':'No'):typeof value==='string'?(value||'Empty (recorded)'):
+            typeof value==='number'?String(value):invalid;
+          const add=(label,left,right,format=text)=>{
+            if(!auditValuesEqual(left,right))rows.push(auditDiffRow('Roles and permissions — '+label,format(left),format(right)));
+          };
+          const level=(value,empty)=>value===undefined?missing:value===null?empty:
+            ({read:'Read',edit:'Edit',deny:'Denied'}[value]||invalid);
+          const grants=(left,right,prefix)=>{
+            for(const section of new Set([...Object.keys(auditValueObject(left)?left:{}),...Object.keys(auditValueObject(right)?right:{})])){
+              add(prefix+' — '+section,own(left,section)?left[section]:undefined,own(right,section)?right[section]:undefined,v=>level(v,'No grant'));
+            }
+          };
+          const roleFields=(left,right,prefix)=>{
+            for(const [key,label] of [['name','Name'],['enabled','Enabled']])add(prefix+label,left?.[key],right?.[key]);
+            grants(left?.grants,right?.grants,prefix+'Role grant');
+          };
+          // Only known recorded structures are interpreted; raw originals remain below.
+          if(!auditValueObject(before)||!auditValueObject(after)){
+            add('Recorded role',before,after,v=>v===null?'Role not present (recorded)':auditValueObject(v)?text(v.name):text(v));
+            return rows;
+          }
+          roleFields(before,after,'');
+          if(own(before,'roles')||own(after,'roles')){
+            if(Array.isArray(before.roles)&&Array.isArray(after.roles)&&[...before.roles,...after.roles].every(r=>auditValueObject(r)&&Number.isSafeInteger(r.id)&&r.id>0)){
+              const left=new Map(before.roles.map(r=>[r.id,r])),right=new Map(after.roles.map(r=>[r.id,r]));
+              for(const id of new Set([...left.keys(),...right.keys()])){
+                const old=left.get(id),now=right.get(id),label=(now?.name||old?.name||'Role reference '+id)+' (Role reference '+id+')';
+                if(!old||!now)add('Role membership — '+label,!!old,!!now,v=>v?'Assigned':'Not assigned');
+                else roleFields(old,now,'Role '+label+' — ');
+              }
+            }else add('Role membership',before.roles,after.roles,v=>v===undefined?missing:invalid);
+          }
+          if(own(before,'sections')||own(after,'sections')){
+            const left=before.sections,right=after.sections;
+            if(auditValueObject(left)&&auditValueObject(right)){
+              for(const section of new Set([...Object.keys(left),...Object.keys(right)])){
+                const old=left[section],now=right[section];
+                if(!auditValueObject(old)||!auditValueObject(now)){
+                  add(section,old,now,v=>v===undefined?missing:invalid);continue;
+                }
+                for(const [key,label,empty] of [['override','Individual override','Inherit from roles'],['inherited','Inherited access','No inherited access'],['effective','Effective access','No access']]){
+                  add(label+' — '+section,old[key],now[key],v=>level(v,empty));
+                }
+                for(const [key,label] of [['featureEnabled','Section enabled'],['canRead','Can read'],['canEdit','Can edit']])add(label+' — '+section,old[key],now[key]);
+                add('Inherited role grants — '+section,old.sources,now.sources,v=>v===undefined?missing:
+                  Array.isArray(v)&&v.every(source=>auditValueObject(source)&&Number.isSafeInteger(source.roleId)&&['read','edit'].includes(source.level))?
+                    (v.map(source=>'Role reference '+source.roleId+': '+level(source.level,'No grant')).join('; ')||'None (recorded)'):invalid);
+              }
+            }else add('Section access',left,right,v=>v===undefined?missing:invalid);
+          }
+          for(const [key,label] of [['active','Account active'],['isAdmin','Administrator'],['mfaEnrolled','MFA enrolled'],['mfaMandatory','MFA mandatory'],['requiresMfa','MFA required'],['mfaPending','MFA pending']])add(label,before[key],after[key]);
+          if(!rows.length&&!auditValuesEqual(before,after))rows.push(auditDiffRow('Roles and permissions',invalid,invalid));
+          return rows;
+        }
+        function auditDepartmentDifferences(row,after){
+          if(row.reason!=='Device Departments changed'||row.kind!=='Device')return null;
+          const rows=[];
+          for(const [key,namesKey,added] of [['addedDepartmentIds','addedDepartments',true],['removedDepartmentIds','removedDepartments',false]]){
+            if(!Object.hasOwn(after,key))continue;
+            const ids=after[key];
+            if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'&&id.trim())){
+              rows.push(auditDiffRow(added?'Department additions':'Department removals','Not recorded','Recorded value has an unsupported format'));continue;
+            }
+            for(const id of new Set(ids)){
+              const names=after[namesKey],matches=Array.isArray(names)?names.filter(item=>auditValueObject(item)&&item.id===id):[];
+              const name=matches.length===1?matches[0].name:undefined;
+              const value=typeof name==='string'&&name.trim()&&name.length<=200&&!/[\u0000-\u001f\u007f]/.test(name)?
+                name+' (Department reference '+id+')':'Historical name not recorded (Department reference '+id+')';
+              rows.push(auditDiffRow(added?'Department added':'Department removed',added?'Not assigned':value,added?value:'Not assigned'));
+            }
+          }
+          return rows;
+        }
         function showAuditDetail(index){
           const row=auditVisibleRows()[index],layer=document.getElementById('audit-detail-layer');
           if(!row||!layer)return;
@@ -937,12 +1014,15 @@ function hierarchyValidateTypes(subnets) {
             pair&&Object.hasOwn(before,'supplierId')&&Object.hasOwn(after,'supplierId');
           const supplierKeys=['supplierId','supplierText','supplierName'];
           let differences=[];
-          if(pair){
+          const departmentDifferences=auditDepartmentDifferences(row,after);
+          if(departmentDifferences!==null)differences.push(...departmentDifferences);
+          else if(pair){
             if(supplierAssociation&&(changed('supplierId')||changed('supplierText'))){
               differences.push(auditDiffRow('Supplier',auditSupplierValue(before,row.kind==='Device'),auditSupplierValue(after,row.kind==='Device')));
             }
             differences.push(...keys.filter(key=>changed(key)&&!(supplierAssociation&&supplierKeys.includes(key)))
-              .map(key=>auditDiffRow(auditFieldLabel(key,row),auditValueText(before,key),auditValueText(after,key))));
+              .flatMap(key=>key==='Roles and permissions'&&['Account','Role'].includes(row.kind)?
+                auditAccessDifferences(before[key],after[key]):[auditDiffRow(auditFieldLabel(key,row),auditValueText(before,key),auditValueText(after,key))]));
           }
           let fields=differences.length?renderInterfaceTemplate("audit-trail/fields-1",[])+differences.join(''):
             row.fields.length?'<h3 class="detail-section">Recorded field names</h3><p class="detail-description">'+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p><p class="detail-description">'+(pair?'No differing before-and-after values were captured for this event.':'No paired before-and-after values are available for this event.')+'</p>':

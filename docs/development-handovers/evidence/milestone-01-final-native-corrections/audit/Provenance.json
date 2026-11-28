@@ -1,0 +1,19 @@
+{
+  "revision": "904cba1a0978c2210e7aa0094b49aeaa23967a02",
+  "browser": "155.0.8059.79",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "fixture": "Disposable HTTPS/SQLite; actual Supplier and Device saves, separately seeded fictional historical role/permission and Department records",
+  "sourceHashes": {
+    "interface/application.js": "6e3bc4ecb43544041b9d60ef73ed9e2061499d5cf57b2822441537bdf4cf98f8",
+    "backend/shared_devices.py": "4c1acfd72dd6fab22eed29348393008ebaf6ab94d873a0453c18205e93cd0e82",
+    "tests/milestone-01-correction-batch-4.cjs": "8a5adafa3d2648719e1ef0a70c48fa099cc493b03cf62d8b7b8591ad29e1a58f"
+  },
+  "hashes": {
+    "audit-final-departments.png": "79af1ce7a48b3acc3453fe961e60db5f40d52a85eedaa4115f4687c05382bb8e",
+    "audit-final-historical-departments.png": "5c0541e61ad24ae077caffbf574a6170b03721f91872920253a107bbaa18dfb5",
+    "audit-final-permissions.png": "020a32dd88cb526c4c18db4d640d1c4cc2d7aad0bb1e104ae07c5206e3ac8d39"
+  }
+}

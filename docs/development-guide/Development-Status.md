@@ -1,5 +1,9 @@
 # Published And Development Versions
 
+## Final native correction development — 28 November 2026
+
+Owner-approved #496/#497 correction branch starts directly at verified remote `904cba1a0978c2210e7aa0094b49aeaa23967a02`. #496 is implemented with readable role/access and Department comparisons, future event-time Department names, preserved history/export/redaction and focused checks. [Bounded correction handover and genuine evidence](../development-handovers/Milestone-01-Final-Native-Corrections.md). This is draft development, not independent review or native acceptance; earlier checkpoint and acceptance records below remain historical.
+
 ## Current Boundary — 28 November 2026
 
 Milestone 01 targets **unreleased v2.2**. The accepted documentation and repository preparation were merged through PR #472 into `milestone-1` at `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31. All eight documentation batches are accepted; do not repeat the editorial review or recapture screenshots. [Acceptance and merge record](https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7228963307).

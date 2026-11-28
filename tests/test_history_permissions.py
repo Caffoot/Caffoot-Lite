@@ -355,6 +355,19 @@ class HistoryPermissionProjectionTests(unittest.TestCase):
         self.assertEqual([event["changes"][0]["label"] for event in visible_change_history(self.db, 2)],
                          ["Historical Device movement", "Current quantity movement"])
 
+    def test_department_name_snapshots_keep_existing_projection_and_original_history(self):
+        event = {'reason': 'Device Departments changed', 'changes': [{
+            'kind': 'Device', 'label': 'device', 'fields': ['Assignment'],
+            'after': {'addedDepartmentIds': ['dept'], 'removedDepartmentIds': [],
+                      'addedDepartments': [{'id': 'dept', 'name': 'PRIVATE_EVENT_TIME_NAME'}]}}]}
+        raw = json.dumps(event)
+        self.db.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)', (raw,))
+        self.assertNotIn('PRIVATE_EVENT_TIME_NAME', json.dumps(visible_change_history(self.db, 2)))
+        self.assertNotIn('PRIVATE_EVENT_TIME_NAME', json.dumps(visible_change_history(self.db, 1)))
+        self.allowed = {'Devices': True, 'IPAM': True, 'Racks': True}
+        self.assertEqual(visible_change_history(self.db, 1), [event])
+        self.assertEqual(self.db.execute('SELECT record_json FROM inventory_change_history').fetchone()[0], raw)
+
     def test_revocation_and_no_read_permission(self):
         self.add("Device")
         self.assertEqual(len(visible_change_history(self.db, 2)), 1)

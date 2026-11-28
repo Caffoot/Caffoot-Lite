@@ -1,5 +1,9 @@
 # Milestone 01 — Draft v2.2 Release Inventory
 
+## Final native acceptance corrections — 28 November 2026
+
+Owner-approved #496/#497 development starts at `904cba1a0978c2210e7aa0094b49aeaa23967a02`. #496 preserves Activity Details and renders recorded role/permission differences and Department additions/removals, with event-time Department names for future events. Original permitted values remain in collapsed Technical Details; no historical data is rewritten. See [correction verification and limitations](../development-handovers/Milestone-01-Final-Native-Corrections.md) and [Audit Trail instructions](../how-tos/features-and-instructions/v2.2/Audit-Trail.md#read-role-individual-permission-and-department-changes). Independent review, owner visual acceptance and native reacceptance remain required. The dated inventory below retains its historical scope.
+
 ## Current Release Preparation — 27 November 2026
 
 The owner-approved integrated application is `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31; published v2.1 remains schema 10. [Draft v2.2 release notes](../historical/release-notes/Release-Notes-v2.2.md) summarise the user-visible changes and link to the maintained instructions. This inventory retains the individual requirement/source/evidence entries and their historical review stages; it is not replaced by the release summary. The [documentation register](Milestone-01-Documentation-Register.md#current-editorial-boundary--27-november-2026) records the current editorial boundary and evidence-to-guide links. Independent documentation review, owner acceptance and all native, upgrade/recovery, security and release gates remain separate. No v2.2 image, release or website publication is established.

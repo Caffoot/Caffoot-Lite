@@ -1,0 +1,17 @@
+# Milestone 01 final native acceptance corrections
+
+28 November 2026. Target: unreleased v2.2. Branch: `fix/milestone-01-final-native-corrections`; base: verified remote milestone-1 `904cba1a0978c2210e7aa0094b49aeaa23967a02`. The unrelated local `work` branch remains at `3d66c3ee6fd9d9c51ecbdd5822bc1c4fe98b8e7b`.
+
+Authority: [master scope](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7240247299), [Audit correction](https://github.com/Caffoot/Caffoot-Lite/issues/496#issuecomment-7240244737), [notification correction](https://github.com/Caffoot/Caffoot-Lite/issues/497#issuecomment-7240245437), [original notification decisions](https://github.com/Caffoot/Caffoot-Lite/issues/461#issuecomment-7163850096).
+
+## Audit correction (#496)
+
+The existing dialogue, columns and collapsed Technical Details remain. Known recorded role/access structures are interpreted as changed role memberships/grants, individual overrides, inherited/effective access and recorded access flags. Unchanged context is omitted from the main comparison. Malformed or missing values are not guessed. Existing projection controls all data reaching this view; JSON export continues to use original authorised events.
+
+Device Department edits record added/removed names inside their existing authorised transaction. The stored ID lists remain. Display uses only the event's recorded name or an explicit historical-name fallback. No lookup of today's Department name and no historical update occurs. Restricted projections continue to withhold before/after values.
+
+Affected guide: [Audit Trail](../how-tos/features-and-instructions/v2.2/Audit-Trail.md#read-role-individual-permission-and-department-changes). Three genuine light desktop captures from disposable HTTPS/SQLite fixtures are in [audit evidence](evidence/milestone-01-final-native-corrections/audit/Provenance.json); fictional historical records are seeded explicitly, never presented as production data. Source hashes and screenshot hashes identify the captured implementation. Existing unaffected screenshots remain in use. New illustrations require owner visual/publication acceptance; capture is not acceptance.
+
+## Verification and gates
+
+Audit checkpoint checks: `PYTHONPATH=tests:. python3 -m unittest tests/test_shared_devices.py tests/test_history_permissions.py tests/test_roles.py tests/test_history_http.py`: **44 passed**. Added Department snapshot projection/preservation case: **1 passed**. Existing approved Chromium fixture `tests/milestone-01-correction-batch-4.cjs`: **passed**, including new role/override/effective-access/membership and named/historical Department cases; desktop/mobile light/dark geometry, keyboard/focus, raw originals, escaping and unchanged JSON export/history. The first fixture attempt could not locate the role's original label because the existing display correctly uses its recorded role name; the selector was corrected without changing application behaviour or weakening assertions. `CAFFOOT_FOLLOWUP_WORDING=1` restricted/one-sided/no-difference wording checks: **passed**. JavaScript syntax and `git diff --check`: **passed**. Native Pi/Portainer acceptance, supported native upgrade, complete-volume recovery, independent ChatGPT review, owner product/visual acceptance and final mandatory CI remain outstanding. Existing schema-31 evidence remains historical. This draft work authorises no PR promotion, merge, main change, deployment, image publication or release.
