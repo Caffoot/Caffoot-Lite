@@ -900,6 +900,7 @@ function hierarchyValidateTypes(subnets) {
           return label?label[0].toUpperCase()+label.slice(1):'Unnamed field';
         }
         function auditValueObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
+        function auditOwnValue(values,key){return auditValueObject(values)&&Object.hasOwn(values,key)?values[key]:undefined;}
         function auditValuesEqual(left,right){
           if(Object.is(left,right))return true;
           if(!left||!right||typeof left!=='object'||typeof right!=='object'||Array.isArray(left)!==Array.isArray(right))return false;
@@ -1062,7 +1063,7 @@ function hierarchyValidateTypes(subnets) {
             }
             differences.push(...keys.filter(key=>changed(key)&&!(supplierAssociation&&supplierKeys.includes(key)))
               .flatMap(key=>key==='Roles and permissions'&&['Account','Role'].includes(row.kind)?
-                auditAccessDifferences(before[key],after[key]):auditReadableRows(auditFieldLabel(key,row),before[key],after[key],row,false,[key])));
+                auditAccessDifferences(auditOwnValue(before,key),auditOwnValue(after,key)):auditReadableRows(auditFieldLabel(key,row),auditOwnValue(before,key),auditOwnValue(after,key),row,false,[key])));
           }
           let fields=differences.length?renderInterfaceTemplate("audit-trail/fields-1",[])+differences.join(''):
             row.fields.length?'<h3 class="detail-section">Recorded field names</h3><p class="detail-description">'+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p><p class="detail-description">'+(pair?'No differing before-and-after values were captured for this event.':'No paired before-and-after values are available for this event.')+'</p>':
@@ -1074,7 +1075,7 @@ function hierarchyValidateTypes(subnets) {
             [['Internal Record ID',row.canonicalId],['Record Name Source',row.labelSource],['Original recorded label',row.originalLabel]]
               .map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join('')+'</dl>';
           const originalFields=row.fields.length?'<p class="detail-description">Recorded fields: '+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p>':'';
-          const contextRows=keys.flatMap(key=>auditReadableRows(auditFieldLabel(key,row),before[key],after[key],row,true,[key]));
+          const contextRows=keys.flatMap(key=>auditReadableRows(auditFieldLabel(key,row),auditOwnValue(before,key),auditOwnValue(after,key),row,true,[key]));
           if((row.before!==undefined&&!auditValueObject(row.before))||(row.after!==undefined&&!auditValueObject(row.after))){
             contextRows.push(...auditReadableRows('Recorded value',auditValueObject(row.before)?undefined:row.before,
               auditValueObject(row.after)?undefined:row.after,row,true,[]));
