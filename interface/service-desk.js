@@ -972,9 +972,19 @@ window.caffootServiceDesk = (() => {
             dialog.ticket = ticket;
             dialog.root.querySelector('h2').textContent = ticketNumber(ticket.id) + ' — ' + ticket.subject;
             const equipment = ticket.equipmentLabel || ticket.equipmentId;
+            if (!dialog.employee) {
+                let equipmentLine = dialog.root.querySelector('[data-ticket-equipment]');
+                if (!equipmentLine) {
+                    equipmentLine = document.createElement('p');
+                    equipmentLine.className = 'service-desk-ticket-equipment';
+                    equipmentLine.dataset.ticketEquipment = '';
+                    dialog.root.querySelector('h2').after(equipmentLine);
+                }
+                equipmentLine.textContent = `Device / Asset: ${equipment}`;
+            }
             dialog.root.querySelector('[data-ticket-subtitle]').textContent = dialog.employee
                 ? `${equipment} · ${ticket.status} · ${ticket.technician || 'Unassigned'}`
-                : `${equipment} · Requester: ${ticket.employee || ticket.author} · ${ticket.status} · ${ticket.priority} Priority`;
+                : `Requester: ${ticket.employee || ticket.author} · ${ticket.status} · ${ticket.priority} Priority`;
             await showTicketTab(dialog);
         } catch (error) {
             if (ticketDialogActive(dialog)) {

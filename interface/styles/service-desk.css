@@ -55,6 +55,8 @@ html.dark .service-desk-tag[data-ticket-tag="High"] { background: var(--theme-da
 html.dark .service-desk-tag[data-ticket-tag="Medium"] { background: var(--theme-warning-bg); color: var(--theme-warning-text); }
 .service-desk-dialog { height: auto; max-height: min(870px,calc(100dvh - 40px)); }
 .service-desk-dialog .device-review-headline h2 { overflow-wrap: anywhere; }
+.service-desk-dialog:not(.employee-ticket-dialog) .device-review-headline > div { min-width: 0; }
+.service-desk-ticket-equipment { margin: 8px 0 0; color: var(--ink); font-size: 1rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 html.dark .service-desk-dialog .device-review-close { background: var(--white); color: var(--ink); border-color: var(--line); }
 html.dark .service-desk-dialog .device-review-facts > div { border-color: var(--line); }
 .service-desk-dialog .device-review-tabs[hidden], .service-desk-pagination[hidden] { display: none; }
