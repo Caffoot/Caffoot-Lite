@@ -932,8 +932,9 @@ function hierarchyValidateTypes(subnets) {
           const add=(label,left,right,format=text)=>{
             if(!auditValuesEqual(left,right))rows.push(auditDiffRow('Roles and permissions — '+label,format(left),format(right)));
           };
+          const levels={read:'Read',edit:'Edit',deny:'Denied'};
           const level=(value,empty)=>value===undefined?missing:value===null?empty:
-            ({read:'Read',edit:'Edit',deny:'Denied'}[value]||invalid);
+            typeof value==='string'&&Object.hasOwn(levels,value)?levels[value]:invalid;
           const grants=(left,right,prefix)=>{
             for(const section of new Set([...Object.keys(auditValueObject(left)?left:{}),...Object.keys(auditValueObject(right)?right:{})])){
               add(prefix+' — '+section,own(left,section)?left[section]:undefined,own(right,section)?right[section]:undefined,v=>level(v,'No grant'));

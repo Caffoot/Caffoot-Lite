@@ -53,6 +53,7 @@ async function main(){
    event('Account','Fictional override example',{'Roles and permissions':access(null,'read')},{'Roles and permissions':access('edit','edit')},['Roles and permissions'],'Roles or individual permissions changed'),
    event('Role','Fictional role grant example',{'Roles and permissions':{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read',IPAM:'read'}}},{'Roles and permissions':{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'edit',IPAM:'read'}}},['Roles and permissions'],'Roles or individual permissions changed'),
    event('Account','Fictional membership example',{'Roles and permissions':{roles:[],sections:{}}},{'Roles and permissions':{roles:[{id:7,name:'Fictional Technician',enabled:true,grants:{Devices:'read'}}],sections:{}}},['Roles and permissions'],'Roles or individual permissions changed'),
+   event('Account','Fictional invalid permission level',{'Roles and permissions':{sections:{Devices:{override:null}}}},{'Roles and permissions':{sections:{Devices:{override:'__proto__'}}}},['Roles and permissions'],'Roles or individual permissions changed'),
    event('Account','Fictional malformed access',{'Roles and permissions':{sections:{Devices:[]}}},{'Roles and permissions':{sections:{Devices:'invalid'}}},['Roles and permissions'],'Roles or individual permissions changed'),
    event('Device','Fictional historical Department change',undefined,{assignmentId:1,addedDepartmentIds:['department-old'],removedDepartmentIds:['department-removed']},['Assignment'],'Device Departments changed'),
    event('Device','Fictional named Department change',undefined,{assignmentId:1,addedDepartmentIds:['department-new'],removedDepartmentIds:['department-old'],addedDepartments:[{id:'department-new',name:'Fictional Facilities'}],removedDepartments:[{id:'department-old',name:'Fictional Operations'}]},['Assignment'],'Device Departments changed')];
@@ -104,7 +105,7 @@ async function main(){
    console.log('Audit dialogue width: 850px desktop, existing narrow width preserved, light and dark verified.');
  }
  async function shot(name){
-   if(!output||!name.startsWith('audit-final-'))return;
+   if(!output||(process.env.CAFFOOT_FINAL_AUDIT_CAPTURE==='1'&&!name.startsWith('audit-final-')))return;
    fs.mkdirSync(output,{recursive:true});
    await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
  }
@@ -147,6 +148,7 @@ async function main(){
  await shot('audit-final-permissions');await summary.click();assert.match(await technical.innerText(),/"override":"edit"/);await close(finalTrigger);
  finalTrigger=await open('Fictional Technician','Roles or individual permissions changed');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role grant — Devices\s+Read\s+Edit/);await close(finalTrigger);
  finalTrigger=await open('Fictional membership example');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role membership.*Fictional Technician/);await close(finalTrigger);
+ finalTrigger=await open('Fictional invalid permission level');assert.match(await mainText(),/unsupported format/);assert.doesNotMatch(await mainText(),/\[object Object\]|__proto__/);await close(finalTrigger);
  finalTrigger=await open('Fictional malformed access');assert.doesNotMatch(await mainText(),/\{|\[|invalid/);assert.match(await mainText(),/unsupported format/);await close(finalTrigger);
  finalTrigger=await open('Fictional historical Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Department added/);assert.match(await mainText(),/Department removed/);assert.match(await mainText(),/Historical name not recorded/);await shot('audit-final-historical-departments');await close(finalTrigger);
  finalTrigger=await open('Fictional named Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Fictional Facilities/);assert.match(await mainText(),/Fictional Operations/);assert.doesNotMatch(await mainText(),/assignmentId|DepartmentIds|\{/);await shot('audit-final-departments');await close(finalTrigger);
