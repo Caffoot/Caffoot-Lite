@@ -90,7 +90,8 @@ class ProtectedImportHttpTests(unittest.TestCase):
                      and name != 'device_edit_reservations']
             # Receipts are WITHOUT ROWID; retain the complete snapshot.
             return {name: db.execute(f'SELECT * FROM {name} ORDER BY ' +
-                                     ('account_id,message_id' if name == 'service_desk_message_reads' else 'rowid')).fetchall()
+                                     ({'service_desk_message_reads': 'account_id,message_id',
+                                        'service_desk_ticket_reads': 'account_id,ticket_id'}.get(name, 'rowid'))).fetchall()
                     for name in names}
 
     def test_identical_protected_devices_retain_rows_with_features_disabled(self):

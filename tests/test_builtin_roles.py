@@ -29,9 +29,10 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
         self.db.close()
 
     def snapshot(self):
-        # Schema 31 receipts have a composite primary key and no rowid.
+        # Receipt tables have composite primary keys and no rowid.
         return {name: self.db.execute('SELECT * FROM "' + name + '" ORDER BY ' +
-                                      ('account_id,message_id' if name == 'service_desk_message_reads' else 'rowid')).fetchall()
+                                      ({'service_desk_message_reads': 'account_id,message_id',
+                                        'service_desk_ticket_reads': 'account_id,ticket_id'}.get(name, 'rowid'))).fetchall()
                 for name, in self.db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")}
 
     def populate_matrix(self):
