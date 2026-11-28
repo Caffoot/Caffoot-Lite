@@ -19,7 +19,7 @@ from backend.equipment_lifecycle_schema import migrate_equipment_lifecycle
 
 from backend.service_desk_schema import (migrate_service_desk, migrate_service_desk_reporting,
                                          migrate_ticket_software, migrate_message_reads,
-                                         validate_message_reads)
+                                         validate_message_reads, migrate_ticket_reads, validate_ticket_reads)
 
 from backend.email_templates import migrate_email_templates
 
@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 31
+SCHEMA_VERSION = 32
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -334,6 +334,11 @@ def _initialise_database(connection):
                 migrate_message_reads(connection)
                 connection.execute("INSERT INTO schema_migrations(version) VALUES(31)")
             validate_message_reads(connection)
+        if SCHEMA_VERSION >= 32:
+            if 32 not in versions:
+                migrate_ticket_reads(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(32)")
+            validate_ticket_reads(connection)
         if SCHEMA_VERSION >= 31:
             reconcile_employment_logins(connection)
         connection.commit()

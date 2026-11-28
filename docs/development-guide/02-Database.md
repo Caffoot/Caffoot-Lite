@@ -1,8 +1,8 @@
 # 02 — SQLite database
 
-> **Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
+> **Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. The final native correction branch targets additive schema 32; it is draft development pending independent review and owner acceptance. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
 
-> **Historical Stage 6.2 checkpoint — 24 November 2026:** `2107de3668b08c5abdfdae6fe231a3114bbfc380` used schema 28. Its isolated schema-10 → 28 result remains in the [Stage 6.2 evidence](../development-handovers/evidence/stage-6-2/README.md). It does not establish current schema-31 upgrade/recovery acceptance.
+> **Historical Stage 6.2 checkpoint — 24 November 2026:** `2107de3668b08c5abdfdae6fe231a3114bbfc380` used schema 28. Its isolated schema-10 → 28 result remains in the [Stage 6.2 evidence](../development-handovers/evidence/stage-6-2/README.md). It does not establish current schema-32 upgrade/recovery acceptance.
 
 > **Historical Batch 3.12 review branch:** Schema 20 updates the built-in IT Staff default and preserves existing account levels through compatibility overrides. No stock tables or journal entries are migrated. See [dashboard and upgrade contract](IT-Assets-Dashboard.md). Earlier dated checkpoints below retain their historical scope.
 
@@ -14,7 +14,7 @@ The code keeps Devices, IPAM and Racks records in separate tables, along with ac
 
 ## Current Domain Storage Map
 
-The current schema-31 database holds more than the original infrastructure collections. Use this map before the dated migration records below; those records explain how the schema evolved rather than listing every current table.
+The current schema-32 database holds more than the original infrastructure collections. Use this map before the dated migration records below; those records explain how the schema evolved rather than listing every current table.
 
 | Domain | Definitions and ownership |
 | --- | --- |
@@ -124,6 +124,6 @@ Schema 26 adds the nullable `affected_software` label to `service_desk_tickets`.
 
 ## Later Integrated Storage
 
-Schema 27 stores effective Service Desk calendars and per-account reporting preferences. Schema 28 adds `email_templates` and `email_branding`, including managed logo bytes. Schema 29 adds `device_assignment_departments` and the shared-custody safeguards. Schema 30 adds temporary-password change state and limited password-change proofs. Schema 31 adds `service_desk_message_reads`, with independent account/message read receipts. The exact table definitions remain in [schema.py](../../backend/schema.py), [shared_device_schema.py](../../backend/shared_device_schema.py), [service_desk_schema.py](../../backend/service_desk_schema.py) and [email_templates.py](../../backend/email_templates.py).
+Schema 27 stores effective Service Desk calendars and per-account reporting preferences. Schema 28 adds `email_templates` and `email_branding`, including managed logo bytes. Schema 29 adds `device_assignment_departments` and the shared-custody safeguards. Schema 30 adds temporary-password change state and limited password-change proofs. Schema 31 adds `service_desk_message_reads`, with independent account/message read receipts. Schema 32 adds `service_desk_ticket_reads(account_id,ticket_id)` WITHOUT ROWID, a composite primary key, cascading account/ticket foreign keys and a ticket lookup index. It starts empty without modifying any earlier table rows or receipts. Startup validates its columns, primary key, foreign keys, index and foreign-key integrity within the existing migration transaction; incompatible storage stops startup. Clean Start cascades receipts through ticket deletion, and account deletion removes only that account's receipts. Newer-schema rejection remains mandatory. The exact table definitions remain in [schema.py](../../backend/schema.py), [shared_device_schema.py](../../backend/shared_device_schema.py), [service_desk_schema.py](../../backend/service_desk_schema.py) and [email_templates.py](../../backend/email_templates.py).
 
-Staff offboarding reconciliation runs at schema 31 without adding a new migration number. It disables enabled logins linked to inactive Staff and revokes sessions/proofs transactionally, retaining identities and equipment history; a last-active-administrator conflict rolls back startup. See [upgrade safeguards](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). No current production upgrade/recovery result is implied.
+Staff offboarding reconciliation was introduced at schema 31 without adding a new migration number and continues at schema 32. It disables enabled logins linked to inactive Staff and revokes sessions/proofs transactionally, retaining identities and equipment history; a last-active-administrator conflict rolls back startup. See [upgrade safeguards](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). No current production upgrade/recovery result is implied.

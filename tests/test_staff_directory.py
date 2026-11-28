@@ -644,7 +644,7 @@ class StaffDirectoryTests(unittest.TestCase):
         reconciled = self.snapshot()
         initialise_database(self.db)
         self.assertEqual(self.snapshot(), reconciled)
-        self.assertEqual(self.db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (31,))
+        self.assertEqual(self.db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (32,))
 
     def test_legacy_last_administrator_conflict_stops_entire_upgrade(self):
         linked = self.linked_staff()

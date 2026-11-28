@@ -94,7 +94,7 @@ The badges refresh on returning to the application, moving between workspaces, r
 
 For example, Casey and Jordan are both current members of a Department with a shared printer. IT sends two visible replies on its ticket. Each account has its own two unread replies. When Casey reads Updates, Casey's count clears; Jordan's remains two until Jordan reads the conversation. A reply you write yourself is not unread for you. Original ticket creation, original attachments, status-only changes and edits to existing replies are not new unread replies. Internal IT notes never contribute to employee counts.
 
-If your Department membership or equipment custody changes, the same existing access rules determine which tickets and replies can appear. An unread badge cannot provide access to an earlier holder's conversation. See [Who Can See A Ticket?](#who-can-see-a-ticket) and [Unread Reply Administration](Service-Desk-Administration.md#understand-unread-reply-indicators).
+If your Department membership or equipment custody changes, the same existing access rules determine which tickets and replies can appear. An unread badge cannot provide access to an earlier holder's conversation. See [Who Can See A Ticket?](#who-can-see-a-ticket) and [Unread Reply Administration](Service-Desk-Administration.md#understand-unread-indicators).
 
 ![Department Tickets with an unread count beside My Tickets, the Department Tickets tab and the ticket number.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/unread-department-tickets-desktop-light.png)
 
@@ -199,20 +199,31 @@ If a temporary refresh failure occurs, the last successful results remain visibl
 
 *Use the queue filters to narrow the list, then open a ticket from its row.*
 
-## Read Unread Replies In The IT Queue
+<a id="read-unread-replies-in-the-it-queue"></a>
 
-In **IT → Service Desk**, the sidebar badge counts distinct accessible tickets with unread replies across the IT queue, independently of status, assignment, search and pagination. The number beside each ticket number counts that ticket's unread replies. An authorised technician can have a different total from an employee because the IT view includes permitted internal notes.
+## Recognise New Requests In IT Service Desk
 
-1. Open **IT → Service Desk**, clear or change filters if necessary, and locate a ticket with an unread number.
-2. Select the ticket number or **Open Details**. The window opens on **Overview**; the number beside **Updates** is still present.
-3. Select **Updates** and read the permitted employee replies, technician updates and resolution notes. Only the successfully loaded conversation is acknowledged for your account. Your own replies do not count, and reading as IT does not clear an employee's or another technician's badges.
-4. If a further reply arrives after that conversation was loaded, its unread number remains until you select Updates again. Use the existing technician actions only if you have the applicable editing permission. A technician with read-only access can read and acknowledge their own permitted replies without being able to edit the ticket.
+Authorised technicians use **IT → Service Desk**, with effective Read access to **Service Desk** and the affected equipment section. The corresponding Devices or IT Assets feature must be enabled. An active account and any required MFA are still necessary; receiving a badge does not grant access to a ticket.
 
-![Service Desk shows one unread ticket beside the sidebar entry and one unread reply beside its ticket reference.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/unread-it-queue-desktop-light.png)
+1. Look beside **Service Desk** in the sidebar. Its number is the total of distinct accessible tickets with unread items, across all statuses, pages and filters. Each original submission counts once for another authorised IT account. Your own submission does not create an unread item for you, and original attachments do not add extra items.
+2. In **Ticket Queue**, find the ticket number. Its number counts the unread original request plus eligible replies by other accounts. The accessible label says **unread item** or **unread items**. For example, a new ticket with two original files still starts at **1**. A subsequent eligible reply makes it **2** for a technician who has read neither.
+3. Select the ticket number or **Open Details**. **Overview** and **History** leave unread items unchanged. If a sidebar total includes a ticket hidden by the current status or search, use **Clear Filters**, review **All Tickets** and check other pages.
+4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are acknowledged for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
+5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-*The IT sidebar counts accessible tickets with unread replies across all queue pages and filters.*
+![IT Service Desk queue showing one unread item beside each new fictional ticket and a distinct-ticket sidebar count.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png)
 
-For sign-in, feature, equipment and custody checks see [Administer The Service Desk](Service-Desk-Administration.md#understand-unread-reply-indicators). The IT count does not grant permission to see any restricted tickets or notes.
+*An original request contributes one unread item, including a request submitted with an attachment.*
+
+![IT Updates showing a recorded original request followed by a later technician reply.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
+
+*Original Request appears inside the existing Updates conversation. Read status belongs to the signed-in account.*
+
+For example, Alex raises a laptop ticket. Sam and Dave can both read that equipment's tickets. Each sees one unread item. When Sam reads Updates, Sam's original-request indicator clears; Dave's remains until Dave reads it. If Dave raises a separate ticket, it creates an original-request unread item for Sam, but none for Dave. Internal IT notes are eligible only in authorised IT views; employee indicators retain their existing reply-only behaviour described in [Recognise And Read New Replies](#recognise-and-read-new-replies).
+
+Tickets already present also contribute an original-request unread item for eligible IT accounts until acknowledged. Previously saved message receipts remain intact. Original submissions are counted separately from reply messages; no extra reply is created. Status-only changes and edits do not create new unread items. A reply arriving after a loaded conversation snapshot stays unread until you load Updates again.
+
+If the conversation fails to load, its original request is unavailable, or the window changes before display, no acknowledgement is made. If you see **Unable to mark items as read**, reopen **Updates** after checking your connection. Badges refresh on return, navigation, relevant successful ticket actions, acknowledgement and every 30 seconds while the application is visible; background refresh does not read conversations. Account-specific receipts survive signing out and restarting. Changes to permissions, equipment features or current custody are rechecked when each request is made; ask an administrator to check access rather than widening it just to remove a badge.
 
 ## Read Service Desk Activity
 

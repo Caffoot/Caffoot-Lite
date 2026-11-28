@@ -2,7 +2,7 @@
 
 ## Final native correction development — 28 November 2026
 
-Owner-approved #496/#497 correction branch starts directly at verified remote `904cba1a0978c2210e7aa0094b49aeaa23967a02`. #496 is implemented with readable role/access and Department comparisons, future event-time Department names, preserved history/export/redaction and focused checks. [Bounded correction handover and genuine evidence](../development-handovers/Milestone-01-Final-Native-Corrections.md). This is draft development, not independent review or native acceptance; earlier checkpoint and acceptance records below remain historical.
+Owner-approved #496/#497 correction branch starts directly at verified remote `904cba1a0978c2210e7aa0094b49aeaa23967a02`. #496 is implemented with readable role/access and Department comparisons, future event-time Department names, preserved history/export/redaction and focused checks. [Bounded correction handover and genuine evidence](../development-handovers/Milestone-01-Final-Native-Corrections.md). #497 adds schema-32 per-account original-request receipts through the existing IT Updates acknowledgement/count path, preserving employee indicators and message receipts. Fresh, schema-10 and schema-31 migration checks and focused security/browser checks are recorded in the same handover. This is draft development, not independent review or native acceptance; earlier checkpoint and acceptance records below remain historical.
 
 ## Current Boundary — 28 November 2026
 

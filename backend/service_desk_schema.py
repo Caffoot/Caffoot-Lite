@@ -223,3 +223,38 @@ def validate_message_reads(connection):
         raise RuntimeError('Missing Service Desk read receipt index')
     if connection.execute("PRAGMA foreign_key_check(service_desk_message_reads)").fetchone():
         raise RuntimeError('Invalid Service Desk read receipt data')
+
+
+
+def migrate_ticket_reads(connection):
+    """Add original-request receipts without initialising or changing read state."""
+    connection.execute("""
+        CREATE TABLE service_desk_ticket_reads (
+            account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            ticket_id INTEGER NOT NULL REFERENCES service_desk_tickets(id) ON DELETE CASCADE,
+            PRIMARY KEY(account_id,ticket_id)
+        ) WITHOUT ROWID
+    """)
+    connection.execute("""
+        CREATE INDEX service_desk_ticket_reads_ticket ON service_desk_ticket_reads(ticket_id)
+    """)
+
+
+def validate_ticket_reads(connection):
+    """Reject a marker with missing, incompatible or invalid receipt storage."""
+    columns = connection.execute("PRAGMA table_info(service_desk_ticket_reads)").fetchall()
+    if [(row[1], row[2], row[3], row[5]) for row in columns] != [
+            ('account_id', 'INTEGER', 1, 1), ('ticket_id', 'INTEGER', 1, 2)]:
+        raise RuntimeError('Invalid Service Desk original-request receipt schema')
+    references = connection.execute("PRAGMA foreign_key_list(service_desk_ticket_reads)").fetchall()
+    if {(row[2], row[3], row[4], row[6]) for row in references} != {
+            ('accounts', 'account_id', 'id', 'CASCADE'),
+            ('service_desk_tickets', 'ticket_id', 'id', 'CASCADE')} or len(references) != 2:
+        raise RuntimeError('Invalid Service Desk original-request receipt relationships')
+    index = connection.execute("PRAGMA index_info(service_desk_ticket_reads_ticket)").fetchall()
+    if [row[2] for row in index] != ['ticket_id'] or not any(
+            row[1] == 'service_desk_ticket_reads_ticket' and row[4] == 0
+            for row in connection.execute("PRAGMA index_list(service_desk_ticket_reads)")):
+        raise RuntimeError('Missing Service Desk original-request receipt index')
+    if connection.execute("PRAGMA foreign_key_check(service_desk_ticket_reads)").fetchone():
+        raise RuntimeError('Invalid Service Desk original-request receipt data')

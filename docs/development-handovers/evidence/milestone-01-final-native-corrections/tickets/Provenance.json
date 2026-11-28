@@ -1,0 +1,33 @@
+{
+  "checks": [
+    "Overview, History, background fetch, failed load and missing-original render leave original unread.",
+    "A displayed original with no replies is acknowledged for this account; concurrent later reply stays unread.",
+    "Original request and accurate item labels render in desktop/mobile light and dark without horizontal overflow.",
+    "Real application-process restart retains independent original/message read receipts."
+  ],
+  "captures": [
+    "service-desk-original-unread.png",
+    "service-desk-original-updates.png"
+  ],
+  "revision": "3c9a49a3f2b5f229f465332d963dad623c3bcf2c",
+  "browser": "155.0.8059.79",
+  "schema": 32,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "fixture": "Existing approved Service Desk reporting SQLite fixture; new fictional requests and concurrent reply saved through actual HTTPS API. Failed-load injections are removed before capture. Linux x86-64 automated development checks; no native acceptance.",
+  "sourceHashes": {
+    "backend/schema.py": "6dff9de9e76a18f367776962a4df3f4cf7513ffa7b3ee7f6e139044960cb8b5d",
+    "backend/service_desk_schema.py": "92c201c079b62c65fdaf1b3338315e88a9072021cd97a31825563f01bc100769",
+    "backend/service_desk_reads.py": "d5e580e4d7e7c37180fa7ea0ebf49f777d88ae8bcf7707552cec9788b4ee0698",
+    "backend/service_desk.py": "5bdb6213cc8ee4892023324af5d4d10f23a3e90243228d339114667a04c0c280",
+    "backend/server.py": "8193298740478ae26efb016d4438d2fdf62ac81f70b07f86dde80d00ec689ceb",
+    "interface/service-desk.js": "fd6d9e133f1217eec384b7cdd42888899419ba8ca84058eb49da3a93d874e2bf",
+    "tests/final-ticket-unread-interface.cjs": "4b0e152be2f177d156f72e7ca30574819c3102f5f6937a09ec79cf7e2c181803"
+  },
+  "hashes": {
+    "service-desk-original-unread.png": "f36086d152bad529eed506772fec42c589ea61a308cbd7e8803e9858f61a586f",
+    "service-desk-original-updates.png": "9a4ef34a5cecd56069e712bf048bcfb7dd5a723a5fe270dfca54fb63bee80b12"
+  }
+}

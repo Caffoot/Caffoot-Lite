@@ -2,7 +2,7 @@
 
 ## In simple terms
 
-**Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
+**Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. The final native correction branch targets additive schema 32; it is draft development pending independent review and owner acceptance. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
 
 Stage 1's role tables, permission policy, MFA flow and reviewed administrator role changes remain in use. Stage 2 adds independent optional-feature rules; Stage 3 adds Staff/Department equipment assignments and IT Assets workflows; Stage 4 adds Suppliers/Purchasing, equipment-supplier relationships and Equipment Lifecycle. Service Desk adds technician/employee ticket workflows, reporting, email templates and notifications on the same server and database. These integrations are on the unreleased milestone branch. Refer to [Role Permissions](Role-Permissions.md), [Optional Features](Optional-Features.md) and [Staff Directory Foundation](Staff-Directory-Foundation.md) for their established contracts.
 
