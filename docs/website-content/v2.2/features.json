@@ -96,7 +96,8 @@
             "targetId": "legacySecurity"
           }
         ]
-      }
+      },
+      "cardLinkLabel": "Explore Device Inventory →"
     },
     {
       "id": "it-assets-and-stock",
@@ -163,7 +164,8 @@
         "it-assets-correct-movement",
         "it-assets-dashboard",
         "connected-equipment-journey"
-      ]
+      ],
+      "cardLinkLabel": "Explore IT Assets & Stock →"
     },
     {
       "id": "ip-address-management",
@@ -248,7 +250,8 @@
             "targetId": "legacySecurity"
           }
         ]
-      }
+      },
+      "cardLinkLabel": "Explore IPAM →"
     },
     {
       "id": "network-racks",
@@ -338,7 +341,8 @@
             "targetId": "legacySecurity"
           }
         ]
-      }
+      },
+      "cardLinkLabel": "Explore Network Racks →"
     },
     {
       "id": "staff-and-departments",
@@ -403,7 +407,8 @@
         "device-assignments-and-my-equipment",
         "connected-equipment-journey",
         "roles-section-permissions-and-mfa"
-      ]
+      ],
+      "cardLinkLabel": "Explore Staff & Departments →"
     },
     {
       "id": "it-service-desk",
@@ -468,7 +473,8 @@
         "service-desk-time-zone",
         "email-templates-and-company-branding",
         "connected-service-desk-journey"
-      ]
+      ],
+      "cardLinkLabel": "Explore IT Service Desk →"
     },
     {
       "id": "suppliers-and-purchasing",
@@ -532,7 +538,8 @@
         "supplier-issues-and-purchasing",
         "equipment-supplier-integration",
         "connected-equipment-journey"
-      ]
+      ],
+      "cardLinkLabel": "Explore Suppliers & Purchasing →"
     },
     {
       "id": "equipment-lifecycle",
@@ -595,7 +602,8 @@
         "equipment-lifecycle",
         "device-stock-registration-and-reissue",
         "connected-equipment-journey"
-      ]
+      ],
+      "cardLinkLabel": "Explore Equipment Lifecycle →"
     },
     {
       "id": "users-and-permissions",
@@ -649,7 +657,8 @@
         "staff-members",
         "audit-trail",
         "optional-features-and-link-to-ipam"
-      ]
+      ],
+      "cardLinkLabel": "Explore Users & Permissions →"
     }
   ],
   "images": [

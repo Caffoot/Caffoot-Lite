@@ -17,21 +17,17 @@
         "targetId": "documentation"
       },
       {
-        "label": "Community",
-        "targetId": "discussions"
+        "label": "FAQs",
+        "targetId": "faq"
       },
       {
         "label": "About",
         "targetId": "about"
-      },
-      {
-        "label": "Roadmap",
-        "targetId": "roadmap"
       }
     ],
     "downloadLabel": "Get Caffoot Lite",
     "footerDescription": "Free, open-source IT management for small businesses, IT teams and home labs.",
-    "footerTagline": "Infrastructure, Simplified.",
+    "footerTagline": "Everyday IT Management.",
     "footerCommunityLinks": [
       {
         "label": "GitHub Discussions",
@@ -52,7 +48,35 @@
     ],
     "footerFeatureHeading": "Explore",
     "footerCommunityHeading": "Get Involved",
-    "copyrightText": "Caffoot · Free And Open Source"
+    "copyrightText": "Caffoot · Free And Open Source",
+    "footerHelpHeading": "Help & Documentation",
+    "footerHelpLinks": [
+      {
+        "label": "Documentation Centre",
+        "targetId": "documentation"
+      },
+      {
+        "label": "Getting Started",
+        "targetId": "documentation-v2.2"
+      },
+      {
+        "label": "Installation",
+        "targetId": "installation"
+      },
+      {
+        "label": "Frequently Asked Questions",
+        "targetId": "faq"
+      },
+      {
+        "label": "Backup & Recovery",
+        "targetId": "legacy-import-and-docker-upgrade"
+      },
+      {
+        "label": "Previous Versions",
+        "targetId": "previous-versions"
+      }
+    ],
+    "footerVersionNote": "Version-specific links are v2.2 preview guides (unreleased). Choose your installed version in the Documentation Centre."
   },
   "hero": {
     "eyebrow": "Infrastructure, Simplified.",
@@ -67,10 +91,12 @@
   "introduction": {
     "kicker": "What Is Caffoot Lite?",
     "heading": "Your Everyday IT Management, All In One Place.",
-    "lead": "Which equipment is available to issue? Who holds a laptop? Which addresses are recorded as available, and what support requests need attention? Caffoot Lite brings these everyday questions together.",
+    "lead": "Managing IT involves much more than keeping a list of computers. Knowing where equipment is located, who is using it, what is available in stock and which support requests need attention are all part of everyday IT management.",
     "paragraphs": [
-      "Keep Devices, IP addresses and rack layouts connected to the people and equipment you manage. Record physical stock, assignments, supplier information, lifecycle dates and support work without maintaining separate spreadsheets for every task.",
-      "Caffoot Lite is designed for small businesses, IT teams and home labs. Choose the optional features you need, and grant people the access appropriate to their work."
+      "Caffoot Lite brings these responsibilities together in a single, free, open-source application. Manage your physical and virtual Devices, IP addresses and network racks alongside Staff Members, Departments, IT Assets, Suppliers and equipment lifecycle information.",
+      "Follow equipment throughout its working life, from purchasing and receiving stock to issuing it to staff, recording returns, planning replacements and managing IT support requests. Connected records help you maintain a clearer picture of your infrastructure without relying on separate spreadsheets for every task.",
+      "Designed for small businesses, IT teams and home labs, Caffoot Lite allows you to choose the features you need and control who can access them. Employees can view their eligible equipment and raise support requests, whilst authorised IT staff manage inventory, stock and support activities.",
+      "Self-hosted on your own infrastructure, Caffoot Lite keeps you in control of your installation and your data. There are no software subscription fees, and you can start with the features that matter most to you."
     ],
     "atAGlance": [
       {
@@ -111,7 +137,8 @@
         "label": "Explore Racks"
       }
     ],
-    "storageNote": "Shared server records and associated files are stored in persistent /data. Protect the complete data with regular external backups. Standalone v1.3.3 stores inventory in the browser and needs regular JSON exports."
+    "storageNote": "Shared server records and associated files are stored in persistent /data. Protect the complete data with regular external backups. Standalone v1.3.3 stores inventory in the browser and needs regular JSON exports.",
+    "closingSlogan": "Your Infrastructure. Your Users. Your Data."
   },
   "showcase": {
     "kicker": "Explore Caffoot Lite",

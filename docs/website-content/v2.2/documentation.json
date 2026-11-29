@@ -8,7 +8,126 @@
       "socialImageId": "hero-dashboard"
     },
     "heading": "User and Administrator Documentation",
-    "intro": "Choose the version you use and follow the guide for your task. The v2.2 guides describe the unreleased candidate; examples use fictional records."
+    "intro": "Everything you need to install, configure and use Caffoot Lite with confidence.",
+    "welcomeHeading": "Welcome to the Caffoot Lite Documentation Centre",
+    "welcomeParagraphs": [
+      "Whether you're getting started, managing your everyday IT infrastructure or administering Caffoot Lite for your organisation, our documentation provides detailed, step-by-step instructions, application screenshots and practical examples.",
+      "Choose the version of Caffoot Lite you are using before following the relevant guides."
+    ],
+    "versionHeading": "Choose Your Version",
+    "shortcutLabel": "v2.2 Guide Shortcut — Unreleased",
+    "faqHeading": "Have A Question?",
+    "faqIntro": "Find answers to common questions about Caffoot Lite, its features, installation and data management.",
+    "faqLabel": "View Frequently Asked Questions",
+    "audiences": [
+      {
+        "anchor": "user-guides",
+        "heading": "User Documentation",
+        "indexHeading": "User Guides",
+        "intro": "Learn how to use Caffoot Lite for everyday IT management, equipment tracking and support.",
+        "label": "Explore User Guides",
+        "topics": [
+          {
+            "label": "Devices & Network Infrastructure",
+            "guideIds": [
+              "devices",
+              "ipam",
+              "network-racks",
+              "optional-features-and-link-to-ipam"
+            ]
+          },
+          {
+            "label": "IT Assets & Stock",
+            "guideIds": [
+              "it-assets-stock-intake",
+              "it-assets-issue-return-and-write-off",
+              "device-stock-registration-and-reissue",
+              "associated-equipment",
+              "it-assets-correct-movement",
+              "it-assets-dashboard"
+            ]
+          },
+          {
+            "label": "Staff & Departments",
+            "guideIds": [
+              "staff-members",
+              "departments-and-shared-equipment",
+              "device-assignments-and-my-equipment"
+            ]
+          },
+          {
+            "label": "IT Service Desk",
+            "guideIds": [
+              "service-desk-tickets",
+              "connected-service-desk-journey"
+            ]
+          },
+          {
+            "label": "Suppliers & Purchasing",
+            "guideIds": [
+              "supplier-management",
+              "supplier-issues-and-purchasing",
+              "equipment-supplier-integration"
+            ]
+          },
+          {
+            "label": "Equipment Lifecycle",
+            "guideIds": [
+              "equipment-lifecycle",
+              "connected-equipment-journey"
+            ]
+          }
+        ]
+      },
+      {
+        "anchor": "administrator-guides",
+        "heading": "Administrator Documentation",
+        "indexHeading": "Administrator Guides",
+        "intro": "Learn how to install, configure, secure and maintain your Caffoot Lite installation.",
+        "label": "Explore Administrator Guides",
+        "topics": [
+          {
+            "label": "Installation & Configuration",
+            "guideIds": [
+              "installation",
+              "optional-features-and-link-to-ipam",
+              "service-desk-administration",
+              "service-desk-time-zone"
+            ]
+          },
+          {
+            "label": "Users, Roles & Permissions",
+            "guideIds": [
+              "roles-section-permissions-and-mfa"
+            ]
+          },
+          {
+            "label": "Multi-Factor Authentication",
+            "guideIds": [
+              "roles-section-permissions-and-mfa"
+            ]
+          },
+          {
+            "label": "Email & Company Branding",
+            "guideIds": [
+              "email-templates-and-company-branding"
+            ]
+          },
+          {
+            "label": "Audit Trail",
+            "guideIds": [
+              "audit-trail"
+            ]
+          },
+          {
+            "label": "Backup, Upgrade & Recovery",
+            "guideIds": [
+              "legacy-import-and-docker-upgrade"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "versions": [
     {
