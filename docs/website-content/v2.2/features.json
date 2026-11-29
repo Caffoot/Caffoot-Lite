@@ -659,6 +659,19 @@
       "height": 1000,
       "theme": "light",
       "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/pull/498"
+    },
+    {
+      "id": "hero-dashboard",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/dashboard-overview-v22.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/dashboard-overview-v22-provenance.json",
+      "sourceSha256": "7be8ef3f241ab2ef9116f99ebef5ffeacd13931cdd3f5beac7d4a2e2ce66ac6c",
+      "alt": "Caffoot Lite Dashboard Overview showing device and network totals, quick access, recent devices, rack capacity and the expanded navigation menu.",
+      "caption": "Dashboard Overview with fictional test records, showing saved infrastructure, rack capacity and IP address allocations.",
+      "width": 2048,
+      "height": 1076,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7256145562"
     }
   ]
 }
