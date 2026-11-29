@@ -222,16 +222,18 @@
     "kicker": "About Caffoot",
     "heading": "Built From A Real Need. Made For Everyone.",
     "paragraphs": [],
-    "creatorHeading": "Meet The Creator",
+    "creatorHeading": "How Caffoot Began",
     "creatorParagraphs": [
-      "Caffoot began as a Microsoft Access database application, built to solve a practical infrastructure management challenge for a client.",
-      "I wanted to take that idea further: make it responsive, straightforward to use and independent of office software. As someone who loves open-source software, I also wanted to create something that other people could use and build on.",
-      "That became Caffoot Lite — a free, open-source way to organise IT infrastructure. The Docker edition brings shared infrastructure, people, equipment and support records together, while the original standalone edition remains available separately."
+      "Caffoot started as a Microsoft Access database I built for a client who needed a better way to manage their IT infrastructure.",
+      "I've always enjoyed using open-source software, and I wanted to create something of my own that others could use. I decided to take what I'd built and turn it into a web-based application that was simple to use and didn't rely on Microsoft Access.",
+      "That's how Caffoot Lite came about. I wanted to make something useful for people managing IT equipment and networks, whether they're running a small business, working in IT or looking after their own home lab.",
+      "Caffoot Lite is free and open source, and I want to keep it that way."
     ],
     "creatorPhotoId": "assets/creator.jpg",
-    "aiHeading": "Human Ideas. AI-Assisted Development.",
+    "aiHeading": "Developing Caffoot Lite",
     "aiParagraphs": [
-      "Caffoot is shaped by a real-world need and developed with the help of modern tools, including AI-assisted coding. The ideas, direction and ongoing improvements are driven by its creator, with a focus on useful features, simplicity and continuous improvement."
+      "I use AI-assisted coding tools to help me develop Caffoot Lite. The ideas, features and direction of the project come from me, and I'm actively involved in reviewing and testing the application as it develops.",
+      "My aim is to keep Caffoot Lite straightforward, useful and accessible to everyone."
     ]
   },
   "faq": {

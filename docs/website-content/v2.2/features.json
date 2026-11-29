@@ -411,11 +411,11 @@
       "navLabel": "IT Service Desk",
       "cardTitle": "IT Service Desk",
       "cardSummary": "Manage eligible employee support requests and IT technician work with separate access boundaries.",
-      "cardImageId": "service-desk-original-unread",
+      "cardImageId": "service-desk-overview-v22",
       "seo": {
         "title": "Self-Hosted IT Service Desk Software | Caffoot Lite",
         "description": "Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.",
-        "socialImageId": "service-desk-original-unread"
+        "socialImageId": "service-desk-overview-v22"
       },
       "hero": {
         "heading": "Self-Hosted IT Service Desk Software",
@@ -423,7 +423,7 @@
         "description": "Give employees a way to report problems with their assigned equipment and let authorised technicians manage the work in a shared queue. Keep the equipment, conversation and resolution history connected while respecting current custody and Department access."
       },
       "images": [
-        "service-desk-original-unread"
+        "service-desk-overview-v22"
       ],
       "sections": [
         {
@@ -782,6 +782,19 @@
       "height": 1076,
       "theme": "light",
       "approvalReference": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7256145562"
+    },
+    {
+      "id": "service-desk-overview-v22",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-service-desk-2026-11-29/service-desk-overview-v22.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-service-desk-2026-11-29/Provenance.json",
+      "sourceSha256": "b07cbbca18f47889db142e091977ba3fb9cf447bbbfea4d3bf04f884e938132e",
+      "alt": "Service Desk overview showing 6 Open, 0 In Progress and 0 On Hold tickets, Today activity with 2 tickets created, Technician Activity and a sidebar unread count of 3.",
+      "caption": "Service Desk workload and activity overview with fictional test data; the ticket queue is below the captured viewport.",
+      "width": 2048,
+      "height": 1129,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7258958111"
     }
   ]
 }
