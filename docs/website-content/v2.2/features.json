@@ -29,14 +29,29 @@
           "body": "Record Device types, manufacturers, serial numbers, locations and hardware details. Maintain supported host and virtual machine relationships instead of creating separate disconnected lists."
         },
         {
+          "id": "virtual-machines",
+          "heading": "Manage Physical Servers and Virtual Machines",
+          "body": "Record eligible physical hypervisor hosts, their hypervisor software and optional version. For supported virtual machines, record their host relationship, vCPUs, allocated RAM, virtual disk and network adapters. These are inventory records; Caffoot Lite does not provision, migrate or monitor virtual machines."
+        },
+        {
           "id": "network",
           "heading": "Link Equipment to Networks",
           "body": "Record equipment without an IP address when appropriate. Use eligible basic IPv4 information or link a saved address to managed IPAM explicitly. Enabling IPAM does not silently convert existing addresses."
         },
         {
+          "id": "rack-placement",
+          "heading": "Connect Equipment to Network Racks",
+          "body": "With the required Devices and Racks permissions, record the cabinet, mounting face and rack-unit position of eligible equipment. Supported tabletop or shelf-mounted Devices can reference a recorded Rack shelf rather than occupying their own rack units."
+        },
+        {
           "id": "custody",
           "heading": "Keep Equipment History Connected",
           "body": "Follow the same Device identity through eligible assignment, stock return, preparation and reissue. The Device record does not itself prove physical custody or readiness."
+        },
+        {
+          "id": "editing",
+          "heading": "Keep Records Up to Date",
+          "body": "A temporary exclusive edit reservation helps prevent conflicting changes to the same Device. Other authorised users can still view it and edit different Devices. Abandoned reservations normally expire after five minutes. Managed IP and rack placement changes require the relevant additional section permissions."
         },
         {
           "id": "access",
@@ -169,7 +184,12 @@
         {
           "id": "preview",
           "heading": "Preview Subnet and Address Changes",
-          "body": "Use guided subnet batches and review proposed changes before saving. Recorded availability is not proof that an address is unused on a live network."
+          "body": "Plan adjacent networks using Consecutive, space them ten subnet-sized steps apart with Every 10th Subnet, or edit individual ranges using Custom CIDRs. Review proposed names, purposes, gateways and optional VLANs before saving. Create up to 50 subnets per operation, with validation of ranges and settings; the batch saves together or none of it saves. Fifty is not an installation-wide limit. Recorded availability is not proof that an address is unused on a live network."
+        },
+        {
+          "id": "shared-records",
+          "heading": "Work Together on a Shared Inventory",
+          "body": "The self-hosted Docker edition stores shared records in SQLite. Administrators manage access to IPAM and related sections. Authorised users can review recorded activity in Audit Trail, but change history does not replace external backups of the complete persistent data."
         },
         {
           "id": "scope",
@@ -239,17 +259,27 @@
         {
           "id": "faces",
           "heading": "See Both Rack Faces",
-          "body": "Record measured rack enclosures and inspect front and rear elevations. View where equipment is recorded, including supported horizontal and vertical accessories."
+          "body": "Record measured rack enclosures, including their name, location, height and dimensions. Inspect front and rear elevations independently, with supported horizontal and vertical accessories. Vertical 0U accessories do not consume central rack units."
         },
         {
           "id": "placement",
           "heading": "Document Equipment Placement",
-          "body": "Review Device placement, shelves and dependent equipment. Check collisions and the intended face before changing a layout."
+          "body": "Review Device placement, shelves and dependent equipment. Position checks help prevent overlapping equipment on the relevant face. A conflicting edit reservation, changed record or invalid placement can reject a move and preserve the original position."
+        },
+        {
+          "id": "shelf-dependencies",
+          "heading": "Manage Shelves and Dependent Equipment",
+          "body": "Supported tabletop or shelf-mounted Devices reference an actual Rack shelf and derive its position without occupying separate rack units. Removing a shelf that holds Devices requires both Devices Edit and Racks Edit, and an explicit replacement shelf or retirement choice for each linked Device. The reviewed removal and changes save together or none do. Retirement retains the Device record and history while clearing its active placement."
         },
         {
           "id": "capacity",
           "heading": "Plan Available Space",
           "body": "Use saved rack positions and capacity to plan changes, and print or save a rack view as PDF. Physical measurements and actual installations still need to be checked."
+        },
+        {
+          "id": "manual-records",
+          "heading": "Practical Rack Documentation",
+          "body": "Caffoot Lite records the equipment you document. It does not automatically detect equipment or physical changes in a cabinet. Keep recorded positions and dimensions up to date as your infrastructure changes."
         },
         {
           "id": "access",
@@ -516,17 +546,22 @@
         {
           "id": "roles",
           "heading": "Manage Roles and Individual Access",
-          "body": "Use reusable roles and explicit account overrides. The protected Staff Member baseline does not grant general inventory access. Feature switches and permissions are separate."
+          "body": "Use reusable roles and explicit account overrides to manage access. No Access denies general access, Read allows authorised viewing and Edit permits authorised changes, subject to feature switches and cross-section checks. The protected Staff Member baseline does not grant general inventory access."
         },
         {
           "id": "mfa",
           "heading": "Protect Sign-In",
-          "body": "Use multi-factor authentication where required. Wider access requires MFA; account recovery does not bypass it. No public account registration is provided."
+          "body": "Administrators, accounts with wider Read or Edit access and accounts with an enabled additional role require multi-factor authentication (MFA). Eligible baseline-only Staff Members can enrol voluntarily. Account recovery does not remove or bypass MFA. No public account registration is provided."
         },
         {
           "id": "accounts",
           "heading": "Maintain Accounts and Staff Links",
-          "body": "Administrators manage linked accounts and eligible appointments. Users can maintain personal details, verify an email address and use configured recovery."
+          "body": "Administrators manage linked accounts and eligible appointments. In My Account, users can maintain personal details and change their password. Password recovery requires an active account, a verified email address and configured outgoing email. Recovery does not remove or bypass MFA."
+        },
+        {
+          "id": "editing",
+          "heading": "Prevent Conflicting Device Changes",
+          "body": "A temporary exclusive edit reservation helps prevent two people changing the same Device at once. Other authorised users can still view it and edit different Devices. Abandoned reservations normally expire after five minutes."
         },
         {
           "id": "history",
