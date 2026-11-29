@@ -413,14 +413,14 @@
       "cardSummary": "Manage eligible employee support requests and IT technician work with separate access boundaries.",
       "cardImageId": "service-desk-overview-v22",
       "seo": {
-        "title": "Self-Hosted IT Service Desk Software | Caffoot Lite",
+        "title": "Self-Hosted IT Service Desk & Support Ticketing Software | Caffoot Lite",
         "description": "Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.",
         "socialImageId": "service-desk-overview-v22"
       },
       "hero": {
-        "heading": "Self-Hosted IT Service Desk Software",
+        "heading": "Self-Hosted IT Service Desk & Support Ticketing Software",
         "highlight": "",
-        "description": "Give employees a way to report problems with their assigned equipment and let authorised technicians manage the work in a shared queue. Keep the equipment, conversation and resolution history connected while respecting current custody and Department access."
+        "description": "Manage IT support tickets, track equipment-related issues and keep employees and technicians connected. Give your IT team a shared service desk with ticket history, status tracking and controlled access to support requests."
       },
       "images": [
         "service-desk-overview-v22"
