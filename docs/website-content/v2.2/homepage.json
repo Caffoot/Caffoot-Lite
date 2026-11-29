@@ -285,9 +285,211 @@
         "id": "employee",
         "question": "Can employees raise IT support requests?",
         "answer": "The unreleased v2.2 candidate allows linked Staff to raise and follow requests for eligible personal or Department equipment. Authorised IT staff work in a separate queue."
+      },
+      {
+        "id": "upgrade",
+        "question": "Can I upgrade from v2.1 or import my standalone inventory?",
+        "answer": "The v2.2 candidate includes a one-way import of standalone inventory and an upgrade route for existing Docker installations. A supported production v2.1 to v2.2 upgrade has not yet been established. Keep your existing installation, matching image and complete backup until the version-specific upgrade and recovery instructions are verified."
+      },
+      {
+        "id": "physical-and-virtual",
+        "question": "Can I record physical and virtual equipment?",
+        "answer": "Yes. Record physical computers, servers and network equipment alongside virtual machines, with their relevant hardware, software, location and IP address details. Caffoot Lite records the information you enter rather than discovering it automatically."
+      },
+      {
+        "id": "stock-and-staff",
+        "question": "Can I track stock and equipment issued to staff?",
+        "answer": "Yes. Record deliveries, readiness, issues, returns and write-offs. Register eligible computers from stock as permanent Device records without counting them twice. IT Assets is optional and starts switched off."
+      },
+      {
+        "id": "ipam",
+        "question": "Can I manage subnets, VLANs and IP addresses?",
+        "answer": "Yes. IPAM records IPv4 subnets, VLANs, reservations and allocations. You can link addresses to Device records when both features are enabled. Recorded availability is not proof that an address is unused on the live network."
+      },
+      {
+        "id": "rack-faces",
+        "question": "Can I document the front and rear of a network rack?",
+        "answer": "Yes. Record front and rear elevations, equipment positions, rack-unit space and supported accessories. Link eligible Devices to the rack rather than creating duplicate equipment records."
+      },
+      {
+        "id": "shared-equipment",
+        "question": "Can staff see their own and shared Department equipment?",
+        "answer": "Linked Staff Members can use My Equipment to view eligible personal and Department equipment without gaining access to the wider IT inventory. Department membership and access permissions are checked separately."
+      },
+      {
+        "id": "service-desk-email",
+        "question": "Does the IT Service Desk need email to work?",
+        "answer": "No. Staff and authorised IT technicians can use the ticket interface without outgoing email. Email notifications are optional; a mail failure does not undo a saved ticket."
+      },
+      {
+        "id": "supplier-issues",
+        "question": "Can I keep supplier details and purchasing issues together?",
+        "answer": "Yes. Maintain supplier companies, contacts and Supplier Issues, and link suppliers to Devices and original stock receipts. Suppliers is optional and starts switched off."
+      },
+      {
+        "id": "lifecycle-planning",
+        "question": "Can I plan warranty reviews and equipment replacement?",
+        "answer": "Yes. Use recorded purchase and service dates, warranty expiry and configurable replacement warnings to support planning. A suggested warranty date is not confirmation of the actual cover."
+      },
+      {
+        "id": "different-access",
+        "question": "Can different users have different access?",
+        "answer": "Yes. Administrators can assign roles and individual section permissions. Optional Features and account access are separate, and wider access requires multi-factor authentication."
       }
     ],
-    "note": "Read the relevant version-specific documentation for complete instructions, prerequisites and safety guidance."
+    "note": "Read the relevant version-specific documentation for complete instructions, prerequisites and safety guidance.",
+    "homepageItemIds": [
+      "free",
+      "docker",
+      "multi-user",
+      "storage",
+      "backup"
+    ],
+    "viewAllLabel": "View All Frequently Asked Questions",
+    "page": {
+      "heading": "Frequently Asked Questions About Caffoot Lite",
+      "intro": "Find answers about getting started, managing your IT equipment and keeping your data safe. Choose the documentation for your installed version for detailed instructions.",
+      "groups": [
+        {
+          "id": "general",
+          "heading": "General",
+          "itemIds": [
+            "free",
+            "offline",
+            "optional"
+          ],
+          "targetIds": [
+            "optional-features-and-link-to-ipam",
+            "documentation-v2.2"
+          ]
+        },
+        {
+          "id": "installation",
+          "heading": "Installation & Upgrades",
+          "itemIds": [
+            "docker",
+            "upgrade"
+          ],
+          "targetIds": [
+            "installation",
+            "legacy-import-and-docker-upgrade"
+          ]
+        },
+        {
+          "id": "devices",
+          "heading": "Device Inventory",
+          "itemIds": [
+            "discovery",
+            "physical-and-virtual"
+          ],
+          "targetIds": [
+            "devices"
+          ]
+        },
+        {
+          "id": "stock",
+          "heading": "IT Assets & Stock",
+          "itemIds": [
+            "stock-and-staff"
+          ],
+          "targetIds": [
+            "it-assets-stock-intake",
+            "it-assets-issue-return-and-write-off",
+            "device-stock-registration-and-reissue"
+          ]
+        },
+        {
+          "id": "ipam",
+          "heading": "IP Address Management",
+          "itemIds": [
+            "ipam"
+          ],
+          "targetIds": [
+            "ipam",
+            "optional-features-and-link-to-ipam"
+          ]
+        },
+        {
+          "id": "racks",
+          "heading": "Network Racks",
+          "itemIds": [
+            "rack-faces"
+          ],
+          "targetIds": [
+            "network-racks"
+          ]
+        },
+        {
+          "id": "staff",
+          "heading": "Staff & Departments",
+          "itemIds": [
+            "shared-equipment"
+          ],
+          "targetIds": [
+            "device-assignments-and-my-equipment",
+            "departments-and-shared-equipment"
+          ]
+        },
+        {
+          "id": "service-desk",
+          "heading": "IT Service Desk",
+          "itemIds": [
+            "employee",
+            "service-desk-email"
+          ],
+          "targetIds": [
+            "service-desk-tickets",
+            "service-desk-administration",
+            "email-templates-and-company-branding"
+          ]
+        },
+        {
+          "id": "suppliers",
+          "heading": "Suppliers & Purchasing",
+          "itemIds": [
+            "supplier-issues"
+          ],
+          "targetIds": [
+            "supplier-management",
+            "supplier-issues-and-purchasing",
+            "equipment-supplier-integration"
+          ]
+        },
+        {
+          "id": "lifecycle",
+          "heading": "Equipment Lifecycle",
+          "itemIds": [
+            "lifecycle-planning"
+          ],
+          "targetIds": [
+            "equipment-lifecycle"
+          ]
+        },
+        {
+          "id": "security",
+          "heading": "Users, Permissions & Security",
+          "itemIds": [
+            "multi-user",
+            "different-access"
+          ],
+          "targetIds": [
+            "roles-section-permissions-and-mfa"
+          ]
+        },
+        {
+          "id": "data",
+          "heading": "Data, Backup & Recovery",
+          "itemIds": [
+            "storage",
+            "backup"
+          ],
+          "targetIds": [
+            "legacy-import-and-docker-upgrade",
+            "legacy-backups"
+          ]
+        }
+      ]
+    }
   },
   "legacyBackups": {
     "seoTitle": "Backup And Restore | Caffoot Lite",
