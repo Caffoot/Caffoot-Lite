@@ -38,7 +38,7 @@
         "targetId": "discussions"
       },
       {
-        "label": "Report an Issue",
+        "label": "Report An Issue",
         "targetId": "issues"
       },
       {
@@ -52,7 +52,7 @@
     ],
     "footerFeatureHeading": "Explore",
     "footerCommunityHeading": "Get Involved",
-    "copyrightText": "Caffoot · Free and open source"
+    "copyrightText": "Caffoot · Free And Open Source"
   },
   "hero": {
     "eyebrow": "Infrastructure, Simplified.",
@@ -66,7 +66,7 @@
   },
   "introduction": {
     "kicker": "What Is Caffoot Lite?",
-    "heading": "Your Everyday IT Management, All in One Place.",
+    "heading": "Your Everyday IT Management, All In One Place.",
     "lead": "Which equipment is available to issue? Who holds a laptop? Which addresses are recorded as available, and what support requests need attention? Caffoot Lite brings these everyday questions together.",
     "paragraphs": [
       "Keep Devices, IP addresses and rack layouts connected to the people and equipment you manage. Record physical stock, assignments, supplier information, lifecycle dates and support work without maintaining separate spreadsheets for every task.",
@@ -115,9 +115,9 @@
   },
   "showcase": {
     "kicker": "Explore Caffoot Lite",
-    "heading": "Keep the Important Details Organised.",
+    "heading": "Explore IT Management And Infrastructure Features",
     "lead": "Explore the tools for documenting infrastructure, managing equipment and supporting your colleagues.",
-    "backupLinkLabel": "Looking for Backup & Restore Guidance?"
+    "backupLinkLabel": "Looking For Backup & Restore Guidance?"
   },
   "team": {
     "kicker": "Users & Permissions",
@@ -127,20 +127,20 @@
     "targetId": "users-and-permissions"
   },
   "whatsNew": {
-    "kicker": "What's New in v2.2",
-    "heading": "Everyday IT Management, Connected.",
+    "kicker": "What's New In v2.2",
+    "heading": "What's New In Caffoot Lite v2.2",
     "lead": "Explore the implemented features in the unreleased v2.2 candidate.",
     "items": [
       {
-        "heading": "People and Equipment",
+        "heading": "People And Equipment",
         "description": "Maintain Staff Members, Departments and eligible equipment assignments, with independent roles and access checks."
       },
       {
-        "heading": "Stock, Issue and Return",
+        "heading": "Stock, Issue And Return",
         "description": "Record stock readiness, issue, return and reissue while retaining equipment identity and movement history."
       },
       {
-        "heading": "Suppliers and Lifecycle",
+        "heading": "Suppliers And Lifecycle",
         "description": "Keep supplier information, purchase and warranty dates, and replacement warnings alongside equipment."
       },
       {
@@ -148,11 +148,11 @@
         "description": "Connect employee support requests to equipment and manage technician work in a separate permission-controlled queue."
       }
     ],
-    "releaseNotesLabel": "Read the Draft Release Notes"
+    "releaseNotesLabel": "Read The Draft Release Notes"
   },
   "install": {
     "kicker": "Get Caffoot Lite v2.2 · Docker & SQLite",
-    "heading": "Copy, Configure, Deploy.",
+    "heading": "Install Caffoot Lite With Docker",
     "lead": "v2.2 is unreleased. A public image, installation stack and supported production upgrade are not yet available. Use the published v2.1 instructions for an existing installation.",
     "stackLabel": "Official Docker / Portainer Stack",
     "copyLabel": "Copy Stack",
@@ -169,7 +169,7 @@
     ],
     "links": [
       {
-        "label": "Read the Installation Guide",
+        "label": "Read The Installation Guide",
         "targetId": "installation"
       },
       {
@@ -185,25 +185,25 @@
   },
   "community": {
     "kicker": "Community & Getting Involved",
-    "heading": "Built for Real People. Improved Together.",
+    "heading": "Built For Real People. Improved Together.",
     "lead": "Have an idea, a question or some feedback? Join the conversation and help shape Caffoot Lite.",
     "cards": [
       {
-        "heading": "Join the Conversation",
+        "heading": "Join The Conversation",
         "description": "Ask questions and share your experiences.",
-        "label": "Join the Conversation",
+        "label": "Join The Conversation",
         "targetId": "discussions"
       },
       {
-        "heading": "Suggest an Improvement",
+        "heading": "Suggest An Improvement",
         "description": "Share ideas for consideration and explore the public roadmap.",
-        "label": "Suggest an Improvement",
+        "label": "Suggest An Improvement",
         "targetId": "discussions"
       },
       {
-        "heading": "Report a Problem",
+        "heading": "Report A Problem",
         "description": "Check existing reports and describe reproducible problems. Never share credentials.",
-        "label": "Report a Problem",
+        "label": "Report A Problem",
         "targetId": "issues"
       }
     ],
@@ -220,9 +220,9 @@
   },
   "about": {
     "kicker": "About Caffoot",
-    "heading": "Built From a Real Need. Made for Everyone.",
+    "heading": "Built From A Real Need. Made For Everyone.",
     "paragraphs": [],
-    "creatorHeading": "Meet the Creator",
+    "creatorHeading": "Meet The Creator",
     "creatorParagraphs": [
       "Caffoot began as a Microsoft Access database application, built to solve a practical infrastructure management challenge for a client.",
       "I wanted to take that idea further: make it responsive, straightforward to use and independent of office software. As someone who loves open-source software, I also wanted to create something that other people could use and build on.",
@@ -236,7 +236,7 @@
   },
   "faq": {
     "kicker": "Frequently Asked Questions",
-    "heading": "Good Questions. Simple Answers.",
+    "heading": "Frequently Asked Questions About Caffoot Lite",
     "lead": "The essentials before you get started with Caffoot Lite.",
     "items": [
       {
@@ -288,7 +288,7 @@
     "note": "Read the relevant version-specific documentation for complete instructions, prerequisites and safety guidance."
   },
   "legacyBackups": {
-    "seoTitle": "Backup and Restore | Caffoot Lite",
+    "seoTitle": "Backup And Restore | Caffoot Lite",
     "seoDescription": "Understand standalone JSON backups, one-way legacy import and complete persistent Docker data protection.",
     "kicker": "Caffoot Lite / Backup & Restore",
     "heading": "Your Inventory. Your Backup.",
@@ -309,7 +309,7 @@
     ],
     "steps": [
       {
-        "heading": "Download a Backup",
+        "heading": "Download A Backup",
         "steps": [
           "Open Caffoot Lite.",
           "Click Settings & Data.",
@@ -318,7 +318,7 @@
         ]
       },
       {
-        "heading": "Restore a Backup",
+        "heading": "Restore A Backup",
         "steps": [
           "Open Caffoot Lite and go to Settings & Data.",
           "Find the backup import or restore option under Data Management.",
@@ -328,12 +328,12 @@
       }
     ],
     "warning": "Backups are not automatic. Check confirmation prompts before restoring. Clearing browser data may erase standalone inventory; Docker recovery needs a consistent complete persistent-data backup and matching image. Legacy JSON import is one-way, not a Docker restore.",
-    "closingHeading": "Ready to Organise Your Infrastructure?",
+    "closingHeading": "Ready To Organise Your Infrastructure?",
     "closingBody": "Choose the appropriate version-specific guidance before installing, upgrading or recovering Caffoot Lite.",
     "safetyNote": "Standalone v1.3.3 has no login or shared backend. Keep JSON exports separate and never expose it as a public multi-user application.",
     "links": [
       {
-        "label": "Legacy Import, Upgrade and Recovery",
+        "label": "Legacy Import, Upgrade And Recovery",
         "targetId": "legacy-import-and-docker-upgrade"
       },
       {
