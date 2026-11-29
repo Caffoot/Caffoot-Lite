@@ -116,7 +116,7 @@
         "description": "Know what IT equipment is physically held, what is ready to issue and who currently holds it. Connect receipts, checks, individual Device records and stock movements without counting the same machine twice."
       },
       "images": [
-        "stock-mixed-overview"
+        "stock-overview-card-v22"
       ],
       "sections": [
         {
