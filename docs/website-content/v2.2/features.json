@@ -106,38 +106,53 @@
       "cardSummary": "Track deliveries, readiness, equipment issue and return, including quantity-based and individually tracked stock.",
       "cardImageId": "stock-mixed-overview",
       "seo": {
-        "title": "Open-Source IT Asset Management | Caffoot Lite",
-        "description": "Track deliveries, readiness, equipment issue and return, including quantity-based and individually tracked stock.",
+        "title": "Open-Source IT Asset And Stock Management | Caffoot Lite",
+        "description": "Track IT stock receipts, readiness, equipment issues, returns and write-offs with self-hosted Caffoot Lite. Keep permanent Device identities and accurate custody history.",
         "socialImageId": "stock-mixed-overview"
       },
       "hero": {
-        "heading": "Know What Is Ready to Issue.",
+        "heading": "IT Asset And Stock Management",
         "highlight": "",
-        "description": "Track deliveries, readiness, equipment issue and return, including quantity-based and individually tracked stock."
+        "description": "Know what IT equipment is physically held, what is ready to issue and who currently holds it. Connect receipts, checks, individual Device records and stock movements without counting the same machine twice."
       },
       "images": [
         "stock-mixed-overview"
       ],
       "sections": [
         {
-          "id": "receive",
-          "heading": "Receive and Check Equipment",
-          "body": "Record physical deliveries and distinguish equipment that is Physically Held from stock that is Ready To Issue, Awaiting Checks or Awaiting Preparation. A laptop on a shelf is not necessarily ready for a colleague."
+          "id": "intake",
+          "heading": "Record Deliveries And The Checks Actually Completed",
+          "body": "Receive Stock records a real delivery, its date, quantity, optional Supplier and common equipment specification. Use quantity-based stock for interchangeable equipment with the same specification, or individual tracking when each unit needs its own identity. Category alone does not decide the method. For example, fictional Aster Services receives ten identical keyboards and checks four: record ten Physically Held, four Ready To Issue and six Awaiting Checks. Ready is part of held stock, not an extra quantity. Another delivery of the same specification belongs in Receive More Of An Existing Item; different specifications need separate stock entries. Receiving computers creates neither managed Devices nor employee assignments."
+        },
+        {
+          "id": "registration",
+          "heading": "Register A Computer Without Duplicating Stock",
+          "body": "Brand New — Get From Stock registers one checked, unregistered unit of compatible quantity-based Desktop, Laptop or physical Server stock as a permanent Device. Common hardware specifications are carried into the normal Device form; add the actual individual name, known serial and location. The new Device remains held, unassigned and Ready. If ten desktops were held before registration, ten remain held afterwards: nine unregistered units and one registered Device. An authorised physical issue then reduces held stock to nine. Registration and reissue require both Devices Edit and IT Assets Edit with both features enabled. Direct Add Device remains available independently and does not declare physical stock possession."
         },
         {
           "id": "issue",
-          "heading": "Issue and Return Equipment",
-          "body": "Issue to eligible Staff or Departments and record partial or damaged returns. Register supported computers from stock and keep their Device identity when they return for preparation and later reissue."
+          "heading": "Issue Ready Equipment To The Correct Holder",
+          "body": "Use Issue Equipment for eligible stock and Reissue Existing Device for an already registered machine genuinely held and Ready. Check the intended Active Staff Member or eligible Department recipient, real issue date and available quantity before confirming. An issue records custody and reduces the appropriate held and Ready balances together. Staff and Department equipment views show those same saved relationships. Accessories can be explicitly associated with a Device through their own workflow, rather than assuming every item issued to a person belongs to their laptop. Resolve outstanding Associated Equipment before an affected handover or reissue. A changed balance, recipient or edit reservation can reject an old form without a partial issue."
         },
         {
-          "id": "correct",
-          "heading": "Retain Movement History",
-          "body": "Associate accessories explicitly, record checked handovers and use eligible movement corrections rather than inventing receipts or returns. Corrections retain the original event."
+          "id": "returns",
+          "heading": "Separate Physical Return From Preparation",
+          "body": "Return Equipment records what actually comes back against the original outstanding issue. A return can be partial; returning one of Alex's two adapters leaves one outstanding. A returned computer can be physically held while Awaiting Preparation. Complete its working and data-wipe/reset checks before Mark Ready To Issue; printers and other equipment follow their applicable cleaning, working and data-clearing requirements. Preparation changes readiness without adding another held unit. Equipment genuinely missing from an issue uses its appropriate Write Off route, which does not invent a physical return. Writing off equipment retains its original identity and history and does not automatically dispose of associated accessories."
         },
         {
-          "id": "report",
-          "heading": "Understand Stock Reporting",
-          "body": "Review held balances, readiness and movement reporting. Reporting periods do not change physical totals. IT Assets is optional and off by default on new installations; section access is required."
+          "id": "overview",
+          "heading": "Read Current Stock And Low Stock Warnings",
+          "body": "IT Assets Overview distinguishes current Physically Held, Ready To Issue, awaiting and Currently Issued figures from dated movement reporting. Last 30 Days and Last 90 Days affect movements, recent activity and the Written Off card; they do not turn current balances into historical snapshots. An optional Minimum Stock Level applies to each quantity-based item's Ready balance. A minimum of five with four Ready produces Low Stock, even if ten are held; five Ready is sufficient. Blank means no threshold, and individually tracked items have no quantity-threshold warning. These warnings neither place an order nor send an automatic purchasing email."
+        },
+        {
+          "id": "corrections",
+          "heading": "Correct A Recording Error With Its History Intact",
+          "body": "Movement History retains original receipts, issues, returns and write-offs. Correct Movement can amend an eligible original quantity by appending a reasoned correction, showing Stock Impact Before Saving and validating the dependent movement sequence. Enter the corrected total, rather than a difference. A receipt recorded as twenty when ten arrived may be corrected to ten only if subsequent checks and movements remain possible. A later delivery cannot repair an impossible earlier balance. Individual-unit or canonical-Device quantity changes are blocked. Do not create fictitious receipts or returns to force a total; review the original entry, correction history and supporting evidence."
+        },
+        {
+          "id": "permissions",
+          "heading": "Enable Stock Management With Appropriate Access",
+          "body": "IT Assets is independently optional and starts disabled. An administrator enables it and grants Read or Edit separately; enabling a feature grants no account access. IT Assets Read provides complete stock aggregates while Device identities, histories and held-stock classification require the relevant Devices access. My Equipment remains a separate limited personal view. Keep serials, Supplier details and staff-related movement notes appropriately restricted and never enter credentials. The maintained v2.2 stock intake, issue/return/write-off, Device registration/reissue, Associated Equipment, Correct Movement and IT Assets Overview guides cover exact steps and troubleshooting. Caffoot Lite records your team's physical checks; it does not discover assets or manage endpoints automatically."
         }
       ],
       "relatedGuideIds": [
@@ -333,14 +348,14 @@
       "cardSummary": "Maintain Staff records, Department membership and eligible equipment assignments without granting unnecessary inventory access.",
       "cardImageId": "staff-directory-administrator",
       "seo": {
-        "title": "Staff and IT Equipment Assignment | Caffoot Lite",
-        "description": "Maintain Staff records, Department membership and eligible equipment assignments without granting unnecessary inventory access.",
+        "title": "Staff And IT Equipment Assignment | Caffoot Lite",
+        "description": "Organise Staff Members, Departments and personal or shared IT equipment assignments in Caffoot Lite, with separate account permissions and safe self-service views.",
         "socialImageId": "staff-directory-administrator"
       },
       "hero": {
-        "heading": "Connect People and Equipment.",
+        "heading": "Staff And IT Equipment Assignment",
         "highlight": "",
-        "description": "Maintain Staff records, Department membership and eligible equipment assignments without granting unnecessary inventory access."
+        "description": "Connect people to the equipment they use. Maintain Staff and Department records, review personal and shared assignments, and give linked employees a limited My Equipment view without opening the wider IT inventory."
       },
       "images": [
         "staff-directory-administrator"
@@ -348,23 +363,38 @@
       "sections": [
         {
           "id": "people",
-          "heading": "Maintain Staff Records",
-          "body": "A Staff Member represents a person and may have a linked application account or no login. Administrators can manage linked accounts and review permitted profile information."
+          "heading": "Keep People And Sign-In Accounts Distinct",
+          "body": "Staff Members is a directory of people who may hold equipment, including people who never need to sign in. Record known names, work contact details, job title, optional Department and Active or Left Company status. An optional linked Caffoot login has its own username, authentication and permissions. For example, fictional Alex Morgan can receive a laptop without receiving credentials. Creating a Staff record does not create an account unless an authorised administrator deliberately chooses that action. Staff Members and Departments are core sections, subject to their own permissions; they do not require IT Assets to be enabled or need to be populated before using Devices or IPAM."
         },
         {
           "id": "departments",
-          "heading": "Organise Shared Equipment",
-          "body": "Maintain independent Departments and share eligible equipment. Department membership does not grant general application permissions or transfer personally held equipment."
+          "heading": "Organise Departments And Shared Equipment",
+          "body": "Departments are independent groups, without a hierarchy. One person can have one current Department or No Department, while an eligible Desktop, Laptop or Printer can be shared equally by several Departments during one physical custody period. Accounts and Sales can therefore share the same printer record rather than creating duplicate printers. Department Details brings together permitted members, shared Devices, outstanding IT Assets and history from the original records. Membership grants no application permissions. Moving Alex from Accounts to Sales changes which Department equipment Alex can see; it does not move the printer or transfer Alex's personally assigned laptop."
         },
         {
-          "id": "employee",
-          "heading": "Give Employees a Focused View",
-          "body": "My Equipment shows eligible personally assigned and current Department equipment. It does not give employees the IT inventory, private notes or previous holders’ history."
+          "id": "assignments",
+          "heading": "Choose The Right Equipment Assignment",
+          "body": "Initial allocation is available for an Active physical Desktop, Laptop or Printer with no earlier assignment or equipment-stock history. With Devices Edit and Devices enabled, use Assign Device in Device Details, or Assign Equipment from Staff Details with the additional Staff access. Select an Active Staff Member or eligible non-archived Departments, confirm the intended equipment and check the saved assignment history. A login is optional for the recipient. Previously assigned or stock-recorded equipment follows its return, preparation, reissue or direct-handover route. Initial allocation creates no stock receipt and does not declare equipment Ready. Virtual machines cannot be physically assigned."
         },
         {
-          "id": "employment",
-          "heading": "Preserve Employment History",
-          "body": "Marking a person Left Company disables their linked login and ends sessions while retaining records. Reactivation does not automatically restore sign-in. Staff and Departments are core, permission-controlled sections."
+          "id": "self-service",
+          "heading": "Offer A Limited My Equipment View",
+          "body": "An active person with a linked enabled account can see Assigned to Me and Shared with My Department after satisfying their sign-in and MFA requirements. Current assignments and enabled equipment features govern this view; no general Devices, Staff directory or IT Assets permission is required for self-service. Employees see permitted equipment identity, recorded details and outstanding quantities, rather than network settings, licence keys, private IT notes, Supplier purchase information or previous holders' history. If Alex holds two adapters and IT records one actual return, My Equipment shows one outstanding adapter. Staff status or Department membership changes alone do not record that physical return."
+        },
+        {
+          "id": "access",
+          "heading": "Give Directory And Equipment Access Separately",
+          "body": "Staff Members Read permits directory viewing and Edit permits authorised employment-detail changes. Departments has its own Read and Edit rights; equipment panels and actions require the relevant independent equipment permissions and switches. Department membership and a job title never substitute for those grants. Creating logins, managing permissions and resolving linked profile differences require administrator authority and MFA, with the applicable Staff access. Keep work details relevant and avoid secrets in directory fields. If a panel is restricted or cannot load, check access before interpreting it as an empty list. The server checks current rights and saved records again when an action is submitted."
+        },
+        {
+          "id": "leavers",
+          "heading": "Handle Leavers Without Losing Equipment History",
+          "body": "Mark As Left Company retains the person's assignments and history, blocks new assignments and disables a linked login with its sessions and outstanding security proofs. Changing linked employment status requires administrator authority as well as Staff Members Edit. Reactivate restores employment eligibility but leaves the login disabled until an administrator separately enables it. Archiving a Department similarly retains membership and equipment relationships while preventing new membership and assignments; it does not disable accounts or return equipment. Review the actual laptop, adapters and shared equipment before recording genuine returns, write-offs or handovers. Department deletion is reserved for genuinely unused records; Staff records have no permanent-delete action."
+        },
+        {
+          "id": "guidance",
+          "heading": "Follow The Connected Equipment Guides",
+          "body": "The maintained v2.2 Staff Members, Departments And Shared Equipment, and Device Assignments And My Equipment guides explain the exact forms, eligibility, cancellation, stale-record handling and safe personal views. The Connected Equipment Journey follows fictional equipment through its wider stock and custody history. Use those procedures for the task in front of you, preserving the original Device and holder relationships. This feature connects directory and equipment records; it does not provide payroll, employment administration or automatic account provisioning from an external directory."
         }
       ],
       "relatedGuideIds": [
@@ -384,13 +414,13 @@
       "cardImageId": "service-desk-original-unread",
       "seo": {
         "title": "Self-Hosted IT Service Desk Software | Caffoot Lite",
-        "description": "Manage eligible employee support requests and IT technician work with separate access boundaries.",
+        "description": "Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.",
         "socialImageId": "service-desk-original-unread"
       },
       "hero": {
-        "heading": "Keep Support Connected to Equipment.",
+        "heading": "Self-Hosted IT Service Desk Software",
         "highlight": "",
-        "description": "Manage eligible employee support requests and IT technician work with separate access boundaries."
+        "description": "Give employees a way to report problems with their assigned equipment and let authorised technicians manage the work in a shared queue. Keep the equipment, conversation and resolution history connected while respecting current custody and Department access."
       },
       "images": [
         "service-desk-original-unread"
@@ -398,23 +428,38 @@
       "sections": [
         {
           "id": "request",
-          "heading": "Raise Equipment Support Requests",
-          "body": "Employees can raise a problem against eligible equipment, follow My Tickets or Department Tickets, reply and attach permitted files. Shared requests explain the current Department audience."
+          "heading": "Raise A Request Against The Right Equipment",
+          "body": "A linked active Staff Member can use My Equipment → Report A Problem or My Tickets → Create Ticket for eligible personally assigned or Department-shared equipment. The corresponding Devices or IT Assets feature must be enabled, but these personal views require no general inventory or Service Desk grant. Choose the actual equipment and a category, explain the expected and observed behaviour, and add a permitted file if useful. A saved ticket has a reference and starts Open, Medium priority and Unassigned. Cancelling creates no request; a stale assignment or rejected file leaves the ticket and attachment unsaved. Saving is separate from email delivery."
         },
         {
           "id": "queue",
-          "heading": "Manage Technician Work",
-          "body": "Authorised IT staff use the separate IT Service Desk to assign tickets, set priorities and categories, add internal notes or employee-visible updates, resolve and reopen requests. New submissions notify other eligible IT accounts; reading Updates acknowledges displayed content for that account."
+          "heading": "Manage Support In The Technician Queue",
+          "body": "IT → Service Desk requires Service Desk Read plus Read access to the ticket's enabled equipment section. Edit permits technician actions. Filter the queue by status, priority, assignment or equipment and open Overview, Updates or History. Assigning an Open ticket moves it to In Progress. Technicians can record a justified reassignment, place work On Hold, resume it or close it with a required employee-visible Resolution Note. Reopening returns the same ticket to Open with its technician and prior closure attempts retained. For example, a fictional reception-printer fault can be investigated, paused for parts, resolved and reopened if the same problem returns without losing its reference."
+        },
+        {
+          "id": "conversation",
+          "heading": "Separate Shared Updates From Internal IT Notes",
+          "body": "Updates begins with Original Request and continues with attributed replies and permitted files. A technician deliberately selects Make Update Visible To Employee for a shared response; an internal note and its files stay with authorised IT. The closure note and selected On Hold reason are employee-visible too, so write for that audience. Eligible employees can reply on active tickets and reopen accessible Closed tickets before replying again. Supported attachments include genuine PNG, JPEG, PDF, TXT, DOCX and XLSX, up to ten megabytes per file and one hundred megabytes retained per ticket. Files inherit the conversation's access boundary, and a saved link cannot bypass later access changes."
         },
         {
           "id": "privacy",
-          "heading": "Protect Conversation History",
-          "body": "Equipment custody and current membership govern employee access. Previous conversations remain with authorised IT when equipment moves; a new holder does not inherit another person’s conversation."
+          "heading": "Respect Shared Equipment And Custody Boundaries",
+          "body": "A Department-assigned Device and its explicitly associated outstanding accessories carry a confidentiality warning before the employee's writing fields. Keep personal and confidential information out of a shared-printer report and its files. Eligible current members of all Departments sharing that Device can read current-period employee-visible conversations, including earlier ones in the same custody period when their Department is added. Removing a Department revokes that access. A physical return, reassignment, write-off or reissue ends the previous employee audience: a new holder does not inherit the former holder's conversations. Authorised IT retains history. Historical accessory tickets with unverifiable audiences remain restricted to IT."
+        },
+        {
+          "id": "unread",
+          "heading": "Recognise New Requests And Read Your Own Updates",
+          "body": "Unread state belongs to each signed-in account. In IT Service Desk, another account's original submission contributes one unread item; its original files do not multiply that count. Later eligible replies contribute their own items, while the sidebar counts distinct unread tickets across statuses and pages. Employee indicators count eligible replies rather than original requests. Opening Overview or History does not acknowledge a conversation. Successfully loading and displaying Updates acknowledges only the eligible content in that snapshot for your account. Another technician's unread state stays intact, and a reply arriving afterwards remains unread until loaded. Reading needs no Edit permission and changes no ticket status."
         },
         {
           "id": "reporting",
-          "heading": "Review Workload and Configure Support",
-          "body": "Distinguish live workload from period reporting. Administrators configure Working Hours, Excluded Dates, Ticket Categories, time zone and optional email settings. Saving a ticket does not depend on email arriving."
+          "heading": "Distinguish Live Workload From Period Reports",
+          "body": "Current Workload shows live Open, In Progress and On Hold totals. Service Desk Activity and Technician Activity use the selected reporting period in the installation time zone. Closure Events counts resolution attempts, so one ticket closed twice after reopening can produce two closures. Work Started attributes the first genuine IT support update in an attempt, rather than merely its assignment. Average Resolution Time uses eligible working time, configured working hours and excluded dates, with holds excluded. No closures shows a dash; measured zero is distinct from incomplete timing. A missing or invalid installation time zone makes period reports unavailable while ordinary ticket work and live workload continue."
+        },
+        {
+          "id": "administration",
+          "heading": "Configure Support Without Depending On Email",
+          "body": "Administrators manage Working Hours, Excluded Dates and Ticket Categories. New schedules start Monday to Friday, 09:00–17:00, with weekends closed; employees can still submit outside those hours. Set the installation's valid named time zone through its maintained deployment procedure while preserving existing storage and configuration. Optional outgoing email and company-branded templates can notify eligible verified recipients; a blank mailbox or mail failure does not undo a ticket save. The v2.2 Service Desk Tickets, Service Desk Administration, Service Desk Time Zone, Email Templates And Company Branding, and Connected Service Desk Journey guides explain the complete workflows. This equipment-linked support desk does not promise automated discovery, endpoint repair or enterprise IT service management."
         }
       ],
       "relatedGuideIds": [
@@ -433,14 +478,14 @@
       "cardSummary": "Record supplier companies, contacts, issues and original equipment supply alongside your inventory.",
       "cardImageId": "purchasing-journey",
       "seo": {
-        "title": "IT Supplier and Purchasing Management | Caffoot Lite",
-        "description": "Record supplier companies, contacts, issues and original equipment supply alongside your inventory.",
+        "title": "IT Supplier And Purchasing Management | Caffoot Lite",
+        "description": "Keep IT Supplier contacts, delivery issues and original equipment supply together in Caffoot Lite, with independent permissions and retained purchasing history.",
         "socialImageId": "purchasing-journey"
       },
       "hero": {
-        "heading": "Keep Supplier Information Together.",
+        "heading": "IT Supplier And Purchasing Management",
         "highlight": "",
-        "description": "Record supplier companies, contacts, issues and original equipment supply alongside your inventory."
+        "description": "Keep the companies you buy from, their contacts and outstanding Supplier Issues alongside your IT records. Link original equipment supply deliberately and follow a purchasing problem without confusing it with employee support."
       },
       "images": [
         "purchasing-journey"
@@ -448,23 +493,38 @@
       "sections": [
         {
           "id": "directory",
-          "heading": "Maintain Supplier Records",
-          "body": "Record companies, categories, locations, contacts and work notes in the supplier directory."
+          "heading": "Keep Supplier Companies And Contacts Together",
+          "body": "The Supplier Directory holds companies, categories, locations and contacts. A company can have a Main Office, additional branches and contacts covering the whole company or selected locations. Search names and descriptions and filter by company category before adding another record. For example, fictional Northlight Technology Ltd can have Manchester and Leeds offices while one account manager covers both. Supplier Details brings together Overview, Locations, Contacts and Notes & Issues, with Supplied Equipment where independently authorised. Correct the original company or contact when details change so colleagues continue using the same identity and its retained work history."
         },
         {
           "id": "issues",
-          "heading": "Follow Supplier Issues",
-          "body": "Record issues and their updates, including contact handovers. For example, retain a delivery query and its subsequent response against the relevant supplier."
+          "heading": "Follow Delivery And Supplier Problems",
+          "body": "A Supplier Issue records a problem with a company, an optional Issue Category and any associated contacts. It starts Open. Add dated progress updates and use In Progress, Resolved or Closed as the situation changes; reopening keeps the same record. For a fictional delivery with three damaged monitors, record the delivery facts, the replacement arrangement and the checked outcome as separate steps. A contact handover changes the people currently linked to the Issue while preserving its history. Corrections retain attribution and protected audit history. Supplier company categories and Issue Categories are separate catalogues, and a Supplier Issue is separate from an employee Service Desk ticket."
         },
         {
-          "id": "equipment",
-          "heading": "Connect Original Supply to Equipment",
-          "body": "Explicitly link suppliers to Devices and original receipts. Supplied quantities describe original supply, not the amount still in stock."
+          "id": "purchasing",
+          "heading": "Review Current Purchasing Work",
+          "body": "The Purchasing Dashboard summarises retained and available Suppliers, Open Supplier Issues and Issues In Progress. Available excludes archived or disabled companies; their retained Issues still contribute to the relevant status totals. Recent Supplier Issues shows up to five Open or In Progress records, newest update first. Use View All Issues to include Resolved and Closed work rather than assuming an empty recent list means no history. These figures describe directory and Issue records. They are not spend totals, purchase orders or current stock availability. Supplier Issue changes send no automatic notifications, so keep communication with suppliers in your team's usual channels."
         },
         {
-          "id": "access",
-          "heading": "Keep Purchasing Separate",
-          "body": "Suppliers is independently optional and starts switched off. Access depends on supplier permissions. Supplier Issues are distinct from employee support tickets."
+          "id": "supply",
+          "heading": "Link Original Supply To Equipment Deliberately",
+          "body": "With Suppliers enabled, an authorised equipment editor can select a company in a Device or stock receipt's Supplier chooser without gaining the whole Supplier Directory. Typing an exact matching name alone remains text; select the result to confirm the association. Manufacturer identifies the maker and remains a separate fact. Each delivery can have its own Supplier even when several receipts feed the same stock item. Registration does not automatically copy the receipt association onto the new Device. Historical receipt links can be corrected or removed through their dedicated controls while the original Supplier text, date, quantity and movements remain recorded."
+        },
+        {
+          "id": "totals",
+          "heading": "Understand What Supplied Equipment Counts",
+          "body": "Supplier Equipment measures original associated supply, rather than equipment still held or issued. A linked receipt for fifty keyboards and one independently purchased Device contribute fifty-one supplied units. Registering Devices from that receipt does not add the same units again. The original receipt quantity remains the basis of this historical metric even after a quantity correction changes effective stock balances. Use Movement History for effective quantities and IT Assets for current stock. Supplied Equipment rows and totals also follow independent Devices and IT Assets Read access; a colleague without those rights cannot infer every source record from the Supplier view."
+        },
+        {
+          "id": "retention",
+          "heading": "Keep Access And Supplier History Appropriate",
+          "body": "Suppliers is independently optional, starts disabled and grants no automatic Supplier access to existing roles. Read permits authorised company, contact, note and Issue viewing; Edit permits the supported changes. Equipment and account-administration rights remain separate. Store factual work information, avoiding passwords, tokens, payment details and unnecessary personal material. Archive retains records and relationships; protected note, Issue or supply history can prevent permanent deletion. Cross-section Disable or Re-enable for a company with canonical supply history requires administrator confirmation of the impact. Turning the Suppliers feature off retains its data and associations; it is not deletion or a stock adjustment."
+        },
+        {
+          "id": "guidance",
+          "heading": "Connect Purchasing Records To The Equipment Journey",
+          "body": "The maintained v2.2 Supplier Management, Supplier Issues And Purchasing, and Equipment Supplier Integration guides explain company forms, contact scope, status changes, confirmations and stale-record recovery. The Connected Equipment Journey shows a fictional purchase continuing through receipt, assignment and later use. Follow the appropriate equipment workflow for a real receipt, return or issue; changing a Supplier link does not perform that movement. This is a practical supplier directory and problem record, rather than an accounting ledger, automated ordering system or substitute for your organisation's purchasing approval process."
         }
       ],
       "relatedGuideIds": [
@@ -483,13 +543,13 @@
       "cardImageId": "lifecycle-boundaries-and-retired",
       "seo": {
         "title": "IT Equipment Lifecycle Management | Caffoot Lite",
-        "description": "Review purchase, first-service, warranty and planned replacement dates with configurable warnings.",
+        "description": "Review IT equipment purchase, first-service, warranty and planned replacement dates in Caffoot Lite, with configurable warnings and retained physical Device history.",
         "socialImageId": "lifecycle-boundaries-and-retired"
       },
       "hero": {
-        "heading": "Plan the Next Equipment Decision.",
+        "heading": "IT Equipment Lifecycle Management",
         "highlight": "",
-        "description": "Review purchase, first-service, warranty and planned replacement dates with configurable warnings."
+        "description": "Plan warranty reviews and equipment replacements from the physical Device records you already maintain. Keep original service dates through returns and reissues, with configurable warning periods and clear limits on what the dates tell you."
       },
       "images": [
         "lifecycle-boundaries-and-retired"
@@ -497,23 +557,38 @@
       "sections": [
         {
           "id": "dates",
-          "heading": "Maintain Useful Equipment Dates",
-          "body": "Record purchase, warranty and planned replacement information. A qualifying first stock issue records first service even if Lifecycle is switched off."
+          "heading": "Keep Useful Dates With The Original Device",
+          "body": "Record optional Purchase Date, Original In Service Date and Warranty Expiry on the same physical Device. A planned replacement can be calculated from its Device Type lifespan or set as an administrator's fixed override. The original service date takes precedence over purchase date for calculation; if neither is known, the calculation stays blank. Enter evidenced dates rather than inventing them to fill a dashboard. For fictional second-hand equipment, service may legitimately predate your purchase. Use DD/MM/YYYY for date entry. Purchase and first-service dates cannot be in the future under the application's UTC calendar date, while known warranty and replacement dates can be past or future."
+        },
+        {
+          "id": "warranty",
+          "heading": "Review Warranty Cover Before Accepting A Suggestion",
+          "body": "When Purchase Date is known and Warranty Expiry is blank, Caffoot Lite offers a date twelve calendar months later. Use Suggestion is a deliberate choice, not proof of the supplier's actual cover. A laptop bought with three years of warranty needs the confirmed expiry from its paperwork instead. Editing Purchase Date leaves an already recorded warranty unchanged. Devices Read permits viewing with Devices and Equipment Lifecycle enabled; Devices Edit permits ordinary date changes. The fixed Planned Replacement Date override and Use Calculated Date also require administrator authority. Save Device records the intended changes; discarding the editor leaves saved dates intact."
+        },
+        {
+          "id": "first-service",
+          "heading": "Preserve First Service Through Reissue",
+          "body": "A qualifying first physical stock issue records Original In Service Date when it is blank and the registered Device has no previous stock issue, return or Device assignment. It saves together with the real issue and holder assignment, including while Equipment Lifecycle is disabled. Receiving, checking or registering stock does not start service. If a fictional laptop is registered Tuesday and first issued Wednesday, Wednesday is its service date. Returning, preparing and reissuing it later keeps that date rather than restarting its age. Older equipment with prior history needs an evidenced manual date; a later reissue cannot reconstruct missing first service or repopulate a deliberately cleared date."
+        },
+        {
+          "id": "settings",
+          "heading": "Choose Lifespans And Warning Periods",
+          "body": "Equipment Lifecycle starts disabled. An MFA-verified administrator enables it and uses Lifecycle Settings to configure separate warranty and replacement warning periods, initially ninety days each. Device Type lifespans describe your planning assumptions: Desktop and Laptop start at three years, while custom types and Unknown start blank. A blank lifespan leaves calculation unavailable rather than asserting equipment has unlimited life. A fixed administrator replacement override survives later baseline or lifespan changes until Use Calculated Date is saved. Archiving a Device Type retains the type and lifespan on existing Devices. Equipment Lifecycle applies to physical Devices, excluding virtual machines and standalone IT Asset accessories."
         },
         {
           "id": "warnings",
-          "heading": "Review Upcoming Decisions",
-          "body": "Use configurable warning periods and lifespans to identify equipment approaching a warranty or replacement date. Check the recorded date before planning work."
+          "heading": "Read Upcoming Dates And Historical Records",
+          "body": "IT → Lifecycle separates Warranty Expired, Warranty Expiring Soon, Replacement Overdue and Replacement Due Soon. Today through the configured final day is included in a soon warning. With a ninety-day period, day ninety qualifies and day ninety-one does not yet qualify. One Device can need both warranty and replacement attention, so adding all counters does not give a unique Device count. Search and Device Type filters narrow the list; open a result to review its underlying dates. Include Retired Devices with All Conditions permits historical date review while retired equipment stays outside the four active counters. Blank dates generate no corresponding warning."
         },
         {
-          "id": "history",
-          "heading": "Retain Historical Equipment",
-          "body": "Review retained records and distinguish retired equipment from active warning counts. Warnings do not purchase, retire or replace equipment automatically."
+          "id": "limits",
+          "heading": "Use Warnings To Inform A Real Equipment Decision",
+          "body": "A warning does not purchase, renew, email, retire, wipe, write off or physically move equipment. Review the recorded facts and use separate authorised equipment workflows for what actually happens. An empty list can reflect filters, missing dates or disabled access; it is not a certificate that equipment is complete, safe or covered. Turning Lifecycle off hides its controls and warnings while retaining dates and settings, and eligible first-service capture continues. Successful date and settings changes are attributable in Audit Trail, which is not a backup. Protect the complete persistent installation through the maintained recovery guidance rather than treating legacy inventory JSON as lifecycle recovery."
         },
         {
-          "id": "scope",
-          "heading": "Use Lifecycle When You Need It",
-          "body": "Equipment Lifecycle is independently optional and starts switched off. Enabling it does not change physical stock or replace equipment."
+          "id": "guidance",
+          "heading": "Follow The Maintained Lifecycle Procedures",
+          "body": "The v2.2 Equipment Lifecycle guide explains the four dates, leap-year calculations, date validation, manual overrides, warning boundaries, Device Type settings and troubleshooting. Device Stock Registration And Reissue explains how a new unit becomes the same permanent Device used throughout its later life. The Connected Equipment Journey brings supply, stock, custody and retained dates together. Use those detailed procedures for changes; this feature helps a small IT team plan from maintained records without claiming automated asset valuation, depreciation or a scheduled replacement service."
         }
       ],
       "relatedGuideIds": [
