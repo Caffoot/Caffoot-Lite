@@ -1,0 +1,106 @@
+{
+  "candidate": "2c85fbf44f3cefcc924ad138eee32cc3303bc284",
+  "scope": "same fictional fixture; recovery proof seeded by helper, actual HTTPS confirmation; no SMTP delivery performed; pure rendering/address probes",
+  "checks": [
+    {
+      "check": "same fictional fixture schema32",
+      "passed": true
+    },
+    {
+      "check": "resend invalidates original proof",
+      "passed": true
+    },
+    {
+      "check": "valid email proof alone cannot bypass enrolled MFA",
+      "passed": true
+    },
+    {
+      "check": "successful recovery with valid proof and MFA, no session issued",
+      "passed": true
+    },
+    {
+      "check": "only target password changed; MFA/admin unchanged",
+      "passed": true
+    },
+    {
+      "check": "target sessions revoked",
+      "passed": true
+    },
+    {
+      "check": "target email and temporary-password proofs revoked",
+      "passed": true
+    },
+    {
+      "check": "successful proof replay rejected",
+      "passed": true
+    },
+    {
+      "check": "proof key private regular 32byte file",
+      "passed": true
+    },
+    {
+      "check": "unsafe email link rejected javascript",
+      "passed": true
+    },
+    {
+      "check": "unsafe email link rejected http",
+      "passed": true
+    },
+    {
+      "check": "unsafe email link rejected https",
+      "passed": true
+    },
+    {
+      "check": "unsafe email link rejected https",
+      "passed": true
+    },
+    {
+      "check": "unsafe email link rejected https",
+      "passed": true
+    },
+    {
+      "check": "unsafe email link rejected data",
+      "passed": true
+    },
+    {
+      "check": "valid HTTPS link accepted",
+      "passed": true
+    },
+    {
+      "check": "valid HTTPS link accepted",
+      "passed": true
+    },
+    {
+      "check": "editor active markup discarded",
+      "passed": true
+    },
+    {
+      "check": "editor active markup discarded",
+      "passed": true
+    },
+    {
+      "check": "editor active markup discarded",
+      "passed": true
+    },
+    {
+      "check": "editor active markup discarded",
+      "passed": true
+    },
+    {
+      "check": "variables escaped once without recursive token expansion",
+      "passed": true
+    },
+    {
+      "check": "multiple/header-injected recipients rejected",
+      "passed": true
+    },
+    {
+      "check": "multiple/header-injected recipients rejected",
+      "passed": true
+    },
+    {
+      "check": "multiple/header-injected recipients rejected",
+      "passed": true
+    }
+  ]
+}
