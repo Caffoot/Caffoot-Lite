@@ -12,24 +12,24 @@ Audit started 30 November 2026. **In progress: no audit pass, release approval o
 | Website accepted draft PR #32 head and local checkout | `7e6c4d9ffd6c788c3a8cde886abab3430794e9c9` |
 | Permanent design archive remote branch | `2929951c9a5db559a8eefa9b558f3fdc8045dad9` |
 
-`git diff 4c72ffcc..2c85fbf4 -- backend interface inventory.html setup.html assets Dockerfile compose.yaml scripts tests` showed only added `tests/fixtures/final_schema32_recovery.py` and `tests/test_final_schema32_recovery.py`; no runtime edits. Schema 32 still requires source/runtime verification. Website PR #32 is open, draft and unmerged. Read both pinned AGENTS.md, application CONTRIBUTING.md and all four #443 comments, including additions 7185179385, 7185504577, 7188395827. Detailed specification reconciliation is in progress. Historical proposals do not supersede later approved behaviour.
+`git diff 4c72ffcc..2c85fbf4 -- backend interface inventory.html setup.html assets Dockerfile compose.yaml scripts tests` showed only added `tests/fixtures/final_schema32_recovery.py` and `tests/test_final_schema32_recovery.py`; no runtime edits. Schema 32 was subsequently confirmed in source and the running fictional fixture. Website PR #32 is open, draft and unmerged. Read both pinned AGENTS.md, application CONTRIBUTING.md and all four #443 comments, including additions 7185179385, 7185504577, 7188395827. The saved approved-specifications.md indexes the reviewed authority and supersessions; full implementation conformance is outstanding. Historical proposals do not supersede later approved behaviour.
 
 ## Coverage register
 
 | ID | Requirement | State | Evidence / next action |
 | --- | --- | --- | --- |
-| AUTH | #443 and additions; latest #351/#496 authority; Stages 1–6 specs/designs | Partial | Revision and execution authority read; finish approved specification index and supersessions. |
-| CODE | Whole application backend/frontend/schema/migrations/tests/tooling, design conformity and defects | Outstanding | Independent complete-source review; list actual reviewed files and limitations. |
-| SEC | Real isolated UI/API security, complete role/membership/feature/history/sharing matrix | Outstanding | Inspect existing tools; start one disposable fictional-data instance, perform and log positive/negative probes. |
-| STORE | Active/legacy browser storage, reachability, residual keys/cache/logout/switch/revocation/session isolation | Outstanding | Source reachability and coordinated real-browser probes; no speculative data clearing. |
-| UI | Naming/readability/function indexes/comments/British English/accessibility/approved designs/dates/timezones | Outstanding | Review complete frontend and coding standards, compare frozen references. |
-| DOC | Every current public document/config/template, v2.1 compatibility and representative actual procedures | Outstanding | Reuse existing documentation register; file-by-file independent status and evidence. |
-| IMG | Every current v2.2 documentation screenshot: provenance/version/UI/permissions/alt/caption/privacy/approval | Outstanding | Reuse image register; enumerate current references and inspect each with explicit evidence. |
-| REL | Complete v2.1→v2.2 inventory vs approved issues/merged PRs/source/evidence and release notes | Outstanding | Reconcile existing release inventory against baseline and final candidate. |
-| WEB | Corresponding accepted private website content and provenance accuracy | Outstanding | Read-only review of accepted package; no generation or publication. |
-| DEPLOY | Docker/Portainer/HTTPS/TZ/install/upgrade/schema32/persistence/import/recovery/rollback | Outstanding | Review configurations and accepted evidence; do not repeat completed recovery rehearsal. |
-| REPORT | Consolidated traceable findings, severity/repro/evidence/impact/minimal fix/reverification/disposition | Partial | This running checkpoint exists; consolidate actual evidence without claiming unfinished work passed. |
-| REMOTE | Early and regular evidence-only checkpoints/draft PR/remote verification/#443 handover | Partial | Initial commit, push and draft PR creation are the immediate next action. |
+| AUTH | #443 and additions; latest #351/#496 authority; Stages 1–6 specs/designs | Completed source index; conformance outstanding | approved-specifications.md; continue implementation-to-spec verification. |
+| CODE | Whole application backend/frontend/schema/migrations/tests/tooling, design conformity and defects | Partial | source-document-file-register.tsv; complete unreviewed backend/frontend/schema/migrations/tests. |
+| SEC | Real isolated UI/API security, complete role/membership/feature/history/sharing matrix | Partial | security-runtime.md/runtime-results.json; continue uncovered UI/API/security permutations. |
+| STORE | Active/legacy browser storage, reachability, residual keys/cache/logout/switch/revocation/session isolation | Partial | Initial partial and resumed Chromium evidence; full legacy source reachability outstanding. |
+| UI | Naming/readability/function indexes/comments/British English/accessibility/approved designs/dates/timezones | Partial | Partial Chromium render/escape observations only; complete design/accessibility/standards review. |
+| DOC | Every current public document/config/template, v2.1 compatibility and representative actual procedures | Partial | DOC-001 confirmed; exhaustive file semantic/procedure review outstanding. |
+| IMG | Every current v2.2 documentation screenshot: provenance/version/UI/permissions/alt/caption/privacy/approval | Partial | 224 distinct images/255 placements enumerated; visual/provenance/approval review outstanding. |
+| REL | Complete v2.1→v2.2 inventory vs approved issues/merged PRs/source/evidence and release notes | Outstanding | Complete inventory reconciliation against baseline/requirements/PRs/source/evidence. |
+| WEB | Corresponding accepted private website content and provenance accuracy | Partial | 298 independent integrity comparisons passed; factual completeness outstanding. |
+| DEPLOY | Docker/Portainer/HTTPS/TZ/install/upgrade/schema32/persistence/import/recovery/rollback | Partial | deployment-recovery.md;42 focused tests passed; accepted recovery evidence reused; finish register. |
+| REPORT | Consolidated traceable findings, severity/repro/evidence/impact/minimal fix/reverification/disposition | Partial | report.md/findings.md are interim; audit gate not passed. |
+| REMOTE | Early and regular evidence-only checkpoints/draft PR/remote verification/#443 handover | Completed checkpoints; ongoing | PR505 draft; remote verified cf909a80→fa236180→cfd8c908→6572f2a5; continue coherent checkpoints. |
 
 ## Evidence rules and accepted limits
 
