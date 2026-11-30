@@ -1,0 +1,38 @@
+test_complete_named_volume_recovery_and_matching_rollback (test_final_schema32_recovery.FinalRecoveryTests.test_complete_named_volume_recovery_and_matching_rollback) ... IMAGE sha256:250476dfe0ab5cd7d25d841001f6de24084427323cb247a502ed429c9269c669 amd64 c3237114108cad9f7d4e57657b6aed5e0091a5ef
+IMAGE sha256:a408107a968c84b4fd251a3f5e4b474f7a2d5e8bb5709a6bb18c5e8ccd41b87f amd64 4c72ffcc6b0799098b3119c0bf577082783f50e2
+SESSION caffoot-stage63-d63f402ee63f Docker 29.9.2 2.40.3
+SAVED CONFIG caffoot-stage63-d63f402ee63f-source10 sha256=30d071704edc21becf7853e3317f8c7c450caa73f9d4181b11d5c11fe0a4609a TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+TLS SHA-256 4f9126905444c9049051a6213a32a276f0b0897c32494a6727650716bfc9cabc
+STOPPED caffoot-stage63-d63f402ee63f-source10 exit=137
+ARCHIVE schema=10 sha256=73919fb4ffea67dc5ad74b4b8f9584274dd96d2d22864246df67013971e035cf tables=17 paths=9 python=3.12.16 sqlite=3.53.4 sidecars=[]
+SAVED CONFIG caffoot-stage63-d63f402ee63f-restore10 sha256=245b9a28e5480a734878b5c15445cd6a5d8cd4ebb35f07d4814d5480f67db477 TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-d63f402ee63f-restore10 exit=137
+PRE-UPGRADE RESTORE PASS: complete schema-10 archive with matching v2.1 image
+SAVED CONFIG caffoot-stage63-d63f402ee63f-upgrade32 sha256=415adf914752efff419f9733bb1ebe981eb5260f8d4b9ea07b137d1644e2a54c TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-d63f402ee63f-upgrade32 exit=137
+UPGRADE PASS: 10→32, all original table projections, eight Staff links, five sessions and one email proof revoked; private/hidden files retained
+Migrated effective permissions, MFA enrolment requirements and security defaults passed
+Pending password/MFA/proof state and retained-disabled Left Company link passed
+ARCHIVE schema=32 sha256=c58c28c2c05c10dbffd29d5bbdf54b6579306bb72d6782ffb0466b343c8d36a7 tables=61 paths=9 python=3.12.16 sqlite=3.53.4 sidecars=[]
+SAVED CONFIG caffoot-stage63-d63f402ee63f-restore32 sha256=2ee7cc8cb8be86f9499a03f02c8e26ca76547c47986846a2a6eb5e578f853ef6 TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-d63f402ee63f-restore32 exit=137
+Pending password/MFA/proof state and retained-disabled Left Company link passed
+STOPPED caffoot-stage63-d63f402ee63f-restore32 exit=137
+SCHEMA 32 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, shared custody, private notes and independent ticket/message receipts after restart/recreation
+STOPPED caffoot-stage63-d63f402ee63f-restore32 exit=137
+STOPPED caffoot-stage63-d63f402ee63f-restore32 exit=137
+INDEPENDENT RECEIPT WRITE PASS: one employee and one IT reader acknowledged; other employee/IT accounts unread after restart/recreation; only receipt tables changed
+SAVED CONFIG caffoot-stage63-d63f402ee63f-rollback10 sha256=413fd90fbfd35025f8032d1e3e5bc2d3645e4d71b687df79048c4431cc2a4166 TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-d63f402ee63f-rollback10 exit=137
+STOPPED caffoot-stage63-d63f402ee63f-rollback10 exit=137
+ROLLBACK PASS: complete schema-10 restore with v2.1 and recreation; original unchanged
+SAVED CONFIG caffoot-stage63-d63f402ee63f-bind sha256=287ca59c06e92eb9ea72f1470d1acebbfb750605b9e1872ce08486b2e7ff09bb TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-d63f402ee63f-bind exit=137
+BIND PASS: runtime UID/GID 10001:10001, runner-visible UID/GID 65534:65534, exact stopped restore and durable data after re-enabling features
+FINAL REHEARSAL PASS
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 204.520s
+
+OK
