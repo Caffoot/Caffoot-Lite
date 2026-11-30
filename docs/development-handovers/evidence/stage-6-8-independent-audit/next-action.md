@@ -25,3 +25,5 @@ Owner accepts the managed browser blocker. Do not repeat Firefox/WebKit provisio
 Schema/migration guard source section is now in schema-policy-runtime-review.md with17 new actual role/account HTTPS checks and post-write read-only fixture integrity. Continue association/domain writers and remaining server/frontend/document/image/release registers; no recovery rehearsal or blocked-browser work. Existing role checks restored reader rights but revoked its sessions.
 
 Screenshot checkpoint:224 identities/provenance reconciled, all19 contact sheets independently inspected, four approved originals fully inspected. screenshot-review.md and updated registers distinguish overview from outstanding original/placement review. Continue remaining source/domain writers and screenshot/document semantics.
+
+Custody/projection and Service Desk helper whole-file inspection completed in custody-projection-review.md (19 files). Next remaining backend: stock intake/corrections/reporting; directory/suppliers; inventory/import/IPAM validators and remaining routes, then frontend/docs/release. No whole-feature pass implied.
