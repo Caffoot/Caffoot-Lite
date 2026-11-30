@@ -42,3 +42,8 @@ Owner approved pinned binaries and minimal runtime libraries. Binaries installed
 - Minimal proposed correction: separately authorised preservation of the actual opener and focus restoration on Department Close/Cancel/Escape (safe fallback if detached), following existing account/role dialog patterns. No correction performed.
 - Verification after correction: keyboard-only open/Tab/Shift+Tab/Escape/Close/Cancel from list and Details; confirm no save on dismissal, appropriate focus return and surviving modal/permission behaviour. Firefox/WebKit/native accessibility verification remains outstanding.
 - Proposed disposition: owner review for a narrow accessibility correction.
+
+
+### Related current-status reconciliation observation (not a third confirmed finding)
+
+ROADMAP.md (28 November current wording) describes native/manual and recovery checks broadly as outstanding; the current Development-Status.md section retains pre-integration Stage 6.7 pending language. Compare with accepted #351/#496/PR504 evidence at correction/finalisation, state precisely what is accepted versus genuinely unverified, and preserve historical sections. The broad roadmap wording can refer to real remaining limitations, so do not label it a new product defect or authorise a rewrite. Existing DOC-001/A11Y-001 remain the confirmed findings.

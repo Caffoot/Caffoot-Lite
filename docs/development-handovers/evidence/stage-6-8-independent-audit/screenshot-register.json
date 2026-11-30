@@ -9,7 +9,7 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Stock-Registration-and-Reissue.md",
         "line": 45,
-        "alt": "Accepted existing Add New Device form with Brand New \u2014 Get From Stock and a Ready Unregistered Computer Stock selection",
+        "alt": "Accepted existing Add New Device form with Brand New — Get From Stock and a Ready Unregistered Computer Stock selection",
         "caption": "*Selecting a stock source has not yet saved a Device or moved stock.*"
       }
     ],
@@ -51,7 +51,8 @@
         "path": "docs/development-handovers/evidence/device-stock-registration/Report.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-002",
@@ -93,7 +94,8 @@
         "path": "docs/development-handovers/evidence/email-templates-branding/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-003",
@@ -135,7 +137,8 @@
         "path": "docs/development-handovers/evidence/email-templates-branding/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-004",
@@ -147,7 +150,7 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Email-Templates-and-Company-Branding.md",
         "line": 151,
-        "alt": "Maplebrook\u2019s fictional PNG logo in the shared branding preview, displayed at 180 by 72 pixels.",
+        "alt": "Maplebrook’s fictional PNG logo in the shared branding preview, displayed at 180 by 72 pixels.",
         "caption": "## Send A Test Through Your SMTP Service"
       }
     ],
@@ -177,7 +180,8 @@
         "path": "docs/development-handovers/evidence/email-templates-branding/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-005",
@@ -219,7 +223,8 @@
         "path": "docs/development-handovers/evidence/email-templates-branding/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-006",
@@ -261,7 +266,8 @@
         "path": "docs/development-handovers/evidence/email-templates-branding/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-007",
@@ -274,7 +280,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 29,
         "alt": "Create Ticket showing a Laptop and Microsoft Teams selected under Affected Software.",
-        "caption": "*The optional software picker uses the selected computer\u2019s recorded applications.*"
+        "caption": "*The optional software picker uses the selected computer’s recorded applications.*"
       }
     ],
     "provenance": [],
@@ -303,7 +309,8 @@
         "path": "docs/development-handovers/evidence/employee-service-desk/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-008",
@@ -316,13 +323,13 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
         "line": 15,
         "alt": "Employee Department Tickets in Purchasing with its current shared-equipment support requests.",
-        "caption": "*Verify the view using an employee\u2019s signed-in account. The Department name identifies the active shared audience.*"
+        "caption": "*Verify the view using an employee’s signed-in account. The Department name identifies the active shared audience.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 75,
         "alt": "Department Tickets in Purchasing showing the status cards and the seven-column ticket list.",
-        "caption": "*Department Tickets shows requests for Purchasing\u2019s current shared equipment.*"
+        "caption": "*Department Tickets shows requests for Purchasing’s current shared equipment.*"
       }
     ],
     "provenance": [],
@@ -351,7 +358,8 @@
         "path": "docs/development-handovers/evidence/employee-service-desk/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-009",
@@ -393,7 +401,8 @@
         "path": "docs/development-handovers/evidence/employee-service-desk/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-010",
@@ -435,7 +444,8 @@
         "path": "docs/development-handovers/evidence/it-service-desk/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-011",
@@ -448,7 +458,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 322,
         "alt": "Printer-015 Device Details with the Tickets tab selected and ticket-reference buttons and Open status badges.",
-        "caption": "*Open a linked ticket from the Device\u2019s Tickets tab; closing it returns to the equipment view.*"
+        "caption": "*Open a linked ticket from the Device’s Tickets tab; closing it returns to the equipment view.*"
       }
     ],
     "provenance": [],
@@ -477,7 +487,8 @@
         "path": "docs/development-handovers/evidence/it-service-desk/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-012",
@@ -519,7 +530,8 @@
         "path": "docs/development-handovers/evidence/it-service-desk/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-013",
@@ -561,7 +573,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-audit-details/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-014",
@@ -603,7 +616,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-audit-details/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-015",
@@ -645,7 +659,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-final-native-corrections/audit/Provenance.json",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-016",
@@ -687,7 +702,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-final-native-corrections/tickets/Provenance.json",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-017",
@@ -705,7 +721,7 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 312,
-        "alt": "IT Updates beneath the Reception Laptop equipment header, showing the original request, an employee-visible reply with fictional-support-steps.txt, and an Internal \u00b7 IT Only note.",
+        "alt": "IT Updates beneath the Reception Laptop equipment header, showing the original request, an employee-visible reply with fictional-support-steps.txt, and an Internal · IT Only note.",
         "caption": "*Visibility labels identify which conversation and files an authorised employee can access.*"
       }
     ],
@@ -735,7 +751,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-final-native-corrections/tickets/Provenance.json",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-018",
@@ -777,7 +794,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-final-native-corrections/tickets/Provenance.json",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-019",
@@ -819,7 +837,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-final-native-corrections/tickets/Provenance.json",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-020",
@@ -861,7 +880,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-service-desk-corrections/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-021",
@@ -903,7 +923,8 @@
         "path": "docs/development-handovers/evidence/milestone-01-service-desk-corrections/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-022",
@@ -916,7 +937,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 203,
         "alt": "Morgan Reed Account Controls with Active employment, Disable Login and unavailable Make admin, plus Reset Password and Delete User.",
-        "caption": "*Morgan\u2019s initial Active employment/login controls; promotion unavailable. This is not Alex\u2019s later eligibility or offboarding result.*"
+        "caption": "*Morgan’s initial Active employment/login controls; promotion unavailable. This is not Alex’s later eligibility or offboarding result.*"
       }
     ],
     "provenance": [
@@ -957,7 +978,8 @@
         "path": "docs/development-handovers/evidence/native-acceptance-corrections/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-023",
@@ -970,7 +992,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 124,
         "alt": "Morgan Reed Permissions tab with eight Inherit selectors, inherited and effective No Access, and Suppliers Feature Disabled.",
-        "caption": "*Morgan\u2019s inherited and effective No Access example, including Suppliers Feature Disabled. This is not a later access-change result.*"
+        "caption": "*Morgan’s inherited and effective No Access example, including Suppliers Feature Disabled. This is not a later access-change result.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
@@ -1017,7 +1039,8 @@
         "path": "docs/development-handovers/evidence/native-acceptance-corrections/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-024",
@@ -1030,7 +1053,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 120,
         "alt": "Morgan Reed Roles tab with protected Staff Member selected, IT Staff unchecked, Close and Done.",
-        "caption": "*Morgan\u2019s saved membership: protected Staff Member selected, IT Staff unchecked. This is not a subsequent membership change.*"
+        "caption": "*Morgan’s saved membership: protected Staff Member selected, IT Staff unchecked. This is not a subsequent membership change.*"
       }
     ],
     "provenance": [
@@ -1071,7 +1094,8 @@
         "path": "docs/development-handovers/evidence/native-acceptance-corrections/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-025",
@@ -1113,7 +1137,8 @@
         "path": "docs/development-handovers/evidence/service-desk-foundation/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-026",
@@ -1155,7 +1180,8 @@
         "path": "docs/development-handovers/evidence/service-desk-notifications/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-027",
@@ -1203,7 +1229,8 @@
         "path": "docs/development-handovers/evidence/service-desk-notifications/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-028",
@@ -1245,7 +1272,8 @@
         "path": "docs/development-handovers/evidence/service-desk-notifications/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-029",
@@ -1287,7 +1315,8 @@
         "path": "docs/development-handovers/evidence/service-desk-reporting/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-030",
@@ -1329,7 +1358,8 @@
         "path": "docs/development-handovers/evidence/service-desk-reporting/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-031",
@@ -1371,7 +1401,8 @@
         "path": "docs/development-handovers/evidence/service-desk-reporting/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-032",
@@ -1419,7 +1450,8 @@
         "path": "docs/development-handovers/evidence/service-desk-reporting/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-033",
@@ -1463,7 +1495,8 @@
         "sha256": "d1c838cb38e61e8b59d0f17daebdd0df4894313f5f3687973f67cce9e5cf33db",
         "containsExactImageHash": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection. Catalogue visualReview absent; detailed review remains open."
   },
   {
     "id": "IMG-034",
@@ -1517,7 +1550,8 @@
         "path": "docs/development-handovers/evidence/stage-4-batch-43/Application-Report.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-035",
@@ -1571,7 +1605,8 @@
         "path": "docs/development-handovers/evidence/stage-4-batch-43/Application-Report.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-036",
@@ -1625,7 +1660,8 @@
         "path": "docs/development-handovers/evidence/stage-4-batch-43/Application-Report.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-037",
@@ -1669,7 +1705,8 @@
         "sha256": "a8bd6e4446ca39f7eacf6421f9911d445c85f464fda1257b7f3af7fd216a602a",
         "containsExactImageHash": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection. Catalogue visualReview absent; detailed review remains open."
   },
   {
     "id": "IMG-038",
@@ -1711,7 +1748,8 @@
         "path": "docs/development-handovers/evidence/stage-4-batch-44-corrected/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-039",
@@ -1753,7 +1791,8 @@
         "path": "docs/development-handovers/evidence/stage-6-2/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-040",
@@ -1795,7 +1834,8 @@
         "path": "docs/development-handovers/evidence/stage-6-2/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-041",
@@ -1837,7 +1877,8 @@
         "path": "docs/development-handovers/evidence/stage-6-2/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-042",
@@ -1879,7 +1920,8 @@
         "path": "docs/development-handovers/evidence/stage-6-2/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-043",
@@ -1933,7 +1975,8 @@
         "path": "docs/development-handovers/evidence/stage-6-4/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-044",
@@ -1987,7 +2030,8 @@
         "path": "docs/development-handovers/evidence/stage-6-4/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-045",
@@ -2041,7 +2085,8 @@
         "path": "docs/development-handovers/evidence/stage-6-6-batch-2/README.md",
         "recordHashMatches": true
       }
-    ]
+    ],
+    "placementReconciliation": "ChatGPT read-back of guide alt/caption and available accepted catalogue visual description; prior independent contact-sheet evidence reused; no new original inspection."
   },
   {
     "id": "IMG-046",
@@ -3211,8 +3256,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IPAM.md",
         "line": 32,
-        "alt": "Lab Network IP Addresses showing the .1\u2013.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards.",
-        "caption": "*The selected .1\u2013.32 range shows the protected Reserved gateway, an Assigned Device address and Available cards; other ranges have their own controls.*"
+        "alt": "Lab Network IP Addresses showing the .1–.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards.",
+        "caption": "*The selected .1–.32 range shows the protected Reserved gateway, an Assigned Device address and Available cards; other ranges have their own controls.*"
       }
     ],
     "provenance": [
@@ -3225,7 +3270,7 @@
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7211815146",
         "state": "Accepted, 27 November 2026",
         "actor": "training-editor",
-        "recordedAlt": "Lab Network IP Addresses showing the .1\u2013.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards."
+        "recordedAlt": "Lab Network IP Addresses showing the .1–.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -3299,7 +3344,7 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IPAM.md",
         "line": 149,
-        "alt": "Bulk reservation preview for 192.0.2.1\u2013192.0.2.12 showing eligible changes, protected skipped addresses and Apply or Back to editing actions.",
+        "alt": "Bulk reservation preview for 192.0.2.1–192.0.2.12 showing eligible changes, protected skipped addresses and Apply or Back to editing actions.",
         "caption": "*The reservation preview skips the gateway and Device-owned .10. No changes have been applied.*"
       }
     ],
@@ -3313,7 +3358,7 @@
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7211815146",
         "state": "Accepted, 27 November 2026",
         "actor": "training-editor",
-        "recordedAlt": "Bulk reservation preview for 192.0.2.1\u2013192.0.2.12 showing eligible changes, protected skipped addresses and Apply or Back to editing actions."
+        "recordedAlt": "Bulk reservation preview for 192.0.2.1–192.0.2.12 showing eligible changes, protected skipped addresses and Apply or Back to editing actions."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -4003,7 +4048,7 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Racks.md",
         "line": 46,
-        "alt": "Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7\u2013U8 and two shelves.",
+        "alt": "Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7–U8 and two shelves.",
         "caption": "*Front elevation under Racks Read: inspect saved equipment and capacity without placement or drag controls.*"
       }
     ],
@@ -4017,7 +4062,7 @@
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7211815146",
         "state": "Accepted, 27 November 2026",
         "actor": "training-reader",
-        "recordedAlt": "Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7\u2013U8 and two shelves."
+        "recordedAlt": "Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7–U8 and two shelves."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -4224,7 +4269,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 149,
         "alt": "Review Access Change for dave.example showing before and after section access, one affected account, two sessions to end, Cancel and Confirm Change.",
-        "caption": "*Dave\u2019s proposed Racks change replaces the Read override with Inherit, giving effective Edit. One account and two stored sessions would be affected. This preview was cancelled.*"
+        "caption": "*Dave’s proposed Racks change replaces the Read override with Inherit, giving effective Edit. One account and two stored sessions would be affected. This preview was cancelled.*"
       }
     ],
     "provenance": [
@@ -4235,7 +4280,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Review Access Change for dave.example showing before and after section access, one affected account, two sessions to end, Cancel and Confirm Change."
       }
@@ -4268,7 +4313,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 239,
         "alt": "Alex Morgan Account Controls with Authenticator Enrolled, Email Address Verified and an available Make admin button.",
-        "caption": "*Alex\u2019s authenticator is enrolled and email verified, so Make admin is available. No promotion has been applied.*"
+        "caption": "*Alex’s authenticator is enrolled and email verified, so Make admin is available. No promotion has been applied.*"
       }
     ],
     "provenance": [
@@ -4279,7 +4324,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Alex Morgan Account Controls with Authenticator Enrolled, Email Address Verified and an available Make admin button."
       }
@@ -4323,7 +4368,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Your administrator account, Account Controls tab, with the self-protection warning and disabled Disable Login, Remove admin, Reset Password and Delete User controls."
       }
@@ -4356,7 +4401,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 336,
         "alt": "My Account Overview with jamie.taylor@example.invalid, Not Verified status and Verify Email.",
-        "caption": "*Jamie\u2019s saved fictional address is Not Verified. Save Personal Details alone does not verify an address.*"
+        "caption": "*Jamie’s saved fictional address is Not Verified. Save Personal Details alone does not verify an address.*"
       }
     ],
     "provenance": [
@@ -4367,7 +4412,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "jamie.taylor",
         "recordedAlt": "My Account Overview with jamie.taylor@example.invalid, Not Verified status and Verify Email."
       }
@@ -4411,7 +4456,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "jamie.taylor",
         "recordedAlt": "Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address."
       }
@@ -4444,7 +4489,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 207,
         "alt": "Sarah Lewis Account Controls with Disabled badge, Active Employment Status and the red Enable Login panel.",
-        "caption": "*Sarah\u2019s saved login is Disabled while employment remains Active. Enable Login is available; this is not an offboarding result.*"
+        "caption": "*Sarah’s saved login is Disabled while employment remains Active. Enable Login is available; this is not an offboarding result.*"
       }
     ],
     "provenance": [
@@ -4455,7 +4500,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Sarah Lewis Account Controls with Disabled badge, Active Employment Status and the red Enable Login panel."
       }
@@ -4488,7 +4533,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 298,
         "alt": "My Account Security with MFA Enabled, expanded Remove MFA, empty Current Password and Current Authenticator Code fields and Confirm MFA Removal.",
-        "caption": "*Priya\u2019s enrolled MFA is optional for her baseline-only access. The expanded removal form has empty password and authenticator fields; no removal has been submitted.*"
+        "caption": "*Priya’s enrolled MFA is optional for her baseline-only access. The expanded removal form has empty password and authenticator fields; no removal has been submitted.*"
       }
     ],
     "provenance": [
@@ -4499,7 +4544,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "priya.shah",
         "recordedAlt": "My Account Security with MFA Enabled, expanded Remove MFA, empty Current Password and Current Authenticator Code fields and Confirm MFA Removal."
       }
@@ -4532,7 +4577,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
         "line": 302,
         "alt": "Administrator My Account Security showing Administrator account role and MFA Enabled, with no Remove MFA control.",
-        "caption": "*This administrator\u2019s MFA is mandatory. Security shows MFA Enabled and provides no Remove MFA action.*"
+        "caption": "*This administrator’s MFA is mandatory. Security shows MFA Enabled and provides no Remove MFA action.*"
       }
     ],
     "provenance": [
@@ -4543,7 +4588,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Administrator My Account Security showing Administrator account role and MFA Enabled, with no Remove MFA control."
       }
@@ -4587,7 +4632,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Manage taylor.cole, Personal Details tab, with read-only username, saved Tay Cole display name and Not Verified email."
       }
@@ -4631,7 +4676,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Reset Password dialogue for jamie.taylor with empty Temporary Password and Confirm Temporary Password, session warning, Cancel and Reset Password."
       }
@@ -4675,7 +4720,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "jamie.taylor",
         "recordedAlt": "My Account Security for a baseline Staff Member, with empty current, new and confirm password fields, MFA not yet enrolled and Start MFA enrolment."
       }
@@ -4719,7 +4764,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Create Role dialogue with Equipment Auditors, Enabled selected, IT Assets Read and all other section grants set to No Access."
       }
@@ -4763,7 +4808,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Manage Roles directory showing protected Staff Member with no section grants, and enabled IT Staff with Devices, IPAM, Racks and IT Assets Edit."
       }
@@ -4807,7 +4852,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Add Staff Member form with Jordan Rivers, Accounts Department, Service Coordinator job title, Create Caffoot Login off, Cancel and Save Staff Member."
       }
@@ -4851,7 +4896,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Edit Staff Member for Jordan Rivers with Create Caffoot Login on, jordan.rivers username, empty Initial Password and Confirm Initial Password, and Staff Member default role."
       }
@@ -4895,7 +4940,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Administrator Staff Members directory with linked usernames, Linked Login or No Login badges, Staff Status, View Details and Edit."
       }
@@ -4928,7 +4973,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Staff-Members.md",
         "line": 41,
         "alt": "Non-administrator Staff Members directory showing names, Departments, job titles, employment status and View Details, without login badges or Edit.",
-        "caption": "*Staff Members Read view after Alex\u2019s employment change: employment status is visible, while linked usernames, login badges and editing actions are absent.*"
+        "caption": "*Staff Members Read view after Alex’s employment change: employment status is visible, while linked usernames, login badges and editing actions are absent.*"
       }
     ],
     "provenance": [
@@ -4939,7 +4984,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "directory.reader",
         "recordedAlt": "Non-administrator Staff Members directory showing names, Departments, job titles, employment status and View Details, without login badges or Edit."
       }
@@ -4972,7 +5017,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Staff-Members.md",
         "line": 114,
         "alt": "Edit Staff Member for Jordan Rivers with Accounts, Service Coordinator, Training Office, Active status and Create Caffoot Login off.",
-        "caption": "*Edit Staff Member displays Jordan\u2019s existing Department, job title and location. This illustration does not claim an edit has been saved.*"
+        "caption": "*Edit Staff Member displays Jordan’s existing Department, job title and location. This illustration does not claim an edit has been saved.*"
       }
     ],
     "provenance": [
@@ -4983,7 +5028,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Edit Staff Member for Jordan Rivers with Accounts, Service Coordinator, Training Office, Active status and Create Caffoot Login off."
       }
@@ -5027,7 +5072,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Alex Morgan Staff Details showing Left Company, Disabled Caffoot Login, MFA and roles retained, Reactivate, outstanding AC-LAP-07 and its assignment history."
       },
@@ -5038,7 +5083,7 @@
         "theme": "light",
         "version": null,
         "approval": null,
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Alex Morgan Staff Details showing Left Company, Disabled Caffoot Login, MFA and roles retained, Reactivate, outstanding AC-LAP-07 and its assignment history."
       }
@@ -5082,7 +5127,7 @@
         "theme": "light",
         "version": null,
         "approval": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
-        "state": "accepted \u2014 https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
+        "state": "accepted — https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766",
         "actor": "training-admin",
         "recordedAlt": "Edit Staff Member showing Staff Taylor versus Account Tay, different saved emails and separate Resolve Difference selectors set to Leave Both Values Unchanged."
       }
@@ -5114,13 +5159,13 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
         "line": 83,
-        "alt": "Alex\u2019s My Equipment with personal laptop and mouse and shared Accounts printer.",
+        "alt": "Alex’s My Equipment with personal laptop and mouse and shared Accounts printer.",
         "caption": "*Alex sees the personally assigned AST-LAP-014 and outstanding mouse, plus the Accounts printer shared through current membership. This is the preserved pre-handover state.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 252,
-        "alt": "Alex\u2019s My Equipment with personal laptop and mouse and shared Accounts printer.",
+        "alt": "Alex’s My Equipment with personal laptop and mouse and shared Accounts printer.",
         "caption": "*Alex sees the personally assigned AST-LAP-014 and outstanding mouse, plus the Accounts printer shared through current membership. This is the preserved pre-handover state.*"
       }
     ],
@@ -5134,7 +5179,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "Alex\u2019s My Equipment with personal laptop and mouse and shared Accounts printer."
+        "recordedAlt": "Alex’s My Equipment with personal laptop and mouse and shared Accounts printer."
       },
       {
         "record": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/manifest.json",
@@ -5145,7 +5190,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "Alex\u2019s My Equipment with personal laptop and mouse and shared Accounts printer."
+        "recordedAlt": "Alex’s My Equipment with personal laptop and mouse and shared Accounts printer."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -5921,7 +5966,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md",
         "line": 93,
         "alt": "Receive More Of An Existing Item for Aster Travel 14, with immutable item summary and unsaved extra quantity one.",
-        "caption": "*Receive More retains the laptop\u2019s matching identity and shared specifications. This extra delivery draft is cancelled; the saved journey remains two laptops.*"
+        "caption": "*Receive More retains the laptop’s matching identity and shared specifications. This extra delivery draft is cancelled; the saved journey remains two laptops.*"
       }
     ],
     "provenance": [
@@ -5965,13 +6010,13 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
         "line": 41,
         "alt": "Receive Stock with Mouse, Individually Tracked, fictional serial and asset tag, quantity one and receipt checks.",
-        "caption": "*A separate individually tracked demonstration mouse is an unsaved one-unit receipt. It is additional to the journey\u2019s two quantity-based mice.*"
+        "caption": "*A separate individually tracked demonstration mouse is an unsaved one-unit receipt. It is additional to the journey’s two quantity-based mice.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md",
         "line": 51,
         "alt": "Receive Stock with Mouse, Individually Tracked, fictional serial and asset tag, quantity one and receipt checks.",
-        "caption": "*A separate individually tracked demonstration mouse is an unsaved one-unit receipt. It is additional to the journey\u2019s two quantity-based mice.*"
+        "caption": "*A separate individually tracked demonstration mouse is an unsaved one-unit receipt. It is additional to the journey’s two quantity-based mice.*"
       }
     ],
     "provenance": [
@@ -6209,19 +6254,19 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Stock-Registration-and-Reissue.md",
         "line": 146,
         "alt": "Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.",
-        "caption": "*The returned registered Device cannot be made Ready by increasing the stock item\u2019s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
+        "caption": "*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md",
         "line": 191,
         "alt": "Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.",
-        "caption": "*The returned registered Device cannot be made Ready by increasing the stock item\u2019s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
+        "caption": "*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md",
         "line": 158,
         "alt": "Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.",
-        "caption": "*The returned registered Device cannot be made Ready by increasing the stock item\u2019s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
+        "caption": "*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
       }
     ],
     "provenance": [
@@ -6276,19 +6321,19 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
         "line": 108,
         "alt": "AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.",
-        "caption": "*Sarah now holds the same AST-LAP-014. Alex\u2019s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*"
+        "caption": "*Sarah now holds the same AST-LAP-014. Alex’s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 172,
         "alt": "AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.",
-        "caption": "*Sarah now holds the same AST-LAP-014. Alex\u2019s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*"
+        "caption": "*Sarah now holds the same AST-LAP-014. Alex’s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Stock-Registration-and-Reissue.md",
         "line": 150,
         "alt": "AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.",
-        "caption": "*Sarah now holds the same AST-LAP-014. Alex\u2019s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*"
+        "caption": "*Sarah now holds the same AST-LAP-014. Alex’s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*"
       }
     ],
     "provenance": [
@@ -7091,7 +7136,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Associated-Equipment.md",
         "line": 62,
         "alt": "Add Equipment showing the original two-unit outstanding keyboard issue and No Stock Deduction.",
-        "caption": "*Associate Already Issued Equipment links the entire two-keyboard outstanding issue for Sarah\u2019s AST-LAP-015 custody. It does not issue stock or deduct quantity again.*"
+        "caption": "*Associate Already Issued Equipment links the entire two-keyboard outstanding issue for Sarah’s AST-LAP-015 custody. It does not issue stock or deduct quantity again.*"
       }
     ],
     "provenance": [
@@ -7134,8 +7179,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Associated-Equipment.md",
         "line": 40,
-        "alt": "Add Equipment form selecting one Office Mouse for Alex\u2019s AST-LAP-014.",
-        "caption": "*Issue And Associate will give one Ready mouse to the laptop\u2019s existing Alex custody. The holder is derived from that custody and cannot be freely changed here.*"
+        "alt": "Add Equipment form selecting one Office Mouse for Alex’s AST-LAP-014.",
+        "caption": "*Issue And Associate will give one Ready mouse to the laptop’s existing Alex custody. The holder is derived from that custody and cannot be freely changed here.*"
       }
     ],
     "provenance": [
@@ -7148,7 +7193,7 @@
         "approval": null,
         "state": "pending",
         "actor": "sam.taylor",
-        "recordedAlt": "Add Equipment form selecting one Office Mouse for Alex\u2019s AST-LAP-014."
+        "recordedAlt": "Add Equipment form selecting one Office Mouse for Alex’s AST-LAP-014."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -7223,13 +7268,13 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
         "line": 100,
         "alt": "Return form for AST-LAP-014 from Alex, one returned and zero Ready or damaged.",
-        "caption": "*The laptop\u2019s real physical return closes Alex\u2019s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*"
+        "caption": "*The laptop’s real physical return closes Alex’s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md",
         "line": 154,
         "alt": "Return form for AST-LAP-014 from Alex, one returned and zero Ready or damaged.",
-        "caption": "*The laptop\u2019s real physical return closes Alex\u2019s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*"
+        "caption": "*The laptop’s real physical return closes Alex’s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*"
       }
     ],
     "provenance": [
@@ -7455,13 +7500,13 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
         "line": 138,
         "alt": "AST-LAP-014 return from Sarah with one damaged/write-off unit, zero Ready and a factual fictional reason.",
-        "caption": "*AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah\u2019s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*"
+        "caption": "*AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah’s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md",
         "line": 218,
         "alt": "AST-LAP-014 return from Sarah with one damaged/write-off unit, zero Ready and a factual fictional reason.",
-        "caption": "*AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah\u2019s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*"
+        "caption": "*AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah’s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*"
       }
     ],
     "provenance": [
@@ -7505,7 +7550,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Departments-and-Shared-Equipment.md",
         "line": 102,
         "alt": "Accounts Equipment tab showing shared AST-PRN-01 and its original assignment history.",
-        "caption": "*Accounts shared equipment contains the original AST-PRN-01 assignment. A member\u2019s personally held laptop is not copied into this Department table.*"
+        "caption": "*Accounts shared equipment contains the original AST-PRN-01 assignment. A member’s personally held laptop is not copied into this Department table.*"
       }
     ],
     "provenance": [
@@ -7725,7 +7770,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Departments-and-Shared-Equipment.md",
         "line": 98,
         "alt": "Accounts Department Staff Members tab listing Alex and Priya with current eligibility.",
-        "caption": "*Authorised Staff Members Read exposes the Department\u2019s current people. Personally held equipment is not the Department\u2019s shared stock.*"
+        "caption": "*Authorised Staff Members Read exposes the Department’s current people. Personally held equipment is not the Department’s shared stock.*"
       }
     ],
     "provenance": [
@@ -7963,7 +8008,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Associated-Equipment.md",
         "line": 87,
         "alt": "AST-LAP-014 current Alex custody with outstanding-accessory handover protection.",
-        "caption": "*Alex still holds the laptop. Outstanding associated equipment prevents direct reassignment until each accessory is resolved; changing a person\u2019s Department does not resolve it.*"
+        "caption": "*Alex still holds the laptop. Outstanding associated equipment prevents direct reassignment until each accessory is resolved; changing a person’s Department does not resolve it.*"
       }
     ],
     "provenance": [
@@ -8277,7 +8322,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Departments-and-Shared-Equipment.md",
         "line": 68,
         "alt": "Edit Priya Shah with Department Sales selected while the saved Accounts membership is unchanged until Save.",
-        "caption": "*Priya\u2019s unsaved Staff edit selects Sales instead of Accounts. Saving membership changes shared visibility but does not assign or move a Device or change her baseline security role.*"
+        "caption": "*Priya’s unsaved Staff edit selects Sales instead of Accounts. Saving membership changes shared visibility but does not assign or move a Device or change her baseline security role.*"
       }
     ],
     "provenance": [
@@ -8409,7 +8454,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 124,
         "alt": "Read-only AST-LAP-014 Assigned To with current Sarah and ended Alex custody and dated movement history.",
-        "caption": "*Devices/IT Assets Read can review AST-LAP-014\u2019s current Sarah custody and earlier Alex history, without assignment, return, write-off or editing controls.*"
+        "caption": "*Devices/IT Assets Read can review AST-LAP-014’s current Sarah custody and earlier Alex history, without assignment, return, write-off or editing controls.*"
       }
     ],
     "provenance": [
@@ -8590,8 +8635,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 63,
-        "alt": "Create Ticket for the printer\u2019s associated Office Mouse with shared-Device Department confidentiality warning.",
-        "caption": "*The associated mouse follows the printer\u2019s current shared custody. Its Department confidentiality warning appears before the form\u2019s writing fields; it is not a private personal ticket.*"
+        "alt": "Create Ticket for the printer’s associated Office Mouse with shared-Device Department confidentiality warning.",
+        "caption": "*The associated mouse follows the printer’s current shared custody. Its Department confidentiality warning appears before the form’s writing fields; it is not a private personal ticket.*"
       }
     ],
     "provenance": [
@@ -8604,7 +8649,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "Create Ticket for the printer\u2019s associated Office Mouse with shared-Device Department confidentiality warning."
+        "recordedAlt": "Create Ticket for the printer’s associated Office Mouse with shared-Device Department confidentiality warning."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -8635,7 +8680,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 41,
         "alt": "Create Ticket draft with equipment-access rejection after Accounts was removed from the shared printer.",
-        "caption": "*Removing Accounts while Alex\u2019s form is open makes this equipment ineligible. The application rejects Create Ticket and saves no request; the draft cannot retain stale access.*"
+        "caption": "*Removing Accounts while Alex’s form is open makes this equipment ineligible. The application rejects Create Ticket and saves no request; the draft cannot retain stale access.*"
       }
     ],
     "provenance": [
@@ -8766,7 +8811,7 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 79,
-        "alt": "Alex\u2019s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician.",
+        "alt": "Alex’s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician.",
         "caption": "*Department Tickets follows the current shared printer custody. All Tickets exposes its In Progress request, with a per-ticket unread reply badge and separate navigation ticket counts.*"
       }
     ],
@@ -8780,7 +8825,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "Alex\u2019s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician."
+        "recordedAlt": "Alex’s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician."
       },
       {
         "record": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/manifest.json",
@@ -8822,7 +8867,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 248,
         "alt": "Employee-safe AST-LAP-016 Details with Windows 11 Pro and recorded Google Chrome, without private IT fields.",
-        "caption": "*Priya\u2019s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded.*"
+        "caption": "*Priya’s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded.*"
       }
     ],
     "provenance": [
@@ -8865,8 +8910,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 126,
-        "alt": "Employee Updates with Alex\u2019s sent reply, fictional-printer-steps.txt download and the Reply To IT form.",
-        "caption": "*Alex\u2019s employee reply and the fictional text attachment are saved in the permitted conversation. Reply To IT is available for another message; attachments share the same current Department audience.*"
+        "alt": "Employee Updates with Alex’s sent reply, fictional-printer-steps.txt download and the Reply To IT form.",
+        "caption": "*Alex’s employee reply and the fictional text attachment are saved in the permitted conversation. Reply To IT is available for another message; attachments share the same current Department audience.*"
       }
     ],
     "provenance": [
@@ -8879,7 +8924,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "Employee Updates with Alex\u2019s sent reply, fictional-printer-steps.txt download and the Reply To IT form."
+        "recordedAlt": "Employee Updates with Alex’s sent reply, fictional-printer-steps.txt download and the Reply To IT form."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -8910,7 +8955,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 244,
         "alt": "Employee-safe USB Keyboards Details showing outstanding quantity two and safe equipment fields.",
-        "caption": "*The employee asset summary shows only Sarah\u2019s outstanding quantity and safe identity fields, not full stock totals, Supplier details or movement history.*"
+        "caption": "*The employee asset summary shows only Sarah’s outstanding quantity and safe identity fields, not full stock totals, Supplier details or movement history.*"
       }
     ],
     "provenance": [
@@ -9042,7 +9087,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
         "line": 193,
         "alt": "Employee ticket window showing the former personal ticket is not available, without its historical content.",
-        "caption": "*Alex\u2019s old AST-LAP-014 ticket is unavailable after that custody ended. An old reference does not grant employee access to retained IT history or the next holder\u2019s records.*"
+        "caption": "*Alex’s old AST-LAP-014 ticket is unavailable after that custody ended. An old reference does not grant employee access to retained IT history or the next holder’s records.*"
       }
     ],
     "provenance": [
@@ -9097,7 +9142,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
         "line": 197,
         "alt": "IT-only AST-LAP-014 Associated Equipment showing no current association and retained historical Office Mouse issue and return.",
-        "caption": "*Sam\u2019s authorised IT view retains the former mouse association after AST-LAP-014 custody ends. The current association is empty; the old mouse belongs to historical IT records, not Sarah\u2019s or Alex\u2019s employee equipment access.*"
+        "caption": "*Sam’s authorised IT view retains the former mouse association after AST-LAP-014 custody ends. The current association is empty; the old mouse belongs to historical IT records, not Sarah’s or Alex’s employee equipment access.*"
       }
     ],
     "provenance": [
@@ -9141,7 +9186,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 103,
         "alt": "Employee ticket Overview with Updates unread badge still present and the current shared-equipment request.",
-        "caption": "*Opening Overview leaves Alex\u2019s unread reply outstanding. The Updates badge is not an automatic acknowledgement.*"
+        "caption": "*Opening Overview leaves Alex’s unread reply outstanding. The Updates badge is not an automatic acknowledgement.*"
       }
     ],
     "provenance": [
@@ -9185,7 +9230,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 33,
         "alt": "Create Ticket form with AST-LAP-014, category, subject and fictional description.",
-        "caption": "*Report A Problem preselects Alex\u2019s laptop. The support request remains unsaved until Create Ticket; Cancel abandons this draft.*"
+        "caption": "*Report A Problem preselects Alex’s laptop. The support request remains unsaved until Create Ticket; Cancel abandons this draft.*"
       }
     ],
     "provenance": [
@@ -9228,8 +9273,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 37,
-        "alt": "My Tickets showing Alex\u2019s saved AST-LAP-014 request and ticket reference.",
-        "caption": "*The saved request has one ticket reference and starts Open, Medium and Unassigned. My Tickets follows Alex\u2019s eligible current equipment access.*"
+        "alt": "My Tickets showing Alex’s saved AST-LAP-014 request and ticket reference.",
+        "caption": "*The saved request has one ticket reference and starts Open, Medium and Unassigned. My Tickets follows Alex’s eligible current equipment access.*"
       }
     ],
     "provenance": [
@@ -9242,7 +9287,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "My Tickets showing Alex\u2019s saved AST-LAP-014 request and ticket reference."
+        "recordedAlt": "My Tickets showing Alex’s saved AST-LAP-014 request and ticket reference."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -9272,13 +9317,13 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 236,
-        "alt": "Priya\u2019s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.",
+        "alt": "Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.",
         "caption": "*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
         "line": 189,
-        "alt": "Priya\u2019s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.",
+        "alt": "Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.",
         "caption": "*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role.*"
       }
     ],
@@ -9292,7 +9337,7 @@
         "approval": null,
         "state": "pending",
         "actor": "priya.shah",
-        "recordedAlt": "Priya\u2019s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer."
+        "recordedAlt": "Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -9322,14 +9367,14 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 232,
-        "alt": "Priya\u2019s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.",
-        "caption": "*Priya\u2019s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*"
+        "alt": "Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.",
+        "caption": "*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
         "line": 185,
-        "alt": "Priya\u2019s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.",
-        "caption": "*Priya\u2019s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*"
+        "alt": "Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.",
+        "caption": "*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*"
       }
     ],
     "provenance": [
@@ -9342,7 +9387,7 @@
         "approval": null,
         "state": "pending",
         "actor": "priya.shah",
-        "recordedAlt": "Priya\u2019s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer."
+        "recordedAlt": "Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -9372,13 +9417,13 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 256,
-        "alt": "Alex\u2019s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.",
+        "alt": "Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.",
         "caption": "*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared with My Department rather than Assigned to Me.*"
       },
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
         "line": 201,
-        "alt": "Alex\u2019s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.",
+        "alt": "Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.",
         "caption": "*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared with My Department rather than Assigned to Me.*"
       }
     ],
@@ -9392,7 +9437,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "R1: Alex\u2019s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover."
+        "recordedAlt": "R1: Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -9467,7 +9512,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 134,
         "alt": "Reopened shared printer ticket History retaining its original creation, technician assignment, messages, closure and reopen.",
-        "caption": "*Reopen keeps the original ticket reference, Sam\u2019s technician assignment and earlier request, reply and closure history. It starts another attempt on the same ticket rather than creating a replacement.*"
+        "caption": "*Reopen keeps the original ticket reference, Sam’s technician assignment and earlier request, reply and closure history. It starts another attempt on the same ticket rather than creating a replacement.*"
       }
     ],
     "provenance": [
@@ -9510,8 +9555,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
         "line": 240,
-        "alt": "Sarah\u2019s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards.",
-        "caption": "*Sarah\u2019s current list contains independent AST-LAP-015 and its explicit keyboard issue. Retired/written-off AST-LAP-014 and its former holders\u2019 IT history are not employee equipment.*"
+        "alt": "Sarah’s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards.",
+        "caption": "*Sarah’s current list contains independent AST-LAP-015 and its explicit keyboard issue. Retired/written-off AST-LAP-014 and its former holders’ IT history are not employee equipment.*"
       }
     ],
     "provenance": [
@@ -9524,7 +9569,7 @@
         "approval": null,
         "state": "pending",
         "actor": "sarah.lewis",
-        "recordedAlt": "Sarah\u2019s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards."
+        "recordedAlt": "Sarah’s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -9554,8 +9599,8 @@
       {
         "guide": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
         "line": 107,
-        "alt": "Employee Updates showing the IT question and Reply To IT after Alex\u2019s own unread acknowledgement.",
-        "caption": "*Only the successfully loaded Updates conversation acknowledges Alex\u2019s own unread messages. Other eligible accounts keep their independent state.*"
+        "alt": "Employee Updates showing the IT question and Reply To IT after Alex’s own unread acknowledgement.",
+        "caption": "*Only the successfully loaded Updates conversation acknowledges Alex’s own unread messages. Other eligible accounts keep their independent state.*"
       }
     ],
     "provenance": [
@@ -9568,7 +9613,7 @@
         "approval": null,
         "state": "pending",
         "actor": "alex.morgan",
-        "recordedAlt": "Employee Updates showing the IT question and Reply To IT after Alex\u2019s own unread acknowledgement."
+        "recordedAlt": "Employee Updates showing the IT question and Reply To IT after Alex’s own unread acknowledgement."
       }
     ],
     "visualReview": "overview inspected on all 19 existing contact sheets; full-resolution/placement-specific review partial",
@@ -9809,7 +9854,7 @@
         "guide": "docs/how-tos/features-and-instructions/v2.2/README.md",
         "line": 13,
         "alt": "IT Assets Overview with the expanded sidebar scrolled to Settings & Data and Collapse Menu.",
-        "caption": "*Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 \u00d7 600 viewport.*"
+        "caption": "*Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport.*"
       }
     ],
     "provenance": [],
