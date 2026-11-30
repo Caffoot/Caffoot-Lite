@@ -135,7 +135,7 @@ Review the record and its links before confirming a lifecycle action. Read users
 4. When Delete is unavailable, read the explanation with the lifecycle actions. On Supplier Details it appears under the header buttons. Notes protect their company and owning contact even after the note is removed. Issue history protects the company and contacts that have been linked to it. A directly linked location is protected by its contact relationships. The application checks again when you confirm.
 5. To abandon an action, select **Cancel** or press **Escape** before confirming. If someone changed the record first, close the rejected dialog, reopen the record and review the new details before retrying.
 
-Records with canonical supply history have stronger permanent retention. Any cross-section **Disable** or **Re-enable** action requires a verified administrator and confirmation of the named affected sections. Equipment editors can confirm Supplier links on Devices and stock receipts. Existing free-text receipt names stay as originally recorded. For explicit assignments, the Supplier Equipment total and historical corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md).
+Records with linked supply history have stronger permanent retention. Any cross-section **Disable** or **Re-enable** action requires a verified administrator and confirmation of the named affected sections. Equipment editors can confirm Supplier links on Devices and stock receipts. Existing free-text receipt names stay as originally recorded. For explicit assignments, the Supplier Equipment total and historical corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md).
 
 ![Archive Supplier confirmation for Northlight, retaining its recorded history.](screenshots/batch-7c/supplier-archive-protection.png)
 
@@ -147,7 +147,7 @@ Records with canonical supply history have stronger permanent retention. Any cro
 
 ## Troubleshooting And Related Tasks
 
-| What you see | What to check |
+| What You See | What To Check |
 | --- | --- |
 | Supplier controls are missing | Check the Suppliers feature switch and effective access. A Read user can browse records and needs Edit before making changes. |
 | A Supplier name is already in use | Clear filters and search for the name in the directory. Open and correct or reactivate the existing company when appropriate. |
@@ -158,4 +158,4 @@ Records with canonical supply history have stronger permanent retention. Any cro
 
 See [Optional Features](Optional-Features-and-Link-To-IPAM.md) for organisation-wide settings and [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) for access and sign-in help.
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

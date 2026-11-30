@@ -10,7 +10,7 @@ Use UK **DD/MM/YYYY** for Date Issued, Date Returned, Date Checked, Date Reassig
 
 ### Date Validation Depends On The Action
 
-Always enter the actual date of a completed event. The date control rejects impossible dates such as 31/11/2026. The implemented additional rules are:
+Always enter the actual date of a completed event. The date control rejects impossible dates such as 31/11/2026. The following additional rules apply:
 
 | Operation | Additional Date Restriction |
 | --- | --- |
@@ -92,7 +92,7 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check its original issue date, recipient and outstanding quantity. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.
 2. Enter **Date Returned** and **Quantity Returned**. Return only what has physically come back. The remainder stays assigned to the original recipient.
-3. Enter the returned quantity which is **Cleaned & Checked — Ready To Issue** and the quantity **Damaged — Write Off**. The summary calculates **Awaiting Checks = Returned − Ready − Written Off**; you cannot edit that calculated balance.
+3. Enter the returned quantity which is **Cleaned & Checked** (marked **Ready To Issue**) and the quantity **Damaged** (marked **Write Off**). The summary calculates **Awaiting Checks = Returned − Ready − Written Off**; you cannot edit that calculated balance.
 4. Complete the applicable preparation confirmations below before making any returned quantity Ready. Enter a **Damaged / Write-Off Reason** whenever damaged stock is written off. Add a **Return Note** if helpful.
 5. Review **Selected Equipment**, including the calculated outstanding and returned balances, then choose **Record Return**. The return and its Ready/write-off dispositions save together. A failed or outdated request saves none of them. On success, check **Stock Inventory** and **Movement History** for the return and any associated write-off.
 
@@ -120,7 +120,7 @@ eligible, select eligible equipment; the form will explain the change.
 
 In the original **Device Details → Assigned To** tab, choose **Return Equipment** with both required Edit permissions. Confirm the actual returned Device. Normally leave Ready and Written Off at zero so it enters **Awaiting Preparation** until checked.
 
-The same canonical Device remains in Devices. Its original assignment closes permanently, with a dated return and responsible technician. Return does not change its IP address, Rack, Location, operational status or specifications. Merely becoming unassigned, imported or retired does not place a Device in stock. There is no separate Place In Stock workflow.
+The same Device record remains in Devices. Its original assignment closes permanently, with a dated return and responsible technician. Return does not change its IP address, Rack, Location, operational status or specifications. Merely becoming unassigned, imported or retired does not place a Device in stock. There is no separate Place In Stock workflow.
 
 ### Return A Currently Unassigned Device
 
@@ -219,7 +219,7 @@ For one missing mouse from an outstanding quantity of three, the result is two s
 
 ![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](screenshots/batch-7d/final-canonical-custody-history.png)
 
-*The final Retired Device keeps its identity and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
+*The final Retired Device keeps the same record and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
 
 ## Read Stock And Equipment History
 
@@ -268,4 +268,4 @@ Cancelling affects the current unsaved form. It does not reverse a return, write
 
 [Roles And MFA](Roles-Section-Permissions-and-MFA.md) · [← v2.2 Guides](README.md)
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

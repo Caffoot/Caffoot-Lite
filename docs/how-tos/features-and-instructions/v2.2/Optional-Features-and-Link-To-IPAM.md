@@ -39,12 +39,12 @@ The six switches do not create six new permission roles. Check the appropriate e
 
 | Switch | Access When Enabled | What Turning It Off Preserves |
 | --- | --- | --- |
-| Devices | Devices Read to inspect; Devices Edit for ordinary permitted changes | Canonical Device identity, details, custody/stock references and history; other features do not gain general Device access |
+| Devices | Devices Read to inspect; Devices Edit for ordinary permitted changes | Permanent Device identity, details, custody/stock references and history; other features do not gain general Device access |
 | IP Address Management | IPAM Read/Edit; related Device edits and explicit linking have their additional requirements | Subnets, VLANs, address notes, allocations and managed/basic distinctions; saved managed Device IPs become protected from editing |
 | Network Racks | Racks Read/Edit; linked Device operations still require Devices enabled and applicable access | Enclosures, accessories, faces/U spans and shelf associations; protected mounted/shelf Device location survives unrelated edits |
 | Suppliers | Suppliers Read/Edit; viewing/associating equipment also respects Devices or IT Assets access and action-specific administrator restrictions | Companies, categories, contacts, locations, notes, Issues and saved equipment/receipt associations |
 | Equipment Lifecycle | Devices Read for permitted physical Device lifecycle information; Devices Edit to change ordinary lifecycle dates; administrator for Lifecycle Settings and manual replacement overrides | Recorded dates, lifespan configuration, warning periods and manual overrides; it has no independent section-permission column |
-| IT Assets | IT Assets Read/Edit; registering/reissuing a Device also requires its relevant Devices rights | Receipts, stock units, movements, readiness, issue/return/write-off records, associations and canonical Device references |
+| IT Assets | IT Assets Read/Edit; registering/reissuing a Device also requires its relevant Devices rights | Receipts, stock units, movements, readiness, issue/return/write-off records, associations and individual Device references |
 
 Equipment Lifecycle can be enabled independently, but it does not make hidden Devices readable. Supplier/stock work also does not reveal hidden equipment merely because its own switch is enabled. [Equipment Supplier Integration](Equipment-Supplier-Integration.md) and [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) give the precise cross-section procedures.
 
@@ -85,7 +85,7 @@ In v2.2, a genuinely new installation starts with all optional areas disabled. T
 | Record equipment without managing networks | Enable Devices; IPAM and Network Racks may remain off. Devices may have no IP or an optional basic IPv4 address. |
 | Manage address space alone | Enable IPAM. Subnet and independent allocation work remains available with IPAM permissions; Device access is not granted. |
 | Document rack enclosures and accessories | Enable Network Racks. Independent rack operations use Rack permissions; operations involving Devices still respect the Devices feature gate. |
-| Manage stock without a general Device inventory | Enable IT Assets. Stock workflows use IT Assets permissions; registering or changing a canonical Device also needs the applicable Devices access. |
+| Manage stock without a general Device inventory | Enable IT Assets. Stock workflows use IT Assets permissions; registering or changing an individual Device record also needs the applicable Devices access. |
 | Record Devices without stock management | Enable Devices and leave IT Assets off. The ordinary Add Device route remains available. |
 
 Enabling one area never silently enables another. Some linked operations need both areas, while their independent records remain usable. Import and Clean Start have their own existing safeguards, including the required enabled inventory sections; they are not ways to bypass a disabled feature. Use the relevant maintained procedure before attempting either operation.
@@ -146,7 +146,7 @@ The card requires effective Devices Read **and** IPAM Read. It is hidden if eith
 
 ## Deliberately Link A Saved Basic Address
 
-Linking connects one existing basic address to an existing managed subnet. It preserves the Device's identity and changes how that address is managed. The implemented control is labelled **Link to IPAM**.
+Linking connects one existing basic address to an existing managed subnet. It preserves the Device's identity and changes how that address is managed. The control is labelled **Link to IPAM**.
 
 1. Ensure **Devices** and **IP Address Management** are enabled and your account has both Devices Edit and IPAM Edit. Finish or cancel any open edit of this Device first.
 2. Open **Devices**, open the Device's read-only **Details** view, then select **Network**. This is **Device Details → Network**, not **Edit Device → Networking**.
@@ -154,7 +154,7 @@ Linking connects one existing basic address to an existing managed subnet. It pr
 4. Review **Existing Subnet**. Only existing managed subnets containing that address are offered. An IP Address Block alone is not an addressable subnet.
 5. If the dialog says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
 6. Before confirming, recheck the exact address under **IPAM → IP Addresses**. Investigate any assignment, reservation, gateway restriction or other conflict. Do not release another allocation to force this Device into it.
-7. Choose the matching **Existing Subnet**, for example fictional **Training Network — 192.0.2.0/24** for basic `192.0.2.10`, then select **Link to IPAM**.
+7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`, then select **Link to IPAM**.
 8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address is **Assigned** to the correct Device.
 
 The Device association and IPAM allocation save together. **Cancel** changes neither. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Repeatedly submitting the old dialog cannot make its saved address or revision current.
@@ -211,11 +211,11 @@ Feature and permission restrictions apply to direct requests as well as visible 
 
 ## Related Guides
 
-- [Devices](Devices.md), [IPAM](IPAM.md) and [Network Racks](Racks.md) — complete infrastructure procedures.
+- [Devices](Devices.md), [IPAM](IPAM.md) and [Network Racks](Racks.md): complete infrastructure procedures.
 
-- [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) — account access, overrides and authenticator requirements.
-- [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) — configure and receive equipment with IT Assets enabled.
-- [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md) — circulate equipment and preserve stock history.
-- [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) — when stock work also needs canonical Device access.
+- [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md): account access, overrides and authenticator requirements.
+- [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md): configure and receive equipment with IT Assets enabled.
+- [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md): circulate equipment and preserve stock history.
+- [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md): when stock work also needs access to individual Device records.
 
 [← v2.2 Guides](README.md)

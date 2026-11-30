@@ -140,4 +140,4 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 [← v2.2 Guides](README.md)
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

@@ -69,7 +69,7 @@ The **Ticket Created** email alerts IT when someone raises a request for their o
 
 ## Check Which Service Desk Emails Are Sent
 
-| Event | Recipient and content |
+| Event | Recipient And Content |
 | --- | --- |
 | Staff Member creates a personal or Department ticket | The configured IT support mailbox receives the reference, initial Open status and the secure IT link. |
 | A technician assigns or reassigns to a colleague | The receiving technician gets the reference, equipment and secure link. Self-assignment and the move to In Progress generate no separate email. |
@@ -129,7 +129,7 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 
 *Category management affects the shared list used by employees and IT. Existing tickets retain the labels recorded for them.*
 
-A renamed category keeps its identity. Earlier ticket classifications and their labels stay available, including when an administrator hides a category. Only an authorised technician can correct a submitted ticket’s category. When a correction makes **Affected Software** inapplicable, the prior selection is kept in the ticket history and the active field is cleared. [Correct ticket details](Service-Desk-Tickets.md#review-and-correct-ticket-details)
+A renamed category keeps the same record. Earlier ticket classifications and their labels stay available, including when an administrator hides a category. Only an authorised technician can correct a submitted ticket’s category. When a correction makes **Affected Software** inapplicable, the prior selection is kept in the ticket history and the active field is cleared. [Correct ticket details](Service-Desk-Tickets.md#review-and-correct-ticket-details)
 
 ## Understand Working-Time Measurements
 
@@ -155,13 +155,13 @@ Up to 10 MB is allowed per file and 100 MB retained per ticket. If two technicia
 
 *The integrated Ticket History records the author, time and action. Internal history remains within authorised IT access.*
 
-## What Happens to Service Desk Tickets When Equipment Changes Hands
+## What Happens To Service Desk Tickets When Equipment Changes Hands
 
-Caffoot Lite records the equipment and its assignment when a ticket is raised. The original Device or IT Asset keeps its identity as it changes hands. Authorised IT can still review the ticket, its replies, attachments and attributed history under the equipment's section permissions.
+Caffoot Lite records the equipment and its assignment when a ticket is raised. The original Device or IT Asset keeps the same record as it changes hands. Authorised IT can still review the ticket, its replies, attachments and attributed history under the equipment's section permissions.
 
 After a physical transfer, **My Tickets** shows eligible tickets from each employee’s current personal assignment. **Department Tickets** uses live Staff membership and the Departments assigned to the Device’s current physical custody period. All current Department relationships are equal: there is no primary or owning Department with extra historical rights. Adding/removing Departments during continuing custody is not a physical stock movement. IT-created and employee-created Device tickets and new associated accessory tickets follow the same rule. An associated accessory ticket also requires the original accessory issue to remain in custody. The ticket number and all original records remain in **IT → Service Desk** for technicians with access.
 
-| Change | Worked example |
+| Change | Worked Example |
 | --- | --- |
 | Person to Department | Alex returns a scanner which is then assigned to Reception. Alex's earlier personal ticket goes out of employee views. Reception members can see employee-visible tickets raised for the scanner under Reception's assignment. |
 | Department to Department | Payroll's printer moves to Finance. Payroll's earlier printer conversations become IT-only. Finance can see eligible conversations raised for its own assignment. |
@@ -178,7 +178,7 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 3. Check current equipment in **Device Details → Associated Equipment**. If the problem continues, an eligible employee can use **My Equipment → Report A Problem**, read the warning and raise a new request. The new ticket’s employee audience follows the Device’s current Departments.
 4. Check removals with a test employee account. Opening, replying, downloading and queued notification delivery all recheck the ticket’s audience. Adding a Department restores access to eligible current-period tickets created with the new rule.
 
-[Historical access on upgrade](Legacy-Import-and-Docker-Upgrade.md#historical-associated-equipment-tickets)
+[Historical Access On Upgrade](Legacy-Import-and-Docker-Upgrade.md#historical-associated-equipment-tickets)
 
 ![Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.](screenshots/batch-7e/priya-membership-before.png)
 
@@ -227,7 +227,7 @@ Clean Start returns Caffoot Lite to an empty operational starting point. Before 
 3. Read the confirmation and the backup guidance. Choose **Cancel** to leave the data in place.
 4. Choose **OK** only when you intend to remove the installation's operational records. After a successful reset, review the empty inventory and the reset entry in central **Change History**.
 
-| Area | What Clean Start clears |
+| Area | What Clean Start Clears |
 | --- | --- |
 | Devices, Racks and IPAM | Devices, rack contents, subnets, VLANs and IP allocations. |
 | IT Assets and equipment custody | Stock, stock units, movements and corrections, assignments, returns, handovers and equipment associations. |
@@ -247,7 +247,7 @@ The reset is one database operation, including ticket attachments. An error roll
 
 ## Check Access When Something Looks Wrong
 
-| Symptom | What to check |
+| Symptom | What To Check |
 | --- | --- |
 | Technician has Service Desk permission but cannot see an equipment ticket | Confirm the account is active, the required MFA is enrolled, and the equipment section is enabled with effective Read access. |
 | Staff Member cannot see a personal or shared ticket | Verify their linked Staff record, current Department, current equipment assignment and the equipment feature. Inspect the ticket under technician access before assuming it was removed. |
@@ -256,4 +256,4 @@ The reset is one database operation, including ticket attachments. An error roll
 
 For employee-facing explanations, see [Service Desk Tickets](Service-Desk-Tickets.md).
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.2 Guides](README.md)

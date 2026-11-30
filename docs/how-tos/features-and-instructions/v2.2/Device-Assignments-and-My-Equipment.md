@@ -6,11 +6,11 @@ The Device remains the authoritative inventory record throughout issue, return a
 
 ## Choose The Correct Workflow
 
-| Situation | Use this route |
+| Situation | Use This Route |
 | --- | --- |
 | An eligible existing Device has never been assigned or recorded in equipment stock | **Assign Equipment** from Staff Details or **Assign Device** from Device Details → Assigned To. This records its initial holder. |
 | Departments change while the existing Device stays in the same physical custody | **Manage Departments** from Device Details → Assigned To. |
-| Brand-new computer stock needs its first Device identity | [Brand New / stock registration](Device-Stock-Registration-and-Reissue.md). Registration preserves physical stock; actual issue reduces held stock. |
+| Brand-new computer stock needs its first Device identity | [Brand New / Stock Registration](Device-Stock-Registration-and-Reissue.md). Registration preserves physical stock; actual issue reduces held stock. |
 | A registered Device is genuinely held and prepared for another holder | [Reissue Existing Device](Device-Stock-Registration-and-Reissue.md). |
 | A currently assigned Device goes directly to a different holder | **Reassign Device**, after resolving associated equipment and completing preparation. See [Associated Equipment](Associated-Equipment.md#reassign-a-workstation-directly). |
 | Equipment physically comes back or needs writing off | [Return Equipment / Write Off](IT-Assets-Issue-Return-and-Write-Off.md), reflecting its actual condition and custody. |
@@ -125,7 +125,7 @@ Devices with assignment history are protected against ordinary deletion and inve
 
 ![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](screenshots/batch-7d/final-canonical-custody-history.png)
 
-*The final Retired Device keeps its identity and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
+*The final Retired Device keeps the same record and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
 
 ![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](screenshots/batch-7c/alex-saved-custody.png)
 
@@ -261,7 +261,7 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 
 ## Troubleshooting And Recovery
 
-| Problem | What to check or do |
+| Problem | What To Check Or Do |
 | --- | --- |
 | Assign Device is absent | Check Devices Edit, the feature switch, physical type, Active status and history. Use the appropriate stock/reissue route for previously recorded equipment. |
 | The Device is missing from Find Existing Devices | Search its name more specifically. Infrastructure, virtual, previously assigned and stock-recorded Devices are excluded from initial allocation. |
@@ -285,4 +285,4 @@ The server checks current session, rights, recipient eligibility and saved equip
 
 [← v2.2 Guides](README.md)
 
-[Connected equipment example — Supplier, stock, assignment and later use](Connected-Equipment-Journey.md).
+[Connected Equipment Example: Supplier, Stock, Assignment And Later Use](Connected-Equipment-Journey.md).

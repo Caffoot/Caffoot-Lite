@@ -63,7 +63,7 @@ The creation form sets Open automatically. It lets you link active contacts and 
 
 ### Choose The Current Status
 
-| Status | When to use it | Damaged monitors example |
+| Status | When To Use It | Damaged Monitors Example |
 | --- | --- | --- |
 | **Open** | The problem has been recorded and needs attention. | Three monitors arrived with cracked screens. |
 | **In Progress** | Someone is actively investigating or dealing with the problem. | The supplier is arranging replacements. |
@@ -80,7 +80,7 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 
 1. Open the Issue and review **Associated Contacts**.
 2. Clear the outgoing contact and tick the replacement. Keep both selected if they are sharing responsibility. If a person is not listed, check whether the contact exists for this company and is available for new links.
-3. Choose **Save Issue Changes**. The Issue keeps its identity and complete history.
+3. Choose **Save Issue Changes**. The Issue keeps the same record and complete history.
 4. Open **Contacts**, select the new contact and look under **Associated Supplier Issues**. Choose **View Supplier Issue** to confirm it opens the same record. The outgoing contact no longer lists that Issue after removal. That person's ordinary notes remain under **Contact Notes**.
 
 ![Supplier Issue Details showing In Progress, Jo Patel and a dated update.](screenshots/batch-7c/supplier-issue-update.png)
@@ -126,7 +126,7 @@ Issue Title is required and allows up to 160 characters. Main Description and ea
 - Keep work-relevant information in descriptions and updates. Suppliers readers can see the current record. Do not enter passwords, access tokens, payment details or unnecessary personal information. Editing text does not erase the original from protected audit history.
 - A verified administrator can review Issue changes through the application audit boundary. When **Audit Trail** is available in the sidebar, open it, search for the Issue title and choose **View Details** on the relevant event. Review the performing user, UTC time and before-and-after values for a correction or transition. A rename is itself attributable, so search for the title used at the time of the event if needed. Audit records are retained when Suppliers is switched off and become accessible again when Suppliers access is restored.
 
-| If you see this | Check this |
+| If You See This | Check This |
 | --- | --- |
 | Purchasing is missing | Ask your administrator to verify the Suppliers switch, effective access and any required MFA. |
 | You can see an Issue but cannot change it | Your account needs Suppliers Edit. Confirm it in the role and individual permission view. |
@@ -136,4 +136,4 @@ Issue Title is required and allows up to 160 characters. Main Description and ea
 
 ![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

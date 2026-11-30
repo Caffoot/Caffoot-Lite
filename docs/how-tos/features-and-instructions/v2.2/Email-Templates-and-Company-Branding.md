@@ -9,7 +9,7 @@ SMTP is the outgoing mail service. Obtain its server, port, transport and relay/
 1. Sign in as an active administrator with confirmed MFA. Open **Settings & Data → Email Settings → Outgoing Email Settings**.
 2. Under **SMTP Server**, complete the following fields. For fictional Aster Services, the server might be `smtp.example.invalid`; this example cannot deliver mail.
 
-   | Field | What to enter |
+   | Field | What To Enter |
    | --- | --- |
    | **Server Address** | The SMTP hostname or IP address supplied by the mail administrator; not a web URL or browser address. |
    | **Port** | The provider's port, a whole number from 1 to 65535. The initial setting is 587; do not assume it suits every provider. |
@@ -47,7 +47,7 @@ A successful test means SMTP accepted that test message for sending. It does not
 2. In **Email Body**, type the message as you want people to read it. Use Enter to start a new line. You can paste text from another document, then apply formatting in the editor. The body field accepts up to 30,000 characters of editor content, including formatting.
 3. Select the words you want to format, then use one of the five toolbar buttons.
 
-   | Control | What it does |
+   | Control | What It Does |
    | --- | --- |
    | **Bold** | Makes selected words stand out. |
    | **Italic** | Italicises selected words. |
@@ -67,7 +67,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 3. To reuse a token, select **Copy** beside it and paste it into the subject or body. If your browser blocks access to the clipboard, select the token text in **Available Variables** and copy it manually.
 4. Check the substituted result in the live preview. To format a token, select the full token including both pairs of braces. The editor uses the exact spelling shown in the list.
 
-| Template | Available variables |
+| Template | Available Variables |
 | --- | --- |
 | Ticket Closed | `{{employee_name}}`, `{{ticket_number}}`, `{{device_name}}`, `{{ticket_status}}`, `{{resolution_note}}`, `{{ticket_link}}` |
 | Ticket On Hold | `{{employee_name}}`, `{{ticket_number}}`, `{{device_name}}`, `{{ticket_status}}`, `{{hold_reason}}`, `{{hold_explanation}}`, `{{ticket_link}}` |
@@ -160,7 +160,7 @@ SMTP is the service Caffoot Lite uses to send email. To check the connection fir
 
 ## Troubleshoot
 
-| What you see | What to check |
+| What You See | What To Check |
 | --- | --- |
 | Email Templates is missing or access is refused | Sign in with an active administrator account and complete MFA. A permission to edit tickets does not grant access to these settings. |
 | Publish is unavailable | Enter a subject and body, select **Save as Draft**, then check the editor for remaining unsaved changes or validation messages. |
@@ -173,4 +173,4 @@ SMTP is the service Caffoot Lite uses to send email. To check the connection fir
 
 [Audit Trail](Audit-Trail.md) · [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Service Desk Administration](Service-Desk-Administration.md)
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.2 Guides](README.md)

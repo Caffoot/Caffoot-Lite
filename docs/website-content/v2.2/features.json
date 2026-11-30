@@ -128,7 +128,7 @@
         {
           "id": "registration",
           "heading": "Register A Computer Without Duplicating Stock",
-          "body": "Brand New — Get From Stock registers one checked, unregistered unit of compatible quantity-based Desktop, Laptop or physical Server stock as a permanent Device. Common hardware specifications are carried into the normal Device form; add the actual individual name, known serial and location. The new Device remains held, unassigned and Ready. If ten desktops were held before registration, ten remain held afterwards: nine unregistered units and one registered Device. An authorised physical issue then reduces held stock to nine. Registration and reissue require both Devices Edit and IT Assets Edit with both features enabled. Direct Add Device remains available independently and does not declare physical stock possession."
+          "body": "The Brand New button marked Get From Stock registers one checked, unregistered unit of compatible quantity-based Desktop, Laptop or physical Server stock as a permanent Device. Common hardware specifications are carried into the normal Device form; add the actual individual name, known serial and location. The new Device remains held, unassigned and Ready. If ten desktops were held before registration, ten remain held afterwards: nine unregistered units and one registered Device. An authorised physical issue then reduces held stock to nine. Registration and reissue require both Devices Edit and IT Assets Edit with both features enabled. Direct Add Device remains available independently and does not declare physical stock possession."
         },
         {
           "id": "issue",
@@ -148,7 +148,7 @@
         {
           "id": "corrections",
           "heading": "Correct A Recording Error With Its History Intact",
-          "body": "Movement History retains original receipts, issues, returns and write-offs. Correct Movement can amend an eligible original quantity by appending a reasoned correction, showing Stock Impact Before Saving and validating the dependent movement sequence. Enter the corrected total, rather than a difference. A receipt recorded as twenty when ten arrived may be corrected to ten only if subsequent checks and movements remain possible. A later delivery cannot repair an impossible earlier balance. Individual-unit or canonical-Device quantity changes are blocked. Do not create fictitious receipts or returns to force a total; review the original entry, correction history and supporting evidence."
+          "body": "Movement History retains original receipts, issues, returns and write-offs. Correct Movement can amend an eligible original quantity by appending a reasoned correction, showing Stock Impact Before Saving and validating the dependent movement sequence. Enter the corrected total, rather than a difference. A receipt recorded as twenty when ten arrived may be corrected to ten only if subsequent checks and movements remain possible. A later delivery cannot repair an impossible earlier balance. Quantity changes to individually tracked units or permanent Device records are blocked. Do not create fictitious receipts or returns to force a total; review the original entry, correction history and supporting evidence."
         },
         {
           "id": "permissions",
@@ -525,7 +525,7 @@
         {
           "id": "retention",
           "heading": "Keep Access And Supplier History Appropriate",
-          "body": "Suppliers is independently optional, starts disabled and grants no automatic Supplier access to existing roles. Read permits authorised company, contact, note and Issue viewing; Edit permits the supported changes. Equipment and account-administration rights remain separate. Store factual work information, avoiding passwords, tokens, payment details and unnecessary personal material. Archive retains records and relationships; protected note, Issue or supply history can prevent permanent deletion. Cross-section Disable or Re-enable for a company with canonical supply history requires administrator confirmation of the impact. Turning the Suppliers feature off retains its data and associations; it is not deletion or a stock adjustment."
+          "body": "Suppliers is independently optional, starts disabled and grants no automatic Supplier access to existing roles. Read permits authorised company, contact, note and Issue viewing; Edit permits the supported changes. Equipment and account-administration rights remain separate. Store factual work information, avoiding passwords, tokens, payment details and unnecessary personal material. Archive retains records and relationships; protected note, Issue or supply history can prevent permanent deletion. Cross-section Disable or Re-enable for a company with linked supply history requires administrator confirmation of the impact. Turning the Suppliers feature off retains its data and associations; it is not deletion or a stock adjustment."
         },
         {
           "id": "guidance",
@@ -590,7 +590,7 @@
         {
           "id": "limits",
           "heading": "Use Warnings To Inform A Real Equipment Decision",
-          "body": "A warning does not purchase, renew, email, retire, wipe, write off or physically move equipment. Review the recorded facts and use separate authorised equipment workflows for what actually happens. An empty list can reflect filters, missing dates or disabled access; it is not a certificate that equipment is complete, safe or covered. Turning Lifecycle off hides its controls and warnings while retaining dates and settings, and eligible first-service capture continues. Successful date and settings changes are attributable in Audit Trail, which is not a backup. Protect the complete persistent installation through the maintained recovery guidance rather than treating legacy inventory JSON as lifecycle recovery."
+          "body": "A warning does not purchase, renew, email, retire, wipe, write off or physically move equipment. Review the recorded facts and use separate authorised equipment workflows for what actually happens. An empty list can reflect filters, missing dates or disabled access; it is not a certificate that equipment is complete, safe or covered. Turning Lifecycle off hides its controls and warnings while retaining dates and settings, and eligible first-service dates continue to be recorded. Successful date and settings changes are attributable in Audit Trail, which is not a backup. Protect the complete persistent installation through the maintained recovery guidance rather than treating legacy inventory JSON as lifecycle recovery."
         },
         {
           "id": "guidance",
@@ -799,7 +799,7 @@
       "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-service-desk-2026-11-29/Provenance.json",
       "sourceSha256": "b07cbbca18f47889db142e091977ba3fb9cf447bbbfea4d3bf04f884e938132e",
       "alt": "Service Desk overview showing 6 Open, 0 In Progress and 0 On Hold tickets, Today activity with 2 tickets created, Technician Activity and a sidebar unread count of 3.",
-      "caption": "Service Desk workload and activity overview with fictional test data; the ticket queue is below the captured viewport.",
+      "caption": "Service Desk workload and activity overview with fictional data. The ticket queue is below the overview.",
       "width": 2048,
       "height": 1129,
       "theme": "light",

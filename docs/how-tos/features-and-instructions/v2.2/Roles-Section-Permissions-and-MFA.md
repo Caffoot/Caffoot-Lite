@@ -18,7 +18,7 @@ There is no public registration. An administrator creates a login, either here o
 
 A section is available only when the account is active, its MFA requirements are satisfied, the account has the relevant permission and any organisation feature switch is enabled.
 
-| Decision | What it controls | Where to review it |
+| Decision | What It Controls | Where To Review It |
 | --- | --- | --- |
 | Account status | Whether a person can sign in | **Staff → Staff Members → Staff Details → Manage Permissions** |
 | Roles and individual permissions | Which sections the account may read or edit | **Manage Roles** and the account's **Assigned Roles** and section permission controls |
@@ -28,7 +28,7 @@ Enabling a feature does not grant permissions. Granting a permission does not en
 
 ### Sections And Permission Levels
 
-| Section permission | Meaning |
+| Section Permission | Meaning |
 | --- | --- |
 | **No Access** | No general access to that section |
 | **Read** | View permitted records and information; no authority to change that section |
@@ -36,7 +36,7 @@ Enabling a feature does not grant permissions. Granting a permission does not en
 
 The eight section controls are **Devices**, **IPAM**, **Racks**, **Staff Members**, **Departments**, **IT Assets**, **Suppliers** and **Service Desk**. Racks governs **Network Racks** in navigation. Staff Members, Departments and Service Desk are core functions protected by their own section permissions. Devices, IPAM, Network Racks, IT Assets and Suppliers have independent organisation switches. **Equipment Lifecycle** is the sixth optional feature and uses the applicable equipment permissions rather than a separate section grant. Service Desk permissions govern the IT workspace; employee ticket eligibility is separate. See [Optional Features](Optional-Features-and-Link-To-IPAM.md) and [Service Desk administration](Service-Desk-Administration.md).
 
-Forms can involve several sections. Devices Edit does not authorise changing protected IPAM links or rack placement; those actions need the applicable IPAM or Racks authority. IT Assets Edit permits stock operations, while registering or changing a canonical Device also needs Devices Edit and the Devices feature. See [Optional Features And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) and [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) for the exact workflows.
+Forms can involve several sections. Devices Edit does not authorise changing protected IPAM links or rack placement; those actions need the applicable IPAM or Racks authority. IT Assets Edit permits stock operations, while registering or changing an individual Device record also needs Devices Edit and the Devices feature. See [Optional Features And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) and [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) for the exact workflows.
 
 A limited recipient search in an authorised equipment action lets the operator select eligible Staff Members or Departments. It does not grant access to the general directory, private contact details, other accounts or permission settings. Department membership gives no general section permission. IT Assets Read can show accurate organisation-wide stock totals without Devices Read, while Device identities and Device-only breakdowns remain protected; see [IT Assets Dashboard](IT-Assets-Dashboard.md).
 
@@ -50,7 +50,7 @@ Administrators can also create custom roles. A person can hold several roles at 
 
 An individual override then determines the account's **Effective** level:
 
-| Individual choice | Result for an ordinary account |
+| Individual Choice | Result For An Ordinary Account |
 | --- | --- |
 | **Inherit** | Use the highest grant from enabled roles; with no grant, the result is No Access |
 | **No Access** | Deny that section despite inherited Read or Edit |
@@ -91,14 +91,14 @@ Fresh installations create IT Staff enabled but unassigned. Newly created ordina
 4. Choose a tab using the mouse or keyboard. Arrow keys, Home and End move between tabs; Tab reaches the selected tab's controls. On narrow screens, the tab row can scroll sideways.
 5. Use **Done**, **Close** or Escape to return to Staff Details. **Done** closes the dialogue. Save or confirm each change using its existing control before closing.
 
-| Tab | What to review or change |
+| Tab | What To Review Or Change |
 | --- | --- |
 | Personal Details | Read-only Sign-in Username, First Name, Last Name, Display Name and E-Mail Address, with verification shown below the email input. **Save Personal Details** saves this form. |
 | Roles | Assigned Roles and the existing individual role-change previews and confirmations. |
 | Permissions | Inherited, Override and Effective section levels. Individual changes still require the existing review and confirmation. |
 | Account Controls | Employment Status, Enable Login/Disable Login, administrator eligibility, Reset Password and Delete User, with their existing restrictions. |
 
-Switching tabs retains personal details you have typed. Immediate account changes and role confirmations also retain an unsaved personal-details draft. If another writer changes those saved personal details, the original revision is retained so a stale save is rejected; reopen the dialogue and review the newer values. Closing discards unsaved typing, while already saved or confirmed changes remain effective. There is no global Save button.
+Switching tabs retains personal details you have typed. Immediate account changes and role confirmations also retain an unsaved personal-details draft. If another user changes those saved personal details, the original revision is retained so a stale save is rejected; reopen the dialogue and review the newer values. Closing discards unsaved typing, while already saved or confirmed changes remain effective. There is no global Save button.
 
 Check **Feature Disabled** beside a section: configured rights remain subject to its organisation switch. **MFA Required · Setup Pending** means the person must enrol before normal sign-in. Your own administrator account retains its protected controls; use **My Account** for your own personal and security settings.
 
@@ -384,7 +384,7 @@ After signing in, reopen the record and check its saved state before trying the 
 
 ## Common Problems And Recovery
 
-| What you see | What to check |
+| What You See | What To Check |
 | --- | --- |
 | An account is missing from Permissions | Open Staff Members, search for the sign-in username, and use View Details → Manage Permissions. Permissions contains the overview and reusable roles. |
 | No inventory after account creation | New accounts have Staff Member only. Ask an administrator to review section grants and switches. Your own My Account and eligible My Equipment are separate. |
@@ -406,4 +406,4 @@ Essential **Account**, **Role** and **Security** audit events remain available t
 
 [Optional Features And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) · [Staff Members](Staff-Members.md) · [Departments And Shared Equipment](Departments-and-Shared-Equipment.md) · [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) · [IT Assets Stock Intake](IT-Assets-Stock-Intake.md)
 
-[Connected equipment example — Supplier, stock, assignment and later use](Connected-Equipment-Journey.md).
+[Connected Equipment Example: Supplier, Stock, Assignment And Later Use](Connected-Equipment-Journey.md).

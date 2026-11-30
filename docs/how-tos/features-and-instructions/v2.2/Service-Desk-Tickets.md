@@ -16,7 +16,7 @@ For examples of directly assigned and shared equipment, see [Device Assignments 
 1. Select the affected **Device / Asset**. The choices identify equipment assigned to you and equipment shared with your current Department. If you have several issues of the same IT Asset, check the issue shown in the picker. Ask IT to check your assignment if the correct equipment is missing.
 2. Select one **Ticket Category**. It starts empty. Choose **Other / Not Listed** if the list has no suitable category. **LAN / Shared Drive Issues**, **Email / Sending & Receiving Issues** and **Other / Not Listed** are at the end.
 3. If you choose **Software / Applications** for a Laptop or Desktop, **Affected Software (Optional)** appears. Select an application recorded on that Device, choose **Other / Not Listed** for an unlisted application, or leave it blank. You can name an unlisted application in the description. This selection is saved with the ticket.
-4. If a **Department Ticket — Confidentiality Warning** appears, read it before entering details or selecting files. Enter a **Subject** of up to 120 characters, such as *Teams calls drop after waking*. In **Description**, use up to 3,000 characters to explain what you expected, what actually happened and which steps bring the problem back.
+4. If a **Confidentiality Warning** headed **Department Ticket** appears, read it before entering details or selecting files. Enter a **Subject** of up to 120 characters, such as *Teams calls drop after waking*. In **Description**, use up to 3,000 characters to explain what you expected, what actually happened and which steps bring the problem back.
 5. Use **Attachment (Optional)** if a file will help IT. The form accepts PNG, JPG/JPEG, PDF, TXT, DOCX or XLSX. Each file can be up to **10 MB**, with **100 MB retained across the ticket**. Eligible current Department members can read the original report and download permitted attachments for the Device’s current custody period.
 6. Select **Create Ticket**. The confirmation gives you a ticket number such as `SD-0006`. The ticket starts **Open**, **Medium** priority and **Unassigned**. Look in **My Tickets** for personal equipment or **Department Tickets** for shared equipment. **Cancel** or **Close Ticket Window** discards the form.
 
@@ -147,7 +147,7 @@ For Department tickets, other authorised current members can read your replies a
 
 ## Who Can See A Ticket?
 
-| Equipment assignment | Employee ticket visibility |
+| Equipment Assignment | Employee Ticket Visibility |
 | --- | --- |
 | Assigned directly to you | You can see eligible employee-visible tickets from your current personal assignment in **My Tickets**. |
 | Assigned to your current Department | Verified current members of that Department can see eligible employee-visible content for the current assignment in **Department Tickets**. A ticket you raise for shared equipment appears in the Department view. |
@@ -161,7 +161,7 @@ For example, if Alex's loan laptop is handed to Reception, the ticket Alex raise
 
 A ticket begins **Open**, with **Medium** priority and **Unassigned** technician. The equipment assignment identifies who uses the equipment. The technician assignment identifies who is handling the ticket.
 
-| Status | What it means |
+| Status | What It Means |
 | --- | --- |
 | **Open** | The issue is available for IT to review. A reopened ticket returns to this status and keeps its earlier history. |
 | **In Progress** | A technician has been assigned to handle the issue. |
@@ -211,7 +211,7 @@ Authorised technicians use **IT → Service Desk**, with effective Read access t
 
 ![Desktop light-mode Ticket Queue showing fictional tickets SD-0005 and SD-0006 with one unread item each, and six unread tickets beside Service Desk in the sidebar.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png)
 
-*SD-0005 and SD-0006 each show 1 unread item; the latter includes an original attachment. The sidebar shows 6 distinct unread tickets across the fixture, including tickets outside the Open filter. The fixture installation time zone is Europe/London.*
+*SD-0005 and SD-0006 each show 1 unread item; the latter includes an original attachment. The sidebar shows 6 distinct unread tickets in this example, including tickets outside the Open filter. The example installation time zone is Europe/London.*
 
 ![IT Updates with the prominent Device / Asset: Reception Laptop header, the original request, an employee-visible reply and file, and an internal IT note.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
 
@@ -241,7 +241,7 @@ With authorised **Service Desk** and equipment access, open **IT → Service Des
 - **Tickets Created** counts each ticket on its creation date. **Closure Events** counts each resolution attempt that actually closed during the period. **Tickets Reopened** counts each actual reopening on its own reopening date. For example, if one ticket is created, closed, reopened, closed and reopened again within a period, the figures are **1 ticket created**, **2 closure events** and **2 reopenings**. The ticket retains one number.
 - **Work Started** records the actual technician who wrote the first new IT support update in the attempt, whether internal or employee-visible. A closure with its required visible resolution note can be the first genuine action. Assignment, an automatic move to In Progress, a priority or category change, a hold or resume, and reopening by itself add no Work Started count. After reopening, the next genuine action can begin that attempt’s work.
 - **Tickets Closed** records the actual technician who closed the attempt. For example, Alex assigns a ticket to Sam, Sam writes the first support update, and Dave closes it. Alex has **0 / 0**, Sam **1 / 0**, and Dave **0 / 1** for **Work Started / Tickets Closed**. If Sam closes a fresh attempt with a resolution note and no earlier support update, Sam records **1 / 1** for that attempt.
-- **Average Resolution Time** uses the eligible working time of attempts whose closures fall within the period. With no closures, it shows **—** while counts continue to show their values, including **0**. A genuine zero working-time measurement appears as **0h 0m**. If a closure lacks a complete measurement, the average shows **—** with an explanation. The closure still counts.
+- **Average Resolution Time** uses the eligible working time of attempts whose closures fall within the period. With no closures, it shows a dash while counts continue to show their values, including **0**. A genuine zero working-time measurement appears as **0h 0m**. If a closure lacks a complete measurement, the average shows a dash with an explanation. The closure still counts.
 - When the installation time zone is missing or invalid, period reports show an unavailable message. Ticket operations and **Current Workload** continue. Ask your administrator to [configure the installation time zone](Service-Desk-Time-Zone.md). After correction, activity counts are available again. Time spent in attempts with unknown time zone history remains unmeasured. [Working-time examples](Service-Desk-Administration.md#understand-working-time-measurements)
 
 ## Create An Equipment Ticket
@@ -286,7 +286,7 @@ An authorised technician can update or close tickets handled by a colleague. Act
 
 On desktop, **Close Ticket** appears at the left of the footer when completion is available. The other available actions sit at the right, followed by **Close Window**. On a narrow screen, the buttons can wrap. To resolve the ticket, choose **Close Ticket** and submit its Resolution Note.
 
-| Action | Steps and result |
+| Action | Steps And Result |
 | --- | --- |
 | **Assign Ticket** | Open an Open ticket, select **Assign Ticket**, choose yourself or another eligible technician in **Assign To**, and confirm. The status moves to **In Progress**. |
 | **Reassign Ticket** | Select **Reassign Ticket**, choose a different technician in **Reassign To**, select a **Reason For Reassignment**, and optionally add an explanation. Confirm to save it. The reason and explanation stay within IT. Assigning a reopened Open ticket moves it to **In Progress**. |
@@ -323,4 +323,4 @@ Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to 
 
 The [administrator guide](Service-Desk-Administration.md) covers access, historical privacy and retention.
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.2 Guides](README.md)

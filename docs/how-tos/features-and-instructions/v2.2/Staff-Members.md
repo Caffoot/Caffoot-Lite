@@ -50,7 +50,7 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 6. Choose **Save Staff Member**. A successful save opens Staff Details and reports that the Staff Member was saved.
 7. Check the saved name, Department and status. Choose **Edit Staff Member** if a correction is needed.
 
-| Field | What to enter or expect |
+| Field | What To Enter Or Expect |
 | --- | --- |
 | First Name / Surname | The person's known name. Do not invent names from a username. |
 | Email Address | Optional valid contact address. When a login is created, the saved account address starts unverified. |
@@ -186,7 +186,7 @@ A linked person opens **My Equipment** for limited personal/shared information w
 
 ## Troubleshooting
 
-| Problem | Check or recovery |
+| Problem | Check Or Recovery |
 | --- | --- |
 | Staff Members is absent | Ask an administrator to check Staff Members access. The baseline role or a directory record alone is insufficient. |
 | Manage Permissions is unavailable | Sign in as an active administrator with MFA, and check that the Staff Member has a linked login. |
@@ -206,4 +206,4 @@ A linked person opens **My Equipment** for limited personal/shared information w
 
 [← v2.2 Guides](README.md)
 
-[Connected equipment example — Supplier, stock, assignment and later use](Connected-Equipment-Journey.md).
+[Connected Equipment Example: Supplier, Stock, Assignment And Later Use](Connected-Equipment-Journey.md).

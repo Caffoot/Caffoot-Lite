@@ -2,7 +2,7 @@
 
 ## What Registration And Reissue Do
 
-Use **Brand New — Get From Stock** to turn one checked, unregistered computer-stock unit into one individually managed Device. A canonical Device is the permanent record for a particular machine. It keeps its identity even when returned, prepared and given to a different holder.
+Select the **Brand New** button marked **Get From Stock** to register one checked, unregistered computer from stock as an individually managed Device. A Device is the permanent record for a particular machine. That record remains the same even when the machine is returned, prepared and given to a different holder.
 
 Use **Reissue Existing Device** when that permanent record already exists and the actual machine is held, checked and ready to leave stock. Registration identifies the machine; reissue records its physical issue and new assignment. Keeping these actions separate prevents duplicate Devices and incorrect stock balances.
 
@@ -12,7 +12,7 @@ Use **Reissue Existing Device** when that permanent record already exists and th
 | --- | --- |
 | **Devices → Add Device** directly | A managed Device. It does not receive stock or declare physical possession. IT Assets is not required |
 | **IT Assets → Receive Stock** | A delivery, its original date, optional purchasing Supplier and shared specifications. It does not create managed Devices |
-| **Brand New — Get From Stock → Save Device** | One new canonical Device from one checked, unregistered computer-stock unit. It remains physically held, unassigned and Ready To Issue |
+| The **Brand New** button marked **Get From Stock**, then **Save Device** | One new permanent Device record from one checked, unregistered computer-stock unit. It remains physically held, unassigned and Ready To Issue |
 | **Reissue Existing Device** | An actual issue of an already registered, held Ready Device to eligible Staff or a Department. Its identity and earlier assignments remain |
 | **Return Equipment**, then preparation | A genuine physical return and applicable checks before the same Device becomes ready again |
 | **Reassign Device** | A direct handover between holders, following its own checks and associated-equipment safeguards; see [assignments](Device-Assignments-and-My-Equipment.md) |
@@ -40,11 +40,11 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 ## Register One Brand-New Device
 
-![Accepted existing Add New Device form with Brand New — Get From Stock and a Ready Unregistered Computer Stock selection](../../../development-handovers/evidence/device-stock-registration/stock/get-from-stock-desktop-light.png)
+![Add New Device form showing the stock registration button and a Ready Unregistered Computer Stock selection](../../../development-handovers/evidence/device-stock-registration/stock/get-from-stock-desktop-light.png)
 
 *Selecting a stock source has not yet saved a Device or moved stock.*
 
-1. Open **IT → Devices → Add Device**. In the existing **General** tab, choose **Brand New — Get From Stock**.
+1. Open **IT → Devices → Add Device**. In the existing **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
 3. Verify the prefilled physical Device Type, Manufacturer and Model. In **Hardware**, check compatible common details such as Processor, memory, storage capacity and Storage Type.
 4. Enter an individual, unique **Device Name**. If you know the genuine **Serial Number**, enter it; otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
@@ -52,7 +52,7 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 6. Review all relevant Device tabs and select **Save Device**.
 7. After success, check the Device record and **IT Assets → Stock Inventory**. One unregistered Ready unit has become one registered Ready Device; overall Physically Held is unchanged. The Device is still unassigned.
 
-The alternative entry point is **IT Assets → Stock Inventory → View / Update** for a compatible Ready computer item, then **Brand New — Get From Stock**. It opens the same Add Device form and rechecks availability.
+The alternative entry point is **IT Assets → Stock Inventory → View / Update** for a compatible Ready computer item, then the **Brand New** button marked **Get From Stock**. It opens the same Add Device form and rechecks availability.
 
 The application rejects a duplicate Device Name or a supplied serial already used by another Device. If the batch's Device Type is unavailable in the existing editor catalogue, an inline message asks for a compatible source or restoration of that type; it does not create an alternative Device type automatically.
 
@@ -151,7 +151,7 @@ Preparation preserves Physically Held and the original return. If checks are out
 
 ## Supplier And Lifecycle Data Are Separate
 
-A stock registration takes common technical specifications from its source, not an employee, IP address, saved lifecycle dates or a new purchasing decision. The source receipt retains its original Supplier information. A canonical Supplier association on the Device is separately recorded through the [Device Supplier field](Equipment-Supplier-Integration.md#record-a-supplier-on-one-device); do not assume registration copied that association. **Add Device** has no Lifecycle date fields: save the physical Device, then use Edit Device → Hardware for known Purchase Date and warranty information. Only a qualifying first stock issue automatically records first service.
+A stock registration takes common technical specifications from its source, not an employee, IP address, saved lifecycle dates or a new purchasing decision. The source receipt retains its original Supplier information. A link to a Supplier record on the Device is separately recorded through the [Device Supplier field](Equipment-Supplier-Integration.md#record-a-supplier-on-one-device); do not assume registration copied that association. **Add Device** has no Lifecycle date fields: save the physical Device, then use Edit Device → Hardware for known Purchase Date and warranty information. Only a qualifying first stock issue automatically records first service.
 
 Reissue is not a way to reactivate genuinely written-off equipment. A written-off Device retains its identity/history and is excluded. An operationally Retired Device and a written-off unit are distinct facts; review the physical and operational records with IT before any further use.
 
@@ -207,4 +207,4 @@ Use factual equipment notes and avoid passwords, recovery information or unrelat
 
 Continue with [stock intake](IT-Assets-Stock-Intake.md), [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md), [assignments and My Equipment](Device-Assignments-and-My-Equipment.md), [Associated Equipment and handovers](Associated-Equipment.md), [corrections](IT-Assets-Correct-Movement.md) and [IT Assets reporting](IT-Assets-Dashboard.md).
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

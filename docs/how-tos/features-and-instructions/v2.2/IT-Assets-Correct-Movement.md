@@ -96,7 +96,7 @@ The application replays the subsequent saved movement sequence in publication or
 - An issue cannot be reduced below its later returns or direct write-offs.
 - A return cannot be reduced below preparation or write-offs which depend on it.
 - A correction cannot reopen unresolved associated equipment after the Device assignment has ended.
-- An individually tracked unit or canonical Device retains its one permanent identity; this action cannot change its quantity to create, remove or replace it.
+- An individually tracked unit or permanent Device record retains its one permanent identity; this action cannot change its quantity to create, remove or replace it.
 
 A blocked preview is not an instruction to invent compensating movements. Check whether you selected the wrong original entry or entered the difference instead of the correct total. If the supported correction is still irreconcilable with recorded history, stop and give the administrator the movement and entry references, factual evidence and exact explanation. Do not delete records, alter the database or use fictitious receipts/returns to bypass the safeguard.
 
@@ -118,7 +118,7 @@ If a Device edit reservation blocks a cross-feature correction, let the existing
 
 ## What This Form Cannot Correct
 
-The supported kinds are an original Received, Issued, Returned or Written Off quantity entry. Individual-unit and canonical-Device quantity changes are blocked, even if an entry can be opened for inspection. This form does not edit a date, original recipient, reason, serial, specification, Supplier association, registration, readiness-change record or direct handover. Use the dedicated Supplier-association controls for that relationship. For an unsupported factual correction, retain the original references and seek an administrator decision; do not fabricate physical movement.
+The supported kinds are an original Received, Issued, Returned or Written Off quantity entry. Quantity changes to individually tracked units and permanent Device records are blocked, even if an entry can be opened for inspection. This form does not edit a date, original recipient, reason, serial, specification, Supplier association, registration, readiness-change record or direct handover. Use the dedicated Supplier-association controls for that relationship. For an unsupported factual correction, retain the original references and seek an administrator decision; do not fabricate physical movement.
 
 ## Related Guides
 
@@ -126,4 +126,4 @@ The supported kinds are an original Received, Issued, Returned or Written Off qu
 
 [← v2.2 Guides](README.md)
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

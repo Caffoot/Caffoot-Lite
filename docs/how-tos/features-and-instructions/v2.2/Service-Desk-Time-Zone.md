@@ -59,7 +59,7 @@ Working Hours and Excluded Dates use the chosen installation-wide zone, not each
 
 A valid changed `TZ` takes effect when applied at startup. Earlier known calendar/zone portions and completed measurements remain unchanged. Saved Working Hours/Excluded Dates changes similarly apply prospectively: an example 10:00 opening, 13:00 calendar change and 18:00 closure gives **3 original + 5 new = 8 hours**, without holds/exclusions. A period with unknown/invalid timezone history cannot be reconstructed after correction; an attempt spanning that interval has no complete trustworthy duration. A new valid setting supports future accounting, not retrospective invention.
 
-No completed closures (**—**), a genuine measured zero (**0h 0m**) and an unavailable/incomplete measurement are distinct. Missing/invalid TZ also makes period counts unavailable while ordinary ticket creation, updates, reopening and live workload continue. [Calendar and reporting examples](Service-Desk-Administration.md#understand-working-time-measurements)
+No completed closures (displayed as a dash), a genuine measured zero (**0h 0m**) and an unavailable/incomplete measurement are distinct. Missing/invalid TZ also makes period counts unavailable while ordinary ticket creation, updates, reopening and live workload continue. [Calendar and reporting examples](Service-Desk-Administration.md#understand-working-time-measurements)
 
 ## If The Warning Persists
 
@@ -69,4 +69,4 @@ No completed closures (**—**), a genuine measured zero (**0h 0m**) and an unav
 
 See [set working hours and excluded dates](Service-Desk-Administration.md#configure-working-hours) for examples of calendar changes and clock changes.
 
-[Installation](Installation.md) · [Service Desk Administration](Service-Desk-Administration.md) · [Backup and recovery](Legacy-Import-and-Docker-Upgrade.md) · [User guides](README.md)
+[Installation](Installation.md) · [Service Desk Administration](Service-Desk-Administration.md) · [Backup And Recovery](Legacy-Import-and-Docker-Upgrade.md) · [User Guides](README.md)

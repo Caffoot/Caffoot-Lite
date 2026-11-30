@@ -6,13 +6,13 @@ This guide explains the Docker and Portainer examples for a new installation. A 
 
 ## Decide Which Procedure Applies
 
-| Your situation | Start here |
+| Your Situation | Start Here |
 | --- | --- |
 | New v2.2 installation | Follow this guide with a distinct stack/project, endpoint and empty storage. |
 | Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
 | Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
 
-Local AMD64 fictional-data checks demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. They do not verify a different installation or native Pi/Portainer/ARM64 recovery. Read the [version and recovery limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) before using existing data; actual off-host tools, host-loss, hot/active-writer/crash/sidecar recovery, graceful shutdown and private production exports remain unverified.
+The upgrade from v2.1 to v2.2 (database schema 10 to 32), recovery from complete stopped-volume backups and rollback using the matching image have been tested locally on AMD64 with fictional data, using the exact source builds. These results do not verify another installation. Recovery on Raspberry Pi, Portainer or ARM64, actual off-host backup tools, recovery after host loss or crashes, backups while data is being written, recovery with SQLite journal files present and graceful shutdown have not been verified. Private production exports have not been verified. Read the [version and recovery limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) before using existing data.
 
 ## Prerequisites And Preparation
 
@@ -27,9 +27,9 @@ Local AMD64 fictional-data checks demonstrated the exact-source schema-10 → 32
 
 <a id="understand-the-draft-examples"></a>
 
-[Portainer example](portainer-v2.2.yaml) uses `ghcr.io/caffoot/caffoot-lite:v2.2`. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
+The [Portainer example](portainer-v2.2.yaml) uses `ghcr.io/caffoot/caffoot-lite:v2.2`. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
 
-[Compose example](compose-v2.2.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
+The [Compose example](compose-v2.2.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
@@ -37,11 +37,11 @@ The Portainer example uses the published image `ghcr.io/caffoot/caffoot-lite:v2.
 
 ### Environment And Ports
 
-For fictional Aster Services, a direct review endpoint might be `https://192.0.2.40:8446`. Documentation-range addresses below are illustrations; replace them with reachable addresses for your host.
+For fictional Aster Services, a direct test address might be `https://192.0.2.40:8446`. Documentation-range addresses below are illustrations; replace them with reachable addresses for your host.
 
-| Setting | Meaning and checks |
+| Setting | Meaning And Checks |
 | --- | --- |
-| `CAFFOOT_WEB_ADDRESS` | Exact canonical HTTPS browser origin, such as `https://192.0.2.40:8446`. No path, trailing slash, credentials, query or fragment. For a reverse proxy, use its external HTTPS origin. This also supplies the trusted origin used for protected requests and links; do not derive it from arbitrary forwarding headers. |
+| `CAFFOOT_WEB_ADDRESS` | Exact HTTPS browser origin, such as `https://192.0.2.40:8446`. No path, trailing slash, credentials, query or fragment. For a reverse proxy, use its external HTTPS origin. This also supplies the trusted origin used for protected requests and links; do not derive it from arbitrary forwarding headers. |
 | `CAFFOOT_SERVER_ADDRESS` | Hostname/IP used to establish the application's TLS identity, without a scheme or port. For direct access, align it with the host part of the browser URL. The TLS source accepts comma-separated identities if genuinely needed. Existing stored certificates are not silently regenerated when it changes. |
 | `CAFFOOT_PORT` | Published **host** port, numeric 1–65535. Set it consistently with the browser URL and left side of `ports`. It does not change the fixed internal listener. |
 | `ports` | Host-to-container mapping. For the example: `8446:8080`; preserve the container side **8080**. The supplied examples publish on Docker host interfaces; restrict reachability using the intended network/firewall. |
@@ -69,7 +69,9 @@ The image defaults to `/data/caffoot.sqlite3` and `/data/tls`. Advanced `CAFFOOT
 3. Keep the complete mount: SQLite stores accounts/MFA/permissions, inventory, Staff/custody, tickets/messages/attachment bytes, templates and branding. TLS files, optional private SMTP settings and the account-email proof key also persist as files. See [complete backup contents](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 4. Before changing an existing container, record its mount and preserve that exact storage. A renamed project, new volume or extra enclosing directory can make an old installation appear empty. Never remove a volume or use `docker compose down -v` as an update or repair step.
 
-## Method 1 — Portainer Stack Editor
+## Method 1: Portainer Stack Editor
+
+<a id="method-1--portainer-stack-editor"></a>
 
 1. In the intended Docker environment, confirm that your server architecture is supported by `ghcr.io/caffoot/caffoot-lite:v2.2`. Verify the actual image identity and `org.opencontainers.image.revision` against the release source. A tag alone is not proof of identity.
 2. In Portainer choose **Stacks → Add stack**, use a distinct stack name, then **Web editor**. Paste a private copy of the [Portainer example](portainer-v2.2.yaml).
@@ -80,7 +82,9 @@ The image defaults to `/data/caffoot.sqlite3` and `/data/tls`. Advanced `CAFFOOT
 
 Portainer labels can vary by installed version. The established flow uses **Web editor** for creation and the existing stack's **Editor → Update the stack** for updates. Use the update procedure and storage mapping established for your existing installation.
 
-## Method 2 — Docker Compose Source Build
+## Method 2: Docker Compose Source Build
+
+<a id="method-2--docker-compose-source-build"></a>
 
 Use a separate isolated instance when testing a source build or upgrade; do not reuse production storage.
 
@@ -152,7 +156,7 @@ A fresh database has no fixed/default administrator password and no public regis
 
 ## Troubleshoot Without Discarding Data
 
-| Symptom | Checks and safe response |
+| Symptom | Checks And Safe Response |
 | --- | --- |
 | Image missing, pull denied or wrong architecture | Confirm the selected Docker host, published v2.2 image identity, access and architecture. Stop rather than substitute an unverified image. |
 | Build cannot verify package-server TLS | Check the approved trusted CA/BuildKit-secret configuration with the environment administrator. Keep TLS verification enabled; no build was performed here. |
@@ -165,4 +169,4 @@ A fresh database has no fixed/default administrator password and no public regis
 | Sign-in/MFA fails | Confirm intended instance/account, actual system/device time and current authenticator. Use the documented account/recovery controls; never edit database security flags as an installation shortcut. |
 | Storage is full | Stop new writes as appropriate, preserve current files, and arrange capacity/backup with the host administrator. Do not delete database, ticket bytes or TLS material to make room. |
 
-[Time zone](Service-Desk-Time-Zone.md) · [Service Desk administration](Service-Desk-Administration.md) · [Legacy import, upgrade and recovery](Legacy-Import-and-Docker-Upgrade.md) · [User guides](README.md)
+[Time Zone](Service-Desk-Time-Zone.md) · [Service Desk Administration](Service-Desk-Administration.md) · [Legacy Import, Upgrade And Recovery](Legacy-Import-and-Docker-Upgrade.md) · [User Guides](README.md)

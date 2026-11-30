@@ -6,7 +6,7 @@ An eligible Desktop, Laptop or Printer can be shared by several Departments in o
 
 ## Before You Start
 
-| Task | Required access |
+| Task | Required Access |
 | --- | --- |
 | View Departments and Department Details | Departments Read. |
 | Add, rename, archive, reactivate or delete an unused Department | Departments Edit. |
@@ -14,7 +14,7 @@ An eligible Desktop, Laptop or Printer can be shared by several Departments in o
 | Change someone's membership | Staff Members Edit, through the existing Staff Add/Edit form. |
 | View shared Devices or IT Assets | Read access to the corresponding enabled equipment section. |
 | Initially assign an eligible existing Device or manage its assigned Departments | Devices Edit, with Devices enabled. |
-| Issue or return IT Assets stock | IT Assets Edit, with IT Assets enabled. Canonical Device stock work also requires Devices Edit and Devices enabled. |
+| Issue or return IT Assets stock | IT Assets Edit, with IT Assets enabled. Stock work involving individual Device records also requires Devices Edit and Devices enabled. |
 
 Staff Members and Departments are core sections and do not depend on the IT Assets switch. Individual account administration uses **Staff Members → Staff Details → Manage Permissions**, while reusable roles use **Staff → Permissions → Manage Roles**; Departments Edit does not grant it. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) and [Optional Features](Optional-Features-and-Link-To-IPAM.md) if controls are unavailable.
 
@@ -76,7 +76,7 @@ Moving someone from Accounts to Sales changes their Department-shared equipment 
 4. Use **View Staff Details** or **View Device**, where offered, to open the original permitted record.
 5. Choose **Back To Departments** to return to the directory. Viewing tabs saves no changes.
 
-| Tab | What it shows |
+| Tab | What It Shows |
 | --- | --- |
 | Overview | Name, status, independent structure and New Membership availability. Staff, Shared Devices and IT Assets summaries require independent access. **Not Available** is not a zero count. |
 | Staff Members | Current members, including Left Company Staff whose membership is retained. Change membership through the Staff form. |
@@ -205,4 +205,4 @@ The server rechecks permissions, status and associations at save time. A button 
 
 [← v2.2 Guides](README.md)
 
-[Connected equipment example — Supplier, stock, assignment and later use](Connected-Equipment-Journey.md).
+[Connected Equipment Example: Supplier, Stock, Assignment And Later Use](Connected-Equipment-Journey.md).

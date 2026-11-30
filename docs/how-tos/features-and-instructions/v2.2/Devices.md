@@ -1,12 +1,14 @@
-# Devices — Creating, Editing and Managing Equipment
+# Devices: Creating, Editing And Managing Equipment
 
-[← All feature guides](README.md)
+<a id="devices--creating-editing-and-managing-equipment"></a>
 
-## What a device record represents
+[← All Feature Guides](README.md)
 
-A device can describe a physical server, switch, workstation, printer or another supported type, with its network address, status, location, optional rack position and type-specific hardware/software information. Supported virtual machines have their own host-related details. A Device is the canonical record for a managed piece of equipment. Keep the same record through assignment, return, preparation and reissue. A Device is not a stock balance, a login account, a subnet or a support ticket. **Not every Device type presents the same additional fields.**
+## What A Device Record Represents
 
-## Find equipment and understand your inventory
+A device can describe a physical server, switch, workstation, printer or another supported type, with its network address, status, location, optional rack position and type-specific hardware/software information. Supported virtual machines have their own host-related details. A Device is the permanent record for a managed piece of equipment. Keep the same record through assignment, return, preparation and reissue. A Device is not a stock balance, a login account, a subnet or a support ticket. **Not every Device type presents the same additional fields.**
+
+## Find Equipment And Understand Your Inventory
 
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
 2. Choose **Device Inventory** to see the list. **Search Devices** helps find an existing record. Combine filters for **Network Assignment**, **Device Type**, **Device Status**, **Location** and **Mounting**. Use **Clear Filters** to return to the full permitted list.
@@ -25,7 +27,7 @@ The Devices section also provides **Device Types**, **Locations**, **Manufacture
 
 *Device Type and Location filters narrow the inventory to training-switch-01.*
 
-## Prepare before you add a device
+## Prepare Before You Add A Device
 
 - Enable Devices in [Optional Features](Optional-Features-and-Link-To-IPAM.md). You need **Devices Edit** to add or edit a Device, and the account must meet its MFA requirements. Devices Read allows inspection, not changes.
 - Decide whether to leave the address blank, record basic IPv4 (new basic entry with IPAM off), or assign a managed IP (IPAM enabled and IPAM Edit, with an existing managed subnet).
@@ -33,7 +35,9 @@ The Devices section also provides **Device Types**, **Locations**, **Manufacture
 - Check whether this physical item already has a Device record, or is held in IT Assets. Use [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) for stock registration or reissue instead of inventing a duplicate Device.
 - See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md). Section access and organisation-wide feature switches are separate.
 
-## Worked example — add a switch
+## Worked Example: Add A Switch
+
+<a id="worked-example--add-a-switch"></a>
 
 Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 192.0.2.0/24. For this worked managed-IP example, an authorised IPAM editor has already configured the subnet and checked that 192.0.2.10 is available. Use approved real records, not the example addresses, for your equipment.
 
@@ -52,9 +56,9 @@ The application refuses invalid addresses, incompatible rack positions and other
 
 *Add New Device: a fictional unsaved switch draft. Duplicate uses this editor with a new identity.*
 
-### Choose the right address workflow
+### Choose The Right Address Workflow
 
-| Situation | What to do |
+| Situation | What To Do |
 | --- | --- |
 | Offline equipment or no address yet | Leave **Primary IP Address (Optional)** blank. No subnet or allocation is required; Devices Edit is sufficient for ordinary non-Rack creation. |
 | New basic IPv4 | With IPAM disabled, enter a valid unused IPv4 address. No subnet/allocation is created. |
@@ -64,7 +68,7 @@ The application refuses invalid addresses, incompatible rack positions and other
 
 For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link to IPAM** with both Edit permissions. Read the full [Optional Features and Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
 
-## View an existing device
+## View An Existing Device
 
 The **Details** action opens the read-only Device view. Opening and viewing a Device **does not reserve it for editing**.
 
@@ -81,7 +85,7 @@ The **Details** action opens the read-only Device view. Opening and viewing a De
 | History | Retained historical type details where present; not the full organisation Audit Trail. |
 | Tickets | Linked support tickets where Service Desk and Devices access allow the view. |
 
-Available tabs and fields depend on type, recorded information, enabled features and effective access. Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history. See the [corrected virtual and physical Device screenshots](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
+Available tabs and fields depend on type, recorded information, enabled features and effective access. Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history. See the [virtual and physical Device examples](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
 
 ![Read-only Device Details Overview for training-switch-01, including its active status, managed primary IP and recorded location.](screenshots/batch-7a/devices-details-overview.png)
 
@@ -99,7 +103,7 @@ Available tabs and fields depend on type, recorded information, enabled features
 
 *The saved printer derives its Front U3 location from Training Printer Shelf; it occupies no separate U footprint.*
 
-## Edit, save and cancel
+## Edit, Save And Cancel
 
 1. Open the device details and choose **Edit device**, if you have permission.
 2. Caffoot first requests a temporary exclusive edit reservation on that device. The editing form opens only if the reservation is granted.
@@ -116,11 +120,11 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 *Edit Device: review the existing switch identity and protected related fields before saving.*
 
-## Duplicate a device
+## Duplicate A Device
 
 Use the established **Duplicate** action on an existing record to start a *new* record using its details as a starting point. Supply a unique Device Name and, if recording an address, a unique unused primary IP. The copied name, serial number and IP are cleared; review the new record's placement, host and other copied details. The copy is a new Device, not a way to reissue or transfer the original. Choose **Save Device** to create it or **Back to Details** and discard changes to leave the source unchanged. The source Device is not overwritten.
 
-## Remove or retire a device
+## Remove Or Retire A Device
 
 Use **Device Status** to record a supported operational state such as Active, Maintenance or Retired. Retirement does not automatically release its primary IP or rack position. It does not by itself return equipment to stock, end custody or erase support history.
 
@@ -131,11 +135,11 @@ Use **Device Status** to record a supported operational state such as Active, Ma
 
 If a deletion is rejected, retain the record, read the reason and investigate using the authorised workflow. Do not remove a record merely to free its IP.
 
-## Virtual machines
+## Virtual Machines
 
 When an eligible physical hypervisor host exists and is configured accordingly, the deployment selector offers **Virtual Machine (VM)**. Select a suitable virtual purpose and the physical host, then record resource information such as vCPU, RAM, disk and network adapters where requested. Existing historical VM relationships are preserved.
 
-## Device forms and host/guest relationships
+## Device Forms And Host/Guest Relationships
 
 The editor uses **General**, **Hardware**, **Networking**, **Software** and **Notes** where relevant; physical-only controls are unavailable for virtual machines.
 
@@ -145,7 +149,7 @@ For a VM, choose its purpose, physical host and virtual allocations on **General
 
 **Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Validation messages appear above the footer and reveal the relevant tab or field. Duplicate uses its subtitle to explain the new record; it requires a unique name and a unique address if one is supplied, and preserves the original. Some inherited dialog text still mentions a unique IP; the actual v2.2 address field is optional.
 
-## Shelves and recorded software
+## Shelves And Recorded Software
 
 The following workflows depend on the relevant enabled sections and Edit access. Rack operations need Network Racks and Racks Edit; related Device changes need Devices Edit.
 
@@ -155,9 +159,9 @@ Removing a shelf that holds devices requires an explicit choice for each device:
 
 OS/version lists are offline suggestions, with **Custom / Other** for saved or unlisted values. Ubuntu Server offers LTS releases; desktop Ubuntu also offers interim releases. pfSense and OPNsense editions have separate release lists. Installed Software suggestions depend on this device's type and OS, including a VM's own guest OS. Check actual package availability for its edition, release and model; a suggestion does not mean it is installed or supported everywhere.
 
-Old, archived, hidden or out-of-context assignments remain checked under **Previously recorded — review**. They remain saved until you deliberately untick them. Changing the OS refreshes suggestions without clearing those selections. Custom catalogue entries, saved versions and historical hardware details remain available. Cancel keeps the original device unchanged.
+Old, archived, hidden or out-of-context assignments remain checked under the **Previously recorded** section marked **review**. They remain saved until you deliberately untick them. Changing the OS refreshes suggestions without clearing those selections. Custom catalogue entries, saved versions and historical hardware details remain available. Cancel keeps the original device unchanged.
 
-## Device choices and location defaults
+## Device Choices And Location Defaults
 
 Changing device type or virtual purpose refreshes the related OS, version, software and hardware choices straight away. Incompatible new standard OS/version choices are cleared; saved historical values and Custom entries remain available. Previously recorded values are marked for review and remain until you deliberately replace or remove them. Changing an OS edition or hosting product starts its version choice afresh. Cancel leaves the saved device unchanged.
 
@@ -165,7 +169,7 @@ When adding a physical device, selecting a rack defaults **Location Area** to th
 
 Use the labelled × control or **Close** to leave read-only details. Escape also closes the view and returns keyboard focus to the control that opened it.
 
-## Maintain equipment catalogue choices
+## Maintain Equipment Catalogue Choices
 
 The catalogue describes choices offered during Device recording. It does not install software, discover hardware or change equipment merely because a suggestion is selected in the catalogue.
 
@@ -252,7 +256,7 @@ Names must be non-empty, at most 100 characters and unique without case differen
 7. For an actual historical archived installation, use **Overview → Software** and its **Mark as Uninstalled** action, reviewing the named Device/title before confirming. This removes the recorded installation flag, not software on the computer. Cancel preserves it.
 8. Open **Server Services** to add or edit a service and use **Save Service**. A service describes an enabled role such as DNS or File Server, separate from a software product. **Archive Service** is blocked while the service is assigned; an archived service's restore action makes it available again.
 
-Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. **Previously recorded — review** selections remain saved until deliberately unticked. A failed catalogue save restores the prior catalogue state; check feedback and reopen before retrying. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
+Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. Selections in the **Previously recorded** section marked **review** remain saved until deliberately unticked. A failed catalogue save restores the prior catalogue state; check feedback and reopen before retrying. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
 
 ![Manufacturers catalogue filtered to Training Instruments, marked Recorded, with View Devices and Edit actions.](screenshots/batch-7a/devices-representative-catalogue.png)
 
@@ -262,7 +266,7 @@ Record actual software and services by editing the Device and saving the relevan
 
 *Training Tools cannot be removed while training-host-01 records it as installed.*
 
-## Choose the next task after recording equipment
+## Choose The Next Task After Recording Equipment
 
 | Task | Guide |
 | --- | --- |

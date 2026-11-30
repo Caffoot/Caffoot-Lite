@@ -1,8 +1,10 @@
-# IPAM — Subnets, VLANs and Individual Addresses
+# IPAM: Subnets, VLANs And Individual Addresses
 
-[← All feature guides](README.md)
+<a id="ipam--subnets-vlans-and-individual-addresses"></a>
 
-## Understand the records
+[← All Feature Guides](README.md)
+
+## Understand The Records
 
 An **IP Address Block** optionally groups address space. An addressable **subnet** has a CIDR and name; new subnets also require an explicitly selected purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. LAN and Management need a usable gateway; VPN may omit one. Existing subnets without a purpose display **Not assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Assigned** and **Reserved** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
 
@@ -42,7 +44,9 @@ IP Address Management (IPAM) records planned address space and saved allocations
 
 Usable capacity excludes network/broadcast addresses. Utilisation includes Assigned and Reserved addresses; an unallocated gateway is counted as reserved without creating an allocation record. Basic Device addresses are excluded from next-available suggestions, but are not counted as managed assignments. Therefore a basic address can still look Available in the grid, and an Available total is not an allocation guarantee.
 
-## Worked example — add one subnet
+## Worked Example: Add One Subnet
+
+<a id="worked-example--add-one-subnet"></a>
 
 Consider this fictional documentation example; substitute your approved real network plan: CIDR **192.0.2.0/24**, name **Lab Network**, purpose **LAN**, optional VLAN **50**, gateway **192.0.2.1**.
 
@@ -59,7 +63,7 @@ To create an organisational parent instead, select **IP Address Block** in the s
 
 *Add Single Subnet requires an explicit purpose and a usable LAN gateway. This is an unsaved draft.*
 
-## Add multiple subnets
+## Add Multiple Subnets
 
 1. Select **Add Multiple Subnets**. The first section, **Address Block & Private Range Planning (Optional)**, starts collapsed. Leave it alone for standalone subnets, or open it to select/create a block or deliberately use a private-range quick-fill. It creates nothing until Save.
 2. Under **Create Your Subnets**, enter **Starting Subnet Address**, **Subnet Prefix** (/23–/30), **Number of Subnets** (1–50) and **Gateway Convention** (First/Last usable IP). Capacity guidance explains how many equal-sized ranges fit a chosen parent and suggests a suitable prefix. It never changes your prefix: address/device capacity remains your choice. Theoretical capacity does not mean those ranges are free.
@@ -80,7 +84,7 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
 
 *Review both generated /26 networks and their individual purposes and gateways before saving; neither exists yet.*
 
-## Edit an individual IP
+## Edit An Individual IP
 
 1. Navigate to the recorded subnet and select an address card, e.g. **192.0.2.10**.
 2. The dialog is titled **Configure IP: [address]**. Review **Status** (Available, Assigned or Reserved), **Hostname** and **IPAM Notes**.
@@ -97,14 +101,14 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
 
 *Device ownership protects Status and Hostname here; IPAM Notes remain separate editable address metadata.*
 
-## Reserve and release a spare address
+## Reserve And Release A Spare Address
 
 On an independent, unassigned address, select **Reserved**, write why it is reserved and **Save IP**. To free it later, reopen the same address and change its status back to **Available** when permitted, then save. Check the grid again. An orphaned reservation is a retained reference to a Device no longer present. The dialog explains it and offers **Release historical reservation when saving**. Ordinary Hostname/Notes edits preserve that reference. Tick the release only after investigating why it exists, then **Save IP**. Cancel retains it. A live Device reservation is not an orphan and cannot be taken for another Device.
 
 ## Give An Address To A Device
 
 1. Ensure Devices and IPAM are enabled. For new managed-IP Device creation, you need Devices Edit and IPAM Edit. Open **Devices → Add Device** or the saved Device's editor.
-2. On **Networking**, optionally filter by **IP Address Block**, then choose **Subnet Name — CIDR**. The read-only **VLAN** comes from the subnet, or shows **Not assigned**. It cannot be overridden on a Device.
+2. On **Networking**, optionally filter by **IP Address Block**, then choose the subnet name and CIDR. The read-only **VLAN** comes from the subnet, or shows **Not assigned**. It cannot be overridden on a Device.
 3. Use **Choose an Available IP Address**, or enter the exact address in **Primary IP Address (Optional)**. Both set the same saved primary address. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
 4. Review any reservation for this same Device and all conflicts, complete the Device fields and select **Save Device**. Reopen Details and IPAM to verify the allocation and owner. Cancel/discard changes leaves both saved records unchanged.
 
@@ -200,7 +204,7 @@ Basic Device addresses are not detached by subnet deletion. They remain basic an
 
 The safety-check screen reports problems; it does not provide an automatic repair procedure. Ask an administrator to investigate using the visible supported editors. A check is not a reason to delete inventory or bypass an address conflict.
 
-## Common questions
+## Common Questions
 
 **Why can't I select an IP for a device?** Check that an addressable subnet exists, that the address belongs to it, and that the address isn't reserved or assigned incompatibly.
 
