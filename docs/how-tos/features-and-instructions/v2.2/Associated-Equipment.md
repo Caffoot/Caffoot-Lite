@@ -74,7 +74,7 @@ Use the equipment's real condition and whereabouts to choose the action:
 | Actual Situation | Action And Result |
 | --- | --- |
 | The accessory is physically returned and reusable | Choose **Return Equipment** on its original association. Record the actual return and checks. It is held, but only becomes Ready after applicable preparation is confirmed. |
-| The accessory is physically returned broken | Use **Return Equipment** and its **Damaged — Write Off** disposition with a reason. It is recorded as returned and written off, without becoming available stock. |
+| The accessory is physically returned broken | Use **Return Equipment** and its **Damaged** disposition marked **Write Off** with a reason. It is recorded as returned and written off, without becoming available stock. |
 | The accessory is missing and has not been returned | Choose **Write Off** on the outstanding original issue. Record the exact missing quantity, date and reason. Outstanding reduces without a physical return, held-stock increase or Ready stock. |
 | The original issue quantity is a typing mistake | Use [Correct Movement](IT-Assets-Correct-Movement.md) if eligible. A recording error does not justify a fictitious return or damage record. |
 
@@ -129,7 +129,7 @@ All names and equipment in this example are fictional. Alex holds workstation `H
 3. The mouse is missing. Morgan chooses its original issue's **Write Off**, records one missing mouse with a factual reason and the actual date, and saves. Its outstanding quantity becomes zero. Held and Ready mice do not increase.
 4. Morgan checks both current associations and **Association History**. All explicitly linked accessory quantities are now resolved.
 5. Morgan prepares the workstation, completes its working and data-wipe/reset checks, chooses Sarah in **Reassign Device** and saves **Confirm Ready And Reassign**.
-6. Alex's workstation assignment closes and Sarah's opens. The workstation remains one canonical Device. If it was already registered stock, it stays issued throughout; no extra held workstation appears.
+6. Alex's workstation assignment closes and Sarah's opens. The workstation remains one permanent Device record. If it was already registered stock, it stays issued throughout; no extra held workstation appears.
 7. Morgan issues the returned, Ready monitor and keyboard to Sarah through **Issue And Associate**. They become new issues linked to Sarah's workstation assignment. Alex's original issues, returns and missing-mouse write-off remain visible.
 
 If step 5 fails, Alex stays the workstation's recorded holder. The accessory returns and missing-mouse write-off already saved in steps 2–3 remain valid historical actions. Review the error and current holder before retrying; do not repeat those accessory actions.
@@ -152,4 +152,4 @@ If step 5 fails, Alex stays the workstation's recorded holder. The accessory ret
 
 [← v2.2 Guides](README.md)
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

@@ -1,4 +1,6 @@
-# A Connected Service Desk Example — Aster Services
+# A Connected Service Desk Example: Aster Services
+
+<a id="a-connected-service-desk-example--aster-services"></a>
 
 At fictional **Aster Services**, **Alex Morgan** in **Accounts** uses laptop **AST-LAP-014**, issued by technician **Sam Taylor** in the [Connected Equipment Journey](Connected-Equipment-Journey.md). During Alex's continuing personal custody, the laptop's display flickers after waking. The ticket number below is illustrative: use the number your installation actually returns.
 
@@ -85,7 +87,7 @@ Expected result: one ticket number, with a fresh resolution attempt and earlier 
 
 1. Sam uses **Service Desk Activity → Reporting Period** for the authorised equipment scope. **Current Workload** stays live while period counts use the configured installation time zone.
 2. One creation, closure, reopening, second closure and second reopening within the period gives **1 Tickets Created**, **2 Closure Events**, **2 Tickets Reopened**, and current status Open. It is still one unique ticket. **Technician Activity → Work Started / Tickets Closed** credits actual actors per attempt, independently of assignee.
-3. Read **Average Resolution Time** as eligible working time, excluding holds and exclusions. No completed closures displays **—**; a genuine zero displays **0h 0m**; incomplete/unknown-timezone measurement is unavailable. Missing/invalid TZ leaves ordinary ticket operations available.
-4. Review ticket **History** for attributed permitted changes and **Updates** for the conversation. The separate application **Audit Trail** records its implemented administrative/inventory events, not every ticket conversation or application action. A JSON audit export cannot restore an installation.
+3. Read **Average Resolution Time** as eligible working time, excluding holds and exclusions. If there are no completed closures in the selected reporting period, a dash is displayed; a genuine zero displays **0h 0m**; incomplete/unknown-timezone measurement is unavailable. Missing/invalid TZ leaves ordinary ticket operations available.
+4. Review ticket **History** for attributed permitted changes and **Updates** for the conversation. The separate application **Audit Trail** records the administrative and inventory changes it supports, not every ticket conversation or application action. A JSON audit export cannot restore an installation.
 
-[Reporting examples](Service-Desk-Tickets.md#what-the-figures-count) · [Audit Trail coverage](Audit-Trail.md#check-recording-coverage) · [User guides](README.md)
+[Reporting Examples](Service-Desk-Tickets.md#what-the-figures-count) · [Audit Trail Coverage](Audit-Trail.md#check-recording-coverage) · [User Guides](README.md)

@@ -3,19 +3,19 @@
   "version": "2.2",
   "landing": {
     "seo": {
-      "title": "User and Administrator Documentation | Caffoot Lite",
+      "title": "User And Administrator Documentation | Caffoot Lite",
       "description": "Practical instructions for managing infrastructure, equipment, people, access and IT support with Caffoot Lite.",
       "socialImageId": "hero-dashboard"
     },
-    "heading": "User and Administrator Documentation",
+    "heading": "User And Administrator Documentation",
     "intro": "Everything you need to install, configure and use Caffoot Lite with confidence.",
-    "welcomeHeading": "Welcome to the Caffoot Lite Documentation Centre",
+    "welcomeHeading": "Welcome To The Caffoot Lite Documentation Centre",
     "welcomeParagraphs": [
       "Whether you're getting started, managing your everyday IT infrastructure or administering Caffoot Lite for your organisation, our documentation provides detailed, step-by-step instructions, application screenshots and practical examples.",
       "Choose the version of Caffoot Lite you are using before following the relevant guides."
     ],
     "versionHeading": "Choose Your Version",
-    "shortcutLabel": "v2.2 Guide Shortcut — Unreleased",
+    "shortcutLabel": "v2.2 Guide Shortcut",
     "faqHeading": "Have A Question?",
     "faqIntro": "Find answers to common questions about Caffoot Lite, its features, installation and data management.",
     "faqLabel": "View Frequently Asked Questions",
@@ -132,9 +132,9 @@
   "versions": [
     {
       "version": "2.2",
-      "label": "v2.2 — Unreleased",
+      "label": "v2.2",
       "indexTarget": "documentation-v2.2",
-      "status": "draft"
+      "status": "published"
     },
     {
       "version": "2.1",
@@ -288,8 +288,8 @@
       "id": "devices",
       "slug": "devices",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Devices.md",
-      "title": "Devices — Creating, Editing and Managing Equipment",
-      "seoTitle": "Devices — Creating, Editing and Managing Equipment | Caffoot Lite",
+      "title": "Devices: Creating, Editing And Managing Equipment",
+      "seoTitle": "Devices: Creating, Editing And Managing Equipment | Caffoot Lite",
       "description": "Record and maintain physical Devices and virtual machines.",
       "categoryId": "infrastructure"
     },
@@ -297,8 +297,8 @@
       "id": "ipam",
       "slug": "ipam",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/IPAM.md",
-      "title": "IPAM — Subnets, VLANs and Individual Addresses",
-      "seoTitle": "IPAM — Subnets, VLANs and Individual Addresses | Caffoot Lite",
+      "title": "IPAM: Subnets, VLANs And Individual Addresses",
+      "seoTitle": "IPAM: Subnets, VLANs And Individual Addresses | Caffoot Lite",
       "description": "Manage subnets, address blocks, reservations and allocations.",
       "categoryId": "infrastructure"
     },
@@ -315,8 +315,8 @@
       "id": "optional-features-and-link-to-ipam",
       "slug": "optional-features-and-link-to-ipam",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md",
-      "title": "Optional Features, Basic IPv4 and Link to IPAM",
-      "seoTitle": "Optional Features, Basic IPv4 and Link to IPAM | Caffoot Lite",
+      "title": "Optional Features, Basic IPv4 And Link To IPAM",
+      "seoTitle": "Optional Features, Basic IPv4 And Link To IPAM | Caffoot Lite",
       "description": "Enable optional sections and explicitly link basic IPv4 addresses to IPAM.",
       "categoryId": "infrastructure"
     },
@@ -333,8 +333,8 @@
       "id": "departments-and-shared-equipment",
       "slug": "departments-and-shared-equipment",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Departments-and-Shared-Equipment.md",
-      "title": "Departments and Shared Equipment",
-      "seoTitle": "Departments and Shared Equipment | Caffoot Lite",
+      "title": "Departments And Shared Equipment",
+      "seoTitle": "Departments And Shared Equipment | Caffoot Lite",
       "description": "Manage Department membership and shared equipment.",
       "categoryId": "people"
     },
@@ -342,8 +342,8 @@
       "id": "device-assignments-and-my-equipment",
       "slug": "device-assignments-and-my-equipment",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
-      "title": "Device Assignments and My Equipment",
-      "seoTitle": "Device Assignments and My Equipment | Caffoot Lite",
+      "title": "Device Assignments And My Equipment",
+      "seoTitle": "Device Assignments And My Equipment | Caffoot Lite",
       "description": "Understand custody and employee equipment visibility.",
       "categoryId": "people"
     },
@@ -351,8 +351,8 @@
       "id": "it-assets-stock-intake",
       "slug": "it-assets-stock-intake",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md",
-      "title": "Receive Stock and Stock Inventory",
-      "seoTitle": "Receive Stock and Stock Inventory | Caffoot Lite",
+      "title": "Receive Stock And Stock Inventory",
+      "seoTitle": "Receive Stock And Stock Inventory | Caffoot Lite",
       "description": "Receive deliveries and inspect stock readiness.",
       "categoryId": "stock"
     },
@@ -360,8 +360,8 @@
       "id": "it-assets-issue-return-and-write-off",
       "slug": "it-assets-issue-return-and-write-off",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md",
-      "title": "Issue, Return and Write Off",
-      "seoTitle": "Issue, Return and Write Off | Caffoot Lite",
+      "title": "Issue, Return And Write Off",
+      "seoTitle": "Issue, Return And Write Off | Caffoot Lite",
       "description": "Record issues, returns, preparation and write-offs.",
       "categoryId": "stock"
     },
@@ -369,8 +369,8 @@
       "id": "device-stock-registration-and-reissue",
       "slug": "device-stock-registration-and-reissue",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Device-Stock-Registration-and-Reissue.md",
-      "title": "Device Stock Registration and Reissue",
-      "seoTitle": "Device Stock Registration and Reissue | Caffoot Lite",
+      "title": "Device Stock Registration And Reissue",
+      "seoTitle": "Device Stock Registration And Reissue | Caffoot Lite",
       "description": "Register computers from stock and retain Device identity.",
       "categoryId": "stock"
     },
@@ -378,8 +378,8 @@
       "id": "associated-equipment",
       "slug": "associated-equipment",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Associated-Equipment.md",
-      "title": "Associated Equipment and Direct Handovers",
-      "seoTitle": "Associated Equipment and Direct Handovers | Caffoot Lite",
+      "title": "Associated Equipment And Direct Handovers",
+      "seoTitle": "Associated Equipment And Direct Handovers | Caffoot Lite",
       "description": "Associate accessories and record checked handovers.",
       "categoryId": "stock"
     },
@@ -396,8 +396,8 @@
       "id": "it-assets-dashboard",
       "slug": "it-assets-dashboard",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Dashboard.md",
-      "title": "IT Assets Overview and Reporting",
-      "seoTitle": "IT Assets Overview and Reporting | Caffoot Lite",
+      "title": "IT Assets Overview And Reporting",
+      "seoTitle": "IT Assets Overview And Reporting | Caffoot Lite",
       "description": "Read held and ready stock, movement reporting and low-stock warnings.",
       "categoryId": "stock"
     },
@@ -414,8 +414,8 @@
       "id": "supplier-issues-and-purchasing",
       "slug": "supplier-issues-and-purchasing",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Supplier-Issues-and-Purchasing.md",
-      "title": "Supplier Issues and Purchasing",
-      "seoTitle": "Supplier Issues and Purchasing | Caffoot Lite",
+      "title": "Supplier Issues And Purchasing",
+      "seoTitle": "Supplier Issues And Purchasing | Caffoot Lite",
       "description": "Record supplier issues and contact handovers.",
       "categoryId": "suppliers"
     },
@@ -450,8 +450,8 @@
       "id": "service-desk-administration",
       "slug": "service-desk-administration",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
-      "title": "Administer the Service Desk",
-      "seoTitle": "Administer the Service Desk | Caffoot Lite",
+      "title": "Administer The Service Desk",
+      "seoTitle": "Administer The Service Desk | Caffoot Lite",
       "description": "Configure access, working hours, categories and email settings.",
       "categoryId": "service-desk"
     },
@@ -459,8 +459,8 @@
       "id": "service-desk-time-zone",
       "slug": "service-desk-time-zone",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md",
-      "title": "Set the Service Desk Time Zone",
-      "seoTitle": "Set the Service Desk Time Zone | Caffoot Lite",
+      "title": "Set The Service Desk Time Zone",
+      "seoTitle": "Set The Service Desk Time Zone | Caffoot Lite",
       "description": "Set or correct the installation time zone.",
       "categoryId": "service-desk"
     },
@@ -468,8 +468,8 @@
       "id": "roles-section-permissions-and-mfa",
       "slug": "roles-section-permissions-and-mfa",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
-      "title": "Roles, Section Permissions and MFA",
-      "seoTitle": "Roles, Section Permissions and MFA | Caffoot Lite",
+      "title": "Roles, Section Permissions And MFA",
+      "seoTitle": "Roles, Section Permissions And MFA | Caffoot Lite",
       "description": "Understand roles, overrides, MFA and account recovery.",
       "categoryId": "security"
     },
@@ -477,8 +477,8 @@
       "id": "email-templates-and-company-branding",
       "slug": "email-templates-and-company-branding",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Email-Templates-and-Company-Branding.md",
-      "title": "Email Templates and Company Branding",
-      "seoTitle": "Email Templates and Company Branding | Caffoot Lite",
+      "title": "Email Templates And Company Branding",
+      "seoTitle": "Email Templates And Company Branding | Caffoot Lite",
       "description": "Preview, test and publish email templates and configure branding.",
       "categoryId": "email"
     },
@@ -486,8 +486,8 @@
       "id": "audit-trail",
       "slug": "audit-trail",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md",
-      "title": "Read the Audit Trail",
-      "seoTitle": "Read the Audit Trail | Caffoot Lite",
+      "title": "Read The Audit Trail",
+      "seoTitle": "Read The Audit Trail | Caffoot Lite",
       "description": "Search event history, inspect readable changes and export authorised records.",
       "categoryId": "audit"
     },
@@ -495,8 +495,8 @@
       "id": "legacy-import-and-docker-upgrade",
       "slug": "legacy-import-and-docker-upgrade",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md",
-      "title": "Import Legacy Inventory or Upgrade Docker",
-      "seoTitle": "Import Legacy Inventory or Upgrade Docker | Caffoot Lite",
+      "title": "Import Legacy Inventory Or Upgrade Docker",
+      "seoTitle": "Import Legacy Inventory Or Upgrade Docker | Caffoot Lite",
       "description": "Understand legacy import, upgrade rehearsals and complete-installation recovery.",
       "categoryId": "recovery"
     },

@@ -1,4 +1,6 @@
-# Network Racks — Enclosures, Elevations And Equipment Placement
+# Network Racks: Enclosures, Elevations And Equipment Placement
+
+<a id="network-racks--enclosures-elevations-and-equipment-placement"></a>
 
 [← v2.2 Guides](README.md)
 
@@ -138,7 +140,7 @@ A separately saved shelf remains if you cancel the Device draft. **Duplicate** c
 ### Remove A Shelf That Holds Devices
 
 1. Open the shelf's accessory editor and choose **Remove**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
-2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired — Clear Active Rack And Shelf** for each.
+2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired**, marked **Clear Active Rack And Shelf** for each.
 3. If a real replacement is missing, choose **Rack For Replacement Shelf**, then **+ Add Rack Shelf**. Its separate successful save remains even if you cancel the removal review.
 4. Select **Confirm Shelf Removal** only after every Device has an explicit choice. Shelf deletion and the reviewed Device reassignment/retirement save together, or none do. Retirement retains the Device/history while clearing its active placement; it is not a physical stock return or write-off.
 5. Reopen the destination racks and Device Details to verify the outcome. **Cancel** retains the old shelf and all linked Device associations, apart from any independently saved replacement shelf.

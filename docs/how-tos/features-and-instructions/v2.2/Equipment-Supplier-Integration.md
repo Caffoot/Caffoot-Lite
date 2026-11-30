@@ -27,7 +27,7 @@ If an existing company is unavailable for new selections, the saved Device can s
 
 ![Add Device Supplier chooser offering Northlight to an equipment editor without Supplier directory access.](screenshots/batch-7c/minimal-supplier-chooser.png)
 
-*This Devices/IT Assets editor has no Suppliers Read. It can choose the minimal company identity; typing alone is not an explicit canonical link. The Device draft is discarded.*
+*This Devices/IT Assets editor has no Suppliers Read. It can choose the minimal company identity; typing alone is not a link to the Supplier record. The Device draft is discarded.*
 
 ## Add A Company From An Equipment Form
 
@@ -135,7 +135,7 @@ If **Supplied Equipment** and **Supplier Equipment** are both absent, check whet
 
 Registration does not automatically copy a receipt's Supplier association onto its new Device. Record a Device association explicitly if appropriate. A stock-derived Device explicitly linked later is listed without another quantity contribution; its original supply belongs to its receipt. An equipment editor's minimal chooser is not permission to read contacts, notes or Issues. A reader lacking Devices access may have Device-related source rows withheld, so permitted source totals can differ between users.
 
-**No Supplied Equipment Recorded** means no readable associated source rows for this Supplier; **No Equipment Matches This Type** means its current type filter has no rows. Clear All Equipment Types and check the independent feature/read permissions before inferring that a Supplier has never supplied equipment. Existing original receipt text remains even when Suppliers is off; canonical chooser and associated displays are hidden and records retained.
+**No Supplied Equipment Recorded** means no readable associated source rows for this Supplier; **No Equipment Matches This Type** means its current type filter has no rows. Clear All Equipment Types and check the independent feature/read permissions before inferring that a Supplier has never supplied equipment. Existing original receipt text remains even when Suppliers is off; Supplier selection control and associated displays are hidden and records retained.
 
 ![Northlight Supplied Equipment with original fifty-keyboard receipt, independent Device and stock-derived Device, without double counting.](screenshots/batch-7c/supplier-original-fifty-one.png)
 
@@ -156,7 +156,7 @@ For company, location and contact lifecycle actions, see [Supplier Management](S
 
 ## Troubleshoot Access And Confirmations
 
-| What you see | What to check |
+| What You See | What To Check |
 | --- | --- |
 | The field accepts typing but an exact company match stays as text | Select the company from the list to confirm the link. If the company is archived or disabled, leave the saved link in place or choose an available company for the correction. |
 | The chooser shows results, but **+ Add Supplier** is missing | Company creation requires Suppliers Edit independently of Devices Edit or IT Assets Edit. |
@@ -164,4 +164,4 @@ For company, location and contact lifecycle actions, see [Supplier Management](S
 | A confirmation says a selected record changed | Close the dialog, refresh the current inventory or Receipt History, and review the newly saved record before selecting again. |
 | The Supplier Equipment total differs between two authorised accounts | Compare effective Devices Read and IT Assets Read and the switches. Each total uses only the source records the signed-in account can read. |
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

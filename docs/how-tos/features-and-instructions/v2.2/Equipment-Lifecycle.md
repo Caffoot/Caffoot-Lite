@@ -52,7 +52,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 ## Record First Service From Stock
 
 1. Follow [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) to record the delivery and carry out the applicable checks. Receiving, checking, preparing or registering held equipment leaves the service date blank.
-2. Follow [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) to register an eligible unit and issue the canonical Device from Ready stock. Use the actual **Date Issued**.
+2. Follow [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) to register an eligible unit and issue the registered Device from Ready stock. Use the actual **Date Issued**.
 3. For automatic capture, the Device must have a stock-registration record, no previous stock issue or return and no earlier Device assignment, with Original In Service Date still blank. On that qualifying first physical issue, Caffoot Lite saves the date, holder assignment and stock movement together. A Date Issued in the future is rejected when the transaction would capture a first-service date. Correct the date and submit again once the physical issue occurs.
 4. For a return, later issue or direct handover of the same equipment, keep using the same Device record. Its previously recorded dates are retained. A legacy Device returned from deployment is not treated as a newly commissioned stock registration. A deliberately cleared service date is not repopulated by a later reissue with prior history. For infrastructure or older equipment whose first use was never recorded, enter a known date in Edit Device. Leave it blank if you cannot verify it.
 
@@ -139,7 +139,7 @@ Clearing an optional Purchase Date, Original In Service Date or Warranty Expiry 
 
 For example, **29/02/2024** is valid, **29/02/2023** is rejected, and tomorrow is invalid for Purchase Date/Original In Service Date under UTC today. Warranty Expiry and an administrator's manual Planned Replacement Date can be in the past or future; there is no additional mandatory purchase/service/warranty chronological ordering. A lifespan of zero, a fractional year, 101 years or negative warning days is rejected. Blank lifespan is allowed; zero warning days means due today plus already overdue/expired items. **No Devices match the current selection.** can result from filters, missing dates or no warnings; Clear Filters restores the default warning selection, not every Device without dates.
 
-A warning never performs retirement, write-off, purchase, renewal, data wiping, equipment movement, email or scheduled reminder. Review the underlying facts and follow the separate authorised [physical return/write-off](IT-Assets-Issue-Return-and-Write-Off.md) and [Device status](Devices.md) procedures. Feature disable retains saved dates/settings and hides controls, apart from the expressly approved automatic first-service capture during an otherwise eligible stock issue.
+A warning never performs retirement, write-off, purchase, renewal, data wiping, equipment movement, email or scheduled reminder. Review the underlying facts and follow the separate authorised [physical return/write-off](IT-Assets-Issue-Return-and-Write-Off.md) and [Device status](Devices.md) procedures. Feature disable retains saved dates/settings and hides controls, apart from the automatic recording of the first-service date during an otherwise eligible stock issue.
 
 ## Audit, Backup And Troubleshooting
 
@@ -159,4 +159,4 @@ Lifecycle dates and settings are part of the full application database. Keep the
 
 Related procedures include [Optional Features](Optional-Features-and-Link-To-IPAM.md), [Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md), [Associated Equipment And Direct Handovers](Associated-Equipment.md) and [Equipment Supplier Integration](Equipment-Supplier-Integration.md).
 
-[Connected example: a laptop from Supplier and stock to its final write-off](Connected-Equipment-Journey.md).
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

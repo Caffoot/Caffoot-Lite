@@ -10,14 +10,14 @@
     "Your Users.",
     "Your Data."
   ],
-  "status": "draft",
-  "publishedReleaseUrl": null,
-  "officialSourceRef": "4c72ffcc6b0799098b3119c0bf577082783f50e2",
+  "status": "published",
+  "publishedReleaseUrl": "https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2",
+  "officialSourceRef": "4197126a4cde4e48c0b9333087fd9bc585e3c3b1",
   "platforms": [
     "Docker (AMD64)",
     "Docker (ARM64)"
   ],
-  "licenceUrl": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/LICENSE",
+  "licenceUrl": "https://github.com/Caffoot/Caffoot-Lite/blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/LICENSE",
   "links": {
     "repository": "https://github.com/Caffoot/Caffoot-Lite",
     "roadmap": "https://github.com/Caffoot/Caffoot-Lite/blob/main/ROADMAP.md",
@@ -30,11 +30,10 @@
     "published21": "https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1",
     "historical21Guides": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md",
     "historical21Install": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/installation/INSTALLATION-v2.1.md",
-    "releaseNotes": "https://github.com/Caffoot/Caffoot-Lite/blob/41087c875cac0fe2475a5156dafc11455ac39eaf/docs/historical/release-notes/Release-Notes-v2.2.md"
+    "releaseNotes": "https://github.com/Caffoot/Caffoot-Lite/blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/docs/historical/release-notes/Release-Notes-v2.2.md"
   },
   "stackSource": "portainer-v2.2.yaml",
   "limitations": [
-    "v2.2 is unreleased; no public v2.2 image or supported production upgrade or recovery is offered.",
     "Caffoot Lite documents recorded infrastructure; it does not automatically discover devices, monitor endpoints or change live network configuration.",
     "Optional features and permissions are separate; available actions depend on both.",
     "Audit Trail and legacy JSON inventory import are not complete Docker backups."

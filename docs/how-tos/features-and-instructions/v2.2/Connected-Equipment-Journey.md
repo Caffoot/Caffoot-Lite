@@ -1,4 +1,6 @@
-# A Connected Equipment Example — Aster Services
+# A Connected Equipment Example: Aster Services
+
+<a id="a-connected-equipment-example--aster-services"></a>
 
 This fictional example connects tasks that already exist. It is not a new application workflow or a compulsory order for every organisation. Follow the detailed linked guide for each form, required field, confirmation and rejection. Record only real physical events and checks in your own installation.
 
@@ -21,12 +23,12 @@ Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with conf
 3. Record a factual **Supplier Note**, for example “Delivery reference DEMO-104 covers two laptops and two mice”. Supplier Notes are retained work information, not a purchase order, financial ledger or invoice record.
 4. If there is a real delivery problem, use **Notes & Issues → Issues → Add Issue**, with its own title, description, optional category and contacts. Do not create an Issue merely because equipment was purchased. A Supplier Issue changes neither stock nor an employee Service Desk ticket.
 
-[Supplier form, contacts and notes](Supplier-Management.md) · [Purchasing and tracked Issues](Supplier-Issues-and-Purchasing.md)
+[Supplier Form, Contacts And Notes](Supplier-Management.md) · [Purchasing And Tracked Issues](Supplier-Issues-and-Purchasing.md)
 
 ## 2. Receive The Physical Delivery
 
 1. On the fictional **03/11/2026**, Sam opens **IT → IT Assets → Receive Stock → New Stock Entry**. Choose **Laptop**, **Quantity-Based Stock**, a clear **Model / Description**, Manufacturer and known shared computer specifications. This example uses two identical units with the same recorded configuration.
-2. Enter **Quantity Received: 2**, **Date Received: 03/11/2026** and explicitly select Northlight in **Supplier (Optional)**. Typing a matching name alone creates no canonical link. Add a factual Receipt Note if useful.
+2. Enter **Quantity Received: 2**, **Date Received: 03/11/2026** and explicitly select Northlight in **Supplier (Optional)**. Typing a matching name alone does not link to the Supplier record. Add a factual Receipt Note if useful.
 3. After checking the actual delivery and condition, tick both receipt checks and set **Checked & Ready To Issue: 2**. Choose **Record Receipt**, then inspect the new Receipt History entry. If checks were incomplete, record zero or the genuinely checked part and finish checks later.
 4. Record the two mice as a separate quantity-based **Mouse** item, using the same genuine delivery date and Supplier. Do not mix their specifications with the laptops or receive the same delivery twice.
 
@@ -42,7 +44,7 @@ The laptop stock now has two Physically Held and two Ready units; the separate m
 
 ## 3. Register One Permanent Device
 
-1. On **04/11/2026**, open **IT → Devices → Add Device → General → Brand New — Get From Stock**. Choose the matching laptop under **Ready Unregistered Computer Stock**.
+1. On **04/11/2026**, open **IT → Devices → Add Device → General** and choose the **Brand New** button marked **Get From Stock**. Choose the matching laptop under **Ready Unregistered Computer Stock**.
 2. Review the common specifications, enter **Device Name: AST-LAP-014** and optional genuine serial. Complete the normal Device fields, then select **Save Device**. It remains unassigned and Ready.
 3. Reopen Stock Inventory: there is one unregistered Ready laptop and one registered Ready Device. Total laptop Physically Held remains two. Do not add the Device row to its stock-item total again.
 4. If known, use **Edit device → Hardware** after saving to record **Purchase Date: 03/11/2026** and a confirmed Warranty Expiry. Add Device has no lifecycle date fields. The example paperwork gives **15/12/2026** as the warranty end; use that fact rather than accepting the default 12-month suggestion.
@@ -63,7 +65,7 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 **Alternative, not an extra issue:** if this laptop is genuinely shared Department equipment, select **Department** instead of Alex. An eligible Laptop can have one or more current active Departments sharing one physical custody period. All selected Departments have equal shared visibility; no copy is issued to each member. Standalone mouse stock can be issued to a single Department, or Issue And Associate can follow the shared Device custody. Use **Manage Departments** only for Department selection changes during that continuing custody, rather than a physical handover.
 
-[Issue and stock history](IT-Assets-Issue-Return-and-Write-Off.md) · [Reissue and eligibility](Device-Stock-Registration-and-Reissue.md#reissue-an-existing-ready-device) · [Explicit accessories](Associated-Equipment.md)
+[Issue And Stock History](IT-Assets-Issue-Return-and-Write-Off.md) · [Reissue And Eligibility](Device-Stock-Registration-and-Reissue.md#reissue-an-existing-ready-device) · [Explicit Accessories](Associated-Equipment.md)
 
 ![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](screenshots/batch-7c/alex-saved-custody.png)
 
@@ -126,12 +128,12 @@ For example, AST-LAP-014 retains its original first-service date of 05/11/2026 a
 Suppose the laptop later suffers irreparable damage and physically comes back on the fictional **26/11/2026**. A short equipment life is unusual, but supported: warranty and lifespan do not override its actual condition.
 
 1. Review Sarah's current assignment and all explicit associated accessories, resolving each through its actual return or write-off. The Device action does not resolve accessories automatically.
-2. For this physically returned damaged laptop, record **Quantity Returned: 1**, Ready zero and **Damaged — Write Off: 1**, with the actual date and required factual damage/write-off reason, then **Record Return**. The combined return/disposition keeps the same Device and closes Sarah's assignment. It adds no usable held/Ready laptop.
+2. For this physically returned damaged laptop, record **Quantity Returned: 1** and zero Ready units, then enter **1** in the **Damaged** field marked **Write Off**, with the actual date and required factual damage/write-off reason, then **Record Return**. The combined return/disposition keeps the same Device and closes Sarah's assignment. It adds no usable held/Ready laptop.
 3. If the laptop were genuinely missing instead, use **Write Off** on its original outstanding issued Device, without recording a physical return. These are alternatives for different facts.
 4. If its operational record should be **Retired**, use the authorised Device editor and save that separate status change. Retired is not a stock write-off or deletion. Lifecycle retains its dates and excludes Retired from the four active counters; **Include Retired Devices** with **All Conditions** allows applicable historical review.
 5. Review Movement History and Assignment History. Original receipt, registration, Alex issue/return, preparation, Sarah reissue and final disposition remain distinct. A written-off Device has no general reactivation/reissue operation. Preserve it and its historical records.
 
-[Write-off and retention](IT-Assets-Issue-Return-and-Write-Off.md#write-off-equipment) · [Device management](Devices.md) · [Retired lifecycle review](Equipment-Lifecycle.md#use-the-it-dashboard)
+[Write-Off And Retention](IT-Assets-Issue-Return-and-Write-Off.md#write-off-equipment) · [Device Management](Devices.md) · [Retired Lifecycle Review](Equipment-Lifecycle.md#use-the-it-dashboard)
 
 ![AST-LAP-014 return from Sarah with one damaged/write-off unit, zero Ready and a factual fictional reason.](screenshots/batch-7d/damaged-canonical-return.png)
 
@@ -139,7 +141,7 @@ Suppose the laptop later suffers irreparable damage and physically comes back on
 
 ![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](screenshots/batch-7d/final-canonical-custody-history.png)
 
-*The final Retired Device keeps its identity and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
+*The final Retired Device keeps the same record and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
 
 ## Keep The Different Records Clear
 
