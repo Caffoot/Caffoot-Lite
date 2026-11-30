@@ -1,0 +1,1199 @@
+{
+  "applicationCandidate": "2c85fbf44f3cefcc924ad138eee32cc3303bc284",
+  "websiteRevision": "7e6c4d9ffd6c788c3a8cde886abab3430794e9c9",
+  "scope": "Independent read-back only; no rendering generation browser live website or semantic completeness claim",
+  "checks": [
+    {
+      "check": "accepted app source pin",
+      "passed": true
+    },
+    {
+      "check": "accepted renderer pin",
+      "passed": true
+    },
+    {
+      "check": "private manifest recorded digest",
+      "passed": true
+    },
+    {
+      "check": "public/assets/creator.jpg",
+      "passed": true
+    },
+    {
+      "check": "public/assets/documentation.css",
+      "passed": true
+    },
+    {
+      "check": "public/assets/favicon.ico",
+      "passed": true
+    },
+    {
+      "check": "public/assets/features.css",
+      "passed": true
+    },
+    {
+      "check": "public/assets/logo.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/privacy.css",
+      "passed": true
+    },
+    {
+      "check": "public/assets/privacy.js",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/devices-inventory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/00e1585ba91c-sidebar-device-inventory-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/012b480ee61a-racks-inventory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/01f3215bf083-racks-front-read-only.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0208029351c8-equal-department-audience-warning.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/028f9b8be8e5-staff-directory-administrator.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0653a51f3c49-bulk-device-supplier.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/068c4a8944ec-associated-accessory-confidentiality.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/06aaba18fbe1-supplier-details-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/07486cfb6797-supplier-categories.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/082009031920-permissions-controls-1440-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/08bf74b4b928-damaged-canonical-return.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/094537a22ce8-changed-equipment-ticket-rejected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/098522cfeefb-devices-host-change-review.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0a3da768b218-unread-department-tickets-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0bad1a19dac0-staff-left-company-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0c5fecb684f2-audit-asset-history-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0d3de4bfa5ae-audit-legacy-technical-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0ddb2138c56e-devices-manage-types.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0e7e5961680d-devices-details-hardware.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/0ed1a723b0a5-stock-mixed-overview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/10f7c226c9c3-direct-handover-devices-only-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/110feaf0f024-reopened-ticket-retained-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1305f27716cf-add-issue-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1610846f3257-devices-details-overview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1867ac384118-ipam-multiple-subnet-preview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1d9af2b45168-staff-edit-form.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1e983ef4084f-staff-details-left-company.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1ee03f08a11e-supplier-issue-add.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/1fe669ffb32b-permissions-roles-1440-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/204551b5eba8-branding-logo-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/20bb90760597-virtual-device-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/21ffcb0ceaed-department-tickets-unread.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/22ac375b8254-department-confidentiality-warning.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2300285bb6c9-dashboard-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/247a0a2c9f8a-service-desk-ticket-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/288469cdda17-low-stock-drill.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/290c19b9fa4b-ticket-categories-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2ce3acadadf0-closed-ticket-reply-protection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2d3169a1d726-supplier-contact.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2d6cfa073025-permissions-permissions-1440-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2ebbbf2ac423-lifecycle-date-editor.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2f0707441c8b-correction-stale-rejected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2f264e70728a-supplier-notes.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2f7741913459-supplied-equipment-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2f90af8682fd-devices-add-form.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/2fdcab7b20cb-ipam-address-grid.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/306c709d2aaf-supplier-reader-protected-equipment.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3128480a005b-get-from-stock-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3338b8b03e5c-04-protected-import-rejection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/33d52b0966b9-ipam-manage-subnets.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/344dc46da7f9-service-desk-ticket-overview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/348b3f4e5723-purchasing-journey.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/373dbf893cdb-receive-laptops.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/37cb65f90ae4-audit-department-name-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3bb810850568-racks-accessory-placement.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3ca0b1f260e9-receipt-details-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3d0bf2a5c448-account-reset-password.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3d98cc3c8a11-initial-allocation-rejected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3d9da8eb8c10-lifecycle-boundaries-and-retired.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/3e0b24d8a365-account-email-verification.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/41eb3b1844da-recovery-reset-desktop.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/439528b87ce5-account-administrator-protected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/44f4cac9a175-individual-issue-selection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/4761a17517a0-receipt-supplier-unlinked.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/478d1b504f8c-correction-twenty-to-ten.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/47d5a1f687dd-restored-populated-dates.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/48f8806fb19c-device-linked-tickets-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/4b28cc6a7f92-racks-device-placement.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/4c6d8e665d56-supplier-archive-protection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/4ec5da63c822-supplier-issues.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/4ee99440f7b4-assign-printer-department.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/511f611c64e0-03-import-success.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/51b3cb7c7a96-branding-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/51bbe201a63f-01-access-point-review.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/51e7f880e1f9-awaiting-device-not-reissuable.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5259915eda98-readiness-eight-of-fifty.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5303b22b45fe-ipam-bulk-release-preview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/54be5314e8d7-it-only-former-accessory-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/55898f89bd5a-stock-empty.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5ba7a2d8394c-employee-safe-asset-quantity.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5bf90c2b5783-staff-create-login.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5d70a5f56f67-excluded-dates-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5e67a68283bb-ticket-updates-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5e810c37a6b6-staff-left-company-retained.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5ea857b8f548-devices-details-network.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/5ec7a88e6ca2-ipam-configure-address.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/60bbb3d563d3-unused-device-unassigned.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/61643994df20-supplier-issue-stale-rejected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/636056b46323-ipam-move-devices-review.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/64550a0f79d5-devices-edit-form.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/655ffe4fe38e-receive-existing.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/65a05d92e3e0-personal-ticket-saved.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/67b5b233169c-department-permission-boundary.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/68cd3ac00bc6-priya-membership-after.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/69b7369fd1a2-devices-inventory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/6acece914505-queue-auto-created.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/6b3b357e8c2f-direct-handover-checks.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/6ef8a58e8b08-correction-dependent-history-blocked.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/6f503458b74f-department-protected-management.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/71015938096f-returned-device-preparation.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/72ae03155c6c-alex-saved-custody.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/72c87715c436-racks-collision-warning.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/72e1670e4a19-supplier-issue-handover.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/7370059e5ce3-physical-device-assigned-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/73aeb7be1559-racks-shelf-removal-review.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/743638696efe-supplier-original-fifty-one.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/765eb3e5f44d-audit-device-changes.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/7a19779af828-account-mfa-removal-protected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/7add01574e81-overview-retains-unread.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/7db0cc739568-purchasing-dashboard-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/7e65d05745f2-returned-device-readiness-protection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/7edd1082f6bb-manage-departments-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/809786968df9-ipam-single-subnet-form.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/816154bd5f82-unassigned-return-physical-protection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/83a19b1bfea7-receipt-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/83e2b4dd47de-clean-start-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/83e929053cb0-staff-directory-non-administrator.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/84b6147debe7-email-settings-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8663eb235e94-supplier-locations.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/86eb877f7368-department-selection-protection.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/871e03d260e7-bulk-device-supplier-rejected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/880b48b9b4f2-service-desk-original-updates.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/89189d9ce6ec-receipt-multiple-assignment.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/89969eccd64a-ipam-bulk-reservation-preview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8a669a33e774-r1-alex-department-equipment.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8b7af05dab6b-service-desk-original-unread.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8b917471347d-read-only-current-and-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8bd22a71f53c-account-recovery-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8cdf070a6660-sidebar-it-assets-overview-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8f02111c330d-optional-existing-subnet-chooser.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/8f22f6b0f7e9-registered-stock-accounting.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/90aa245b218a-supplier-disable-impact.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/918262fb6c20-employee-safe-device-details.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/91912d54ea9e-department-tickets-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/91b6f601c309-department-directory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/9233e5e01bc5-same-device-sarah-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/92bae64806ea-devices-combined-filters.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/94c903d86068-complete-correction-form-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/978bc5cd268a-account-login-disabled.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/982a8e4be045-create-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/9b43d7e1bf11-employee-reply-and-safe-file.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/9dc251f14dc4-staff-active-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/9de4b54120f2-optional-six-feature-cards.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/9f516af84087-priya-department-change.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a002476ec737-racks-rear-read-only.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a421c09ec645-priya-membership-before.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a5919bb37b4a-working-hours-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a5be29e0a9c2-associated-mouse-saved.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a6351060b095-role-configuration.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a6828a121f99-personal-ticket-draft.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a73ca63d0009-r2-equipment-details-denied.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a87b89e1723c-direct-handover-saved.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a8d5f2c6f3a9-sarah-current-equipment.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/a9ba939956c9-devices-vm-resources.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/aab23c893d90-ipam-overview-basic-count.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ab4aa27406e0-ticket-created-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ab521ff59c68-department-staff-members.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ab5e80cf74dc-read-only-stock-details.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/abbd3f29f5d5-optional-racks-off-location.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ac110d09f674-account-security-voluntary.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ac98c07a4051-contact-note.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ad4a83b301c4-register-ast-lap-014.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ad528a816be7-devices-details-shelf-location.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/af02e89fbac6-former-personal-ticket-unavailable.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/afc607c6711a-racks-specification-correction.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/b23db1d54449-handover-blocked-by-accessory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/b6060860c380-employee-recorded-software.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/b7094fc58d0d-account-administrator-eligible.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/b98791eae4cb-account-mfa-removal-eligible.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ba5d196d672b-recovery-rejected-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/bb2ca65a0ffe-assets-only-protected.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/bc1244885e15-supplier-add.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/bd7c4c2eb6b8-associate-mouse-draft.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/be3233e05b48-audit-all-activity-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/be6540ae597f-devices-independent-boot.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/bf5add1a1c1c-audit-values-unavailable-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c0c86d7e1a8a-reissue-to-alex.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c19e81c29b76-my-equipment-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c24fbeefd8ac-my-account-1440-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c34f2d526812-quantity-issue-draft.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c3a5e9055eca-saved-draft-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c44322d18206-quantity-issue-confirmation.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c4f58eb9e5c6-device-inventory-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/c76cf685387f-receive-individual.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/cb8aa3a123c4-staff-resolve-differences.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/cdb346dd7ab8-audit-supplier-name.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/cf60ee91ba30-stock-receive-new-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d16bc9fbe8b9-roles-directory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d238e666acc0-minimal-supplier-chooser.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d3d6dd3f8e11-department-email-link.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d48de1de6589-ipam-protected-deletion.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d575a8963762-history-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d7f562712b56-correction-attributed-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d8bda3eb75d6-department-equipment-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d91c73f840ce-access-change-review.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d972ec2eafc8-on-hold-variables-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d979c86e3758-partial-return-five-three-two.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/d981caf17bda-create-ticket-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/db42e9a3906d-department-current-equipment.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/dc5fe4dc7fb2-associate-entire-existing-issue.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/df1db93ab628-audit-final-permissions.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/df8e14fede04-dashboard-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/df9397e576ce-issue-category-retired.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/e54534f01c4d-supplier-directory-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/e5fa0416e20d-devices-zfs-linked-boot.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/e6f516d15291-receipt-supplier-removal.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/e723b779b768-account-personal-details.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/e7d7a2c0e495-recovery-request-desktop.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/e85da0053351-staff-add-form.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ea8dfe01a7d2-account-email-unverified.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/eaea2bb6a898-02-replacement-review.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/eb7e4539bdbd-canonical-device-return.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ebfa112d0657-ipam-protected-device-address.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ee0498bb9759-final-canonical-custody-history.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ef99bc02b6ab-missing-timezone-desktop-light.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f293e576b53c-supplier-issue-update.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f31b2b173499-updates-acknowledges-own-read.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f5947016c9c9-alex-before-handover.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f5fd226be2c7-devices-blocked-removal.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f65c9e27581a-racks-enclosure-form.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f6a5cb157f5f-department-equipment-light-1440.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/f85c6a363332-lifecycle-settings.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ff86466da37a-devices-representative-catalogue.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/guides/ffa3ad3fa1f3-first-service-future-rejected-while-off.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/hero-dashboard.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/ipam-address-grid.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/lifecycle-boundaries-and-retired.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/purchasing-journey.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/racks-front-read-only.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/roles-directory.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/service-desk-overview-v22.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/staff-directory-administrator.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/stock-mixed-overview.png",
+      "passed": true
+    },
+    {
+      "check": "public/assets/v2.2/stock-overview-card-v22.png",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/associated-equipment/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/audit-trail/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/connected-equipment-journey/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/connected-service-desk-journey/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/departments-and-shared-equipment/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/device-assignments-and-my-equipment/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/device-stock-registration-and-reissue/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/devices/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/email-templates-and-company-branding/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/equipment-lifecycle/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/equipment-supplier-integration/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/installation/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/ipam/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/it-assets-correct-movement/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/it-assets-dashboard/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/it-assets-issue-return-and-write-off/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/it-assets-stock-intake/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/legacy-import-and-docker-upgrade/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/network-racks/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/optional-features-and-link-to-ipam/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/roles-section-permissions-and-mfa/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/service-desk-administration/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/service-desk-tickets/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/service-desk-time-zone/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/staff-members/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/supplier-issues-and-purchasing/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/documentation/v2.2/supplier-management/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/faq/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/device-inventory/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/equipment-lifecycle/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/ip-address-management/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/it-assets-and-stock/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/it-service-desk/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/network-racks/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/staff-and-departments/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/suppliers-and-purchasing/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/features/users-and-permissions/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/index.html",
+      "passed": true
+    },
+    {
+      "check": "public/privacy/index.html",
+      "passed": true
+    },
+    {
+      "check": "public file census",
+      "passed": true
+    },
+    {
+      "check": "private-discovery/llms.txt",
+      "passed": true
+    },
+    {
+      "check": "private-discovery/sitemap.xml",
+      "passed": true
+    },
+    {
+      "check": "private-discovery file census",
+      "passed": true
+    },
+    {
+      "check": "pinned source docs/website-content/v2.2/documentation.json",
+      "passed": true
+    },
+    {
+      "check": "candidate source unchanged docs/website-content/v2.2/documentation.json",
+      "passed": true
+    },
+    {
+      "check": "pinned source docs/website-content/v2.2/features.json",
+      "passed": true
+    },
+    {
+      "check": "candidate source unchanged docs/website-content/v2.2/features.json",
+      "passed": true
+    },
+    {
+      "check": "pinned source docs/website-content/v2.2/homepage.json",
+      "passed": true
+    },
+    {
+      "check": "candidate source unchanged docs/website-content/v2.2/homepage.json",
+      "passed": true
+    },
+    {
+      "check": "pinned source docs/website-content/v2.2/release.json",
+      "passed": true
+    },
+    {
+      "check": "candidate source unchanged docs/website-content/v2.2/release.json",
+      "passed": true
+    }
+  ]
+}
