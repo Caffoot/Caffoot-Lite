@@ -27,7 +27,7 @@ backend/access_point_review.py	candidate active or compatibility; classify indiv
 backend/account_email.py	candidate active or compatibility; classify individually	complete file inspection; dependent boundaries outstanding	account-email-review.md/recovery-email-results.json
 backend/account_security.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	account-policy-review.md
 backend/accounts.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
-backend/application_integrity.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/application_integrity.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/assignment_closure.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	schema-policy-runtime-review.md
 backend/audit_events.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/authentication.py	candidate active or compatibility; classify individually	bounded file inspection completed; no whole-feature pass	deployment-recovery.md or security-runtime.md; source notes in report
@@ -35,15 +35,15 @@ backend/collection_saves.py	candidate active or compatibility; classify individu
 backend/deployment_settings.py	candidate active or compatibility; classify individually	bounded file inspection completed; no whole-feature pass	deployment-recovery.md or security-runtime.md; source notes in report
 backend/device_addresses.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/device_assignments.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
-backend/device_catalogue.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/device_catalogue.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/device_handovers.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/device_rack_fields.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/device_saves.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/device_stock.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/device_storage.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
-backend/email_logo.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/email_logo.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/email_rendering.py	candidate active or compatibility; classify individually	complete file inspection; dependent boundaries outstanding	account-email-review.md/recovery-email-results.json
-backend/email_template_catalogue.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/email_template_catalogue.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/email_templates.py	candidate active or compatibility; classify individually	complete file inspection; dependent boundaries outstanding	account-email-review.md/recovery-email-results.json
 backend/equipment_associations.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/equipment_lifecycle.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
@@ -54,29 +54,29 @@ backend/feature_settings.py	candidate active or compatibility; classify individu
 backend/handover_schema.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	schema-policy-runtime-review.md
 backend/history_permissions.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
 backend/http_security.py	candidate active or compatibility; classify individually	complete file inspection; dependent boundaries outstanding	session-request-security.md
-backend/import_commit.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/import_diagnostics.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/import_drafts.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/import_review.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/import_service.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/inventory.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/import_commit.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/import_diagnostics.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/import_drafts.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/import_review.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/import_service.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/inventory.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/inventory_projection.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
-backend/ipam_linking.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/ipam_reconciliation.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/ipam_repair.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/ipam_saves.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/ipam_validation.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/ipam_linking.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/ipam_reconciliation.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/ipam_repair.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/ipam_saves.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/ipam_validation.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/legacy_mounting.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/login_throttle.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/mfa.py	candidate active or compatibility; classify individually	bounded file inspection completed; no whole-feature pass	deployment-recovery.md or security-runtime.md; source notes in report
-backend/normalisation.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/normalisation_addresses.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/normalisation_pipeline.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/normalisation_validation.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/normalisation.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/normalisation_addresses.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/normalisation_pipeline.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/normalisation_validation.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/permissions.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	account-policy-review.md
 backend/profiles.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	account-policy-review.md
-backend/rack_validation.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
-backend/recover_admin.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/rack_validation.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
+backend/recover_admin.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/request_auth.py	candidate active or compatibility; classify individually	complete file inspection; dependent boundaries outstanding	session-request-security.md
 backend/reset_inventory.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/role_policy.py	candidate active or compatibility; classify individually	bounded file inspection completed; no whole-feature pass	deployment-recovery.md or security-runtime.md; source notes in report
@@ -96,7 +96,7 @@ backend/sessions.py	candidate active or compatibility; classify individually	com
 backend/settings_saves.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/shared_device_schema.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	schema-policy-runtime-review.md
 backend/shared_devices.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	custody-projection-review.md
-backend/shelf_associations.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/shelf_associations.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/smtp_settings.py	candidate active or compatibility; classify individually	complete file inspection; dependent boundaries outstanding	account-email-review.md/recovery-email-results.json
 backend/staff_directory.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/staff_employment.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	account-policy-review.md
@@ -106,7 +106,7 @@ backend/stock_corrections.py	candidate active or compatibility; classify individ
 backend/stock_intake.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/stock_reporting.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md
 backend/stock_schema.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	schema-policy-runtime-review.md
-backend/subnet_validation.py	candidate active or compatibility; classify individually	outstanding independent semantic review	Read file against approved spec and runtime; existing prior acceptance alone is not independent review
+backend/subnet_validation.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	import-domain-review.md
 backend/supplier_issue_schema.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	schema-policy-runtime-review.md
 backend/supplier_schema.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	schema-policy-runtime-review.md
 backend/suppliers.py	candidate active or compatibility; classify individually	complete file inspection; dependent/runtime boundaries outstanding	stock-directory-review.md

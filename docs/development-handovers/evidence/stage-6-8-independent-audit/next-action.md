@@ -29,3 +29,5 @@ Screenshot checkpoint:224 identities/provenance reconciled, all19 contact sheets
 Custody/projection and Service Desk helper whole-file inspection completed in custody-projection-review.md (19 files). Next remaining backend: stock intake/corrections/reporting; directory/suppliers; inventory/import/IPAM validators and remaining routes, then frontend/docs/release. No whole-feature pass implied.
 
 Stock/directory/audit section complete in stock-directory-review.md (14 files). Actual Chromium sharing Cancel/empty rejection/add/remove/re-add/privacy checks completed; fixture restored Production-only same custody, see sharing-ui-*-results.json. Continue remaining inventory/import/IPAM/source/frontend/docs/release scope.
+
+All23 remaining backend helper files independently read, see import-domain-review.md. Server.py exact remaining-range completion and frontend legacy reachability are next; helper inspection does not complete runtime/spec matrix or docs/images/release.
