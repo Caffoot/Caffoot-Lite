@@ -1,7 +1,0 @@
-# Session and request security source review
-
-Candidate2c85fbf44f3cefcc924ad138eee32cc3303bc284. Complete independent reads of sessions.py193lines, request_auth.py and http_security.py. No tests rerun, no code changes. Existing actual logout/revocation/password recovery/CSRF probes remain separate evidence.
-
-Sessions are fresh random32-byte bearer values with only SHA256 digests in SQLite and12-hour expiry; creation verifies credentials/MFA under BEGIN IMMEDIATE. Every resolution checks expiry, active account, current role/MFA policy and pending temporary-password state. Password-change proofs expire after5minutes, are tied to current credentials/policy, single-account/single-use, reject reuse of temporary password, and revoke sessions/email proofs on completion. Cookie is host-only Secure/HttpOnly/SameSiteStrict/path-root; duplicate/malformed names/token values rejected. CSRF proof is per-session HMAC, constant-time checked together with exact canonical Origin and current session. Identity never comes from a client accountId.
-
-No confirmed new defect in these three files. Permissions/role mutation helpers, hash policy, profile/staff lifecycle, schema migrations, retention and full server concurrency remain outstanding. Direct SQL fixture sessions do not establish ordinary login proof by themselves; the actual login/recovery probes supply their own bounded evidence. No assertion that all permission mutation races or all session storage threats have been exhausted.
