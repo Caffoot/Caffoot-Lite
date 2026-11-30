@@ -21,3 +21,5 @@ Next independent static work: complete remaining server.py portions and permissi
 ## Owner steering after5a3c72cc
 
 Owner accepts the managed browser blocker. Do not repeat Firefox/WebKit provisioning, disable sandbox safeguards, replace environment or investigate installation workarounds. Keep their application coverage outstanding for separate resolution. Continue all unblocked review. Account permissions/roles/profiles/MFA/employment source inspection is complete in account-policy-review.md, with runtime boundaries still outstanding. Next: schema.py/migration helpers, targeted unperformed policy/session checks, then existing frontend/doc/image/release registers.
+
+Schema/migration guard source section is now in schema-policy-runtime-review.md with17 new actual role/account HTTPS checks and post-write read-only fixture integrity. Continue association/domain writers and remaining server/frontend/document/image/release registers; no recovery rehearsal or blocked-browser work. Existing role checks restored reader rights but revoked its sessions.
