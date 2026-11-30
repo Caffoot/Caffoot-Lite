@@ -49,7 +49,15 @@ Older Staff records may contain only an internal identifier. That is not a fault
 
 Expand **Technical Details** to inspect recorded references and permitted values in readable rows.
 
+![Firewall Activity Details with expanded Technical Details showing a historical Supplier reference whose name was not recorded.](screenshots/stage-6-7-approved/audit-legacy-technical-light.png)
+
+*The older event retains Supplier reference 1 and identifies its missing historical name without substituting the current directory name.*
+
 Unavailable values are not disclosed by expanding **Technical Details**.
+
+![Restricted Firewall Activity Details showing no paired before-and-after values and expanded Technical Details without Supplier values.](screenshots/stage-6-7-approved/audit-values-unavailable-light.png)
+
+*Expanding Technical Details preserves the restricted view: the recorded field name is visible, but the Supplier values are unavailable.*
 
 ## Read role, individual permission and Department changes
 
@@ -66,6 +74,10 @@ For example, fictional technician Morgan inherits Read access to Devices. An adm
 *Individual choices and their recorded effective access appear separately.*
 
 For **Device Departments changed**, the comparison shows **Department added** and **Department removed**. **Not assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. When a recorded name is available, the ordinary comparison shows only that name; its internal reference remains available in **Technical Details**. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
+
+![Test Shared Printer Activity Details showing Department added, from Not assigned to Test Shared Department 2.](screenshots/stage-6-7-approved/audit-department-name-light.png)
+
+*The ordinary comparison shows the Department name; its internal reference remains in Technical Details.*
 
 Older Department events may contain references without names. **Historical name not recorded (Department reference …)** identifies this limit explicitly; today's directory name is never substituted. Missing values remain **Not recorded**. Unsupported historical structures are labelled as having an unsupported format, rather than being interpreted as a permission decision. Expand **Technical Details** to inspect the original permitted recorded values, then select **Close** or press Escape. These actions do not save or change anything.
 

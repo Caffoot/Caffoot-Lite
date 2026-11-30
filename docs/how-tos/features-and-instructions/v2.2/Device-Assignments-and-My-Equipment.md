@@ -30,9 +30,9 @@ Virtual machines do not have an **Assigned To** tab in Device Details because th
 
 *A virtual machine is not physically assigned.*
 
-![Reception-PC Assigned To tab showing Alex Morgan and the retained assignment history.](screenshots/milestone-01-sidebar-device-staff-corrections/physical-device-assigned.png)
+![TEST-070-DESKTOP Assigned To tab showing Alex Morgan, the issue date and retained physical assignment history.](screenshots/stage-6-7-approved/physical-device-assigned-light.png)
 
-*Physical Device custody and history remain available to authorised users.*
+*TEST-070-DESKTOP is assigned to Alex Morgan; the same Device retains its physical assignment history.*
 
 ## Before An Initial Assignment
 
