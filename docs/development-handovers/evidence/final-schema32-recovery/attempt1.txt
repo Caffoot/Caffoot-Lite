@@ -1,0 +1,39 @@
+test_complete_named_volume_recovery_and_matching_rollback (test_final_schema32_recovery.FinalRecoveryTests.test_complete_named_volume_recovery_and_matching_rollback) ... IMAGE sha256:250476dfe0ab5cd7d25d841001f6de24084427323cb247a502ed429c9269c669 amd64 c3237114108cad9f7d4e57657b6aed5e0091a5ef
+IMAGE sha256:a408107a968c84b4fd251a3f5e4b474f7a2d5e8bb5709a6bb18c5e8ccd41b87f amd64 4c72ffcc6b0799098b3119c0bf577082783f50e2
+SESSION caffoot-stage63-ba7fe4d0b5b6 Docker 29.9.2 2.40.3
+SAVED CONFIG caffoot-stage63-ba7fe4d0b5b6-source10 sha256=ae7d5f7c8b1f567bc973e2400e06e1374745480f8c4ff0500df94faf7abbbc84 TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+TLS SHA-256 49b763332b040f1121ae4b470f304ca2c35bbeffdd5cba29a75092fd08a1d14c
+STOPPED caffoot-stage63-ba7fe4d0b5b6-source10 exit=137
+ARCHIVE schema=10 sha256=f68a6439cfb96cb7ff21ba0a9ea3405de7c0f8e8327434894e4ac0450812ab69 tables=17 paths=9 python=3.12.16 sqlite=3.53.4 sidecars=[]
+SAVED CONFIG caffoot-stage63-ba7fe4d0b5b6-restore10 sha256=1f819b946414bfecf9d956a38fefbd254ca9afd44e2e927b607956c5a2f15280 TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-ba7fe4d0b5b6-restore10 exit=137
+PRE-UPGRADE RESTORE PASS: complete schema-10 archive with matching v2.1 image
+SAVED CONFIG caffoot-stage63-ba7fe4d0b5b6-upgrade32 sha256=2efe06facca5c5f0f1bff3f92d106daedf70627842e4a994827bdab9e5eec919 TZ=Europe/London loopback HTTPS, one /data mount, pull=never
+STOPPED caffoot-stage63-ba7fe4d0b5b6-upgrade32 exit=137
+UPGRADE PASS: 10→32, all original table projections, eight Staff links, five sessions and one email proof revoked; private/hidden files retained
+FAIL
+
+======================================================================
+FAIL: test_complete_named_volume_recovery_and_matching_rollback (test_final_schema32_recovery.FinalRecoveryTests.test_complete_named_volume_recovery_and_matching_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/work/Caffoot-Lite/tests/test_final_schema32_recovery.py", line 213, in test_complete_named_volume_recovery_and_matching_rollback
+    print(self.helper(self.review, self.upgrade, 'verify-upgrade-security'), flush=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/work/Caffoot-Lite/tests/test_stage_6_3_recovery.py", line 145, in helper
+    return self.docker(
+           ^^^^^^^^^^^^
+  File "/workspace/work/Caffoot-Lite/tests/test_stage_6_3_recovery.py", line 64, in docker
+    self.fail(f'Docker command {args[0]} {args[1]} failed ({result.returncode})\n{result.stderr}')
+AssertionError: Docker command run --rm failed (1)
+Traceback (most recent call last):
+  File "<stdin>", line 536, in <module>
+  File "<stdin>", line 455, in verify_upgrade_security
+  File "<stdin>", line 131, in verify_upgraded_policy
+sqlite3.OperationalError: attempt to write a readonly database
+
+
+----------------------------------------------------------------------
+Ran 1 test in 53.420s
+
+FAILED (failures=1)
