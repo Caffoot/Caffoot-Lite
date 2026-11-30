@@ -1,10 +1,12 @@
 # Caffoot Lite v2.2 — Everyday IT Management
 
-> **Draft — Unreleased.** These notes describe the upcoming v2.2 features and are not production installation or upgrade instructions. No v2.2 release date or public image is available.
+> **v2.2 — Everyday IT Management.** See the installation guide for image verification and upgrade precautions.
 
 v2.2 brings people, equipment and support work together. Keep one permanent Device record while receiving, assigning, returning, preparing and reissuing equipment; give employees a restricted view of their equipment and support requests; and keep purchasing and lifecycle information alongside the inventory.
 
 ## Final native acceptance corrections
+
+The Department editor now restores keyboard focus to its opener after dismissal, with a safe fallback if the opener is no longer available.
 
 Activity Details presents recorded role memberships, role grants, individual overrides and effective access as readable differences. Device Department edits record names at the time of the event; older ID-only events use an explicit historical-name fallback. Original permitted data remains in Technical Details and authorised JSON exports.
 
@@ -70,6 +72,6 @@ Date controls use **DD/MM/YYYY**, with keyboard-accessible calendars. Desktop na
 
 ## Installation And Recovery Limits
 
-Published v2.1 uses schema 10; the v2.2 candidate uses schema 32. Local AMD64 checks using fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. Genuine published v1.3.3 fictional exports have been exercised; compatibility with every private export is not established. The draft [installation](../../how-tos/features-and-instructions/v2.2/Installation.md) and [upgrade/recovery](../../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) guides are for separately authorised isolated review. No public v2.2 image, production upgrade or recovery is offered.
+v2.1 uses schema 10; v2.2 uses schema 32. Local AMD64 checks using fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. Genuine published v1.3.3 fictional exports have been exercised; compatibility with every private export is not established. The [installation](../../how-tos/features-and-instructions/v2.2/Installation.md) and [upgrade/recovery](../../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) guides explain installation and isolated upgrade and recovery verification. Verify the released image and your own data before deployment.
 
 Preserve the complete stopped `/data` mount, private configuration and matching image before any authorised upgrade. An older image must not open an upgraded database; rollback needs its complete matching pre-upgrade backup. Inventory JSON cannot restore accounts, MFA, tickets, attachments, branding, TLS or private email settings.

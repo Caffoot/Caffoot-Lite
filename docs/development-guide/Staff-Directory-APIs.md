@@ -199,7 +199,7 @@ status, linked profiles, shared account creation, atomic failure and concurrent 
 guards, duplicate fields, statuses, search, record privacy and administrator-only
 login creation. Queued writes test session/MFA/permission revocation and archived
 Departments after waiting for the database lock. HTTP and wider regression evidence is recorded in the active
-[Milestone 01 handover](../development-handovers/milestone-01.md) and Batch 3.2 PR.
+[Milestone 01 handover](../historical/development-handovers/v2.2.md) and Batch 3.2 PR.
 
 ## Department Details — Batch 3.5 review branch
 

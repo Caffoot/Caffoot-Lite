@@ -5,13 +5,13 @@ Your infrastructure. Your users. Your data.
 
 Free, open-source IT management for **small businesses, IT teams and home labs**. Keep infrastructure, people, equipment and support work together in one self-hosted application.
 
-> **v2.2 is unreleased.** This README introduces the implemented v2.2 functionality. No public v2.2 image, release date or supported production v2.1 → v2.2 upgrade is available.
+> **Caffoot Lite v2.2.** Verify the release and image availability before installing.
 
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 
 It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration.
 
-**[Prepare an isolated v2.2 review instance](INSTALLATION.md)** · **[Explore the draft v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md)** · **[Read the draft release notes](docs/historical/release-notes/Release-Notes-v2.2.md)** · **[See the roadmap](ROADMAP.md)**
+**[Install v2.2](INSTALLATION.md)** · **[Explore the v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md)** · **[Read the release notes](docs/historical/release-notes/Release-Notes-v2.2.md)** · **[See the roadmap](ROADMAP.md)**
 
 ## Infrastructure In One Place
 
@@ -85,13 +85,15 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 [Audit Trail](docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md) · [Navigation and dates](docs/how-tos/features-and-instructions/v2.2/README.md) · [Connected equipment example](docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md) · [Connected support example](docs/how-tos/features-and-instructions/v2.2/Connected-Service-Desk-Journey.md)
 
-*Illustrations show the implemented, unreleased v2.2 application in desktop light theme, using fictional records. Available navigation and actions depend on enabled features and permissions.*
+*Illustrations show the v2.2 application in desktop light theme, using fictional records. Available navigation and actions depend on enabled features and permissions.*
 
-## Prepare An Isolated v2.2 Review Instance
+## Install Caffoot Lite v2.2
 
-The [v2.2 installation guide](INSTALLATION.md) explains the private-image [Portainer example](portainer-v2.2.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. These routes require separate authorisation for the exact review revision and installation. No public v2.2 image is offered; GitHub source ZIPs are not Docker installation packages.
+<a id="prepare-an-isolated-v22-review-instance"></a>
 
-**Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Supported production upgrades and complete-volume recovery for v2.2 remain outstanding.
+The [v2.2 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. Verify the released image and architecture before deployment. GitHub source ZIPs are not Docker installation packages.
+
+**Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 
 ## Help Build Caffoot Lite
 
@@ -110,7 +112,7 @@ You can contribute by reporting a bug, testing the application, improving a help
 
 ## Migrating Your Standalone Inventory
 
-For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After setting up your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [draft v2.2 import instructions](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships.
+For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After setting up your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [v2.2 import instructions](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships.
 
 ## Where Your Data Is Stored
 
@@ -128,8 +130,8 @@ For direct HTTPS, verify and trust the application certificate before entering c
 
 ## Documentation
 
-- [Draft v2.2 user and administrator guides](docs/how-tos/features-and-instructions/v2.2/README.md)
-- [Draft v2.2 release notes](docs/historical/release-notes/Release-Notes-v2.2.md)
+- [v2.2 user and administrator guides](docs/how-tos/features-and-instructions/v2.2/README.md)
+- [v2.2 release notes](docs/historical/release-notes/Release-Notes-v2.2.md)
 - [Releases and version history](https://github.com/Caffoot/Caffoot-Lite/releases)
 - [Archived guides, installation examples and release records](docs/historical/README.md)
 - [Contributing To Caffoot Lite — mandatory naming, UI and documentation standards](CONTRIBUTING.md)
@@ -142,4 +144,4 @@ For direct HTTPS, verify and trust the application certificate before entering c
 **Version history:** [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) introduced the Docker/SQLite multi-user edition. [v2.0.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.1) moved the Docker source to the repository root. v2.0.2 delivered a focused security correction. v2.0.3 updated the documentation, code-reference baseline and existing browser regression coverage without changing the supported inventory data format.
 
 
-v2.1 was published on 8 November 2026, introducing schema 10 and invalidating outstanding older-format email proofs while retaining account permissions, MFA and inventory. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. The [v2.2 upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) explains the limits: native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. v2.2 remains unreleased; verify your own data and isolated recovery before relying on a backup.
+v2.1 was published on 8 November 2026, introducing schema 10 and invalidating outstanding older-format email proofs while retaining account permissions, MFA and inventory. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. The [v2.2 upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) explains the limits: native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. Verify your own data and isolated recovery before relying on a backup.

@@ -1,14 +1,14 @@
 # Caffoot Lite — Development Guide
 
-> **Version boundary:** The unreleased v2.2 executable is frozen at `4c72ffcc6b0799098b3119c0bf577082783f50e2`, schema 32. Integration `f927270a7bdc4ebaf7bfdc2538bd114012bbf678` adds accepted recovery evidence/tests without executable changes. [Development Status](Development-Status.md#current-boundary--30-november-2026) records accepted native and local AMD64 upgrade/recovery evidence, retained limitations and remaining gates; [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows.
+> **Version boundary:** v2.2 uses schema 32. [Development Status](Development-Status.md#current-boundary--30-november-2026) records accepted native and local AMD64 upgrade/recovery evidence, retained limitations and remaining gates; [v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows.
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
-**Status:** This branch prepares unreleased v2.2, including the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](Modular-Interface.md), [Account Recovery](Account-Recovery.md) and the [v2.1 handover archived for release preparation](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
+**Status:** v2.2 includes the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](Modular-Interface.md), [Account Recovery](Account-Recovery.md) and the [v2.1 handover archived for release preparation](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
 
 ## In simple terms
 
-**Current development target: v2.2 (Milestone 01).** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [active handover](../development-handovers/milestone-01.md), [draft release notes](../historical/release-notes/Release-Notes-v2.2.md). Accepted results retain their recorded limits; release review #443, finalisation and separate release approval remain.
+**v2.2 (Milestone 01).** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [v2.2 handover](../historical/development-handovers/v2.2.md), [release notes](../historical/release-notes/Release-Notes-v2.2.md). Accepted results retain their recorded limits; release review #443 is accepted within recorded limits; final checks and separate release approval remain.
 
 Caffoot Lite helps small IT teams manage infrastructure, people, equipment custody and support work. Devices, IPAM and Network Racks share identities and access checks with the Staff directory, stock, Suppliers, Lifecycle and Service Desk. The earlier HTML release saves its inventory in one browser. The Docker application keeps a **shared inventory** in a central SQLite database so authorised users see the same information.
 
@@ -52,7 +52,7 @@ All contributors should first read [CONTRIBUTING.md](../../CONTRIBUTING.md) and 
 - [`compose.yaml`](../../compose.yaml), [`portainer-v2.2.yaml`](../../portainer-v2.2.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
 - [`app/caffoot-lite.html` at v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html): **published** inventory behaviour to preserve.
 
-For current installation instructions see [`INSTALLATION.md`](../../INSTALLATION.md). The [root README](../../README.md) introduces unreleased v2.2 and links to its guides and archived release records.
+For current installation instructions see [`INSTALLATION.md`](../../INSTALLATION.md). The [root README](../../README.md) introduces v2.2 and links to its guides and archived release records.
 
 ## Before making a change
 

@@ -1,3 +1,3 @@
 # Development handover
 
-The [v2.2 handover](milestone-01.md) records current progress and remaining work for unreleased v2.2. GitHub issues hold decisions, pull requests hold changes and Actions holds test results. Keep this handover concise. See [historical releases](../historical/README.md) for earlier published versions.
+The completed [v2.2 handover](../historical/development-handovers/v2.2.md) records accepted evidence, limitations and release gates. GitHub issues hold decisions, pull requests hold changes and Actions holds test results. Keep future handovers concise. See [historical releases](../historical/README.md) for earlier versions.

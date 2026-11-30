@@ -7890,7 +7890,7 @@ function openIpModal(ip) {
                     '</div></section>';
             } else if (section === 'help') {
                 // The authoritative Markdown user guides are shared with GitHub and the future website.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/50c4a3b3386aa7dc808b4ffa2caad62aaabcaa95/docs/how-tos/features-and-instructions/v2.2/';
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/903651fdfc2b5ffe0763ac0dd3cb650ea3269f0d/docs/how-tos/features-and-instructions/v2.2/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -7901,7 +7901,7 @@ function openIpModal(ip) {
                     ["Suppliers And Equipment Lifecycle", "Keep Supplier and purchasing records alongside equipment. Review warranty, service and lifecycle warnings when the relevant features and permissions are enabled.", [["Suppliers", "Supplier-Management.md"], ["Equipment Lifecycle", "Equipment-Lifecycle.md"]]],
                     ["Service Desk And Email", "Use My Tickets or permitted Department Tickets to request support. Authorised technicians manage the IT queue. Administrators configure working hours, the installation time zone, email templates and notifications. Queueing an email does not confirm delivery.", [["Tickets", "Service-Desk-Tickets.md"], ["Administration", "Service-Desk-Administration.md"], ["Email", "Email-Templates-and-Company-Branding.md"]]],
                     ["Audit Trail And Optional Features", "Audit Trail access follows your permissions. Administrators choose optional features in Settings & Data; disabling a feature retains its saved records and permissions.", [["Audit Trail", "Audit-Trail.md"], ["Optional Features", "Optional-Features-and-Link-To-IPAM.md"]]],
-                    ["Database Backup And Recovery", "Protect a complete copy of the persistent data mount, including SQLite, private files and TLS identity. Keep the exact storage mapping and matching image. A legacy JSON export is not a Docker backup; v2.2 production upgrade and recovery acceptance remain outstanding.", [["Backup And Recovery", "Legacy-Import-and-Docker-Upgrade.md"]]],
+                    ["Database Backup And Recovery", "Protect a complete copy of the persistent data mount, including SQLite, private files and TLS identity. Keep the exact storage mapping and matching image. A legacy JSON export is not a Docker backup. Verify a complete matching-image backup and isolated recovery before upgrading.", [["Backup And Recovery", "Legacy-Import-and-Docker-Upgrade.md"]]],
                     ["Appearance", "Light, Dark and System preferences remain local to this browser.", [["My Account", "README.md"]]]
                 ];
                 const guideLinks = guides => '<div class="flex flex-wrap gap-x-5 gap-y-2 px-5 pb-4">' + guides.map(([label,file]) =>
@@ -7914,7 +7914,7 @@ function openIpModal(ip) {
                     '<img src="../assets/caffoot-icon-1024.png" alt="Caffoot hedgehog logo" width="76" height="76">' +
                     renderInterfaceTemplate("settings/about-summary",[]) +
                     '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.2</strong></div>' +
-                    '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access. v2.2 is an unreleased review candidate.</p>' +
+                    '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access.</p>' +
                     '<h4>Project & Documentation</h4><div class="settings-about-links">' +
                     renderInterfaceTemplate("settings/repository-link",[]) +
                     renderInterfaceTemplate("settings/user-guides-link",[]) +

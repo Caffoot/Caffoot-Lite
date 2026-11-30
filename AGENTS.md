@@ -14,7 +14,7 @@ The product owner decides what is built, how it behaves and when it is released.
 ## Documentation
 
 - Write approachable, thorough British English for first-time users; explain terminology and purpose.
-- Maintain **version-specific truth**: unreleased v2.2 guidance stays draft; archived guidance describes its own version. Do not claim unverified installation, upgrade, backup, recovery or release results.
+- Maintain **version-specific truth**: guidance for future versions stays clearly identified until release finalisation; archived guidance describes its own version. Do not claim unverified installation, upgrade, backup, recovery or release results.
 
 Write complete, practical user and administrator instructions alongside feature changes: prerequisites, permissions, navigation, fields, actions, expected outcomes, cancellation, examples, troubleshooting and relevant safety/privacy limits. Use genuine approved correct-version desktop light-theme screenshots with accessible alt text and captions. Preserve originals and provenance through stable references; do not invent screenshots or claim unverified results. All user-facing content, including administrative and audit details, must be human-readable rather than raw JSON or internal structures.
 
@@ -29,4 +29,4 @@ Maintain current installation/configuration, help links, README, release notes, 
 
 ## Current release and next work
 
-Unreleased v2.2; integration branch `milestone-1`; frozen executable `4c72ffcc6b0799098b3119c0bf577082783f50e2`, schema 32. Follow [milestone #351](https://github.com/Caffoot/Caffoot-Lite/issues/351), [release review #443](https://github.com/Caffoot/Caffoot-Lite/issues/443) and the [active handover](docs/development-handovers/milestone-01.md). Preserve all approved product behaviour and outstanding release safeguards. Detailed earlier decisions, including approved design and Service Desk access, remain in [the preceding instructions](https://github.com/Caffoot/Caffoot-Lite/blob/8f1abd6413bfae802f3895767e45d6504b14540e/AGENTS.md) and their controlling issues. Do not treat historical administrative procedures as new work.
+v2.2, schema 32. Follow [milestone #351](https://github.com/Caffoot/Caffoot-Lite/issues/351), [release review #443](https://github.com/Caffoot/Caffoot-Lite/issues/443) and the [v2.2 handover](docs/historical/development-handovers/v2.2.md). Preserve all approved product behaviour and release safeguards. Detailed earlier decisions remain in [the preceding instructions](https://github.com/Caffoot/Caffoot-Lite/blob/8f1abd6413bfae802f3895767e45d6504b14540e/AGENTS.md) and their controlling issues. Do not treat historical procedures as new work.
