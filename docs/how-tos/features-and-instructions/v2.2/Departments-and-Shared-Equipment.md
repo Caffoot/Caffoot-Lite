@@ -1,7 +1,5 @@
 # Departments And Shared Equipment
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 Departments group Staff Members and provide a holder for equipment used collectively, such as an Accounts printer. They are simple independent groups, without subdepartments or management trees. Membership is optional and grants no application permissions.
 
 An eligible Desktop, Laptop or Printer can be shared by several Departments in one physical custody period. Every assigned Department has equal access through its existing membership. Personally assigned equipment and standalone IT Asset issues keep their existing recipient rules.

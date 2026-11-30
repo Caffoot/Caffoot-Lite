@@ -1,7 +1,5 @@
 # Device Assignments And My Equipment
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 An assignment records one Staff Member or one or more Departments using an existing Device during a single physical custody period. Staff Details, Department Details and Device Details read the same saved relationship. My Equipment gives a linked person a limited view of their personal assignments and their Department's shared equipment.
 
 The Device remains the authoritative inventory record throughout issue, return and reassignment. Do not create a second Device to change its holder or make it visible to a person.

@@ -1,7 +1,5 @@
 # Correct Stock Movement
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 Use **Correct Movement** when a receipt, issue, return or write-off quantity was recorded incorrectly. For example, a technician might have entered 20 keyboards received when the delivery actually contained ten. The correction keeps the original transaction and adds a dated record containing the correct total, your name and an explanation.
 
 This changes a recorded quantity, not what physically happened. Use [Return Equipment](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) for an actual return and **Write Off** for genuinely missing or unusable equipment. Correct Movement does not provide a physical stocktake, edit Device identity or silently adjust later transactions to make a desired total fit.

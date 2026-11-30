@@ -1,7 +1,5 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 Choose the procedure for the installation you already have.
 
 | Starting point | Procedure |

@@ -1,7 +1,5 @@
 # Staff Members
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 Staff Members is the directory of people who may hold equipment. Use it to record a person’s contact details, Department and Staff status, review their assigned equipment and, with administrator access, manage their optional login and individual permissions. A person can hold equipment without a Caffoot login.
 
 | Record | Purpose |

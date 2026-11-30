@@ -1,7 +1,5 @@
 # Set The Service Desk Time Zone
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 The Service Desk uses one installation time zone for working hours, excluded dates and reporting dates. A named time zone follows local clock changes automatically. Ticket creation, updates and the live queue remain available while the time zone needs attention.
 
 ## Before You Start

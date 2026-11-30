@@ -1,7 +1,5 @@
 # Equipment Supplier Integration
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 A purchasing Supplier is the company that provided equipment. A Manufacturer identifies who made it. For example, a laptop manufactured by Dell might be purchased from Northlight Technology Ltd. Record Dell under Manufacturer and Northlight Technology Ltd under Supplier.
 
 ## Enable Suppliers And Check Access

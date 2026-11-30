@@ -1,7 +1,5 @@
 # IT Assets: Receive Stock And Stock Inventory
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 > For the Supplier selector and retrospective receipt corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md#record-a-supplier-when-equipment-arrives).
 
 ## What Stock Intake Records

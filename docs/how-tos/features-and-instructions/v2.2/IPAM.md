@@ -1,7 +1,5 @@
 # IPAM — Subnets, VLANs and Individual Addresses
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 [← All feature guides](README.md)
 
 ## Understand the records

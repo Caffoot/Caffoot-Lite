@@ -1,7 +1,5 @@
 # Register Computers From Stock And Reissue Devices
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 ## What Registration And Reissue Do
 
 Use **Brand New — Get From Stock** to turn one checked, unregistered computer-stock unit into one individually managed Device. A canonical Device is the permanent record for a particular machine. It keeps its identity even when returned, prepared and given to a different holder.
