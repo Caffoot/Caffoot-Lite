@@ -826,8 +826,8 @@
     {
       "surface": "docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md",
       "path": "docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md",
-      "fileSha256": "2ccf74f4d865554700e0fab9749addecb09fbb5be4cae79cdd0d429f73b8f07e",
-      "scopeSha256": "2ccf74f4d865554700e0fab9749addecb09fbb5be4cae79cdd0d429f73b8f07e",
+      "fileSha256": "19231672c74c90b7110af81276d260e947312dbdf395282054d735a1c8fd4c45",
+      "scopeSha256": "19231672c74c90b7110af81276d260e947312dbdf395282054d735a1c8fd4c45",
       "candidateNoticeLines": [
         {
           "line": 3,
@@ -914,8 +914,8 @@
     {
       "surface": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
       "path": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
-      "fileSha256": "dd0504f3a20ff9a7548676cb69d318d2a9e3510b6b89d70cf739dcb858f2fc69",
-      "scopeSha256": "dd0504f3a20ff9a7548676cb69d318d2a9e3510b6b89d70cf739dcb858f2fc69",
+      "fileSha256": "6694a19f70207ef88e53c973c09817d70a12eee5aa4022bfb0c0b114047bbcc5",
+      "scopeSha256": "6694a19f70207ef88e53c973c09817d70a12eee5aa4022bfb0c0b114047bbcc5",
       "candidateNoticeLines": [
         {
           "line": 3,
@@ -2093,7 +2093,7 @@
     },
     {
       "path": "docs/website-content/v2.2/release.json",
-      "sha256": "209df09e29db1f9398412c10561c014d86ea6188d387ba4501ca8b7d7a6abb20",
+      "sha256": "1f87099761dcc7233aa0942f6e56e2338e40d0983e72274667eb0a6f1e226707",
       "preparedAction": "Retain draft/preview boundaries now; after verified application release and separate website authority reconcile status, public URLs/image availability and final source/guide/image pins; use existing renderer and keep privacy/analytics gates.",
       "executed": false
     }
@@ -2107,5 +2107,7 @@
     "Mandatory residual notice/link/version scan and existing negative tests over all active scopes, strict explicit-version preflight, exact-revision independent review.",
     "Separate main merge/publication authority; unchanged workflow builds/pushes exact revision, verifies AMD64/ARM64 and anonymous access before Release.",
     "Final publishable website sync after verified release and separate manual deployment approval; privacy factual/date and analytics activation gates remain."
-  ]
+  ],
+  "imageIntegrationCheckpoint": "41087c875cac0fe2475a5156dafc11455ac39eaf",
+  "reconciliationNote": "Resumed after approved ZIP supplied. Only hashes for the two image-bearing guides and release.json source-link pin updated; publication actions remain unexecuted. Earlier inventory preserved at 5c81bd9b68ab9db2f5bcf1709d14ab21a9084ae2."
 }

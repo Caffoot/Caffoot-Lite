@@ -30,7 +30,7 @@
     "published21": "https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1",
     "historical21Guides": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md",
     "historical21Install": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/installation/INSTALLATION-v2.1.md",
-    "releaseNotes": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/release-notes/Release-Notes-v2.2.md"
+    "releaseNotes": "https://github.com/Caffoot/Caffoot-Lite/blob/41087c875cac0fe2475a5156dafc11455ac39eaf/docs/historical/release-notes/Release-Notes-v2.2.md"
   },
   "stackSource": "portainer-v2.2.yaml",
   "limitations": [

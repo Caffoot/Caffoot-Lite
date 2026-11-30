@@ -2,6 +2,8 @@
 
 ## Current Reconciliation — 30 November 2026
 
+The subsequently supplied approved ZIP is incorporated at `41087c875cac0fe2475a5156dafc11455ac39eaf`: three Audit Trail illustrations and the exact light assignment replacement for TEST-070-DESKTOP. [Adjacent original-byte catalogue, hashes, captions, privacy inspection and historical replacement](../how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/Provenance.json). All four SHA-256 values and dimensions match owner approval; no recapture, image editing or derivative. Original dark bytes/path and supplied provenance are preserved. #496 remains open for independent review and owner acceptance; publication remains separately gated.
+
 All eight documentation batches and #472 repository preparation remain accepted at `a23670bdd2b520feda6003a35a45be6df7561fc5`; the dated pending statuses below are historical. [Current native/recovery/private-export dispositions](Development-Status.md#current-boundary--30-november-2026) establish the schema-32 boundary without reopening the editorial batches. The [Stage 6.7 handover](../development-handovers/milestone-01.md#stage-67-final-reconciliation--30-november-2026) records affected guides, four-image integration status and publication-transition inventory. Independent review and owner acceptance remain separate; no publication or #496 closure is implied.
 
 ## Historical Repository Position — 28 November 2026
