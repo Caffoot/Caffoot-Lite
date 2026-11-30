@@ -1,0 +1,256 @@
+{
+  "candidate": "2c85fbf44f3cefcc924ad138eee32cc3303bc284",
+  "checks": [
+    {
+      "check": "private authenticated document cache",
+      "status": 200,
+      "cacheControl": "no-store"
+    },
+    {
+      "check": "server inventory/audit ignore historical localStorage and preserve original residual bytes",
+      "passed": true
+    },
+    {
+      "check": "browser managed caches",
+      "value": {
+        "cacheKeys": [],
+        "serviceWorkers": 0,
+        "sessionStorageKeys": []
+      }
+    },
+    {
+      "check": "normal preference writes",
+      "keys": [
+        "caffoot_dark",
+        "caffoot_browser_storage_notice_v1",
+        "caffoot-sidebar-collapsed",
+        "caffoot_theme_preference"
+      ]
+    },
+    {
+      "check": "legacy storage UI controls",
+      "downloadSnapshotControls": 0,
+      "legacyExportVisible": 0
+    },
+    {
+      "check": "top-level UI smoke (no screenshots, no visual acceptance)",
+      "states": [
+        {
+          "width": 1440,
+          "tab": "dashboard",
+          "title": "Dashboard",
+          "overflow": false,
+          "content": "Dashboard\n\nAn organised view of your saved Devices, IPAM and Network Racks.\n\nOverview\nNetwork Insights\nActivity & Alerts"
+        },
+        {
+          "width": 1440,
+          "tab": "devices",
+          "title": "Devices",
+          "overflow": false,
+          "content": "Devices\n\nExplore the devices, hardware and software recorded in your inventory.\n\nAdd Device\nOverview\nDevice Inventory\nDe"
+        },
+        {
+          "width": 1440,
+          "tab": "ipam",
+          "title": "IPAM",
+          "overflow": false,
+          "content": "IP Address Management\n\nExplore IP Address Blocks, networks, VLANs and address allocations.\n\nAdd Single Subnet\nAdd Multip"
+        },
+        {
+          "width": 1440,
+          "tab": "racks",
+          "title": "Network Racks",
+          "overflow": false,
+          "content": "Network Racks\n\nExplore your racks, inspect equipment placement and manage cabinet details.\n\n+ Add Rack\nOverview\nRack Inv"
+        },
+        {
+          "width": 1440,
+          "tab": "staff",
+          "title": "Staff Members",
+          "overflow": false,
+          "content": "Staff Members\n\nManage Staff profiles and optional Caffoot logins.\n\n+ Add Staff Member\nFind A Staff Member\nStaff Status\nA"
+        },
+        {
+          "width": 1440,
+          "tab": "departments",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nDEPARTMENT\nSTATUS\nMEMBERSHIP"
+        },
+        {
+          "width": 1440,
+          "tab": "it-assets",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nDEPARTMENT\nSTATUS\nMEMBERSHIP"
+        },
+        {
+          "width": 1440,
+          "tab": "suppliers",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nDEPARTMENT\nSTATUS\nMEMBERSHIP"
+        },
+        {
+          "width": 1440,
+          "tab": "purchasing",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nDEPARTMENT\nSTATUS\nMEMBERSHIP"
+        },
+        {
+          "width": 1440,
+          "tab": "service-desk",
+          "title": "Service Desk",
+          "overflow": false,
+          "content": "Service Desk\n\nView support workload, follow ticket activity and manage requests across the IT team.\n\n＋ Create Ticket\nCur"
+        },
+        {
+          "width": 1440,
+          "tab": "my-tickets",
+          "title": "Service Desk",
+          "overflow": false,
+          "content": "Service Desk\n\nView support workload, follow ticket activity and manage requests across the IT team.\n\n＋ Create Ticket\nCur"
+        },
+        {
+          "width": 1440,
+          "tab": "audit",
+          "title": "Audit Trail",
+          "overflow": false,
+          "content": "Audit Trail\n\nKnow what happened to your infrastructure — what changed, who made it, and when.\n\nExport History (JSON)\nⓘ\nY"
+        },
+        {
+          "width": 1440,
+          "tab": "settings",
+          "title": "Settings & Data",
+          "overflow": false,
+          "content": "Settings & Data\n\nManage your installation, protect your data and configure optional email.\n\nData & Backups\nEmail Setting"
+        },
+        {
+          "width": 1440,
+          "tab": "account",
+          "title": "My Account",
+          "overflow": false,
+          "content": "My Account\n\nEverything about your account, in one place. Simple today, ready for tomorrow.\n\nSign Out\nOverview\nSecurity\nH"
+        },
+        {
+          "width": 390,
+          "tab": "dashboard",
+          "title": "Dashboard",
+          "overflow": false,
+          "content": "Dashboard\n\nAn organised view of your saved Devices, IPAM and Network Racks.\n\nOverview\nNetwork Insights\nActivity & Alerts"
+        },
+        {
+          "width": 390,
+          "tab": "devices",
+          "title": "Devices",
+          "overflow": false,
+          "content": "Devices\n\nExplore the devices, hardware and software recorded in your inventory.\n\nAdd Device\nOverview\nDevice Inventory\nDe"
+        },
+        {
+          "width": 390,
+          "tab": "ipam",
+          "title": "IPAM",
+          "overflow": false,
+          "content": "IP Address Management\n\nExplore IP Address Blocks, networks, VLANs and address allocations.\n\nAdd Single Subnet\nAdd Multip"
+        },
+        {
+          "width": 390,
+          "tab": "racks",
+          "title": "Network Racks",
+          "overflow": false,
+          "content": "Network Racks\n\nExplore your racks, inspect equipment placement and manage cabinet details.\n\n+ Add Rack\nOverview\nRack Inv"
+        },
+        {
+          "width": 390,
+          "tab": "staff",
+          "title": "Staff Members",
+          "overflow": false,
+          "content": "Staff Members\n\nManage Staff profiles and optional Caffoot logins.\n\n+ Add Staff Member\nFind A Staff Member\nStaff Status\nA"
+        },
+        {
+          "width": 390,
+          "tab": "departments",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nF\nFinance\nActive\nOptional St"
+        },
+        {
+          "width": 390,
+          "tab": "it-assets",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nF\nFinance\nActive\nOptional St"
+        },
+        {
+          "width": 390,
+          "tab": "suppliers",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nF\nFinance\nActive\nOptional St"
+        },
+        {
+          "width": 390,
+          "tab": "purchasing",
+          "title": "Departments",
+          "overflow": false,
+          "content": "Departments\n\nSimple, flat Departments with preserved Staff relationships.\n\n+ Add Department\nF\nFinance\nActive\nOptional St"
+        },
+        {
+          "width": 390,
+          "tab": "service-desk",
+          "title": "Service Desk",
+          "overflow": false,
+          "content": "Service Desk\n\nView support workload, follow ticket activity and manage requests across the IT team.\n\n＋ Create Ticket\nCur"
+        },
+        {
+          "width": 390,
+          "tab": "my-tickets",
+          "title": "Service Desk",
+          "overflow": false,
+          "content": "Service Desk\n\nView support workload, follow ticket activity and manage requests across the IT team.\n\n＋ Create Ticket\nCur"
+        },
+        {
+          "width": 390,
+          "tab": "audit",
+          "title": "Audit Trail",
+          "overflow": false,
+          "content": "Audit Trail\n\nKnow what happened to your infrastructure — what changed, who made it, and when.\n\nExport History (JSON)\nⓘ\nY"
+        },
+        {
+          "width": 390,
+          "tab": "settings",
+          "title": "Settings & Data",
+          "overflow": false,
+          "content": "Settings & Data\n\nManage your installation, protect your data and configure optional email.\n\nData & Backups\nEmail Setting"
+        },
+        {
+          "width": 390,
+          "tab": "account",
+          "title": "My Account",
+          "overflow": false,
+          "content": "My Account\n\nEverything about your account, in one place. Simple today, ready for tomorrow.\n\nSign Out\nOverview\nSecurity\nH"
+        }
+      ]
+    },
+    {
+      "check": "Device name/notes client renderer HTML payload escapes (client-only detached probe; no server persistence claim)",
+      "executableNodes": 0,
+      "textDisplayed": true,
+      "executed": 0
+    },
+    {
+      "check": "real logout removes server session; only historical residual plus preferences remain",
+      "sessionStatus": 401,
+      "residualPreserved": true
+    },
+    {
+      "check": "history back after logout does not redisplay inventory",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "browser": "156.0.8078.79",
+  "success": false,
+  "failure": "page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation to \"**/account\" until \"load\"\n============================================================\n    at main (/workspace/work/security-audit/frontend-storage.cjs:60:13)"
+}

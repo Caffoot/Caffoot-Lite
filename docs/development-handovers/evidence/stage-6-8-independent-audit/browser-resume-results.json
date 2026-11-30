@@ -1,0 +1,19 @@
+{
+  "candidate": "2c85fbf44f3cefcc924ad138eee32cc3303bc284",
+  "checks": [
+    {
+      "check": "actual password plus MFA no-access login ignores residual legacy inventory; API denied",
+      "passed": true
+    },
+    {
+      "check": "already delivered reader content visible until next protected request after external session revocation",
+      "observed": true
+    },
+    {
+      "check": "first protected request after external revocation removes rendered inventory and redirects",
+      "passed": true
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "success": true
+}
