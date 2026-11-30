@@ -1,7 +1,5 @@
 # Caffoot Lite v2.2 — Docker / SQLite installation
 
-> **Caffoot Lite v2.2.** Verify publication and image availability before using the release image.
-
 **Using published v2.1?** Follow the [v2.1 feature guides](docs/historical/features-and-instructions/v2.1/README.md) and [v2.1 installation guide](docs/historical/installation/INSTALLATION-v2.1.md). These archived instructions remain available for existing installations.
 
 This guide explains the Docker and Portainer examples for a new installation. A container is the running application; an image is the packaged application it starts from. A Docker volume or bind mount holds persistent data outside that replaceable container. A new empty mount creates a new installation; it does not copy an existing one.
@@ -11,7 +9,7 @@ This guide explains the Docker and Portainer examples for a new installation. A 
 | Your situation | Start here |
 | --- | --- |
 | New v2.2 installation | Follow this guide with a distinct stack/project, endpoint and empty storage. |
-| Existing Docker instance or review data that must survive | Identify its image and actual `/data` first; use [upgrade, backup and recovery](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
+| Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
 | Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
 
 ## Prerequisites And Preparation
@@ -33,7 +31,7 @@ This guide explains the Docker and Portainer examples for a new installation. A 
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
-The Portainer example uses the version-specific image; verify its publication and availability for your architecture before pulling it. Compose retains the source-build route. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
+The Portainer example uses the published image `ghcr.io/caffoot/caffoot-lite:v2.2`, available for AMD64 and ARM64. Compose retains the source-build route. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
 
 ### Environment And Ports
 
@@ -71,7 +69,7 @@ The image defaults to `/data/caffoot.sqlite3` and `/data/tls`. Advanced `CAFFOOT
 
 ## Method 1 — Portainer Stack Editor
 
-1. In the intended Docker environment, confirm that `ghcr.io/caffoot/caffoot-lite:v2.2` has been published and is available for your server architecture. Verify the actual image identity and `org.opencontainers.image.revision` against the release source. A tag alone is not proof of identity.
+1. In the intended Docker environment, confirm that your server architecture is supported by `ghcr.io/caffoot/caffoot-lite:v2.2`. Verify the actual image identity and `org.opencontainers.image.revision` against the release source. A tag alone is not proof of identity.
 2. In Portainer choose **Stacks → Add stack**, use a distinct stack name, then **Web editor**. Paste a private copy of the [Portainer example](portainer-v2.2.yaml).
 3. Supply the correct IANA `TZ` through the stack's environment settings. The required-variable expression fails when no time zone is supplied. Never insert a token into a shared stack definition.
 4. Review/change the example addresses, all three host-port references, `TZ`, container name and storage for this isolated instance. Keep the service name `caffoot-lite`. For an existing instance, stop here and follow its preserved upgrade/configuration procedure instead of changing its mount.
@@ -146,7 +144,7 @@ A fresh database has no fixed/default administrator password and no public regis
 ## Confirm Startup And Persistence
 
 1. Confirm the intended container is running/healthy and read its relevant logs for migration, origin, TLS or storage errors. Health confirms local liveness; check access and data separately.
-2. Sign in through trusted HTTPS and check the expected installation: existing accounts/data for an upgrade/recovery, or the new setup for a deliberately empty review instance. Open representative permitted records and verify feature choices and the applied time zone.
+2. Sign in through trusted HTTPS and check the expected installation: existing accounts/data for an upgrade/recovery, or the new setup for a new installation. Open representative permitted records and verify feature choices and the applied time zone.
 3. As part of separately authorised installation verification, recreate/restart using the **same** mount and settings, then check sign-in, HTTPS fingerprint and records remain. Recreating is not a backup. Do not run deletion or recovery rehearsals merely because this guide lists verification steps.
 4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
 

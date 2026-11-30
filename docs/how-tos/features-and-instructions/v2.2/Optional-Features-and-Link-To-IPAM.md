@@ -1,7 +1,5 @@
 # Optional Features, Basic IPv4 And Link To IPAM
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 ## Choose The Features Your Organisation Uses
 
 Caffoot Lite lets an administrator decide which areas the whole organisation uses. You can record Devices without managing subnets, manage IP addresses without a Device inventory, or document Network Racks independently. **IT Assets** has its own switch for equipment stock and circulation. **Suppliers** has an independent switch for Supplier Management. Turning an area off retains its records so that you can use it again later.

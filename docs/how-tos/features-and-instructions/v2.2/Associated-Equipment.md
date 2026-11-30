@@ -1,7 +1,5 @@
 # Associated Equipment And Direct Device Handover
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 Associated Equipment records which accessories belong with a particular Device's assignment. For example, a technician can explicitly link a monitor, keyboard and mouse to a workstation issued to Alex. Equipment issued to the same person or Department is not linked automatically: Alex's other monitor may belong with a different workstation.
 
 The association refers to the original equipment issue and the Device's actual holder. It does not create another Asset, copy a Device or issue already-issued equipment again. When the workstation changes hands, its accessories must be accounted for through their existing return or write-off processes.

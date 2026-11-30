@@ -1,7 +1,5 @@
 # Administer The Service Desk
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 ## Verify Employee Access
 
 1. In **Staff → Staff Members**, open the employee’s record and check that it is active and linked to the correct enabled sign-in account. Review **Department** if the employee needs shared equipment. Keep the account’s existing sign-in and MFA requirements. [Staff Members](Staff-Members.md)

@@ -1,7 +1,5 @@
 # IT Assets Overview And Low Stock Warnings
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 The IT Assets **Overview** brings together the organisation's current equipment balances, preparation backlog, stock movements and optional Low Stock warnings. It helps a technician answer practical questions: what is held, what can be issued now, which items need checks and which quantity-based items are below their configured minimum?
 
 The dashboard reports the existing stock records; opening it does not receive, issue, prepare or write off equipment. Use its links to reach the established stock workflows when you need to act.

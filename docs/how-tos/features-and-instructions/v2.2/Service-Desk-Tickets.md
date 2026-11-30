@@ -1,7 +1,5 @@
 # Service Desk Tickets
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 ## Check Which Equipment Is Assigned To You
 
 A service ticket records a problem or a piece of support work on an existing Device or IT Asset. A laptop might be assigned directly to you, while a shared printer might be assigned to your Department.

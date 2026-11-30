@@ -1,7 +1,5 @@
 # Devices — Creating, Editing and Managing Equipment
 
-> **Caffoot Lite v2.2.** These instructions describe v2.2.
-
 [← All feature guides](README.md)
 
 ## What a device record represents

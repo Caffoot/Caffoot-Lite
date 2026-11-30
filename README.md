@@ -5,7 +5,7 @@ Your infrastructure. Your users. Your data.
 
 Free, open-source IT management for **small businesses, IT teams and home labs**. Keep infrastructure, people, equipment and support work together in one self-hosted application.
 
-> **Caffoot Lite v2.2.** Verify the release and image availability before installing.
+> **[Caffoot Lite v2.2 is available now](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2)** for Docker on 64-bit AMD64 and ARM64 systems.
 
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 
@@ -91,7 +91,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-The [v2.2 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. Verify the released image and architecture before deployment. GitHub source ZIPs are not Docker installation packages.
+The [v2.2 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The published image is `ghcr.io/caffoot/caffoot-lite:v2.2`. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
 
 **Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 
@@ -135,13 +135,11 @@ For direct HTTPS, verify and trust the application certificate before entering c
 - [Releases and version history](https://github.com/Caffoot/Caffoot-Lite/releases)
 - [Archived guides, installation examples and release records](docs/historical/README.md)
 - [Contributing To Caffoot Lite — mandatory naming, UI and documentation standards](CONTRIBUTING.md)
-- [Development Guide](docs/development-guide/README.md)
 - [Public roadmap](ROADMAP.md)
 - [Ideas under consideration](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request)
-- [Security-fix and release checklist, including the owner-controlled one-click publishing process](docs/development-guide/Security-Fixes-and-Releases.md)
 - [Standalone v1.3.3 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3)
 
 **Version history:** [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) introduced the Docker/SQLite multi-user edition. [v2.0.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.1) moved the Docker source to the repository root. v2.0.2 delivered a focused security correction. v2.0.3 updated the documentation, code-reference baseline and existing browser regression coverage without changing the supported inventory data format.
 
 
-v2.1 was published on 8 November 2026, introducing schema 10 and invalidating outstanding older-format email proofs while retaining account permissions, MFA and inventory. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. The [v2.2 upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) explains the limits: native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. Verify your own data and isolated recovery before relying on a backup.
+[v2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1) was published on 8 November 2026. [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) was published on 30 November 2026. If you are upgrading an existing installation, read the [upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the supported procedures and testing limits. Verify your own data and isolated recovery before relying on a backup.
