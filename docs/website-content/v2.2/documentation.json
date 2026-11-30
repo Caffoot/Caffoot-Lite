@@ -15,7 +15,7 @@
       "Choose the version of Caffoot Lite you are using before following the relevant guides."
     ],
     "versionHeading": "Choose Your Version",
-    "shortcutLabel": "v2.2 Guide Shortcut — Unreleased",
+    "shortcutLabel": "v2.2 Guide Shortcut",
     "faqHeading": "Have A Question?",
     "faqIntro": "Find answers to common questions about Caffoot Lite, its features, installation and data management.",
     "faqLabel": "View Frequently Asked Questions",
@@ -132,9 +132,9 @@
   "versions": [
     {
       "version": "2.2",
-      "label": "v2.2 — Unreleased",
+      "label": "v2.2",
       "indexTarget": "documentation-v2.2",
-      "status": "draft"
+      "status": "published"
     },
     {
       "version": "2.1",

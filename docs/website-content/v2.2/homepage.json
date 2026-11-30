@@ -76,7 +76,7 @@
         "targetId": "previous-versions"
       }
     ],
-    "footerVersionNote": "Version-specific links are v2.2 preview guides (unreleased). Choose your installed version in the Documentation Centre."
+    "footerVersionNote": "Version-specific links are for v2.2. Choose your installed version in the Documentation Centre."
   },
   "hero": {
     "eyebrow": "Infrastructure, Simplified.",
@@ -156,7 +156,7 @@
   "whatsNew": {
     "kicker": "What's New In v2.2",
     "heading": "What's New In Caffoot Lite v2.2",
-    "lead": "Explore the implemented features in the unreleased v2.2 candidate.",
+    "lead": "Explore the features in Caffoot Lite v2.2.",
     "items": [
       {
         "heading": "People And Equipment",
@@ -175,12 +175,12 @@
         "description": "Connect employee support requests to equipment and manage technician work in a separate permission-controlled queue."
       }
     ],
-    "releaseNotesLabel": "Read The Draft Release Notes"
+    "releaseNotesLabel": "Read The Release Notes"
   },
   "install": {
     "kicker": "Get Caffoot Lite v2.2 · Docker & SQLite",
     "heading": "Install Caffoot Lite With Docker",
-    "lead": "v2.2 is unreleased. A public image, installation stack and supported production upgrade are not yet available. Use the published v2.1 instructions for an existing installation.",
+    "lead": "Caffoot Lite v2.2 is available for AMD64 and ARM64 Docker hosts. Use the new-installation stack for a new installation, or follow the upgrade and recovery guidance for an existing installation.",
     "stackLabel": "Official Docker / Portainer Stack",
     "copyLabel": "Copy Stack",
     "copySuccessLabel": "Copied!",
@@ -207,7 +207,7 @@
     "ownFolderHeading": "Prefer Your Own Folder?",
     "ownFolderBody": "A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.",
     "upgradeHeading": "Upgrading Your Installation",
-    "upgradeBody": "Do not replace your existing stack with a new-install example. Preserve the exact /data mapping, ports, HTTPS identity, environment and secrets. Back up the complete stopped installation, including database, TLS files and account-email key when present. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 to 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi, Portainer and ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery and graceful shutdown remain unverified. Verify your own isolated recovery with the matching image and backup. v2.2 remains unreleased; no production upgrade or recovery is offered.",
+    "upgradeBody": "Do not replace your existing stack with a new-install example. Preserve the exact /data mapping, ports, HTTPS identity, environment and secrets. Back up the complete stopped installation, including database, TLS files and account-email key when present. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 to 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi, Portainer and ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery and graceful shutdown remain unverified. Verify your own isolated recovery with the matching image and backup.",
     "legacyBody": "The original standalone v1.3.3 edition remains available separately for browser-local use. It does not have shared server accounts and needs regular JSON exports."
   },
   "community": {
@@ -276,7 +276,7 @@
       {
         "id": "docker",
         "question": "Do I need Docker, a database or a container manager?",
-        "answer": "The shared server edition runs in Docker with SQLite. Standalone v1.3.3 runs from a single HTML file without a shared server or account. v2.2 is not yet publicly available."
+        "answer": "The shared server edition runs in Docker with SQLite. Standalone v1.3.3 runs from a single HTML file without a shared server or account. Caffoot Lite v2.2 is available for AMD64 and ARM64 Docker hosts."
       },
       {
         "id": "offline",
@@ -311,12 +311,12 @@
       {
         "id": "employee",
         "question": "Can employees raise IT support requests?",
-        "answer": "The unreleased v2.2 candidate allows linked Staff to raise and follow requests for eligible personal or Department equipment. Authorised IT staff work in a separate queue."
+        "answer": "Caffoot Lite v2.2 allows linked Staff to raise and follow requests for eligible personal or Department equipment. Authorised IT staff work in a separate queue."
       },
       {
         "id": "upgrade",
         "question": "Can I upgrade from v2.1 or import my standalone inventory?",
-        "answer": "The unreleased v2.2 candidate includes one-way import from published v1.3.3 and a Docker upgrade route. Local AMD64 fictional-data checks demonstrated the exact-source schema-10 to 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 and actual off-host or host-loss recovery remain unverified, as do hot/active-writer/crash/sidecar recovery and graceful shutdown. Genuine v1.3.3 fictional exports have been exercised; actual private production exports remain unverified. Keep your existing installation, matching image and complete backup, review your own import and verify isolated recovery. No production v2.2 upgrade or recovery is offered."
+        "answer": "Caffoot Lite v2.2 includes one-way import from published v1.3.3 and a Docker upgrade route. Local AMD64 fictional-data checks demonstrated the exact-source schema-10 to 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 and actual off-host or host-loss recovery remain unverified, as do hot/active-writer/crash/sidecar recovery and graceful shutdown. Genuine v1.3.3 fictional exports have been exercised; actual private production exports remain unverified. Keep your existing installation, matching image and complete backup, review your own import and verify isolated recovery."
       },
       {
         "id": "physical-and-virtual",
