@@ -1,6 +1,6 @@
 # A Connected Equipment Example — Aster Services
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 This fictional example connects tasks that already exist. It is not a new application workflow or a compulsory order for every organisation. Follow the detailed linked guide for each form, required field, confirmation and rejection. Record only real physical events and checks in your own installation.
 
@@ -158,6 +158,6 @@ Suppose the laptop later suffers irreparable damage and physically comes back on
 
 The saved balances describe what has been recorded. Verify uncertain saves by inspecting original references before repeating an operation.
 
-[← Draft v2.2 Guides](README.md)
+[← v2.2 Guides](README.md)
 
 For a support request while Alex holds AST-LAP-014, follow the [Connected Service Desk Journey](Connected-Service-Desk-Journey.md). It uses the same fictional organisation and equipment and preserves the custody boundary on later handover.

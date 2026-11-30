@@ -1,8 +1,8 @@
 # Network Racks — Enclosures, Elevations And Equipment Placement
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
-[← Draft v2.2 Guides](README.md)
+[← v2.2 Guides](README.md)
 
 ## What Network Racks Records
 

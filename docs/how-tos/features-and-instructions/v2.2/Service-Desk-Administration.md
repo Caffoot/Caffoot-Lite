@@ -1,6 +1,6 @@
 # Administer The Service Desk
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 ## Verify Employee Access
 
@@ -258,4 +258,4 @@ The reset is one database operation, including ticket attachments. An error roll
 
 For employee-facing explanations, see [Service Desk Tickets](Service-Desk-Tickets.md).
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)
+[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)

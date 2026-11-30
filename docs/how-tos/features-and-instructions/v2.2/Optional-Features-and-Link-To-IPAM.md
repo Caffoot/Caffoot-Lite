@@ -1,6 +1,6 @@
 # Optional Features, Basic IPv4 And Link To IPAM
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 ## Choose The Features Your Organisation Uses
 
@@ -220,4 +220,4 @@ Feature and permission restrictions apply to direct requests as well as visible 
 - [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md) — circulate equipment and preserve stock history.
 - [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) — when stock work also needs canonical Device access.
 
-[← Draft v2.2 Guides](README.md)
+[← v2.2 Guides](README.md)
