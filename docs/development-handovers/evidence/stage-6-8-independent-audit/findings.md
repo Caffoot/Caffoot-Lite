@@ -32,3 +32,13 @@ Full backend/frontend/schema/migration/tests semantic review, complete standards
 ## COVERAGE-003 — Approved browser provisioning blocked by managed capabilities
 
 Owner approved pinned binaries and minimal runtime libraries. Binaries installed; Firefox standalone launch works with writable cache but page creation hits content sandbox crashes; WebKit lacks six OS libraries. Non-root account has neither sudo nor documented managed package helper, so approved installation cannot be completed. See environment-blocker.md and exact retained logs. This is an environment blocker, not an application security finding or automatic approval rejection. Requires supported environment provisioning, not renewed authorisation for already approved scope. No Firefox/WebKit application UI pass claimed.
+
+## A11Y-001 — Department editor dismissal loses keyboard focus
+
+- Severity: Low; keyboard navigation/accessibility defect.
+- References: interface/staff-directory.js:329 openDepartmentDialog, :339 closeDepartmentDialog, :474 Escape handler. The dialog is appended to main content and removal does not retain/restore its opener. Other shared role-dialog Tab trapping does apply; do not claim focus can escape the open dialog.
+- Reproduction/evidence: in Chromium156 at candidate, open `/inventory#departments` as an authorised administrator, focus Production's Manage button and activate with Enter. Initial focus correctly enters Department Name; Shift+Tab from header Close correctly wraps to Save Department. Press Escape. The modal disappears, activeElement becomes BODY and next Tab goes to My Equipment in the sidebar rather than the originating Manage. department-keyboard-results.json preserves the observed failed focus-return check with overall harness execution success.
+- Impact: keyboard users lose their working location after dismissing the editor and must traverse navigation again. No unauthorised save, permission leakage or data loss demonstrated. Not classified as a release-blocking broken required data journey on this evidence.
+- Minimal proposed correction: separately authorised preservation of the actual opener and focus restoration on Department Close/Cancel/Escape (safe fallback if detached), following existing account/role dialog patterns. No correction performed.
+- Verification after correction: keyboard-only open/Tab/Shift+Tab/Escape/Close/Cancel from list and Details; confirm no save on dismissal, appropriate focus return and surviving modal/permission behaviour. Firefox/WebKit/native accessibility verification remains outstanding.
+- Proposed disposition: owner review for a narrow accessibility correction.
