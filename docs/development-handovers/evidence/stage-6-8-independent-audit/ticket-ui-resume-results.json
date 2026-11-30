@@ -1,0 +1,19 @@
+{
+  "candidate": "2c85fbf44f3cefcc924ad138eee32cc3303bc284",
+  "checks": [
+    {
+      "check": "fictional employee real login with recovered password and MFA",
+      "passed": true
+    },
+    {
+      "check": "employee actual Updates withholds saved IT internal note",
+      "passed": true
+    },
+    {
+      "check": "employee reply remains visible",
+      "passed": true
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "success": true
+}

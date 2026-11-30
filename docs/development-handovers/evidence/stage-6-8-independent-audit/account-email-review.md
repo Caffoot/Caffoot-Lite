@@ -1,6 +1,6 @@
 # Account recovery, email rendering and SMTP review
 
-Candidate2c85fbf44f3cefcc924ad138eee32cc3303bc284. Complete file reads: backend/account_email.py321lines, email_rendering.py216, smtp_settings.py254 and email_templates.py254. Read server.py account-email handler and Service Desk transaction handler as partial server review. No code/test changes or dependencies.
+Candidate2c85fbf44f3cefcc924ad138eee32cc3303bc284. Complete file reads: backend/account_email.py321lines, email_rendering.py216, smtp_settings.py254 and email_templates.py245. Read server.py account-email handler and Service Desk transaction handler as partial server review. No code/test changes or dependencies.
 
 Recovery proof storage uses an atomic private32-byte file, challenge/account/purpose/address-bound HMAC,15-minute expiry, durable per-account/purpose five-failure budget, resend invalidation, BEGIN IMMEDIATE and one-use deletion. Confirmation checks current active account/current email verification and required MFA, revokes target sessions/password-change proofs on password update, records attributable history and issues no session. Key loading refuses symlinks/nonprivate/nonregular/wrong-length files; missing keys are not recreated while usable challenges exist. Delivery queue bounded16 slots/two workers and failures do not undo the triggering operation. Full route/profile/MFA/role-change invariants remain to be reviewed.
 

@@ -9,3 +9,5 @@ Latest completed sections are in report.md; README.md is the coverage register, 
 5. After remaining audit work, consolidate findings/report and update #443 with exact evidence head. No completion/release recommendation until all mandatory requirements have evidence/disposition. Keep PR505 draft; no corrections or release actions.
 
 New fixture boundary: actor4 password recovered over HTTPS; local fictional-auth.json passwords['4'] stores it. Actor4 sessions revoked.25 new focused recovery/email checks passed; no SMTP delivery.
+
+Subsequent checkpoint: stock_circulation.py complete static read and server.py expanded partial review in stock-server-review.md; Department ticket UI creation/Cancel/reply/attachment/internal-note withholding now in ticket-ui-review.md. Owner approved pinned Firefox/WebKit browser binaries only; install requested using existing Playwright1.62.1 into /workspace/work/audit-browser-binaries, no OS libraries/new package versions. Check browser-install.log/outcome before further action.
