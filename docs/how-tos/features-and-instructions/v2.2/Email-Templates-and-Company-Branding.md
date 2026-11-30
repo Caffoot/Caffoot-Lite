@@ -1,6 +1,6 @@
 # Manage Email Templates And Company Branding
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 Use **Email Templates** to change the words and formatting in seven Service Desk notifications and three account and security emails. Use **Company Branding** to give supported emails a shared company name, colours, footer and optional logo. Changing wording never changes notification events, recipients, access rules or required system-managed ticket/security details. [Approved Service Desk events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent)
 
@@ -175,4 +175,4 @@ SMTP is the service Caffoot Lite uses to send email. To check the connection fir
 
 [Audit Trail](Audit-Trail.md) · [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Service Desk Administration](Service-Desk-Administration.md)
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)
+[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)

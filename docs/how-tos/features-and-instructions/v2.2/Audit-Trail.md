@@ -1,6 +1,6 @@
 # Read The Audit Trail
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 The Audit Trail helps you establish what changed, who performed the recorded action and when. An affected-record name describes the record at the time of the saved event, not necessarily its current name. This is a read-only view: searching, opening details or viewing a timeline does not edit the original events.
 
@@ -127,4 +127,4 @@ If you cannot find a change, clear filters, check the date in UTC and verify per
 
 Related: [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Staff Members](Staff-Members.md), [Legacy Import And Docker Upgrade](Legacy-Import-and-Docker-Upgrade.md).
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)
+[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)

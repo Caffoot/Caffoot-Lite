@@ -1,6 +1,6 @@
 # 02 — SQLite database
 
-> **Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. The final native correction branch targets additive schema 32; it is draft development pending independent review and owner acceptance. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
+> **Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
 
 > **Historical Stage 6.2 checkpoint — 24 November 2026:** `2107de3668b08c5abdfdae6fe231a3114bbfc380` used schema 28. Its isolated schema-10 → 28 result remains in the [Stage 6.2 evidence](../development-handovers/evidence/stage-6-2/README.md). It does not establish current schema-32 upgrade/recovery acceptance.
 
@@ -26,7 +26,7 @@ The current schema-32 database holds more than the original infrastructure colle
 | Tickets, messages, attachments, events, closures, calendar history, reporting preferences and read receipts | [`service_desk_schema.py`](../../backend/service_desk_schema.py), with authorised reads and writes through the Service Desk modules |
 | Draft/published email wording, shared branding and managed logo | [`email_templates.py`](../../backend/email_templates.py) |
 
-Ticket attachments, account photos and branding logos are database bytes. Private SMTP configuration, the email-proof key and TLS material are supporting files in the persistent installation. A complete stopped-volume backup must retain both; an inventory JSON file cannot recreate them. See the [draft complete-installation procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+Ticket attachments, account photos and branding logos are database bytes. Private SMTP configuration, the email-proof key and TLS material are supporting files in the persistent installation. A complete stopped-volume backup must retain both; an inventory JSON file cannot recreate them. See the [complete-installation procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 
 ## Source and schema version
 

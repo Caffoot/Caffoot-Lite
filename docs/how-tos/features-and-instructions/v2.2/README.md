@@ -1,6 +1,8 @@
-# Draft v2.2 User And Administrator Guides
+# v2.2 User And Administrator Guides
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+<a id="draft-v22-user-and-administrator-guides"></a>
+
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 Caffoot Lite v2.2 — Everyday IT Management connects Devices, IPAM and Network Racks with accounts, Staff Members, Departments and optional IT Assets. Record who holds equipment, what is physically in stock and what is ready to issue; keep Supplier and lifecycle information alongside it; and handle support through employee tickets and the IT Service Desk. These guides explain the connected workflows, permissions, reporting, email and administration for employees, IT technicians and administrators. Examples use fictional people, organisations and equipment.
 
@@ -20,7 +22,7 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 ## Import, Upgrade And Recovery
 
-Use [Installation — isolated private review](Installation.md) for the separate draft v2.2 Docker/Portainer/Compose setup, storage, HTTPS and first-administrator steps. There is no public v2.2 image or production deployment procedure established here.
+Use [Installation](Installation.md) for the v2.2 Docker/Portainer/Compose setup, storage, HTTPS and first-administrator steps. Verify publication and image availability before using the release image.
 
 Use [Import Legacy Inventory Or Upgrade Docker](Legacy-Import-and-Docker-Upgrade.md) to review a standalone v1.3.3 export, understand protected Device conflicts, rehearse a v2.1 Docker upgrade on an isolated copy, or recover a complete Docker installation with its matching image.
 

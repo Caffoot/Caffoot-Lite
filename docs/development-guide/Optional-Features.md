@@ -3,17 +3,17 @@
 <a id="current-baseline-and-historical-scope--26-november-2026"></a>
 ## Current Baseline And Historical Scope — 27 November 2026
 
-The current owner-approved application baseline is `0251b43a3b5d41d626aa022c6d7f9b4d860433da` (schema 31). All six switches are live: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Earlier Stage 2/3 checkpoints and unavailable Stage 4 labels below are retained historical implementation descriptions, not the current availability table. Stages 4–5 are integrated at this baseline; final release/acceptance gates remain outstanding. No separate Service Desk switch exists.
+Caffoot Lite v2.2 uses schema 32. All six switches are live: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Earlier Stage 2/3 checkpoints and unavailable Stage 4 labels below are retained historical implementation descriptions, not the current availability table. See [Development Status](Development-Status.md) for the accepted release review, its limitations and remaining release gates. No separate Service Desk switch exists.
 
-Use the [reconciled Optional Features guide](../how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md) for current administrator procedures and independent access/retention requirements, and the standalone [Devices](../how-tos/features-and-instructions/v2.2/Devices.md), [IPAM](../how-tos/features-and-instructions/v2.2/IPAM.md) and [Network Racks](../how-tos/features-and-instructions/v2.2/Racks.md) drafts for inventory work. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no independent permission column.
+Use the [reconciled Optional Features guide](../how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md) for current administrator procedures and independent access/retention requirements, and the standalone [Devices](../how-tos/features-and-instructions/v2.2/Devices.md), [IPAM](../how-tos/features-and-instructions/v2.2/IPAM.md) and [Network Racks](../how-tos/features-and-instructions/v2.2/Racks.md) guides for inventory work. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no independent permission column.
 
 All-off administrators retain authorised security/account/role history through the underlying history API, but Dashboard/Audit Trail navigation is unavailable without readable Devices, IPAM or Racks. Current Audit Trail timestamps remain ISO-style UTC (`YYYY-MM-DD HH:mm:ss UTC`), despite UK calendar-date entry elsewhere. Stock specification metadata remains foundation-only, with no general screen/API. These documented boundaries do not authorise application changes.
 
-[Batch 2 source, links and screenshot review](Milestone-01-Batch-2-Review.md) records the reconciliation. Native acceptance stays deferred at Test 70; supported upgrades, complete-volume restoration, independent audit #443 and release gates remain outstanding. No published v2.2 image or upgrade acceptance is implied.
+[Batch 2 source, links and screenshot review](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-guide/Milestone-01-Batch-2-Review.md) records the reconciliation. Later acceptance and recovery evidence are recorded in the [v2.2 handover](../historical/development-handovers/v2.2.md), including its explicit limits.
 
 ## Preserved Foundation And Dated Checkpoints
 
-This is unpublished v2.2 development under [issue #238](https://github.com/Caffoot/Caffoot-Lite/issues/238#issuecomment-6821230015). At the verified `milestone-1` integration HEAD `753b3266893987addb11406ef8303adb03c3c112` (17 November 2026, schema 20), Stage 2 and Stage 3 Batches 3.1–3.12 are merged. The implementation includes Staff/Departments, assignments, stock intake and readiness, issue/return/write-off, Device registration/reissue, Associated Equipment, Correct Movement and dashboard/Minimum Stock Level reporting. Dated development reports retain their original review checkpoints; use [Development Status](Development-Status.md) for current integration and acceptance boundaries. Batch 3.4 manual/native acceptance and wider Stage 6 verification remain deferred; Stages 4–6 are not completed. No published v2.2 installation, release or deployment is established by these merges.
+The following sections preserve the original Stage 2/3 implementation contract, not the current schema or availability rules. The work began under [issue #238](https://github.com/Caffoot/Caffoot-Lite/issues/238#issuecomment-6821230015). At the verified `milestone-1` integration HEAD `753b3266893987addb11406ef8303adb03c3c112` (17 November 2026, schema 20), Stage 2 and Stage 3 Batches 3.1–3.12 are merged. The implementation includes Staff/Departments, assignments, stock intake and readiness, issue/return/write-off, Device registration/reissue, Associated Equipment, Correct Movement and dashboard/Minimum Stock Level reporting. Dated development reports retain their original review checkpoints; use [Development Status](Development-Status.md) for current integration and acceptance boundaries. Batch 3.4 manual/native acceptance and wider Stage 6 verification remain deferred; Stages 4–6 are not completed. No published v2.2 installation, release or deployment is established by these merges.
 
 [Stock Circulation](IT-Assets-Issue-Return-and-Write-Off.md) updates the existing IT Assets card description to match implemented workflows: “Receive, issue and return equipment, record checks and write off unusable items.” The card remains in Additional Features with the same styling, controls and disable confirmation. See the expanded [draft Optional Features guide](../how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md) for administrator procedures, independent section use, basic IPv4, explicit linking, Rack preservation and troubleshooting.
 
@@ -47,9 +47,9 @@ The service owns a write transaction, rechecks session validity and administrato
 
 ## Review Checks
 
-The [Stage 2 final verification report](../development-handovers/evidence/stage-2-batch-5/Report.md) records the Batch 5 focused migration, persistence, security, Device/IPAM/Rack and browser evidence. It preserves the then-current checks and acceptance limits. Stage 2 acceptance is now recorded in the current summary above; Stage 6 integration and complete-volume restore verification remain pending.
+The [Stage 2 final verification report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-2-batch-5/Report.md) records the Batch 5 focused migration, persistence, security, Device/IPAM/Rack and browser evidence. It preserves the then-current checks and acceptance limits. At that checkpoint, Stage 6 integration and complete-volume restore verification were pending. See the current summary above for later acceptance.
 
-Focused tests are in `tests/test_feature_settings.py`, `tests/test_feature_settings_http.py`, `tests/test_feature_access.py` and `tests/feature-access.cjs`. They use temporary fictional data. The active [milestone handover](../development-handovers/milestone-01.md) records completed checks and the remaining batch boundary.
+Focused tests are in `tests/test_feature_settings.py`, `tests/test_feature_settings_http.py`, `tests/test_feature_access.py` and `tests/feature-access.cjs`. They use temporary fictional data. The archived [milestone handover](../historical/development-handovers/v2.2.md) records completed checks and the remaining batch boundary.
 
 ## Effective Access And Response Filtering
 
@@ -108,7 +108,7 @@ scoped to `.optional-features-panel`. The pinned `settings.css`, three existing 
 panels, navigation, logo and header remain unchanged. The illustrative review badge,
 sidebar, default state and footer are not copied into the application.
 
-The [visual mapping, before/after/source captures and focused results](../development-handovers/evidence/optional-features-design-correction/Report.md)
+The [visual mapping, before/after/source captures and focused results](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/optional-features-design-correction/Report.md)
 record the correction and retained differences.
 
 The linked report preserves its original pre-acceptance review checkpoint.

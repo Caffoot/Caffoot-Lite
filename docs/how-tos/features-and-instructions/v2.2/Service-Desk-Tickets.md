@@ -1,6 +1,6 @@
 # Service Desk Tickets
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 ## Check Which Equipment Is Assigned To You
 
@@ -325,4 +325,4 @@ Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to 
 
 The [administrator guide](Service-Desk-Administration.md) covers access, historical privacy and retention.
 
-[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)
+[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [v2.2 guides](README.md)

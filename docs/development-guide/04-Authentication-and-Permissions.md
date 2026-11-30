@@ -1,10 +1,10 @@
 # 04 — Authentication, MFA and permissions
 
-**Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. The final native correction branch targets additive schema 32; it is draft development pending independent review and owner acceptance. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
+**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
 
 ## In simple terms
 
-The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. In published v2.1, read-only users can work without MFA. On the `milestone-1` development branch, any wider Read or Edit access requires MFA, including preserved legacy Read grants. v2.2 account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
+The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. In v2.2, any wider Read or Edit access requires MFA, including preserved legacy Read grants. v2.2 account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
 
 ## Account and sign-in path
 
@@ -48,11 +48,11 @@ Administrator role lifecycle, membership and individual override requests now us
 
 ## My account, Users and Settings
 
-The published v2.1 interface presents **Users** only to administrators and keeps system **Settings & Data** administrator-only. **My Account** contains personal security, appearance and Help/About controls. In v2.2, individual account controls are in Staff Details → Manage Permissions; shared role controls are under Staff → Permissions. Sign-in enrolment and My Account MFA use the shared account policy. The shared policy blocks wider access until mandatory enrolment is complete. See the [route contract and security rules](Role-Permissions.md#existing-account-mfa-operations) and [draft user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md) for the implemented version.
+The published v2.1 interface presents **Users** only to administrators and keeps system **Settings & Data** administrator-only. **My Account** contains personal security, appearance and Help/About controls. In v2.2, individual account controls are in Staff Details → Manage Permissions; shared role controls are under Staff → Permissions. Sign-in enrolment and My Account MFA use the shared account policy. The shared policy blocks wider access until mandatory enrolment is complete. See the [route contract and security rules](Role-Permissions.md#existing-account-mfa-operations) and [user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md) for the implemented version.
 
 ## Administrator audit history
 
-On `milestone-1`, an active, authenticated administrator with confirmed MFA can
+In v2.2, an active, authenticated administrator with confirmed MFA can
 read essential **Account, Role and Security** events through both
 `GET /api/inventory/state` and `GET /api/inventory/history`, including when all
 optional inventory features are off. Settings and Users remain available under

@@ -1,6 +1,6 @@
 # A Connected Service Desk Example — Aster Services
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 At fictional **Aster Services**, **Alex Morgan** in **Accounts** uses laptop **AST-LAP-014**, issued by technician **Sam Taylor** in the [Connected Equipment Journey](Connected-Equipment-Journey.md). During Alex's continuing personal custody, the laptop's display flickers after waking. The ticket number below is illustrative: use the number your installation actually returns.
 
@@ -90,4 +90,4 @@ Expected result: one ticket number, with a fresh resolution attempt and earlier 
 3. Read **Average Resolution Time** as eligible working time, excluding holds and exclusions. No completed closures displays **—**; a genuine zero displays **0h 0m**; incomplete/unknown-timezone measurement is unavailable. Missing/invalid TZ leaves ordinary ticket operations available.
 4. Review ticket **History** for attributed permitted changes and **Updates** for the conversation. The separate application **Audit Trail** records its implemented administrative/inventory events, not every ticket conversation or application action. A JSON audit export cannot restore an installation.
 
-[Reporting examples](Service-Desk-Tickets.md#what-the-figures-count) · [Audit Trail coverage](Audit-Trail.md#check-recording-coverage) · [Draft guides](README.md)
+[Reporting examples](Service-Desk-Tickets.md#what-the-figures-count) · [Audit Trail coverage](Audit-Trail.md#check-recording-coverage) · [User guides](README.md)

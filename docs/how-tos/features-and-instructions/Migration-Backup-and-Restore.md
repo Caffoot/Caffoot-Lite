@@ -1,6 +1,6 @@
 # Caffoot Lite v2.1 — Migration, Backup and Restore
 
-The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Migration-Backup-and-Restore.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target.
+The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Migration-Backup-and-Restore.md)**. Use that guide for v2.1; [choose another version](README.md) for v2.2.
 
 ## Original v2.1 Sections
 

@@ -1,6 +1,6 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 Choose the procedure for the installation you already have.
 
@@ -12,7 +12,7 @@ Choose the procedure for the installation you already have.
 
 ## Version And Recovery Limits
 
-v2.2 is unreleased. Use the upgrade and recovery procedures below only on a separately authorised isolated copy. Keep production on the published release and retain its matching image and complete backup. No production v2.2 upgrade or recovery is offered.
+Verify the v2.2 image and source revision before upgrading. Rehearse the upgrade and recovery procedures on a separately authorised isolated copy. Retain the original installation, matching image and complete backup until recovery and the intended transition have been verified.
 
 Local AMD64 checks using fictional data demonstrated the published v2.1 schema-10 to v2.2 schema-32 upgrade, restoration of complete stopped volumes with their matching images, and rollback using the complete pre-upgrade snapshot and matching v2.1 image. These results apply to the exact source builds and recorded fixture; they do not establish recovery for another installation.
 
@@ -68,11 +68,11 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ## Upgrade A v2.1 Docker Installation
 
-The v2.2 candidate uses **schema 32**; published v2.1 uses **schema 10**. The application applies pending numbered migrations on startup and rejects a database newer than the image understands.
+v2.2 uses **schema 32**; published v2.1 uses **schema 10**. The application applies pending numbered migrations on startup and rejects a database newer than the image understands.
 
 Schema 30 adds temporary-password change state; schema 31 adds account-specific reply-message read receipts; schema 32 adds separate account-specific original-ticket receipts. The schema-32 migration creates an empty additive receipt table and does not initialise historical original requests as read, reset message receipts or alter existing tickets, messages, attachments or history. Eligible IT accounts can therefore see existing original requests as unread. Existing ticket messages are not automatically marked read. Startup also reconciles Left Company linked logins without another schema number. A protected inventory import still requires matching saved Device records for equipment with retained relationships.
 
-For any separately authorised isolated upgrade, first identify the original image, architecture, schema, actual project/mount and complete private configuration. Confirm the intended source-to-target path, make a complete stopped pre-upgrade backup and retain its matching image. Keep that archive separate from the upgrade copy. Historical schema-28/29 recovery copies require their own matching images; schema-31 and schema-32 copies each require their own matching source image. A schema-31 image rejects a schema-32 database; the schema number alone does not identify the matching image. See [Back Up A Complete Installation](#back-up-a-complete-installation). Keep production on its separately approved published version; no production v2.2 upgrade procedure or release is approved here.
+For any separately authorised isolated upgrade, first identify the original image, architecture, schema, actual project/mount and complete private configuration. Confirm the intended source-to-target path, make a complete stopped pre-upgrade backup and retain its matching image. Keep that archive separate from the upgrade copy. Historical schema-28/29 recovery copies require their own matching images; schema-31 and schema-32 copies each require their own matching source image. A schema-31 image rejects a schema-32 database; the schema number alone does not identify the matching image. See [Back Up A Complete Installation](#back-up-a-complete-installation). Keep production unchanged until your isolated upgrade and matching-image recovery have been verified and the transition authorised.
 
 ### Historical Associated Equipment Tickets
 
@@ -86,7 +86,7 @@ Follow [Back up a complete installation](#back-up-a-complete-installation) while
 
 ### Start The Review Image And Check The Result
 
-1. Use a separate disposable installation and a consistent copy of the stopped source `/data`. Confirm that the test stack cannot see your production mount. Use the authorised v2.2 review image for the intended revision and architecture.
+1. Use a separate disposable installation and a consistent copy of the stopped source `/data`. Confirm that the test stack cannot see your production mount. Use the verified v2.2 image for the intended revision and architecture.
 2. Before starting, preserve its original snapshot/image and ensure copied SMTP cannot send unintended real alerts. Choose the organisation's correct IANA `TZ` and retain the saved earlier settings. Keep the test stack's existing `/data` mapping and working HTTPS/network settings when you replace the image. For Portainer, edit the existing test stack and replace its image reference. For Compose, change the image in the existing test definition and recreate the service in the same project. Confirm the volume mapping before starting. The application applies pending migrations on startup. Configuration/TLS failures can occur after database initialisation; failed health or startup does not establish that the database stayed on its old schema.
 3. Check that the instance becomes healthy and that it still presents the trusted certificate. Sign in using an authorised test account. On the v2.1 upgrade, earlier migrations end existing sessions and revoke affected outstanding email proofs. Legacy Readers and other active accounts moved to **IT Staff** may need to enrol an authenticator, even if their inventory access remains **No Access**. Existing authenticator details are retained. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md#what-an-existing-account-may-show-after-upgrade).
 4. Verify representative Devices, linked IPAM and Racks records, preferences and Audit Trail entries. Check a saved profile, existing Read and Edit access, Administrator sign-in and private email settings. For a populated v2.2 review source, compare Department assignments, original stock recipients and quantities, associated equipment, ticket visibility and attachments. The upgrade preserves established effective access under its migration rules while applying the new MFA requirements and historical accessory restriction above. Verify actual roles and individual overrides rather than relying on job titles. Check protected Left Company status and retained-disabled login behaviour, pending temporary-password changes, current-custody/Department boundaries, internal notes, attachment bytes and independent original-request/message unread receipts with representative authorised and unauthorised accounts. On a schema-31 source, retain and compare the existing message receipts; verify another authorised IT account receives one original-request item, the creator does not, and original attachments do not duplicate it. Read Updates with one account, verify the other remains unread, then confirm both states after restart.
@@ -94,7 +94,7 @@ Follow [Back up a complete installation](#back-up-a-complete-installation) while
 
 ### Left Company Linked Login Reconciliation
 
-The v2.2 candidate now uses schema 32. The existing linked-login reconciliation introduced at schema 31 still runs on startup. On startup it checks for existing inactive/Left Company Staff with enabled linked logins. Within the upgrade transaction, it disables those logins and revokes their sessions, email verification/recovery proofs and temporary-password change proofs. Staff identities, assignments, equipment custody, tickets, MFA enrolment and historical records are retained. A new Audit Trail event identifies **Application upgrade** as the actor; original events remain unchanged. Repeated startup does not add duplicate reconciliation events.
+v2.2 uses schema 32. The existing linked-login reconciliation introduced at schema 31 still runs on startup. On startup it checks for existing inactive/Left Company Staff with enabled linked logins. Within the upgrade transaction, it disables those logins and revokes their sessions, email verification/recovery proofs and temporary-password change proofs. Staff identities, assignments, equipment custody, tickets, MFA enrolment and historical records are retained. A new Audit Trail event identifies **Application upgrade** as the actor; original events remain unchanged. Repeated startup does not add duplicate reconciliation events.
 
 If the affected accounts include every active administrator, startup stops with an explicit last-active-administrator conflict and rolls back the transaction. Keep the complete pre-upgrade backup and matching image. Report the conflict to the product owner for an approved resolution; do not edit database flags or bypass the safeguard.
 
@@ -108,7 +108,7 @@ Reactivation later leaves the login disabled. An administrator must first reacti
 
 ## Back Up A Complete Installation
 
-Use trusted external host/volume backup tooling selected for your installation. Caffoot Lite provides no full-installation recovery export through the browser. This draft stopped-volume procedure does not establish successful recovery for your installation. An unreadable, incomplete or untested archive has not been proved recoverable.
+Use trusted external host/volume backup tooling selected for your installation. Caffoot Lite provides no full-installation recovery export through the browser. This stopped-volume procedure does not establish successful recovery for your installation. An unreadable, incomplete or untested archive has not been proved recoverable.
 
 1. Record the exact running image digest or revision and architecture, your Compose project or Portainer stack, and the actual mount at `/data`. In Compose, inspect the running service container's mounts. In Portainer, check the container's mount details and **Volumes**. For Docker-managed storage, use the actual named volume, including any project prefix. For a bind mount, use the exact host directory shown as the mount source.
 2. Save the stack definition and its private environment and secrets separately from `/data`. Include the web origin, server address, published port and any configured `TZ`. Retain access to the exact matching image. If TLS terminates at a separate reverse proxy, preserve its configuration and credentials separately.
@@ -118,7 +118,7 @@ Use trusted external host/volume backup tooling selected for your installation. 
 
 ## Restore A Complete Installation
 
-This is draft administrator guidance for a separately authorised recovery. Complete stopped-volume recovery was demonstrated locally on AMD64 with the exact schema-32 source build and fictional data, within the [version and recovery limits](#version-and-recovery-limits). Protect the original backup and source. Recovering a snapshot returns to its capture time; later changes are absent unless separately preserved and supported recovery is established. Do not improvise a merge between old and upgraded databases.
+This is administrator guidance for a separately authorised recovery. Complete stopped-volume recovery was demonstrated locally on AMD64 with the exact schema-32 source build and fictional data, within the [version and recovery limits](#version-and-recovery-limits). Protect the original backup and source. Recovering a snapshot returns to its capture time; later changes are absent unless separately preserved and supported recovery is established. Do not improvise a merge between old and upgraded databases.
 
 1. Create a new, isolated target. Confirm its container is stopped and its `/data` mapping is a new empty volume or a new empty bind directory. Check the mapping before extracting. Keep the source and earlier recovery copies available.
 2. Extract with the external tool, restoring all paths, numeric ownership and modes. Make sure the application user `10001:10001` inside the container can read and write its data and traverse the mount. For a standard rootful bind mount, an administrator can prepare a new directory with `sudo install -d -m 0750 -o 10001 -g 10001 /path/to/new-data` before restoring. For rootless Docker or user namespace remapping, check the ownership as seen inside a container using that mapping. The host IDs can differ. Preserve restrictive modes on private files.
@@ -139,4 +139,4 @@ Verify your own off-host backup tooling and isolated matching-image recovery bef
 | Ticket attachment or branding/photo missing | Verify the complete database and correct snapshot, account permissions/feature switches and original file bytes. An inventory JSON cannot reconstruct those records. |
 | Integrity, permissions or record checks fail | Keep the recovered target stopped and preserve the original backup/source. Obtain a source-supported resolution; no generic repair, row editing or downgrade workaround is established by this guide. |
 
-[New isolated review installation](Installation.md) · [Installation time zone](Service-Desk-Time-Zone.md) · [Service Desk administration](Service-Desk-Administration.md) · [Draft guides](README.md)
+[New installation](Installation.md) · [Installation time zone](Service-Desk-Time-Zone.md) · [Service Desk administration](Service-Desk-Administration.md) · [User guides](README.md)

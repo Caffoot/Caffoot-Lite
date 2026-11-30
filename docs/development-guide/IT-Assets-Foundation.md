@@ -1,6 +1,6 @@
 # IT Assets Foundation
 
-> Unreleased v2.2 development. Batch 3.6 merged via PR #387 at
+> **Historical foundation checkpoint.** Batch 3.6 merged via PR #387 at
 > `774dee3ecaaf1d50ba94dbf55891aa4b79b853c5`, schema 16. The foundation introduced empty
 > stock tables and a default-off switch; it did not create stock for existing Devices.
 > [Batch 3.7 Stock Intake](IT-Assets-Stock-Intake.md) now uses that unchanged foundation
@@ -11,7 +11,7 @@
 
 The sections below describe the Batch 3.6 foundation checkpoint and its safeguards.
 Statements about absent screens or writers refer to that checkpoint. The linked
-Batch 3.7 guide describes receipt, inventory and readiness operations; the Batch 3.8 guide describes the additional workflows awaiting review.
+Batch 3.7 guide describes receipt, inventory and readiness operations; the Batch 3.8 guide describes the additional workflows at their original review checkpoint. See [Development Status](Development-Status.md) for current acceptance and the [v2.2 stock guides](../how-tos/features-and-instructions/v2.2/README.md) for current procedures.
 
 ## Schema 16
 
@@ -166,7 +166,7 @@ stock navigation was introduced by the foundation. Batch 3.7 adds independently 
 
 ## Checks And Remaining Work
 
-The [implementation evidence](../development-handovers/evidence/it-assets-foundation/Report.md)
+The [implementation evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/it-assets-foundation/Report.md)
 records focused tests, genuine screenshots and limits.
 
 The current assignment update/delete guards are retained. A later Device return

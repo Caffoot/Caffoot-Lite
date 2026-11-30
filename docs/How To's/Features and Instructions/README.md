@@ -1,8 +1,10 @@
 # Caffoot Lite — Versioned Guides
 
-## v2.2 — Unreleased
+## v2.2 — Everyday IT Management
 
-**[Read the v2.2 guides](../../how-tos/features-and-instructions/v2.2/README.md).** v2.2 is unreleased; these instructions describe the development target, not a published production upgrade.
+<a id="v22--unreleased"></a>
+
+**[Read the v2.2 guides](../../how-tos/features-and-instructions/v2.2/README.md).** These are the version-specific instructions for v2.2.
 
 ## Published v2.1
 

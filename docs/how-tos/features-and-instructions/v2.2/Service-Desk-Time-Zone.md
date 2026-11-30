@@ -1,6 +1,6 @@
 # Set The Service Desk Time Zone
 
-> **Draft v2.2 — Unreleased.** These instructions describe v2.2.
+> **Caffoot Lite v2.2.** These instructions describe v2.2.
 
 The Service Desk uses one installation time zone for working hours, excluded dates and reporting dates. A named time zone follows local clock changes automatically. Ticket creation, updates and the live queue remain available while the time zone needs attention.
 
@@ -8,7 +8,7 @@ The Service Desk uses one installation time zone for working hours, excluded dat
 
 - You need permission to edit the existing Portainer stack or Compose configuration. You also need a Caffoot Lite administrator account to verify the setting in the app.
 - Find the name for your organisation in the [IANA Time Zone Database](https://www.iana.org/time-zones). Ask whoever manages your server if you are unsure of the right zone. `Europe/London` is an example for the UK. Choose the zone where your support calendar operates.
-- Use [draft Installation](Installation.md) for a new isolated review instance. For existing data, record the original matching image/configuration and protect a complete stopped backup before changes that need recovery. Do not replace an existing stack with a new-install template.
+- Use [Installation](Installation.md) for a new isolated test instance. For existing data, record the original matching image/configuration and protect a complete stopped backup before changes that need recovery. Do not replace an existing stack with a new-install template.
 - Identify the current stack or Compose project and the existing mount ending in `:/data`. That mount holds the SQLite database and your accounts. Keep the same project, mount, image or build source, HTTPS address, server address, ports and network settings when changing the time zone.
 
 ## Update A Portainer Stack
@@ -24,7 +24,7 @@ The Service Desk uses one installation time zone for working hours, excluded dat
 4. Keep the verified current image; a time-zone correction does not need a new public image or a fresh volume. Use **Update the stack** to apply the edited configuration. For a Git-managed stack, make the equivalent edit in its actual source and apply it using the stack’s existing update method. The service may be briefly unavailable while the container is recreated.
 5. Use [Check The Result](#check-the-result) after Caffoot Lite comes back.
 
-The [draft Portainer example](portainer-v2.2.yaml) shows where `TZ` goes. Supply `TZ` in the stack environment settings; the required-variable expression rejects missing or empty values. You may instead set the literal IANA name in your private editor copy. The example takes an authorised private review image through `CAFFOOT_V22_PREVIEW_IMAGE`.
+The [Portainer example](portainer-v2.2.yaml) shows where `TZ` goes. Supply `TZ` in the stack environment settings; the required-variable expression rejects missing or empty values. You may instead set the literal IANA name in your private editor copy. The example uses `ghcr.io/caffoot/caffoot-lite:v2.2`; verify publication and availability before deployment.
 
 ## Update A Docker Compose Installation
 
@@ -71,4 +71,4 @@ No completed closures (**—**), a genuine measured zero (**0h 0m**) and an unav
 
 See [set working hours and excluded dates](Service-Desk-Administration.md#configure-working-hours) for examples of calendar changes and clock changes.
 
-[Draft Installation](Installation.md) · [Service Desk Administration](Service-Desk-Administration.md) · [Backup and recovery](Legacy-Import-and-Docker-Upgrade.md) · [Draft guides](README.md)
+[Installation](Installation.md) · [Service Desk Administration](Service-Desk-Administration.md) · [Backup and recovery](Legacy-Import-and-Docker-Upgrade.md) · [User guides](README.md)

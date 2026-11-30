@@ -1,12 +1,14 @@
 # Caffoot Lite — Public Roadmap
 
-**Everyday IT Management.** Caffoot Lite brings infrastructure, people, equipment and support work together for small businesses, IT teams and home labs. This branch prepares unreleased v2.2 with the connected workflows below.
+**Everyday IT Management.** Caffoot Lite brings infrastructure, people, equipment and support work together for small businesses, IT teams and home labs. v2.2 brings together the connected workflows below.
 
 This page helps visitors see what is available, what is being developed and which ideas are being considered. **An idea is not a promised feature or release date.** The product owner decides priorities and approves changes before development.
 
-## In development — v2.2, not published
+## v2.2 — Everyday IT Management
 
-**Milestone 01 — Everyday IT Management** targets v2.2. Its integrated features include:
+<a id="in-development--v22-not-published"></a>
+
+**Milestone 01 — Everyday IT Management** delivers v2.2. Its features include:
 
 - Device inventory with improved physical-server and virtual-machine forms.
 - Subnet-first IP address management (IPAM), optional VLANs and guided bulk subnet planning.
@@ -20,9 +22,9 @@ This page helps visitors see what is available, what is being developed and whic
 - Employee and technician Service Desk workflows, shared-equipment privacy, unread replies, working-time reporting, notification templates and company branding.
 - Protected legacy inventory import, unified Staff/login administration and more readable Audit Trail details.
 
-**v2.2 remains unreleased.** These features are integrated in development. Installation, upgrade and complete-volume recovery for the current candidate still require verification, alongside outstanding native/manual, security and release checks. No release date is promised.
+See the release notes for accepted verification and recovery limits. Verify the release image and your own installation before deployment.
 
-Read the [draft v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [draft release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [six planning milestones](docs/product-direction/PROPOSED-MILESTONES.md) retain the longer-term context; proposals require their own agreed scope before development.
+Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [six planning milestones](docs/product-direction/PROPOSED-MILESTONES.md) retain the longer-term context; proposals require their own agreed scope before development.
 
 ## Ideas under consideration — not yet scheduled
 
@@ -53,4 +55,4 @@ Please [report security vulnerabilities privately](SECURITY.md), not in public i
 
 ---
 
-*Updated: 28 November 2026. v2.2 is unreleased.*
+*Updated: 30 November 2026.*

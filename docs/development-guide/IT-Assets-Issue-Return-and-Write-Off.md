@@ -31,7 +31,7 @@ passes the focused new browser flow and the existing complete circulation flow.
 The full local backend ran 803 tests (799 passed, four documented skips); 16 genuine
 affected-screen captures are pinned to `80b49fa3ae83ab93f137f432fa3aed52521842b5`.
 Final CI is recorded in PR #389; changed-screen owner acceptance remains pending. The first added empty-unit fixture used a non-UUID ID;
-it was corrected without changing the schema constraint. See [correction evidence](../development-handovers/evidence/unassigned-device-return/Report.md).
+it was corrected without changing the schema constraint. See [correction evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
 
 ### Existing Interface Integration
 
@@ -270,7 +270,7 @@ Changes after confirmation require another review. No API, schema, backend
 validation, permissions, audit or stock writer changes are introduced.
 Add Equipment/association and Device reassignment keep their existing behaviour.
 
-The [focused evidence](../development-handovers/evidence/issue-equipment-confirmation/Report.md)
+The [focused evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/issue-equipment-confirmation/Report.md)
 records browser/backend results and genuine captures of this added confirmation.
 The following checkpoint text retains its original Batch 3.8 scope.
 
