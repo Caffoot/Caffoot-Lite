@@ -2,11 +2,12 @@
 
 Candidate `2c85fbf44f3cefcc924ad138eee32cc3303bc284`. This is a partial audit. No critical/high defect is confirmed in completed probes; that is not evidence that remaining source or workflows are safe. No remediation authorised or performed.
 
-## DOC-001 — Current documentation register incorrectly reports #496 open
+## DOC-001 — Current documentation and release registers incorrectly report #496 open
 
 - Severity: Low; repository current-status accuracy.
 - Reference: docs/development-guide/Milestone-01-Documentation-Register.md:5, under Current Reconciliation — 30 November 2026. It says “#496 remains open for independent review and owner acceptance”. Line7 also retains pending acceptance language.
 - Evidence/reproduction: read this current section at the candidate; compare #496 API state=closed, state_reason=completed, closed_at2026-11-30T12:53:24Z and owner closure7279061304. #3517279000010 records integrated Stage6.7 acceptance. Saved approved-specifications.md supplies the controlling source index.
+- Additional independently confirmed reference: docs/development-guide/Milestone-01-Release-Inventory.md:7, Current Release Reconciliation —30 November2026, says “#496 remains open until independent review and owner acceptance of the four approved illustrations”. Same closed-issue evidence and disposition apply.
 - Impact: misleading current handover/gate status; no demonstrated security/data loss or broken end-user task.
 - Minimal proposed correction: separately authorised correction to current-status statements and pointers, preserving dated historical pending records and all original images/evidence. Review the related current AGENTS/Development-Status paragraphs for the same reconciliation, without globally rewriting history.
 - Verification after correction: read current register/status against exact owner acceptance/closure records; check links and confirm dated historical evidence unchanged.
@@ -18,11 +19,11 @@ Candidate `2c85fbf44f3cefcc924ad138eee32cc3303bc284`. This is a partial audit. N
 - Evidence: runtime-results.json retains one mismatch, expected401/observed200 for required enrolment. backend/server.py:774 and tests/test_required_mfa_http.py:87 establish approved200 challenge without cookie. Separate correct challenge probe passed.
 - Fictional MFA secret was below the20-byte minimum; only fictional fixture values replaced with generated valid secrets. No code/test correction. Later actual password+MFA login passed. Do not count the initial stop as a product vulnerability or silently omit it.
 
-## COVERAGE-001 — Firefox/WebKit executables unavailable
+## COVERAGE-001 — Accepted Firefox/WebKit managed-environment blocker
 
-- Classification: environment coverage limitation; no product severity assigned.
-- Neither engine ran independently in this audit. Chromium156.0.8078.79 ran via installed tooling. Prior accepted automated engines/native Safari/Pi evidence is explicitly separate.
-- Minimum resolution if new independent engine runs are required: provision the project's existing pinned Firefox/WebKit runtimes in this disposable environment, or obtain owner approval for that narrowly scoped installation. No dependency/scanner/architecture addition, cloud desktop or alternate environment is authorised by this finding. Retain completed checks rather than repeating them.
+- Classification: outstanding browser-engine application coverage; no product severity assigned.
+- Pinned binaries downloaded under earlier owner approval. Firefox page creation failed in the content sandbox; WebKit host libraries are absent. No independent Firefox/WebKit application journey passed. Chromium remains supported; previous native Safari/Pi evidence is separately reused.
+- The owner now accepts the recorded managed-environment blocker and explicitly prohibits retries, installation workaround investigation, sandbox weakening or environment replacement. Do not propose further provisioning in this audit. Preserve affected coverage for separate owner/environment resolution and continue all unblocked scope. environment-blocker.md retains original logs and approvals.
 
 ## COVERAGE-002 — Remaining mandatory review
 

@@ -33,3 +33,5 @@ Stock/directory/audit section complete in stock-directory-review.md (14 files). 
 All23 remaining backend helper files independently read, see import-domain-review.md. Server.py exact remaining-range completion and frontend legacy reachability are next; helper inspection does not complete runtime/spec matrix or docs/images/release.
 
 Server2088-line source completion recorded with exact ranges in stock-server-review.md. Storage-specific source reachability completed in frontend-storage.md; residual bytes and blocked-engine limitations explicit. Next remaining frontend modules, document/screenshot semantic review and complete release reconciliation; no application changes.
+
+Release checkpoint: read138 inventory claims and qualifications, baseline delta1912 paths/290 selected vs276 historical, recorded14 new paths and later native corrections. release-inventory-review.md is scoped source/website semantic progress, not full completion. DOC-001 also affects current release inventory line7. Next complete remaining frontend/test/design checks and document/screenshot original semantics; no blocked-engine attempts.
