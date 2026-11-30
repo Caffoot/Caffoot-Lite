@@ -79,7 +79,38 @@ async function main(){
   await page.locator(`[data-staff-action="department-details"][data-id="${id}"]`).click();
   await page.locator('.department-details').waitFor();
  };
+ // Keyboard dismissal returns to the exact Add or Manage control without saving.
+ const assertFocused=async locator=>assert.equal(await locator.evaluate(element=>document.activeElement===element),true);
+ async function checkDepartmentDismissal(opener){
+  for(const method of ['Escape','Close','Cancel']){
+   await opener.focus();await page.keyboard.press('Enter');
+   const name=page.locator('#staff-department-name');
+   await name.waitFor();await assertFocused(name);
+   await name.fill('Unsaved Department Name');
+   const close=page.getByRole('button',{name:'Close Department editor'});
+   await close.focus();await page.keyboard.press('Shift+Tab');
+   await assertFocused(page.getByRole('button',{name:'Save Department',exact:true}));
+   await page.keyboard.press('Tab');await assertFocused(close);
+   if(method==='Escape')await page.keyboard.press('Escape');
+   else {
+    await (method==='Close'?close:page.getByRole('button',{name:'Cancel',exact:true})).focus();
+    await page.keyboard.press('Enter');
+   }
+   await name.waitFor({state:'detached'});await assertFocused(opener);
+   assert.equal(snapshot(),before,'Dismissing a Department editor must not save changes');
+  }
+ }
+ await checkDepartmentDismissal(page.locator('[data-staff-action="department-add"]'));
+ const manage=page.locator(`[data-staff-action="department-edit"][data-id="${department.id}"]`);
+ await checkDepartmentDismissal(manage);
+ // If the original button was replaced, restore focus to its matching control.
+ await manage.focus();await page.keyboard.press('Enter');
+ await page.locator('#staff-department-name').waitFor();
+ await manage.evaluate(element=>element.replaceWith(element.cloneNode(true)));
+ await page.keyboard.press('Escape');await page.locator('#staff-department-name').waitFor({state:'detached'});
+ await assertFocused(manage);assert.equal(snapshot(),before);
  await open();
+ await checkDepartmentDismissal(page.locator('[data-staff-action="department-edit"]'));
  assert.deepEqual(await page.getByRole('tablist',{name:'Department Details'}).getByRole('tab').allTextContents(),['Overview','Staff Members','Equipment','History']);
  assert.deepEqual(await page.locator('.department-metrics .statnum').allTextContents(),['3','1','Active']);
  assert.ok(requests.some(url=>url.includes('/api/staff-members?limit=100&offset=100')));
@@ -202,7 +233,7 @@ async function main(){
  assert.equal(await page.locator('#department-panel-equipment tbody tr').count(),0);
  await capture(page,'devices-disabled-390-dark');
  assert.deepEqual(errors,[]);
- report.checks=['Four tabs and keyboard navigation','Paginated Staff counts and existing Staff Details','Canonical Department-only equipment and genuine history','Independent read-only access and private states','Desktop/mobile light/dark with no document overflow','Read-only data preservation','Existing manage/archive/reactivate controls','Devices feature-off'];
+ report.checks=['Four tabs and keyboard navigation','Add and Manage dismissal restores focus without saving','Paginated Staff counts and existing Staff Details','Canonical Department-only equipment and genuine history','Independent read-only access and private states','Desktop/mobile light/dark with no document overflow','Read-only data preservation','Existing manage/archive/reactivate controls','Devices feature-off'];
  fs.writeFileSync(path.join(output,'checks.json'),JSON.stringify(report,null,2)+'\n');
  console.log('Department Details browser checks passed; '+Object.keys(report.captures).length+' genuine captures; no page errors.');
 }
