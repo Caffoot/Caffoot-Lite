@@ -1,6 +1,6 @@
 # 03 — Frontend, backend and API
 
-**Version boundary:** Published v2.1 uses schema 10. The owner-approved unreleased v2.2 application checkpoint is `0251b43a3b5d41d626aa022c6d7f9b4d860433da`, schema 31, including Stages 1–5 and subsequent integrated corrections. The final native correction branch targets additive schema 32; it is draft development pending independent review and owner acceptance. See [Development Status](Development-Status.md) for exact checkpoints and outstanding acceptance. Integration is not production upgrade or release approval.
+**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
 
 ## In simple terms
 

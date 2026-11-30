@@ -1,6 +1,6 @@
 # IT Assets Dashboard And Stock Reporting
 
-Draft v2.2 implementation for [issue #396](https://github.com/Caffoot/Caffoot-Lite/issues/396). This extends IT Assets with an Overview tab using the existing application shell, stock cards, controls, tables and light/dark conventions. The separate application-wide Dashboard and stock writers are retained.
+IT Assets reporting in v2.2 was introduced under [issue #396](https://github.com/Caffoot/Caffoot-Lite/issues/396). It extends IT Assets with an Overview tab using the existing application shell, stock cards, controls, tables and light/dark conventions. The separate application-wide Dashboard and stock writers are retained.
 
 `GET /api/it-assets/report?days=30` (or `90`, with an optional recorded `category`) uses the existing authenticated stock request boundary. Reads run within its consistent database transaction. Unknown, repeated or invalid filters are rejected. IT Assets Read and its enabled feature are required, including for administrators. Existing session, MFA and account checks apply.
 

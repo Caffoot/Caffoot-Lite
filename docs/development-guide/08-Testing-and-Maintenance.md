@@ -11,7 +11,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
 | [`tests/test_compose_lifecycle.py`](../../tests/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
-| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes current schema-32 recovery |
+| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](../development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
 
@@ -25,9 +25,11 @@ The existing browser workflow also runs `tests/device-stock-interface.cjs` and
 with `CAFFOOT_DEVICE_STOCK_OUTPUT` and `CAFFOOT_STORAGE_OUTPUT` as destinations.
 See [actual results and gallery](../development-handovers/evidence/device-stock-registration/Report.md).
 
-## Unreleased Stock Circulation Checks
+## Stock Circulation Checks
 
-Batch 3.8 adds [assignment-closure tests](../../tests/test_assignment_closure.py),
+<a id="unreleased-stock-circulation-checks"></a>
+
+The stock circulation checks include [assignment-closure tests](../../tests/test_assignment_closure.py),
 [circulation and privacy tests](../../tests/test_stock_circulation.py) and the real
 [HTTPS browser flow](../../tests/stock-circulation-interface.cjs). The latter captures
 52 fictional desktop/mobile light/dark views when `CAFFOOT_CIRCULATION_CAPTURE=1`.
@@ -36,7 +38,7 @@ for actual commands, passes, skips, source hashes and separate owner visual revi
 The [unassigned-Device return tests](../../tests/test_unassigned_device_returns.py) and
 [real browser flow](../../tests/unassigned-device-return-interface.cjs) cover the separately
 approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
-These tests do not replace deferred native acceptance or Stage 6 verification.
+These tests complement, rather than replace, native acceptance and release verification.
 
 ## Archived audit and migration evidence
 
@@ -56,7 +58,7 @@ Workflows have path filters to conserve CI minutes. A documentation-only PR may 
 
 ## Maintenance procedure
 
-**Across chat sessions:** Verify current GitHub state, the approved issues and [Development Status](Development-Status.md) before resuming. The published v2.1 release is the tagged schema-10 application, distinct from the unreleased schema-32 correction candidate for v2.2 application. Verify its exact revision in Development Status. Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
+**Across chat sessions:** Verify current GitHub state, the approved issues and [Development Status](Development-Status.md) before resuming. v2.2 uses schema 32; v2.1 uses schema 10. Verify the relevant revision and accepted evidence in Development Status. Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
 
 1. Review the product-owner-approved scope, current decisions and the [contribution guide](../../CONTRIBUTING.md). [#215](https://github.com/Caffoot/Caffoot-Lite/issues/215) and [#218](https://github.com/Caffoot/Caffoot-Lite/issues/218) are completed historical release records, not live development restrictions.
 2. Verify the protected `main` branch, relevant CI and [published v1.3.3 compatibility baseline](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3).

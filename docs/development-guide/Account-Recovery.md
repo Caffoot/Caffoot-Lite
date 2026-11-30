@@ -2,7 +2,7 @@
 
 These controls are included in published v2.1; they were not part of v2.0.3.
 
-Unreleased source has a stricter role-based MFA policy and additional enrolment/removal routes. Those do not change the published v2.1 recovery instructions below. See the separate [draft v2.2 account instructions](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md) for that version.
+v2.2 has a stricter role-based MFA policy and additional enrolment/removal routes. The version-specific v2.1 recovery reference below is retained for earlier installations. See the [v2.2 account instructions](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md) for that version.
 
 ## Normal Recovery
 

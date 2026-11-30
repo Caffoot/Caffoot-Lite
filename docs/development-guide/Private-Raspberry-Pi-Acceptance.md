@@ -1,6 +1,6 @@
 # Private Raspberry Pi Acceptance — Owner Runbook
 
-**Development testing only.** Use this procedure for an explicitly authorised private acceptance build, not a production update or public release. The owner's 24 November 2026 SSH session recovered the existing checkout and successfully built the Stage 6.6 ARM64 image. At that 24 November checkpoint, the subsequent Portainer update was initiated and startup/functional acceptance had not yet been confirmed. For later acceptance progress and the current pause after Test 69, see [Development Status](Development-Status.md).
+**Development testing only.** Use this procedure for an explicitly authorised private acceptance build, not a production update or public release. The owner's 24 November 2026 SSH session recovered the existing checkout and successfully built the Stage 6.6 ARM64 image. At that 24 November checkpoint, the subsequent Portainer update was initiated and startup/functional acceptance had not yet been confirmed. For the later accepted native results and limitations, see [Development Status](Development-Status.md) and the [v2.2 handover](../historical/development-handovers/v2.2.md). The stack and checkout below record the approved private test environment; verify the exact authorised revision and environment before reuse.
 
 ## Fixed test boundary
 

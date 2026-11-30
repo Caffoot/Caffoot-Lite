@@ -34,7 +34,7 @@ For the retained source-pinned list of named declarations, owning bridge methods
 | [`backend/email_templates.py`](../../backend/email_templates.py) | `read_email_templates`, `mutate_email_templates`, `sample_email`, `render_account_email` | Schema 28 stores each template’s draft and publication, plus one shared branding record and managed logo. The app reads published wording for eligible account mail. |
 | [`backend/email_template_catalogue.py`](../../backend/email_template_catalogue.py) and [`backend/email_rendering.py`](../../backend/email_rendering.py) | `TEMPLATES`, `account_security_text`, `validate_email_wording`, `render_email` | Template-specific variables, protected security details, allowed formatting and shared HTML/text rendering |
 | [`backend/email_logo.py`](../../backend/email_logo.py) and [`backend/smtp_settings.py`](../../backend/smtp_settings.py) | `validate_logo`, `deliver_email` | Content-checked PNG/JPEG with bounded size and dimensions, configured SMTP sender and inline MIME logo |
-| [`interface/email-templates.js`](../../interface/email-templates.js) | `hydrateEmailTemplates`, `mountEmailEditor` | Design 04 editor, fictional preview and shared branding within Settings & Data. [Draft administrator guide](../how-tos/features-and-instructions/v2.2/Email-Templates-and-Company-Branding.md) |
+| [`interface/email-templates.js`](../../interface/email-templates.js) | `hydrateEmailTemplates`, `mountEmailEditor` | Design 04 editor, fictional preview and shared branding within Settings & Data. [Administrator guide](../how-tos/features-and-instructions/v2.2/Email-Templates-and-Company-Branding.md) |
 | [`backend/schema.py`](../../backend/schema.py) | `SCHEMA_VERSION`, `initialise_database` | SQLite definitions and migrations |
 | [`backend/device_handovers.py`](../../backend/device_handovers.py) | `device_handover_context`, `reassign_device` | Atomic prepared direct reassignment, Devices-only operation and registered custody without a receipt; see [the approved sequence](Direct-Handover-Decision.md) |
 | [`backend/handover_schema.py`](../../backend/handover_schema.py) | `migrate_device_handovers`, `validate_device_handovers` | Schema 19 audited canonical closure/successor links and narrowly guarded stock custody |
@@ -119,7 +119,7 @@ Members, Departments and IT Assets; `permissions.can_replace_inventory` explicit
 retains Devices/IPAM/Racks Edit requirements. See
 [Staff Directory Foundation](Staff-Directory-Foundation.md) for link and feature rules.
 
-On `milestone-1`, `schema.py:migrate_role_permissions` and `verify_role_migration` introduce and check schema 11 within the existing upgrade transaction. `role_policy.py:assign_staff_member` is shared by first-administrator setup and ordinary account creation. `evaluate_role_policy` combines enabled role grants and individual overrides, and `AccountRolePolicy.allows` applies account, section and MFA safeguards. Authentication, sessions, recovery and the Users response use the same evaluator. See [Shared Roles And Account Permissions](Role-Permissions.md) for development boundaries and rollback requirements.
+During migration, `schema.py:migrate_role_permissions` and `verify_role_migration` introduce and check schema 11 within the existing upgrade transaction. `role_policy.py:assign_staff_member` is shared by first-administrator setup and ordinary account creation. `evaluate_role_policy` combines enabled role grants and individual overrides, and `AccountRolePolicy.allows` applies account, section and MFA safeguards. Authentication, sessions, recovery and the Users response use the same evaluator. See [Shared Roles And Account Permissions](Role-Permissions.md) for development boundaries and rollback requirements.
 
 | File | Search terms |
 | --- | --- |
@@ -140,7 +140,7 @@ On `milestone-1`, `schema.py:migrate_role_permissions` and `verify_role_migratio
 
 Start in [`import_drafts.py`](../../backend/import_drafts.py) (`ImportDrafts.begin` and `confirm`), follow [`import_review.py`](../../backend/import_review.py) (`prepare_published_export_review`) and [`import_service.py`](../../backend/import_service.py) (`preview_published_export` and `replace_from_published_export`). Existing conditional corrections are in [`access_point_review.py`](../../backend/access_point_review.py) and [`legacy_mounting.py`](../../backend/legacy_mounting.py).
 
-Published inventory behaviour comes from [tagged v1.3.3 source](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html), including `createInventoryBackup`, `validateBackupVersion` and `normaliseImportedBackupAndPlanLegacyMountRepairs`. For declarations and search locations in the integrated unreleased v2.2 application, use the [Function Index](Function-Index.md). Older source investigations remain in the [historical Git snapshot](https://github.com/Caffoot/Caffoot-Lite/tree/049262f196be494074f698a72f377153f202171b/docs/required-only), not as new specifications.
+Published inventory behaviour comes from [tagged v1.3.3 source](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html), including `createInventoryBackup`, `validateBackupVersion` and `normaliseImportedBackupAndPlanLegacyMountRepairs`. For declarations and search locations in the v2.2 application, use the [Function Index](Function-Index.md). Older source investigations remain in the [historical Git snapshot](https://github.com/Caffoot/Caffoot-Lite/tree/049262f196be494074f698a72f377153f202171b/docs/required-only), not as new specifications.
 
 See [coding conventions](06-Coding-and-Naming-Conventions.md) and [tests](08-Testing-and-Maintenance.md).
 
@@ -213,7 +213,9 @@ or declaration location changes in this verification batch. The
 
 `filterDashboardReadAccess` removes Dashboard cards, counts, report sections and actions whose required collections are inaccessible. Dashboard calls `validateApplicationState` with its effective Read scope; other validation callers retain complete-state checks. `showNotification` paints the existing shared notification, while `showToast`, `showDeviceEditorFeedback` and `showSubnetFormError` retain their inline/focus responsibilities. `defaultDeviceLocationFromRack` accepts explicit selection intent for the approved Edit default. See [acceptance corrections](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-guide/Pi-Acceptance-Corrections.md).
 
-## Device Assignments (Unreleased)
+## Device Assignments
+
+<a id="device-assignments-unreleased"></a>
 
 `schema.py:migrate_device_assignments` adds schema 15 without inferring stock,
 readiness or existing holders. `device_assignments.py:assign_devices` validates
