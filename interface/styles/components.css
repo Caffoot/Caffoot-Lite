@@ -156,11 +156,11 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 
 .caffoot-search-trigger:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
 
-.dark .caffoot-search-trigger{background:#334155;border-color:#64748b;color:#f8fafc}
+.dark .caffoot-search-trigger{background:var(--theme-control);border-color:var(--theme-control-border);color:var(--theme-text)}
 
 .caffoot-search-popup{position:fixed;z-index:1000;background:#fff;border:1px solid #94a3b8;border-radius:12px;padding:8px;box-shadow:0 15px 35px #0f172a30;min-width:180px;color:#0f172a}
 
-.dark .caffoot-search-popup{background:#1e293b;border-color:#64748b;color:#f8fafc}
+.dark .caffoot-search-popup{background:var(--white);border-color:var(--theme-control-border);color:var(--theme-text)}
 
 .caffoot-search-input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid #94a3b8;border-radius:8px;padding:8px 10px;background:transparent;color:inherit}
 
@@ -185,12 +185,46 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
   box-shadow:none;
 }
 
+/* Move the existing form padding inside the scrolling surface. */
+#modal-content.modal-scroll-shell,
+#modal-content > .modal-scroll-shell,
+#main-content .audit-modal.modal-scroll-shell {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.modal-scroll-body {min-height:0;overflow:auto;}
+#main-content .audit-modal.modal-scroll-shell {padding:0;}
+/* #477: restore the approved Audit Trail desktop width without changing other dialogs. */
+@media(min-width:731px) {
+  #main-content .audit-modal.modal-scroll-shell {max-width:850px;}
+}
+#main-content .audit-modal > .modal-scroll-body {padding:25px;}
+#modal-content > :is(.catalog-modal,.rack-modal).modal-scroll-shell {padding:0;}
+#modal-content > :is(.catalog-modal,.rack-modal) > .modal-scroll-body {padding:24px;}
+@media(max-width:700px) {
+  #modal-content > .rack-modal > .modal-scroll-body {padding:16px;}
+}
+@media(max-width:430px) {
+  #modal-content > .catalog-modal > .modal-scroll-body {padding:16px;}
+}
+
 /* Remove inherited generic-dialog framing around the pinned Users workspace. */
 #main-content .users-management-modal .modal {
   max-width:none;
   padding:0;
   border:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
 }
+.users-modal-scroll{min-height:0;overflow-y:auto}
+
+.switch-row.account-status-control[data-account-status="active"]{background:var(--theme-good-bg,#e8f6ee)}
+.switch-row.account-status-control[data-account-status="disabled"]{background:var(--theme-danger-bg,#fcece9)}
+.switch-row.account-status-control small{color:var(--theme-secondary,#4e6981)}
+html.dark #app .switch-row.account-status-control[data-account-status="active"] :is(strong,small){color:var(--theme-good-text)}
+html.dark #app .switch-row.account-status-control[data-account-status="disabled"] :is(strong,small){color:var(--theme-danger-text)}
 
 /* Keep the mounting condition wrappers from adding columns to the source grid. */
 .device-review-dialog #racked-options:not([hidden]):not(.hidden),
@@ -240,6 +274,11 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 
 /* Use the measured Dashboard shared navigation, independent of page CSS. */
 #sidebar {gap:12px;}
+/* Desktop sidebar scrolling is independent of the current page stylesheet. */
+@media(min-width:721px){
+  #sidebar{position:sticky;top:0;height:100vh;min-height:0;overflow-y:auto;}
+  #sidebar > *{flex-shrink:0;}
+}
 #sidebar .nav-item {font-size:13px;}
 #sidebar.collapsed .nav-item {justify-content:center;padding:12px;}
 @media(max-width:720px){#sidebar:not(.collapsed) .brand {margin:0 0 16px;}#sidebar:not(.collapsed) .brand img {width:36px;height:36px;}}
@@ -286,6 +325,7 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 #main-content .section-tab-control > .section-tab-icon {width:18px;height:18px;flex:none;}
 
 .account-email-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.administrator-email-warning{margin:10px 0 0;padding:10px 12px;border:1px solid #ead5ab;border-radius:9px;background:#fff8e8;color:#744d22;font-size:11px;line-height:1.5}
 .email-verification{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
 #email-verification-code-fields{border:0;margin:0;padding:0;min-width:0}
 .email-verification .personal-actions{flex-wrap:wrap;gap:8px}
@@ -332,6 +372,27 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 
 /* Contextual software choices retain readable text in the existing dark palette. */
 html.dark #modal-container .device-editor-dialog #device-form-installed-software-fields .device-review-check-item:not(:has(input:checked)):not(:hover){color:var(--theme-text)}
+
+/* The optional Server Boot control follows the existing compact inline Device checkbox. */
+#modal-content .device-editor-dialog #server-storage-controls .server-storage-boot-toggle {
+ display:inline-flex;align-items:center;align-self:flex-start;gap:10px;margin:10px 0;
+ cursor:pointer;color:var(--theme-text,#31516d);
+}
+#modal-content .device-editor-dialog #server-storage-controls .server-storage-boot-toggle input[type="checkbox"] {
+ width:17px;height:17px;min-width:17px;min-height:17px;padding:0;margin:0;
+ flex:none;accent-color:#e88130;
+}
+
+/* Keep nested Server ZFS actions visually separate from fields and adjacent VDEVs. */
+#modal-content .device-editor-dialog #server-storage-controls .server-storage-pool-action {
+ display:flex;align-items:center;margin:16px 0 22px;
+}
+#modal-content .device-editor-dialog #server-storage-controls .server-storage-vdev-action {
+ display:flex;align-items:center;margin-top:18px;
+}
+#modal-content .device-editor-dialog #server-storage-controls .server-storage-add-vdev {
+ display:flex;align-items:center;margin-top:18px;
+}
 
 /* Keep the approved Details close icon within the existing light/dark palette. */
 #modal-content .device-details-dialog .device-review-close{background:var(--theme-control,#fff);color:var(--theme-text,#50697e);border-color:var(--theme-border,#dce4eb)}
@@ -391,11 +452,92 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 
 /* New role dialogs use darker text and orange controls for readable contrast. */
 [data-role-layer] .modal-head p,[data-role-layer] .formhint{color:var(--theme-text,#344f67)}
-[data-role-layer] button.btn.primary,.users-live button.btn.primary[data-role-command="create"]{background:#ad5010;border-color:#ad5010;color:#fff}
 
 .users-live .role-permission-summary,.optional-mfa-removal .sub{color:var(--theme-text,#344f67)}
 #account-mfa-removal-form .btn-primary{background:#ad5010;border-color:#ad5010;color:#fff}
 [data-role-layer] p,[data-role-layer] .note-row{color:var(--theme-text,#344f67)}
-html.dark #account-mfa-removal-form .btn-primary,
-html.dark #main-content [data-role-layer] button.btn.primary,
-html.dark #main-content .users-live button.btn.primary[data-role-command="create"]{background:var(--orange,#ed8532);border-color:var(--orange,#ed8532)}
+html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532);border-color:var(--orange,#ed8532);color:#142b43}
+
+/* Error notifications remain above editor and nested dialog layers. */
+#toast[data-notification-type="error"]{z-index:10001;transition-property:transform,opacity}
+
+/* The approved Optional Features composition stays inside its own Settings tab.
+   Existing Settings panels and their pinned stylesheet remain unchanged. */
+.optional-features-panel .panel-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}
+.optional-features-panel .panel-heading h2{font-size:17px;letter-spacing:-.4px;color:var(--theme-text,#273f59);margin:0 0 5px}
+.optional-features-panel .panel-heading p{font-size:12px;color:var(--theme-secondary,#788da1);margin:0;line-height:1.6;max-width:700px}
+.optional-features-panel .note{border:1px solid var(--theme-border,#dce6ee);background:var(--theme-control,#eef3f7);color:var(--theme-secondary,#4e6c83);border-radius:12px;padding:14px 16px;font-size:12px;line-height:1.7;margin-bottom:23px;display:flex;gap:12px;align-items:flex-start}
+.optional-features-panel .note svg{width:17px;flex:none;margin-top:2px}
+.optional-features-panel .section-title{margin:24px 0 12px;font-weight:800;font-size:13px;color:var(--theme-text,#344e66);letter-spacing:.01em}
+.optional-features-panel .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.optional-features-panel .card-padded{padding:20px 21px}
+.optional-features-panel .card-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:nowrap}
+.optional-features-panel .iconwrap{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:11px;background:#eaf0f7;color:#6685a1}
+.optional-features-panel .iconwrap.orange{background:#fff2e5;color:#cc7d30}
+.optional-features-panel .iconwrap.green{background:#e8f6f0;color:#3c917b}
+.optional-features-panel .iconwrap svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.optional-features-panel .feature-title{font-size:15px;font-weight:800;margin:0 0 6px;color:var(--theme-text,#28435b);letter-spacing:-.2px}
+.optional-features-panel .description{font-size:11.5px;color:var(--theme-secondary,#70859a);line-height:1.65;margin:0;min-height:57px}
+.optional-features-panel .separator{height:1px;background:var(--theme-border,#e9eef2);margin:18px 0 15px}
+.optional-features-panel .feature-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.optional-features-panel .status{font-size:10px;font-weight:800;padding:7px 10px;border-radius:99px;color:var(--theme-secondary,#788ca1);background:var(--theme-disabled,#f0f3f6)}
+.optional-features-panel .status.enabled{color:var(--theme-good-text,#27735f);background:var(--theme-good-bg,#e8f6f0)}
+.optional-features-panel .status.planned{color:var(--theme-warning-text,#8b6c38);background:var(--theme-warning-bg,#fff4dd);border:1px solid var(--theme-warning-border,#f5dfb5)}
+.optional-features-panel .toggle-label{display:inline-flex;align-items:center;gap:9px;font-weight:750;font-size:11px;color:var(--theme-secondary,#405b72);cursor:pointer}
+.optional-features-panel .switch{appearance:none;position:relative;width:40px;height:23px;background:var(--theme-disabled,#cbd6e0);border:0;border-radius:40px;transition:background .15s;margin:0;cursor:pointer;flex:none}
+.optional-features-panel .switch:after{content:"";position:absolute;width:17px;height:17px;background:#fff;left:3px;top:3px;border-radius:50%;box-shadow:0 1px 3px #0e274a29;transition:transform .15s}
+.optional-features-panel .switch:checked{background:var(--orange)}
+.optional-features-panel .switch:checked:after{transform:translateX(17px)}
+.optional-features-panel .switch:disabled{opacity:.45;cursor:not-allowed}
+.optional-features-panel .toggle-label.unavailable{color:var(--theme-secondary,#8b9bad);cursor:default}
+.optional-features-panel .detail{font-size:10.5px;color:var(--theme-secondary,#8a9aaa);line-height:1.6;margin-top:12px}
+@media(max-width:1050px){.optional-features-panel .feature-grid{grid-template-columns:1fr}.optional-features-panel .description{min-height:0}}
+@media(max-width:720px){.optional-features-panel .panel-heading{flex-direction:column}.optional-features-panel .card-padded{padding:17px}}
+@media(prefers-reduced-motion:reduce){.optional-features-panel .switch,.optional-features-panel .switch:after{transition:none}}
+
+/* Stage 3 grouped sidebar: the existing v2.1 links remain authoritative. */
+#sidebar .preview-nav-group{display:grid;gap:3px}
+#sidebar .preview-group-toggle{width:100%}
+#sidebar .preview-group-children{display:grid;gap:3px;padding-left:11px}
+#sidebar .preview-group-chevron{margin-left:auto;font-size:19px;line-height:1}
+#sidebar .preview-group-toggle[aria-expanded="true"] .preview-group-chevron{transform:rotate(90deg)}
+#sidebar .preview-group-children .nav-item{width:100%}
+#sidebar.collapsed .preview-group-children,#app.collapsed #sidebar .preview-group-children{padding-left:0}
+#sidebar.collapsed .preview-group-chevron,#app.collapsed #sidebar .preview-group-chevron{display:none}
+@media(max-width:720px){#sidebar .preview-group-children{padding-left:0}#sidebar .preview-group-chevron{display:none}}
+
+/* Direct reassignment opens on Devices, without the Staff or IT Assets page styles. */
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .staff-main-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .stock-card-stack,.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .staff-side-stack{display:grid;gap:17px;min-width:0}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .staff-fields{display:grid;grid-template-columns:minmax(0,1fr);row-gap:21px}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field{display:flex;flex-direction:column;gap:9px;min-width:0}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field>label{font-size:12px;line-height:18px;min-height:18px;margin:0}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field>.input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:10px 11px;margin:0;font-size:12px;line-height:20px}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field>textarea.input{height:auto;min-height:78px;resize:vertical}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .stock-check{display:flex;align-items:center;gap:9px;margin:12px 0;line-height:1.5}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .stock-check input{flex:none}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-details-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:22px}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-details-actions .btn{min-height:42px;padding:10px 18px}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] > .assignment-modal-actions{display:flex;justify-content:flex-end;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px;padding:18px 0 0;border-top:1px solid var(--line)}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] > .assignment-modal-actions .btn{min-height:42px;padding:10px 18px}
+
+/* Keep account navigation and dismissal visible while the selected content scrolls. */
+#main-content .account-management-modal .modal{width:min(980px,100%);max-height:calc(100dvh - 32px)}
+.account-management-modal .modal-head,.account-management-tabs,.account-management-footer{flex:none}
+.account-management-modal .modal-head{align-items:flex-start}
+.account-management-modal .manage-meta{margin:12px 0 0;gap:6px}
+.account-management-tabs{margin:0;padding:0 24px;gap:24px}
+.account-management-tabs .tab{padding-top:12px;padding-bottom:12px}
+.account-management-content{flex:1;overscroll-behavior:contain}
+.account-management-content [role="tabpanel"][hidden]{display:none}
+.account-management-footer{margin:0;padding:16px 24px;border-top:1px solid var(--theme-border,#e0e8ee)}
+.account-management-modal .profile-modal-grid{align-items:start}
+.account-management-modal .profile-modal-grid .field{align-content:start}
+@media(max-width:600px){
+ #main-content .account-management-modal{padding:10px}
+ #main-content .account-management-modal .modal{max-height:calc(100dvh - 20px)}
+ .account-management-modal .modal-head{padding:16px}
+ .account-management-tabs{padding:0 16px;gap:16px}
+ .account-management-footer{padding:12px 16px;gap:12px}
+ .account-management-modal .manage-meta .badge{white-space:normal}
+}

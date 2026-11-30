@@ -4,7 +4,7 @@
 
 A contributor should be able to search for an identifier and understand what it does. **Meaningful names, consistent UI wording and accurate documentation are mandatory contribution standards for all future Caffoot Lite development**, whether a change comes from the product team or the community. See [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [source-pinned Function Index](Function-Index.md).
 
-The patterns below describe the maintained Docker/SQLite source. See [Development Status](Development-Status.md) for the published and unreleased versions. Existing historical names are not endorsements of opaque or version-based naming. **Clarity and maintainability are valid reasons to rename code** during approved work.
+The patterns below describe the maintained Docker/SQLite source. See [Development Status](Development-Status.md) for version information and release evidence. Existing historical names are not endorsements of opaque or version-based naming. **Clarity and maintainability are valid reasons to rename code** during approved work.
 
 ## JavaScript And HTML
 
@@ -33,7 +33,7 @@ Use **lowercase `kebab-case`** for new and renamed repository directories: descr
 
 This directory convention is different from **Title Case in the user interface** and language-specific source naming. Keep established filenames such as `README.md`, `INSTALLATION.md` and `Dockerfile`, and keep Python modules in `snake_case`.
 
-Before renaming a directory, review all Markdown links, GitHub issue and pull-request templates, workflow paths, application help URLs, tests and external website references. Update them together and verify that **existing published installations still work**. In the approved v2.0.3 tidy-up, `docs/how-tos/features-and-instructions/` becomes the official guide location. Published v2.0.2 installations still link to `docs/How To's/Features and Instructions/`, so all eight guides remain there as identical copies. The `release-documentation` check protects both locations. Removing the old path in a later release would need a separately approved plan to protect links embedded in existing installations.
+Before renaming a directory, review all Markdown links, GitHub issue and pull-request templates, workflow paths, application help URLs, tests and external website references. Update them together and verify that **existing published installations still work**. In the approved v2.0.3 tidy-up, `docs/how-tos/features-and-instructions/` becomes the official guide location. Published v2.0.2 installations still link to `docs/How To's/Features and Instructions/`, so all eight filenames remain there as identical version-specific compatibility notices, matching the official legacy path. Both indexes link to the v2.2 guides and link clearly to the complete v2.1 archive. The `release-documentation` check protects both locations. Removing the old path in a later release would need a separately approved plan to protect links embedded in existing installations.
 
 ## User-Facing UI Text
 

@@ -1,0 +1,308 @@
+{
+  "files": {
+    ".": {
+      "gid": 10001,
+      "mode": 493,
+      "sha256": null,
+      "uid": 10001
+    },
+    ".recovery-fixture": {
+      "gid": 10001,
+      "mode": 488,
+      "sha256": null,
+      "uid": 10001
+    },
+    ".recovery-fixture/marker": {
+      "gid": 10001,
+      "mode": 416,
+      "sha256": "f797dedd9cce887f731d1dfd93b463a22fbafcf141299e2e0bee0682e7c92179",
+      "uid": 10001
+    },
+    "account-email-secret.key": {
+      "gid": 10001,
+      "mode": 384,
+      "sha256": "b35829e37c7a7793dba1e191c7641c2e7ee36a98ea889e5bfa72244927d20029",
+      "uid": 10001
+    },
+    "caffoot.sqlite3": {
+      "gid": 10001,
+      "mode": 420,
+      "sha256": "342c0995740e8f6ae78ec0d8c2dbebe70ef90d10f4f0d5f9dfca31088b1d7681",
+      "uid": 10001
+    },
+    "smtp-settings.json": {
+      "gid": 10001,
+      "mode": 384,
+      "sha256": "5e7b4bd9998dc41d07a9f5eea5cf6ae8afc4142e8a1eb347d7765cc621b93992",
+      "uid": 10001
+    },
+    "tls": {
+      "gid": 10001,
+      "mode": 493,
+      "sha256": null,
+      "uid": 10001
+    },
+    "tls/server.crt": {
+      "gid": 10001,
+      "mode": 420,
+      "sha256": "023a935585d4208b76d12c8b99885fb767923e02b6e383e1a85d541aa9e22f52",
+      "uid": 10001
+    },
+    "tls/server.key": {
+      "gid": 10001,
+      "mode": 384,
+      "sha256": "841524a582a90e15b815728e5295e61ad45bb12d317224106631b132b22ff2f9",
+      "uid": 10001
+    }
+  },
+  "python": "3.12.16",
+  "schema": "2f8c5334e8e424cf21d5d88b8d7b12a7a0e02b7e66ba814ad1e90641077da095",
+  "sqlite": "3.53.4",
+  "tables": {
+    "account_email_attempts": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "account_email_proofs": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "account_password_change_proofs": [
+      1,
+      "ee1f0b01ea06a2a0df58790c5926a3f3d524b5eef5085761755a4275403d2dba"
+    ],
+    "account_permission_overrides": [
+      31,
+      "23830b3a59b0e23c70d6527d4d1db14ebd485c553c503c871279fe6d812247c8"
+    ],
+    "account_permissions": [
+      15,
+      "43d3644003202000280a0d3d98d5c01ea721df9112dbf46240bde7e7d9d8157e"
+    ],
+    "account_profiles": [
+      7,
+      "d5cd24f80ab4eea8187205597a3ba5a0fdeb46486756327d36bcf28372dad001"
+    ],
+    "account_roles": [
+      13,
+      "936dcd39a78db52c15e1883ece10a018157d3b47ba249f5675025848c7247c8b"
+    ],
+    "account_sessions": [
+      1,
+      "05dc61664aa8b799b3e5df37023bddb67d6e110e25f37cb3a7997609bafc857f"
+    ],
+    "accounts": [
+      8,
+      "ba5d4f46e7ec81690bf9d683637458574ac7957dce7aaf44140b4751bd1a7a12"
+    ],
+    "departments": [
+      2,
+      "6f3df637c80f1923f3ee2dc8a20dbeb852f3eb7ace77a46aee3ed764ed03cf7c"
+    ],
+    "device_assignment_departments": [
+      2,
+      "324f6d7a3a946f42317ed86f816c0ecda56b7534826e0aca5600caabcd7432ef"
+    ],
+    "device_assignments": [
+      2,
+      "46c0b766a7557c8c63797eb75f9ed85578890b773d5cb6f6a693af7d64b229e4"
+    ],
+    "device_edit_reservations": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "device_equipment_associations": [
+      1,
+      "94ab618f4dc89bb3bc835507eb0866bef885bef85affcc783f637e690b4912da"
+    ],
+    "device_lifecycle": [
+      1,
+      "8f2a0b42b9e1da3dd36b40fdc710e6d46d45c213adbbd669c3b358ac3b74f961"
+    ],
+    "device_suppliers": [
+      1,
+      "252e53c165eaefa74b3772ed5a2aea7f3032536d65f7a52c4ebbe36de8250e0d"
+    ],
+    "email_branding": [
+      1,
+      "95e82906787be4d99f1ca02f460ee6d79dadf50ff781022dff1dc9f89a59caa3"
+    ],
+    "email_templates": [
+      1,
+      "198a019853c9e639bee7c39ba2a5c2adbf9fd954b17135b792d7b570c3ca8637"
+    ],
+    "equipment_lifecycle_settings": [
+      1,
+      "efbadb005d4c24daad86a89c02496dc863b43e1f5ff7b58007619c3a3a8875ec"
+    ],
+    "equipment_lifecycle_types": [
+      16,
+      "09dd0acecb3bdc3224691be1420f7a8ad831888d46c70fbef84f9ccaa9fed2cb"
+    ],
+    "inventory_change_history": [
+      28,
+      "b9b9ba91ff2d003befb812ec96edb6fa150ebcfdc17c69d1e22b92e22dd955b8"
+    ],
+    "inventory_devices": [
+      3,
+      "1bfb6c4db45ce38bf4d7cec33ce88b61ae9f2de099a728b50e5aeb3ac36e4be6"
+    ],
+    "inventory_ip_allocations": [
+      1,
+      "a6b63a751462cb78474be4ae3a668fbae9f6e723302fd038e52f4c2662aef560"
+    ],
+    "inventory_rack_accessories": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "inventory_racks": [
+      1,
+      "d00466db6dc2c5c102b906dcb385feda9813332cf6b0164e4e680c3362fd90ce"
+    ],
+    "inventory_settings": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "inventory_subnets": [
+      1,
+      "31247bf5e70edc0bb2927adc258783fecaa9a65d92e1e7c1ff5e281e651a4cba"
+    ],
+    "inventory_vlans": [
+      1,
+      "2f182fc2c91ccf69d0664154e168a147146b167b8c9f8d499711dadf98adeb34"
+    ],
+    "it_asset_stock_entries": [
+      4,
+      "4d71662a15a9a6f6aa2b326c5520da558bad09a80a81bd06e1a6645d1460fb17"
+    ],
+    "it_asset_stock_items": [
+      1,
+      "c5fff49815e9981ef884433e6096b9d33616d69c214ac866fbbf2779a1ba4c24"
+    ],
+    "it_asset_stock_movements": [
+      4,
+      "a18f97ae2fa9054793e571ba003ae94b7fb891e364c90027129b46971e59ad5b"
+    ],
+    "it_asset_stock_units": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "organisation_features": [
+      6,
+      "f66ed45888d6b62698ca49f44f3871b3951bb08a5dcb095e4d53ee3fb79ac00f"
+    ],
+    "receipt_suppliers": [
+      1,
+      "f09067ea56c04d276a748c0c4eae6726daac117b7177afe43917a06c2b1535dd"
+    ],
+    "role_grants": [
+      4,
+      "ba20366bfc18325f8b688ca27a9b9e0cb6d7302519ce7e386bf4acf3f7092f66"
+    ],
+    "roles": [
+      2,
+      "7fb3819b1e8c2687eec4a97e2e1accedfd9fd9154ac775f41d8e574a8e60c928"
+    ],
+    "schema_migrations": [
+      32,
+      "adb1b1f74791099d89370abb431ca9542e4eea73a42a33fdeb4d25de480b830a"
+    ],
+    "service_desk_attachments": [
+      3,
+      "5e224cbcd4b30017a5cc8c4cbe6a38f849d32a35a988e3ed00ef89dc29f9997c"
+    ],
+    "service_desk_calendars": [
+      1,
+      "22a20c4840423f527cb84682e8d32331b8e03421ac17def44e32431bb407bac9"
+    ],
+    "service_desk_categories": [
+      12,
+      "3936bde07ba5a6c0717f88a2989af8b20e5e4ba79b4f9923f76e6c4c053cc599"
+    ],
+    "service_desk_closures": [
+      2,
+      "39c698db2f4d60586bfe8108eac1828f748b48500257526b01c9163652c6deca"
+    ],
+    "service_desk_events": [
+      11,
+      "0be93a95612d5fa1da23138a399b07f6485f2916f9145e433f88ebbf70a16cdd"
+    ],
+    "service_desk_message_reads": [
+      3,
+      "35bb2889142233c9744d0e98e510880042b2cbf6af41bd68999f81dd2ba0cc24"
+    ],
+    "service_desk_messages": [
+      8,
+      "bf22cf7c786d2ed5133ef2e9c8cd497c34d47858694a47650e18cc2dee4da913"
+    ],
+    "service_desk_report_preferences": [
+      1,
+      "772f88755343d0d1c256257f08cacf1f8db8431e6059839319bdb8b473256bab"
+    ],
+    "service_desk_ticket_reads": [
+      1,
+      "f42d90974a5fa2fd62dd09582a1b22a2b8c71d7ec12c05a05732ed19ee2e68ee"
+    ],
+    "service_desk_tickets": [
+      2,
+      "6d66cc9df15c20371e765ed24f0065123b389b914b9edd2385aebf12059d45ae"
+    ],
+    "sqlite_sequence": [
+      12,
+      "9de64ae45ca81c52f9bf5b668abe0cb5ec7d156d41263a762371d9e0feb45c6b"
+    ],
+    "staff_members": [
+      8,
+      "352b33b814a50920d04d72db9c1c0216793f5cee13bfb3d7fd86216ab0ff8554"
+    ],
+    "supplier_categories": [
+      8,
+      "c8b171682a15a4d54e4c771ae75ac41c21bf309c22df85ae7b300ee48c57cee4"
+    ],
+    "supplier_category_assignments": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "supplier_contact_locations": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "supplier_contacts": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "supplier_issue_categories": [
+      8,
+      "fe7ce450a107e4d5a9ab58d32067875da875d3609e28769f96c0d71467f2bf88"
+    ],
+    "supplier_issue_contacts": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "supplier_issue_updates": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "supplier_issues": [
+      1,
+      "43e1dbdad8fdc6cb53af86f50ab516bee50abe48dfafebb9e1d729c33e7b5693"
+    ],
+    "supplier_locations": [
+      1,
+      "d9894f9c1e3efc678143543a8f534aca4aa8ba84beb8859dcecc20e5c9a4906c"
+    ],
+    "supplier_notes": [
+      0,
+      "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    ],
+    "supplier_supply_history": [
+      2,
+      "5d4f7cde15d2c651b424e672ed84cf16f4544ffc3e7c43974d59474e9c39e52f"
+    ],
+    "suppliers": [
+      1,
+      "4a498cecb098cc2577226dbe9f829055c0e81c5b592ac60b96fa261852b03f33"
+    ]
+  },
+  "version": 32
+}

@@ -1,5 +1,6 @@
 // Caffoot Lite Next: published browser controls exercised against HTTPS/SQLite.
 const assert=require('node:assert/strict');
+const {openStaffAccount,startStaffLoginForm}=require('./staff-account-workflow.cjs');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
@@ -29,6 +30,7 @@ async function state(page){
   });
 }
 async function confirmPermission(page,userId,section,level){
+  await page.locator('[data-account-tab="permissions"]').click();
   // Prepare test accounts through the confirmed API while the approved Users
   // interface waits for its separately authorised integration.
   await page.evaluate(async action=>{
@@ -155,6 +157,17 @@ async function run(){
   await page.locator('#code-field:not([hidden])').waitFor();
   await page.locator('#code').fill(mfaCode(secret));
   await page.waitForURL('**/inventory');
+  // This regression checks existing enabled inventory; fresh installations start off.
+  await page.evaluate(async()=>{
+    const session=await(await fetch('/api/session')).json();
+    for(const feature of ['devices','ipam','racks']){
+      const response=await fetch('/api/settings/features',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf_token},body:JSON.stringify({feature,enabled:true})});
+      if(!response.ok)throw Error('Unable to enable regression inventory');
+    }
+  });
+  // The document load can finish before the inventory's asynchronous bootstrap.
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.reload();
   assert.equal(await page.locator('script[src*="cdn.tailwindcss.com"]').count(),0,
     'Inventory must not load remote Tailwind JavaScript');
   assert.equal(await page.locator('link[href="/interface/styles/utilities.css"]').count(),1,
@@ -173,9 +186,27 @@ async function run(){
   await page.locator('[data-action="toggle-sidebar"]').click();
   assert.equal(await page.locator('#app').evaluate(el=>el.classList.contains('collapsed')),false,
     'The approved menu must expand again');
-  // The shared navigation must come from the approved seven-item HTML menu.
-  assert.equal(await page.locator('#sidebar .nav-item[data-tab]').count(),7,
-    'Approved sidebar must have exactly seven primary sections, not nested actions');
+  // Check the personal links and the order of all approved destinations.
+  assert.equal(await page.locator('#sidebar > .nav-label + [data-tab="equipment"] + [data-tab="my-tickets"] + [data-nav-group="it"]').count(),1,
+    'My Equipment and My Tickets must follow Workspace and precede the IT group');
+  assert.deepEqual(await page.locator('#sidebar .nav-item[data-tab]').evaluateAll(buttons=>
+    buttons.map(button=>[button.dataset.tab,button.querySelector('.nav-text').textContent.trim()])), [
+      ['equipment','My Equipment'],['my-tickets','My Tickets'],
+      ['dashboard','IT'],['devices','Devices'],['it-assets','IT Assets'],['ipam','IPAM'],['racks','Network Racks'],
+      ['service-desk','Service Desk'],['staff','Staff Members'],['departments','Departments'],['users','Permissions'],
+      ['purchasing','Purchasing'],['suppliers','Suppliers'],['audit','Audit Trail'],['settings','Settings & Data']
+    ], 'The shared sidebar must contain each approved navigation destination exactly once');
+  assert.deepEqual(await page.locator('#sidebar > .nav-bottom > button').evaluateAll(buttons=>
+    buttons.map(button=>button.dataset.action)), ['tab-settings','toggle-sidebar'],
+    'Settings & Data and Collapse Menu must stay at the bottom');
+  assert.equal(await page.locator('#sidebar [data-tab="suppliers"]').isVisible(),false,
+    'Default-off Suppliers must remain hidden until the feature and access are enabled');
+  assert.deepEqual(await page.locator('#nav-group-it .nav-item[data-tab] .nav-text').allTextContents(),
+    ['Devices','IT Assets','IPAM','Network Racks','Service Desk']);
+  assert.equal(await page.locator('#sidebar [data-tab="it-assets"]').isVisible(),false,
+    'Default-off IT Assets must remain hidden while existing IT sections stay enabled');
+  assert.deepEqual(await page.locator('#sidebar [data-nav-group="staff"] .nav-item[data-tab] .nav-text').allTextContents(),
+    ['Staff Members','Departments','Permissions']);
   assert.equal(await page.locator('#sidebar [id$="-sidebar-actions"]').count(),0,
     'The old nested section menus must not be shipped');
   assert.ok(await page.locator('#app .header-account').isVisible(),
@@ -362,8 +393,14 @@ async function run(){
   console.log('Approved catalogue modal structure and mobile multi-type field coverage passed');
   await page.locator('#sidebar [data-action="tab-ipam"]').click();
   await page.locator('#main-content .ipam-stats').waitFor();
-  assert.equal(await page.locator('#main-content .ipam-stat').count(),4,
-    'Approved IPAM Overview must show the four live saved-inventory totals');
+  const overviewStats=page.locator('#main-content .ipam-stats .ipam-stat');
+  assert.equal(await overviewStats.count(),5,
+    'Keep the original four IPAM totals and append only the approved basic-IP statistic');
+  for(const label of ['IP Address Blocks','Networks','Usable Addresses',
+                      'Available Addresses','Basic IPs Outside Subnets']){
+    assert.equal(await overviewStats.filter({hasText:label}).count(),1,
+      'IPAM Overview must retain each original total and the approved fifth: '+label);
+  }
   assert.ok(await page.locator('#main-content .ipam-card #ipam-overview-search').isVisible(),
     'Approved IPAM Overview must keep working subnet search');
   await page.locator('#sidebar [data-action="tab-racks"]').click();
@@ -444,8 +481,20 @@ async function run(){
   assert.equal(await draft02Activity.locator('#alert-filter').inputValue(),'critical',
     'Severity filter must retain its selected value after live redraw');
   await draft02Activity.locator('#alert-filter').selectOption('all');
-  assert.ok(await draft02Activity.locator('#activity-empty').isVisible(),
-    'Fresh inventory must show source empty-state copy without fabricated history');
+  // Enabling all three features for this legacy inventory test creates real audited
+  // settings changes. Keep those entries visible, rather than asserting an empty history.
+  const firstRunHistory=(await state(page)).changeHistory || [];
+  const enabledFeatureChanges=new Set(firstRunHistory
+    .filter(entry=>entry.reason==='Optional feature setting changed')
+    .flatMap(entry=>Array.isArray(entry.changes)?entry.changes:[])
+    .filter(change=>change.kind==='Settings'&&change.after?.enabled===true)
+    .map(change=>change.label));
+  assert.deepEqual([...enabledFeatureChanges].sort(),['devices','ipam','racks'],
+    'First-run feature enablement must have genuine saved audit events');
+  assert.equal(await draft02Activity.locator('#activity-empty').isVisible(),false,
+    'Dashboard must show genuine setup activity, not the empty-state copy');
+  assert.ok(await draft02Activity.getByText('Optional feature setting changed').first().isVisible(),
+    'Dashboard must display the saved feature-setting history');
   assert.ok(await draft02Activity.locator('#alert-empty').isVisible(),
     'Fresh inventory must show source empty state without fabricated warnings');
   assert.equal(await draft02Activity.locator('.db-section.card.db-card .db-report-buttons button[data-action="export-selected-inventory-csv"]').count(),3,
@@ -483,8 +532,14 @@ async function run(){
   await page.locator('#sidebar [data-action="tab-settings"]').click();
   assert.ok(await page.getByRole('heading',{name:'Settings & Data',exact:true}).isVisible(),
     'Settings & Data must use the owner-approved Draft 02 page');
-  assert.equal(await page.locator('.settings-screen .subnav [data-action="select-settings-tab"]').count(),3,
-    'Approved Data & Backups, Email Settings and System Maintenance tabs must render');
+  const settingsTabs=page.locator('.settings-screen .subnav [data-action="select-settings-tab"]');
+  const approvedSettingsTabs=['data','email','email-templates','maintenance','features','service-desk'];
+  assert.equal(await settingsTabs.count(),approvedSettingsTabs.length,
+    'Settings & Data must contain exactly the six approved tabs');
+  for(const tab of approvedSettingsTabs){
+    assert.equal(await page.locator('.settings-screen .subnav [data-action="select-settings-tab"][data-tab="'+tab+'"]').count(),1,
+      'Settings & Data must contain exactly one approved tab with this identifier: '+tab);
+  }
   assert.ok(await page.getByRole('heading',{name:'Import Existing Inventory',exact:true}).isVisible(),
     'The approved Import Existing Inventory panel must remain');
   assert.ok(await page.locator('[data-action="next-import-pick"]').isEnabled(),
@@ -535,8 +590,13 @@ async function run(){
     'Settings help styling must not turn Audit Trail captions into warning panels');
   assert.equal(await page.locator('#main-content .audit-screen .audit-tab').count(),3,
     'Approved All Activity, Asset History and Recording Coverage must be available');
-  assert.equal(await page.locator('#main-content .audit-screen #stat-total').textContent(),'1',
-    'Saving the approved SMTP settings must create exactly one genuine, attributable audit event');
+  const recordedAudit=(await state(page)).changeHistory || [];
+  assert.equal(recordedAudit.length,firstRunHistory.length+1,
+    'Saving SMTP settings must add exactly one genuine event to the three setup feature changes');
+  assert.equal(recordedAudit.filter(entry=>entry.reason==='SMTP configuration updated').length,1,
+    'The saved SMTP configuration must have exactly one attributable audit event');
+  assert.equal(await page.locator('#main-content .audit-screen #stat-total').textContent(),String(recordedAudit.length),
+    'Audit Trail totals must reflect actual saved history, including feature-setting changes');
   assert.ok(await page.getByText('SMTP configuration updated',{exact:true}).first().isVisible(),
     'The real administrator SMTP change must be visible in the authorised Audit Trail');
   await page.locator('#sidebar [data-action="tab-users"]').click();
@@ -560,22 +620,44 @@ async function run(){
   assert.equal(await page.locator('#profile-username').getAttribute('readonly'),'',
     'Username is never editable in personal details');
   assert.equal(await page.locator('.account-screen .subnav [data-section="overview"]').getAttribute('aria-selected'),'true');
-  assert.ok(await page.locator('.account-screen .future-compact').count()===2,
-    'My Devices and My Tickets remain plainly marked Planned');
+  assert.equal(await page.getByRole('heading',{name:'My Devices',exact:true}).count(),0,
+    'The obsolete planned My Devices card is removed');
+  assert.ok(await page.getByRole('button',{name:'Open My Equipment',exact:true}).isVisible(),
+    'The first administrator has an active Staff link and can open My Equipment');
   await page.locator('[data-action="select-account-section"][data-section="security"]').first().click();
   await page.locator('#next-account-password-form').waitFor();
   assert.ok(await page.getByText('Security At A Glance',{exact:true}).isVisible());
   await page.locator('[data-action="select-account-section"][data-section="help"]').first().click();
   await page.locator('.account-screen .expander').first().waitFor();
-  assert.equal(await page.locator('.account-screen .expander').count(),6,
-    'Help & Guides must preserve all six published help topics');
-  assert.equal(await page.locator('.account-screen .expander a').count(),8,
-    'All eight published guide links must remain available');
-  const fullGuides=page.locator('.account-screen a[href*="Features%20and%20Instructions"]');
-  assert.ok(await fullGuides.count()>0,'Approved full user documentation link must remain');
+  const versionGuideRoot='https://github.com/Caffoot/Caffoot-Lite/blob/903651fdfc2b5ffe0763ac0dd3cb650ea3269f0d/docs/how-tos/features-and-instructions/v2.2/';
+  const expectedHelpTopics=[
+    ['Getting Started',['README.md']],
+    ['Import From v1.3.3',['Legacy-Import-and-Docker-Upgrade.md']],
+    ['Devices, IPAM And Racks',['Devices.md','IPAM.md','Racks.md']],
+    ['Staff, Departments And My Equipment',['Staff-Members.md','Departments-and-Shared-Equipment.md','Device-Assignments-and-My-Equipment.md']],
+    ['Accounts, Roles And MFA',['Roles-Section-Permissions-and-MFA.md']],
+    ['IT Assets And Equipment Custody',['IT-Assets-Issue-Return-and-Write-Off.md']],
+    ['Suppliers And Equipment Lifecycle',['Supplier-Management.md','Equipment-Lifecycle.md']],
+    ['Service Desk And Email',['Service-Desk-Tickets.md','Service-Desk-Administration.md','Email-Templates-and-Company-Branding.md']],
+    ['Audit Trail And Optional Features',['Audit-Trail.md','Optional-Features-and-Link-To-IPAM.md']],
+    ['Database Backup And Recovery',['Legacy-Import-and-Docker-Upgrade.md']],
+    ['Appearance',['README.md']]
+  ];
+  const actualHelpTopics=await page.locator('.account-screen .expander').evaluateAll(expanders=>
+    expanders.map(expander=>[
+      expander.querySelector('button[data-action="toggle-account-help"]').textContent.replace(/\s*⌄\s*$/,'').trim(),
+      Array.from(expander.querySelectorAll('a'),link=>link.getAttribute('href'))
+    ]));
+  assert.deepEqual(actualHelpTopics,expectedHelpTopics.map(([topic,files])=>
+    [topic,files.map(file=>versionGuideRoot+file)]),
+    'Help & Guides must contain all eleven approved v2.2 topics and their nineteen exact permanent guide links');
+  const fullGuides=page.getByRole('link',{name:/^Open v2\.2 Guides/});
+  assert.equal(await fullGuides.count(),1,'Approved full documentation link must remain');
+  assert.equal(await fullGuides.getAttribute('href'),versionGuideRoot+'README.md');
+  assert.ok(await fullGuides.isVisible(),'Full documentation link must be visible');
   await page.locator('[data-action="select-account-section"][data-section="about"]').first().click();
-  assert.ok(await page.getByText('Published Release',{exact:true}).isVisible());
-  assert.ok(await page.getByText('v2.1',{exact:true}).isVisible());
+  assert.ok(await page.getByText('Installed Version',{exact:true}).isVisible());
+  assert.ok(await page.getByText('v2.2',{exact:true}).isVisible());
   await page.locator('.account-screen [data-action="caffoot-licences"]').click();
   await page.locator('#modal-content').getByRole('heading',{name:'Software Licences'}).waitFor();
   assert.ok((await page.locator('#modal-content').textContent()).includes('MIT License'));
@@ -626,16 +708,16 @@ async function run(){
     'Removing a profile photo must restore the default avatar');
   await page.locator('[data-action="select-account-section"][data-section="security"]').first().click();
   await page.locator('#sidebar [data-action="tab-users"]').click();
-  assert.equal(await page.locator('#page-title').textContent(),'Users & Permissions');
-  await page.locator('.section-page-header [data-tab="list"]').click();
-  await page.locator('[data-action="users-open-editor"]').first().click();
+  assert.equal(await page.locator('#page-title').textContent(),'Permissions');
+  await openStaffAccount(page,(await (await page.request.get(address+'/api/session')).json()).username);
   const ownerWorkspace=page.locator('.users-management-modal .modal');
-  assert.equal(await ownerWorkspace.evaluate(el=>Math.round(el.getBoundingClientRect().width)),710,
+  assert.equal(await ownerWorkspace.evaluate(el=>Math.round(el.getBoundingClientRect().width)),980,
     'Owner workspace must use the approved full-width layout');
   assert.equal(await ownerWorkspace.locator('.profile-modal-grid .input:disabled').count(),4,
     'Owner personal details must remain protected in the approved workspace');
-  assert.equal(await ownerWorkspace.locator('[data-next-user-operation]:disabled').count(),3,
-    'Owner disable, demote and delete safeguards must remain');
+  assert.deepEqual(await ownerWorkspace.locator('[data-next-user-operation]:disabled').evaluateAll(
+    controls=>controls.map(control=>control.dataset.nextUserOperation).sort()),
+  ['active','admin','delete','reset-password'], 'Owner disable, demote, delete and assisted reset controls are protected');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await ownerWorkspace.locator('.profile-modal-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,
     'Approved user profile fields must stack on mobile');
@@ -1739,6 +1821,9 @@ async function run(){
     'VMs must retain their physical-host selector');
   await page.locator('#dev-vm-purpose').selectOption('Server - Virtual');
   await page.locator('#dev-virtual-host').selectOption(hypervisor.id);
+  for(const [key,value] of Object.entries({vmVcpu:'2',vmRamGb:'8',vmDiskGb:'500',vmNicCount:'1'})){
+    await page.locator('#dev-'+key).fill(value);
+  }
   assert.ok(await page.locator('#device-form-tab-hardware').isHidden(),
     'VMs must not offer the physical Hardware tab');
   assert.ok(await page.locator('#device-form-mounting-options').isHidden(),
@@ -1752,11 +1837,30 @@ async function run(){
   const vmState=await persisted(page,s=>s.devices.some(d=>d.name==='browser-vm' &&
     d.virtualHostId===hypervisor.id),'Hosted virtual machine');
   const vm=vmState.devices.find(d=>d.name==='browser-vm');
+  for(const [key,value] of Object.entries({vmVcpu:'2',vmRamGb:'8',vmDiskGb:'500',vmNicCount:'1'})){
+    assert.equal(String(vm.typeDetails[key]),value,'The virtual hardware allocation must be saved under typeDetails.');
+  }
   assert.equal(vm.virtualPlatform,'Proxmox VE');
   assert.equal(vm.location,hypervisor.location);
   assert.equal(vm.mountType,'Not Applicable');
   assert.ok(!vm.rackId,'Physical rack placement must be owned by the hypervisor');
   console.log('Physical hypervisor selection and VM inheritance passed');
+
+  // Hardware Distribution uses the same public category names as the Devices page.
+  await page.locator('#sidebar [data-action="tab-dashboard"]').click();
+  await page.locator('#main-content [data-dashboard-tab="insights"]').click();
+  const hardwareDistribution=page.locator('#dashboard-panel-insights .card.db-card')
+    .filter({hasText:'Hardware Distribution'});
+  const categories=await hardwareDistribution.locator('.db-progress-title').evaluateAll(rows=>
+    rows.map(row=>({label:row.querySelector('span')?.textContent.trim(),count:Number(row.querySelector('strong')?.textContent.trim())})));
+  for(const [internal,label] of [['Server - Physical','Server'],['Server - Virtual','Virtual Machine']]){
+    assert.ok(!categories.some(row=>row.label===internal),'Dashboard must not show internal category names.');
+    const row=categories.find(row=>row.label===label);
+    assert.ok(row,'Dashboard must show '+label+' in Hardware Distribution.');
+    assert.equal(row.count,vmState.devices.filter(device=>device.type===internal).length,
+      'Changing the displayed name must not change the recorded count.');
+  }
+  await page.locator('#sidebar [data-action="tab-devices"]').click();
 
   // Approved Batch 04 Device Details: real device information and actions.
   await page.waitForFunction(()=>document.querySelector('#modal-container')?.classList.contains('hidden'));
@@ -1891,6 +1995,12 @@ async function run(){
     'VM Device Details must not expose physical hardware');
   assert.ok(await deviceReview.getByRole('heading',{name:'Allocated virtual hardware'}).isVisible(),
     'Approved Device Details must show VM-owned virtual hardware');
+  const virtualHardwareCard=deviceReview.locator('#device-details-panel-overview .device-review-panel')
+    .filter({hasText:'Allocated virtual hardware'});
+  assert.deepEqual(await virtualHardwareCard.locator('.device-details-field').evaluateAll(rows=>
+    rows.map(row=>[row.querySelector('dt')?.textContent.trim(),row.querySelector('dd')?.textContent.trim()])),
+    [['vCPUs','2'],['Allocated RAM (GB)','8'],['Virtual disk (GB)','500'],['Virtual network adapters','1']],
+    'Device Details must show the same saved VM allocations as the editor.');
   const relatedHost=deviceReview.locator('#device-details-panel-overview > .device-review-panel.full')
     .filter({hasText:'Physical Host'});
   assert.ok(await relatedHost.isVisible(),
@@ -1968,24 +2078,20 @@ async function run(){
   console.log('Approved Device Details for physical and virtual hardware passed');
 
   // Approved acceptance: new accounts initially lack inventory access.
-  await page.evaluate(()=>switchTab('users'));
-  await page.locator('#main-content .section-page-header [data-action="select-users-section"][data-tab="add"]').click();
-  await page.locator('#next-user-create-form input[name="username"]').fill('editor');
-  await page.locator('#next-user-create-form input[name="password"]').fill(password+'-Editor');
-  await page.locator('#next-user-create-form input[name="confirmPassword"]').fill(password+'-Editor');
-  await page.locator('#next-user-create-form input[name="firstName"]').fill('Taylor');
-  await page.locator('#next-user-create-form input[name="lastName"]').fill('Example');
-  await page.locator('#next-user-create-form input[name="displayName"]').fill('Taylor E');
-  await page.locator('#next-user-create-form input[name="email"]').fill('taylor@example.test');
-  await page.locator('#next-user-create-form button[type="submit"]').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('#main-content h3')]
-    .some(h=>h.textContent.trim()==='editor'));
-  assert.equal(await page.locator('#main-content .section-page-header [data-action="select-users-section"][data-tab="list"]').getAttribute('aria-selected'),'true');
+  const editorForm=await startStaffLoginForm(page);
+  await editorForm.locator('[name="username"]').fill('editor');
+  await editorForm.locator('[name="password"]').fill(password+'-Editor');
+  await editorForm.locator('[name="confirmPassword"]').fill(password+'-Editor');
+  await editorForm.locator('[name="firstName"]').fill('Taylor');
+  await editorForm.locator('[name="lastName"]').fill('Example');
+  await editorForm.locator('[name="email"]').fill('taylor@example.test');
+  await editorForm.locator('button[type="submit"]').click();
+  await page.getByRole('heading',{name:'Staff Details'}).waitFor();
+  await page.locator('#sidebar [data-tab="users"]').click();
   await page.locator('#main-content .section-page-header [data-action="select-users-section"][data-tab="overview"]').click();
   await page.getByText('Accounts by role',{exact:true}).waitFor();
   assert.equal(await page.locator('#main-content .users-live .statnum').nth(0).textContent(),'2');
   assert.equal(await page.locator('#main-content .users-live .statnum').nth(1).textContent(),'1');
-  await page.locator('#main-content .section-page-header [data-action="select-users-section"][data-tab="list"]').click();
   const editorId=await page.evaluate(async()=>{
     const r=await fetch('/api/users',{cache:'no-store'});
     if(!r.ok)throw Error('Unable to read users');
@@ -1996,7 +2102,8 @@ async function run(){
     const r=await fetch('/api/users',{cache:'no-store'});
     return (await r.json()).users.find(u=>u.id===id)?.profile;
   },editorId);
-  assert.equal(editorProfile.displayName,'Taylor E','Optional details must persist with a newly created user');
+  assert.equal(editorProfile.firstName,'Taylor','The saved Staff name must be shared with the new account');
+  assert.equal(editorProfile.displayName,'','The combined Staff form does not set a display name');
   assert.equal(editorProfile.email,'taylor@example.test');
   assert.equal(editorProfile.emailVerified,false,'Adding an email must not mark it as verified');
   const second=await browser.newContext({
@@ -2028,10 +2135,16 @@ async function run(){
   await editor.locator('#next-account-mfa-confirm button[type="submit"]').click();
   await editor.waitForURL('**/setup');
 
-  await page.locator('#main-content [data-action="users-open-editor"][data-user-id="'+editorId+'"]').click();
-  await page.locator('#main-content .users-management-modal').waitFor();
+  await openStaffAccount(page,'editor');
   await page.locator('#next-user-profile-form input[name="displayName"]').fill('Taylor Updated');
-  await page.locator('#next-user-profile-form button[type="submit"]').click();
+  // Finish the profile write before creating a state-bound permissions preview.
+  // A concurrent profile audit entry must correctly invalidate an earlier proof.
+  const [profileResponse]=await Promise.all([
+    page.waitForResponse(response=>response.url().endsWith('/api/users/profile') &&
+      response.request().method()==='POST'),
+    page.locator('#next-user-profile-form button[type="submit"]').click()
+  ]);
+  assert.equal(profileResponse.status(),200,'User profile must save before permission preview');
   await page.waitForFunction(async id=>{
     const r=await fetch('/api/users',{cache:'no-store'});
     return r.ok && (await r.json()).users.find(u=>u.id===id)?.profile.displayName==='Taylor Updated';
@@ -2045,7 +2158,7 @@ async function run(){
   },editorId);
   await page.locator('#main-content .users-management-modal [data-action="users-close-editor"]').first().click();
   assert.equal(await page.locator('#main-content .users-management-modal').count(),0,
-    'Closing the approved Manage dialog must return to the User List');
+    'Closing Manage Permissions must return to Staff Details');
   await editor.locator('#username').fill('editor');
   await editor.locator('#password').fill(password+'-Editor');
   assert.ok(await editor.locator('#code-field').evaluate(el=>el.hidden));
@@ -2133,20 +2246,20 @@ async function run(){
   await second.close();
   console.log('Two-user exclusive device edit reservations passed');
   // Staff Member alone may sign in without MFA; wider Read access requires it.
-  await page.evaluate(()=>switchTab('users'));
-  await page.locator('#main-content .section-page-header [data-action="select-users-section"][data-tab="add"]').click();
-  await page.locator('#next-user-create-form input[name="username"]').fill('viewer');
-  await page.locator('#next-user-create-form input[name="password"]').fill(password+'-Viewer');
-  await page.locator('#next-user-create-form input[name="confirmPassword"]').fill(password+'-Viewer');
-  await page.locator('#next-user-create-form button[type="submit"]').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('#main-content h3')].some(node=>node.textContent.trim()==='viewer'));
+  const viewerForm=await startStaffLoginForm(page);
+  await viewerForm.locator('[name="firstName"]').fill('Rowan');
+  await viewerForm.locator('[name="lastName"]').fill('Viewer');
+  await viewerForm.locator('[name="username"]').fill('viewer');
+  await viewerForm.locator('[name="password"]').fill(password+'-Viewer');
+  await viewerForm.locator('[name="confirmPassword"]').fill(password+'-Viewer');
+  await viewerForm.locator('button[type="submit"]').click();
+  await page.getByRole('heading',{name:'Staff Details'}).waitFor();
   const viewerId=await page.evaluate(async()=>{
     const r=await fetch('/api/users');
     return (await r.json()).users.find(u=>u.username==='viewer')?.id;
   });
   assert.ok(Number.isInteger(viewerId));
-  await page.locator('#main-content [data-action="users-open-editor"][data-user-id="'+viewerId+'"]').click();
-  await page.locator('#main-content .users-management-modal').waitFor();
+  await openStaffAccount(page,'viewer','permissions');
   const blockedEdit=page.locator('[data-next-user-permission][data-user-id="'+viewerId+'"][data-section="Devices"]');
   await blockedEdit.selectOption('edit');
   await page.locator('[data-role-command="confirm"]').waitFor();

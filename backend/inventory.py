@@ -27,6 +27,10 @@ class ImportRejected(ValueError):
     pass
 
 
+class ProtectedDeviceConflict(ImportRejected):
+    """An inventory replacement would remove or change protected Devices."""
+
+
 def _json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
@@ -210,20 +214,100 @@ def preview_inventory_counts(candidate, current):
     return {"backup": backup, "current": current_counts}
 
 
-def _write_detached(connection: sqlite3.Connection, data):
-    """Low-level staging writer. Caller MUST complete full source validation.
+def retain_protected_devices(connection, records):
+    """Check the reviewed candidate against durable Device relationships."""
+    # Consult storage directly, including closed history, even with features off.
+    # Edit reservations are temporary and keep their existing import behaviour.
+    dependencies = [
+        ('device_assignments', 'Staff or Department assignment history',
+         'SELECT device_id FROM device_assignments'),
+        ('device_equipment_associations', 'associated equipment',
+         'SELECT a.device_id FROM device_equipment_associations e '
+         'JOIN device_assignments a ON a.id=e.device_assignment_id'),
+        ('it_asset_stock_units', 'IT Assets stock links or movement history',
+         'SELECT device_id FROM it_asset_stock_units WHERE device_id IS NOT NULL'),
+        ('it_asset_stock_entries', 'IT Assets stock links or movement history',
+         'SELECT a.device_id FROM it_asset_stock_entries e '
+         'JOIN device_assignments a ON a.id=e.device_assignment_id'),
+        ('device_suppliers', 'Supplier association', 'SELECT device_id FROM device_suppliers'),
+        ('device_lifecycle', 'Equipment Lifecycle record', 'SELECT device_id FROM device_lifecycle'),
+        ('service_desk_tickets', 'Service Desk ticket history',
+         'SELECT device_id FROM service_desk_tickets WHERE device_id IS NOT NULL'),
+        ('service_desk_tickets', 'Service Desk ticket history',
+         'SELECT u.device_id FROM service_desk_tickets t '
+         'JOIN it_asset_stock_units u ON u.id=t.stock_unit_id WHERE u.device_id IS NOT NULL'),
+    ]
+    tables = {name for name, in connection.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+    if any(column[1] == 'handover_event_id' for column in connection.execute('PRAGMA table_info(device_assignments)')):
+        dependencies.append(('device_assignments', 'Device handover history',
+                             'SELECT device_id FROM device_assignments WHERE handover_event_id IS NOT NULL'))
+    sources = [(label, query) for table, label, query in dependencies if table in tables]
+    if not sources:
+        return set()
 
-    Do not call on a production database until published import review,
-    normalisation and integrity validation are implemented.
-    """
-    for table in (*COLLECTIONS.values(), "inventory_ip_allocations", "inventory_settings"):
-        connection.execute("DELETE FROM " + table)
+    # All SQL fragments are fixed above. Consolidate the relationship categories
+    # without selecting recipient, Supplier, stock or ticket details.
+    relationships = ' UNION '.join(f'SELECT device_id, ? FROM ({query})' for _, query in sources)
+    protected = {}
+    for identity, name, raw, label in connection.execute(f'''
+        WITH relationships(device_id, label) AS ({relationships})
+        SELECT d.id, d.name, d.record_json, r.label
+        FROM relationships r JOIN inventory_devices d ON d.id=r.device_id
+        ORDER BY d.name, d.id, r.label COLLATE NOCASE
+    ''', [label for label, _ in sources]):
+        protected.setdefault(identity, (name, raw, []))[2].append(label)
+
+    incoming = {}
+    for record in records:
+        identity = record.get('id')
+        if isinstance(identity, str) and identity in protected:
+            incoming.setdefault(identity, []).append(record)
+
+    conflicts = []
+    for identity, (name, raw, labels) in protected.items():
+        matches = incoming.get(identity, [])
+        if matches == [json.loads(raw)]:
+            continue
+        reason = 'changed in the backup' if matches else 'missing from the backup'
+        display_name = ' '.join(name.split())
+        conflicts.append(f'{display_name} — {reason} ({", ".join(labels)})')
+    if conflicts:
+        raise ProtectedDeviceConflict('\n'.join([
+            'These Devices have protected history or relationships:',
+            *conflicts,
+            'No inventory or associated records have been changed.',
+        ]))
+    return set(protected)
+
+
+def _write_detached(connection: sqlite3.Connection, data):
+    """Replace validated inventory inside the caller's transaction."""
+    retained_devices = retain_protected_devices(connection, data.get('devices', []))
+    if retained_devices:
+        # Give retained rows temporary positions so imports can reorder them.
+        # The existing names, identities and revision numbers stay intact.
+        first_position = connection.execute(
+            'SELECT min(0,coalesce(min(ordinal),0)) FROM inventory_devices'
+        ).fetchone()[0]
+        connection.executemany('UPDATE inventory_devices SET ordinal=? WHERE id=?',
+                               ((first_position-index, identity)
+                                for index, identity in enumerate(sorted(retained_devices), start=1)))
+        connection.execute('DELETE FROM inventory_devices WHERE ordinal>=?', (first_position,))
+        connection.execute('DELETE FROM device_edit_reservations')
+    else:
+        connection.execute('DELETE FROM inventory_devices')
+    for table in (*COLLECTIONS.values(), 'inventory_ip_allocations', 'inventory_settings'):
+        if table != 'inventory_devices':
+            connection.execute('DELETE FROM ' + table)
     for name, table in COLLECTIONS.items():
         for ordinal, record in enumerate(data.get(name, [])):
             identifier = record.get("id")
             if not isinstance(identifier, str) or not identifier:
                 raise ImportRejected("Missing ID in " + name)
             if name == "devices":
+                if identifier in retained_devices:
+                    connection.execute('UPDATE inventory_devices SET ordinal=? WHERE id=?', (ordinal, identifier))
+                    continue
                 device_name = record.get("name")
                 if not isinstance(device_name, str) or not device_name:
                     raise ImportRejected("Missing device name")

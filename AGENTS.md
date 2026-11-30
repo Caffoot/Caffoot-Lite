@@ -1,29 +1,32 @@
-# Caffoot Lite — Instructions for coding agents
+# Caffoot Lite — working instructions
 
-These rules apply to all AI-assisted development in this repository. Read them before editing. The product owner retains final authority. Approved GitHub issues, pinned designs, specifications and explicit owner decisions are authoritative.
+The product owner decides what is built, how it behaves and when it is released. Read the approved GitHub issue, relevant source and tests before changing anything.
 
-## Non-negotiable working rules
+## Development
 
-1. **Follow the approved plan exactly.** Implement only the authorised scope. Do not reinterpret requirements, replace approved HTML with approximations, redesign interfaces, or invent features.
-2. **Ask rather than assume.** If a material requirement is unclear and the decision would change approved behaviour, ask the product owner before proceeding. Do not silently choose an alternative.
-3. **Use the simplest approved approach.** Do not introduce frameworks, new architectures, refactors or additional dependencies without explicit approval. Do not confuse permission to implement a feature with permission to redesign it.
-4. **Preserve working behaviour.** Protect existing data, installation and upgrade compatibility, URLs, APIs, permissions, authentication, security and all approved functionality unless expressly instructed otherwise.
-5. **Control scope and cost.** Complete the defined task rather than repeatedly expanding investigation. Reuse existing evidence and completed tests. Avoid duplicated work, speculative improvements, repeated whole-suite runs without a reason, and unnecessary tool calls. Resource or credit limits never justify an unapproved shortcut.
-6. **Commit and push meaningful checkpoints early.** After a coherent change, run appropriate focused checks, commit and push to the explicitly authorised development branch before further lengthy work. Clearly label any partially tested checkpoint; never treat it as accepted. Never leave substantial completed work solely in an ephemeral workspace.
-7. **Test proportionately, then meet the acceptance criteria.** During development run checks relevant to each change; complete all explicitly required functional, security, Docker and visual acceptance checks before declaring the work ready. Passing automated tests alone does not prove visual fidelity.
-8. **Report only verified results.** Distinguish implemented, committed, pushed, tested, failed, untested and owner-approved. Provide exact commit SHAs and real evidence. Never claim a build, test, visual match or release succeeded without verification.
-9. **Stop at a genuine blocker.** If the approved approach cannot work, explain exactly what prevents it and the minimum proposed change; obtain explicit owner approval *before* deviating. Do not disguise a workaround as equivalent.
-10. **Respect the delivery boundary.** Do not modify `main`, merge PRs, publish images or releases, or change unrelated branches/issues unless explicitly authorised. A finished task is the agreed outcome, not a large diff, high test count or long-running investigation.
+- Follow the approved design and scope exactly. Ask before changing behaviour, architecture, dependencies or the agreed plan. Preserve working features, security, permissions, data, APIs, URLs and compatibility.
+- Keep the code, repository and development process simple, accurate and readable by humans. Use the existing HTML/CSS/JavaScript and Python/SQLite architecture. Do not add speculative work, duplicate records, audit machinery or administrative files. Use GitHub issues for decisions, PRs for changes, Actions for test results and one concise active handover for continuity. Keep genuinely necessary fixtures and documentation; use revision-pinned Git history for superseded development material.
+- Test the affected functionality, including relevant permissions, persistence, accessibility and security. Reuse valid accepted results. Never repeat a passed test or capture without a technical reason. Do not confuse skipped or blocked checks with passes. Report exact results and limitations. Independent review and owner acceptance remain separate.
+- Commit and push coherent checkpoints to the authorised development branch. Keep PRs draft during development; Ready For Review triggers the existing full CI. Do not poll CI during coding, rerun unrelated suites or bypass required checks. Do not push directly to the integration branch without separate approval and full required checks.
+- If the owner or assistant says work is too complicated, stop the repeated procedure and choose the simplest safe supported route. Obtain approval before materially changing the agreed scope, verification method or security boundary. Cloud desktop/computer use and resource-intensive deviations require explicit prior approval.
+- Never invent results or claim completion without verification. Use clear British English. Report blockers immediately.
+
+## Documentation
+
+- Write approachable, thorough British English for first-time users; explain terminology and purpose.
+- Maintain **version-specific truth**: guidance for future versions stays clearly identified until release finalisation; archived guidance describes its own version. Do not claim unverified installation, upgrade, backup, recovery or release results.
+
+Write complete, practical user and administrator instructions alongside feature changes: prerequisites, permissions, navigation, fields, actions, expected outcomes, cancellation, examples, troubleshooting and relevant safety/privacy limits. Use genuine approved correct-version desktop light-theme screenshots with accessible alt text and captions. Preserve originals and provenance through stable references; do not invent screenshots or claim unverified results. All user-facing content, including administrative and audit details, must be human-readable rather than raw JSON or internal structures.
+
+Maintain current installation/configuration, help links, README, release notes, architecture and contribution guidance. Keep published historical guides and compatibility URLs valid. Use Git history for completed internal development records, not duplicated active registers. Preserve dependencies of automated checks and release tooling. Do not make destructive changes without owner approval.
+
+## Release
+
+- Work against the agreed target version; keep candidate status truthful and public releases unchanged until separately authorised. Complete required functional, security, Docker, browser, native/manual, migration/recovery and documentation checks or obtain explicit owner disposition of a genuine gap. Do not weaken release checks.
+- For authorised private Pi acceptance follow the [existing runbook](docs/development-guide/Private-Raspberry-Pi-Acceptance.md); verify production/test isolation and the exact revision and architecture. Never invent a deployment route.
+- Before release, review version/configuration/help links, remove obsolete candidate notices only when authorised, run strict publication preflight and required CI against the final revision. Keep prior version compatibility. Obtain separate owner approval for merging, tagging, publishing images/releases, website deployment and analytics activation. Verify public image availability and platforms after publication before advertising availability.
+- Website content comes from approved version-specific application documentation; website changes and deployment are separately authorised.
 
 ## Current release and next work
 
-- **Published baseline:** [Caffoot Lite v2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1), released on 8 November 2026. The accepted modular interface is already on `main`.
-- **Historical v2.1 requirements:** [Issue #282](https://github.com/Caffoot/Caffoot-Lite/issues/282) and the approved visual source revision `c26db4a56bbc30f95b56201e81a7a76d13c6037b`. The twelve source paths are recorded in `docs/development-guide/Approved-HTML-Integration.md`. These are historical references, not a task to repeat.
-- **Development target:** Milestone 01 targets unreleased v2.2. Stage 1 is accepted via PR #358 on `main`; Stage 2 is accepted and Stage 3 Batches 3.1–3.4 are merged only on `milestone-1`. Batch 3.4 manual acceptance is deferred, not passed. See [version boundaries and exact checkpoints](docs/development-guide/Development-Status.md). Public documentation correction PRs target `main` under [#366](https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-6891968612); later application feature PRs target `milestone-1`. Neither permits a merge or release without separate approval.
-- **Website:** tracked independently in `Caffoot/Caffoot-Website`; review and seek explicit owner approval before any website implementation or deployment.
-- Preserve the working v2.1 HTML/CSS/JavaScript, Python/SQLite data, permissions and security. New changes require their own approved issue or explicit scoped owner instruction; no framework substitution or speculative redesign.
-- Test proportionately, record actual evidence and use separate owner approval for PR merges and public releases.
-
-## Communication
-
-Use plain British English. Explain blockers and uncertainties promptly. Keep reports concise and factual, avoid repeated apologies and unsupported assurances, and ask for decisions only when genuinely necessary.
+v2.2, schema 32. Follow [milestone #351](https://github.com/Caffoot/Caffoot-Lite/issues/351), [release review #443](https://github.com/Caffoot/Caffoot-Lite/issues/443) and the [v2.2 handover](docs/historical/development-handovers/v2.2.md). Preserve all approved product behaviour and release safeguards. Detailed earlier decisions remain in [the preceding instructions](https://github.com/Caffoot/Caffoot-Lite/blob/8f1abd6413bfae802f3895767e45d6504b14540e/AGENTS.md) and their controlling issues. Do not treat historical procedures as new work.

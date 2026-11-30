@@ -2,29 +2,31 @@
 
 <!-- interface-template:settings/appearance-panel --><section class="settings-panel settings-appearance"><h3>Appearance</h3><p>Choose how Caffoot Lite looks on this device. Your selection is remembered in this browser.</p><div class="theme-options"><!-- /interface-template -->
 
-<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
+<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Online links open the v2.2 guides. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
 
-<!-- interface-template:settings/about-summary --><div><h3>Caffoot Lite</h3><strong>Infrastructure, Simplified.</strong><p>For HomeLabs and Small Teams</p><p>Network documentation for home labs and small teams.</p></div></div><!-- /interface-template -->
+<!-- interface-template:settings/about-summary --><div><h3>Caffoot Lite</h3><strong>Infrastructure, Simplified.</strong><p>For HomeLabs and Small Teams</p><p>People, equipment and support work in one self-hosted application.</p></div></div><!-- /interface-template -->
 
 <!-- interface-template:settings/repository-link --><a href="https://github.com/Caffoot/Caffoot-Lite" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i> Official GitHub Repository <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
-<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/main/docs/how-tos/features-and-instructions/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> User Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
+<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/903651fdfc2b5ffe0763ac0dd3cb650ea3269f0d/docs/how-tos/features-and-instructions/v2.2/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> v2.2 User Guides <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
-<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/main/INSTALLATION.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
+<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/903651fdfc2b5ffe0763ac0dd3cb650ea3269f0d/docs/how-tos/features-and-instructions/v2.2/Installation.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> v2.2 Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
 <!-- interface-template:settings/releases-link --><a href="https://github.com/Caffoot/Caffoot-Lite/releases" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-tag" aria-hidden="true"></i> Release Notes <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
 <!-- interface-template:settings/about-offline-note --></div><p class="settings-about-offline">External links require an internet connection. Caffoot Lite uses its central server and SQLite database.</p><!-- /interface-template -->
 
 <!-- interface-template:settings/settings-markup-1 --><div class="settings-screen"><main class="main">
-<div class="eyebrow">SYSTEM ADMINISTRATION</div>
 <div class="header">
 <div><h1>Settings &amp; Data</h1><p>Manage your installation, protect your data and configure optional email.</p></div>
 </div>
 <nav aria-label="Settings and Data Sections" class="subnav" role="tablist">
 <button aria-selected="true" class="active" data-tab="data" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg> Data &amp; Backups</button>
 <button aria-selected="false" data-tab="email" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-mail"></use></svg> Email Settings</button>
+<button id="settings-email-templates-tab" aria-selected="false" data-tab="email-templates" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-mail"></use></svg> Email Templates</button>
 <button aria-selected="false" data-tab="maintenance" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-tool"></use></svg> System Maintenance</button>
+<button aria-selected="false" data-tab="features" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-grid"></use></svg> Optional Features</button>
+<button id="settings-service-desk-tab" aria-selected="false" data-tab="service-desk" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-tool"></use></svg> Service Desk</button>
 </nav>
 <section class="account-panel active" data-section="data" role="tabpanel">
 <div class="settings-grid">
@@ -91,8 +93,13 @@
 <label class="setting-field">From Name <input placeholder="Caffoot Lite" name="fromName" maxlength="120" type="text"/></label>
 <label class="setting-field">From Email Address <input placeholder="caffoot@example.com" name="fromEmail" maxlength="254" required type="email"/></label>
 </div>
+<div class="divider"></div>
+<div class="mini-section">Service Desk Notifications</div>
+<div class="form-grid smtp-fields">
+<label class="setting-field full">IT Support Email Address <input placeholder="it-support@example.com" name="itSupportEmail" maxlength="254" type="email" aria-describedby="it-support-email-help"/></label>
+</div>
+<p class="muted-note" id="it-support-email-help">Use one shared IT mailbox or an individual administrator’s address. Leave blank to skip new-ticket emails. Staff can still create tickets.</p>
 <div class="form-actions"><button class="btn btn-outline" data-action="reset-smtp-settings" type="button">Discard Changes</button><button class="btn btn-primary" type="submit">Save Email Settings</button></div>
-<p class="muted-note preview-note">SMTP is optional. It does not enable notifications or account recovery on its own.</p>
 </form>
 </div>
 </div>
@@ -103,8 +110,8 @@
 <form id="smtp-test-form"><label class="setting-field">Recipient Email Address <input aria-label="Test email recipient address" name="recipient" required maxlength="254" placeholder="you@example.com" type="email"/></label><button class="btn btn-outline full-button" type="submit">Send Test Email</button></form>
 <p class="muted-note">Send a test only after saving your settings. This action contacts the configured mail server; tests are rate-limited.</p>
 </div>
-<div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Is Optional</h3><p class="sub">The application works without SMTP.</p></div></div><div class="divider"></div><p class="card-copy">Caffoot Lite must still install, sign in and manage infrastructure without an email server. Configuring SMTP does not, by itself, turn on notifications or password recovery.</p></div>
-<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Capabilities</h3><p class="sub">Account recovery and security notices require verified email addresses.</p></div></div><div class="divider"></div><div class="future-item">Password Recovery <span>Verified Email Required</span></div><div class="future-item">Administrator Notifications <span>Verified Administrators</span></div><div class="future-item">Audit &amp; Report Delivery <span>Future</span></div><div class="future-item">Service Desk &amp; Tickets <span>Future</span></div><p class="muted-note">Recovery and account-security notices are available when email is configured. Audit delivery and tickets remain planned.</p></div>
+<div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Is Optional</h3><p class="sub">The application works without SMTP.</p></div></div><div class="divider"></div><p class="card-copy">Caffoot Lite can still manage inventory and Service Desk tickets when email is unavailable.</p></div>
+<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Capabilities</h3><p class="sub">Account recovery and security notices require verified email addresses.</p></div></div><div class="divider"></div><div class="future-item">Password Recovery <span>Verified Email Required</span></div><div class="future-item">Administrator Notifications <span>Verified Administrators</span></div><div class="future-item">Audit &amp; Report Delivery <span>Future</span></div><div class="future-item">Service Desk &amp; Tickets <span>Configured SMTP Required</span></div></div>
 </div>
 </div>
 </section>
@@ -112,9 +119,225 @@
 <div class="settings-grid settings-maintenance-grid">
 <div class="card card-padded"><div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory using Caffoot Lite's existing consistency rules.</p></div><span class="mini-tag" id="safety-status">Not Run</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Maintenance Safeguards</h3><p class="sub">Administrator access and confirmations protect maintenance actions.</p></div></div><div class="divider"></div><p class="card-copy">Administrator permissions, confirmation steps and safety checks protect saved data.</p></div>
-<div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing inventory and managed options.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
+<div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing operational records and restoring default catalogues.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div><h3>Backups First</h3><p class="sub">Good backups make maintenance safer.</p></div></div><div class="divider"></div><button class="btn btn-outline full-button" data-action="select-settings-tab" data-tab="data" type="button">Review Backup Guidance</button></div>
 </div>
 </section>
+<section class="account-panel optional-features-panel" data-section="features" role="tabpanel" hidden>
+<div class="panel-heading"><div><h2>Optional Features</h2><p>Choose which sections your organisation uses. Features can be enabled independently, with permissions retained.</p></div></div>
+<div class="note"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg><span><strong>Your Information Stays Safe.</strong> Disabling a feature hides its functionality but retains existing records, relationships and permissions. Only administrators can change these settings. Turning a feature on does not grant users permission to access it.</span></div>
+<div id="optional-feature-cards">
+<h3 class="section-title">Infrastructure</h3><div id="optional-feature-infrastructure" class="feature-grid"></div>
+<h3 class="section-title">Additional Features</h3><div id="optional-feature-additional" class="feature-grid"></div>
+</div>
+<p id="optional-feature-feedback" class="muted-note" role="status">Loading feature settings…</p>
+</section>
+
+<section class="account-panel email-template-settings" data-section="email-templates" role="tabpanel" aria-labelledby="settings-email-templates-tab" hidden>
+ <p id="email-template-loading" role="status">Loading Email Templates…</p>
+ <button id="email-template-retry" class="btn btn-outline" type="button" hidden>Try Again</button>
+ <div id="email-template-workspace" hidden>
+  <div class="intro-note" role="note"><span class="info-icon" aria-hidden="true">ⓘ</span><div>Manage account and Service Desk email wording and shared branding. Service Desk templates are available for editing and sample tests.</div></div>
+ <nav class="email-tabs" role="tablist" aria-label="Email template settings sections">
+  <button type="button" class="email-tab" role="tab" aria-selected="true" data-email-tab="templates" id="email-editor-tab" aria-controls="email-template-pane" tabindex="0"><span aria-hidden="true">✉</span> Email Templates</button>
+  <button type="button" class="email-tab" role="tab" aria-selected="false" data-email-tab="branding" id="email-branding-tab" aria-controls="email-branding-pane" tabindex="-1"><span aria-hidden="true">▣</span> Company Branding</button>
+ </nav>
+ <section id="email-template-pane" class="email-pane" role="tabpanel" aria-labelledby="email-editor-tab">
+  <div class="sub-head"><div><h2>Email Templates</h2><p>Select a notification to edit its subject and message. Saving a draft does not change the currently published email.</p></div><span class="small-meta">Administrator Only</span></div>
+  <div class="editor-layout">
+   <aside class="template-list-panel" aria-label="Template types">
+    <div class="template-list-head"><h3>Notification Templates</h3><p>Service Desk and account emails</p></div>
+    <div id="template-list" class="template-list-body"></div>
+    <div class="template-list-bottom">Restore Default loads the original wording for the selected template.</div>
+   </aside>
+   <div class="editor-and-preview">
+    <section class="email-panel" aria-label="Visual email template editor">
+     <div class="editor-top"><h3 id="selected-template-title"></h3><span id="template-status" class="chip-status"></span></div>
+     <div class="editor-desc"><b>Notification:</b> <span id="selected-template-event"></span><br><b>Recipient:</b> <span id="selected-template-recipient"></span></div>
+     <div class="subject-row"><label for="email-subject">Email Subject <span class="required">*</span></label><input id="email-subject" class="form-control" maxlength="240" autocomplete="off" spellcheck="true"></div>
+     <div class="body-label" id="body-editor-label">Email Body</div>
+     <div class="editor-tools" role="group" aria-label="Visual Formatting">
+      <button type="button" class="tool-button" data-format="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" class="tool-button" data-format="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+      <button type="button" class="tool-button" data-format="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+      <div class="tool-separator" aria-hidden="true"></div>
+      <button type="button" class="tool-button" data-format="insertUnorderedList" title="Bullet List" aria-label="Bullet List">☷</button>
+      <button type="button" class="tool-button" id="insert-link" title="Insert Link" aria-label="Insert Link" aria-haspopup="dialog">🔗</button>
+      <div class="tool-separator" aria-hidden="true"></div>
+      <select class="insert-menu" id="insert-menu" aria-label="Insert Placeholder"><option value="">＋ Insert Placeholder…</option></select>
+     </div>
+     <div id="rich-editor" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="body-editor-label" spellcheck="true"></div>
+     <div class="editor-under"><span>Format text without writing HTML.</span><span>Save as Draft before publishing.</span></div>
+     <div class="vars-heading"><h4>Available Variables <span aria-hidden="true">{{variable}}</span></h4><span id="variable-count"></span></div>
+     <p class="vars-intro">These are the placeholders available for <b>this template</b>. Select <b>Insert</b> to add one at the current editing position, or <b>Copy</b> to use it yourself.</p>
+     <div id="variable-list" class="vars-list"></div>
+     <div class="editor-actionbar"><div class="action-info" id="draft-message" aria-live="polite">Published templates remain active while you work on a draft.</div><button type="button" class="btn btn-outline" id="restore-default">Restore Default</button><button type="button" class="btn btn-outline" id="save-draft">Save as Draft</button><button type="button" class="btn btn-primary" id="publish" disabled>Publish</button></div>
+     <div class="test-result" id="editor-feedback" role="status" aria-live="polite"></div>
+    </section>
+    <aside class="email-panel preview-col" aria-label="Sample email preview">
+     <div class="editor-top"><h3>Live Email Preview</h3><span class="chip-status">Sample Only</span></div>
+     <p class="panel-sub">See how the selected wording looks with shared company branding and fictional values.</p>
+     <div class="preview-shell">
+      <div class="email-meta"><div class="meta-line"><b>To</b><span id="preview-to">employee@example.invalid</span></div><div class="meta-line"><b>Subject</b><span id="preview-subject"></span></div></div>
+      <div id="preview-email" class="mail-paper"></div>
+      <p id="email-preview-feedback" class="test-result" role="status" hidden></p>
+     </div>
+     <p class="preview-note">The preview uses fictional data. Caffoot Lite adds required details automatically.</p>
+     <div class="test-controls"><label for="test-email-address">Send Test Email To</label><input id="test-email-address" class="form-control" type="email" required placeholder="admin@example.com" maxlength="254" autocomplete="off"><button type="button" id="send-test" class="btn btn-outline"><span aria-hidden="true">✉</span> Send Test Email</button><div class="test-result" id="test-result" aria-live="polite">Test emails use fictional sample values and your saved SMTP settings.</div></div>
+    </aside>
+   </div>
+  </div>
+ </section>
+ <section id="email-branding-pane" class="email-pane" role="tabpanel" aria-labelledby="email-branding-tab" hidden>
+  <div class="sub-head"><div><h2>Company Branding</h2><p>Configure company details once and use them consistently in every supported email template.</p></div><span class="small-meta">Shared Across All Templates</span></div>
+  <div class="brand-layout">
+   <section class="email-panel brand-panel" aria-label="Company branding editor">
+    <h3>Organisation Identity</h3><p class="panel-sub">Set the company name, colours, logo and footer used in outgoing emails.</p>
+    <div class="brand-form">
+     <div class="brand-field"><label for="company-name">Company Name <span class="required">*</span></label><input class="form-control" id="company-name" maxlength="80"></div>
+     <div class="brand-row">
+      <div class="brand-field"><label for="brand-primary">Primary Colour</label><div class="brand-colour-wrap"><input id="brand-primary" type="color" value="#213d56"><code id="primary-code">#213D56</code></div></div>
+      <div class="brand-field"><label for="brand-accent">Accent Colour</label><div class="brand-colour-wrap"><input id="brand-accent" type="color" value="#ed8532"><code id="accent-code">#ED8532</code></div></div>
+     </div>
+     <div class="brand-field"><label for="logo-upload">Company Logo <span style="font-weight:500;color:var(--muted)">(Optional)</span></label><div class="upload-box"><div class="upload-icon">▧</div><div><b id="logo-label">No Logo Uploaded</b><p>PNG or JPEG · Up to 2 MB · Automatically scaled without distortion</p></div><button class="btn btn-outline" type="button" id="choose-logo">Upload Logo</button><input type="file" id="logo-upload" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="Upload PNG or JPEG company logo"></div><div style="margin-top:9px;display:flex;gap:10px;align-items:center"><button type="button" class="btn btn-tiny btn-outline" id="remove-logo" disabled>Remove Logo</button><span class="brand-note">Without a logo, the company name appears as the email heading.</span></div></div>
+     <div class="brand-field"><label for="brand-footer">Email Footer</label><textarea class="form-control" rows="4" id="brand-footer" maxlength="2000"></textarea><p class="helper">Shared footer for all supported notifications. Template wording stays separate.</p></div>
+     <div class="brand-preview-actions"><span class="brand-note" id="branding-feedback" role="status" aria-live="polite">Changes appear in the preview before you save.</span><button class="btn btn-primary" id="save-branding" type="button">Save Company Branding</button></div>
+    </div>
+   </section>
+   <aside class="email-panel" aria-label="Company branding preview"><div class="editor-top"><h3>Shared Branding Preview</h3><span class="chip-status">Sample Only</span></div><p class="panel-sub">See your branding on a fictional support email.</p><div class="preview-shell brand-preview-mock"><div class="email-meta"><div class="meta-line"><b>To</b><span>employee@example.invalid</span></div><div class="meta-line"><b>Subject</b><span>Sample Caffoot notification</span></div></div><div id="branding-preview-email" class="mail-paper"></div></div><p class="preview-note">Branding is shared across templates. Restoring an individual template default does not reset these settings.</p></aside>
+  </div>
+ </section>
+ </div>
+ <dialog class="email-link-dialog" aria-labelledby="email-link-title">
+  <h3 id="email-link-title">Insert Link</h3>
+  <p>Select words in the message to use as the link text, or enter an address to use as the text.</p>
+  <label for="email-link-address">Link Address</label>
+  <input id="email-link-address" class="form-control" type="text" inputmode="url" maxlength="2048" placeholder="https://example.invalid/help" autocomplete="off">
+  <p id="email-link-feedback" class="test-result error" role="alert"></p>
+  <div class="email-link-actions">
+   <button type="button" class="btn btn-outline" id="email-link-cancel">Cancel</button>
+   <button type="button" class="btn btn-primary" id="email-link-confirm">Insert Link</button>
+  </div>
+ </dialog>
+</section>
+
+<section class="account-panel service-desk-settings" data-section="service-desk" role="tabpanel" aria-labelledby="settings-service-desk-tab" hidden>
+  <div class="panel-heading"><div><h2>Service Desk Settings</h2><p>Manage working hours, excluded dates and the shared category list.</p></div></div>
+  <div class="note"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-info"/></svg>
+    <span><strong>Working-Time Reporting.</strong> The support calendar measures eligible time for ticket resolution. People can submit tickets at any time.</span></div>
+  <p class="service-desk-report-notice" role="status" data-support-timezone hidden></p>
+  <p data-support-feedback role="status">Loading Service Desk settings…</p>
+  <div data-support-settings hidden>
+    <nav class="subnav" role="tablist" aria-label="Service Desk Settings">
+      <button type="button" role="tab" id="support-hours-tab" aria-controls="support-hours" aria-selected="true" class="active" data-support-tab>◷ Working Hours</button>
+      <button type="button" role="tab" id="support-dates-tab" aria-controls="support-dates" aria-selected="false" tabindex="-1" data-support-tab>▣ Excluded Dates</button>
+      <button type="button" role="tab" id="support-categories-tab" aria-controls="support-categories" aria-selected="false" tabindex="-1" data-support-tab>☷ Ticket Categories</button>
+    </nav>
+    <section id="support-hours" role="tabpanel" aria-labelledby="support-hours-tab">
+      <div class="panel-heading"><div><h2>Working Hours</h2><p>Configure one continuous working period for each enabled day.</p></div></div>
+      <div class="support-hours-layout">
+        <form class="card card-padded" data-support-form="working-hours">
+          <h3>Weekly Support Schedule</h3><p class="card-copy">Choose the days your IT team normally operates and enter a period for each open day.</p>
+          <div class="support-day support-day-heading" aria-hidden="true"><span>Day</span><span>Availability</span><span>Start Time</span><span>End Time</span></div>
+          <div data-support-week></div>
+          <div class="service-desk-form-actions">
+            <button type="reset" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">Save Working Hours</button>
+          </div>
+        </form>
+        <aside class="card card-padded support-schedule-rules">
+          <h3>How Working Time Is Measured</h3>
+          <dl>
+            <dt>Scheduled Hours Only</dt><dd>Count time inside each enabled day’s working period.</dd>
+            <dt>Excluded Dates</dt><dd>Skip dates when your support team is closed.</dd>
+            <dt>On Hold Intervals</dt><dd>Deduct the parts of recorded On Hold intervals that overlap working time.</dd>
+            <dt>Historical Accuracy</dt><dd>Calendar changes apply from the time you save them. Completed measurements are retained.</dd>
+          </dl>
+          <div class="support-summary"><h3>Weekly Schedule Preview</h3><dl data-support-summary></dl></div>
+          <p class="card-copy" data-support-timezone-description></p>
+        </aside>
+      </div>
+    </section>
+    <section id="support-dates" role="tabpanel" aria-labelledby="support-dates-tab" hidden>
+      <div class="panel-heading"><div><h2>Excluded Dates</h2><p>Exclude holidays, training days or company shutdowns from eligible working time.</p></div></div>
+      <div class="card card-padded">
+        <h3>Add Excluded Date</h3><p class="card-copy">Enter a date and reason. People can still submit tickets on that date.</p>
+        <form class="support-add-form" data-support-form="add-date">
+          <label class="service-desk-field">Excluded Date<input type="date" name="date" required></label>
+          <label class="service-desk-field">Reason<input type="text" name="reason" maxlength="100" required></label>
+          <button type="submit" class="btn btn-primary">Add Excluded Date</button>
+        </form>
+      </div>
+      <div class="card card-padded support-list">
+        <h3>Registered Excluded Dates</h3><p class="card-copy">Dates are shown in chronological order.</p>
+        <table class="device-table" role="table"><thead><tr><th scope="col">Date</th><th scope="col">Reason</th><th scope="col">Actions</th></tr></thead>
+          <tbody data-support-exclusions></tbody>
+        </table>
+      </div>
+      <p class="note">Adding or removing an excluded date applies from the time of the change. Earlier measured time is retained.</p>
+    </section>
+    <section id="support-categories" role="tabpanel" aria-labelledby="support-categories-tab" hidden>
+      <div class="panel-heading"><div><h2>Ticket Categories</h2><p>Manage the single shared category list used when creating tickets.</p></div></div>
+      <div class="card card-padded">
+        <h3>Add Ticket Category</h3><p class="card-copy">New categories appear alphabetically. Other / Not Listed is always available last.</p>
+        <form class="support-add-form" data-support-form="add-category">
+          <label class="service-desk-field">Category Name<input type="text" name="name" maxlength="90" required></label>
+          <button type="submit" class="btn btn-primary">Add Category</button>
+        </form>
+      </div>
+      <div class="card card-padded support-list">
+        <h3>Existing Ticket Categories</h3><p class="card-copy">Rename, hide or restore categories while preserving existing ticket classifications.</p>
+        <table class="device-table" role="table"><thead><tr><th scope="col">Category Name</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody data-support-categories></tbody>
+        </table>
+      </div>
+      <p class="note">Only authorised IT staff can change a ticket’s category after submission.</p>
+    </section>
+    <dialog class="card card-padded support-settings-dialog" aria-labelledby="support-dialog-title">
+      <form data-support-confirm>
+        <h3 id="support-dialog-title"></h3>
+        <p class="card-copy" data-support-confirm-description></p>
+        <label class="service-desk-field" data-support-rename hidden>Category Name<input type="text" name="name" maxlength="90"></label>
+        <p data-support-confirm-error role="alert" hidden></p>
+        <div class="service-desk-form-actions"><button type="button" class="btn btn-outline" data-support-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary" data-support-confirm-button></button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</section>
 <footer class="footer"><span>Caffoot Lite · Infrastructure, Simplified.</span><span>Settings &amp; Data · Caffoot Lite</span></footer>
 </main></div><!-- /interface-template -->
+
+<!-- interface-template:settings/optional-feature-card --><article class="card card-padded" data-feature-card="{{slot:0}}"><div class="card-head"><span class="iconwrap {{slot:10}}"><svg viewBox="0 0 24 24" aria-hidden="true">{{slot:1}}</svg></span><div><h4 class="feature-title">{{slot:2}}</h4><p class="description">{{slot:3}}</p></div></div><div class="separator"></div><div class="feature-bottom"><span class="status {{slot:11}}" data-feature-status>{{slot:4}}</span><label class="toggle-label {{slot:12}}" for="optional-feature-{{slot:14}}"><span>{{slot:5}}</span><input id="optional-feature-{{slot:14}}" class="switch" type="checkbox" role="switch" aria-label="{{slot:6}}" aria-checked="{{slot:7}}" data-optional-feature="{{slot:0}}" {{slot:8}} {{slot:9}}></label></div>{{slot:13}}</article><!-- /interface-template -->
+
+<!-- interface-template:settings/lifecycle-settings -->
+<div id="lifecycle-settings">
+  <button type="button" class="btn btn-outline" data-action="close-lifecycle-settings">Back To Optional Features</button>
+  <div class="panel-heading"><div><h2>Lifecycle Settings</h2><p>Set warning periods and expected lifespans for physical equipment.</p></div></div>
+  <form id="lifecycle-settings-form">
+    <section class="card card-padded">
+      <div class="card-head"><span class="iconwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"></use></svg></span>
+        <div><h3>Warning Periods</h3><p>Each warning period accepts 0 to 3,650 days. Use 0 for warnings on the date itself. Past dates still appear as expired or overdue.</p></div>
+      </div>
+      <div class="settings-grid smtp-fields">
+        <label class="setting-field">Warranty Expiry (Days)<input type="number" name="warrantyDays" min="0" max="3650" step="1" required value="{{slot:0}}"></label>
+        <label class="setting-field">Planned Replacement (Days)<input type="number" name="replacementDays" min="0" max="3650" step="1" required value="{{slot:1}}"></label>
+      </div>
+    </section>
+    <section class="card card-padded">
+      <div class="card-head"><span class="iconwrap orange"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-box"></use></svg></span>
+        <div><h3>Expected Equipment Lifespan</h3><p>Enter 1 to 100 years. Leave a lifespan blank to skip calculating a replacement date for that type.</p></div>
+      </div>
+      <div class="lifecycle-lifespans">{{slot:2}}</div>
+    </section>
+    <p class="muted-note" data-lifecycle-settings-feedback role="status"></p>
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-action="close-lifecycle-settings">Cancel</button><button class="btn btn-primary" type="submit">Save Settings</button></div>
+  </form>
+</div>
+<!-- /interface-template -->
+
+<!-- interface-template:settings/lifecycle-lifespan-item -->
+<label class="setting-field lifecycle-lifespan-row"><span>{{slot:0}}{{slot:1}}</span>
+  <input type="number" name="lifespan-{{slot:2}}" data-type-name="{{slot:3}}" min="1" max="100" step="1" placeholder="Not Set" aria-label="{{slot:0}} lifespan in years" value="{{slot:4}}">
+</label>
+<!-- /interface-template -->

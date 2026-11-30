@@ -32,6 +32,7 @@
 
 <!-- interface-template:devices/render-devices-html-4 -->
                                         <tr>
+                                            {{slot:12}}
                                             <td><button type="button" data-action="view-device" data-id="{{slot:0}}" class="device-name" title="View device details">{{slot:1}}</button><div class="device-detail">{{slot:2}}</div></td>
                                             <td><span class="device-chip {{slot:3}}">{{slot:4}}</span></td>
                                             <td>{{slot:5}}{{slot:6}}</td>
@@ -47,7 +48,7 @@
                                         </tr>
                                     <!-- /interface-template -->
 
-<!-- interface-template:devices/render-devices-html-5 --><tr><td colspan="7" class="device-empty"><div ><strong>{{slot:0}}</strong><p>{{slot:1}}</p><button type="button" class="{{slot:4}}" data-action="{{slot:2}}">{{slot:3}}</button></div></td></tr><!-- /interface-template -->
+<!-- interface-template:devices/render-devices-html-5 --><tr><td colspan="{{slot:5}}" class="device-empty"><div ><strong>{{slot:0}}</strong><p>{{slot:1}}</p><button type="button" class="{{slot:4}}" data-action="{{slot:2}}">{{slot:3}}</button></div></td></tr><!-- /interface-template -->
 
 <!-- interface-template:devices/render-devices-html-6 --><div class="intelligence-metric"><div class="metric-top"><span class="metric-label">{{slot:0}}</span><span class="metric-ico"><i class="fa-solid {{slot:1}}" aria-hidden="true"></i></span></div><div class="metric-number">{{slot:2}}</div><div class="metric-caption">{{slot:3}}</div></div><!-- /interface-template -->
 
@@ -175,6 +176,10 @@
 
 <!-- interface-template:devices/open-device-detail-view-6 --><button type="button" data-action="navigate-to-device-rack" data-id="{{slot:0}}" class="btn btn-outline device-details-secondary-action"><i class="fa-solid fa-server" aria-hidden="true"></i>View in rack</button><!-- /interface-template -->
 
+<!-- interface-template:devices/device-tickets-panel --><div id="device-details-panel-tickets" role="tabpanel" aria-labelledby="device-details-tab-tickets" class="device-details-panel device-review-grid" hidden>
+                        {{slot:0}}
+                    </div><!-- /interface-template -->
+
 <!-- interface-template:devices/open-device-detail-view-7 --><div class="device-details-dialog device-review-dialog">
                 <header class="device-review-head">
                   <div class="device-review-headline">
@@ -208,7 +213,10 @@
                         {{slot:16}}
                         {{slot:17}}
                     </div>
+                    {{slot:24}}
+                    <div id="device-details-panel-associated" role="tabpanel" aria-labelledby="device-details-tab-associated" class="device-details-panel device-review-grid" hidden><p role="status">Loading associated equipment…</p></div>
                     {{slot:18}}
+                    {{slot:23}}
                 </div>
                 <footer class="device-details-action-footer device-review-footer">
                     <button type="button" data-action="duplicate-device-from-details" data-id="{{slot:19}}" class="btn btn-outline device-details-secondary-action"><i class="fa-solid fa-copy" aria-hidden="true"></i>Duplicate</button>
@@ -265,3 +273,5 @@
 <!-- interface-template:devices/initialise-device-tabs-1 --><h3><span class="mini-icon" aria-hidden="true">▣</span>Server Services</h3><p>Choose the functions recorded on this server, without leaving the form.</p><div id="server-services-fields"></div><!-- /interface-template -->
 
 <!-- interface-template:devices/initialise-device-tabs-2 --><h3><span class="mini-icon" aria-hidden="true">▣</span>Installed Software</h3><p>Choose any number of items applicable to this device type, without leaving this form.</p><div id="device-form-installed-software-fields"></div><!-- /interface-template -->
+
+<!-- interface-template:devices/device-assigned-panel --><div id="device-details-panel-assigned" role="tabpanel" aria-labelledby="device-details-tab-assigned" class="device-details-panel device-review-grid" hidden><p role="status">Loading assignment…</p></div><!-- /interface-template -->

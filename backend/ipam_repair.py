@@ -1,10 +1,10 @@
 """Published safe IPAM integrity repair, applied to central SQLite."""
 import json
-from .audit_events import attribute_event
+from .audit_events import attribute_event, audit_subject
 import time
 from datetime import datetime, timezone
 
-from .application_integrity import validate_detached_application_state
+from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import reconstruct_inventory
 from .ipam_validation import ip_belongs_to_subnet
 from .normalisation_validation import validate_normalisation_devices
@@ -16,7 +16,7 @@ def plan_ipam_repairs(state):
     """Derive only the safe device-owned IPAM synchronisations in v1.3.3."""
     owners = {}
     for device in state["devices"]:
-        if device.get("primaryIp"):
+        if device.get("primaryIp") and device.get("primaryIpMode") != "basic":
             owners.setdefault(device["primaryIp"], []).append(device)
     fixes = []
     for ip, devices in owners.items():
@@ -87,7 +87,8 @@ def apply_ipam_repairs(connection, account_id, expected_fixes):
                        if existing.get(key) != updated.get(key)][:16]
                       if existing else [])
             changes.append({
-                "action": action, "kind": "IPAM", "label": ip, "fields": fields
+                "action": action, "kind": "IPAM", "label": ip, "fields": fields,
+                **audit_subject("IPAM", ip, ip)
             })
         validate_normalisation_devices(state)
         errors = validate_detached_application_state(state)

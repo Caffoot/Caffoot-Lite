@@ -8,12 +8,37 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 
 | Source | Purpose |
 | --- | --- |
-| [`tests/`](../../tests/) | Python unit checks for schema, users, sessions, access, imports, device/IPAM/rack operations and validation |
+| [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
 | [`tests/test_compose_lifecycle.py`](../../tests/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
-| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image, complete-volume schema-10→11 upgrade and matching v2.1 restore; see [rehearsal instructions](Upgrade-And-Restore-Rehearsal.md) |
+| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](../development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
+
+## Device Registration, Reissue And Optional Storage
+
+Focused backend commands and source/transaction boundaries are recorded in
+[Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md).
+The existing browser workflow also runs `tests/device-stock-interface.cjs` and
+`tests/device-storage-interface.cjs` against real isolated HTTPS/SQLite. Set
+`CAFFOOT_DEVICE_CAPTURE=1` for changed-screen desktop/mobile light/dark captures,
+with `CAFFOOT_DEVICE_STOCK_OUTPUT` and `CAFFOOT_STORAGE_OUTPUT` as destinations.
+See [actual results and gallery](../development-handovers/evidence/device-stock-registration/Report.md).
+
+## Stock Circulation Checks
+
+<a id="unreleased-stock-circulation-checks"></a>
+
+The stock circulation checks include [assignment-closure tests](../../tests/test_assignment_closure.py),
+[circulation and privacy tests](../../tests/test_stock_circulation.py) and the real
+[HTTPS browser flow](../../tests/stock-circulation-interface.cjs). The latter captures
+52 fictional desktop/mobile light/dark views when `CAFFOOT_CIRCULATION_CAPTURE=1`.
+See [the version-pinned report](../development-handovers/evidence/stock-circulation/Report.md)
+for actual commands, passes, skips, source hashes and separate owner visual review.
+The [unassigned-Device return tests](../../tests/test_unassigned_device_returns.py) and
+[real browser flow](../../tests/unassigned-device-return-interface.cjs) cover the separately
+approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
+These tests complement, rather than replace, native acceptance and release verification.
 
 ## Archived audit and migration evidence
 
@@ -27,13 +52,13 @@ The 25 earlier audit, workflow, test-matrix and draft migration documents are ac
 - [Release documentation](../../.github/workflows/release-documentation.yml) — required `release-documentation` pull-request status check; its check identifier must remain stable.
 - [Git history secret scan](../../.github/workflows/git-history-secrets.yml) — full-history secret scan on pull requests and main.
 - [Publish Caffoot Lite](../../.github/workflows/publish-release.yml) — owner-started release workflow with read-only pull-request preflight and shared release checks; publication requires a separate explicit owner decision.
-- [Release preflight verifier](../../scripts/verify_release.py) and [focused tests](../../tests/test_release_preflight.py) — verify that the version shown in About matches release notes, Portainer and current installation guidance, without publishing anything.
+- [Release preflight verifier](../../scripts/verify_release.py) and [focused tests](../../tests/test_release_preflight.py) — verify that the version shown in About matches release notes, Portainer and current installation guidance, without publishing anything. A read-only PR check permits an explicitly unreleased README target with draft notes while checking the published installation files. An explicit publication version must match every release file; the read-only allowance grants no publication rights.
 
 Workflows have path filters to conserve CI minutes. A documentation-only PR may not trigger backend or browser checks; don't claim it did. The manual publishing workflow calls the existing test workflows at the release gate, regardless of PR path filters, and publishes nothing unless each required job succeeds.
 
 ## Maintenance procedure
 
-**Across chat sessions:** Match source and evidence to the intended version using [Development Status](Development-Status.md). Published v2.1 is the tagged schema-10 release; `main` also contains accepted but unreleased Stage 1. The [historical v2.1 handover](../historical/development-handovers/v2.1.md) preserves release evidence. Do not restart completed integration or present historical test results as checks of a later source.
+**Across chat sessions:** Verify current GitHub state, the approved issues and [Development Status](Development-Status.md) before resuming. v2.2 uses schema 32; v2.1 uses schema 10. Verify the relevant revision and accepted evidence in Development Status. Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
 
 1. Review the product-owner-approved scope, current decisions and the [contribution guide](../../CONTRIBUTING.md). [#215](https://github.com/Caffoot/Caffoot-Lite/issues/215) and [#218](https://github.com/Caffoot/Caffoot-Lite/issues/218) are completed historical release records, not live development restrictions.
 2. Verify the protected `main` branch, relevant CI and [published v1.3.3 compatibility baseline](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3).
@@ -57,3 +82,14 @@ Check changed Markdown links manually against the current repository tree. The h
 The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, including manual same-device backup/restore testing, are recorded in [completed release tracker #218](https://github.com/Caffoot/Caffoot-Lite/issues/218). The manual restore did not prove off-host backup resilience. Subsequently, the v2.0.2 security correction and testing were tracked in [#255](https://github.com/Caffoot/Caffoot-Lite/issues/255) and its release preparation in [PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256). [Caffoot Lite v2.0.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2) was published on 2 November 2026. These records are historical evidence, not instructions to repeat completed release work.
 
 [Start here](README.md) · [Inventory migration](05-Inventory-and-Migration.md)
+
+## Device Assignment Checks
+
+Run `PYTHONPATH=tests:. python -m unittest test_device_assignments test_device_assignments_http -v`
+for allocation atomicity, identity/history preservation, permissions and private
+employee views. `node tests/device-assignments-interface.cjs` exercises both
+entry points and the two My Equipment sections against real HTTPS/SQLite.
+Set `CAFFOOT_EQUIPMENT_OUTPUT` to retain screenshots and measurements; use
+`CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
+The [Batch 3.4 report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Report.md)
+records actual results, source-preservation checks and remaining owner decisions.

@@ -29,7 +29,10 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
         self.db.close()
 
     def snapshot(self):
-        return {name: self.db.execute('SELECT * FROM "' + name + '" ORDER BY rowid').fetchall()
+        # Receipt tables have composite primary keys and no rowid.
+        return {name: self.db.execute('SELECT * FROM "' + name + '" ORDER BY ' +
+                                      ({'service_desk_message_reads': 'account_id,message_id',
+                                        'service_desk_ticket_reads': 'account_id,ticket_id'}.get(name, 'rowid'))).fetchall()
                 for name, in self.db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")}
 
     def populate_matrix(self):
@@ -63,6 +66,7 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
         expected = {(account, section): level for account, section, level in before["account_permission_overrides"]}
         for account, policy in policies.items():
             if policy.active and not policy.is_admin:
+                expected[account, "IT Assets"] = "deny"
                 for section in SECTIONS:
                     level = policy.permissions.get(section)
                     if level != "edit" and (account, section) not in expected:
@@ -75,7 +79,15 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
         self.assertEqual({(account, section): level for account, section, level in after["account_permission_overrides"]}, expected)
         for table in before:
             if table not in ("schema_migrations", "roles", "role_grants", "account_roles", "account_permission_overrides", "account_sessions", "account_email_proofs"):
-                self.assertEqual(after[table], before[table], table)
+                expected_rows = before[table]
+                if table == "accounts":
+                    expected_rows = [(*row, 0) for row in expected_rows]
+                elif table == "sqlite_sequence":
+                    # Schemas 21 and 22 each seed eight independent categories.
+                    expected_rows = expected_rows + [("supplier_categories", 8), ("supplier_issue_categories", 8)]
+                self.assertEqual(after[table], expected_rows, table)
+        self.assertEqual(after["account_password_change_proofs"], [])
+        self.assertEqual(after["service_desk_message_reads"], [])
         for table in ("roles", "role_grants", "account_roles"):
             self.assertEqual([row for row in after[table] if (row[0] if table == "roles" else row[0] if table == "role_grants" else row[1]) != role], before[table], table)
         for account, policy in policies.items():
@@ -106,7 +118,7 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
                 schema.initialise_database(self.db)
         self.assertEqual(list(self.db.iterdump()), before)
 
-    def test_schema_ten_reaches_twelve_sequentially_and_preserves_legacy_levels(self):
+    def test_schema_ten_reaches_current_version_sequentially_and_preserves_legacy_levels(self):
         self.db.close()
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys=ON")
@@ -118,7 +130,7 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
         self.db.execute("INSERT INTO account_permissions VALUES(2,'Racks','edit')")
         self.db.commit()
         schema.initialise_database(self.db)
-        self.assertEqual(self.db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(), [(n,) for n in range(1, 13)])
+        self.assertEqual(self.db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(), [(n,) for n in range(1, schema.SCHEMA_VERSION + 1)])
         self.assertEqual(evaluate_role_policy(self.db, 1).permissions, {"Devices": "read"})
         self.assertEqual(evaluate_role_policy(self.db, 2).permissions, {"Racks": "edit"})
         self.assertEqual(evaluate_role_policy(self.db, 3).permissions, {})
@@ -193,7 +205,7 @@ class BuiltinRoleAdministrationTests(unittest.TestCase):
     def test_fresh_defaults_and_new_accounts_remain_staff_only(self):
         self.assertEqual(self.db.execute("SELECT role_key,name,enabled,is_builtin FROM roles ORDER BY id").fetchall(),
                          [("staff_member", "Staff Member", 1, 1), ("it_staff", "IT Staff", 1, 1)])
-        self.assertEqual(dict(self.db.execute("SELECT section,level FROM role_grants WHERE role_id=?", (self.role,))), dict.fromkeys(SECTIONS, "edit"))
+        self.assertEqual(dict(self.db.execute("SELECT section,level FROM role_grants WHERE role_id=?", (self.role,))), dict.fromkeys((*SECTIONS, "IT Assets"), "edit"))
         self.assertFalse(self.db.execute("SELECT 1 FROM account_roles WHERE role_id=?", (self.role,)).fetchone())
         self.assertEqual(evaluate_role_policy(self.db, self.tim).permissions, {})
         self.assertFalse(evaluate_role_policy(self.db, self.tim).requires_mfa)
@@ -203,8 +215,8 @@ class BuiltinRoleAdministrationTests(unittest.TestCase):
         self.assign(self.tim)
         for section in ("Devices", "Racks"):
             self.change({"type": "override.set", "userId": self.dave, "section": section, "level": "read"})
-        self.assertEqual(evaluate_role_policy(self.db, self.dave).permissions, {"Devices": "read", "IPAM": "edit", "Racks": "read"})
-        self.assertEqual(evaluate_role_policy(self.db, self.tim).permissions, dict.fromkeys(SECTIONS, "edit"))
+        self.assertEqual(evaluate_role_policy(self.db, self.dave).permissions, {"Devices": "read", "IPAM": "edit", "Racks": "read", "IT Assets": "edit"})
+        self.assertEqual(evaluate_role_policy(self.db, self.tim).permissions, dict.fromkeys((*SECTIONS, "IT Assets"), "edit"))
         for enabled in (False, True):
             self.change({"type": "role.update", "roleId": self.role, "name": "IT Staff", "enabled": enabled, "grants": {"IPAM": "read"}})
             self.assertEqual(evaluate_role_policy(self.db, self.tim).permissions, {"IPAM": "read"} if enabled else {})
@@ -234,16 +246,18 @@ class BuiltinRoleAdministrationTests(unittest.TestCase):
         self.assertFalse(self.db.execute("SELECT 1 FROM account_sessions WHERE account_id=?", (self.tim,)).fetchone())
         self.assertTrue(login_session(self.db, "tim", "password", mfa_code=code_at(secret, 59), now=59))
 
-    def test_upgrade_staff_only_requires_mfa_even_with_three_preserved_denials(self):
+    def test_upgrade_staff_only_requires_mfa_even_with_four_preserved_denials(self):
         # Recreate the accepted schema-11 starting point with real credentials.
         self.db.close()
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys=ON")
         with patch.object(schema, "SCHEMA_VERSION", 11):
             schema.initialise_database(self.db)
-        owner, secret = bootstrap_first_admin(self.db, "old-owner", "password")
-        confirm_admin_mfa(self.db, owner, code_at(secret, 59), timestamp=59)
-        staff = create_user(self.db, owner, "old-staff", "password")
+        # Prepare historical accounts before the Staff directory existed.
+        with patch('backend.accounts.link_account_staff'), patch('backend.permissions.link_account_staff'):
+            owner, secret = bootstrap_first_admin(self.db, "old-owner", "password")
+            confirm_admin_mfa(self.db, owner, code_at(secret, 59), timestamp=59)
+            staff = create_user(self.db, owner, "old-staff", "password")
         token = login_session(self.db, "old-staff", "password", now=59)
         schema.initialise_database(self.db)
         policy = evaluate_role_policy(self.db, staff)
@@ -252,7 +266,7 @@ class BuiltinRoleAdministrationTests(unittest.TestCase):
         self.assertIsNone(session_account(self.db, token, now=60))
         with self.assertRaises(MFAEnrolmentRequired):
             login_session(self.db, "old-staff", "password", report_enrolment=True, now=60)
-        self.assertEqual(dict(self.db.execute("SELECT section,level FROM account_permission_overrides WHERE account_id=?", (staff,))), dict.fromkeys(SECTIONS, "deny"))
+        self.assertEqual(dict(self.db.execute("SELECT section,level FROM account_permission_overrides WHERE account_id=?", (staff,))), dict.fromkeys((*SECTIONS, "IT Assets"), "deny"))
         _, pending = start_required_mfa_enrolment(self.db, "old-staff", "password")
         confirm_required_mfa_enrolment(self.db, "old-staff", "password", code_at(pending, 59), timestamp=59)
         self.assertFalse(self.db.execute("SELECT 1 FROM account_sessions WHERE account_id=?", (staff,)).fetchone())

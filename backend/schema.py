@@ -5,8 +5,29 @@ email-challenge tables support the authenticated server without changing
 the published inventory import format."""
 import sqlite3
 from backend.role_policy import evaluate_role_policy
+from backend.stock_schema import migrate_it_asset_stock, validate_it_asset_stock
+from backend.assignment_closure import migrate_assignment_closure, validate_assignment_closure
+from backend.equipment_associations import migrate_equipment_associations, validate_equipment_associations
+from backend.handover_schema import migrate_device_handovers, validate_device_handovers
 
-SCHEMA_VERSION = 12
+from backend.supplier_schema import migrate_suppliers
+from backend.supplier_issue_schema import migrate_supplier_issues
+
+from backend.equipment_supplier_schema import migrate_equipment_suppliers
+
+from backend.equipment_lifecycle_schema import migrate_equipment_lifecycle
+
+from backend.service_desk_schema import (migrate_service_desk, migrate_service_desk_reporting,
+                                         migrate_ticket_software, migrate_message_reads,
+                                         validate_message_reads, migrate_ticket_reads, validate_ticket_reads)
+
+from backend.email_templates import migrate_email_templates
+
+from backend.staff_employment import reconcile_employment_logins
+
+from backend.shared_device_schema import migrate_shared_devices, validate_relationships
+
+SCHEMA_VERSION = 32
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -55,8 +76,33 @@ CREATE TABLE IF NOT EXISTS inventory_change_history (
 
 def initialise_database(connection: sqlite3.Connection) -> None:
     """Apply schema changes in one transaction; fail closed on newer versions."""
+    # SQLite's table-rebuild procedure requires changing FK enforcement before
+    # beginning the transaction. The writer lock and final FK check cover both
+    # rebuilt tables and their unchanged dependants.
+    has_migrations = connection.execute(
+        "SELECT 1 FROM sqlite_schema WHERE name='schema_migrations' AND type='table'"
+    ).fetchone()
+    rebuild = SCHEMA_VERSION >= 29 and (not has_migrations or not connection.execute(
+        'SELECT 1 FROM schema_migrations WHERE version=29'
+    ).fetchone())
+    restore_foreign_keys = rebuild and connection.execute('PRAGMA foreign_keys').fetchone()[0]
+    if restore_foreign_keys:
+        connection.execute('PRAGMA foreign_keys=OFF')
+    try:
+        _initialise_database(connection)
+    finally:
+        if restore_foreign_keys:
+            connection.execute('PRAGMA foreign_keys=ON')
+
+
+def _initialise_database(connection):
     connection.execute("BEGIN IMMEDIATE")
     try:
+        # Read the database before creating any tables. An existing installation
+        # can have no inventory records and must still keep its upgrade defaults.
+        existing_database = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchone() is not None
         connection.execute("""
             CREATE TABLE IF NOT EXISTS schema_migrations (
                 version INTEGER PRIMARY KEY,
@@ -190,10 +236,180 @@ def initialise_database(connection: sqlite3.Connection) -> None:
         if SCHEMA_VERSION >= 12 and 12 not in versions:
             migrate_configurable_builtin_roles(connection)
             connection.execute("INSERT INTO schema_migrations(version) VALUES(12)")
+        if SCHEMA_VERSION >= 13 and 13 not in versions:
+            connection.execute("""
+                CREATE TABLE organisation_features (
+                    feature TEXT PRIMARY KEY CHECK(feature IN
+                        ('devices','ipam','racks','suppliers','equipment_lifecycle')),
+                    enabled INTEGER NOT NULL CHECK(typeof(enabled)='integer' AND enabled IN (0,1)),
+                    CHECK(feature IN ('devices','ipam','racks') OR enabled=0)
+                )
+            """)
+            connection.executemany(
+                "INSERT INTO organisation_features(feature,enabled) VALUES(?,?)",
+                [(feature, int(existing_database and feature in ('devices','ipam','racks')))
+                 for feature in ('devices','ipam','racks','suppliers','equipment_lifecycle')],
+            )
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(13)")
+        if SCHEMA_VERSION >= 14 and 14 not in versions:
+            migrate_staff_directory(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(14)")
+        if SCHEMA_VERSION >= 15 and 15 not in versions:
+            migrate_device_assignments(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(15)")
+        if SCHEMA_VERSION >= 16:
+            if 16 not in versions:
+                migrate_it_asset_stock(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(16)")
+            else:
+                validate_it_asset_stock(connection)
+        if SCHEMA_VERSION >= 17:
+            if 17 not in versions:
+                migrate_assignment_closure(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(17)")
+            else:
+                validate_assignment_closure(connection)
+        if SCHEMA_VERSION >= 18:
+            if 18 not in versions:
+                migrate_equipment_associations(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(18)")
+            else:
+                validate_equipment_associations(connection)
+        if SCHEMA_VERSION >= 19:
+            if 19 not in versions:
+                migrate_device_handovers(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(19)")
+            else:
+                validate_device_handovers(connection)
+        if SCHEMA_VERSION >= 20 and 20 not in versions:
+            migrate_it_staff_stock_default(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(20)")
+        if SCHEMA_VERSION >= 21 and 21 not in versions:
+            migrate_suppliers(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(21)")
+        if SCHEMA_VERSION >= 22 and 22 not in versions:
+            migrate_supplier_issues(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(22)")
+        if SCHEMA_VERSION >= 23 and 23 not in versions:
+            migrate_equipment_suppliers(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(23)")
+        if SCHEMA_VERSION >= 24 and 24 not in versions:
+            migrate_equipment_lifecycle(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(24)")
+        if SCHEMA_VERSION >= 25 and 25 not in versions:
+            migrate_service_desk(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(25)")
+        if SCHEMA_VERSION >= 26 and 26 not in versions:
+            migrate_ticket_software(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(26)")
+        if SCHEMA_VERSION >= 27 and 27 not in versions:
+            migrate_service_desk_reporting(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(27)")
+        if SCHEMA_VERSION >= 28 and 28 not in versions:
+            migrate_email_templates(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(28)")
+        if SCHEMA_VERSION >= 29:
+            if 29 not in versions:
+                migrate_shared_devices(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(29)")
+            else:
+                validate_relationships(connection)
+        if SCHEMA_VERSION >= 30 and 30 not in versions:
+            connection.execute("ALTER TABLE accounts ADD COLUMN must_change_password INTEGER "
+                               "NOT NULL DEFAULT 0 CHECK(must_change_password IN (0,1))")
+            connection.execute("""
+                CREATE TABLE account_password_change_proofs (
+                    account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+                    token_hash TEXT NOT NULL UNIQUE,
+                    account_state TEXT NOT NULL,
+                    expires_at INTEGER NOT NULL
+                )
+            """)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(30)")
+        elif SCHEMA_VERSION >= 30:
+            connection.execute("SELECT must_change_password FROM accounts LIMIT 0")
+            connection.execute("SELECT token_hash,account_state,expires_at FROM account_password_change_proofs LIMIT 0")
+        if SCHEMA_VERSION >= 31:
+            if 31 not in versions:
+                migrate_message_reads(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(31)")
+            validate_message_reads(connection)
+        if SCHEMA_VERSION >= 32:
+            if 32 not in versions:
+                migrate_ticket_reads(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(32)")
+            validate_ticket_reads(connection)
+        if SCHEMA_VERSION >= 31:
+            reconcile_employment_logins(connection)
         connection.commit()
     except BaseException:
         connection.rollback()
         raise
+
+
+def migrate_staff_directory(connection):
+    """Add independent Staff identities and copy available account details once.
+
+    The database upgrade owns the transaction, including every new table and
+    link. Unexpected tables or links stop the upgrade without merging people.
+    Removing a login clears only its link, retaining the Staff directory record.
+    """
+    # Previously unknown grants must not become active just because the
+    # application now recognises these section names.
+    for table in ("role_grants", "account_permission_overrides"):
+        if connection.execute(
+            f"SELECT 1 FROM {table} WHERE section IN (?,?,?) LIMIT 1",
+            ("Staff Members", "Departments", "IT Assets"),
+        ).fetchone():
+            raise RuntimeError("Staff upgrade found pre-existing new-section grants; review required")
+    statements = {
+        "departments": """
+            CREATE TABLE departments (
+                id TEXT NOT NULL PRIMARY KEY DEFAULT (lower(hex(randomblob(16))))
+                    CHECK(length(trim(id))>0),
+                name TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK(length(trim(name))>0),
+                archived INTEGER NOT NULL DEFAULT 0
+                    CHECK(typeof(archived)='integer' AND archived IN (0,1))
+            )
+        """,
+        "staff_members": """
+            CREATE TABLE staff_members (
+                id TEXT NOT NULL PRIMARY KEY DEFAULT (lower(hex(randomblob(16))))
+                    CHECK(length(trim(id))>0),
+                first_name TEXT NOT NULL DEFAULT '',
+                last_name TEXT NOT NULL DEFAULT '',
+                email TEXT NOT NULL DEFAULT '',
+                department_id TEXT REFERENCES departments(id) ON DELETE RESTRICT,
+                job_title TEXT NOT NULL DEFAULT '',
+                telephone TEXT NOT NULL DEFAULT '',
+                location TEXT NOT NULL DEFAULT '',
+                active INTEGER NOT NULL DEFAULT 1
+                    CHECK(typeof(active)='integer' AND active IN (0,1)),
+                account_id INTEGER UNIQUE REFERENCES accounts(id) ON DELETE SET NULL
+            )
+        """,
+    }
+    for name, statement in statements.items():
+        existing = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE name=?", (name,)
+        ).fetchone()
+        if existing is None:
+            connection.execute(statement)
+        elif " ".join(existing[0].split()) != " ".join(statement.split()):
+            raise RuntimeError("Staff upgrade found an incompatible table: " + name)
+    if connection.execute("PRAGMA foreign_key_check").fetchone():
+        raise RuntimeError("Staff upgrade found invalid relationships; review required")
+    connection.execute("""
+        INSERT INTO staff_members(account_id,first_name,last_name,email)
+        SELECT a.id,COALESCE(p.first_name,''),COALESCE(p.last_name,''),COALESCE(p.email,'')
+        FROM accounts a LEFT JOIN account_profiles p ON p.account_id=a.id
+        WHERE NOT EXISTS (SELECT 1 FROM staff_members s WHERE s.account_id=a.id)
+    """)
+    if connection.execute("""
+        SELECT a.id FROM accounts a LEFT JOIN staff_members s ON s.account_id=a.id
+        GROUP BY a.id HAVING count(s.id)!=1
+    """).fetchone() or connection.execute("PRAGMA foreign_key_check").fetchone():
+        raise RuntimeError("Staff upgrade did not preserve valid unique account links")
 
 
 def migrate_role_permissions(connection):
@@ -399,3 +615,63 @@ def migrate_configurable_builtin_roles(connection):
             after_level = "edit" if after.is_admin else after.permissions.get(section)
             if before_level != after_level:
                 raise RuntimeError("Built-in role upgrade changed section access")
+
+
+def migrate_it_staff_stock_default(connection):
+    """Add the new role default without granting historical accounts more access.
+
+    Preserve configured levels even for disabled accounts and accounts awaiting
+    MFA. The numbered migration records when this compatibility change ran.
+    Individual choices already present are never replaced.
+    """
+    from backend.role_policy import SECTIONS
+    accounts = [row[0] for row in connection.execute('SELECT id FROM accounts')]
+    previous = {account: evaluate_role_policy(connection, account) for account in accounts}
+    role = connection.execute("SELECT id FROM roles WHERE role_key='it_staff' AND is_builtin=1").fetchone()
+    if role is None:
+        raise RuntimeError('Built-in IT Staff role is missing')
+    connection.execute("INSERT OR REPLACE INTO role_grants VALUES(?,'IT Assets','edit')", (role[0],))
+    for account, policy in previous.items():
+        current = evaluate_role_policy(connection, account)
+        before = policy.permissions.get('IT Assets')
+        if not policy.is_admin and current.permissions.get('IT Assets') != before:
+            connection.execute("INSERT INTO account_permission_overrides VALUES(?,'IT Assets',?)",
+                               (account, before or 'deny'))
+        after = evaluate_role_policy(connection, account)
+        if any(policy.allows(section, edit=edit) != after.allows(section, edit=edit)
+               for section in SECTIONS for edit in (False, True)):
+            raise RuntimeError('IT Staff default upgrade changed existing access')
+        if not policy.is_admin and policy.permissions != after.permissions:
+            raise RuntimeError('IT Staff default upgrade changed configured access')
+
+
+def migrate_device_assignments(connection):
+    """Retain each allocation against its original Device and recipient identity.
+
+    Nothing is inferred from existing inventory. In particular, an unassigned
+    Device is not evidence that it has been received or prepared as stock.
+    """
+    connection.execute("""
+        CREATE TABLE device_assignments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            device_id TEXT NOT NULL REFERENCES inventory_devices(id) ON DELETE RESTRICT,
+            staff_id TEXT REFERENCES staff_members(id) ON DELETE RESTRICT,
+            department_id TEXT REFERENCES departments(id) ON DELETE RESTRICT,
+            recipient_label TEXT NOT NULL,
+            assigned_at TEXT NOT NULL,
+            actor_id INTEGER NOT NULL,
+            actor_label TEXT NOT NULL,
+            ended_at TEXT,
+            CHECK((staff_id IS NOT NULL) != (department_id IS NOT NULL)),
+            CHECK(ended_at IS NULL OR ended_at >= assigned_at)
+        )
+    """)
+    connection.execute("CREATE UNIQUE INDEX device_assignment_current ON device_assignments(device_id) WHERE ended_at IS NULL")
+    connection.execute("CREATE INDEX device_assignment_staff ON device_assignments(staff_id,id)")
+    connection.execute("CREATE INDEX device_assignment_department ON device_assignments(department_id,id)")
+    # Initial allocations cannot be rewritten or removed. Later return workflows
+    # must explicitly migrate these guards alongside their audited operation.
+    for operation in ('UPDATE', 'DELETE'):
+        connection.execute(f"""CREATE TRIGGER retain_device_assignment_{operation.lower()}
+            BEFORE {operation} ON device_assignments BEGIN
+            SELECT RAISE(ABORT,'Assignment history must be retained'); END""")

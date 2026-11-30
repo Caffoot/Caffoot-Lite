@@ -1,15 +1,28 @@
 """Reserved device record saves against the authoritative SQLite inventory."""
 import json
-from .audit_events import attribute_event, safe_device_differences
+from .audit_events import attribute_event, safe_device_differences, audit_subject
 import time
 from datetime import datetime, timezone
 
-from .application_integrity import validate_detached_application_state
+from .application_integrity import validate_live_application_state as validate_detached_application_state
+from .device_addresses import prepare_device_address, is_basic_address
+from .device_rack_fields import prepare_device_rack_fields
+from .device_storage import validate_device_storage
+from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
+                                  write_device_lifecycle)
+from .equipment_suppliers import device_supplier_values, write_device_supplier
 from .inventory import reconstruct_inventory
 from .normalisation_validation import validate_normalisation_devices
-from .permissions import can_access
+from .permissions import can_access, feature_enabled
+from .service_desk_schema import has_service_desk_storage
 from .rack_validation import find_rack_import_conflicts
 
+
+class DeviceIdentityConflict(ValueError):
+    """A normal edit cannot replace the identity of recorded equipment."""
+
+
+UNCHANGED_SUPPLIER = object()
 
 _RACK_PLACEMENT_FIELDS = frozenset((
     "rackId", "face", "rackUStart", "rackUEnd", "rackUHeight", "mountType",
@@ -41,6 +54,26 @@ def _check_primary_ip_claim(allocations, new_ip, device_id, old_ip=""):
         )
 
 
+def _validate_device_identity_change(connection, previous, record):
+    """Keep recorded equipment attached to the same type and physical identity."""
+    if (previous.get("type") == record.get("type")
+            and bool(previous.get("isVirtual")) == bool(record.get("isVirtual"))
+            and bool(previous.get("virtualHostId")) == bool(record.get("virtualHostId"))):
+        return
+    device_id = previous["id"]
+    # Past assignments also retain associated equipment. Hidden stock remains
+    # linked to this Device even when the IT Assets feature is switched off.
+    if (connection.execute(
+            "SELECT 1 FROM device_assignments WHERE device_id=? LIMIT 1", (device_id,)
+        ).fetchone() or connection.execute(
+            "SELECT 1 FROM it_asset_stock_units WHERE device_id=? LIMIT 1", (device_id,)
+        ).fetchone()):
+        raise DeviceIdentityConflict(
+            "This edit cannot change the Device type or physical/virtual identity. "
+            "Other permitted fields can still be edited."
+        )
+
+
 def _prepare_related_guests(connection, candidate, host_id, related_devices, account_id):
     """Validate the published host/guest choices within the host transaction."""
     if related_devices is None:
@@ -67,6 +100,8 @@ def _prepare_related_guests(connection, candidate, host_id, related_devices, acc
                    if previous.get(key) != record.get(key)}
         if not changed or not changed.issubset(_GUEST_FIELDS):
             raise ValueError("Unsupported related device change")
+        require_selectable_device_type(connection, record.get('type'), previous.get('type'))
+        _validate_device_identity_change(connection, previous, record)
         row = connection.execute(
             "SELECT revision FROM inventory_devices WHERE id=?", (guest_id,)
         ).fetchone()
@@ -93,12 +128,13 @@ def _persist_related_guests(connection, updates):
             (record["name"], json.dumps(record, ensure_ascii=False, allow_nan=False), record["id"]),
         )
         changes.append({"action": "Updated", "kind": "Device",
-                        "label": str(record["name"])[:100], "fields": sorted(changed)[:16],
+                        "label": str(record["name"])[:100], **audit_subject("Device", record["id"], record["name"]), "fields": sorted(changed)[:16],
                         **safe_device_differences(previous, record)})
     return changes
 
 
-def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None):
+def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
+                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -111,6 +147,10 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         raise ValueError("Invalid device update")
     connection.execute("BEGIN IMMEDIATE")
     try:
+        if not can_access(connection, account_id, section, edit=True):
+            raise PermissionError("Section edit permission was revoked")
+        if not feature_enabled(connection, "Devices"):
+            raise PermissionError("Devices feature is disabled")
         row = connection.execute(
             "SELECT revision FROM inventory_devices WHERE id=?", (device_id,)
         ).fetchone()
@@ -122,10 +162,21 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             raise ValueError("Device edit reservation is no longer valid")
         if row[0] != revision or reservation[2] != revision:
             raise ValueError("Device has changed since editing began")
+        if lifecycle is not UNCHANGED_LIFECYCLE and section != "Devices":
+            raise PermissionError("Devices Edit is required for Equipment Lifecycle changes")
+        if supplier is not UNCHANGED_SUPPLIER and section != "Devices":
+            raise PermissionError("Devices edit permission required for Supplier changes")
+        supplier_values = (device_supplier_values(connection, supplier)
+                           if supplier is not UNCHANGED_SUPPLIER else None)
         candidate = reconstruct_inventory(connection)
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
+        record = prepare_device_rack_fields(connection, record, previous)
+        record = prepare_device_address(connection, account_id, record, previous)
+        validate_device_storage(record, previous)
         changed = {key for key in set(previous) | set(record)
                    if previous.get(key) != record.get(key)}
+        if changed.intersection({"primaryIp", "ipReserved"}) and (is_basic_address(previous) or is_basic_address(record)) and not can_access(connection, account_id, "Devices", edit=True):
+            raise PermissionError("Devices edit permission required for basic address changes")
         if section == "Racks":
             if not changed.issubset(_RACK_PLACEMENT_FIELDS):
                 raise PermissionError("Racks edit permission allows rack placement changes only")
@@ -133,7 +184,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if not changed.issubset({"primaryIp", "ipReserved"}):
                 raise PermissionError("IPAM edit permission allows IP assignments only")
         else:
-            if (changed.intersection({"primaryIp", "ipReserved"}) and
+            if ((previous.get("primaryIp") or record.get("primaryIp")) and not (is_basic_address(previous) or is_basic_address(record)) and changed.intersection({"primaryIp", "ipReserved"}) and
                     not can_access(connection, account_id, "IPAM", edit=True)):
                 raise PermissionError("IPAM edit permission required for IP assignment changes")
             rack_placement_changed = bool(changed.intersection(
@@ -144,6 +195,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if (rack_placement_changed and
                     not can_access(connection, account_id, "Racks", edit=True)):
                 raise PermissionError("Racks edit permission required for rack placement changes")
+        require_selectable_device_type(connection, record.get('type'), previous.get('type'))
+        _validate_device_identity_change(connection, previous, record)
         candidate["devices"] = [record if device["id"] == device_id else device
                                 for device in candidate["devices"]]
         if related_devices and not can_access(connection, account_id, "Devices", edit=True):
@@ -166,7 +219,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 if old_allocation.get("status") in ("Assigned", "Reserved"):
                     old_allocation["status"] = "Available"
                 old_allocation["hostname"] = ""
-        if new_ip:
+        if new_ip and not is_basic_address(record) and feature_enabled(connection, "IPAM"):
             allocation = allocations.setdefault(new_ip, {
                 "status": "Assigned", "deviceId": "", "hostname": "", "notes": ""
             })
@@ -184,8 +237,12 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             "UPDATE inventory_devices SET name=?,record_json=?,revision=revision+1 WHERE id=?",
             (record["name"], json.dumps(record, ensure_ascii=False, allow_nan=False), device_id),
         )
+        if lifecycle is not UNCHANGED_LIFECYCLE:
+            write_device_lifecycle(connection, account_id, record, lifecycle)
+        if supplier_values is not None:
+            write_device_supplier(connection, account_id, device_id, record["name"], *supplier_values)
         for ip in {old_ip, new_ip} - {None, ""}:
-            if ip in allocations:
+            if ip in allocations and before_allocations.get(ip) != allocations[ip]:
                 connection.execute(
                     "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?) "
                     "ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json",
@@ -196,7 +253,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             fields = [key for key in dict.fromkeys((*previous, *record))
                       if key != "id" and previous.get(key) != record.get(key)]
             changes.append({"action": "Updated", "kind": "Device",
-                            "label": str(record["name"])[:100], "fields": fields[:16],
+                            "label": str(record["name"])[:100], **audit_subject("Device", record["id"], record["name"]), "fields": fields[:16],
                             **safe_device_differences(previous, record)})
         for ip in dict.fromkeys((old_ip, new_ip)):
             if not ip:
@@ -212,7 +269,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 if (before_ip or {}).get(key) != (after_ip or {}).get(key)][:16]
                 if action == "Updated" else [])
             changes.append({"action": action, "kind": "IPAM",
-                            "label": ip, "fields": fields})
+                            "label": ip, "fields": fields, **audit_subject("IPAM", ip, ip)})
         if changes:
             event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                      "reason": "Inventory saved", "changes": changes[:60],
@@ -230,12 +287,12 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         raise
 
 
-def create_device(connection, account_id, record):
-    """Create a published-shape device with its IPAM allocation atomically."""
+def create_device_in_transaction(connection, account_id, record):
+    """Save the normal Device, allocation and audit within the caller’s transaction."""
+    if not connection.in_transaction:
+        raise RuntimeError("Device creation requires an active transaction")
     if not can_access(connection, account_id, "Devices", edit=True):
         raise PermissionError("Devices edit permission required")
-    if not can_access(connection, account_id, "IPAM", edit=True):
-        raise PermissionError("IPAM edit permission required to add a device")
     if (not isinstance(record, dict) or not isinstance(record.get("id"), str)
             or not record["id"] or not isinstance(record.get("name"), str)
             or not record["name"].strip()):
@@ -244,60 +301,80 @@ def create_device(connection, account_id, record):
         connection, account_id, "Racks", edit=True
     ):
         raise PermissionError("Racks edit permission required to add a rack-mounted device")
+    if not can_access(connection, account_id, "Devices", edit=True):
+        raise PermissionError("Section edit permission was revoked")
+    require_selectable_device_type(connection, record.get('type'))
+    record = prepare_device_rack_fields(connection, record)
+    record = prepare_device_address(connection, account_id, record)
+    validate_device_storage(record)
+    if record.get("primaryIp") and not is_basic_address(record) and not can_access(connection, account_id, "IPAM", edit=True):
+        raise PermissionError("IPAM edit permission required for managed address changes")
+    if (record.get("rackId") or record.get("mountType") == "Rack Mounted") and not can_access(
+            connection, account_id, "Racks", edit=True):
+        raise PermissionError("Racks edit permission required")
+    candidate = reconstruct_inventory(connection)
+    if any(device.get("id") == record["id"] for device in candidate["devices"]):
+        raise ValueError("Device identifier already exists")
+    candidate["devices"].append(record)
+    new_ip = record.get("primaryIp")
+    if new_ip and not is_basic_address(record):
+        _check_primary_ip_claim(candidate["ipAllocations"], new_ip, record["id"])
+        allocation = candidate["ipAllocations"].get(new_ip)
+        if allocation is None:
+            allocation = {"status": "Available", "deviceId": "", "hostname": "", "notes": ""}
+            candidate["ipAllocations"][new_ip] = allocation
+        allocation.update({
+            "deviceId": record["id"],
+            "status": "Reserved" if record.get("ipReserved") else "Assigned",
+            "hostname": record["name"],
+        })
+    validate_normalisation_devices(candidate)
+    errors = validate_detached_application_state(candidate)
+    if errors:
+        raise ValueError(errors[0])
+    conflicts = find_rack_import_conflicts(candidate)
+    if conflicts:
+        raise ValueError(conflicts[0])
+    ordinal = connection.execute(
+        "SELECT COALESCE(MAX(ordinal),-1)+1 FROM inventory_devices"
+    ).fetchone()[0]
+    connection.execute(
+        "INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)",
+        (record["id"], record["name"],
+         json.dumps(record, ensure_ascii=False, allow_nan=False), ordinal),
+    )
+    if new_ip and not is_basic_address(record):
+        connection.execute(
+            "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?) "
+            "ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json",
+            (new_ip, json.dumps(candidate["ipAllocations"][new_ip],
+                                ensure_ascii=False, allow_nan=False)),
+        )
+    changes = [{"action": "Created", "kind": "Device",
+                "label": record["name"][:100], **audit_subject("Device", record["id"], record["name"]), "fields": []}]
+    if new_ip and not is_basic_address(record):
+        changes.append({"action": "Updated", "kind": "IPAM",
+                        "label": new_ip, "fields": ["deviceId", "status", "hostname"], **audit_subject("IPAM", new_ip, new_ip)})
+    event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+             "reason": "Inventory saved", "changes": changes, "omitted": 0}
+    connection.execute(
+        "INSERT INTO inventory_change_history(record_json) VALUES(?)",
+        (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
+    )
+
+    return 0
+
+
+def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER):
+    """Create a normal Device and commit all of its related changes together."""
     connection.execute("BEGIN IMMEDIATE")
     try:
-        candidate = reconstruct_inventory(connection)
-        if any(device.get("id") == record["id"] for device in candidate["devices"]):
-            raise ValueError("Device identifier already exists")
-        candidate["devices"].append(record)
-        new_ip = record.get("primaryIp")
-        if new_ip:
-            _check_primary_ip_claim(candidate["ipAllocations"], new_ip, record["id"])
-            allocation = candidate["ipAllocations"].get(new_ip)
-            if allocation is None:
-                allocation = {"status": "Available", "deviceId": "", "hostname": "", "notes": ""}
-                candidate["ipAllocations"][new_ip] = allocation
-            allocation.update({
-                "deviceId": record["id"],
-                "status": "Reserved" if record.get("ipReserved") else "Assigned",
-                "hostname": record["name"],
-            })
-        validate_normalisation_devices(candidate)
-        errors = validate_detached_application_state(candidate)
-        if errors:
-            raise ValueError(errors[0])
-        conflicts = find_rack_import_conflicts(candidate)
-        if conflicts:
-            raise ValueError(conflicts[0])
-        ordinal = connection.execute(
-            "SELECT COALESCE(MAX(ordinal),-1)+1 FROM inventory_devices"
-        ).fetchone()[0]
-        connection.execute(
-            "INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)",
-            (record["id"], record["name"],
-             json.dumps(record, ensure_ascii=False, allow_nan=False), ordinal),
-        )
-        if new_ip:
-            connection.execute(
-                "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?) "
-                "ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json",
-                (new_ip, json.dumps(candidate["ipAllocations"][new_ip],
-                                    ensure_ascii=False, allow_nan=False)),
-            )
-        changes = [{"action": "Created", "kind": "Device",
-                    "label": record["name"][:100], "fields": []}]
-        if new_ip:
-            changes.append({"action": "Updated", "kind": "IPAM",
-                            "label": new_ip, "fields": ["deviceId", "status", "hostname"]})
-        event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                 "reason": "Inventory saved", "changes": changes, "omitted": 0}
-        connection.execute(
-            "INSERT INTO inventory_change_history(record_json) VALUES(?)",
-            (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
-        )
-
+        revision = create_device_in_transaction(connection, account_id, record)
+        if supplier is not UNCHANGED_SUPPLIER:
+            values = device_supplier_values(connection, supplier)
+            write_device_supplier(connection, account_id, record["id"], record["name"], *values)
         connection.commit()
-        return 0
+        return revision
     except BaseException:
         connection.rollback()
         raise
@@ -311,6 +388,8 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         raise ValueError("Invalid device deletion")
     connection.execute("BEGIN IMMEDIATE")
     try:
+        if not can_access(connection, account_id, "Devices", edit=True):
+            raise PermissionError("Section edit permission was revoked")
         row = connection.execute(
             "SELECT record_json,revision FROM inventory_devices WHERE id=?", (device_id,)
         ).fetchone()
@@ -322,7 +401,15 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
             raise ValueError("Device edit reservation is no longer valid")
         if row[1] != revision or reservation[2] != revision:
             raise ValueError("Device has changed since editing began")
+        if has_service_desk_storage(connection) and connection.execute(
+                'SELECT 1 FROM service_desk_tickets WHERE device_id=? LIMIT 1', (device_id,),
+        ).fetchone():
+            raise ValueError('This Device has protected history and cannot be deleted.')
+        if connection.execute('SELECT 1 FROM device_assignments WHERE device_id=? LIMIT 1', (device_id,)).fetchone():
+            raise ValueError('Device has assignment history and cannot be deleted')
         previous = json.loads(row[0])
+        if previous.get("rackId") and not feature_enabled(connection, "Racks"):
+            raise PermissionError("Cannot delete a device with a hidden rack relationship")
         candidate = reconstruct_inventory(connection)
         candidate["devices"] = [
             device for device in candidate["devices"] if device["id"] != device_id
@@ -337,6 +424,8 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         for ip, allocation in candidate["ipAllocations"].items():
             if allocation.get("deviceId") != device_id and allocation.get("reservedForDeviceId") != device_id:
                 continue
+            if not feature_enabled(connection, "IPAM"):
+                raise PermissionError("Cannot remove a hidden IPAM relationship")
             before = dict(allocation)
             if allocation.get("deviceId") == device_id:
                 allocation["deviceId"] = ""
@@ -361,15 +450,15 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
                 (json.dumps(allocation, ensure_ascii=False, allow_nan=False), ip),
             )
         changes = [{"action": "Deleted", "kind": "Device",
-                    "label": previous["name"][:100], "fields": []}]
+                    "label": previous["name"][:100], **audit_subject("Device", previous["id"], previous["name"]), "fields": []}]
         for old_guest, new_guest, fields in related_updates:
             changes.append({"action":"Updated", "kind":"Device",
-                            "label":new_guest["name"][:100], "fields":sorted(fields)[:16]})
+                            "label":new_guest["name"][:100], **audit_subject("Device", new_guest["id"], new_guest["name"]), "fields":sorted(fields)[:16]})
         for ip, (before, after) in allocation_updates.items():
             fields = [key for key in dict.fromkeys((*before, *after))
                       if before.get(key) != after.get(key)]
             changes.append({"action": "Updated", "kind": "IPAM",
-                            "label": ip, "fields": fields[:16]})
+                            "label": ip, "fields": fields[:16], **audit_subject("IPAM", ip, ip)})
         event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                  "reason": "Inventory saved", "changes": changes, "omitted": 0}
         connection.execute(

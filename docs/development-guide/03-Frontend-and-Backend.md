@@ -1,6 +1,6 @@
 # 03 — Frontend, backend and API
 
-**Version boundary:** Published v2.1 is tag `v2.1` at `c3237114108cad9f7d4e57657b6aed5e0091a5ef`, with schema 10. Repository `main` also contains the accepted, unreleased Stage 1 roles/IT Staff foundation (schema 12). Later Milestone 01 development is isolated on `milestone-1`, currently schema 15 through Batch 3.4. A merge is not a public release. See [Development Status](Development-Status.md) before using branch-specific APIs or tests.
+**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
 
 ## In simple terms
 
@@ -29,13 +29,13 @@ The released v2.1 pages follow the twelve pinned HTML sources and explicit appro
 
 ## Local Tailwind stylesheet
 
-The Docker edition ships [`assets/tailwind.css`](../../assets/tailwind.css), a **static Tailwind CSS v3.4.17** build generated from the utility classes in `inventory.html`, preserving the existing `darkMode: 'class'` behaviour and established `brand` colour values. The HTTPS backend serves this file from `/assets/tailwind.css` and the Dockerfile bundles it. **There is no externally loaded Tailwind JavaScript, Node.js requirement or CSS compilation during installation or at runtime.**
+The Docker edition ships [`assets/tailwind.css`](../../assets/tailwind.css), a **static Tailwind CSS v3.4.17** build generated for the application shell and modular interface, preserving the existing `darkMode: 'class'` behaviour and established `brand` colour values. The HTTPS backend serves this file from `/assets/tailwind.css` and the Dockerfile bundles it. **There is no externally loaded Tailwind JavaScript, Node.js requirement or CSS compilation during installation or at runtime.**
 
 If an approved future UI change needs new Tailwind utility classes, regenerate the stylesheet using that pinned Tailwind v3 version, the same dark-mode and brand settings, and the shell plus all runtime HTML/JavaScript under `interface/` and `setup.html` as content inputs; commit the resulting CSS alongside the HTML change. Then rerun the relevant Chromium compatibility checks and compare affected screens with the relevant pinned approved HTML and explicit issue amendments for that change. Do not introduce an unapproved inventory redesign or a permanent runtime build dependency.
 
 ## HTTP endpoints
 
-The route summary below describes this checkout, including unreleased Stage 1 additions. It is not a published v2.1 API list: `/account`, `/api/login/mfa/*`, `/api/account/mfa/remove` and `/api/users/roles/*` are development additions. Published v2.1 retains `/api/users/permission` instead of role preview/confirmation. The live route list is defined by the conditions in `Handler.do_GET` and `Handler.do_POST`, not by this summary. Particularly useful route groups are:
+The live route list is defined by the conditions in `Handler.do_GET` and `Handler.do_POST`, not by this summary. Particularly useful route groups are:
 
 | Purpose | Existing routes |
 | --- | --- |
@@ -51,7 +51,7 @@ The route summary below describes this checkout, including unreleased Stage 1 ad
 | Other established inventory | `/api/inventory/record/save`, `/api/inventory/record/delete`, `/api/inventory/settings/save`, `/api/inventory/device-catalogue/change`, `/api/inventory/reset` |
 | v1.3.3 import | `/api/import/preview`, `/api/import/access-point-choices`, `/api/import/confirm`, `/api/import/cancel` |
 
-The `milestone-1` development branch integrates mandatory enrolment and eligible MFA removal into the existing sign-in and My Account screens in Batch 04. See the [exact fields and security contract](Role-Permissions.md#existing-account-mfa-operations). Authenticated `/account` serves the existing interface for own-account operations without inventory grants; `/api/session` reports server-derived `mfa_removal_eligible`. Static interface resources contain templates/code only; inventory and administrator data still require their established API permissions. The [administrator role contract](Role-Permissions.md#administrator-role-operations) covers server-computed previews and atomic confirmation. The old direct-permission route returns HTTP 410 and cannot mutate access. These routes use the same HTTPS server, not a second service. The backend derives the user from the validated session rather than trusting a browser-supplied user ID. The exact JSON request/response fields should always be read from the handler and its matching UI caller.
+v2.2 integrates mandatory enrolment and eligible MFA removal into the existing sign-in and My Account screens. See the [exact fields and security contract](Role-Permissions.md#existing-account-mfa-operations). Authenticated `/account` serves the existing interface for own-account operations without inventory grants; `/api/session` reports server-derived `mfa_removal_eligible`. Static interface resources contain templates/code only; inventory and administrator data still require their established API permissions. The [administrator role contract](Role-Permissions.md#administrator-role-operations) covers server-computed previews and atomic confirmation. The old direct-permission route returns HTTP 410 and cannot mutate access. These routes use the same HTTPS server, not a second service. The backend derives the user from the validated session rather than trusting a browser-supplied user ID. The exact JSON request/response fields should always be read from the handler and its matching UI caller.
 
 ## Example: editing a device
 

@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-30",
+  "resumeApplicationCheckpoint": "5c81bd9b68ab9db2f5bcf1709d14ab21a9084ae2",
+  "imageCheckpoint": "41087c875cac0fe2475a5156dafc11455ac39eaf",
+  "sourceZip": {
+    "file": "caffoot-v2.2-approved-screenshots.zip",
+    "sha256": "6d5a5570826460a850f7ba0d90293a9a80e202c1ae179a945f50cd27cecef325"
+  },
+  "imageChecks": [
+    {
+      "file": "audit-department-name-light.png",
+      "sha256": "37cb65f90ae43ecf6e7f54ef78bf89fe092179f536456bfe6a761e51ab53ec7e",
+      "width": 829,
+      "height": 556,
+      "result": "Exact approved hash/dimensions; original pixels inspected for fictional/sanitised suitability; no image transformation."
+    },
+    {
+      "file": "physical-device-assigned-light.png",
+      "sha256": "7370059e5ce3d92b32c0997be36e777b9d878e8add45b269c3b25ffc6eda1079",
+      "width": 1893,
+      "height": 909,
+      "result": "Exact approved hash/dimensions; original pixels inspected for fictional/sanitised suitability; no image transformation."
+    },
+    {
+      "file": "audit-legacy-technical-light.png",
+      "sha256": "0d3de4bfa5ae46a43ad5c626afe8248686273319bd5c1f52c3eb1e2be2b977d3",
+      "width": 1897,
+      "height": 899,
+      "result": "Exact approved hash/dimensions; original pixels inspected for fictional/sanitised suitability; no image transformation."
+    },
+    {
+      "file": "audit-values-unavailable-light.png",
+      "sha256": "bf5add1a1c1cc35babe771ddf211cc005deac93a8f388fcd35e02e61460a31b2",
+      "width": 1881,
+      "height": 911,
+      "result": "Exact approved hash/dimensions; original pixels inspected for fictional/sanitised suitability; no image transformation."
+    }
+  ],
+  "strictProvenanceVerifier": "Passed for exactly four new original images with the unchanged adjacent light-image verifier.",
+  "guidePreservation": "Removing only the three new Audit Trail figures restores its exact checkpoint bytes; reversing only the assignment figure restores its exact checkpoint bytes. All other prose retained.",
+  "historicalDarkPreservation": {
+    "path": "docs/how-tos/features-and-instructions/v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/physical-device-assigned.png",
+    "sha256": "3aecb67875fe17c9e8aaddae7d4b677327ece71e458bbf602e6964c84ae9ae8e",
+    "preserved": true,
+    "privateThemeException": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7260563521",
+    "replacement": "physical-device-assigned-light.png",
+    "scope": "Only this exact historical dark illustration reference is replaced; no blanket theme exception."
+  },
+  "releaseSourceReconciliation": "Only release.links.releaseNotes changed; destination at image checkpoint matches current accepted release-note bytes. officialSourceRef remains the frozen executable. Existing JSON shape/references pass.",
+  "rendererBoundaryTests": "Five focused tests passed: exact replacement and 220-record preservation; extra image/hash/approval rejection; different dark original rejection; changed historical bytes rejection; destination collision rejection. Existing unaffected suites not repeated.",
+  "limitations": [
+    "Independent review and owner acceptance outstanding; #496 remains open.",
+    "Native Pi/Portainer/ARM64 recovery, off-host/host-loss tooling, hot/active-writer/crash/sidecars, graceful shutdown and actual private production exports retain their accepted unverified limitations.",
+    "No runtime, release/build/security gate, publication transition, deployment, analytics activation or audit execution."
+  ],
+  "finalWebsiteEvidence": {
+    "authoritativeInputRevision": "943873c317141d2bb23255ced0bcb4e181d29b01",
+    "rendererRevision": "3f59d0f47773e95f1482b1956f1c84457d0087a3",
+    "outputEvidenceRevision": "7e6c4d9ffd6c788c3a8cde886abab3430794e9c9",
+    "manifestSha256": "edadac2beaa8bcd8fed77ce7b8a342883bdec2c593446bb59feafd104b528a8c",
+    "generationCount": 1,
+    "result": "41 pages, 224 guide images, 283 public files; nine changed HTML pages (seven content/two pin-only), four added approved originals and exact one dark asset omitted from new output. All other 270 public files byte-identical. Affected desktop/mobile sections and four originals checked; accepted unaffected evidence reused.",
+    "record": "https://github.com/Caffoot/Caffoot-Website/blob/7e6c4d9ffd6c788c3a8cde886abab3430794e9c9/tools/website-sync/review/stage-6-7/README.md"
+  },
+  "changedApplicationPathsSinceResume": [
+    "docs/development-guide/Development-Status.md",
+    "docs/development-guide/Milestone-01-Documentation-Register.md",
+    "docs/development-handovers/evidence/stage-6-7/image-integration-results.json",
+    "docs/development-handovers/evidence/stage-6-7/publication-transition-inventory.json",
+    "docs/development-handovers/milestone-01.md",
+    "docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md",
+    "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
+    "docs/how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/Provenance.json",
+    "docs/how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/Supplied-Provenance.json",
+    "docs/how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/audit-department-name-light.png",
+    "docs/how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/audit-legacy-technical-light.png",
+    "docs/how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/audit-values-unavailable-light.png",
+    "docs/how-tos/features-and-instructions/v2.2/screenshots/stage-6-7-approved/physical-device-assigned-light.png",
+    "docs/website-content/v2.2/release.json"
+  ]
+}

@@ -1,9 +1,9 @@
 """SQLite-backed independent IPAM allocation changes."""
 import json
-from .audit_events import attribute_event, safe_inventory_differences
+from .audit_events import attribute_event, safe_inventory_differences, audit_subject
 from datetime import datetime, timezone
 
-from .application_integrity import validate_detached_application_state
+from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import reconstruct_inventory
 from .permissions import can_access
 
@@ -16,6 +16,8 @@ def change_independent_allocation(connection, account_id, ip, record):
         raise ValueError("Invalid IPAM allocation")
     connection.execute("BEGIN IMMEDIATE")
     try:
+        if not can_access(connection, account_id, "IPAM", edit=True):
+            raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
         before = state["ipAllocations"].get(ip)
         if before and before.get("deviceId"):
@@ -50,7 +52,7 @@ def change_independent_allocation(connection, account_id, ip, record):
             event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                      "reason": "Inventory saved",
                      "changes": [{"action": action, "kind": "IPAM",
-                                  "label": ip, "fields": fields,
+                                  "label": ip, "fields": fields, **audit_subject("IPAM", ip, ip),
                                   **safe_inventory_differences(before, record, "ipAllocations")}],
                      "omitted": 0}
             connection.execute(
@@ -71,6 +73,8 @@ def change_bulk_allocations(connection, account_id, changes):
         raise ValueError("Bulk IPAM operation must contain 1 to 512 addresses")
     connection.execute("BEGIN IMMEDIATE")
     try:
+        if not can_access(connection, account_id, "IPAM", edit=True):
+            raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
         gateways = {subnet.get("gateway") for subnet in state["subnets"]}
         primary_ips = {device.get("primaryIp") for device in state["devices"]}
@@ -104,7 +108,7 @@ def change_bulk_allocations(connection, account_id, changes):
             )
         if updates:
             events = [{"action": "Created" if previous is None else "Updated",
-                       "kind": "IPAM", "label": ip, "fields": [],
+                       "kind": "IPAM", "label": ip, "fields": [], **audit_subject("IPAM", ip, ip),
                        **safe_inventory_differences(previous, record, "ipAllocations")}
                       for ip, record, previous in updates[:16]]
             entry = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),

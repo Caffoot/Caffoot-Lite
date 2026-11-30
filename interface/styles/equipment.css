@@ -1,0 +1,99 @@
+/* Assignment components retained from the approved Staff functional reference. */
+.equipment-staff.staff-profile-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(300px,.82fr);gap:17px;margin-top:18px;align-items:start}
+.equipment-staff .staff-detail-stack{display:grid;gap:17px;align-content:start}
+.equipment-staff .staff-detail-card{padding:20px}
+.equipment-staff .staff-detail-card h3{font-size:15px;color:var(--heading);margin:0 0 4px}
+.equipment-staff .staff-detail-card .sub{line-height:1.6}
+.equipment-staff .staff-assignment-top{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;padding:18px 20px}
+.equipment-staff .staff-assignment-top .field{max-width:250px;width:100%}
+.equipment-staff .staff-assignment-top .field span{display:block;font-size:10px;font-weight:750;color:var(--muted);margin:0 0 6px}
+.equipment-staff .staff-assignment-top .input{min-height:35px}
+.equipment-staff .staff-assign-table .small-table td{vertical-align:middle}
+.equipment-staff .staff-assign-table .small-table th{white-space:nowrap}
+.equipment-staff .staff-assign-foot{padding:13px 20px;border-top:1px solid var(--line);font-size:10.5px;line-height:1.6;color:var(--muted)}
+.equipment-staff .staff-assignment-tip{font-size:11px;color:var(--muted);line-height:1.7;margin:15px 0 0}
+.equipment-staff .staff-assignment-top + .staff-assignment-tip{margin-left:20px;margin-right:20px}
+.equipment-dialog .assignment-modal-head{padding:20px 22px;border-bottom:1px solid var(--line)}
+.equipment-dialog .assignment-modal-head h2{font-size:18px;margin:0 0 5px;color:var(--heading)}
+.equipment-dialog .assignment-modal-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.equipment-dialog .assignment-modal-body{padding:19px 22px;display:grid;gap:15px}
+.equipment-dialog .assignment-field{display:grid;gap:6px}
+.equipment-dialog .assignment-field>label{font-size:11px;color:var(--muted);font-weight:750}
+.equipment-dialog .assignment-field .input{width:100%;padding:10px 12px;border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:9px;font-size:12px}
+.equipment-dialog .assignment-field small{color:var(--muted);font-size:10px;line-height:1.6}
+.equipment-staff{margin-top:17px}
+.equipment-staff h3{color:var(--ink);font-size:14px;margin:0 0 7px}
+.equipment-staff .small-table,.device-details-dialog .small-table{width:100%;border-collapse:collapse;font-size:11px}
+.equipment-staff .small-table th,.equipment-staff .small-table td,.device-details-dialog .small-table th,.device-details-dialog .small-table td{padding:12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.equipment-staff .table-scroll,.device-details-dialog .table-scroll{overflow:auto}
+.equipment-dialog{background:var(--white,#fff);color:var(--ink);border-radius:14px}
+#modal-content:has(> .equipment-dialog){display:flex;flex-direction:column;overflow:hidden}
+#modal-content > .equipment-dialog{min-height:0;overflow-y:auto}
+.equipment-dialog .input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--white,#fff);color:var(--ink)}
+.equipment-dialog fieldset{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px}
+.equipment-dialog .device-review-check-item{display:flex;gap:9px;align-items:center;padding:8px 0}
+.device-details-dialog .assignment-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.device-details-dialog .assignment-main{display:grid;gap:6px}
+@media(max-width:1000px){.equipment-staff.staff-profile-grid{grid-template-columns:1fr}}
+
+.equipment-dialog .assignment-modal-actions{display:flex;justify-content:flex-end;gap:9px;padding:16px 22px;border-top:1px solid var(--line)}
+@media(max-width:650px){.equipment-staff .staff-assign-table{overflow-x:auto}.equipment-staff .staff-assign-table table{min-width:610px}.equipment-staff .staff-assignment-top{padding:14px}.equipment-staff .staff-assignment-top + .staff-assignment-tip{margin-left:14px;margin-right:14px}.equipment-staff .staff-detail-card{padding:15px}}
+
+.my-equipment{min-width:0;container-type:inline-size}
+.my-equipment .device-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.my-equipment .device-table-card{min-width:0;max-width:100%}
+.my-equipment .device-table{min-width:890px;font-size:13px}
+.my-equipment .device-table td{overflow-wrap:anywhere}
+.my-equipment .device-name{font-size:13.5px}
+.my-equipment .device-actions{white-space:nowrap}
+.my-equipment .device-action-details{padding:9px 12px;font-size:12px}
+.my-equipment .device-empty{padding:30px 22px;font-size:13px;line-height:1.6}
+.my-equipment .device-empty strong{font-size:15px;margin-bottom:5px}
+.my-equipment-actions-heading{text-align:right}
+.my-equipment-date{white-space:nowrap}
+.my-equipment-scroll-tip{display:none;margin:8px 0;color:var(--muted);font-size:11px}
+.my-equipment-error{margin-top:15px;padding:12px 14px;border:1px solid #c98778;border-radius:10px;color:var(--ink);background:var(--white)}
+.my-equipment-details{position:fixed;inset:0;margin:auto;width:min(680px,calc(100% - 36px));max-height:calc(100dvh - 36px);overflow:hidden;border:1px solid var(--line);border-radius:15px;padding:0;color:var(--ink);background:var(--white);box-shadow:0 30px 80px #0003}
+.my-equipment-details[open]{display:flex;flex-direction:column}
+.my-equipment-details::backdrop{background:#10253dbb}
+.my-equipment-detail-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;align-items:start;justify-content:space-between;gap:12px}
+.my-equipment-detail-head h2{font-size:21px;color:var(--ink);margin:0 0 5px;overflow-wrap:anywhere}
+.my-equipment-detail-head p{color:var(--muted);font-size:12px;line-height:1.6}
+.my-equipment-detail-body{padding:19px 22px;display:grid;gap:18px}
+.my-equipment-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 24px;margin:0}
+.my-equipment-facts div{min-width:0}
+.my-equipment-facts dt{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.my-equipment-facts dd{font-size:14px;color:var(--ink);overflow-wrap:anywhere;font-weight:650}
+.my-equipment-software{border-top:1px solid var(--line);padding-top:18px}
+.my-equipment-software h3{font-size:15px;margin-bottom:6px;color:var(--ink)}
+.my-equipment-software p{font-size:12px;color:var(--muted);line-height:1.6}
+.my-equipment-software ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:0;margin:14px 0 0}
+.my-equipment-software li{display:flex;align-items:start;gap:8px;overflow-wrap:anywhere;min-width:0}
+.my-equipment-software li svg{width:16px;height:16px;color:var(--muted);flex:none}
+.my-equipment-detail-actions{display:flex;justify-content:flex-end;gap:9px;padding:16px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
+.my-equipment-detail-actions span:empty{display:none}
+@container (max-width:1150px){.my-equipment-scroll-tip:not([hidden]){display:block}}
+@container (max-width:720px){.my-equipment .device-filters{grid-template-columns:1fr}}
+@media(max-width:520px){.my-equipment-facts,.my-equipment-software ul{grid-template-columns:1fr}.my-equipment-detail-head,.my-equipment-detail-body{padding:17px}.my-equipment-detail-actions{padding:14px 17px}.my-equipment-detail-actions>*,.my-equipment-detail-actions span .btn{flex:1;width:100%}}
+
+.device-details-dialog .small-table{min-width:520px}
+
+.equipment-staff .staff-history-list{width:100%;border-collapse:collapse}
+.equipment-staff .staff-history-list td{padding:12px 0;border-bottom:1px solid var(--line);font-size:11px;vertical-align:top}
+.equipment-staff .staff-history-list td:first-child{width:95px;white-space:nowrap;color:var(--muted)}
+.equipment-staff .staff-history-list tr:last-child td{border:0}
+.equipment-staff .staff-history-list strong{font-size:11px;color:var(--heading)}
+.equipment-staff .staff-history-list small{display:block;color:var(--muted);margin-top:3px;font-size:10px;line-height:1.5}
+
+/* Use the existing dark foreground only for enabled, idle Device choices. */
+html.dark #modal-container .equipment-dialog .device-review-check-item:not(:has(input:checked)):not(:has(input:disabled)):not(:hover){color:var(--theme-text)}
+
+.equipment-department-picker {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px;
+}
+.equipment-department-picker legend { font-weight: 750; padding: 0 4px; }
+.equipment-department-picker [data-department-search] { display: block; width: 100%; margin-top: 4px; }
+.equipment-department-picker [data-department-choices] { max-height: 12rem; overflow: auto; margin: 6px 0; }

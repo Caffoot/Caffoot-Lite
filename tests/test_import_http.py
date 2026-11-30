@@ -11,6 +11,7 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.http_security import COOKIE_NAME
 from backend.mfa import code_at
 from backend.request_auth import login, csrf_for_session
+from enabled_inventory import enable_inventory_features
 from backend.schema import initialise_database
 from backend import server
 from test_import_review import fixture
@@ -24,6 +25,7 @@ class ImportHttpTests(unittest.TestCase):
         self.path = Path(self.tmp.name) / "inventory.sqlite"
         with sqlite3.connect(self.path) as db:
             initialise_database(db)
+            enable_inventory_features(db)
             admin, secret = bootstrap_first_admin(db, "owner", "password")
             confirm_admin_mfa(db, admin, code_at(secret, 59), timestamp=59)
             token = login(db, "192.0.2.200", "owner", "password",
@@ -63,6 +65,9 @@ class ImportHttpTests(unittest.TestCase):
         return result[0]
 
     def test_full_http_preview_confirm_and_no_replay(self):
+        with sqlite3.connect(self.path) as db:
+            feature_choices = db.execute('SELECT * FROM organisation_features ORDER BY feature').fetchall()
+            grants = db.execute('SELECT * FROM role_grants ORDER BY role_id,section').fetchall()
         source = fixture()
         source["caffootBackup"] = {
             "format": "caffoot-inventory", "schemaVersion": 1,
@@ -91,6 +96,8 @@ class ImportHttpTests(unittest.TestCase):
             self.assertEqual(db.execute(
                 "SELECT count(*) FROM inventory_devices"
             ).fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT * FROM organisation_features ORDER BY feature').fetchall(), feature_choices)
+            self.assertEqual(db.execute('SELECT * FROM role_grants ORDER BY role_id,section').fetchall(), grants)
 
     def test_cross_origin_and_untrusted_client_candidate_rejected(self):
         status, _ = self.request("/api/import/preview", b"{}", origin="https://attacker.example")

@@ -1,0 +1,290 @@
+/* Service Desk uses the Device Inventory toolbar and the shared Device Details window. */
+.service-desk-page { min-width: 0; }
+.service-desk-page-head { justify-content: space-between; align-items: flex-end; }
+.service-desk-page-head h1 { overflow-wrap: anywhere; }
+.service-desk-page-head > .btn { flex: 0 0 auto; }
+.service-desk-workload-heading {
+    display: flex; justify-content: space-between; align-items: end;
+    gap: .75rem; margin: 1.6rem 0 .85rem;
+}
+.service-desk-workload-heading h2 { margin: 0; font-size: 1.15rem; color: var(--heading); }
+.service-desk-workload-heading p,
+.service-desk-workload-heading > span { margin: .25rem 0 0; font-size: .75rem; color: var(--muted); }
+.service-desk-workload { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .9rem; }
+.service-desk-workload-card {
+    display: flex; flex-direction: column; gap: .55rem; text-align: left; min-width: 0;
+    background: var(--white); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 15px; padding: 1rem; box-shadow: var(--shadow);
+}
+.service-desk-workload-card:hover, .service-desk-workload-card[aria-pressed="true"] { border-color: #ed8532; }
+.service-desk-workload-card:focus-visible { outline: 2px solid #ed8532; outline-offset: 3px; }
+.service-desk-stat-head {
+    display: flex; align-items: center; justify-content: space-between; gap: .3rem; width: 100%;
+    font-size: .75rem; font-weight: 750; color: var(--muted);
+}
+.service-desk-stat-head > span {
+    display: grid; place-items: center; flex: 0 0 1.9rem; height: 1.9rem;
+    border-radius: .55rem; background: #fff0e5; color: #ab5316;
+}
+.service-desk-workload-card > strong { font-size: 1.85rem; line-height: 1.1; color: var(--heading); }
+.service-desk-workload-card > small { font-size: .67rem; color: var(--muted); }
+.service-desk-page #service-desk-queue { margin-top: 1.65rem; scroll-margin-top: 1rem; }
+.service-desk-page .device-filters { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.service-desk-page .device-filters select { min-width: 0; }
+.service-desk-page .device-table { min-width: 850px; }
+.service-desk-page .device-table :is(th,td):last-child { text-align: right; }
+.service-desk-page .device-table td.service-desk-empty { padding: 2rem 1rem; text-align: center; }
+.service-desk-sort { display: flex; gap: .6rem; align-items: center; white-space: nowrap; }
+.service-desk-sort select { width: auto; min-width: 145px; margin-top: 0; }
+.service-desk-pagination { display: flex; gap: .65rem; justify-content: flex-end; margin-top: .65rem; }
+.service-desk-tag {
+    display: inline-block; border-radius: 99rem; padding: .25rem .55rem;
+    background: #e8eff6; color: #345773; white-space: nowrap; font-size: .7rem; font-weight: 750;
+}
+.service-desk-tag[data-ticket-tag="Open"] { background: #e5f0fc; color: #245984; }
+.service-desk-tag[data-ticket-tag="In Progress"], .service-desk-tag[data-ticket-tag="Low"] { background: #e6f4ed; color: #216f51; }
+.service-desk-tag[data-ticket-tag="On Hold"] { background: #fcefe4; color: #86501f; }
+.service-desk-tag[data-ticket-tag="High"] { background: #fae9e8; color: #983d40; }
+.service-desk-tag[data-ticket-tag="Medium"] { background: #faf1dd; color: #ad5010; }
+html.dark .service-desk-stat-head > span { background: var(--theme-warning-bg); color: var(--theme-warning-text); }
+html.dark .service-desk-tag { background: var(--theme-disabled); color: var(--theme-secondary); }
+html.dark .service-desk-tag[data-ticket-tag="Open"] { background: #29475e; color: #acd7ff; }
+html.dark .service-desk-tag[data-ticket-tag="In Progress"], html.dark .service-desk-tag[data-ticket-tag="Low"] { background: var(--theme-good-bg); color: var(--theme-good-text); }
+html.dark .service-desk-tag[data-ticket-tag="On Hold"] { background: var(--theme-warning-bg); color: var(--theme-warning-text); }
+html.dark .service-desk-tag[data-ticket-tag="High"] { background: var(--theme-danger-bg); color: var(--theme-danger-text); }
+html.dark .service-desk-tag[data-ticket-tag="Medium"] { background: var(--theme-warning-bg); color: var(--theme-warning-text); }
+.service-desk-dialog { height: auto; max-height: min(870px,calc(100dvh - 40px)); }
+.service-desk-dialog .device-review-headline h2 { overflow-wrap: anywhere; }
+.service-desk-dialog:not(.employee-ticket-dialog) .device-review-headline > div { min-width: 0; }
+.service-desk-ticket-equipment { margin: 8px 0 0; color: var(--ink); font-size: 1rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+html.dark .service-desk-dialog .device-review-close { background: var(--white); color: var(--ink); border-color: var(--line); }
+html.dark .service-desk-dialog .device-review-facts > div { border-color: var(--line); }
+.service-desk-dialog .device-review-tabs[hidden], .service-desk-pagination[hidden] { display: none; }
+.service-desk-dialog .device-review-smallbtn { margin-inline-start: .2rem; }
+.service-desk-dialog [data-ticket-edit-field] { min-height: 0; padding: .25rem .5rem; }
+.service-desk-field { display: block; margin: .85rem 0 .45rem; font-size: .78rem; font-weight: 700; }
+.service-desk-field > span { color: #ac4b1a; }
+.service-desk-field :is(select,input,textarea) {
+    display: block; width: 100%; min-width: 0; margin-top: .4rem; padding: .55rem .7rem;
+    border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); background: var(--white); font: inherit; font-weight: 400;
+}
+.service-desk-field textarea { resize: vertical; }
+.service-desk-form-actions { display: flex; justify-content: flex-end; gap: .55rem; margin-top: .8rem; flex-wrap: wrap; }
+.service-desk-dialog .service-desk-edit-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.service-desk-edit-heading .device-review-smallbtn {display:inline-flex;align-items:center;gap:.3rem;flex:none}
+@media (min-width: 731px) {
+    .service-desk-dialog [data-ticket-start="close"] {margin-inline-end:auto}
+}
+.service-desk-classification { padding-top: .5rem; border-top: 1px solid var(--line); }
+.service-desk-action, .service-desk-dialog .device-review-panel .service-desk-info {
+    border-color: var(--line); background: var(--soft); color: var(--ink);
+}
+.service-desk-dialog .device-review-panel .service-desk-info {
+    border: 1px solid var(--line); padding: .65rem; border-radius: .5rem; margin-top: .95rem;
+}
+.service-desk-error {
+    margin: 0; padding: .75rem 1.35rem; border-top: 1px solid var(--line);
+    background: var(--white); color: #a23837; overflow-wrap: anywhere;
+}
+html.dark .service-desk-error { color: #ffb7b3; }
+.service-desk-message {
+    background: var(--soft); border: 1px solid var(--line); border-radius: .65rem;
+    margin: .65rem 0; padding: .8rem; overflow-wrap: anywhere;
+}
+.service-desk-message-head { display: flex; align-items: start; justify-content: space-between; gap: .6rem; margin-bottom: .55rem; }
+.service-desk-message-head small, .service-desk-timeline small { display: block; color: var(--muted); margin-top: .2rem; }
+.service-desk-dialog .device-review-panel .service-desk-message-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: .8rem; }
+.service-desk-visibility {
+    display: inline-block; padding: .25rem .5rem; border-radius: 99rem;
+    background: #e6f4ed; color: #21634b; font-size: .68rem; font-weight: 750;
+}
+.service-desk-visibility[data-internal="true"] { background: #faefdf; color: #795022; }
+html.dark .service-desk-visibility { background: var(--theme-good-bg); color: var(--theme-good-text); }
+html.dark .service-desk-visibility[data-internal="true"] { background: var(--theme-warning-bg); color: var(--theme-warning-text); }
+.service-desk-files, .service-desk-equipment ul { list-style: none; margin: .6rem 0 0; padding: 0; }
+.service-desk-files li, .service-desk-equipment li {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.service-desk-files a { color: var(--ink); text-decoration: underline; }
+.service-desk-equipment .btn { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.service-desk-timeline { list-style: none; margin: .45rem 0 0; padding: 0; }
+.service-desk-timeline li {
+    padding: .35rem .3rem .8rem 1.05rem; margin-left: .3rem;
+    border-left: 2px solid var(--line); position: relative; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.service-desk-timeline li::before {
+    content: ""; position: absolute; left: -.36rem; top: .56rem; width: .6rem; height: .6rem;
+    border-radius: 50%; border: 2px solid #db792f; background: var(--white);
+}
+.employee-ticket-tabs {
+    display: flex; gap: 1.45rem; border-bottom: 1px solid var(--line);
+    margin-top: 1.5rem; overflow-x: auto;
+}
+.employee-ticket-tab {
+    border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted);
+    padding: .75rem .25rem .85rem; font: inherit; font-weight: 750; white-space: nowrap;
+}
+.employee-ticket-tab[aria-selected="true"] { border-bottom-color: #ed8532; color: var(--heading); }
+.employee-ticket-context {
+    margin-top: 1.15rem; padding: .8rem 1rem; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--soft); color: var(--ink); font-size: .78rem;
+    line-height: 1.6; overflow-wrap: anywhere;
+}
+.employee-tickets .service-desk-page-head { align-items: flex-start; }
+.employee-tickets .employee-ticket-list { margin-top: 1.65rem; }
+.employee-tickets .device-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.employee-tickets .device-table { min-width: 1000px; }
+.employee-ticket-create-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem; }
+html.dark .employee-ticket-dialog { border-color: var(--line); }
+.employee-ticket-dialog .service-desk-message:first-of-type { border-left: 3px solid #ed8532; }
+.employee-ticket-dialog .service-desk-files li { border: 0; padding: 0; }
+.employee-ticket-dialog .service-desk-files a {
+    padding: .35rem .6rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--white);
+}
+@media (max-width: 1020px) { .service-desk-page .device-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 700px) {
+    .service-desk-dialog { max-height: 100dvh; height: 100dvh; }
+    .service-desk-page-head { align-items: stretch; }
+    .service-desk-workload { gap: .5rem; }
+    .service-desk-workload-card { padding: .65rem .45rem; }
+    .service-desk-workload-card > strong { font-size: 1.4rem; }
+    #modal-content .employee-ticket-dialog {
+        width: calc(100% - 14px); height: calc(100dvh - 14px); max-height: calc(100dvh - 14px);
+        border-radius: 13px;
+    }
+    #modal-content .employee-ticket-dialog .device-review-footer { justify-content: flex-end; }
+    #modal-content .employee-ticket-dialog .device-review-footer .btn { flex: 0 1 auto; }
+}
+@media (max-width: 460px) {
+    .service-desk-stat-head { font-size: .65rem; min-height: 1.35rem; }
+    .service-desk-stat-head > span { display: none; }
+    .service-desk-page .device-filters { grid-template-columns: 1fr; }
+    .service-desk-workload-heading > span { white-space: nowrap; }
+    .service-desk-dialog .device-review-footer .btn {
+        flex: 0 1 auto; min-width: max-content; padding-inline: .62rem; font-size: .66rem;
+    }
+    .employee-ticket-tabs { gap: 1rem; }
+    .employee-ticket-context { padding: .7rem; }
+    .employee-tickets .service-desk-workload-heading { flex-direction: column; align-items: flex-start; gap: .25rem; }
+    .employee-tickets .service-desk-workload-heading > span { white-space: normal; }
+    .employee-tickets .service-desk-stat-head { overflow-wrap: anywhere; }
+    .employee-tickets .device-filters, .employee-ticket-create-fields { grid-template-columns: 1fr; gap: .2rem; }
+}
+
+.service-desk-report .device-filter { min-width: 11rem; }
+.service-desk-report-dates,
+.service-desk-report-metrics { display: grid; gap: .9rem; }
+.service-desk-report-dates[hidden] { display: none; }
+.service-desk-report-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: .85rem; }
+.service-desk-report-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.service-desk-report-metrics .service-desk-workload-card:hover { border-color: var(--line); }
+.service-desk-report-notice { color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: .65rem; padding: .7rem .85rem; margin-bottom: .85rem; }
+.service-desk-page .service-desk-activity-table .device-table { min-width: 0; }
+.service-desk-activity-table .device-table tr > :is(th,td):nth-child(n+2) { text-align: center; }
+.service-desk-activity-table .device-table tbody th { font-weight: 700; overflow-wrap: anywhere; text-transform: none; }
+.service-desk-activity-table td[colspan] { text-align: center; }
+
+@media (max-width: 760px) {
+    .service-desk-report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .service-desk-report .service-desk-workload-heading { align-items: flex-start; flex-wrap: wrap; }
+    .service-desk-report .device-filter { flex: 1 1 11rem; }
+    .service-desk-activity-table .device-table { table-layout: fixed; width: 100%; }
+    .service-desk-activity-table .device-table :is(th,td) { white-space: normal; padding-inline: .5rem; }
+    .service-desk-activity-table .device-table th:first-child { width: 40%; }
+}
+
+.service-desk-settings .panel-heading { margin-block: 1.1rem .8rem; }
+.service-desk-settings .subnav { margin-top: .8rem; }
+.service-desk-settings [data-support-feedback] { color: var(--ink); }
+.service-desk-settings [data-support-feedback][data-error="true"],
+.service-desk-settings [data-support-confirm-error] { color: #a23837; }
+html.dark .service-desk-settings [data-error="true"],
+html.dark .service-desk-settings [data-support-confirm-error] { color: #ffb7b3; }
+.support-hours-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.support-day { display: grid; grid-template-columns: minmax(5rem, 1fr) repeat(3,minmax(0, 1fr)); gap: .45rem; align-items: center; border-top: 1px solid var(--line); padding: .45rem 0; }
+.support-day-heading { font-size: .75rem; font-weight: 700; color: var(--muted); background: var(--soft); }
+.support-day-heading span:first-child { padding-inline-start: .4rem; }
+.support-day .service-desk-field { margin: 0; min-width: 0; }
+.support-day .service-desk-field input { margin: 0; }
+.support-day input:disabled { opacity: .6; }
+.support-availability { display: flex; align-items: center; gap: .35rem; font-size: .75rem; }
+.support-availability input { accent-color: #d46621; }
+.support-schedule-rules dl { margin-block: .8rem; }
+.support-schedule-rules dt { color: var(--heading); font-weight: 700; }
+.support-schedule-rules dd { margin: .25rem 0 .8rem; color: var(--muted); font-size: .8rem; }
+.support-schedule-rules [data-support-timezone-description] { background: var(--soft); padding: .7rem; border-radius: .55rem; }
+.support-summary { border-top: 1px solid var(--line); padding-top: .75rem; }
+.support-summary dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; font-size: .8rem; }
+.support-summary dd { margin: 0; text-align: right; }
+.support-add-form { display: flex; align-items: end; gap: .85rem; flex-wrap: wrap; margin-top: .65rem; }
+.support-add-form .service-desk-field { flex: 1 1 9rem; margin: 0; }
+.support-list { margin-top: 1rem; }
+.support-list .device-table { width: 100%; min-width: 0; margin-top: .65rem; border-collapse: collapse; }
+
+.support-list .device-table :is(th,td) { overflow-wrap: anywhere; white-space: normal; text-align: left; padding: .65rem .45rem; border-bottom: 1px solid var(--line); }
+.support-list thead { color: var(--muted); font-size: .75rem; background: var(--soft); }
+.support-list tbody { color: var(--ink); font-size: .85rem; }
+.support-list .device-table tbody tr:last-child :is(th,td) { border-bottom: 0; }
+.support-list .device-table tbody th { text-transform: none; }
+.support-list .device-table :is(th,td):last-child { text-align: right; }
+.support-list-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.service-desk-settings .note {
+    display: flex; align-items: start; gap: .65rem; margin: 1rem 0;
+    background: var(--soft); border: 1px solid var(--line); border-radius: .7rem;
+    padding: .75rem .85rem; color: var(--ink); font-size: .8rem; line-height: 1.45;
+}
+.service-desk-settings .note svg { flex: 0 0 18px; width: 18px; height: 18px; }
+.support-settings-dialog { margin: auto; width: min(29rem, calc(100% - 2rem)); color: var(--ink); background: var(--white); }
+.support-settings-dialog::backdrop { background: rgb(12 23 36 / 62%); }
+
+@media (max-width: 900px) {
+    .support-hours-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+    .service-desk-settings .subnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+    .service-desk-settings .subnav button { white-space: normal; justify-content: center; font-size: .7rem; padding-inline: .15rem; }
+    .support-day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .support-day-heading { display: none; }
+    .support-day .support-time-label { position: static; width: auto; height: auto; clip: auto; overflow: visible; white-space: normal; color: var(--muted); }
+    .support-availability { justify-content: flex-end; }
+    .support-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .support-list .device-table,
+    .support-list .device-table tbody { display: block; }
+    .support-list .device-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+    .support-list .device-table tbody :is(th,td) { padding: 0; border: 0; }
+    .support-list tbody td:last-child { grid-column: 1 / -1; }
+    .support-list .device-table [data-support-categories] td:last-child { text-align: left; }
+    .support-list .device-table [data-support-categories] .support-list-actions { justify-content: start; }
+    .support-list .device-table [data-support-exclusions] tr { grid-template-columns: auto minmax(0, 1fr); }
+}
+
+.service-desk-confidentiality { margin: 0 0 .85rem; }
+.service-desk-confidentiality p { margin: .3rem 0 0; }
+
+/* #461 frozen unread indicators: zero counts remain hidden. */
+.ticket-number-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.service-desk-unread {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 21px; height: 21px; border-radius: 20px; padding: 0 6px;
+    background: #a94b13; color: #fff; font-weight: 800; font-size: 11px;
+    line-height: 1; white-space: nowrap; flex: none;
+}
+.service-desk-unread[hidden] { display: none; }
+html.dark .service-desk-unread, #sidebar .service-desk-unread { background: #ed8532; color: #142b43; }
+#sidebar .nav-item:is([data-tab="my-tickets"],[data-tab="service-desk"]) { position: relative; }
+#sidebar .nav-item:is([data-tab="my-tickets"],[data-tab="service-desk"]) .nav-text { flex: 1; }
+#sidebar .service-desk-unread { margin-left: auto; }
+.shell.collapsed #sidebar .service-desk-unread {
+    position: absolute; right: 1px; top: 0; min-width: 16px; height: 16px;
+    font-size: 9px; padding: 0 4px;
+}
+.employee-ticket-tab, .service-desk-dialog .device-review-tab {
+    display: flex; align-items: center; gap: 8px;
+}
+@media (max-width: 720px) {
+    #sidebar .service-desk-unread {
+        position: absolute; right: 1px; top: 0; min-width: 16px; height: 16px;
+        font-size: 9px; padding: 0 4px;
+    }
+}

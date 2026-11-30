@@ -12,11 +12,14 @@ from pathlib import Path
 import stat
 import tempfile
 import secrets
+import sqlite3
 import threading
 import time
 
 from .accounts import hash_password, verify_password
 from .audit_events import record_actor_event
+from .email_template_catalogue import account_security_text
+from .email_templates import render_account_email
 from .login_throttle import LoginThrottle
 from .mfa import verify_code
 from .role_policy import evaluate_role_policy
@@ -30,16 +33,20 @@ MAIL_CAPACITY = threading.BoundedSemaphore(16)
 REQUEST_MESSAGE = "If recovery is available, instructions will be emailed. Otherwise, contact your Caffoot Lite administrator."
 
 
-def queue_email(path, recipient, subject, body):
-    """Queue a bounded delivery; never log message bodies or delivery exceptions."""
+class TemporaryPasswordReuse(ValueError):
+    """A verified recovery request must choose a new personal password."""
+
+
+def queue_mail_task(send):
+    """Use the shared bounded queue without logging recipients or message content."""
     if not MAIL_CAPACITY.acquire(blocking=False):
         return False
 
     def deliver():
         try:
-            send_account_email(path, recipient, subject, body)
+            send()
         except Exception:
-            # Account operations remain valid even when delivery is unavailable.
+            # The originating operation remains valid when delivery is unavailable.
             pass
         finally:
             MAIL_CAPACITY.release()
@@ -50,6 +57,24 @@ def queue_email(path, recipient, subject, body):
         MAIL_CAPACITY.release()
         return False
     return True
+
+
+def queue_email(path, recipient, subject, body, *, database_path=None, template_id=None, display_name=""):
+    """Queue an account message with the established plain-text security fallback."""
+    def send():
+        mail = None
+        if database_path is not None:
+            try:
+                mail, logo = render_account_email(database_path, template_id, body, display_name)
+            except (sqlite3.Error, ValueError, OSError):
+                # A settings read failure must not prevent delivery of the existing security message.
+                pass
+        if mail is None:
+            send_account_email(path, recipient, subject, body)
+        else:
+            send_account_email(path, recipient, mail['subject'], mail['text'], html=mail['html'], logo=logo)
+
+    return queue_mail_task(send)
 
 
 def email_proof_secret(connection, *, create=False):
@@ -184,12 +209,20 @@ def confirm_email_proof(connection, token, purpose, *, challenge_id, account_id=
             connection.execute("UPDATE account_profiles SET email_verified=1 WHERE account_id=?", (target,))
             reason = "Email ownership verified"
         else:
-            connection.execute("UPDATE accounts SET password_hash=? WHERE id=?", (hash_password(password), target))
+            password_hash, pending_change = connection.execute(
+                "SELECT password_hash,must_change_password FROM accounts WHERE id=?", (target,)
+            ).fetchone()
+            if pending_change and verify_password(password, password_hash):
+                raise TemporaryPasswordReuse("Choose a password different from your temporary password.")
+            connection.execute("UPDATE accounts SET password_hash=?,must_change_password=0 WHERE id=?",
+                               (hash_password(password), target))
             connection.execute("DELETE FROM account_sessions WHERE account_id=?", (target,))
+            connection.execute("DELETE FROM account_password_change_proofs WHERE account_id=?", (target,))
             reason = "Password recovered using verified email and required authenticator proof"
         connection.execute("DELETE FROM account_email_proofs WHERE account_id=?", (target,))
         record_actor_event(connection, target, kind="Security", action="Updated", label=username, reason=reason,
-                           fields=["Email verification" if purpose == "verify" else "Password"])
+                           fields=["Email verification" if purpose == "verify" else "Password"],
+                           subject=("Account", target, username))
         connection.commit()
         return target
     except BaseException:
@@ -212,7 +245,7 @@ _NOTICE_LOCK = threading.Lock()
 _NOTICE_NEXT = {}
 
 
-def notify_security_change(path, recipients):
+def notify_security_change(path, recipients, *, database_path=None):
     """Report queue admission only; delivery remains optional and untracked."""
     result = {"queued": 0, "coalesced": 0, "notQueued": 0}
     for address in recipients:
@@ -228,10 +261,8 @@ def notify_security_change(path, recipients):
             _NOTICE_NEXT[address] = now + 60
         try:
             queued = queue_email(path, address, "Caffoot Lite account security notice",
-                    "An important account, password, email, MFA, role or permission change occurred. "
-                    "Active sessions may have ended and MFA may be required before continuing. "
-                    "Sign in to your Caffoot Lite installation to review its protected Audit Trail. "
-                    "Contact your administrator if you did not expect this change.")
+                                 account_security_text("account-security-notice"),
+                                 database_path=database_path, template_id="account-security-notice")
         except Exception:
             queued = False
         result["queued" if queued else "notQueued"] += 1
@@ -256,7 +287,8 @@ def role_change_notifications(connection, path, account_ids):
         result["recipientCount"] = len(recipients)
         result["smtpConfigured"] = public_settings(path)["configured"]
         if result["smtpConfigured"] and recipients:
-            result.update(notify_security_change(path, recipients))
+            result.update(notify_security_change(path, recipients,
+                                                 database_path=connection.execute("PRAGMA database_list").fetchone()[2]))
     except Exception:
         # Notification configuration, queue and mail failures cannot undo access.
         result["notQueued"] = result["recipientCount"]
