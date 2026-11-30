@@ -37,7 +37,7 @@ The [Portainer example](portainer-v2.2.yaml) shows where `TZ` goes. Supply `TZ` 
 4. Apply the change with `docker compose up -d`, keeping those same project and file options. Compose recreates the service with the updated environment. Restarting the existing container alone keeps its old environment.
 5. Use [Check The Result](#check-the-result) after Caffoot Lite comes back.
 
-For a separate review checkout, the [draft Docker Compose example](compose-v2.2.yaml) reads `TZ` from your shell or private environment file and rejects a missing or empty value. Export the chosen IANA name or set it literally in your private copy. The root source-build Compose file also passes `TZ` through, retaining the application warning if it is unset; it assumes no default zone.
+For a separate source checkout, the [Docker Compose example](compose-v2.2.yaml) reads `TZ` from your shell or private environment file and rejects a missing or empty value. Export the chosen IANA name or set it literally in your private copy. The root source-build Compose file also passes `TZ` through, retaining the application warning if it is unset; it assumes no default zone.
 
 ## Check The Result
 
@@ -64,7 +64,7 @@ No completed closures (**—**), a genuine measured zero (**0h 0m**) and an unav
 ## If The Warning Persists
 
 - Check the exact spelling and capitalisation of the IANA name, the indentation and whether the entry is under the Caffoot Lite service. Check that you edited and updated the actual running stack or project.
-- Confirm that you are running the authorised v2.2 review build. Use the same storage mount and installation settings when applying a correction.
+- Confirm that you are running the intended Caffoot Lite v2.2 release. Use the same storage mount and installation settings when applying a correction.
 - A valid zone takes effect when the application applies it during startup. Eligible elapsed time already measured under known settings is retained. A closure that spans a period whose time zone was unknown has no complete duration. Later corrections allow accurate future measurements, including a new resolution attempt if the ticket is reopened.
 
 See [set working hours and excluded dates](Service-Desk-Administration.md#configure-working-hours) for examples of calendar changes and clock changes.
