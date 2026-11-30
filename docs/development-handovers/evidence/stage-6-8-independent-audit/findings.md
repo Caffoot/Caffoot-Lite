@@ -27,3 +27,7 @@ Candidate `2c85fbf44f3cefcc924ad138eee32cc3303bc284`. This is a partial audit. N
 ## COVERAGE-002 — Remaining mandatory review
 
 Full backend/frontend/schema/migration/tests semantic review, complete standards/accessibility/design checks, all current documentation/configurations and representative actual procedures, all224 image visual/provenance/permissions/privacy/approval checks, complete v2.1→v2.2 issue/PR/source/evidence release reconciliation, accepted website factual completeness and remaining runtime/UI security permutations are outstanding. The final independent audit gate is not satisfied. This coverage gap must not be represented as a completed audit or an application defect. See README.md, security-runtime.md and source-document-file-register.tsv for exact next work.
+
+## COVERAGE-003 — Approved browser provisioning blocked by managed capabilities
+
+Owner approved pinned binaries and minimal runtime libraries. Binaries installed; Firefox standalone launch works with writable cache but page creation hits content sandbox crashes; WebKit lacks six OS libraries. Non-root account has neither sudo nor documented managed package helper, so approved installation cannot be completed. See environment-blocker.md and exact retained logs. This is an environment blocker, not an application security finding or automatic approval rejection. Requires supported environment provisioning, not renewed authorisation for already approved scope. No Firefox/WebKit application UI pass claimed.

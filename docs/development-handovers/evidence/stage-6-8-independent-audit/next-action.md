@@ -11,3 +11,9 @@ Latest completed sections are in report.md; README.md is the coverage register, 
 New fixture boundary: actor4 password recovered over HTTPS; local fictional-auth.json passwords['4'] stores it. Actor4 sessions revoked.25 new focused recovery/email checks passed; no SMTP delivery.
 
 Subsequent checkpoint: stock_circulation.py complete static read and server.py expanded partial review in stock-server-review.md; Department ticket UI creation/Cancel/reply/attachment/internal-note withholding now in ticket-ui-review.md. Owner approved pinned Firefox/WebKit browser binaries only; install requested using existing Playwright1.62.1 into /workspace/work/audit-browser-binaries, no OS libraries/new package versions. Check browser-install.log/outcome before further action.
+
+## Latest environment-dependent continuation
+
+Read environment-blocker.md first. Both binary and minimal-library approvals were received; binaries installed, system installation blocked by missing sudo/managed helper. Firefox launch succeeds with workspace XDG cache, but page creation fails in sandbox; WebKit lacks six host libraries. Preserve fixture and completed evidence. Environment administrator must provision supported libraries/Firefox sandbox before affected engine checks; do not disable safeguards, replace environment, add arbitrary libraries or repeat unchanged failed attempts.
+
+Next independent static work: complete remaining server.py portions and permissions.py/account_security.py/roles.py/profile/staff/schema invariants; sessions/request_auth/http_security complete in session-request-security.md, mail helpers complete in account-email-review.md, stock_circulation complete in stock-server-review.md. Continue all outstanding document/image/release/frontend work from existing registers. Actual Chromium Department Create/Cancel/reply/attachment/internal-note checks are completed; no repeat absent technical reason.
