@@ -11,7 +11,7 @@
 
 ## Next
 
-Finish authorised repository simplification. The [release review](evidence/stage-6-8-independent-audit/report.md) is incomplete; resolve or explicitly dispose of DOC-001 and A11Y-001 and remaining material risk/coverage. New independent Firefox/WebKit execution blocked; do not retry or weaken safeguards. Prior CI is separate evidence.
+Repository simplification removed 1,003 superseded application records and 844 obsolete website preview files. Original history and current guide, screenshot and renderer dependencies are retained. The [release review](evidence/stage-6-8-independent-audit/report.md) remains incomplete; DOC-001 is corrected in the clean-up pending final review. A11Y-001 and remaining material risk/coverage require disposition. New independent Firefox/WebKit execution blocked; do not retry or weaken safeguards. Prior CI is separate evidence.
 
 After owner acceptance, separately authorised finalisation must reconcile candidate notices, prepare public tag references in matching Portainer examples, pin Help & Guides to final version-specific documentation, run strict exact-revision preflight and required final-head CI, and archive this handover only when acceptance is genuinely complete. Obtain separate approvals for merge, publication, website deployment and analytics. Verify the published image platforms and availability before advertising it. No new features or repeated audits.
 

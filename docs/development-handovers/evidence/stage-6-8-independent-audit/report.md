@@ -9,9 +9,9 @@
 - Accepted native Safari/Pi and local AMD64 schema 10→32 stopped-volume recovery/rollback results reused; native ARM64 recovery, off-host/host-loss, hot/active writer/crash/sidecars, graceful shutdown and private production export remain unverified within recorded limits.
 - All 224 guide image identities and 255 placements reconciled by existing checks; all 19 contact sheets inspected; four Stage 6.7 original images inspected. Key current guide claims and headings reviewed; 131 local document paths resolved. This is not an exhaustive independent semantic or full-resolution inspection. Accepted website private package and 298 byte comparisons preserved; historical preview copies removed separately without changes to the current website or fixtures.
 
-## Findings still open
+## Findings
 
-- **DOC-001 (low):** current documentation and release registers wrongly describe #496 as open; reconcile current status, preserving historical truth.
+- **DOC-001 (low): corrected in repository clean-up, pending final review.** The superseded documentation and release registers have been removed from the active tree; the current Development Status and handover record the accepted closure of #496. Original records remain in Git history.
 - **A11Y-001 (low):** closing the Department editor with Escape loses keyboard focus. Restore focus to its opener following existing patterns if separately authorised, and verify Close/Cancel/Escape and no unintended save.
 - [Original findings and reproduction](https://github.com/Caffoot/Caffoot-Lite/tree/8f1abd6413bfae802f3895767e45d6504b14540e/docs/development-handovers/evidence/stage-6-8-independent-audit/findings.md). No product corrections in this cleanup.
 
