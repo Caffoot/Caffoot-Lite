@@ -227,7 +227,7 @@ accessories never follow the workstation automatically. The schema/ledger guards
 are unchanged; existing ledger transitions support the approved quantity extension.
 
 102 focused tests (seven new) and both Chromium journeys passed. See
-[the partial D report and 16 captures](../development-handovers/evidence/associated-equipment-resolution/Report.md).
+[the partial D report and 16 captures](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/associated-equipment-resolution/Report.md).
 The new journey is added to the existing Chromium Actions workflow, with its
 normal read-only evidence upload. The Function Index has 978 definitions.
 
@@ -251,7 +251,7 @@ Both original backend writer contracts and Schema 18 are unchanged.
 
 78 focused backend/HTTP tests and both new/existing stock Chromium journeys
 passed. Twelve genuine desktop/mobile light/dark captures, source hashes and
-limits are in [the C evidence report](../development-handovers/evidence/associated-equipment/Report.md).
+limits are in [the C evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/associated-equipment/Report.md).
 The Function Index contains 977 definitions; JavaScript/Python syntax and diff
 checks passed. [Draft user instructions](../how-tos/features-and-instructions/v2.2/Associated-Equipment.md)
 cover implemented behaviour. Existing accepted screenshots remain intact.
@@ -324,7 +324,7 @@ are E's next step; native/private-data acceptance remains deferred.
 ## Remaining Acceptance
 
 Checkpoint E adds [final draft instructions](../how-tos/features-and-instructions/v2.2/Associated-Equipment.md),
-[36 genuine source-matched captures and acceptance evidence](../development-handovers/evidence/associated-equipment-final/Report.md),
+[36 genuine source-matched captures and acceptance evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/associated-equipment-final/Report.md),
 the direct journey in CI and 64 adjacent passing regressions. Final-head Actions
 are reported in PR #391. Keep PR #391 draft; no merge,
 release, deployment, unrelated batch or production change is authorised.

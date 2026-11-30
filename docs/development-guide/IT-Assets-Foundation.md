@@ -166,7 +166,7 @@ stock navigation was introduced by the foundation. Batch 3.7 adds independently 
 
 ## Checks And Remaining Work
 
-The [implementation evidence](../development-handovers/evidence/it-assets-foundation/Report.md)
+The [implementation evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/it-assets-foundation/Report.md)
 records focused tests, genuine screenshots and limits.
 
 The current assignment update/delete guards are retained. A later Device return

@@ -11,7 +11,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
 | [`tests/test_compose_lifecycle.py`](../../tests/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
-| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](../development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes current schema-32 recovery |
+| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes current schema-32 recovery |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
 
@@ -35,7 +35,7 @@ See [the version-pinned report](../development-handovers/evidence/stock-circulat
 for actual commands, passes, skips, source hashes and separate owner visual review.
 The [unassigned-Device return tests](../../tests/test_unassigned_device_returns.py) and
 [real browser flow](../../tests/unassigned-device-return-interface.cjs) cover the separately
-approved 16 November correction, with [16 affected-screen captures and evidence](../development-handovers/evidence/unassigned-device-return/Report.md).
+approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
 These tests do not replace deferred native acceptance or Stage 6 verification.
 
 ## Archived audit and migration evidence
@@ -89,5 +89,5 @@ employee views. `node tests/device-assignments-interface.cjs` exercises both
 entry points and the two My Equipment sections against real HTTPS/SQLite.
 Set `CAFFOOT_EQUIPMENT_OUTPUT` to retain screenshots and measurements; use
 `CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
-The [Batch 3.4 report](../development-handovers/evidence/stage-3-batch-34/Report.md)
+The [Batch 3.4 report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Report.md)
 records actual results, source-preservation checks and remaining owner decisions.

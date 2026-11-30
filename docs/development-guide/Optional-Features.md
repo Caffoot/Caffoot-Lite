@@ -9,7 +9,7 @@ Use the [reconciled Optional Features guide](../how-tos/features-and-instruction
 
 All-off administrators retain authorised security/account/role history through the underlying history API, but Dashboard/Audit Trail navigation is unavailable without readable Devices, IPAM or Racks. Current Audit Trail timestamps remain ISO-style UTC (`YYYY-MM-DD HH:mm:ss UTC`), despite UK calendar-date entry elsewhere. Stock specification metadata remains foundation-only, with no general screen/API. These documented boundaries do not authorise application changes.
 
-[Batch 2 source, links and screenshot review](Milestone-01-Batch-2-Review.md) records the reconciliation. Native acceptance stays deferred at Test 70; supported upgrades, complete-volume restoration, independent audit #443 and release gates remain outstanding. No published v2.2 image or upgrade acceptance is implied.
+[Batch 2 source, links and screenshot review](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-guide/Milestone-01-Batch-2-Review.md) records the reconciliation. Native acceptance stays deferred at Test 70; supported upgrades, complete-volume restoration, independent audit #443 and release gates remain outstanding. No published v2.2 image or upgrade acceptance is implied.
 
 ## Preserved Foundation And Dated Checkpoints
 
@@ -47,7 +47,7 @@ The service owns a write transaction, rechecks session validity and administrato
 
 ## Review Checks
 
-The [Stage 2 final verification report](../development-handovers/evidence/stage-2-batch-5/Report.md) records the Batch 5 focused migration, persistence, security, Device/IPAM/Rack and browser evidence. It preserves the then-current checks and acceptance limits. Stage 2 acceptance is now recorded in the current summary above; Stage 6 integration and complete-volume restore verification remain pending.
+The [Stage 2 final verification report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-2-batch-5/Report.md) records the Batch 5 focused migration, persistence, security, Device/IPAM/Rack and browser evidence. It preserves the then-current checks and acceptance limits. Stage 2 acceptance is now recorded in the current summary above; Stage 6 integration and complete-volume restore verification remain pending.
 
 Focused tests are in `tests/test_feature_settings.py`, `tests/test_feature_settings_http.py`, `tests/test_feature_access.py` and `tests/feature-access.cjs`. They use temporary fictional data. The active [milestone handover](../development-handovers/milestone-01.md) records completed checks and the remaining batch boundary.
 
@@ -108,7 +108,7 @@ scoped to `.optional-features-panel`. The pinned `settings.css`, three existing 
 panels, navigation, logo and header remain unchanged. The illustrative review badge,
 sidebar, default state and footer are not copied into the application.
 
-The [visual mapping, before/after/source captures and focused results](../development-handovers/evidence/optional-features-design-correction/Report.md)
+The [visual mapping, before/after/source captures and focused results](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/optional-features-design-correction/Report.md)
 record the correction and retained differences.
 
 The linked report preserves its original pre-acceptance review checkpoint.

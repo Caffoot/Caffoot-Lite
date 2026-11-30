@@ -89,7 +89,7 @@ The focused intake suite passed **17 tests**. The full backend suite passed **74
 with **four skips** (741 passed). The real browser workflow passed with **24 genuine
 desktop/mobile light/dark captures**, no page errors or checked page overflow. The
 existing Optional Features browser regression passed with eight further captures.
-See [the evidence report](../development-handovers/evidence/stock-intake/Report.md)
+See [the evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stock-intake/Report.md)
 for exact commands, Docker/documentation checks, screenshots and limitations.
 
 At the recorded Batch 3.7 checkpoint, issue/return and write-off were not exposed.
