@@ -1,6 +1,6 @@
 # Caffoot Lite — Development Guide
 
-> **Version boundary:** The unreleased v2.2 application checkpoint is `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31, including Stages 1–5 and subsequent integrated corrections. [Development Status](Development-Status.md) records exact checkpoints and outstanding acceptance; [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows.
+> **Version boundary:** The unreleased v2.2 executable is frozen at `4c72ffcc6b0799098b3119c0bf577082783f50e2`, schema 32. Integration `f927270a7bdc4ebaf7bfdc2538bd114012bbf678` adds accepted recovery evidence/tests without executable changes. [Development Status](Development-Status.md#current-boundary--30-november-2026) records accepted native and local AMD64 upgrade/recovery evidence, retained limitations and remaining gates; [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows.
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
@@ -8,7 +8,7 @@ Welcome. This guide explains **how Caffoot Lite actually works**, from the every
 
 ## In simple terms
 
-**Current development target: v2.2 (Milestone 01).** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [active handover](../development-handovers/milestone-01.md), [release inventory](Milestone-01-Release-Inventory.md) and [draft release notes](../historical/release-notes/Release-Notes-v2.2.md). Integration does not complete outstanding native/manual, supported-upgrade, complete-volume recovery, security or release acceptance.
+**Current development target: v2.2 (Milestone 01).** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [active handover](../development-handovers/milestone-01.md), [release inventory](Milestone-01-Release-Inventory.md) and [draft release notes](../historical/release-notes/Release-Notes-v2.2.md). Accepted results retain their recorded limits; independent review of reconciliation, audit #443, finalisation and separate release approval remain.
 
 Caffoot Lite helps small IT teams manage infrastructure, people, equipment custody and support work. Devices, IPAM and Network Racks share identities and access checks with the Staff directory, stock, Suppliers, Lifecycle and Service Desk. The earlier HTML release saves its inventory in one browser. The Docker application keeps a **shared inventory** in a central SQLite database so authorised users see the same information.
 

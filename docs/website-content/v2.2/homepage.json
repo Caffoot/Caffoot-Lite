@@ -207,7 +207,7 @@
     "ownFolderHeading": "Prefer Your Own Folder?",
     "ownFolderBody": "A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.",
     "upgradeHeading": "Upgrading Your Installation",
-    "upgradeBody": "Do not replace your existing stack with a new-install example. Preserve the exact /data mapping, ports, HTTPS identity, environment and secrets. Back up the complete persistent installation, including database, TLS files and account-email key when present. Rollback requires the matching pre-upgrade image and backup. Supported production upgrade and recovery for v2.2 remain outstanding.",
+    "upgradeBody": "Do not replace your existing stack with a new-install example. Preserve the exact /data mapping, ports, HTTPS identity, environment and secrets. Back up the complete stopped installation, including database, TLS files and account-email key when present. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 to 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi, Portainer and ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery and graceful shutdown remain unverified. Verify your own isolated recovery with the matching image and backup. v2.2 remains unreleased; no production upgrade or recovery is offered.",
     "legacyBody": "The original standalone v1.3.3 edition remains available separately for browser-local use. It does not have shared server accounts and needs regular JSON exports."
   },
   "community": {
@@ -316,7 +316,7 @@
       {
         "id": "upgrade",
         "question": "Can I upgrade from v2.1 or import my standalone inventory?",
-        "answer": "The v2.2 candidate includes a one-way import of standalone inventory and an upgrade route for existing Docker installations. A supported production v2.1 to v2.2 upgrade has not yet been established. Keep your existing installation, matching image and complete backup until the version-specific upgrade and recovery instructions are verified."
+        "answer": "The unreleased v2.2 candidate includes one-way import from published v1.3.3 and a Docker upgrade route. Local AMD64 fictional-data checks demonstrated the exact-source schema-10 to 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 and actual off-host or host-loss recovery remain unverified, as do hot/active-writer/crash/sidecar recovery and graceful shutdown. Genuine v1.3.3 fictional exports have been exercised; actual private production exports remain unverified. Keep your existing installation, matching image and complete backup, review your own import and verify isolated recovery. No production v2.2 upgrade or recovery is offered."
       },
       {
         "id": "physical-and-virtual",

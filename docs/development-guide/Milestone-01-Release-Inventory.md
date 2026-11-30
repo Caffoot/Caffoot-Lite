@@ -1,12 +1,18 @@
 # Milestone 01 — Draft v2.2 Release Inventory
 
-## Final native acceptance corrections — 28 November 2026
+## Current Release Reconciliation — 30 November 2026
+
+Frozen executable `4c72ffcc6b0799098b3119c0bf577082783f50e2`, schema 32; accepted recovery integration `f927270a7bdc4ebaf7bfdc2538bd114012bbf678` changes no executable files. All eight documentation batches/#472 preparation, final native acceptance, local AMD64 exact-source schema 10→32 stopped-volume recovery/rollback, private production-export limitation disposition and website Batches 1–8 freeze are recorded in [Current Boundary](Development-Status.md#current-boundary--30-november-2026). Reuse those accepted results and retain their limitations; no blanket native/off-host/private-export pass.
+
+Stage 6.7 reconciliation and the exact unexecuted active-file publication-transition inventory are in the [existing handover](../development-handovers/milestone-01.md#stage-67-final-reconciliation--30-november-2026). #496 remains open until independent review and owner acceptance of the four approved illustrations. Draft notices, final residual scan, strict preflight, #443 and all release/website/privacy gates remain. Historical pending statuses below are preserved and superseded only by the linked accepted records.
+
+## Historical Final Native Acceptance Corrections — 28 November 2026
 
 Owner-approved #496/#497 development starts at `904cba1a0978c2210e7aa0094b49aeaa23967a02`. #496 preserves Activity Details and renders recorded role/permission differences and Department additions/removals, with event-time Department names for future events. Original permitted values remain in collapsed Technical Details; no historical data is rewritten. See [correction verification and limitations](../development-handovers/Milestone-01-Final-Native-Corrections.md) and [Audit Trail instructions](../how-tos/features-and-instructions/v2.2/Audit-Trail.md#read-role-individual-permission-and-department-changes). #497 adds schema-32 original-ticket receipts and shows the original request in IT Updates; it preserves existing message receipts and employee indicators. [Technician instructions](../how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md#recognise-new-requests-in-it-service-desk), [administration](../how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md#understand-unread-indicators) and [upgrade/recovery boundaries](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md). Independent review, owner visual acceptance and native reacceptance against schema 32 remain required. The dated inventory below retains its historical scope.
 
 The [combined follow-up approved after review](https://github.com/Caffoot/Caffoot-Lite/pull/498#issuecomment-7240572462) adds #499’s prominent IT Ticket Details Device / Asset line and corrects the unread queue illustration. The focused header/screenshot fixture covers Device and IT Asset names, all three tabs, long labels and responsive light/dark rendering; exact results and refreshed provenance are in the correction handover. The reviewed #496/#497 implementation and unaffected evidence remain. PR #498 stays draft for independent review of the changed head and separate owner acceptance; schema remains 32.
 
-## Current Release Preparation — 27 November 2026
+## Historical Release Preparation — 27 November 2026
 
 The owner-approved integrated application is `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31; published v2.1 remains schema 10. [Draft v2.2 release notes](../historical/release-notes/Release-Notes-v2.2.md) summarise the user-visible changes and link to the maintained instructions. This inventory retains the individual requirement/source/evidence entries and their historical review stages; it is not replaced by the release summary. The [documentation register](Milestone-01-Documentation-Register.md#current-editorial-boundary--27-november-2026) records the current editorial boundary and evidence-to-guide links. Independent documentation review, owner acceptance and all native, upgrade/recovery, security and release gates remain separate. No v2.2 image, release or website publication is established.
 
@@ -919,6 +925,6 @@ Both recursive trees were returned without truncation. Comparing blob paths and 
 | [tests/users-roles-interface.cjs](https://github.com/Caffoot/Caffoot-Lite/blob/fdc677920bfc52f48f641b3d6d1344c902a6a9b0/tests/users-roles-interface.cjs) | Added | PR file-list match: [#358](https://github.com/Caffoot/Caffoot-Lite/pull/358), [#406](https://github.com/Caffoot/Caffoot-Lite/pull/406), [#448](https://github.com/Caffoot/Caffoot-Lite/pull/448), [#453](https://github.com/Caffoot/Caffoot-Lite/pull/453), [#465](https://github.com/Caffoot/Caffoot-Lite/pull/465), [#467](https://github.com/Caffoot/Caffoot-Lite/pull/467), [#470](https://github.com/Caffoot/Caffoot-Lite/pull/470); detail review pending |
 | [tests/visual_fixtures.py](https://github.com/Caffoot/Caffoot-Lite/blob/fdc677920bfc52f48f641b3d6d1344c902a6a9b0/tests/visual_fixtures.py) | Modified | PR file-list match: [#372](https://github.com/Caffoot/Caffoot-Lite/pull/372); detail review pending |
 
-## Outstanding release gates
+## Historical Outstanding Release Gates — 26 November 2026
 
 No native/manual acceptance resumed; Test 70 next on owner authorisation. Supported upgrade and complete-volume backup/restore final acceptance, further correction reconciliation, independent #443 audit, documentation/screenshot approval, main merge, published image verification and separate release/website authorisations remain outstanding. Staff deletion #471 is future Milestone 10 scope, not a v2.2 feature. No changes to production, main, website or existing published instructions.

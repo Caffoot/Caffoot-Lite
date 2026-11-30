@@ -218,7 +218,7 @@ Changing a ticket’s category does not edit the Device’s installed applicatio
 2. Before confirming a supported legacy inventory import, check that it includes the current records for all ticket-linked Devices. A compatible import keeps each matching Device in place, including its identity and ticket history.
 3. If the import would remove a ticket-linked Device or replace it with a different record, the confirmation is rejected. Review the source and retain the required original records before attempting another import. The rejected import leaves the saved inventory and tickets intact.
 
-Use the normal legacy export review and confirmation steps. A supported inventory import operates on inventory records. Recovery of Service Desk data uses the database or volume backup.
+Use the normal legacy export review and confirmation steps. A supported inventory import operates on inventory records. Recovery of the complete Service Desk installation requires the [complete stopped-volume backup and matching image](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation), including SQLite ticket and attachment data, private files and saved configuration. Local AMD64 fictional-data recovery preserved ticket histories, attachment bytes and independent account read receipts; this does not verify your installation or native Pi/Portainer/ARM64 recovery. Check the [version and recovery limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) and verify your own isolated restoration.
 
 ## Clear Operational Data With Clean Start
 

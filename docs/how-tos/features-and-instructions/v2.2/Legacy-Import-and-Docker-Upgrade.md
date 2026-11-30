@@ -12,7 +12,11 @@ Choose the procedure for the installation you already have.
 
 ## Version And Recovery Limits
 
-v2.2 is unreleased. Use the upgrade and recovery procedures below only on a separately authorised isolated copy. A supported production v2.1 → v2.2 upgrade and complete-volume recovery for the current v2.2 candidate have not been established. Keep production on the published release and retain its matching image and complete backup. An untested backup has not been proved recoverable.
+v2.2 is unreleased. Use the upgrade and recovery procedures below only on a separately authorised isolated copy. Keep production on the published release and retain its matching image and complete backup. No production v2.2 upgrade or recovery is offered.
+
+Local AMD64 checks using fictional data demonstrated the published v2.1 schema-10 to v2.2 schema-32 upgrade, restoration of complete stopped volumes with their matching images, and rollback using the complete pre-upgrade snapshot and matching v2.1 image. These results apply to the exact source builds and recorded fixture; they do not establish recovery for another installation.
+
+Native Raspberry Pi, Portainer and ARM64 recovery, actual off-host backup tools and recovery after host loss remain unverified. Hot backups, active writers, crash recovery, populated SQLite sidecars and graceful shutdown were not demonstrated. Stop all writers before copying the complete mount, retain its matching image and verify your own isolated recovery before relying on a backup.
 
 ## Import Legacy Inventory
 
@@ -21,6 +25,8 @@ v2.2 is unreleased. Use the upgrade and recovery procedures below only on a sepa
 - In the standalone application, check that you are using the [published v1.3.3 HTML version](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3). If you use an older HTML version, follow that application's upgrade guidance, open your inventory in v1.3.3 and check it before exporting.
 - Set up the destination Docker installation with persistent `/data`, HTTPS and an active Administrator account with MFA enrolled. Import requires Edit access to **Devices**, **IPAM** and **Racks** together. All three features must be enabled under **Settings & Data → Optional Features**. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
 - Keep your original HTML and JSON file somewhere private. The export can include equipment and network details. If the destination already contains inventory, use the [complete backup procedure](#make-a-complete-pre-upgrade-backup) before replacing it.
+
+Import has been exercised with genuine published v1.3.3 exports containing fictional inventory. Actual private production exports remain unverified, so these results do not establish compatibility with every export. Keep your original files and complete destination backup, review the proposed replacement and verify your own records after import. Do not bypass validation or protected Device conflicts.
 
 ### Export, Review And Confirm
 
@@ -112,7 +118,7 @@ Use trusted external host/volume backup tooling selected for your installation. 
 
 ## Restore A Complete Installation
 
-This is draft administrator guidance for a separately authorised recovery. Current schema-31 complete-volume recovery has not been established. Protect the original backup and source. Recovering a snapshot returns to its capture time; later changes are absent unless separately preserved and supported recovery is established. Do not improvise a merge between old and upgraded databases.
+This is draft administrator guidance for a separately authorised recovery. Complete stopped-volume recovery was demonstrated locally on AMD64 with the exact schema-32 source build and fictional data, within the [version and recovery limits](#version-and-recovery-limits). Protect the original backup and source. Recovering a snapshot returns to its capture time; later changes are absent unless separately preserved and supported recovery is established. Do not improvise a merge between old and upgraded databases.
 
 1. Create a new, isolated target. Confirm its container is stopped and its `/data` mapping is a new empty volume or a new empty bind directory. Check the mapping before extracting. Keep the source and earlier recovery copies available.
 2. Extract with the external tool, restoring all paths, numeric ownership and modes. Make sure the application user `10001:10001` inside the container can read and write its data and traverse the mount. For a standard rootful bind mount, an administrator can prepare a new directory with `sudo install -d -m 0750 -o 10001 -g 10001 /path/to/new-data` before restoring. For rootless Docker or user namespace remapping, check the ownership as seen inside a container using that mapping. The host IDs can differ. Preserve restrictive modes on private files.
