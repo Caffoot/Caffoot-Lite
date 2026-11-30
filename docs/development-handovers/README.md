@@ -1,17 +1,3 @@
-# Active development handovers
+# Development handover
 
-This folder holds a short, up-to-date handover for each Caffoot Lite version we're actively developing.
-
-Use the handover to pick up where the last session finished. The relevant GitHub issue holds the full plan and decisions; the handover records **what we've actually completed, what we've checked and what's next**. We don't need to copy every comment or test log into both places.
-
-## Current work
-
-Milestone 01 targets unreleased Caffoot Lite v2.2. The approved integrated application checkpoint is `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31. The [Milestone 01 handover](milestone-01.md) and [Development Status](../development-guide/Development-Status.md) distinguish current boundaries from dated records. Use the [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) for development workflows and [historical handovers](../historical/development-handovers/) for published-release history. Outstanding native/manual, upgrade/recovery, security and release gates remain separate.
-
-## Keeping this useful
-
-Update the relevant handover with each agreed development batch. Link to the issue, pull request and real checks, noting anything that hasn't been tested or accepted yet.
-
-After a version has been published, move its finished handover to [historical development handovers](../historical/development-handovers/) and remove the active entry. Start a new handover only when the next version's work is agreed.
-
-Published release history stays in its existing records; don't reopen completed stages merely because a chat session has ended.
+The [v2.2 handover](milestone-01.md) records current progress and remaining work for unreleased v2.2. GitHub issues hold decisions, pull requests hold changes and Actions holds test results. Keep this handover concise. See [historical releases](../historical/README.md) for earlier published versions.
