@@ -1,0 +1,32 @@
+{
+  "distinctImages": 224,
+  "placements": 255,
+  "matchedCatalogueKinds": {
+    "legacy": 63,
+    "strict": 157,
+    "reconciliation": 4
+  },
+  "failures": [
+    [
+      "IMG-004",
+      "caption not immediately next prose"
+    ],
+    [
+      "IMG-033",
+      "caption not immediately next prose"
+    ],
+    [
+      "IMG-050",
+      "caption not immediately next prose"
+    ],
+    [
+      "IMG-218",
+      "caption not immediately next prose"
+    ],
+    [
+      "IMG-220",
+      "caption not immediately next prose"
+    ]
+  ],
+  "scope": "Independent hash reconciliation, caption extraction and overview inspection; not full visual/privacy/version conformance of every original"
+}
