@@ -12,6 +12,8 @@ This guide explains the existing draft examples for an installation that has alr
 | Existing Docker instance or review data that must survive | Identify its image and actual `/data` first; use [upgrade, backup and recovery](Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
 | Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
 
+Local AMD64 fictional-data checks demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. They do not verify a different installation or native Pi/Portainer/ARM64 recovery. Read the [version and recovery limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) before using existing data; actual off-host tools, host-loss, hot/active-writer/crash/sidecar recovery, graceful shutdown and private production exports remain unverified.
+
 ## Prerequisites And Preparation
 
 1. Obtain authorisation for the exact review revision and installation. Identify the Docker host, operator, intended browser address and a free host port. Have access to Docker Engine with the **Docker Compose plugin**, or an existing Portainer environment capable of running a Docker stack. Host administrator/Docker permissions can expose the installation's secrets; limit them appropriately.

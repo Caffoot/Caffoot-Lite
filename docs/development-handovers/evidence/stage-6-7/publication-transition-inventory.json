@@ -1,0 +1,2113 @@
+{
+  "status": "Prepared only; publication changes not executed",
+  "date": "2026-11-30",
+  "frozenExecutable": "4c72ffcc6b0799098b3119c0bf577082783f50e2",
+  "acceptedIntegration": "f927270a7bdc4ebaf7bfdc2538bd114012bbf678",
+  "applicationStartingRevision": "a9ed2c9a1f66fb0b1b3592087814e3bfbbd78783",
+  "evidenceIntegrationCheckpoint": "33da51afafd150ffc1e47cfefa3317ebafb4c992",
+  "preflightPath": "scripts/verify_release.py",
+  "preflightSha256": "11c7277edc2600b04f3ad184411346f700a9a7d20710d54a37b6b8971c94bd5c",
+  "scopeCount": 71,
+  "surfaces": [
+    {
+      "surface": "README.md",
+      "path": "README.md",
+      "fileSha256": "6c4ee0fcce3b991bf9dee138a5c363fdbfdfcef88d40d85d0678c0aa3051b438",
+      "scopeSha256": "6c4ee0fcce3b991bf9dee138a5c363fdbfdfcef88d40d85d0678c0aa3051b438",
+      "candidateNoticeLines": [
+        {
+          "line": 8,
+          "text": "> **v2.2 is unreleased.** This README introduces the implemented v2.2 functionality. No public v2.2 image, release date or supported production v2.1 → v2.2 upgrade is available."
+        },
+        {
+          "line": 12,
+          "text": "It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration."
+        },
+        {
+          "line": 14,
+          "text": "**[Prepare an isolated v2.2 review instance](INSTALLATION.md)** · **[Explore the draft v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md)** · **[Read the draft release notes](docs/historical/release-notes/Release-Notes-v2.2.md)** · **[See the roadmap](ROADMAP.md)**"
+        },
+        {
+          "line": 88,
+          "text": "*Illustrations show the implemented, unreleased v2.2 application in desktop light theme, using fictional records. Available navigation and actions depend on enabled features and permissions.*"
+        },
+        {
+          "line": 92,
+          "text": "The [v2.2 installation guide](INSTALLATION.md) explains the private-image [Portainer example](portainer-v2.2.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. These routes require separate authorisation for the exact review revision and installation. No public v2.2 image is offered; GitHub source ZIPs are not Docker installation packages."
+        },
+        {
+          "line": 113,
+          "text": "For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After setting up your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [draft v2.2 import instructions](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships."
+        },
+        {
+          "line": 131,
+          "text": "- [Draft v2.2 user and administrator guides](docs/how-tos/features-and-instructions/v2.2/README.md)"
+        },
+        {
+          "line": 132,
+          "text": "- [Draft v2.2 release notes](docs/historical/release-notes/Release-Notes-v2.2.md)"
+        },
+        {
+          "line": 145,
+          "text": "v2.1 was published on 8 November 2026, introducing schema 10 and invalidating outstanding older-format email proofs while retaining account permissions, MFA and inventory. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. The [v2.2 upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) explains the limits: native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. v2.2 remains unreleased; verify your own data and isolated recovery before relying on a backup."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "INSTALLATION.md",
+      "path": "INSTALLATION.md",
+      "fileSha256": "1aa27764649ecf7d349898b69469cb1efebaef4d996127a99f87fb49644797ad",
+      "scopeSha256": "1aa27764649ecf7d349898b69469cb1efebaef4d996127a99f87fb49644797ad",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** No public v2.2 image or supported production upgrade/recovery is offered. The procedure below is for separately authorised isolated review only."
+        },
+        {
+          "line": 7,
+          "text": "This guide explains the existing draft examples for an installation that has already been authorised for isolated review. A container is the running application; an image is the packaged application it starts from. A Docker volume or bind mount holds persistent data outside that replaceable container. A new empty mount creates a new installation; it does not copy an existing one."
+        },
+        {
+          "line": 20,
+          "text": "2. Check that the actual image supports the host architecture, such as AMD64 or ARM64. No public multi-architecture v2.2 image is available. Do not use an image for another architecture or infer successful startup from a successful build."
+        },
+        {
+          "line": 22,
+          "text": "4. Choose a distinct review project/stack, container identity, host endpoint and data mount. Keep production and other installations inaccessible to this review stack. Copied data may contain active accounts, private files and SMTP settings: isolate it and use controlled mail destinations before exercising notifications. Never reuse a production mount for an isolated review."
+        },
+        {
+          "line": 24,
+          "text": "6. Select the organisation's IANA time zone before starting. `Europe/London` is a **UK example**, not a default. The draft examples require `TZ` through the shell, a private environment file or Portainer stack environment settings. There is no default; an empty or missing value fails configuration validation. Use an IANA name, not a fixed clock offset. [Time zone configuration and warnings](docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md)"
+        },
+        {
+          "line": 26,
+          "text": "## Understand The Draft Examples"
+        },
+        {
+          "line": 28,
+          "text": "[Portainer candidate](portainer-v2.2.yaml) takes an authorised private image through `CAFFOOT_V22_PREVIEW_IMAGE`; it has **no public v2.2 tag**. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation."
+        },
+        {
+          "line": 30,
+          "text": "[Compose draft](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the draft directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root."
+        },
+        {
+          "line": 32,
+          "text": "The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar. Root `portainer-v2.2.yaml` and `INSTALLATION.md` prepare the unreleased v2.2 candidate."
+        },
+        {
+          "line": 34,
+          "text": "Both draft files are complete **unreleased release-candidate configurations**, not a supported production upgrade. Their comments identify `ghcr.io/caffoot/caffoot-lite:v2.2` solely as a future publication target; no active setting pulls that tag. The Compose file keeps its source build and Portainer keeps its required private-image option. After the required acceptance and separate owner approval for release finalisation, prepare the intended public tag in the root and guide Portainer examples before strict release preflight. Its availability remains conditional on the unchanged owner-only publication workflow building and pushing the exact tested revision, verifying AMD64/ARM64 and anonymous public access, and then publishing the GitHub Release. Public installation directions and announcements must wait for that verification and their separate approval. The Compose source-build route remains available. Preserve the actual architecture, project and `/data` mount during any separately approved transition."
+        },
+        {
+          "line": 72,
+          "text": "1. In the authorised Docker environment, verify that the exact private review image exists locally or is available through an explicitly authorised private pull route. Inspect its full `org.opencontainers.image.revision` label, image identity and architecture. A local private image name follows the established `caffoot-lite:private-<first-12-of-SHA>` pattern only when it was actually built from that source; a tag alone is not proof. Do not publish it to make a pull work."
+        },
+        {
+          "line": 74,
+          "text": "3. Supply the correct IANA `TZ` and `CAFFOOT_V22_PREVIEW_IMAGE` through the stack's environment settings, or replace the `image:` expression in this private editor copy with the verified authorised image reference. The required-variable expressions intentionally fail when no image or time zone is supplied. Never insert a token into a shared stack definition."
+        },
+        {
+          "line": 76,
+          "text": "5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. A local-only image must already exist on the selected Docker host; do not request a registry re-pull for it. If image access fails, stop and resolve the authorised image route; no public v2.2 registry fallback is specified."
+        },
+        {
+          "line": 85,
+          "text": "1. Use a clean checkout at the exact authorised application candidate and record `git rev-parse HEAD`. Keep local changes/other branches safe. Confirm that the Dockerfile and draft build context identify this checkout. Never label an unverified working tree as an exact source revision."
+        },
+        {
+          "line": 95,
+          "text": "3. Put your private configuration copy beside the original draft file, using a distinct filename, so `../../../..` still resolves to the same source root; if storing it elsewhere, explicitly set its build context to the absolute verified source root. The `TZ` expression reads the exported IANA name; no YAML edit is needed for it. A private `.env` file can supply these values instead; use an explicit `--env-file /path/to/private.env` consistently if it is outside Compose's normal environment-file location. Keep it outside Git and protect it as installation configuration. Retain the intended `/data` mapping. Use a distinct project consistently; for illustration, commands below use `aster-review`. In every command replace `/path/to/private-review.yaml` with the absolute path to that edited private copy."
+        },
+        {
+          "line": 99,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml config --quiet"
+        },
+        {
+          "line": 107,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml build --build-arg CAFFOOT_SOURCE_REVISION=VERIFIED_FULL_SHA"
+        },
+        {
+          "line": 108,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml up -d"
+        },
+        {
+          "line": 111,
+          "text": "   The label records what the builder supplies; verify it against the source and actual resulting image. The draft file itself sets no revision build argument. If a private build proxy needs an extra trusted CA, the Dockerfile supports the existing BuildKit secret `proxy_ca`; follow the approved environment's trusted-build configuration. Do not disable certificate verification or invent a different source/image as a workaround."
+        },
+        {
+          "line": 123,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml exec caffoot-lite openssl x509 -in /data/tls/server.crt -noout -fingerprint -sha256 -subject -dates -ext subjectAltName"
+        },
+        {
+          "line": 134,
+          "text": "A fresh database has no fixed/default administrator password and no public registration. Restrict reachability while completing the initial setup so only the intended administrator can claim it. Outgoing email is not required for initial administration."
+        },
+        {
+          "line": 166,
+          "text": "[Time zone](docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md) · [Legacy import, upgrade and recovery](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) · [Draft guides](docs/how-tos/features-and-instructions/v2.2/README.md)"
+        },
+        {
+          "line": 170,
+          "text": "For an existing Docker instance, read [the draft upgrade and complete-volume recovery procedure](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) before changing anything. Preserve the actual `/data` mount, environment, HTTPS identity and matching image; take a consistent protected backup of the complete stopped volume. JSON import is a one-way legacy inventory migration, never a Docker upgrade or full backup. Rollback requires the complete matching pre-upgrade backup and old image, never an old binary against a newer database. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 recovery, actual off-host tooling and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. See the guide’s version and recovery limits; do not experiment against production or the only live copy. No public v2.2 upgrade or recovery is offered."
+        },
+        {
+          "line": 174,
+          "text": "Separately verify the exact final image revision, AMD64/ARM64 availability and anonymous public pull, new installation, supported upgrade and complete-volume recovery. Obtain release approval before activating `ghcr.io/caffoot/caffoot-lite:v2.2` in the root stack or removing unreleased/private-review notices. Current source-build Compose and private-image Portainer settings remain in effect until that authorised transition."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "compose.yaml",
+      "path": "compose.yaml",
+      "fileSha256": "82c9d5d815ecaee1c81b5c3761d52e725f644c4232c67954227823ec3b0ed64c",
+      "scopeSha256": "82c9d5d815ecaee1c81b5c3761d52e725f644c4232c67954227823ec3b0ed64c",
+      "candidateNoticeLines": [],
+      "preparedAction": "Retain source build, mount, HTTPS, ports and TZ semantics. Reconcile candidate comments only after finalisation authority.",
+      "executed": false
+    },
+    {
+      "surface": "portainer-v2.2.yaml",
+      "path": "portainer-v2.2.yaml",
+      "fileSha256": "7c16996b3bd3c1dbb83cf23106cc1a096b526e57b5f5f85368a28d5d1d6b000d",
+      "scopeSha256": "7c16996b3bd3c1dbb83cf23106cc1a096b526e57b5f5f85368a28d5d1d6b000d",
+      "candidateNoticeLines": [
+        {
+          "line": 7,
+          "text": "# Caffoot Lite v2.2 release candidate — UNRELEASED, private review only."
+        },
+        {
+          "line": 8,
+          "text": "# Future publication target only: ghcr.io/caffoot/caffoot-lite:v2.2"
+        },
+        {
+          "line": 18,
+          "text": "    image: ${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}"
+        }
+      ],
+      "preparedAction": "After explicit finalisation authority prepare public v2.2 image in both Portainer examples, retain required explicit IANA TZ and persistent mount; availability conditional on workflow verification.",
+      "executed": false
+    },
+    {
+      "surface": "docs/historical/release-notes/Release-Notes-v2.2.md",
+      "path": "docs/historical/release-notes/Release-Notes-v2.2.md",
+      "fileSha256": "817bd86780e79f26f21d4ea53a851886fee96ed35f225975d93841740b6022b5",
+      "scopeSha256": "817bd86780e79f26f21d4ea53a851886fee96ed35f225975d93841740b6022b5",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft — Unreleased.** These notes describe the upcoming v2.2 features and are not production installation or upgrade instructions. No v2.2 release date or public image is available."
+        },
+        {
+          "line": 73,
+          "text": "Published v2.1 uses schema 10; the v2.2 candidate uses schema 32. Local AMD64 checks using fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 recovery, actual off-host tools and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. Genuine published v1.3.3 fictional exports have been exercised; compatibility with every private export is not established. The draft [installation](../../how-tos/features-and-instructions/v2.2/Installation.md) and [upgrade/recovery](../../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) guides are for separately authorised isolated review. No public v2.2 image, production upgrade or recovery is offered."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "inventory.html",
+      "path": "inventory.html",
+      "fileSha256": "5d45167181f618cf43e13e7b85adc5c4d33e4065affdf902f8127e9004bc5303",
+      "scopeSha256": "5d45167181f618cf43e13e7b85adc5c4d33e4065affdf902f8127e9004bc5303",
+      "candidateNoticeLines": [],
+      "preparedAction": "Frozen now. At separately authorised finalisation reconcile About/help notices and re-pin every affected version-specific guide/help destination to the final accepted guide commit; verify both presentations and anchors.",
+      "executed": false
+    },
+    {
+      "surface": "interface/screens/my-account.html",
+      "path": "interface/screens/my-account.html",
+      "fileSha256": "98d626874cb80b254c89edaf76dd2add2473d14e015c4bb25a4b669b3b4a2c0e",
+      "scopeSha256": "98d626874cb80b254c89edaf76dd2add2473d14e015c4bb25a4b669b3b4a2c0e",
+      "candidateNoticeLines": [
+        {
+          "line": 70,
+          "text": "<p class=\"sub\">v2.2 is unreleased. Online links open draft v2.2 guides. No public v2.2 image or supported production upgrade is offered.</p>"
+        },
+        {
+          "line": 80,
+          "text": "<div class=\"expander\"><button data-action=\"toggle-account-help\">Database Backup And Recovery <span>⌄</span></button><div class=\"body\">Protect a complete copy of the persistent data mount, including SQLite, private files and TLS identity. Keep the exact storage mapping and matching image. A legacy JSON export is not a Docker backup; v2.2 production upgrade and recovery acceptance remain outstanding.<div><a class=\"inline-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/Caffoot/Caffoot-Lite/blob/50c4a3b3386aa7dc808b4ffa2caad62aaabcaa95/docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md\">Read Backup And Recovery Guide ↗</a></div></div></div>"
+        },
+        {
+          "line": 82,
+          "text": "      </div></div><div style=\"display:grid;gap:17px;align-content:start\"><div class=\"card card-padded\"><div class=\"card-head\"><span class=\"iconwrap orange\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><use href=\"#i-info\"/></svg></span><div><h3>Full User Documentation</h3><p class=\"sub\">Draft guides for the unreleased v2.2 review build.</p></div></div><p class=\"sub\" style=\"margin:16px 0\">Browse instructions for infrastructure, Staff, stock and custody, Suppliers, Service Desk, accounts and security.</p><a class=\"btn btn-primary\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"text-decoration:none\" href=\"https://github.com/Caffoot/Caffoot-Lite/blob/50c4a3b3386aa7dc808b4ffa2caad62aaabcaa95/docs/how-tos/features-and-instructions/v2.2/README.md\">Open v2.2 Guides ↗</a></div><div class=\"soft-card\"><h4>Help Available To Everyone</h4><p>Read-only users can access personal security and help without administrator privileges.</p></div></div></div>"
+        },
+        {
+          "line": 84,
+          "text": "    <section class=\"account-panel\" data-section=\"about\" role=\"tabpanel\"><div class=\"account-grid\"><div class=\"card card-padded\"><div class=\"card-head\"><span class=\"iconwrap orange\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><use href=\"#i-box\"/></svg></span><div><h3>Caffoot Lite</h3><p class=\"sub\"><strong>Simplicity in everything.</strong><br>Your infrastructure. Your users. Your data.</p></div></div><p class=\"import-body\">Caffoot Lite brings infrastructure, Staff, equipment custody, Suppliers and Service Desk work together in one self-hosted application. v2.2 is an unreleased review candidate.</p><div class=\"divider\"></div><div class=\"info-row\"><label>Installed Version</label><b>v2.2</b></div><div class=\"info-row\"><label>Deployment</label><b>Docker / SQLite</b></div><div class=\"info-row\"><label>Source &amp; Licence</label><b>Available On GitHub</b></div></div><div style=\"display:grid;gap:17px;align-content:start\"><div class=\"card card-padded\"><h3>Official Resources</h3><div style=\"display:grid;gap:10px;margin-top:16px\"><a class=\"btn btn-outline\" style=\"text-decoration:none\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/Caffoot/Caffoot-Lite\">GitHub Repository ↗</a><a class=\"btn btn-outline\" style=\"text-decoration:none\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://caffoot.co.uk\">Caffoot Website ↗</a><a class=\"btn btn-outline\" style=\"text-decoration:none\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/Caffoot/Caffoot-Lite/releases\">Releases &amp; Notes ↗</a></div></div><div class=\"soft-card\"><h4>Software Licences</h4><p>Read the included project and third-party licence notices without an internet connection.</p><button type=\"button\" class=\"btn btn-outline\" data-action=\"caffoot-licences\">Software Licences</button><p class=\"sub\"></p></div></div></div></section>"
+        }
+      ],
+      "preparedAction": "Frozen now. At separately authorised finalisation reconcile About/help notices and re-pin every affected version-specific guide/help destination to the final accepted guide commit; verify both presentations and anchors.",
+      "executed": false
+    },
+    {
+      "surface": "interface/screens/settings.html",
+      "path": "interface/screens/settings.html",
+      "fileSha256": "d89f4012f34442e27609f1f80edd57d97379b214a464edf8b26dcd29a209239e",
+      "scopeSha256": "d89f4012f34442e27609f1f80edd57d97379b214a464edf8b26dcd29a209239e",
+      "candidateNoticeLines": [
+        {
+          "line": 5,
+          "text": "<!-- interface-template:settings/help-guides-panel --><section class=\"settings-panel backup-import-help\"><h3>Help & Guides</h3><p>These short topics remain available without the internet. v2.2 is unreleased. Online links open draft v2.2 guides. No public v2.2 image or supported production upgrade is offered. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->"
+        },
+        {
+          "line": 146,
+          "text": "  <div class=\"sub-head\"><div><h2>Email Templates</h2><p>Select a notification to edit its subject and message. Saving a draft does not change the currently published email.</p></div><span class=\"small-meta\">Administrator Only</span></div>"
+        },
+        {
+          "line": 170,
+          "text": "     <div class=\"editor-under\"><span>Format text without writing HTML.</span><span>Save as Draft before publishing.</span></div>"
+        },
+        {
+          "line": 174,
+          "text": "     <div class=\"editor-actionbar\"><div class=\"action-info\" id=\"draft-message\" aria-live=\"polite\">Published templates remain active while you work on a draft.</div><button type=\"button\" class=\"btn btn-outline\" id=\"restore-default\">Restore Default</button><button type=\"button\" class=\"btn btn-outline\" id=\"save-draft\">Save as Draft</button><button type=\"button\" class=\"btn btn-primary\" id=\"publish\" disabled>Publish</button></div>"
+        }
+      ],
+      "preparedAction": "Frozen now. At separately authorised finalisation reconcile About/help notices and re-pin every affected version-specific guide/help destination to the final accepted guide commit; verify both presentations and anchors.",
+      "executed": false
+    },
+    {
+      "surface": "interface/application.js",
+      "path": "interface/application.js",
+      "fileSha256": "f2db108a6249824a0ee1708b57b7450327bdfa92b76b8ba7b57765a8f0b5cb7b",
+      "scopeSha256": "f2db108a6249824a0ee1708b57b7450327bdfa92b76b8ba7b57765a8f0b5cb7b",
+      "candidateNoticeLines": [
+        {
+          "line": 1274,
+          "text": "            const draft=captureDeviceFormDraft();"
+        },
+        {
+          "line": 1275,
+          "text": "            if(!draft)return showDeviceEditorFeedback('Unable to preserve the device form.');"
+        },
+        {
+          "line": 3844,
+          "text": "            const draft=subnetBatchDraft,option=(value,label,current)=>'<option value=\"'+escapeHtml(value)+'\" '+(value===current?'selected':'')+'>'+escapeHtml(label)+'</option>';"
+        },
+        {
+          "line": 3845,
+          "text": "            openIpamModal(renderInterfaceTemplate(\"ipam/multiple-subnets-generator\",[...['none','existing','new'].map(v=>draft.organisation===v?'selected':''),appState.subnets.filter(s=>s.kind==='container').map(s=>option(s.id,s.name+' — '+s.cidr,draft.existing)).join(''),['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'].map(v=>option(v,v,draft.pool)).join(''),escapeHtml(draft.parentName),escapeHtml(draft.parentCidr),escapeHtml(draft.start),[23,24,25,26,27,28,29,30].map(v=>option(String(v),'/'+v,draft.prefix)).join(''),escapeHtml(draft.count),['First usable IP','Last usable IP'].map(v=>option(v,v,draft.convention)).join(''),[['consecutive','Consecutive'],['tenth','Every 10th Subnet'],['custom','Custom CIDRs']].map(([value,label])=>option(value,label,draft.spacing||'consecutive')).join(''),draft.planningOpen?'open':'']));"
+        },
+        {
+          "line": 3866,
+          "text": "                event.preventDefault();draft.planningOpen=planning.open;"
+        },
+        {
+          "line": 3867,
+          "text": "                for(const [key,id]of Object.entries({organisation:'organisation',pool:'pool',parentName:'parent-name',parentCidr:'parent-cidr',existing:'existing',start:'start',prefix:'prefix',count:'count',convention:'convention',spacing:'spacing'}))draft[key]=document.getElementById('subnet-batch-'+id).value.trim();"
+        },
+        {
+          "line": 3904,
+          "text": "            const draft=subnetBatchDraft,count=Number(draft.count),prefix=Number(draft.prefix);"
+        },
+        {
+          "line": 3907,
+          "text": "            if(!['First usable IP','Last usable IP'].includes(draft.convention))reject('Select a gateway convention.','convention');"
+        },
+        {
+          "line": 3908,
+          "text": "            const first=parseSupportedIpv4Subnet(draft.start+'/'+prefix);"
+        },
+        {
+          "line": 3910,
+          "text": "            const spacing=draft.spacing||'consecutive',stride=spacing==='tenth'?10:1;"
+        },
+        {
+          "line": 3914,
+          "text": "            if(draft.organisation==='existing'){"
+        },
+        {
+          "line": 3915,
+          "text": "                parent=appState.subnets.find(s=>s.id===draft.existing&&s.kind==='container');"
+        },
+        {
+          "line": 3917,
+          "text": "            }else if(draft.organisation==='new'){"
+        },
+        {
+          "line": 3918,
+          "text": "                const range=hierarchyParseCidr(draft.parentCidr);"
+        },
+        {
+          "line": 3919,
+          "text": "                if(!draft.parentName)reject('Enter an IP Address Block name.','parent-name');"
+        },
+        {
+          "line": 3921,
+          "text": "                parent={id:draft.parentId,kind:'container',cidr:draft.parentCidr,name:draft.parentName};"
+        },
+        {
+          "line": 3923,
+          "text": "            const key=[draft.start,draft.prefix,spacing].join('|'),prior=draft.rows;"
+        },
+        {
+          "line": 3924,
+          "text": "            draft.rows=Array.from({length:count},(_,index)=>{"
+        },
+        {
+          "line": 3926,
+          "text": "                const cidr=spacing==='custom'&&old&&draft.generationKey===key?old.cidr:formatIpv4Address(start)+'/'+prefix;"
+        },
+        {
+          "line": 3928,
+          "text": "                return {id:old?.id||'sub_'+crypto.randomUUID(),cidr,name:old?.name||'',purpose:old?.purpose||'',vlan:old?.vlan||'',gateway:old?.gatewayEdited?old.gateway:range?formatIpv4Address(draft.convention==='First usable IP'?range.first:range.lastHost):old?.gateway||'',gatewayEdited:old?.gatewayEdited||false,description:old?.description||''};"
+        },
+        {
+          "line": 3930,
+          "text": "            draft.generationKey=key;draft.parent=parent;"
+        },
+        {
+          "line": 3931,
+          "text": "            const records=draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,...(parent?{parentId:parent.id}:{})}));"
+        },
+        {
+          "line": 3932,
+          "text": "            const parentRange=parent?hierarchyParseCidr(parent.cidr):null,pool=draft.pool?hierarchyParseCidr(draft.pool):null;"
+        },
+        {
+          "line": 3937,
+          "text": "            const issues=hierarchyValidate([...appState.subnets,...(draft.organisation==='new'?[parent]:[]),...records]);"
+        },
+        {
+          "line": 3938,
+          "text": "            if(issues.length&&spacing!=='custom')reject(formatSubnetValidationMessage(issues[0],records),draft.organisation==='new'?'parent-cidr':'start');"
+        },
+        {
+          "line": 3943,
+          "text": "            const draft=subnetBatchDraft;"
+        },
+        {
+          "line": 3944,
+          "text": "            return draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,name:row.name.trim(),purpose:row.purpose,description:row.description,...(draft.parent?{parentId:draft.parent.id}:{}),...(row.vlan.trim()?{vlan:Number(row.vlan)}:{}),...(row.gateway.trim()?{gateway:row.gateway.trim()}:{})}));"
+        },
+        {
+          "line": 3947,
+          "text": "            const issues=[],draft=subnetBatchDraft,vlans=new Set(appState.subnets.filter(subnetHasVlan).map(s=>JSON.stringify([s.parentId||'',Number(s.vlan)])));"
+        },
+        {
+          "line": 3953,
+          "text": "                const pool=draft.pool?hierarchyParseCidr(draft.pool):null,range=hierarchyParseCidr(record.cidr);"
+        },
+        {
+          "line": 3969,
+          "text": "            const hierarchy=hierarchyValidate([...appState.subnets,...(draft.organisation==='new'?[draft.parent]:[]),...records]);"
+        },
+        {
+          "line": 3972,
+          "text": "                for(const index of affected.length?affected:[0])issues.push({index,field:draft.spacing==='custom'?'cidr':'name',message:formatSubnetValidationMessage(message,records)});"
+        },
+        {
+          "line": 3985,
+          "text": "            const draft=subnetBatchDraft,rows=draft.rows;"
+        },
+        {
+          "line": 3988,
+          "text": "                return '<tr data-subnet-row=\"'+index+'\"><th scope=\"row\">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):escapeHtml(row.cidr))+'<p class=\"form-error\" id=\"subnet-row-'+index+'-error\" data-subnet-error role=\"alert\" hidden></p></th><td>'+field('name','Name *')+'<details><summary tabindex=\"0\">Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class=\"ipam-field\" for=\"subnet-row-'+index+'-purpose\"><span class=\"ipam-preview-label\">Purpose *</span><select id=\"subnet-row-'+index+'-purpose\" data-subnet-field=\"purpose\" required aria-describedby=\"subnet-row-'+index+'-error\"><option value=\"\">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+field('gateway',row.purpose==='VPN'?'Gateway (Optional)':'Gateway *')+'</td></tr>';"
+        },
+        {
+          "line": 3990,
+          "text": "            const context=draft.parent?draft.parent.name+' — '+draft.parent.cidr:'No Address Block';"
+        },
+        {
+          "line": 4001,
+          "text": "                if(key==='cidr'&&!rows[index].gatewayEdited){const range=parseSupportedIpv4Subnet(rows[index].cidr);if(range){rows[index].gateway=formatIpv4Address(draft.convention==='First usable IP'?range.first:range.lastHost);event.target.closest('[data-subnet-row]').querySelector('[data-subnet-field=gateway]').value=rows[index].gateway;}}"
+        },
+        {
+          "line": 4011,
+          "text": "                if(draft.organisation==='new')appState.subnets.push(draft.parent);"
+        },
+        {
+          "line": 4311,
+          "text": "                const draft = document.createDocumentFragment();"
+        },
+        {
+          "line": 4314,
+          "text": "                draft.append(...content.childNodes);"
+        },
+        {
+          "line": 4315,
+          "text": "                equipmentSupplierReturn = {draft, scrollTop, className, containerClass, trigger};"
+        },
+        {
+          "line": 4430,
+          "text": "            const draft = deviceFormDraft;"
+        },
+        {
+          "line": 4432,
+          "text": "                if (draft) {"
+        },
+        {
+          "line": 4434,
+          "text": "                    setTimeout(() => openDeviceModal(draft.deviceId || null), 0);"
+        },
+        {
+          "line": 4460,
+          "text": "                const {draft, scrollTop, className, containerClass, trigger} = equipmentSupplierReturn;"
+        },
+        {
+          "line": 4463,
+          "text": "                content.replaceChildren(draft);"
+        },
+        {
+          "line": 5270,
+          "text": "            const draft = {"
+        },
+        {
+          "line": 5278,
+          "text": "                // #164: Copy VM host/platform and allocations into the editable draft."
+        },
+        {
+          "line": 5288,
+          "text": "                    if (!validateRackPlacement(null, source.rackId, draft.face, u, u + height - 1)) {"
+        },
+        {
+          "line": 5289,
+          "text": "                        draft.rackUStart = u;"
+        },
+        {
+          "line": 5296,
+          "text": "                    draft.rackId = '';"
+        },
+        {
+          "line": 5297,
+          "text": "                    draft.rackUStart = 1;"
+        },
+        {
+          "line": 5298,
+          "text": "                    draft.mountType = 'Desktop';"
+        },
+        {
+          "line": 5299,
+          "text": "                    draft.location = source.location === 'Racked' ? '' : (source.location || '');"
+        },
+        {
+          "line": 5300,
+          "text": "                    draft.editorWarning='No free rack slot was found. Select a mounting location before saving the copy.';"
+        },
+        {
+          "line": 5303,
+          "text": "            deviceFormDraft = draft;"
+        },
+        {
+          "line": 6527,
+          "text": "            // Offer that existing value in this draft without creating a catalogue entry."
+        },
+        {
+          "line": 7260,
+          "text": "            const draft = deviceFormDraft && (!deviceId || deviceFormDraft.deviceId === deviceId) ? deviceFormDraft : null;"
+        },
+        {
+          "line": 7261,
+          "text": "            const isDuplicate = !deviceId && !!draft?.duplicatedFrom;"
+        },
+        {
+          "line": 7265,
+          "text": "            const requestedType = draft?.type ?? device?.type ?? '';"
+        },
+        {
+          "line": 7271,
+          "text": "            const isExistingVirtual = (draft?.isVirtual ?? device?.isVirtual) === true || currentType === 'Server - Virtual';"
+        },
+        {
+          "line": 7273,
+          "text": "            deviceDetailFormValues = {...(draft?.typeDetails ?? device?.typeDetails ?? {})};"
+        },
+        {
+          "line": 7274,
+          "text": "            const sourceRecord=device||(isDuplicate?getDeviceById(draft.duplicatedFrom):null);"
+        },
+        {
+          "line": 7281,
+          "text": "            // Copies inherit an explicit hosting flag, never eligibility merely because a draft exists."
+        },
+        {
+          "line": 7284,
+          "text": "                (!draft||draft.typeDetails?.serverService_Hypervisor===undefined)){"
+        },
+        {
+          "line": 7287,
+          "text": "            const currentLoc = draft?.location ?? device?.location ?? '';"
+        },
+        {
+          "line": 7288,
+          "text": "            const requestedMountType = isExistingVirtual ? 'Not Applicable' : (draft?.mountType ?? device?.mountType ?? (device?.rackId ? 'Rack Mounted' : getDefaultMountType(currentType)));"
+        },
+        {
+          "line": 7290,
+          "text": "            const currentSubnet = draft?.subnetId ? appState.subnets.find(s => s.id === draft.subnetId) : (device?.primaryIp ? getSubnetForIp(device.primaryIp) : null);"
+        },
+        {
+          "line": 7291,
+          "text": "            const currentHeight = draft?.rackUHeight || (device?.rackUStart && device?.rackUEnd ? Math.max(1, Number(device.rackUEnd) - Number(device.rackUStart) + 1) : 1);"
+        },
+        {
+          "line": 7292,
+          "text": "            const retainedHostId = draft?.virtualHostId ?? device?.virtualHostId ?? '';"
+        },
+        {
+          "line": 7295,
+          "text": "            openDeviceReviewModal(renderInterfaceTemplate(\"device-details/open-device-modal-5\",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value=\"virtual\" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value=\"${escapeHtml(t)}\" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value=\"${escapeHtml(value)}\" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate(\"device-details/open-device-modal-2\",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server' ? publicDeviceTypeName(currentType) : currentType === 'Server - Virtual' || currentType === 'Server - Physical' ? 'Server' : currentType)]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value=\"'+escapeHtml(x)+'\" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device?.type === 'Server - Virtual' ? '(legacy assignments preserved)' : '(required)',appState.devices.filter(x=>x.id!==(device?.id||'')&&x.type==='Server - Physical'&&((x.status!=='Retired'&&(x.typeDetails?.serverService_Hypervisor===true||x.serverService_Hypervisor===true))||x.id===(draft?.virtualHostId??device?.virtualHostId??''))).map(x=>'<option value=\"'+escapeHtml(x.id)+'\" '+((draft?.virtualHostId ?? device?.virtualHostId ?? '')===x.id?'selected':'')+'>'+escapeHtml(x.name)+(x.status==='Retired'||!(x.typeDetails?.serverService_Hypervisor===true||x.serverService_Hypervisor===true)?' (existing legacy assignment)':'')+'</option>').join('')+(missingLegacyHost?'<option value=\"'+escapeHtml(retainedHostId)+'\" selected>Missing or legacy host (retained)</option>':''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate(\"device-details/open-device-modal-3\",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value=\"${escapeHtml(p)}\" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),device ? renderInterfaceTemplate(\"device-details/open-device-modal-4\",[['Active','Maintenance','Retired'].map(v=>`<option value=\"${v}\" ${(draft?.status ?? device?.status ?? 'Active')===v?'selected':''}>${v}</option>`).join('')]) : '<input type=\"hidden\" id=\"dev-status\" value=\"Active\">',escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd(\"manufacturer\"),renderInlineHardwareQuickAdd(\"model\"),getDetailFieldsForDeviceType(currentType).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware'),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value=\"${escapeHtml(l)}\" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value=\"${escapeHtml(r.id)}\" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value=\"${escapeHtml(b.id)}\" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));"
+        },
+        {
+          "line": 7297,
+          "text": "            if(tabbedDeviceForm&&isDuplicate)tabbedDeviceForm.dataset.duplicateSourceId=draft.duplicatedFrom;"
+        },
+        {
+          "line": 7298,
+          "text": "            if (tabbedDeviceForm && draft?.activeDeviceTab) tabbedDeviceForm.dataset.initialDeviceTab = draft.activeDeviceTab;"
+        },
+        {
+          "line": 7299,
+          "text": "            tabbedDeviceForm.dataset.rackShelfAccessoryId=String(draft?.rackShelfAccessoryId??device?.rackShelfAccessoryId??'');"
+        },
+        {
+          "line": 7300,
+          "text": "            tabbedDeviceForm.dataset.locationManuallyOverridden=String(!!draft?.locationManuallyOverridden);"
+        },
+        {
+          "line": 7301,
+          "text": "            tabbedDeviceForm.dataset.locationRackId=draft?.locationRackId??draft?.rackId??device?.rackId??'';"
+        },
+        {
+          "line": 7304,
+          "text": "            if(draft?.rackId)defaultDeviceLocationFromRack(draft.rackId);"
+        },
+        {
+          "line": 7353,
+          "text": "            if(draft?.subnetBlock!==undefined)document.getElementById('dev-block').dataset.restoredFilter=draft.subnetBlock;"
+        },
+        {
+          "line": 7356,
+          "text": "            if(draft?.editorWarning)showDeviceEditorFeedback(draft.editorWarning,'dev-mount-type');"
+        },
+        {
+          "line": 7368,
+          "text": "                equipmentLifecycle.today,device.type,window.nextSessionIsAdmin===true,draft?.lifecycle);"
+        },
+        {
+          "line": 7432,
+          "text": "            const draft = captureDeviceFormDraft();"
+        },
+        {
+          "line": 7433,
+          "text": "            if (!draft) return showToast('Unable to preserve device details.', 'error');"
+        },
+        {
+          "line": 7434,
+          "text": "            deviceFormDraft = draft;"
+        },
+        {
+          "line": 7441,
+          "text": "            const draft = deviceFormDraft;"
+        },
+        {
+          "line": 7445,
+          "text": "                setTimeout(() => openDeviceModal(draft?.deviceId || null), 0);"
+        },
+        {
+          "line": 7455,
+          "text": "            // Draft has already been captured; do not prompt to discard it."
+        },
+        {
+          "line": 7904,
+          "text": "                    [\"Database Backup And Recovery\", \"Protect a complete copy of the persistent data mount, including SQLite, private files and TLS identity. Keep the exact storage mapping and matching image. A legacy JSON export is not a Docker backup; v2.2 production upgrade and recovery acceptance remain outstanding.\", [[\"Backup And Recovery\", \"Legacy-Import-and-Docker-Upgrade.md\"]]],"
+        },
+        {
+          "line": 7917,
+          "text": "                    '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access. v2.2 is an unreleased review candidate.</p>' +"
+        },
+        {
+          "line": 8064,
+          "text": "                    status.textContent = 'No public release is available yet, or the repository is private. Your current version is ' + CAFFOOT_LITE_VERSION + '.';"
+        },
+        {
+          "line": 8069,
+          "text": "                if (!release || release.draft !== false || release.prerelease !== false || typeof release.tag_name !== 'string') throw new Error('Invalid release');"
+        },
+        {
+          "line": 9947,
+          "text": "  // Only read/navigation actions are deferred; do not replace an open edit draft."
+        },
+        {
+          "line": 10231,
+          "text": "  function installDeviceSupplier(deviceId, draft) {"
+        },
+        {
+          "line": 10241,
+          "text": "    form.supplierChooser = window.caffootSuppliers.mountEquipmentChooser(field.querySelector('input'), 'devices', draft || current);"
+        },
+        {
+          "line": 11428,
+          "text": "    const draft=preserveProfile&&profileForm?{values:Object.fromEntries(new FormData(profileForm)),revision:profileForm.dataset.revision}:null;"
+        },
+        {
+          "line": 11430,
+          "text": "    if(draft){"
+        },
+        {
+          "line": 11432,
+          "text": "      for(const [name,value] of Object.entries(draft.values))form.elements[name].value=value;"
+        },
+        {
+          "line": 11433,
+          "text": "      form.dataset.revision=draft.revision;"
+        },
+        {
+          "line": 11503,
+          "text": "  // the server draft; no inventory data is written to browser storage."
+        }
+      ],
+      "preparedAction": "Frozen now. At separately authorised finalisation reconcile About/help notices and re-pin every affected version-specific guide/help destination to the final accepted guide commit; verify both presentations and anchors.",
+      "executed": false
+    },
+    {
+      "surface": "ROADMAP.md",
+      "path": "ROADMAP.md",
+      "fileSha256": "9af27be409cd6de12b63ce03badfa86a4dbd6ddea82f92d615174031e3bb6803",
+      "scopeSha256": "9af27be409cd6de12b63ce03badfa86a4dbd6ddea82f92d615174031e3bb6803",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "**Everyday IT Management.** Caffoot Lite brings infrastructure, people, equipment and support work together for small businesses, IT teams and home labs. This branch prepares unreleased v2.2 with the connected workflows below."
+        },
+        {
+          "line": 7,
+          "text": "## In development — v2.2, not published"
+        },
+        {
+          "line": 23,
+          "text": "**v2.2 remains unreleased.** These features are integrated in development. Installation, upgrade and complete-volume recovery for the current candidate still require verification, alongside outstanding native/manual, security and release checks. No release date is promised."
+        },
+        {
+          "line": 25,
+          "text": "Read the [draft v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [draft release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [six planning milestones](docs/product-direction/PROPOSED-MILESTONES.md) retain the longer-term context; proposals require their own agreed scope before development."
+        },
+        {
+          "line": 56,
+          "text": "*Updated: 28 November 2026. v2.2 is unreleased.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "SECURITY.md",
+      "path": "SECURITY.md",
+      "fileSha256": "969f5a9c9ea425d5ad8c3e1c5ab8d1160f86c144dbc65f3c742232e49bee619f",
+      "scopeSha256": "969f5a9c9ea425d5ad8c3e1c5ab8d1160f86c144dbc65f3c742232e49bee619f",
+      "candidateNoticeLines": [],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/Community-Participation.md",
+      "path": "docs/Community-Participation.md",
+      "fileSha256": "173461524f0a74058cd57d14b8518f26e8a3cb60a00a99a5e6352172285efc48",
+      "scopeSha256": "173461524f0a74058cd57d14b8518f26e8a3cb60a00a99a5e6352172285efc48",
+      "candidateNoticeLines": [],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/development-guide/README.md",
+      "path": "docs/development-guide/README.md",
+      "fileSha256": "6351e22cea34f8023f93ac9388d7c35c426d52a635acbd807c7c3e70c8605cdf",
+      "scopeSha256": "6351e22cea34f8023f93ac9388d7c35c426d52a635acbd807c7c3e70c8605cdf",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Version boundary:** The unreleased v2.2 executable is frozen at `4c72ffcc6b0799098b3119c0bf577082783f50e2`, schema 32. Integration `f927270a7bdc4ebaf7bfdc2538bd114012bbf678` adds accepted recovery evidence/tests without executable changes. [Development Status](Development-Status.md#current-boundary--30-november-2026) records accepted native and local AMD64 upgrade/recovery evidence, retained limitations and remaining gates; [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows."
+        },
+        {
+          "line": 7,
+          "text": "**Status:** This branch prepares unreleased v2.2, including the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](Modular-Interface.md), [Account Recovery](Account-Recovery.md) and the [v2.1 handover archived for release preparation](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved."
+        },
+        {
+          "line": 11,
+          "text": "**Current development target: v2.2 (Milestone 01).** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [active handover](../development-handovers/milestone-01.md), [release inventory](Milestone-01-Release-Inventory.md) and [draft release notes](../historical/release-notes/Release-Notes-v2.2.md). Accepted results retain their recorded limits; independent review of reconciliation, audit #443, finalisation and separate release approval remain."
+        },
+        {
+          "line": 55,
+          "text": "For current installation instructions see [`INSTALLATION.md`](../../INSTALLATION.md). The [root README](../../README.md) introduces unreleased v2.2 and links to its guides and archived release records."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/historical/README.md",
+      "path": "docs/historical/README.md",
+      "fileSha256": "41d4ba2a7c5eb51d99ac107016ee6c7643daeff041a3a05b66f44a858ca474e9",
+      "scopeSha256": "41d4ba2a7c5eb51d99ac107016ee6c7643daeff041a3a05b66f44a858ca474e9",
+      "candidateNoticeLines": [
+        {
+          "line": 9,
+          "text": "- [Release notes](release-notes/) — version history, including earlier releases and explicitly unreleased v2.2 notes; the original release-preparation wording is preserved inside the records."
+        },
+        {
+          "line": 17,
+          "text": "The [root README](../../README.md) and [root installation guide](../../INSTALLATION.md) prepare unreleased v2.2 on this branch; isolated review is not a production release."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/development-handovers/README.md",
+      "path": "docs/development-handovers/README.md",
+      "fileSha256": "9a4e3cfce2284767542409df3e7b396ad77cdf735037bf7e8e6f9dea3ca2d342",
+      "scopeSha256": "9a4e3cfce2284767542409df3e7b396ad77cdf735037bf7e8e6f9dea3ca2d342",
+      "candidateNoticeLines": [
+        {
+          "line": 9,
+          "text": "Milestone 01 targets unreleased Caffoot Lite v2.2. The approved integrated application checkpoint is `a23670bdd2b520feda6003a35a45be6df7561fc5`, schema 31. The [Milestone 01 handover](milestone-01.md) and [Development Status](../development-guide/Development-Status.md) distinguish current boundaries from dated records. Use the [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) for development workflows and [historical handovers](../historical/development-handovers/) for published-release history. Outstanding native/manual, upgrade/recovery, security and release gates remain separate."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/product-direction/VISION.md",
+      "path": "docs/product-direction/VISION.md",
+      "fileSha256": "f615b65ed48f6bcabeba05e0551ef881d4854d471706fabd29ce605922287869",
+      "scopeSha256": "f615b65ed48f6bcabeba05e0551ef881d4854d471706fabd29ce605922287869",
+      "candidateNoticeLines": [
+        {
+          "line": 100,
+          "text": "## Current Development Target — Unreleased v2.2"
+        },
+        {
+          "line": 106,
+          "text": "**Unreleased v2.2 — Everyday IT Management** extends that foundation with Staff Members and Departments, roles and optional features, equipment stock/custody and handovers, Suppliers and Lifecycle, and employee/technician Service Desk with email and reporting. These workflows are implemented in development; no public v2.2 image or supported production upgrade is offered. See the [draft v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md)."
+        },
+        {
+          "line": 108,
+          "text": "**Domainless computer sign-in, SSO, remote management and monitoring remain future proposals.** They require their own approved requirements, security review and implementation. The Service Desk is part of unreleased v2.2, rather than an unimplemented long-term idea."
+        },
+        {
+          "line": 112,
+          "text": "Milestone 01 now targets unreleased v2.2, with integrated functionality and outstanding acceptance recorded in [Development Status](../development-guide/Development-Status.md). This does not change the long-term vision or make future capabilities published features."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Associated-Equipment.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Associated-Equipment.md",
+      "fileSha256": "2b4e6c963ea2df9b090763e587f7b47341213aaaf504042b52423555eaf1c4e1",
+      "scopeSha256": "2b4e6c963ea2df9b090763e587f7b47341213aaaf504042b52423555eaf1c4e1",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 40,
+          "text": "![Add Equipment form selecting one Office Mouse for Alex’s AST-LAP-014.](screenshots/batch-7d/associate-mouse-draft.png)"
+        },
+        {
+          "line": 113,
+          "text": "*This separate direct-handover draft leaves Sarah as current holder until the complete save succeeds. Working and data-preparation checks are mandatory. It is cancelled, so no new handover is recorded.*"
+        },
+        {
+          "line": 155,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Audit-Trail.md",
+      "fileSha256": "19231672c74c90b7110af81276d260e947312dbdf395282054d735a1c8fd4c45",
+      "scopeSha256": "19231672c74c90b7110af81276d260e947312dbdf395282054d735a1c8fd4c45",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 101,
+          "text": "   | Settings and security | Implemented calendar/category, template draft/publish/default-load, branding and SMTP save/test events; implemented password, MFA enrolment/removal, recovery and blocked-sign-in events. Passwords, authenticator secrets and verification/recovery codes are not recorded as event contents. |"
+        },
+        {
+          "line": 118,
+          "text": "[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Connected-Equipment-Journey.md",
+      "fileSha256": "666717ef2a3f663af0ca798ae2e96f59103365be6cd0ab9b47cbe2610dd06ddd",
+      "scopeSha256": "666717ef2a3f663af0ca798ae2e96f59103365be6cd0ab9b47cbe2610dd06ddd",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 37,
+          "text": "![Receive Stock laptop draft with quantity two, checked Ready two and Northlight selected.](screenshots/batch-7c/receive-laptops.png)"
+        },
+        {
+          "line": 161,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Connected-Service-Desk-Journey.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Connected-Service-Desk-Journey.md",
+      "fileSha256": "84ef29dc26122ba2b1d515f19f3305965d03d3627d11179caa0b3f90a64ee2fd",
+      "scopeSha256": "84ef29dc26122ba2b1d515f19f3305965d03d3627d11179caa0b3f90a64ee2fd",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 93,
+          "text": "[Reporting examples](Service-Desk-Tickets.md#what-the-figures-count) · [Audit Trail coverage](Audit-Trail.md#check-recording-coverage) · [Draft guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Departments-and-Shared-Equipment.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Departments-and-Shared-Equipment.md",
+      "fileSha256": "0c1fe63fc1375c4eccd8fc75829440d4a1b3f4846212f7d559d64489ee92b4c2",
+      "scopeSha256": "0c1fe63fc1375c4eccd8fc75829440d4a1b3f4846212f7d559d64489ee92b4c2",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 72,
+          "text": "<a id=\"department-details--unreleased-v22\"></a>"
+        },
+        {
+          "line": 171,
+          "text": "*Accounts has membership/equipment history. The management dialog explains retention; permanent deletion is unavailable where associations must remain. This draft is cancelled.*"
+        },
+        {
+          "line": 208,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md",
+      "fileSha256": "6694a19f70207ef88e53c973c09817d70a12eee5aa4022bfb0c0b114047bbcc5",
+      "scopeSha256": "6694a19f70207ef88e53c973c09817d70a12eee5aa4022bfb0c0b114047bbcc5",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 288,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Device-Stock-Registration-and-Reissue.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Device-Stock-Registration-and-Reissue.md",
+      "fileSha256": "beaab81cc8b4ed863b51b714f88aa337a671a2b5825c1ae092ed7385a2327613",
+      "scopeSha256": "beaab81cc8b4ed863b51b714f88aa337a671a2b5825c1ae092ed7385a2327613",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 73,
+          "text": "*The Device draft selects one Ready laptop from the two-unit receipt. Registration will retain one permanent AST-LAP-014 identity and will not assign it.*"
+        },
+        {
+          "line": 148,
+          "text": "*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Devices.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Devices.md",
+      "fileSha256": "7e947f606668ff77edecab9324f4e9e53e5c12161fe596c534e77a975ad38a09",
+      "scopeSha256": "7e947f606668ff77edecab9324f4e9e53e5c12161fe596c534e77a975ad38a09",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 48,
+          "text": "7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft."
+        },
+        {
+          "line": 55,
+          "text": "*Add New Device: a fictional unsaved switch draft. Duplicate uses this editor with a new identity.*"
+        },
+        {
+          "line": 154,
+          "text": "For physical **Tabletop / Shelf Mounted** equipment, open **General → Mounting & Rack Configuration**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Duplicate can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving."
+        },
+        {
+          "line": 166,
+          "text": "When adding a physical device, selecting a rack defaults **Location Area** to that rack's matching recorded area. A room already recorded on the rack is offered even if it is not yet in the Device location list; this does not create a managed location or save the draft automatically. You can override it freely; later rack changes will then leave your choice alone. Existing devices retain their saved location, and Duplicate initially keeps its copied location. If a rack has no matching area, choose the location normally."
+        },
+        {
+          "line": 190,
+          "text": "4. Use **Add VDEV** for further groups or **Add Pool** for another named pool. Every pool needs at least one complete VDEV. **Remove VDEV** and **Remove Pool** change the draft; review before saving."
+        },
+        {
+          "line": 227,
+          "text": "*Review the explicit replacement host for the guest before confirming. This draft has not migrated or reassigned a real VM.*"
+        },
+        {
+          "line": 251,
+          "text": "4. Within a Device editor, the manufacturer/model quick-add offers **Add & Select**. Select a physical type first; a model also needs a manufacturer associated with that type. Successful quick-add saves the catalogue item immediately, even if you later discard the Device draft. It does not save the Device itself."
+        },
+        {
+          "line": 292,
+          "text": "Related: [Optional Features and Link to IPAM](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Draft v2.2 guide index](README.md). See also [IPAM](IPAM.md) and [Network Racks](Racks.md) for complete network and placement procedures."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Email-Templates-and-Company-Branding.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Email-Templates-and-Company-Branding.md",
+      "fileSha256": "758a0e6ad6b5d65fa5f0254d5774cc826eb76f2323a55b481eb8cfacc12772ba",
+      "scopeSha256": "758a0e6ad6b5d65fa5f0254d5774cc826eb76f2323a55b481eb8cfacc12772ba",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 91,
+          "text": "## Save A Draft And Publish"
+        },
+        {
+          "line": 93,
+          "text": "1. After editing, check **Unsaved Changes** and preview your wording. Choose **Save as Draft**. The saved version replaces the previous draft for this template. The currently published wording continues to be used for eligible account and Service Desk emails."
+        },
+        {
+          "line": 94,
+          "text": "2. **Saved Draft Ready** means a draft is stored. You can reopen this template later to continue editing. A draft can be incomplete. Fill in both **Email Subject** and **Email Body**, and save again, to enable **Publish**."
+        },
+        {
+          "line": 95,
+          "text": "3. Review the sample and, if you can, send a test email. Choose **Publish** when you want Caffoot Lite to use this wording. It becomes the published version, and the saved draft is cleared."
+        },
+        {
+          "line": 99,
+          "text": "![Saved Draft Ready on Ticket Closed, with the Publish button enabled and the sample subject updated.](../../../development-handovers/evidence/email-templates-branding/saved-draft-desktop-light.png)"
+        },
+        {
+          "line": 101,
+          "text": "*The draft is saved and visible to administrators. Publish applies the reviewed wording.*"
+        },
+        {
+          "line": 107,
+          "text": "3. Choose **Save as Draft** and review the preview. If you need a mail-client check, send a fictional test using **Send Test Email To**. The sample address and reference are for review. To test a real alert, use the [mailbox verification steps](Service-Desk-Administration.md#configure-the-it-support-mailbox)."
+        },
+        {
+          "line": 108,
+          "text": "4. Choose **Publish**, then check that **Published** or **Published Default** appears. To abandon unsaved changes, select another template and confirm that you want to discard the edits. To switch back to the built-in wording, load **Restore Default**, save the draft and publish it."
+        },
+        {
+          "line": 113,
+          "text": "2. Review the built-in subject and body in the editor. The published wording, any saved draft and shared company branding are still in place at this point."
+        },
+        {
+          "line": 114,
+          "text": "3. Choose **Save as Draft**, review the preview and then choose **Publish**. The template shows **Published Default** and uses the saved shared branding."
+        },
+        {
+          "line": 115,
+          "text": "4. To leave the original published version in use, leave the default in the editor without publishing it. A saved draft can be opened again later. The **Audit Trail** records who saved a draft, published or loaded a default and when. The entries describe the action and affected settings without copying the message text."
+        },
+        {
+          "line": 136,
+          "text": "5. Check **Shared Branding Preview**. It updates as you work and uses a fictional support email. Choose **Save Company Branding** to apply the settings to supported outgoing emails. Individual template wording and draft status stay as saved."
+        },
+        {
+          "line": 158,
+          "text": "2. Return to **Email Templates** and select a template. Review the current **Live Email Preview**. You can test unsaved wording or a saved draft. Save any new **Company Branding** first if you want it included."
+        },
+        {
+          "line": 168,
+          "text": "| Publish is unavailable | Enter a subject and body, select **Save as Draft**, then check the editor for remaining unsaved changes or validation messages. |"
+        },
+        {
+          "line": 170,
+          "text": "| A draft or branding change was rejected as stale | Reopen **Email Templates**, review the saved changes and reapply yours only where needed. |"
+        },
+        {
+          "line": 178,
+          "text": "[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Equipment-Lifecycle.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Equipment-Lifecycle.md",
+      "fileSha256": "f51bec9afa00364f44577b56bf1b7eee09770401cb092e19a1b59601aaa93502",
+      "scopeSha256": "f51bec9afa00364f44577b56bf1b7eee09770401cb092e19a1b59601aaa93502",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 38,
+          "text": "4. Choose **Save Device**. If the application rejects a date, check the message and correct it before trying again. Use **Back to Details** or close the editor to leave without saving. If prompted, **Keep Editing** retains the draft or **Discard Changes** returns to the last saved values."
+        },
+        {
+          "line": 46,
+          "text": "3. To return to normal calculation, reopen the same section and select **Use Calculated Date**. Review the proposed date or **Not recorded**, then select **Save Device**. Cancelling and discarding the draft keeps the previous saved override."
+        },
+        {
+          "line": 50,
+          "text": "![AST-LAP-014 Hardware lifecycle editor with dates, original first service and administrator replacement override draft.](screenshots/batch-7d/lifecycle-date-editor.png)"
+        },
+        {
+          "line": 150,
+          "text": "Lifecycle dates and settings are part of the full application database. Keep the persistent data volume using the draft [backup and restore guidance](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation). Legacy inventory JSON import has no lifecycle date fields to restore and does not infer a service date for old equipment."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Equipment-Supplier-Integration.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Equipment-Supplier-Integration.md",
+      "fileSha256": "8e3794ce4683c119f225c96242fde8dd6822759a5ca6e744051a478bcfffd621",
+      "scopeSha256": "8e3794ce4683c119f225c96242fde8dd6822759a5ca6e744051a478bcfffd621",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 22,
+          "text": "5. Choose **Cancel** when adding a Device or **Back to Details** when editing. You can also use the close button or press **Escape**. If the choice list is open, the first Escape closes the list. When asked about unsaved changes, select **Keep Editing** to return to the form or **Discard Changes** to drop the draft."
+        },
+        {
+          "line": 32,
+          "text": "*This Devices/IT Assets editor has no Suppliers Read. It can choose the minimal company identity; typing alone is not an explicit canonical link. The Device draft is discarded.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/IPAM.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/IPAM.md",
+      "fileSha256": "c5d03543162e390ef16099a4588e9f64217862866c70fcebe20d2b4858c8e3ed",
+      "scopeSha256": "c5d03543162e390ef16099a4588e9f64217862866c70fcebe20d2b4858c8e3ed",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 62,
+          "text": "*Add Single Subnet requires an explicit purpose and a usable LAN gateway. This is an unsaved draft.*"
+        },
+        {
+          "line": 96,
+          "text": "*Configure an independent spare address; this Reserved draft has not been saved.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md",
+      "fileSha256": "54e241de51ce99d495989fbba4ee5c112e84297363e52996c3216dd45f7ddd86",
+      "scopeSha256": "54e241de51ce99d495989fbba4ee5c112e84297363e52996c3216dd45f7ddd86",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 111,
+          "text": "**Cancel** or **Escape** leaves the correction safely. If fields changed, choose **Keep Editing** to retain them or confirm discarding unsaved changes. Changing theme retains your draft. Leaving the page also protects unsaved correction fields. None of these actions reverses a correction already saved."
+        },
+        {
+          "line": 129,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Dashboard.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Dashboard.md",
+      "fileSha256": "cacb362935022df5fdc40413066e7391f7409bc9ebb2a43d27ce03fee3f5b8dc",
+      "scopeSha256": "cacb362935022df5fdc40413066e7391f7409bc9ebb2a43d27ce03fee3f5b8dc",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 143,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md",
+      "fileSha256": "67775f41785f15b6c2c5ca616c9994db0c694e14fb0f0861ee3d0959a32ba777",
+      "scopeSha256": "67775f41785f15b6c2c5ca616c9994db0c694e14fb0f0861ee3d0959a32ba777",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 81,
+          "text": "![Issue Equipment draft with eight keyboards, Alex Morgan and the original issue date.](screenshots/batch-7d/quantity-issue-draft.png)"
+        },
+        {
+          "line": 87,
+          "text": "*Confirm Issue Equipment retains the exact equipment, quantity and recipient. Back To Edit returns to the draft; Cancel records no issue.*"
+        },
+        {
+          "line": 91,
+          "text": "*An individually tracked mouse is selected by its own identity. This draft is cancelled, so it does not add another issue to the connected journey.*"
+        },
+        {
+          "line": 193,
+          "text": "*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
+        },
+        {
+          "line": 271,
+          "text": "[Roles And MFA](Roles-Section-Permissions-and-MFA.md) · [← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md",
+      "fileSha256": "2a530e0805e72fbc91cd9654c1ce5e754d8e7a74a97adca03551c8a961b40808",
+      "scopeSha256": "2a530e0805e72fbc91cd9654c1ce5e754d8e7a74a97adca03551c8a961b40808",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 78,
+          "text": "![Receive Stock laptop draft with quantity two, checked Ready two and Northlight selected.](screenshots/batch-7c/receive-laptops.png)"
+        },
+        {
+          "line": 95,
+          "text": "*Receive More retains the laptop’s matching identity and shared specifications. This extra delivery draft is cancelled; the saved journey remains two laptops.*"
+        },
+        {
+          "line": 160,
+          "text": "*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Installation.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Installation.md",
+      "fileSha256": "631d01b7e31b95b2485e2bc4ccdb588517577b4b3ed252d58bcb82969b27594a",
+      "scopeSha256": "631d01b7e31b95b2485e2bc4ccdb588517577b4b3ed252d58bcb82969b27594a",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 5,
+          "text": "This guide explains the existing draft examples for an installation that has already been authorised for isolated review. A container is the running application; an image is the packaged application it starts from. A Docker volume or bind mount holds persistent data outside that replaceable container. A new empty mount creates a new installation; it does not copy an existing one."
+        },
+        {
+          "line": 20,
+          "text": "2. Check that the actual image supports the host architecture, such as AMD64 or ARM64. No public multi-architecture v2.2 image is available. Do not use an image for another architecture or infer successful startup from a successful build."
+        },
+        {
+          "line": 22,
+          "text": "4. Choose a distinct review project/stack, container identity, host endpoint and data mount. Keep production and other installations inaccessible to this review stack. Copied data may contain active accounts, private files and SMTP settings: isolate it and use controlled mail destinations before exercising notifications. Never reuse a production mount for an isolated review."
+        },
+        {
+          "line": 24,
+          "text": "6. Select the organisation's IANA time zone before starting. `Europe/London` is a **UK example**, not a default. The draft examples require `TZ` through the shell, a private environment file or Portainer stack environment settings. There is no default; an empty or missing value fails configuration validation. Use an IANA name, not a fixed clock offset. [Time zone configuration and warnings](Service-Desk-Time-Zone.md)"
+        },
+        {
+          "line": 26,
+          "text": "## Understand The Draft Examples"
+        },
+        {
+          "line": 28,
+          "text": "[Portainer draft](portainer-v2.2.yaml) takes an authorised private image through `CAFFOOT_V22_PREVIEW_IMAGE`; it has **no public v2.2 tag**. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation."
+        },
+        {
+          "line": 30,
+          "text": "[Compose draft](compose-v2.2.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the draft directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root."
+        },
+        {
+          "line": 32,
+          "text": "The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar. Root `portainer-v2.2.yaml` and `INSTALLATION.md` prepare the unreleased v2.2 candidate."
+        },
+        {
+          "line": 34,
+          "text": "Both draft files are complete **unreleased release-candidate configurations**, not a supported production upgrade. Their comments identify `ghcr.io/caffoot/caffoot-lite:v2.2` solely as a future publication target; no active setting pulls that tag. The Compose file keeps its source build and Portainer keeps its required private-image option. After the required acceptance and separate owner approval for release finalisation, prepare the intended public tag in the root and guide Portainer examples before strict release preflight. Its availability remains conditional on the unchanged owner-only publication workflow building and pushing the exact tested revision, verifying AMD64/ARM64 and anonymous public access, and then publishing the GitHub Release. Public installation directions and announcements must wait for that verification and their separate approval. The Compose source-build route remains available. Preserve the actual architecture, project and `/data` mount during any separately approved transition."
+        },
+        {
+          "line": 72,
+          "text": "1. In the authorised Docker environment, verify that the exact private review image exists locally or is available through an explicitly authorised private pull route. Inspect its full `org.opencontainers.image.revision` label, image identity and architecture. A local private image name follows the established `caffoot-lite:private-<first-12-of-SHA>` pattern only when it was actually built from that source; a tag alone is not proof. Do not publish it to make a pull work."
+        },
+        {
+          "line": 73,
+          "text": "2. In Portainer choose **Stacks → Add stack**, use a distinct review name, then **Web editor**. Paste a private copy of the [draft Portainer example](portainer-v2.2.yaml)."
+        },
+        {
+          "line": 74,
+          "text": "3. Supply the correct IANA `TZ` and `CAFFOOT_V22_PREVIEW_IMAGE` through the stack's environment settings, or replace the `image:` expression in this private editor copy with the verified authorised image reference. The required-variable expressions intentionally fail when no image or time zone is supplied. Never insert a token into a shared stack definition."
+        },
+        {
+          "line": 76,
+          "text": "5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. A local-only image must already exist on the selected Docker host; do not request a registry re-pull for it. If image access fails, stop and resolve the authorised image route; no public v2.2 registry fallback is specified."
+        },
+        {
+          "line": 85,
+          "text": "1. Use a clean checkout at the exact authorised application candidate and record `git rev-parse HEAD`. Keep local changes/other branches safe. Confirm that the Dockerfile and draft build context identify this checkout. Never label an unverified working tree as an exact source revision."
+        },
+        {
+          "line": 95,
+          "text": "3. Put your private configuration copy beside the original draft file, using a distinct filename, so `../../../..` still resolves to the same source root; if storing it elsewhere, explicitly set its build context to the absolute verified source root. The `TZ` expression reads the exported IANA name; no YAML edit is needed for it. A private `.env` file can supply these values instead; use an explicit `--env-file /path/to/private.env` consistently if it is outside Compose's normal environment-file location. Keep it outside Git and protect it as installation configuration. Retain the intended `/data` mapping. Use a distinct project consistently; for illustration, commands below use `aster-review`. In every command replace `/path/to/private-review.yaml` with the absolute path to that edited private copy."
+        },
+        {
+          "line": 99,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml config --quiet"
+        },
+        {
+          "line": 107,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml build --build-arg CAFFOOT_SOURCE_REVISION=VERIFIED_FULL_SHA"
+        },
+        {
+          "line": 108,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml up -d"
+        },
+        {
+          "line": 111,
+          "text": "   The label records what the builder supplies; verify it against the source and actual resulting image. The draft file itself sets no revision build argument. If a private build proxy needs an extra trusted CA, the Dockerfile supports the existing BuildKit secret `proxy_ca`; follow the approved environment's trusted-build configuration. Do not disable certificate verification or invent a different source/image as a workaround."
+        },
+        {
+          "line": 123,
+          "text": "   docker compose -p aster-review -f /path/to/private-review.yaml exec caffoot-lite openssl x509 -in /data/tls/server.crt -noout -fingerprint -sha256 -subject -dates -ext subjectAltName"
+        },
+        {
+          "line": 134,
+          "text": "A fresh database has no fixed/default administrator password and no public registration. Restrict reachability while completing the initial setup so only the intended administrator can claim it. Outgoing email is not required for initial administration."
+        },
+        {
+          "line": 166,
+          "text": "[Time zone](Service-Desk-Time-Zone.md) · [Service Desk administration](Service-Desk-Administration.md) · [Legacy import, upgrade and recovery](Legacy-Import-and-Docker-Upgrade.md) · [Draft guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md",
+      "fileSha256": "9f2f9d0ba7b3b4c0f3e2fd8c393753e89405341cdde72c68b126d32842a917f2",
+      "scopeSha256": "9f2f9d0ba7b3b4c0f3e2fd8c393753e89405341cdde72c68b126d32842a917f2",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 15,
+          "text": "v2.2 is unreleased. Use the upgrade and recovery procedures below only on a separately authorised isolated copy. Keep production on the published release and retain its matching image and complete backup. No production v2.2 upgrade or recovery is offered."
+        },
+        {
+          "line": 111,
+          "text": "Use trusted external host/volume backup tooling selected for your installation. Caffoot Lite provides no full-installation recovery export through the browser. This draft stopped-volume procedure does not establish successful recovery for your installation. An unreadable, incomplete or untested archive has not been proved recoverable."
+        },
+        {
+          "line": 121,
+          "text": "This is draft administrator guidance for a separately authorised recovery. Complete stopped-volume recovery was demonstrated locally on AMD64 with the exact schema-32 source build and fictional data, within the [version and recovery limits](#version-and-recovery-limits). Protect the original backup and source. Recovering a snapshot returns to its capture time; later changes are absent unless separately preserved and supported recovery is established. Do not improvise a merge between old and upgraded databases."
+        },
+        {
+          "line": 142,
+          "text": "[New isolated review installation](Installation.md) · [Installation time zone](Service-Desk-Time-Zone.md) · [Service Desk administration](Service-Desk-Administration.md) · [Draft guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md",
+      "fileSha256": "3c02fb9a86923a75535ce454413b506044f32657694eda597e7c048c8d03a230",
+      "scopeSha256": "3c02fb9a86923a75535ce454413b506044f32657694eda597e7c048c8d03a230",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 170,
+          "text": "*Example: [the same printer after deliberate linking](screenshots/batch-7a/devices-details-network.png) is the saved result for this chooser; the draft and result are different states.*"
+        },
+        {
+          "line": 223,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/README.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/README.md",
+      "fileSha256": "021357f04fef1e37e63a70c4a827fcb5acee0000b44c9aa88d7a5ed36195fdd6",
+      "scopeSha256": "021357f04fef1e37e63a70c4a827fcb5acee0000b44c9aa88d7a5ed36195fdd6",
+      "candidateNoticeLines": [
+        {
+          "line": 1,
+          "text": "# Draft v2.2 User And Administrator Guides"
+        },
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 23,
+          "text": "Use [Installation — isolated private review](Installation.md) for the separate draft v2.2 Docker/Portainer/Compose setup, storage, HTTPS and first-administrator steps. There is no public v2.2 image or production deployment procedure established here."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Racks.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Racks.md",
+      "fileSha256": "186b7f75661810b35e37a190565f215e97b9f31876ce5f3adfada3ec4d5b0d4d",
+      "scopeSha256": "186b7f75661810b35e37a190565f215e97b9f31876ce5f3adfada3ec4d5b0d4d",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 5,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        },
+        {
+          "line": 65,
+          "text": "Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. A Rack's Location Room is separate from the managed Device Locations list; choosing a Rack can suggest a location on a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically."
+        },
+        {
+          "line": 69,
+          "text": "*The enclosure form records measured physical dimensions. This new Training Expansion Rack draft is unsaved.*"
+        },
+        {
+          "line": 113,
+          "text": "*A horizontal patch panel uses central U space on the selected face; this placement is an unsaved draft.*"
+        },
+        {
+          "line": 131,
+          "text": "3. Use **+ Add Rack Shelf** if you need to record a real missing shelf. Complete its existing Horizontal Accessory editor and **Place accessory**. This saves the shelf immediately and returns you to the Device draft, preserving its editor/reservation."
+        },
+        {
+          "line": 134,
+          "text": "A separately saved shelf remains if you cancel the Device draft. **Duplicate** can copy an eligible shelf association, but creates a separate Device identity; check actual equipment before saving. Read [Devices](Devices.md#shelves-and-recorded-software) for the complete Device-side context."
+        },
+        {
+          "line": 163,
+          "text": "![Confirm Rack Specification Correction dialog warning that mounted equipment will not be moved, above the Training Rack correction draft.](screenshots/batch-7a/racks-specification-correction.png)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md",
+      "fileSha256": "81093c39b1e2b237de002a332d208a3190305ae49329da477a5a73acd943f5f3",
+      "scopeSha256": "81093c39b1e2b237de002a332d208a3190305ae49329da477a5a73acd943f5f3",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 5,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        },
+        {
+          "line": 17,
+          "text": "There is no public registration. An administrator creates a login, either here or through the authorised [Staff Members](Staff-Members.md) workflow. A Staff record can exist without a login. **Mark As Left Company** disables the linked login and revokes sessions and outstanding verification, recovery and temporary-password change proofs in the same save. **Reactivate** restores Staff eligibility but leaves that login disabled until an administrator separately selects **Enable Login**. Disabling a login alone does not return equipment or change employment status. See [employment changes](#employment-status-and-linked-login-security)."
+        },
+        {
+          "line": 103,
+          "text": "Switching tabs retains personal details you have typed. Immediate account changes and role confirmations also retain an unsaved personal-details draft. If another writer changes those saved personal details, the original revision is retained so a stale save is rejected; reopen the dialogue and review the newer values. Closing discards unsaved typing, while already saved or confirmed changes remain effective. There is no global Save button."
+        },
+        {
+          "line": 170,
+          "text": "*Equipment Auditors is an unsaved role draft with IT Assets Read. Review Changes is still required; this role has not been created.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md",
+      "fileSha256": "4a28ee07c099016254d33fb02a001ebb387b1585ce1598c2c8529409b273abbc",
+      "scopeSha256": "4a28ee07c099016254d33fb02a001ebb387b1585ce1598c2c8529409b273abbc",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 91,
+          "text": "4. Send an SMTP test and check the destination’s junk folder, filtering and delivery records. If the preview looks right but a live message uses older wording, check the template’s **Published** state. **Saved Draft Ready** means the current draft still needs publishing."
+        },
+        {
+          "line": 105,
+          "text": "![Weekly Support Schedule and schedule preview in the draft application.](../../../development-handovers/evidence/service-desk-reporting/working-hours-desktop-light.png)"
+        },
+        {
+          "line": 156,
+          "text": "![The draft Service Desk Ticket History showing attributed lifecycle and attachment changes.](../../../development-handovers/evidence/it-service-desk/history-desktop-light.png)"
+        },
+        {
+          "line": 261,
+          "text": "[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Tickets.md",
+      "fileSha256": "64003d0874c9057156d28364187d85eb78ebfa05d9c22be1ec7549abc5f36f08",
+      "scopeSha256": "64003d0874c9057156d28364187d85eb78ebfa05d9c22be1ec7549abc5f36f08",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 33,
+          "text": "![Create Ticket form with AST-LAP-014, category, subject and fictional description.](screenshots/batch-7e/personal-ticket-draft.png)"
+        },
+        {
+          "line": 35,
+          "text": "*Report A Problem preselects Alex’s laptop. The support request remains unsaved until Create Ticket; Cancel abandons this draft.*"
+        },
+        {
+          "line": 41,
+          "text": "![Create Ticket draft with equipment-access rejection after Accounts was removed from the shared printer.](screenshots/batch-7e/changed-equipment-ticket-rejected.png)"
+        },
+        {
+          "line": 43,
+          "text": "*Removing Accounts while Alex’s form is open makes this equipment ineligible. The application rejects Create Ticket and saves no request; the draft cannot retain stale access.*"
+        },
+        {
+          "line": 132,
+          "text": "*IT closed this ticket while the reply draft was open. The stale send is rejected; the refreshed Closed conversation requires Reopen Ticket before another employee reply or file.*"
+        },
+        {
+          "line": 328,
+          "text": "[Follow the connected Aster Services support request](Connected-Service-Desk-Journey.md) · [Draft v2.2 guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md",
+      "fileSha256": "12dcdeebc21a57bcb6f89fafdc8a6bb1e6349a0815f184ba6e17ad2003948bf4",
+      "scopeSha256": "12dcdeebc21a57bcb6f89fafdc8a6bb1e6349a0815f184ba6e17ad2003948bf4",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 11,
+          "text": "- Use [draft Installation](Installation.md) for a new isolated review instance. For existing data, record the original matching image/configuration and protect a complete stopped backup before changes that need recovery. Do not replace an existing stack with a new-install template."
+        },
+        {
+          "line": 27,
+          "text": "The [draft Portainer example](portainer-v2.2.yaml) shows where `TZ` goes. Supply `TZ` in the stack environment settings; the required-variable expression rejects missing or empty values. You may instead set the literal IANA name in your private editor copy. The example takes an authorised private review image through `CAFFOOT_V22_PREVIEW_IMAGE`."
+        },
+        {
+          "line": 42,
+          "text": "For a separate review checkout, the [draft Docker Compose example](compose-v2.2.yaml) reads `TZ` from your shell or private environment file and rejects a missing or empty value. Export the chosen IANA name or set it literally in your private copy. The root source-build Compose file also passes `TZ` through, retaining the application warning if it is unset; it assumes no default zone."
+        },
+        {
+          "line": 74,
+          "text": "[Draft Installation](Installation.md) · [Service Desk Administration](Service-Desk-Administration.md) · [Backup and recovery](Legacy-Import-and-Docker-Upgrade.md) · [Draft guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Staff-Members.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Staff-Members.md",
+      "fileSha256": "2483daaf044771b2c431b31b5415934a271aa9db815c5ecebe8e98b6c25c2451",
+      "scopeSha256": "2483daaf044771b2c431b31b5415934a271aa9db815c5ecebe8e98b6c25c2451",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 73,
+          "text": "*An unsaved Add Staff Member draft using fictional Jordan Rivers. Create Caffoot Login is off; no new Staff record has been saved from this draft.*"
+        },
+        {
+          "line": 97,
+          "text": "*The existing Jordan record has an unsaved optional login draft. The two initial password fields are empty and the default role is Staff Member.*"
+        },
+        {
+          "line": 209,
+          "text": "[← Draft v2.2 Guides](README.md)"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Supplier-Issues-and-Purchasing.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Supplier-Issues-and-Purchasing.md",
+      "fileSha256": "17321f3f1a964079c9a19062e92728981ec3999ab0074c8108fc0676f4bbb1d2",
+      "scopeSha256": "17321f3f1a964079c9a19062e92728981ec3999ab0074c8108fc0676f4bbb1d2",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 55,
+          "text": "*The Issue is still a draft; its inline Delivery Documentation category has already been saved separately. No stock or employee ticket changes result.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/Supplier-Management.md",
+      "path": "docs/how-tos/features-and-instructions/v2.2/Supplier-Management.md",
+      "fileSha256": "c9353415f0b7ea020d3d494c02eca4ff22b1976a93931ec346e86f68bc8d0ac2",
+      "scopeSha256": "c9353415f0b7ea020d3d494c02eca4ff22b1976a93931ec346e86f68bc8d0ac2",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Draft v2.2 — Unreleased.** These instructions describe v2.2."
+        },
+        {
+          "line": 59,
+          "text": "*A representative unsaved Northlight company/contact draft. The continuing journey already has its saved Northlight record; this demonstration draft is discarded, rather than creating a duplicate.*"
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile every candidate notice in this individual guide, retain real evidence limitations and safety instructions; verify links/anchors and final version before re-pinning help.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml",
+      "path": "docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml",
+      "fileSha256": "7de3f99cf12797718df692dce089b4631409c345387ac0ae1e4837812cf2632e",
+      "scopeSha256": "7de3f99cf12797718df692dce089b4631409c345387ac0ae1e4837812cf2632e",
+      "candidateNoticeLines": [
+        {
+          "line": 1,
+          "text": "# Caffoot Lite v2.2 release candidate — UNRELEASED."
+        },
+        {
+          "line": 2,
+          "text": "# Build from the authorised review checkout; no public v2.2 image is offered."
+        },
+        {
+          "line": 3,
+          "text": "# Future publication target only: ghcr.io/caffoot/caffoot-lite:v2.2"
+        }
+      ],
+      "preparedAction": "Retain source build, mount, HTTPS, ports and TZ semantics. Reconcile candidate comments only after finalisation authority.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/v2.2/portainer-v2.2.yaml",
+      "path": "docs/how-tos/features-and-instructions/v2.2/portainer-v2.2.yaml",
+      "fileSha256": "7c16996b3bd3c1dbb83cf23106cc1a096b526e57b5f5f85368a28d5d1d6b000d",
+      "scopeSha256": "7c16996b3bd3c1dbb83cf23106cc1a096b526e57b5f5f85368a28d5d1d6b000d",
+      "candidateNoticeLines": [
+        {
+          "line": 7,
+          "text": "# Caffoot Lite v2.2 release candidate — UNRELEASED, private review only."
+        },
+        {
+          "line": 8,
+          "text": "# Future publication target only: ghcr.io/caffoot/caffoot-lite:v2.2"
+        },
+        {
+          "line": 18,
+          "text": "    image: ${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}"
+        }
+      ],
+      "preparedAction": "After explicit finalisation authority prepare public v2.2 image in both Portainer examples, retain required explicit IANA TZ and persistent mount; availability conditional on workflow verification.",
+      "executed": false
+    },
+    {
+      "surface": "AGENTS.md [Current release and next work]",
+      "path": "AGENTS.md",
+      "fileSha256": "a1c0c08f32a3a053e438738c1aed1d82222fe313ccf2835364c5e6dfae953165",
+      "scopeSha256": "53a805302bfc96677a1cabff25b18b072653e4cbd25c3be744a02f252a6d4915",
+      "candidateNoticeLines": [
+        {
+          "line": 107,
+          "text": "- **Development target:** Milestone 01 targets unreleased v2.2, schema 32. Frozen executable `4c72ffcc6b0799098b3119c0bf577082783f50e2` is unchanged; integration `f927270a7bdc4ebaf7bfdc2538bd114012bbf678` adds accepted recovery evidence/tests only. [Development Status](docs/development-guide/Development-Status.md#current-boundary--30-november-2026) records accepted documentation/native evidence, local AMD64 exact-source schema 10→32 stopped-volume recovery/rollback and retained native/off-host/private-export limitations. Stage 6.7 is bounded reconciliation; independent review/owner acceptance, #443, finalisation and release/website/privacy gates remain. No runtime work, PR promotion, merge, deployment, publication or analytics activation is authorised by this reconciliation."
+        },
+        {
+          "line": 110,
+          "text": "- **Development documentation:** produce truthful, detailed **draft v2.2** end-user and administrator instructions alongside each authorised batch, including handover privacy examples, and genuine screenshots only when the actual UI exists. The [draft v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) remain unreleased; preserve archived guidance and original historical evidence."
+        },
+        {
+          "line": 113,
+          "text": "- **Version truth:** Do not offer a v2.2 installation image, published release link, tested upgrade procedure or production instruction until separately verified and authorised. Prepare draft v2.2 guidance as its implementation is delivered; preserve historical evidence and version-specific installation instructions."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "CONTRIBUTING.md [Start With An Agreed Scope]",
+      "path": "CONTRIBUTING.md",
+      "fileSha256": "1bbdf0b23c0debd28418b66efd696d243ea4aaec136de9ffd490b6a997cdf176",
+      "scopeSha256": "e7761a96f88886c3b7d1b4913ab7fac1830e70784a33ece89669efc796866b89",
+      "candidateNoticeLines": [
+        {
+          "line": 7,
+          "text": "**The approved development target is unreleased v2.2, developed under Milestone 01 on `milestone-1`.** Follow [issue #351](https://github.com/Caffoot/Caffoot-Lite/issues/351) for stage progress and [#366](https://github.com/Caffoot/Caffoot-Lite/issues/366) for the documentation plan. Preserve archived guides, compatibility paths and historical evidence. Stage-specific work and merges need separate product-owner approval. Before writing code, read the [Development Guide](docs/development-guide/README.md), the [Coding And Naming Conventions](docs/development-guide/06-Coding-and-Naming-Conventions.md), and the [Function Index](docs/development-guide/Function-Index.md). Check existing source, tests and relevant approved GitHub decisions."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/development-guide/Development-Status.md [Current Boundary]",
+      "path": "docs/development-guide/Development-Status.md",
+      "fileSha256": "4ce20fe50a42a08aa9d064c5887c70b0fb5bf5f00b8c26baf9d44ef9f62775f2",
+      "scopeSha256": "d7ee1ee1d5307b331aa092dddcd0af97ad9fe92d9ffbd6615dded20eaa5e9ce6",
+      "candidateNoticeLines": [
+        {
+          "line": 5,
+          "text": "Milestone 01 targets **unreleased v2.2**, schema 32. Frozen executable `4c72ffcc6b0799098b3119c0bf577082783f50e2` is unchanged. Integration `f927270a7bdc4ebaf7bfdc2538bd114012bbf678` adds exactly 25 accepted recovery evidence/test/fixture files; no executable change. Documentation draft #503 starts at `a9ed2c9a1f66fb0b1b3592087814e3bfbbd78783`; website draft #32 starts at `2e1fb6feb4c7e435a27d18c2acff5345de402bc1`."
+        },
+        {
+          "line": 13,
+          "text": "Independent review and owner acceptance, audit #443 under separate authority, mandatory final draft-notice removal/residual scan, strict exact-revision preflight and release/privacy/website gates remain. No runtime change, PR promotion, integration/main merge, deployment, image/release publication or analytics activation is authorised here. The dated records below retain their original wording and revisions."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/product-direction/PROPOSED-MILESTONES.md [paragraph: > **Current direction:**]",
+      "path": "docs/product-direction/PROPOSED-MILESTONES.md",
+      "fileSha256": "710dbbcd384125d2e4cf7eca29c1fc0d97d3854d1722a08bc05ab933591b1756",
+      "scopeSha256": "662ed12b4282d0ad7cd4ce4b4c75f31c1b561ec8cc9960aefbe3730390b4fb9a",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Current direction:** Milestone 01 targets unreleased v2.2. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated in development. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md) for current scope and remaining gates. The dated planning records below preserve their original context."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/product-direction/FEATURE-BRAINSTORM.md [paragraph: > **Current direction:**]",
+      "path": "docs/product-direction/FEATURE-BRAINSTORM.md",
+      "fileSha256": "fa62a430ae3fdef8d3ab40b58f02cbae3c89a11cebd9b39aa5052c40bd26ee8d",
+      "scopeSha256": "662ed12b4282d0ad7cd4ce4b4c75f31c1b561ec8cc9960aefbe3730390b4fb9a",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "> **Current direction:** Milestone 01 targets unreleased v2.2. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated in development. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md) for current scope and remaining gates. The dated planning records below preserve their original context."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "AGENTS.md [paragraph: - Write approachable, thorough]",
+      "path": "AGENTS.md",
+      "fileSha256": "a1c0c08f32a3a053e438738c1aed1d82222fe313ccf2835364c5e6dfae953165",
+      "scopeSha256": "2b4cce21cf642ff98157b95decfdc80199d447ab3f82853e422b46a173a40235",
+      "candidateNoticeLines": [
+        {
+          "line": 59,
+          "text": "- Write approachable, thorough **British English** for someone using Caffoot Lite for the first time; explain necessary terminology and the purpose of each task. Use the established long-form [v2.2 draft guides](docs/how-tos/features-and-instructions/v2.2/README.md) as the quality reference, without mechanically copying irrelevant sections or padding text."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "AGENTS.md [paragraph: - Maintain **version-specific truth**:]",
+      "path": "AGENTS.md",
+      "fileSha256": "a1c0c08f32a3a053e438738c1aed1d82222fe313ccf2835364c5e6dfae953165",
+      "scopeSha256": "ae85ce515cd8c3bf36f0c797d7d44bcc21c0a23293200a51eff57e43aa336b92",
+      "candidateNoticeLines": [
+        {
+          "line": 62,
+          "text": "- Maintain **version-specific truth**: unreleased v2.2 instructions must remain clearly marked draft; archived guidance must describe its own version. Do not publish unverified install, upgrade, backup, restore or release claims. Preserve dated decisions and historical evidence instead of rewriting history."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "CONTRIBUTING.md [paragraph: **Our standard for all current and future feature instructions]",
+      "path": "CONTRIBUTING.md",
+      "fileSha256": "1bbdf0b23c0debd28418b66efd696d243ea4aaec136de9ffd490b6a997cdf176",
+      "scopeSha256": "dfbde4d1d696130f33c3f08947b454c14cd16441762afe4c8822530d80240966",
+      "candidateNoticeLines": [
+        {
+          "line": 100,
+          "text": "**Our standard for all current and future feature instructions is the comprehensive, beginner-friendly approach used in the [Stage 1–3 draft v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md).** Write and update the relevant instructions **alongside every new or materially changed feature**, rather than postponing them until release. This applies equally to maintainers, external contributors and AI-assisted drafts, and to archived version-specific guides whenever an approved change affects them."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "CONTRIBUTING.md [paragraph: 7. **Version and release accuracy:**]",
+      "path": "CONTRIBUTING.md",
+      "fileSha256": "1bbdf0b23c0debd28418b66efd696d243ea4aaec136de9ffd490b6a997cdf176",
+      "scopeSha256": "367dcbf494e9aa19e8c424ddc865866e4ea66ad6db67a707a1ace69598b20e3f",
+      "candidateNoticeLines": [
+        {
+          "line": 110,
+          "text": "7. **Version and release accuracy:** keep unreleased v2.2 clearly marked draft, use truthful navigation and available features, and never invent successful tests, production upgrade steps, released images or future capabilities. Preserve existing installation guidance and dated historical decisions."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate/current-version notices in this declared active scope using actual accepted results. Retain historical facts and unverified limitations; public availability only after verified publication.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/Devices.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/Devices.md",
+      "fileSha256": "4af701023f8c03c4beeaf8dc1e772d9070531f771cb499d9b629c9d4db46a985",
+      "scopeSha256": "be57bbd3a0cf3d9089f2e7a3c4bddf3f35b00f8ba035a30b0e3b5aba35531066",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Devices.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/Getting-Started.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/Getting-Started.md",
+      "fileSha256": "805d440c023d08beb1eafa72e8bb12b45b6702b52975ec6cbb70b5cc6b0c8384",
+      "scopeSha256": "d2c9edd8b5bc066e581477e68d39f6202c5d40f48ad240e55b65219d5f68025d",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Getting-Started.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/IPAM.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/IPAM.md",
+      "fileSha256": "3f25767b623e146df1dc1e796513414f2bf24a5c9030187c0095f7f1c5ffde19",
+      "scopeSha256": "c6a3d749293af8a8ae50ccd67699ac07f4646a4a9860c1858e9cb2c35577ff5e",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/IPAM.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/Migration-Backup-and-Restore.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/Migration-Backup-and-Restore.md",
+      "fileSha256": "278aa65c60d8704588d9f0fa129db603877c71ea3eb2a91f1660505e23173433",
+      "scopeSha256": "f3dc54182c26c0f8207d5171b077c03de180c6e896d7aefc976970d27440aaaa",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Migration-Backup-and-Restore.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/README.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/README.md",
+      "fileSha256": "1cde2e074aef41abe1b358d495e1fb1f1b6102f09f24b49fc07af3381de45d2f",
+      "scopeSha256": "d8a4f18111e299d4cf361350c37d18fa7040677e54c121d432fa66eca1e7f1d0",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "## v2.2 — Unreleased"
+        },
+        {
+          "line": 5,
+          "text": "**[Read the v2.2 guides](../../how-tos/features-and-instructions/v2.2/README.md).** v2.2 is unreleased; these instructions describe the development target, not a published production upgrade."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/Racks.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/Racks.md",
+      "fileSha256": "70c6d030bab02d52faf59fe2396162a44f46f8bc36080ef98186ca9603861a09",
+      "scopeSha256": "8575cdbb20cca9e22e73f770a7964350c46846ccec5dd92423a8b440848c0ab2",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Racks.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/Settings-and-Change-History.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/Settings-and-Change-History.md",
+      "fileSha256": "d5c6c86b4124cd7aebaad5e0dfc59d7b775d816e812b6c9f017cdeaccc581494",
+      "scopeSha256": "443ff5cce7e354eed186f732cf07ea820653c7b9723d9d6c3b8590cbde412e36",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Settings-and-Change-History.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/how-tos/features-and-instructions/Users-Permissions-and-MFA.md [compatibility introduction]",
+      "path": "docs/how-tos/features-and-instructions/Users-Permissions-and-MFA.md",
+      "fileSha256": "f21aac6dde1f7ce2aa9170ba2d8cbd5cf7f76e2dea7c98cd12352c93bdfa629e",
+      "scopeSha256": "46adf52843365b24553f857572e46dba79ccebc316ee6905f9f1eb8e5d0c28cb",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Users-Permissions-and-MFA.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/Devices.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/Devices.md",
+      "fileSha256": "4af701023f8c03c4beeaf8dc1e772d9070531f771cb499d9b629c9d4db46a985",
+      "scopeSha256": "be57bbd3a0cf3d9089f2e7a3c4bddf3f35b00f8ba035a30b0e3b5aba35531066",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Devices.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/Getting-Started.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/Getting-Started.md",
+      "fileSha256": "805d440c023d08beb1eafa72e8bb12b45b6702b52975ec6cbb70b5cc6b0c8384",
+      "scopeSha256": "d2c9edd8b5bc066e581477e68d39f6202c5d40f48ad240e55b65219d5f68025d",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Getting-Started.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/IPAM.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/IPAM.md",
+      "fileSha256": "3f25767b623e146df1dc1e796513414f2bf24a5c9030187c0095f7f1c5ffde19",
+      "scopeSha256": "c6a3d749293af8a8ae50ccd67699ac07f4646a4a9860c1858e9cb2c35577ff5e",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/IPAM.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/Migration-Backup-and-Restore.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/Migration-Backup-and-Restore.md",
+      "fileSha256": "278aa65c60d8704588d9f0fa129db603877c71ea3eb2a91f1660505e23173433",
+      "scopeSha256": "f3dc54182c26c0f8207d5171b077c03de180c6e896d7aefc976970d27440aaaa",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Migration-Backup-and-Restore.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/README.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/README.md",
+      "fileSha256": "1cde2e074aef41abe1b358d495e1fb1f1b6102f09f24b49fc07af3381de45d2f",
+      "scopeSha256": "d8a4f18111e299d4cf361350c37d18fa7040677e54c121d432fa66eca1e7f1d0",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "## v2.2 — Unreleased"
+        },
+        {
+          "line": 5,
+          "text": "**[Read the v2.2 guides](../../how-tos/features-and-instructions/v2.2/README.md).** v2.2 is unreleased; these instructions describe the development target, not a published production upgrade."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/Racks.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/Racks.md",
+      "fileSha256": "70c6d030bab02d52faf59fe2396162a44f46f8bc36080ef98186ca9603861a09",
+      "scopeSha256": "8575cdbb20cca9e22e73f770a7964350c46846ccec5dd92423a8b440848c0ab2",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Racks.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/Settings-and-Change-History.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/Settings-and-Change-History.md",
+      "fileSha256": "d5c6c86b4124cd7aebaad5e0dfc59d7b775d816e812b6c9f017cdeaccc581494",
+      "scopeSha256": "443ff5cce7e354eed186f732cf07ea820653c7b9723d9d6c3b8590cbde412e36",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Settings-and-Change-History.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    },
+    {
+      "surface": "docs/How To's/Features and Instructions/Users-Permissions-and-MFA.md [compatibility introduction]",
+      "path": "docs/How To's/Features and Instructions/Users-Permissions-and-MFA.md",
+      "fileSha256": "f21aac6dde1f7ce2aa9170ba2d8cbd5cf7f76e2dea7c98cd12352c93bdfa629e",
+      "scopeSha256": "46adf52843365b24553f857572e46dba79ccebc316ee6905f9f1eb8e5d0c28cb",
+      "candidateNoticeLines": [
+        {
+          "line": 3,
+          "text": "The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Users-Permissions-and-MFA.md)**. Use that guide for v2.1; [choose another version](README.md) for the unreleased v2.2 target."
+        }
+      ],
+      "preparedAction": "At authorised finalisation reconcile candidate wording in introduction only; retain archived v2.1 destinations, original section labels/anchors and both matching compatibility copies.",
+      "executed": false
+    }
+  ],
+  "additionalAuthoritativeWebsiteSources": [
+    {
+      "path": "docs/website-content/v2.2/documentation.json",
+      "sha256": "ac098828d9f7bec1a717087d9e940300d101e47478e8952ac283a24294889742",
+      "preparedAction": "Retain draft/preview boundaries now; after verified application release and separate website authority reconcile status, public URLs/image availability and final source/guide/image pins; use existing renderer and keep privacy/analytics gates.",
+      "executed": false
+    },
+    {
+      "path": "docs/website-content/v2.2/features.json",
+      "sha256": "1aab8c08383d8d2c4ad5595987a40a39621d11ea70a207d692928ed5a7d1357d",
+      "preparedAction": "Retain draft/preview boundaries now; after verified application release and separate website authority reconcile status, public URLs/image availability and final source/guide/image pins; use existing renderer and keep privacy/analytics gates.",
+      "executed": false
+    },
+    {
+      "path": "docs/website-content/v2.2/homepage.json",
+      "sha256": "f0b9f542da2845a582983b98b65905c70d8f613aa79cf192e3fcb0d7785e249d",
+      "preparedAction": "Retain draft/preview boundaries now; after verified application release and separate website authority reconcile status, public URLs/image availability and final source/guide/image pins; use existing renderer and keep privacy/analytics gates.",
+      "executed": false
+    },
+    {
+      "path": "docs/website-content/v2.2/release.json",
+      "sha256": "1f87099761dcc7233aa0942f6e56e2338e40d0983e72274667eb0a6f1e226707",
+      "preparedAction": "Retain draft/preview boundaries now; after verified application release and separate website authority reconcile status, public URLs/image availability and final source/guide/image pins; use existing renderer and keep privacy/analytics gates.",
+      "executed": false
+    }
+  ],
+  "separateRequiredActions": [
+    "Independent reconciliation review and owner acceptance; retain #496 open pending verified illustrations.",
+    "Audit #443 only under separate authority.",
+    "Explicit owner finalisation authority before any notice removal or public Portainer image transition.",
+    "Commit accepted final guide content, then re-pin both Help & Guides presentations and Settings shortcuts.",
+    "Archive genuinely completed handover only under approved archive scope, with truthful Release acceptance: complete; reconcile incoming links.",
+    "Mandatory residual notice/link/version scan and existing negative tests over all active scopes, strict explicit-version preflight, exact-revision independent review.",
+    "Separate main merge/publication authority; unchanged workflow builds/pushes exact revision, verifies AMD64/ARM64 and anonymous access before Release.",
+    "Final publishable website sync after verified release and separate manual deployment approval; privacy factual/date and analytics activation gates remain."
+  ],
+  "imageIntegrationCheckpoint": "41087c875cac0fe2475a5156dafc11455ac39eaf",
+  "reconciliationNote": "Resumed after approved ZIP supplied. Only hashes for the two image-bearing guides and release.json source-link pin updated; publication actions remain unexecuted. Earlier inventory preserved at 5c81bd9b68ab9db2f5bcf1709d14ab21a9084ae2."
+}
