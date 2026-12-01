@@ -10,7 +10,7 @@ body:
 
         Please check our [Installation Guide](https://github.com/Caffoot/Caffoot-Lite/blob/main/INSTALLATION.md) and [Feature Guides](https://github.com/Caffoot/Caffoot-Lite/blob/main/docs/how-tos/features-and-instructions/README.md) if they might help. You can still ask here if you get stuck.
 
-        Categories cover published and forthcoming features; availability depends on your version. Please do not post passwords, tokens, authentication codes or private information. For a security or privacy concern, use our [Security Reporting Guide](https://github.com/Caffoot/Caffoot-Lite/blob/main/SECURITY.md).
+        Choose the closest area below and include your installed version so we can check the relevant instructions. Please do not post passwords, tokens, authentication codes or private information. For a security or privacy concern, use our [Security Reporting Guide](https://github.com/Caffoot/Caffoot-Lite/blob/main/SECURITY.md).
   - type: input
     id: version
     attributes:
@@ -40,7 +40,7 @@ body:
         - "Email / Notifications / Templates / Branding"
         - "IPAM"
         - "Network Racks"
-        - "Users & Permissions"
+        - "Accounts / Roles / Permissions"
         - "My Account"
         - "Import / Backup / Upgrade / Recovery"
         - "Contributing To Caffoot Lite"

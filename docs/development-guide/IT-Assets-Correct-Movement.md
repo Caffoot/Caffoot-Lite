@@ -1,11 +1,6 @@
 # IT Assets: Correct Stock Movement
 
-> **Historical implementation contract.** The checkpoint, schema and pending-review wording below describe the original development stage. Use [Development Status](Development-Status.md) for the current integrated application and acceptance boundary, and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for current procedures. Original technical decisions and evidence are retained.
-
-> **Unreleased v2.2 — Draft PR [#392](https://github.com/Caffoot/Caffoot-Lite/pull/392).**
-> Batch 3.11 starts from the verified remote `milestone-1` HEAD
-> `53b04328c4f895bfc1f72f0416c43a519b2e8b42` after accepted PR #391.
-> This work requires review and separate product-owner merge approval.
+Correct Movement is included in published v2.2. This technical contract explains its quantity and permanent-history safeguards. Use the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. The original implementation is recorded in [PR #392](https://github.com/Caffoot/Caffoot-Lite/pull/392).
 
 ## Authority And Presentation
 
@@ -13,7 +8,7 @@ Implements [#368, Sections 5–7](https://github.com/Caffoot/Caffoot-Lite/issues
 [#352](https://github.com/Caffoot/Caffoot-Lite/issues/352), its
 [functional approval](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6848396534)
 and the [Batch 3.11 allocation](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6897801454).
-The [archived interactive preview](https://github.com/Caffoot/Caffoot-Lite/blob/docs/milestone-01-stage-2-3-previews/future-design/stage-3-previews/caffoot-it-assets-correct-movement-review.html)
+The [archived interactive preview](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-it-assets-correct-movement-review.html)
 establishes interactions, not a replacement application shell.
 
 Movement History extends `interface/stock-intake.js` and `interface/styles/stock.css`.
@@ -49,14 +44,11 @@ the selection is cleared with an explanation; another eligible issue must be
 explicitly selected. The existing atomic return writer still checks its version,
 outstanding quantity and applicable checks on every submission.
 
-**Outstanding approved work, outside PR #392:** the same owner decision requires
-a final Issue Equipment confirmation showing equipment identity, quantity and
-recipient, with a way back to edit before saving. Complete this in a separate
-focused PR after Batch 3.11. It is not implemented or marked complete here.
+Published v2.2 also includes the final Issue Equipment confirmation required by the same owner decision. It shows equipment identity, quantity and recipient, with **Back To Edit** before saving. See the [issue instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md#issue-equipment).
 
 ## Permanent Journal Contract
 
-**No migration or schema change. Schema 19 remains current.** The existing
+**The correction workflow adds no migration or schema change.** It was introduced against schema 19; published v2.2 uses schema 32. The existing
 `it_asset_stock_movements` and `it_asset_stock_entries` tables retain their
 reserved `corrected`, `corrects_entry_id`, `previous_quantity` and
 `corrected_quantity` contract and all immutable-history triggers.
@@ -135,5 +127,4 @@ The focused backend/HTTP/database tests are `tests/test_stock_corrections.py`.
 The real authenticated browser journey is `tests/stock-correction-interface.cjs`;
 it uses existing fictional fixtures, TLS server and Chromium, and is included in
 the existing browser Actions workflow. See [the evidence report](../development-handovers/evidence/stock-corrections/Report.md)
-for actual commands, results, source hashes, screenshots and remaining gates.
-Published v2.1 guides, archived previews, `main`, releases and deployment are unchanged.
+for the original commands, results, source hashes, screenshots and then-outstanding gates. Later release acceptance is recorded separately in the v2.2 release acceptance record.

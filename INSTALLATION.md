@@ -1,4 +1,4 @@
-# Caffoot Lite v2.2 — Docker / SQLite installation
+# Caffoot Lite v2.2 — Docker / SQLite Installation
 
 **Using published v2.1?** Follow the [v2.1 feature guides](docs/historical/features-and-instructions/v2.1/README.md) and [v2.1 installation guide](docs/historical/installation/INSTALLATION-v2.1.md). These archived instructions remain available for existing installations.
 

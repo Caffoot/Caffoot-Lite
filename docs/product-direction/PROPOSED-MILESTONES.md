@@ -2,11 +2,11 @@
 
 > **Current direction:** v2.2 is published. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. Future requests remain proposals requiring their own agreed scope. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md). Issues hold decisions; Git history holds completed milestone and batch planning.
 
-## Where we are today
+## Where We Are Today
 
 **Published:** v2.2 provides the connected everyday IT workflows described in the [release notes](../historical/release-notes/Release-Notes-v2.2.md). Existing future requests, planned improvements and unresolved bugs remain open for discussion and prioritisation.
 
-## Established planning milestones
+## Established Planning Milestones
 
 GitHub Milestones #20–#25 group future requests by the **benefit to users**, not by a chosen technology. Their existence does not approve any individual implementation, and priorities or boundaries may change after discussion.
 
@@ -49,7 +49,7 @@ Future proposals:
 
 **To decide:** How tools operate on both Devices and Assets where relevant, safe imports/exports and bulk changes, QR and stocktake identity, report scope, permission checks and lightweight documentation. Although #291 is grouped here, any existing missing-IP behaviour conflicting with Milestone 01's non-networked asset requirements must be handled explicitly during earlier design, not postponed blindly.
 
-### Milestone 04 (#23) — Add optional IT operations capabilities
+### Milestone 04 (#23) — Add Optional IT Operations Capabilities
 
 **Outcome:** Teams can spot and respond to real infrastructure problems without making inventory complicated for everyone.
 
@@ -61,7 +61,7 @@ Existing proposals and possible extensions:
 
 **To decide:** The operational cost, lightweight deployment options, permissions and what happens when a managed device is offline. No device agent or monitoring architecture has been chosen.
 
-### Milestone 05 (#24) — Offer genuine identity and access choice
+### Milestone 05 (#24) — Offer Genuine Identity And Access Choice
 
 **Outcome:** Organisations can manage access through a self-hosted platform, with a long-term route towards domainless computer sign-in and application SSO.
 
@@ -76,7 +76,7 @@ Potential stages to explore:
 
 Identity work may require multiple substantial releases. It must not be bundled casually with an unrelated feature.
 
-### Milestone 06 (#25) — Support larger and more varied organisations
+### Milestone 06 (#25) — Support Larger And More Varied Organisations
 
 **Outcome:** Growing businesses and service providers can manage more complex environments without compromising the experience of existing users.
 
@@ -88,11 +88,11 @@ Potential directions:
 
 **To decide:** Whether customer separation is needed in the core experience, and how existing single-organisation installations would migrate safely.
 
-## Future departmental asset direction — not scheduled
+## Future Departmental Asset Direction — Not Scheduled
 
 [Issue #353](https://github.com/Caffoot/Caffoot-Lite/issues/353) records possible future Maintenance, Facilities and Production asset management, such as manufacturing machinery and service schedules. It has **no assigned milestone or implementation approval**. The current independently optional IT Assets direction [#352](https://github.com/Caffoot/Caffoot-Lite/issues/352) remains **IT-focused**, without unnecessary assumptions that would prevent later, separately approved departmental uses. Department membership does not replace [#350](https://github.com/Caffoot/Caffoot-Lite/issues/350) permissions.
 
-## What must remain true at every stage
+## What Must Remain True At Every Stage
 
 - The normal inventory experience stays simple.
 - Additional capabilities are not silently enabled for people who do not need them.
@@ -101,7 +101,7 @@ Potential directions:
 - Each milestone can be broken into independently useful, reviewable improvements.
 - No feature is called delivered until it is implemented, verified and released.
 
-## How ideas become approved work
+## How Ideas Become Approved Work
 
 1. Discuss the user problem in plain language.
 2. Check whether an [existing future request](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) already covers it.
@@ -111,7 +111,7 @@ Potential directions:
 
 The [public roadmap](../../ROADMAP.md) should list only released work, genuinely active approved work and clearly labelled ideas. These milestones must not be presented as a delivery promise.
 
-## Deliberately left for later
+## Deliberately Left For Later
 
 - Release numbers beyond published v2.2.
 - Delivery dates or estimates.

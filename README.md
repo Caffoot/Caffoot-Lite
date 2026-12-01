@@ -66,7 +66,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 ## Service Desk, Email And Reporting
 
 - **Employee support:** raise a problem against eligible equipment, follow **My Tickets** or **Department Tickets**, reply, attach permitted files and reopen a returning problem. Shared-ticket confidentiality warnings explain the current Department audience before you write.
-- **IT Service Desk:** use the separately permissioned queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Per-account unread indicators acknowledge replies only when Updates loads successfully.
+- **IT Service Desk:** use the separately permissioned queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Per-account unread indicators track other accounts’ original requests and eligible replies; reading Updates clears only the successfully displayed items for that account.
 - **Privacy and history:** equipment custody and current Department membership govern employee access. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
 - **Activity reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
 - **Email and branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
@@ -122,7 +122,7 @@ For legacy inventory migration, export a fresh JSON backup using **published Caf
 
 **Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container's non-root UID/GID `10001:10001` access to the directory. See the [v2.2 installation guide](INSTALLATION.md).
 
-## Backups and HTTPS
+## Backups And HTTPS
 
 The authoritative database and HTTPS certificate material live under the persistent Docker `/data` mount (`caffoot.sqlite3`, `tls/`, `account-email-secret.key` when present, and all other installation files). Keep this directory when restarting or recreating the container. Back it up with trusted **external** Docker/volume/file backup tools; for a manual consistent copy, stop the container first. Keep securely protected backups away from the host and verify that they can be restored. No in-app ongoing Docker JSON backup/restore is provided. Inventory or Audit Trail JSON cannot recover accounts, MFA, tickets, attachments, branding, TLS or private email settings.
 

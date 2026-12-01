@@ -1,12 +1,12 @@
 # Security Fixes And Releases — Owner Checklist
 
-## In simple terms
+## In Simple Terms
 
 This is Caffoot Lite's **short, repeatable process** for correcting security problems and publishing a release. It is written for the product owner and contributors in plain British English. Use the relevant steps once, record actual evidence, and avoid repeating a completed audit or test without a reason.
 
 **The product owner authorises the scope, the merge, the release and any public vulnerability disclosure separately.** Planning, a green check or a merged pull request is not permission to publish. Preserve the protected `main` branch; do not bypass its pull-request rules or rename the required `release-documentation` check.
 
-## The straightforward route
+## The Straightforward Route
 
 | Step | What we do | Owner decision or evidence |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ This is Caffoot Lite's **short, repeatable process** for correcting security pro
 | **7 — Approve and publish a version** | Before tagging, verify that the *new version* has approved release notes, an appropriate versioned Portainer example, and a working image-publication workflow. Confirm the final `main` commit and release version; create/publish the Git tag and GitHub Release only after approval. Verify the Docker build produced the intended AMD64 and ARM64 image and that its GHCR package is public. Record any verification not actually performed. | **Separate explicit approval to tag, build and publish**. Website updates and production deployments are separate actions unless expressly included. |
 | **8 — Disclose and close** | Coordinate the private advisory's publication only when the fix and affected-version guidance are ready. Record the release, tests, status, links and any consciously deferred work in the relevant tracker. Stop when the agreed checks are complete. | **Separate approval to publish an advisory**, where one exists; confirm the release is complete. |
 
-### Important release-workflow check
+### Important Release-Workflow Check
 
-### Publish Caffoot Lite in one controlled run
+### Publish Caffoot Lite In One Controlled Run
 
 The [Publish Caffoot Lite workflow](../../.github/workflows/publish-release.yml) is the **only publishing entry point**. It runs on a manual GitHub Actions request, rather than publishing automatically when a PR is merged or a tag is pushed. It supports stable version numbers such as `2.0.3` and `2.1`; the leading `v` is optional.
 
@@ -71,7 +71,7 @@ Read-only candidate checks require truthful unreleased notices and private-image
 
 The existing [release documentation check](../../.github/workflows/release-documentation.yml) retains the protected-branch job identifier `release-documentation`. The [backend tests](../../.github/workflows/backend-tests.yml), [browser tests](../../.github/workflows/browser-compat.yml), [Docker lifecycle test](../../.github/workflows/compose-lifecycle.yml) and [Git history secret scan](../../.github/workflows/git-history-secrets.yml) have different triggers. Inspect the actual run for the relevant commit: **a skipped or untriggered workflow is not a pass**. See [GitHub Actions](https://github.com/Caffoot/Caffoot-Lite/actions).
 
-### Archive the completed development handover before publication
+### Archive The Completed Development Handover Before Publication
 
 In the **product-owner-approved release-preparation PR, before creating the release tag**:
 
@@ -82,11 +82,11 @@ In the **product-owner-approved release-preparation PR, before creating the rele
 
 Archiving is part of release preparation, **not** an automatic background action. Publication, merging and the next implementation phase each still require product-owner approval.
 
-### Keep the owner experience simple
+### Keep The Owner Experience Simple
 
 Whenever available, the assistant or maintainer should prepare the branch, PR, changelog and evidence, then give the owner **one clear decision at a time**: approve the scope, approve the merge, approve the release, and separately approve advisory disclosure when needed. Do not ask the owner to repeat completed work or perform needless manual Git operations. If GitHub permissions require a direct owner action, provide the exact page and plain-English instruction; never imply an action succeeded without verification.
 
-## Proportionate recurring security checks
+## Proportionate Recurring Security Checks
 
 The product owner approved this cadence on 2 November 2026 in the completed [v2.0.2 security tracker #255](https://github.com/Caffoot/Caffoot-Lite/issues/255):
 
@@ -97,7 +97,7 @@ The product owner approved this cadence on 2 November 2026 in the completed [v2.
 
 This is a proportionality rule, **not** an instruction to run a full security audit for a documentation or visual change.
 
-## Reference without reopening completed work
+## Reference Without Reopening Completed Work
 
 The [v2.0.2 security review #255](https://github.com/Caffoot/Caffoot-Lite/issues/255) is complete. The published [v2.0.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2), [release-preparation PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256), [workflow housekeeping PR #257](https://github.com/Caffoot/Caffoot-Lite/pull/257) and [historical documentation PR #258](https://github.com/Caffoot/Caffoot-Lite/pull/258) are historical examples, not steps to repeat.
 

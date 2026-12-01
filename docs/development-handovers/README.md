@@ -1,4 +1,4 @@
-# Development handover
+# Development Handover
 
 Use issues for decisions, pull requests for changes, Actions for automated results and Git history for completed development records. Do not create duplicate handovers, planning registers or evidence packages.
 

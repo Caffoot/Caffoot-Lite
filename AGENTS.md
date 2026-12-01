@@ -1,4 +1,4 @@
-# Caffoot Lite — working instructions
+# Caffoot Lite — Working Instructions
 
 The product owner decides what is built, how it behaves and when it is released. Read the approved GitHub issue, relevant source and tests before changing anything.
 

@@ -208,7 +208,7 @@ The safety-check screen reports problems; it does not provide an automatic repai
 
 **Why can't I select an IP for a device?** Check that an addressable subnet exists, that the address belongs to it, and that the address isn't reserved or assigned incompatibly.
 
-**Why won't a subnet save?** Check valid CIDR/network address, required name/purpose, gateway requiredness and usable address, optional VLAN range and overlap/duplicate rules. A selected block must contain the generated subnets.
+**Why won't a subnet save?** Check valid CIDR/network address, required name/purpose, whether LAN/Management has a required usable gateway, optional VLAN range and overlap/duplicate rules. A selected block must contain the generated subnets.
 
 **Why can't I edit from Devices?** Read rights in IPAM do not permit changing IP-related device fields.
 

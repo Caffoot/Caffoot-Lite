@@ -1,12 +1,14 @@
-# 04 — Authentication, MFA and permissions
+# 04 — Authentication, MFA And Permissions
 
-**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
+**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for the published baseline and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for accepted evidence and limitations.
 
-## In simple terms
+## In Simple Terms
 
 The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. In v2.2, any wider Read or Edit access requires MFA, including preserved legacy Read grants. v2.2 account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
 
-## Account and sign-in path
+MFA (multi-factor authentication) adds an authenticator code to the password check. The authenticator uses TOTP, a time-based one-time password. HTTPS encrypts the browser connection using TLS (Transport Layer Security). An origin is the exact scheme, hostname and port of the browser address; cross-site request forgery (CSRF) checks help stop another website from submitting changes through a signed-in browser.
+
+## Account And Sign-In Path
 
 - [`accounts.py`](../../backend/accounts.py): `bootstrap_first_admin` only works before an account exists; `confirm_admin_mfa` verifies the first authenticator code. Password hashes use PBKDF2-HMAC-SHA256 with a per-password salt and the current source-defined work factor.
 - [`mfa.py`](../../backend/mfa.py): new TOTP secret, authenticator provisioning URI, code generation and verification.
@@ -19,7 +21,7 @@ The first person deploying Caffoot Lite chooses an administrator username and pa
 
 The configured `CAFFOOT_WEB_ADDRESS` defines the permitted HTTPS origin; altering a frontend control cannot change backend access rights.
 
-## Roles and permissions
+## Roles And Permissions
 
 Schema 12 adds the protected, configurable IT Staff role. Existing active
 accounts receive it with exact section-access preservation through ordinary
@@ -46,11 +48,11 @@ Only administrators can manage other users. The code prevents administrators fro
 
 Administrator role lifecycle, membership and individual override requests now use [`roles.py`](../../backend/roles.py). A server-computed before/after preview is required; confirmation repeats authorisation and checks dependencies under the SQLite write lock before atomically applying values, audit and affected revocation. Membership assignment/removal always revokes that account's sessions; other role/override changes revoke only where effective rights or MFA requirements change. Staff Member and separate Administrator safeguards remain protected. Notification work happens after commit and cannot undo access changes. See the [endpoint and security contract](Role-Permissions.md#administrator-role-operations). The old direct-permission HTTP write is retired.
 
-## My account, Users and Settings
+## My Account, Users And Settings
 
 The published v2.1 interface presents **Users** only to administrators and keeps system **Settings & Data** administrator-only. **My Account** contains personal security, appearance and Help/About controls. In v2.2, individual account controls are in Staff Details → Manage Permissions; shared role controls are under Staff → Permissions. Sign-in enrolment and My Account MFA use the shared account policy. The shared policy blocks wider access until mandatory enrolment is complete. See the [route contract and security rules](Role-Permissions.md#existing-account-mfa-operations) and [user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md) for the implemented version.
 
-## Administrator audit history
+## Administrator Audit History
 
 In v2.2, an active, authenticated administrator with confirmed MFA can
 read essential **Account, Role and Security** events through both
@@ -69,12 +71,12 @@ omitted counts. Existing IT Assets/Device association redaction still applies. O
 users' inventory Read or Edit permissions never grant Account, Role or Security
 history access. Stored events and their order remain unchanged.
 
-## Boundaries for future maintenance
+## Boundaries For Future Maintenance
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
 Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. See [Account Recovery](Account-Recovery.md) for the current guided flow, short-code limits and private backup/upgrade requirements.
 
-### Related reading
+### Related Reading
 
 [Frontend and API](03-Frontend-and-Backend.md) · [Database](02-Database.md) · [Tests](08-Testing-and-Maintenance.md)

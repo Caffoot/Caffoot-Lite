@@ -18,11 +18,7 @@ silently changing Schema 18 is not an acceptable alternative.
 The [direct preparation approval](https://github.com/Caffoot/Caffoot-Lite/issues/232#issuecomment-6849806400)
 expressly leaves exact confirmation placement and sequencing for review. The
 [missing-quantity approval](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6913302245)
-settles accessory resolution but retains that direct-handover boundary. The
-original task likewise required stopping for a necessary new user-visible decision.
-[AGENTS.md](../../AGENTS.md) rule 2 says: “If a material requirement is unclear
-and the decision would change approved behaviour, ask the product owner before
-proceeding.”
+settles accessory resolution but retains that direct-handover boundary. The original task required a product-owner decision before changing the approved behaviour. [AGENTS.md](../../AGENTS.md) retains that requirement for material scope, behaviour and security changes.
 
 ## Approved Placement And Sequence
 

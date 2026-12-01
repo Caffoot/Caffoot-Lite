@@ -1,4 +1,4 @@
-# 07 — Function and code reference
+# 07 — Function And Code Reference
 
 Stock reporting uses `backend/stock_reporting.py:read_stock_report`, `backend/schema.py:migrate_it_staff_stock_default` and the Overview rendering/filter functions in `interface/stock-intake.js`. See the [dashboard contract and upgrade boundary](IT-Assets-Dashboard.md) and [actual verification limits](../development-handovers/evidence/stock-dashboard/Report.md).
 
@@ -10,13 +10,13 @@ nested commit; direct creation retains its own wrapper. Existing stock journal
 and assignment protections remain. See [the source/transaction mapping](Device-Stock-Registration-and-Reissue.md).
 
 
-## In simple terms
+## In Simple Terms
 
 This page tells you where to look. Search for a function's exact name, then read the source and its callers before changing anything. Line numbers change, so this guide uses file paths and searchable identifiers.
 
 For the retained source-pinned list of named declarations, owning bridge methods and selected maintenance helpers at its recorded revision, see the [Function Index](Function-Index.md). It complements this short maintainer reference; the index contains no reference counts or example-call-site report and is not a runtime call graph.
 
-## Entry points
+## Entry Points
 
 | Source | Search terms | Responsibility |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ The infrastructure writers below are one part of the application. Follow these m
 | [`service_desk_reads.py`](../../backend/service_desk_reads.py) | Per-account unread counts and acknowledgement of an authorised loaded conversation. |
 | [`service_desk_email.py`](../../backend/service_desk_email.py) | Notification events and recipient rechecks, separate from template wording and SMTP delivery. |
 
-## Inventory writers and validators
+## Inventory Writers And Validators
 
 | File | Search terms |
 | --- | --- |
@@ -86,7 +86,7 @@ The infrastructure writers below are one part of the application. Follow these m
 
 ## Organisation Feature Settings
 
-[`feature_settings.py`](../../backend/feature_settings.py) provides `read_feature_settings` and `save_feature_setting`; `Handler.handle_feature_settings` serves the administrator API. Schema 13 stores durable choices separately from inventory settings. See [Optional Features](Optional-Features.md) for defaults, validation, audit, effective access and the remaining UI boundary. `permissions.feature_enabled` composes with RBAC in `can_access`; `inventory_projection.project_inventory_response` filters response copies without changing saved records.
+[`feature_settings.py`](../../backend/feature_settings.py) provides `read_feature_settings` and `save_feature_setting`; `Handler.handle_feature_settings` serves the administrator API. Schema 13 stores durable choices separately from inventory settings. See [Optional Features](Optional-Features.md) for defaults, validation, audit, effective access and interface behaviour. `permissions.feature_enabled` combines with role-based access control (RBAC) in `can_access`; `inventory_projection.project_inventory_response` filters response copies without changing saved records.
 
 ## Optional Device Addresses
 
@@ -96,7 +96,7 @@ The infrastructure writers below are one part of the application. Follow these m
 
 `device_rack_fields.prepare_device_rack_fields` merges omitted protected placement/Location values while Racks is off and rejects explicit changes. `inventory_projection.count_basic_ips_outside_subnets` feeds the doubly authorised snapshot statistic. `hydrateOptionalFeatureSettings`, `openDeviceIpamLink` and `cancelDeviceIpamLink` connect the approved additions to the existing secured operations and component styles.
 
-## Accounts and editing
+## Accounts And Editing
 
 `staff_directory.py` provides protected Staff/Department reads and saves.
 `_staff_revision` identifies saved Staff values and their last Staff audit event;
@@ -136,7 +136,7 @@ During migration, `schema.py:migrate_role_permissions` and `verify_role_migratio
 | [`http_security.py`](../../backend/http_security.py) | `session_cookie`, `require_same_origin` |
 | [`tls.py`](../../backend/tls.py) | `ensure_certificate` |
 
-## Migration path
+## Migration Path
 
 Start in [`import_drafts.py`](../../backend/import_drafts.py) (`ImportDrafts.begin` and `confirm`), follow [`import_review.py`](../../backend/import_review.py) (`prepare_published_export_review`) and [`import_service.py`](../../backend/import_service.py) (`preview_published_export` and `replace_from_published_export`). Existing conditional corrections are in [`access_point_review.py`](../../backend/access_point_review.py) and [`legacy_mounting.py`](../../backend/legacy_mounting.py).
 
@@ -189,7 +189,7 @@ and invalidates sessions/proofs for active accounts newly assigned IT Staff.
 from configurable built-ins with protected names/keys and allowed membership,
 grant and enabled-state changes. Existing preview/confirmation remains authoritative.
 The existing catalogue/editor/membership renderers expose those distinctions;
-Manage User explains overrides in a paragraph outside its three-card access grid.
+The account dialogue explains overrides in its Permissions tab, separately from personal details, role membership and Account Controls.
 
 `nextRenderAccount` renders the session's own `assigned_roles` names/enabled
 flags, including disabled assignments, separately from `is_admin`.
@@ -248,7 +248,7 @@ Department renderer and My Account controls are preserved.
 status action immediately after profile/login content and before the equipment
 placeholder. The action's permission, confirmation and handler are unchanged.
 See the [consolidated Batch 3.4 review](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Visual-Review.md)
-for active/inactive administrator/restricted views and current visual follow-ups.
+for the original active/inactive administrator and restricted views. Use [Development Status](Development-Status.md) for later acceptance.
 
 ## Release Consistency Checks
 

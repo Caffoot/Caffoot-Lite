@@ -64,10 +64,10 @@ write-off and permission-safe equipment projections. See [Device stock registrat
 ## Interface Mapping Before Implementation
 
 The functional references are the original
-[Return Equipment](https://github.com/Caffoot/Caffoot-Lite/blob/docs/milestone-01-stage-2-3-previews/future-design/stage-3-previews/caffoot-it-assets-return-equipment-review.html),
-[equipment journey](https://github.com/Caffoot/Caffoot-Lite/blob/docs/milestone-01-stage-2-3-previews/future-design/stage-3-previews/caffoot-stage3-equipment-journey-stock-availability-review.html),
-[Staff assignments](https://github.com/Caffoot/Caffoot-Lite/blob/docs/milestone-01-stage-2-3-previews/future-design/stage-3-previews/caffoot-staff-directory-assignments-preview.html)
-and [Device Assigned To](https://github.com/Caffoot/Caffoot-Lite/blob/docs/milestone-01-stage-2-3-previews/future-design/stage-3-previews/caffoot-devices-assigned-to-tab-review.html)
+[Return Equipment](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-it-assets-return-equipment-review.html),
+[equipment journey](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-stage3-equipment-journey-stock-availability-review.html),
+[Staff assignments](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-staff-directory-assignments-preview.html)
+and [Device Assigned To](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-devices-assigned-to-tab-review.html)
 previews. Their standalone shells, styles, sample records and scripts are not application code.
 
 | New Interaction | Existing Production Source |

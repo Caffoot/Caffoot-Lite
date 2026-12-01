@@ -72,7 +72,7 @@ CAFFOOT_INTERFACE_CONSISTENCY=1 CAFFOOT_INTERFACE_CONSISTENCY_EXTRAS=1 CAFFOOT_V
 
 The first command checks all affected layouts, the exact icon mapping, keyboard activation and focused labels. The second adds 18px tab-label and empty-inventory checks. These commands use temporary demonstration data, not an existing installation. Follow the existing browser-workflow Playwright setup; `CAFFOOT_CHROMIUM_PATH` can select an already-installed Chromium. [Results and private review instructions](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/issue-309/Report.md) distinguish automated checks from owner appearance acceptance.
 
-## Approved Rack, Recovery And Brand Follow-up
+## Approved Rack, Recovery And Brand Follow-Up
 
 Issues [#310](https://github.com/Caffoot/Caffoot-Lite/issues/310), [#311](https://github.com/Caffoot/Caffoot-Lite/issues/311) and [#317](https://github.com/Caffoot/Caffoot-Lite/issues/317) were approved on 6 November 2026. Runtime templates restore the shared Remove Accessory button and approved blue/red placement overlays. Vertical accessory drops reuse the existing scroll-preserving helper; no horizontal placement or validation rules change.
 
@@ -88,6 +88,6 @@ The [Issue #327 plan](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3ce
 Software and server-service names allow up to 100 characters across inline creation, catalogue Add/Edit, retained managers and the settings-save API. Browser and server use the same browser-field length counting. Existing stored names and unknown metadata are not truncated or migrated; unchanged legacy names survive other catalogue updates. A new or renamed oversize name is rejected atomically. Other field limits and permissions remain unchanged.
 
 
-## Device Follow-up Regression
+## Device Follow-Up Regression
 
 Issue #332 adds `tests/device-form-followups.cjs` to the existing isolated visual runner. Use `CAFFOOT_DEVICE_FORM_FOLLOWUPS=1 CAFFOOT_VISUAL_FILTER='^$' node tests/approved-visual.cjs` for dependent choices, rack location defaults/manual overrides and Details close behaviour. It uses fictional records and a temporary SQLite store, captures the unchanged Batch 04 source alongside live Details and checks real saving/history. The regular browser workflow runs it after the existing editor and #331 modules. Native Safari remains owner acceptance; Chromium results do not certify it.

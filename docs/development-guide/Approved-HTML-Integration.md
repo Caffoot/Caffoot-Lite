@@ -1,4 +1,4 @@
-# Approved HTML interface integration — source and acceptance record
+# Approved HTML Interface Integration — Source And Acceptance Record
 
 **Current status:** This is the preserved integration/source record. For the current modular implementation and owner acceptance, read [Modular Interface](Modular-Interface.md) and the [v2.1 handover archived for release preparation](../historical/development-handovers/v2.1.md). The twelve source revisions and hashes remain authoritative.
 
@@ -6,7 +6,7 @@ This record accompanies [issue #280](https://github.com/Caffoot/Caffoot-Lite/iss
 
 ## What we are building
 
-The interface uses the **actual markup and CSS** from each approved standalone HTML design into the existing Caffoot Lite application. Connect every visible action to the working JavaScript and Python/SQLite implementation. Preserve existing business rules when maintaining the interface.
+The interface integrates the **actual markup and CSS** from each approved standalone HTML design into Caffoot Lite. Connect every visible action to the working JavaScript and Python/SQLite implementation. Preserve existing business rules when maintaining the interface.
 
 The approved visual files remain in Git history. Do **not** restore `future-design` to `main`. The source revision pinned here is `c26db4a56bbc30f95b56201e81a7a76d13c6037b`, so subsequent edits to other branches cannot silently change what we agreed to use.
 

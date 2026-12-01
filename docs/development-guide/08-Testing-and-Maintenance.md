@@ -1,10 +1,10 @@
-# 08 — Testing and maintenance
+# 08 — Testing And Maintenance
 
-## In simple terms
+## In Simple Terms
 
 Before changing Caffoot Lite, identify the existing behaviour that must remain intact, then verify the affected path. Reuse existing tests and evidence. Green automation is useful, but **the product owner must still approve release**. For the practical owner-facing decision points, see [Security Fixes and Releases](Security-Fixes-and-Releases.md).
 
-## Existing test evidence
+## Existing Test Evidence
 
 | Source | Purpose |
 | --- | --- |
@@ -40,7 +40,7 @@ The [unassigned-Device return tests](../../tests/test_unassigned_device_returns.
 approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
 These tests complement, rather than replace, native acceptance and release verification.
 
-## Archived audit and migration evidence
+## Archived Audit And Migration Evidence
 
 The 25 earlier audit, workflow, test-matrix and draft migration documents are accessible in the [pre-cleanup Git snapshot](https://github.com/Caffoot/Caffoot-Lite/tree/049262f196be494074f698a72f377153f202171b/docs/required-only). They document historical observations and test provenance from v1.3.0 through v1.3.3, including subsequent fixes. Use published [v1.3.3 source/tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app), current [Caffoot Lite tests](../../tests/) and actual [GitHub Actions results](https://github.com/Caffoot/Caffoot-Lite/actions) to decide whether an old finding still applies. Proposed tests in the archive are not automatically executed or requirements.
 
@@ -56,9 +56,9 @@ The 25 earlier audit, workflow, test-matrix and draft migration documents are ac
 
 Workflows have path filters to conserve CI minutes. A documentation-only PR may not trigger backend or browser checks; don't claim it did. The manual publishing workflow calls the existing test workflows at the release gate, regardless of PR path filters, and publishes nothing unless each required job succeeds.
 
-## Maintenance procedure
+## Maintenance Procedure
 
-**Across chat sessions:** Verify current GitHub state, the approved issues and [Development Status](Development-Status.md) before resuming. v2.2 uses schema 32; v2.1 uses schema 10. Verify the relevant revision and accepted evidence in Development Status. Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
+**When resuming work:** Verify current GitHub state, the approved issues and [Development Status](Development-Status.md) before resuming. v2.2 uses schema 32; v2.1 uses schema 10. Verify the relevant revision in Development Status and the accepted results and limits in the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md). Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
 
 1. Review the product-owner-approved scope, current decisions and the [contribution guide](../../CONTRIBUTING.md). [#215](https://github.com/Caffoot/Caffoot-Lite/issues/215) and [#218](https://github.com/Caffoot/Caffoot-Lite/issues/218) are completed historical release records, not live development restrictions.
 2. Verify the protected `main` branch, relevant CI and [published v1.3.3 compatibility baseline](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3).
@@ -67,7 +67,7 @@ Workflows have path filters to conserve CI minutes. A documentation-only PR may 
 5. Run relevant existing tests, adding a focused test only for a changed path or genuine gap.
 6. Update factual documentation and report only checks actually executed. Merging and publishing require separate approval.
 
-## Existing commands
+## Existing Commands
 
 From the repository root, run the existing backend unit tests:
 
@@ -77,7 +77,7 @@ python -m unittest discover -s tests -v
 
 Check changed Markdown links manually against the current repository tree. The historical `scripts/check-documentation-links.cjs` command is no longer present in this repository; do not use it. Chromium tests use the dependencies in their workflow, and Compose lifecycle verification requires Docker and is opt-in.
 
-## Historical acceptance and release evidence
+## Historical Acceptance And Release Evidence
 
 The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, including manual same-device backup/restore testing, are recorded in [completed release tracker #218](https://github.com/Caffoot/Caffoot-Lite/issues/218). The manual restore did not prove off-host backup resilience. Subsequently, the v2.0.2 security correction and testing were tracked in [#255](https://github.com/Caffoot/Caffoot-Lite/issues/255) and its release preparation in [PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256). [Caffoot Lite v2.0.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2) was published on 2 November 2026. These records are historical evidence, not instructions to repeat completed release work.
 
@@ -92,4 +92,4 @@ entry points and the two My Equipment sections against real HTTPS/SQLite.
 Set `CAFFOOT_EQUIPMENT_OUTPUT` to retain screenshots and measurements; use
 `CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
 The [Batch 3.4 report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Report.md)
-records actual results, source-preservation checks and remaining owner decisions.
+records the original results, source-preservation checks and then-outstanding owner decisions. Use the v2.2 release acceptance record for subsequent acceptance.

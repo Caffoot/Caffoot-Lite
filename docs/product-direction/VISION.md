@@ -4,7 +4,7 @@
 
 > **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
-### Brand wording — product-owner decision, 6 November 2026
+### Brand Wording — Product-Owner Decision, 6 November 2026
 
 **Primary brand tagline:** **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
@@ -17,7 +17,7 @@ The first sentence describes how Caffoot Lite should work: easy to install, unde
 
 This is our long-term product motto: simplicity in how Caffoot Lite works, and control over the infrastructure, identities and information an organisation manages. It expresses the direction we're working towards, not a claim that every planned capability is available today.
 
-## Why Caffoot Lite exists
+## Why Caffoot Lite Exists
 
 **A self-hosted IT management and identity platform that puts businesses back in control of their infrastructure, their users and their data.**
 
@@ -27,7 +27,7 @@ We started with Devices, IP Address Management (IPAM) and Network Racks because 
 
 Many small businesses need capable IT tools but do not have dedicated specialists for every system. The software should help them manage their IT without requiring them to understand the underlying technical details just to perform an everyday task.
 
-## What “Lite” means
+## What “Lite” Means
 
 **Simple to use, not simplistic in what it can do.**
 
@@ -41,29 +41,29 @@ Many small businesses need capable IT tools but do not have dedicated specialist
 
 The engineering behind the software may become sophisticated. That complexity should not be unnecessarily passed on to the people using it.
 
-## Who it is for
+## Who It Is For
 
 **Small Businesses, IT Teams and Home Labs** are our audience today and remain central to the long-term direction.
 
 A home-lab user should be able to document a handful of devices without setting up a helpdesk or identity service. A growing business should be able to expand into more capable management without starting over with another product.
 
-## The long-term direction
+## The Long-Term Direction
 
 These are areas to explore, **not commitments to build every capability**.
 
-### Infrastructure and assets
+### Infrastructure And Assets
 
 Keep an accurate record of devices, IP addresses, racks and their connections. Explore equipment lifecycle, warranties, assigned assets, reporting, network interfaces and visual topology.
 
-### People and IT support
+### People And IT Support
 
 Explore employee and department records, equipment assignment, a practical service desk and clear documentation linked to the people and systems concerned.
 
-### Monitoring and operations
+### Monitoring And Operations
 
 Explore optional infrastructure and device monitoring, meaningful alerts, endpoint management, patching and authorised remote support. The smallest useful experience should come before enterprise-scale complexity.
 
-### Identity and access
+### Identity And Access
 
 The eventual ambition is **domainless computer sign-in and access management**, with a self-hosted identity service that can serve organisations without requiring a traditional Windows Active Directory domain.
 
@@ -71,7 +71,7 @@ The eventual ambition is **domainless computer sign-in and access management**, 
 
 Computer sign-in, application single sign-on and directory integration are different technical capabilities. Any implementation will need separately approved designs, secure standards-based components, independent security review and reliable recovery arrangements. We must not assume that current Caffoot Lite user accounts can already sign users into computers.
 
-## Data sovereignty by design
+## Data Sovereignty By Design
 
 Our goal is to let organisations retain practical control over their information and the services they rely on:
 
@@ -84,7 +84,7 @@ Our goal is to let organisations retain practical control over their information
 
 **Self-hosted does not automatically mean secure, private or highly available.** Those outcomes require careful engineering, deployment choices, updates, tested recovery and honest guidance.
 
-## How this vision guides decisions
+## How This Vision Guides Decisions
 
 When considering a feature, ask:
 
@@ -109,10 +109,10 @@ Caffoot Lite provides self-hosted device inventory, subnet-first IPv4 IPAM, rack
 
 **Domainless computer sign-in, SSO, remote management and monitoring remain future proposals.** They require their own approved requirements, security review and implementation. The Service Desk is part of v2.2, rather than an unimplemented long-term idea.
 
-## From vision to work
+## From Vision To Work
 
-Milestone 01 delivers v2.2, with accepted functionality and remaining release gates recorded in [Development Status](../development-guide/Development-Status.md). This does not change the long-term vision or make future capabilities published features.
+Milestone 01 delivers v2.2, with delivered functionality and accepted verification limits described in the [v2.2 release notes](../historical/release-notes/Release-Notes-v2.2.md). [Development Status](../development-guide/Development-Status.md) identifies the published baseline. This does not change the long-term vision or make future capabilities published features.
 
-The six [long-term planning milestones](PROPOSED-MILESTONES.md) are now recorded as GitHub Milestones #20–#25 and group possible future work into understandable outcomes. It does not authorise development, assign release numbers or promise dates.
+The six [long-term planning milestones](PROPOSED-MILESTONES.md) are now recorded as GitHub Milestones #20–#25 and group possible future work into understandable outcomes. The groupings do not authorise development, assign release numbers or promise dates.
 
 Individual feature discussions and decisions belong in [GitHub Issues labelled `future request`](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request). The product owner approves scope before implementation.

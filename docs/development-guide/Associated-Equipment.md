@@ -6,7 +6,7 @@ Schema 18 provides explicit associations; schema 19 adds audited direct assignme
 
 ## Approved Scope And Source Preflight
 
-The starting integration commit is `6276225e5d527c83f2ffaf36812ab7c7c5a5269f`,
+The historical starting integration commit was `6276225e5d527c83f2ffaf36812ab7c7c5a5269f`,
 which includes the completed PR #390. The approved contract is
 [#368 Sections 1, 4 and 5](https://github.com/Caffoot/Caffoot-Lite/issues/368),
 [#352 Associated Equipment](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6849749661),
@@ -37,8 +37,7 @@ Source inspection establishes these boundaries:
 - `application.openDeviceDetailView` builds the existing tab navigation;
   `screens/devices.html` contains the Assigned To panel, hydrated by
   `equipment.loadDeviceEquipment`. These approved forms, equipment/stock styles,
-  tab scrolling and layout are untouched in this checkpoint. Later integration
-  must add the separate tab within these existing controls.
+  tab scrolling and layout supplied the presentation patterns for the integrated Associated Equipment tab described below.
 
 ## Data And Migration
 
@@ -88,7 +87,7 @@ technician, specification snapshot and version).
 
 `current` contains outstanding issues linked to an open workstation assignment;
 `history` retains every explicit link, including outstanding issues on closed
-assignments. The later reassignment guard must examine **all outstanding linked
+assignments. The reassignment guard examines **all outstanding linked
 issues**, including historical assignments, rather than relying on `current`.
 No operation key/hash, Device notes, passwords, network details or unrelated
 directory contacts are returned.
@@ -188,8 +187,7 @@ the already settled requirement to prepare equipment or resolve accessories.
 The existing closure guard requires a physical return/write-off, while the
 existing preparation/reissue form offers held stock only. The precise proposed
 reuse of those controls is in [the owner decision](Direct-Handover-Decision.md).
-No direct-handover endpoint, new screen, automatic Ready state or fictitious
-receipt is implemented. The dated partial results are retained in Git history; current acceptance is recorded in Development Status.
+No direct-handover endpoint was implemented at that checkpoint. The completed direct-handover contract is described below; it uses no new screen, automatic Ready state or fictitious receipt. The dated partial results are retained in Git history; current acceptance is recorded in Development Status.
 
 **Checkpoint C complete:** the additive Associated Equipment tab uses the same
 panels, table scrolling, typography and tab navigation as the existing Device
@@ -205,7 +203,7 @@ Both original backend writer contracts and Schema 18 are unchanged.
 passed. Twelve genuine desktop/mobile light/dark captures, source hashes and
 limits are in [the C evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/associated-equipment/Report.md).
 The Function Index contains 977 definitions; JavaScript/Python syntax and diff
-checks passed. [Draft user instructions](../how-tos/features-and-instructions/v2.2/Associated-Equipment.md)
+checks passed. [User instructions](../how-tos/features-and-instructions/v2.2/Associated-Equipment.md)
 cover implemented behaviour. Existing accepted screenshots remain intact.
 
 ## Direct Handover Checkpoint D

@@ -2,23 +2,23 @@
 
 Thanks for helping improve Caffoot Lite! A short, clear explanation is more useful than a long development diary. See [CONTRIBUTING.md](../CONTRIBUTING.md) for our community writing and coding standards.
 
-## Why are we making this change?
+## Why Are We Making This Change?
 
 Tell us what problem this solves or what it improves. Link the relevant issue and agreed scope so reviewers can find the discussion. An idea or feature request alone isn't approval to start implementation.
 
-## What changed?
+## What Changed?
 
 Explain the main changes in everyday language. If you've left anything for a later release, mention it here.
 
-## How have you checked it?
+## How Have You Checked It?
 
 List the tests or checks you **actually ran**, with results. Mention any failed, skipped or unavailable checks honestly. Don't present an earlier test run as evidence for new changes.
 
-## Anything to be aware of?
+## Anything To Be Aware Of?
 
 Note any effect on existing data, permissions, MFA, backups, Docker installations or user workflows. If nothing changes for existing users, a short sentence is enough. Keep sensitive security details in the [private reporting process](../SECURITY.md), not in public PR discussion.
 
-## Before we merge
+## Before We Merge
 
 Tick the checks relevant to your change. If one doesn't apply, say so rather than doing unnecessary work.
 
@@ -27,7 +27,7 @@ Tick the checks relevant to your change. If one doesn't apply, say so rather tha
 - [ ] New code names, folder paths and interface labels follow our [naming conventions](../docs/development-guide/06-Coding-and-Naming-Conventions.md).
 - [ ] New or changed code comments are accurate, understandable and written in plain British English.
 - [ ] Callers, imports, selectors, tests and documentation affected by a rename or refactor have been updated.
-- [ ] Relevant user and developer guides, plus the active handover (when one exists), or the [archived v2.0.3 handover](../docs/historical/development-handovers/v2.0.3.md), have been updated where needed.
+- [ ] Relevant user and developer guides, plus the active handover when one exists, have been updated where needed. Published historical records retain their original scope.
 - [ ] If functions were added, removed or renamed, the [Function Index](../docs/development-guide/Function-Index.md) is accurate, or the reason no update is needed is explained.
 - [ ] Existing functionality, permissions, security and installation compatibility have been checked as appropriate.
 - [ ] Tests run, results and any remaining limitations are described above.

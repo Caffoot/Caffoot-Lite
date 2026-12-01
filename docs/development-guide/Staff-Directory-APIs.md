@@ -1,11 +1,6 @@
 # Staff Members And Departments Backend APIs
 
-> **Historical implementation contract.** The checkpoint, schema and pending-review wording below describe the original development stage. Use [Development Status](Development-Status.md) for the current integrated application and acceptance boundary, and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for current procedures. Original technical decisions and evidence are retained.
-
-Batch 3.2 builds on accepted schema 14 at `97368e734f3e8008a9acc929b999a198eca1cf3f`.
-Its [authorisation](https://github.com/Caffoot/Caffoot-Lite/issues/368#issuecomment-6877568738)
-covers backend operations only. No interface, navigation, assignment, recipient
-picker, stock or My Equipment implementation is included.
+These APIs support Staff Members and Departments in published v2.2. The directory foundation was introduced at schema 14; later changes below include linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. Original backend scope is recorded in the [Batch 3.2 authorisation](https://github.com/Caffoot/Caffoot-Lite/issues/368#issuecomment-6877568738).
 
 ## HTTP Contract
 
@@ -153,14 +148,14 @@ small, permission-scoped outputs to support the approved forms:
   state or any Devices/IPAM/Racks data without their independent rights.
 - The signed-in Staff Member form uses the existing POST directory endpoints.
   Optional account creation still requires a verified administrator; Staff
-  edit status and account status remain independent. The approved two-column
+  editing employment status and login status uses the linked-login safeguards described below. The approved two-column
   layout uses the owner's accepted Cancel / Save Staff Member controls.
 
 Batches 3.2 and 3.3 merged via PRs #378 and #381. Batch 3.4 subsequently
 merged via PR #382 at `05b162aa10a74994c970d0b6dbf111dc59b47513` (schema 15);
-its manual acceptance is deferred, not passed. The original access restrictions
+manual acceptance was deferred at that checkpoint. Later acceptance and limits are recorded in the v2.2 release acceptance record. The section access restrictions
 remain. See [Device Assignments](Device-Assignments.md) and the
-[draft v2.2 user guides](../how-tos/features-and-instructions/v2.2/README.md).
+[v2.2 user guides](../how-tos/features-and-instructions/v2.2/README.md).
 
 ## Transaction And Lifecycle Rules
 
@@ -179,17 +174,14 @@ link or audit write rolls back the account and Staff changes together. Unique li
 and the write lock prevent duplicate accounts for one Staff record under concurrency.
 Existing account APIs and responses retain their contracts.
 
-Staff status and login status are independently administered. Inactive Staff retain
-their login and records. Account deletion retains Staff through the accepted nullable
+Staff employment status and login status are separate records with coordinated safeguards. Marking Staff **Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older inactive Staff with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
 link. Archived Departments retain current membership; unchanged archived membership
 can be retained during ordinary profile edits, but new membership is refused.
 Reactivation permits new membership again.
 
 Department deletion checks current Staff references and historical Staff Department
 IDs recorded in the existing audit history, including the former Department when
-membership is removed. Such Departments must be archived instead. This batch has no
-equipment association tables; later assignment writers must extend the same safe
-deletion check for their own current/historical relationships before adding them.
+membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
 
 ## Checks
 
@@ -198,10 +190,12 @@ status, linked profiles, shared account creation, atomic failure and concurrent 
 `test_staff_directory_http.py` exercises the real HTTP handler, session/CSRF/origin
 guards, duplicate fields, statuses, search, record privacy and administrator-only
 login creation. Queued writes test session/MFA/permission revocation and archived
-Departments after waiting for the database lock. HTTP and wider regression evidence is recorded in the active
-[Milestone 01 handover](../historical/development-handovers/v2.2.md) and Batch 3.2 PR.
+Departments after waiting for the database lock. HTTP and wider regression evidence is recorded in the historical
+[Milestone 01 release acceptance record](../historical/development-handovers/v2.2.md) and Batch 3.2 PR.
 
-## Department Details — Batch 3.5 review branch
+## Department Details
+
+<a id="department-details--batch-35-review-branch"></a>
 
 The four-tab screen reuses the existing contracts; no endpoint, schema, permission or
 feature is added. Department Read allows its own record only. Staff membership is
