@@ -1,18 +1,8 @@
 # Associated Equipment — Backend Operations
 
-> **Historical implementation contract.** The checkpoint, schema and pending-review wording below describe the original development stage. Use [Development Status](Development-Status.md) for the current integrated application and acceptance boundary, and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for current procedures. Original technical decisions and evidence are retained.
+> **Technical contract:** v2.2 is the published baseline. Schema numbers below identify migrations and must not be read as the current database version. See [Development Status](Development-Status.md) for current acceptance limits and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for user procedures.
 
-**Checkpoints A–D are complete for review on draft PR #391.** Schema 18
-provides explicit associations; Schema 19 adds audited direct assignment closure
-and successor links on the same canonical assignment table. Its separate
-physical-return path keeps the original safeguards. Registered custody transfers
-use the existing ledger without a receipt or held/Ready increase; Devices-only
-handovers create no stock. No Device status, location, rack or IPAM changes occur.
-
-The owner approved [the exact direct sequence](Direct-Handover-Decision.md).
-The final documentation, permanent gallery and final-head Actions are Checkpoint
-E; earlier dated verification below retains its original scope. This is draft
-v2.2 development, not a published feature or production upgrade guide.
+Schema 18 provides explicit associations; schema 19 adds audited direct assignment closure and successor links on the canonical assignment table. The physical-return path preserves its original safeguards. Registered custody transfers use the existing ledger without a receipt or held/Ready increase; Devices-only handovers create no stock. Device status, location, rack and IPAM stay unchanged. The owner-approved [direct sequence](Direct-Handover-Decision.md) remains the technical contract.
 
 ## Approved Scope And Source Preflight
 
@@ -163,49 +153,11 @@ conflicting operation references return 409. Successful writes return 200 with
 
 ## Checkpoint A Verification
 
-The focused command below passed **123 tests** on 16 November 2026:
-
-```sh
-PYTHONPATH=tests:. python -m unittest test_equipment_associations test_equipment_associations_http test_assignment_closure test_staff_directory_migration test_it_asset_stock_schema test_device_assignments test_device_assignments_http test_stock_circulation test_device_stock -q
-```
-
-This includes 16 new association/migration/HTTP tests and existing stock,
-assignment, closure, registration/reissue and directory-upgrade regressions.
-Python compilation and `git diff --check` also passed. The Function Index was
-regenerated for the changed modules and contains 972 definitions.
-
-No browser collection, Docker lifecycle, full backend suite or new screenshot
-capture was run for this backend-only checkpoint. Full applicable final-head
-Actions and genuine changed-screen evidence belong to final acceptance; existing
-accepted screenshots remain intact. Raspberry Pi/native Safari, private legacy
-data and the previously deferred native/restore acceptance remain unverified.
+Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
 
 ## Checkpoint B Verification
 
-Continued from `51bd7a775e769888880729676973e25fd133ab8a`, following
-[the independent Checkpoint A correction and green Actions](https://github.com/Caffoot/Caffoot-Lite/pull/391#issuecomment-6912747653).
-The transaction-helper preparation was separately tested and pushed as
-`417da41620921d42b0b8e71ff318b19ea837220e` (65 focused tests passed).
-
-The completed B source passed **131 focused tests**, including **28 new**
-transaction-helper/writer/HTTP tests:
-
-```sh
-PYTHONPATH=tests:. python -m unittest test_associated_equipment_writes test_associated_equipment_writes_http test_equipment_associations test_equipment_associations_http test_stock_circulation test_stock_intake test_device_stock test_device_assignments_http test_history_permissions test_feature_settings -q
-```
-
-Coverage includes both routes, quantity and individual identity, actual Staff/
-Department recipients, inactive/archived holders, selected availability, stale
-stock/issue/Device/assignment references, reservations, strict payloads, duplicate
-prevention, live permissions/features/sessions, MFA, CSRF, same-origin checks,
-idempotent and conflicting retries, partial/full returns and write-off, history
-privacy, failure after audit persistence, failure on a second individual link,
-and simultaneous writers/identical retries on separate database connections.
-The existing issue, intake, registration and assignment HTTP regressions passed.
-Python compilation and diff checks passed; the updated Function Index has 974
-definitions. No full local suite, browser run, new screenshot, Docker run or
-release was performed. Newly triggered Actions are separate from these local
-results; previous green Checkpoint A Actions are not evidence for the new head.
+Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
 
 ## Earlier C And Partial D Checkpoints
 
@@ -237,7 +189,7 @@ The existing closure guard requires a physical return/write-off, while the
 existing preparation/reissue form offers held stock only. The precise proposed
 reuse of those controls is in [the owner decision](Direct-Handover-Decision.md).
 No direct-handover endpoint, new screen, automatic Ready state or fictitious
-receipt is implemented. D is incomplete and E final acceptance remains deferred.
+receipt is implemented. The dated partial results are retained in Git history; current acceptance is recorded in Development Status.
 
 **Checkpoint C complete:** the additive Associated Equipment tab uses the same
 panels, table scrolling, typography and tab navigation as the existing Device
@@ -302,29 +254,8 @@ recorded before starting the handover remain true historical facts if it fails.
 
 ### D Verification
 
-The Schema 19 foundation was separately pushed at
-`0fe2408fe46a73e60aa614bad95e265d5812d1be` after **58 focused tests**.
-The complete D runtime passed **146 focused tests**:
-
-```sh
-PYTHONPATH=tests:. python -m unittest test_device_handovers test_device_handovers_http test_device_handover_schema test_associated_equipment_writes test_associated_equipment_writes_http test_equipment_associations test_equipment_associations_http test_stock_circulation test_device_reissue test_assignment_closure test_feature_settings test_staff_directory_migration -q
-```
-
-This includes 24 new migration/writer/HTTP tests, Devices-only and registered
-handover, repeated transfers, actual later return, hidden/historical accessories,
-partial return/missing disposition, live permissions/session/MFA/features, CSRF,
-origin, eligibility, stale versions, reservations, strict requests, replay,
-parallel writers and late-failure rollback. The real HTTPS/SQLite Chromium
-handover journey passed with **20 desktop/mobile light/dark captures**; the
-existing association/missing-quantity journey also passed. JavaScript syntax,
-Python compilation and diff checks passed. No complete local backend suite or
-compatibility collection was repeated. Permanent evidence and final-head Actions
-are E's next step; native/private-data acceptance remains deferred.
+Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
 
 ## Remaining Acceptance
 
-Checkpoint E adds [final draft instructions](../how-tos/features-and-instructions/v2.2/Associated-Equipment.md),
-[36 genuine source-matched captures and acceptance evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/associated-equipment-final/Report.md),
-the direct journey in CI and 64 adjacent passing regressions. Final-head Actions
-are reported in PR #391. Keep PR #391 draft; no merge,
-release, deployment, unrelated batch or production change is authorised.
+Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).

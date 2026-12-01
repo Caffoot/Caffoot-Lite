@@ -53,7 +53,7 @@ The publication workflow still enforces its separate owner-only protected-main/m
 
 ### Mandatory Publication Notice, Link And Version Scan
 
-During release preparation, inventory and prepare the final wording after verified native, upgrade and recovery evidence. Keep truthful candidate notices until the owner authorises finalisation after the required offline website preparation and independent audit. Recheck affected acceptance/audit evidence after final changes. Record the inventory, exceptions and exact final-head results in the master milestone tracker and release PR; obtain independent review and separate owner acceptance. Unresolved notices or links block release.
+During release preparation, inventory and prepare the final wording after verified native, upgrade and recovery evidence. Keep truthful candidate notices until the owner authorises finalisation after the required offline website preparation and independent audit. Recheck affected acceptance/audit evidence after final changes. Record the inventory, exceptions and exact final-head results in the agreed issue and release PR; obtain independent review and separate owner acceptance. Unresolved notices or links block release.
 
 Explicit `--version` preflight for v2.2 and later runs `check_publication_notices` automatically. The existing publishing workflow uses that preflight without a workflow change. A successful explicit CLI run lists every scanned surface so its output can be retained as release evidence. The current inventory has 71 surfaces:
 
@@ -76,7 +76,7 @@ The existing [release documentation check](../../.github/workflows/release-docum
 In the **product-owner-approved release-preparation PR, before creating the release tag**:
 
 1. Update the **active development status for that version, if present**, with what was actually delivered, merged PRs and tests, deferred work and the release decision. The [v2.0.3 development handover](../historical/development-handovers/v2.0.3.md) is the archived example. Do not describe planned work as completed.
-2. Move that version's active handover into `docs/historical/development-handovers/` using a version-specific name, for example `v2.0.3.md`. Mark the archived document **historical** at its top; update its relative links to work from the new folder.
+2. Use Git history for completed development material. Retain the version-specific acceptance record required by release preflight in `docs/historical/development-handovers/`, mark it **historical** and keep its links valid. Do not create duplicate archives or evidence directories.
 3. Remove or replace links to the old active file in the root README, Development Guide, contributor guidance and any other referencing document. Check the resulting links and normal required GitHub checks. **Do not leave a stale "Current Development Status" document masquerading as active.**
 4. Only create the next active handover once the product owner has agreed the **next** version's development scope. If no scope is approved, leave no active handover and use GitHub's current published release and closed issue/PR evidence as the starting point.
 

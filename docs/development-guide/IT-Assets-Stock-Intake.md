@@ -1,6 +1,6 @@
 # IT Assets Stock Intake
 
-> **Historical implementation contract.** The checkpoint, schema and pending-review wording below describe the original development stage. Use [Development Status](Development-Status.md) for the current integrated application and acceptance boundary, and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for current procedures. Original technical decisions and evidence are retained.
+> **Technical contract:** v2.2 is the published baseline. Schema numbers below identify migrations and must not be read as the current database version. See [Development Status](Development-Status.md) for current acceptance limits and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for user procedures.
 
 > Unreleased v2.2. Batch 3.7 merged and was visually accepted via PR #388 at
 > `7f91f5d42feb3916cfab060abd5ca4b1558a92ba`. The dated verification below records
@@ -92,9 +92,4 @@ existing Optional Features browser regression passed with eight further captures
 See [the evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stock-intake/Report.md)
 for exact commands, Docker/documentation checks, screenshots and limitations.
 
-At the recorded Batch 3.7 checkpoint, issue/return and write-off were not exposed.
-Those are now implemented for separate [Batch 3.8 review](IT-Assets-Issue-Return-and-Write-Off.md).
-Movement/specification editors, Device registration, associated equipment, dashboards,
-Low Stock warnings, Supplier Management, Service Desk and Stocktakes remain later work. Batch 3.4 native acceptance remains deferred;
-complete-volume upgrade/restore and final milestone acceptance remain Stage 6 work.
-Product-owner visual acceptance and merge approval remain separate.
+Issue, return, write-off, movement/specification editing, Device registration, associated equipment, dashboards, Low Stock, Suppliers and Service Desk are part of published v2.2. Stocktakes remain a [future proposal](https://github.com/Caffoot/Caffoot-Lite/issues/322). Use [Development Status](Development-Status.md) for accepted verification limits.

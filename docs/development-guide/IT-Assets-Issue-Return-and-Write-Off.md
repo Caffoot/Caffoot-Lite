@@ -1,10 +1,7 @@
 # IT Assets: Issue, Return And Write Off
 
-> **Historical implementation contract.** The checkpoint, schema and pending-review wording below describe the original development stage. Use [Development Status](Development-Status.md) for the current integrated application and acceptance boundary, and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for current procedures. Original technical decisions and evidence are retained.
+> **Technical contract:** v2.2 is the published baseline. Schema numbers below identify migrations and must not be read as the current database version. See [Development Status](Development-Status.md) for current acceptance limits and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for user procedures.
 
-> **Unreleased v2.2 — Implemented For Draft Review.** Batch 3.8 starts from `milestone-1`
-> at `7f91f5d42feb3916cfab060abd5ca4b1558a92ba`, following merged and visually
-> accepted Batch 3.7/PR #388. This branch is not merged or visually accepted.
 
 ## Unassigned Device Return Correction — 16 November 2026
 
@@ -30,8 +27,7 @@ Schema 17 and all stock-table definitions/guards are unchanged.
 passes the focused new browser flow and the existing complete circulation flow.
 The full local backend ran 803 tests (799 passed, four documented skips); 16 genuine
 affected-screen captures are pinned to `80b49fa3ae83ab93f137f432fa3aed52521842b5`.
-Final CI is recorded in PR #389; changed-screen owner acceptance remains pending. The first added empty-unit fixture used a non-UUID ID;
-it was corrected without changing the schema constraint. See [correction evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
+
 
 ### Existing Interface Integration
 
@@ -50,26 +46,9 @@ the form sends no confirmation or stock mutation. The permanent journal and audi
 retain the confirmation. Movement Details displays it under the existing independent
 Read gates. Original records and all Schema 17 definitions remain unchanged.
 
-The following sections retain the earlier reviewed Batch 3.8 source/capture
-checkpoint. Current correction results are in the separate report linked above.
-
 ## Current Implementation
 
-Issue, partial/mixed return, preparation, held/issued write-off and protected
-Staff/Department/My Equipment projections are implemented in [draft PR #389](https://github.com/Caffoot/Caffoot-Lite/pull/389).
-Runtime/capture source: `11cf6beaf39e53c1abaad9c2649a64b5edfb93c6`.
-Full backend at `c205cfa`: 790 run, 786 passed, four documented skips. The final
-read-only holder-label projection passed all 62 affected tests at `11cf6be`; final
-PR CI also checks the complete backend. The real browser flow
-passed with 52 desktop/mobile light/dark captures. Docker passed separately at
-`e78358b`; the final display-only change is also checked in PR CI. See the
-[final evidence, commands and limits](../development-handovers/evidence/stock-circulation/Report.md)
-and [draft user instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md).
-Product-owner visual acceptance and merge approval remain pending.
-
-The dated checkpoint sections below preserve the implementation sequence.
-Preparation type mapping was clarified by the owner and implemented in checkpoint
-5B; earlier open-question wording describes that earlier checkpoint only.
+Published v2.2 implements issue, partial/mixed return, preparation, held/issued write-off and protected Staff/Department/My Equipment projections. The [user instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md) describe the workflow. See [Development Status](Development-Status.md) for accepted verification limits and [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/IT-Assets-Issue-Return-and-Write-Off.md) for dated implementation results.
 
 ## Authority And Scope
 
@@ -79,10 +58,8 @@ Follow [#368](https://github.com/Caffoot/Caffoot-Lite/issues/368),
 [#292](https://github.com/Caffoot/Caffoot-Lite/issues/292) and the
 [narrow migration/checkpoint approval](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6900071456).
 
-The approved batch covers issue, partial/mixed-condition return, later preparation,
-write-off and permission-safe equipment projections. Device stock registration and
-reissue remain Batch 3.9; associations, corrections and dashboards remain later work.
-No published v2.1 instruction or production upgrade procedure changes here.
+The implementation covers issue, partial/mixed-condition return, later preparation,
+write-off and permission-safe equipment projections. See [Device stock registration and reissue](Device-Stock-Registration-and-Reissue.md), [Associated Equipment](Associated-Equipment.md), [stock corrections](IT-Assets-Correct-Movement.md) and [dashboards](IT-Assets-Dashboard.md) for the connected contracts.
 
 ## Interface Mapping Before Implementation
 
@@ -129,10 +106,6 @@ than adopting them. Initialisation owns the transaction, writes marker 17 last,
 checks foreign keys and validates definitions again on restart. No Device is
 inferred to be stock during migration. No destructive downgrade is provided.
 
-**Actual focused result:** 44 tests passed (closure, existing allocation and
-historical stock-foundation suites). See [checkpoint evidence](../development-handovers/evidence/stock-circulation/Report.md).
-Issue/return/write-off APIs and interface work are still pending at this checkpoint.
-
 ## Checkpoint 2: Issue Equipment Backend
 
 `POST /api/it-assets/issue` uses existing session, Origin, CSRF and IT Assets Edit
@@ -153,10 +126,6 @@ stock readers. `GET /api/it-assets/recipients` requires IT Assets Edit and reuse
 existing restricted eligible-recipient lookup with only ID, name label and kind.
 It grants no Staff/Department directory or Devices access. Existing Device lookup
 still requires Devices Edit. No new permission or role is introduced.
-
-**Actual focused result:** 51 tests passed across stock circulation, stock intake,
-closure and existing Device allocations. Return, preparation, write-off and UI
-remain pending at this checkpoint.
 
 ## Checkpoint 3: Return And Preparation Backend
 
@@ -186,18 +155,6 @@ a reasoned readiness reversal for returned equipment re-enters preparation.
 The original three balance keys remain compatible; additive `stateBalances`
 distinguishes checks, preparation, issued and written-off quantities.
 
-**Open type-mapping clarification:** Desktop, Laptop and physical Server require
-wipe/reset plus cleaned/working confirmation. Monitor, Keyboard, Mouse and Docking
-Station require cleaned/working confirmation without compulsory wipe. Mandatory
-checks for other canonical Device types (including Printer) need owner clarification;
-the current WIP blocks their preparation/Ready transition rather than assuming a
-rule. Physical return into preparation and write-off remain independently possible.
-No new data-bearing field or screen is introduced by this checkpoint.
-
-**Actual focused result:** 56 tests passed across circulation, intake, closure and
-history privacy. Standalone Write Off, equipment projections, UI and final complete
-verification remain pending. The open clarification is not final acceptance.
-
 ## Checkpoint 4: Standalone Write Off Backend
 
 `POST /api/it-assets/write-off` records a mandatory reason, Date Written Off,
@@ -216,14 +173,8 @@ Other accessories/issued equipment are not written off automatically.
 
 Recorded Device stock history blocks the ordinary initial-allocation path, even
 when IT Assets is later disabled. This does not enable Device reissue or alter
-unrelated initial-allocation eligibility. The sanctioned reissue path remains
-Batch 3.9. Canonical Device choices expose only permitted equipment identity/state
+unrelated initial-allocation eligibility. Use the separate sanctioned Device reissue path. Canonical Device choices expose only permitted equipment identity/state
 fields, with no notes, account details or unrelated Device properties.
-
-**Actual focused result:** 61 tests passed across circulation, closure, existing
-Device allocations and history privacy. The outstanding type-check clarification
-still applies to preparation; it does not prevent Write Off. Equipment projections,
-interface, full final verification and screenshots remain pending.
 
 ## Checkpoint 5A: Protected Equipment Projections
 
@@ -244,10 +195,6 @@ hides its corresponding equipment while retaining records.
 write-off facts under existing effective Read and independent Device gates. It omits
 request digests, private fields and hidden Device history. It never invents a holder
 for interchangeable quantities after return.
-
-**Actual focused result:** 76 tests passed, including stock circulation, existing
-Device allocation/HTTP, Staff directory and history privacy. This is the backend
-part of checkpoint 5; the new interface and browser verification are still pending.
 
 ## Checkpoint 5B: Integrated Interface And Owner Clarification
 
@@ -303,13 +250,6 @@ column or new layout is introduced. Metadata stores the exact confirmation label
 and values with the original actor/date. Return/preparation requests use
 `checks.cleanedWorking` and `checks.dataPreparationConfirmed`; a checked confirmation
 is never inferred from a type or a prior event. Receipt checks remain unchanged.
-
-**Actual focused result:** 107 backend tests passed, and the complete real HTTPS/
-SQLite Chromium circulation flow passed without page errors. The focused browser
-run did not capture screenshots; pinned-source captures and final complete checks
-belong to checkpoint 6. Initial harness navigation mistakes and the Device modal
-navigation defect were corrected before this passing run. No visual acceptance
-or merge is claimed.
 
 ## Final Verification And History Display
 

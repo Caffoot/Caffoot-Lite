@@ -1,24 +1,14 @@
 # Direct Workstation Handover — Approved Sequence
 
-**Owner approval, 16 November 2026:** the owner explicitly approved this document's
-placement and sequence, including Reassign Device within Assigned To, the reused
-reissue/preparation controls and Confirm Ready And Reassign. A narrowly scoped,
-audited, separately migrated assignment closure is authorised. Devices-only
-operation and optional-feature protections must remain intact. No merge, release
-or deployment is authorised. The proposal below is retained as the approved
-source map; implementation and acceptance are reported separately.
-
-**Implementation checkpoint:** D is complete. Schema 19's additive closure,
-atomic writer and approved controls passed 146 focused tests and a real Chromium
-journey. Final-head Actions and the permanent changed-screen gallery belong to E.
+The published v2.2 implementation follows the owner-approved sequence below. This technical contract explains why a direct handover must not invent a stock receipt. Future changes require an agreed issue and the existing compatibility, permission and transactional checks. Historical approval and implementation results remain in Git history.
 
 ## The Exact Source Constraint
 
-Before this approved extension, `retain_device_assignment_update` permitted closing an
+Before direct handover support, `retain_device_assignment_update` permitted closing an
 assignment only against a new, audited physical return or write-off fact. The
 existing **Reissue Existing Device** form offers only genuinely held, prepared
 Ready registered Devices. **Return Equipment** records a real physical receipt;
-its preparation controls operate on held stock. None currently confirms
+its preparation controls operate on held stock. Those paths do not confirm
 preparation of an assigned workstation that never enters stock.
 
 Using those contracts unchanged for direct transfer would invent a receipt or
@@ -68,9 +58,4 @@ entries, with no receipt or held/Ready increase. Both canonical holder records,
 preparation evidence and any stock custody commit together. The original
 physical-return path remains separately guarded. See [the API and checks](Associated-Equipment.md#direct-handover-checkpoint-d).
 
-Desktop/mobile light/dark captures were exercised in Chromium; E records the
-permanent gallery and final-head acceptance. No merge, release or deployment is
-authorised by approving the interface sequence.
-
-The former placement/sequence approval blocker is resolved. Any further departure
-from these controls or rules still requires a new owner decision.
+For current acceptance and verification limits, see [Development Status](Development-Status.md). Changes to these controls or rules require a new owner decision.

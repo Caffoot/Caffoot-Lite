@@ -1,16 +1,10 @@
 # Caffoot Lite — Long-Term Planning Milestones
 
-> **Current direction:** Milestone 01 delivers v2.2. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md) for current scope and remaining gates. The dated planning records below preserve their original context.
-
-> **Historical decision update — 15 November 2026:** Milestone 01 targets **unreleased v2.2**. Stage 1 and Stage 2 are accepted; Stage 3 Batches 3.1–3.4 are merged on `milestone-1`, with Batch 3.4 manual acceptance deferred, not passed. **IT Assets is independently optional; Staff Members and Departments are core.** Stock/returns, Suppliers and Service Desk remain pending. Follow [Development Status](../development-guide/Development-Status.md), [#368](https://github.com/Caffoot/Caffoot-Lite/issues/368) and the [12 November optionality amendment](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6821569639). The dated planning register below is retained for context; it does not reopen settled decisions or authorise new work.
-
-> **Original planning structure agreed 5 November 2026; Milestones 01–03 regrouped 10 November 2026.** Six GitHub Milestones #20–#25 group future requests under the agreed [product vision](VISION.md); they do not constitute an approved development schedule. That original grouping alone does not approve a version, release date, feature scope or technical architecture. Later approvals, including the v2.2 target, are distinguished above.
+> **Current direction:** v2.2 is published. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. Future requests remain proposals requiring their own agreed scope. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md). Issues hold decisions; Git history holds completed milestone and batch planning.
 
 ## Where we are today
 
-**Published:** v2.1 provides Devices, subnet-first IPAM, Network Racks, Audit Trail, shared SQLite inventory, account permissions, multi-factor authentication and the refreshed interface. [Release details](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1).
-
-**Completed v2.1 work:** the published interface and accepted changes are recorded in [issue #282](https://github.com/Caffoot/Caffoot-Lite/issues/282) and the v2.1 release. These planning milestones concern future work, not the completed v2.1 scope.
+**Published:** v2.2 provides the connected everyday IT workflows described in the [release notes](../historical/release-notes/Release-Notes-v2.2.md). Existing future requests, planned improvements and unresolved bugs remain open for discussion and prioritisation.
 
 ## Established planning milestones
 
@@ -20,21 +14,7 @@ GitHub Milestones #20–#25 group future requests by the **benefit to users**, n
 
 **Outcome:** An IT team can record equipment and stock, manage suppliers and staff, assign equipment, handle returns and support users through a connected, straightforward experience.
 
-Milestone allocation (original grouping; current delivery status is above):
-- [Role-based permissions and per-user overrides — #350](https://github.com/Caffoot/Caffoot-Lite/issues/350).
-- [Optional sections for agreed non-core capabilities — #238](https://github.com/Caffoot/Caffoot-Lite/issues/238). **IT Assets is independently optional**, under the later amendment linked above.
-- [Suppliers, branches, contacts and supplier notes/issues — #349](https://github.com/Caffoot/Caffoot-Lite/issues/349).
-- [Optional IT Assets: individually tracked equipment, quantity stock and stock movement history — #352](https://github.com/Caffoot/Caffoot-Lite/issues/352).
-- [People, departments and device/asset assignments — #232](https://github.com/Caffoot/Caffoot-Lite/issues/232).
-- [Equipment handovers and reassignment history — #292](https://github.com/Caffoot/Caffoot-Lite/issues/292).
-- [Full device/asset-linked Service Desk and support tickets — #233](https://github.com/Caffoot/Caffoot-Lite/issues/233).
-- [Equipment lifecycle, warranties and replacement planning — #286](https://github.com/Caffoot/Caffoot-Lite/issues/286).
-- [Rack Inventory search-to-card spacing — #341](https://github.com/Caffoot/Caffoot-Lite/issues/341).
-- [Confirm initial password when creating a user — #347](https://github.com/Caffoot/Caffoot-Lite/issues/347).
-- [Milestone planning checkpoint — #351](https://github.com/Caffoot/Caffoot-Lite/issues/351).
-- [#323 — organisation-specific asset information](https://github.com/Caffoot/Caffoot-Lite/issues/323) is **closed, Not Planned**, and must not be treated as delivery scope.
-
-**Original planning questions, partly superseded:** Later #232/#352/#368 decisions settle the Staff/Department identity, independent permissions/privacy, individual/quantity stock direction, assignment/return workflows and retained UI authority. Remaining technical details and later stages still need their own approval; do not ask the owner to repeat settled product choices. Plan these connected capabilities together to avoid later retrofits; that does **not** authorise one monolithic implementation or prescribe an unapproved technical architecture. The [10 November #351 checkpoint](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6764257679) supersedes the earlier milestone-wide development sequence. Feature-level decisions in their issues remain in force.
+These capabilities were delivered in v2.2. Completed planning and decisions remain in [milestone #351](https://github.com/Caffoot/Caffoot-Lite/issues/351) and Git history. Any further improvement needs its own agreed task; this completed milestone does not authorise new development.
 
 ### Milestone 02 (#21) — Connected Infrastructure
 
@@ -55,7 +35,7 @@ Existing proposals (unchanged):
 
 **Outcome:** Build on the connected everyday IT management foundations with faster inventory operations, clear documentation, accurate verification and practical reporting.
 
-Milestone allocation (original grouping; current delivery status is above):
+Future proposals:
 - [Saved views and remembered inventory filters — #241](https://github.com/Caffoot/Caffoot-Lite/issues/241).
 - [QR labels linking to authorised asset records — #287](https://github.com/Caffoot/Caffoot-Lite/issues/287).
 - [CSV import/export and safe bulk updates — #288](https://github.com/Caffoot/Caffoot-Lite/issues/288).
@@ -133,7 +113,7 @@ The [public roadmap](../../ROADMAP.md) should list only released work, genuinely
 
 ## Deliberately left for later
 
-- Release numbers beyond the agreed, unreleased Milestone 01 v2.2 target.
+- Release numbers beyond published v2.2.
 - Delivery dates or estimates.
 - A decision to implement all of these possibilities.
 - Authentication, device-agent or modular-architecture choices.

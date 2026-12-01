@@ -49,7 +49,7 @@ Update the affected guides, configuration, README, release notes and developer r
 
 When functions are added, removed, moved or renamed, regenerate and review the [Function Index](docs/development-guide/Function-Index.md) and update the [Function And Code Reference](docs/development-guide/07-Function-and-Code-Reference.md) where affected. The index is a navigation aid, not proof of unused code. Document meaningful functions and component responsibilities rather than every line.
 
-Keep one concise active handover when a development scope exists. Use issues for decisions, pull requests for changes, Actions for results and pinned Git history for superseded material. Don't duplicate evidence or introduce administrative machinery. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
+Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and pinned Git history for superseded development material. Don't duplicate evidence or introduce administrative machinery. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
 
 ### Mandatory Long-Form User And Administrator Guides
 
@@ -67,14 +67,14 @@ Review instructions against the actual application and approved screens. Check l
 
 ## Target-Version Branch And Release Preparation Standard
 
-At each milestone, agree the target version and integration branch with the maintainer. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
+Keep `main` as the only permanent branch. Use a temporary task branch when required and delete it after an accepted merge. Agree the target version and scope with the maintainer. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
 
 Use the [release checklist](docs/development-guide/Security-Fixes-and-Releases.md) for the exact release procedure. Keep unreleased status truthful until authorised finalisation. Never imply that a future public image is already available.
 
 ### Repository Lifecycle And Mandatory Release Finalisation
 
 - Keep version-specific guides in their permanent locations. Preserve previous releases, archived instructions, screenshots, legacy paths, anchors, pinned links and compatibility. Agree any necessary moves or destructive changes before acting.
-- Archive completed handovers after their acceptance is established; keep active architecture, operational guides, source, tests and required evidence available. Create a new active handover only when the next scope is agreed.
+- Use Git history for completed development handovers and evidence. Retain records required by release checks, image provenance or published documentation; keep active architecture, operational guides, source and tests available. Preserve all open future requests, planned improvements and unresolved bugs.
 - Before publication, reconcile every active candidate notice, version, guide link and image reference; preserve truthful historical and compatibility text. Pin Help & Guides to the accepted guide revision. Run strict publication preflight and the existing mandatory checks against the final revision. Review the changed files and obtain owner acceptance; unresolved notices or links block release.
 - Preserve the protected-main, version, collision, exact-revision, security, architecture and public-access safeguards. Never weaken checks without separately approved scope. Obtain separate approvals for merge, tagging, publication, website deployment and analytics. Verify the public image and platforms before advertising availability.
 
