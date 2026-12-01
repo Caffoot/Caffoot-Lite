@@ -1,9 +1,14 @@
-# Caffoot Lite v2.2 — Everyday IT Management
+# Caffoot Lite v2.2
 
-**Simplicity in everything.**<br>
+## Everyday IT Management, Simplified.
+
+**Free, open-source IT management software for small businesses, IT teams and homelabs.**
+
 Your infrastructure. Your users. Your data.
 
-Free, open-source IT management for **small businesses, IT teams and home labs**. Keep infrastructure, people, equipment and support work together in one self-hosted application.
+Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place.
+
+*Simplicity in everything.*
 
 > **[Caffoot Lite v2.2 is available now](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2)** for Docker on 64-bit AMD64 and ARM64 systems.
 
@@ -11,7 +16,7 @@ Caffoot Lite connects Device inventory, IP address management (IPAM) and Network
 
 It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration.
 
-**[Install v2.2](INSTALLATION.md)** · **[Explore the v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md)** · **[Read the release notes](docs/historical/release-notes/Release-Notes-v2.2.md)** · **[See the roadmap](ROADMAP.md)**
+**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.2](INSTALLATION.md)** · **[Explore The v2.2 Guides](docs/how-tos/features-and-instructions/v2.2/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.2.md)** · **[See The Roadmap](ROADMAP.md)**
 
 ## Infrastructure In One Place
 
