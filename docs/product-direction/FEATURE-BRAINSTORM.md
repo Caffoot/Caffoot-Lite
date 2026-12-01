@@ -1,10 +1,6 @@
 # Caffoot Lite — Feature Brainstorm and Milestone Mapping
 
-> **Current direction:** Milestone 01 delivers v2.2. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md) for current scope and remaining gates. The dated planning records below preserve their original context.
-
-> **Historical decision update — 15 November 2026:** Milestone 01 targets **unreleased v2.2**. Stage 1 and Stage 2 are accepted; Stage 3 Batches 3.1–3.4 are merged on `milestone-1`, with Batch 3.4 manual acceptance deferred, not passed. **IT Assets is independently optional; Staff Members and Departments are core.** Stock/returns, Suppliers and Service Desk remain pending. Follow [Development Status](../development-guide/Development-Status.md), [#368](https://github.com/Caffoot/Caffoot-Lite/issues/368) and the [12 November optionality amendment](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6821569639). The dated planning register below is retained for context; it does not reopen settled decisions or authorise new work.
-
-> **Original planning register — 5 November 2026; milestone membership updated 10 November 2026.** The long-term vision and six planning milestones remain in place, with later issue decisions and regrouping taking precedence. The register alone does not approve its individual ideas, delivery commitments or a release schedule; later explicit issue approvals take precedence. Use it alongside the [long-term vision](VISION.md) and [proposed milestones](PROPOSED-MILESTONES.md). Caffoot Lite v2.1 has since been published; [issue #282](https://github.com/Caffoot/Caffoot-Lite/issues/282) preserves the implementation history.
+> **Current direction:** v2.2 is published. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. Future requests remain proposals requiring their own agreed scope. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md). Issues hold decisions; Git history holds completed milestone and batch planning.
 
 ## Our starting point
 
@@ -27,18 +23,13 @@ The current [public roadmap](../../ROADMAP.md) remains authoritative for publish
 
 | Idea | Current record | Planning milestone | What it could help someone do |
 | --- | --- | --- | --- |
-| Optional IT Assets: individual items, quantity stock and stock movements | [New #352](https://github.com/Caffoot/Caffoot-Lite/issues/352) | 1 — Everyday IT | Track and issue monitors, accessories and stock without unnecessary IPAM fields |
-| Suppliers, locations, contacts and ongoing issues | [Existing #349](https://github.com/Caffoot/Caffoot-Lite/issues/349) | 1 — Everyday IT | Connect purchasing sources and contacts to equipment |
-| Roles and user overrides | [Existing #350](https://github.com/Caffoot/Caffoot-Lite/issues/350) | 1 — Everyday IT | Enforce permissions across the connected workflows |
 | Asset Data Quality foundations for non-networked stock | [Related #291](https://github.com/Caffoot/Caffoot-Lite/issues/291) | 3 — Inventory tools (earlier design dependency) | Avoid incorrectly flagging non-networked assets as missing IP addresses |
-| Equipment purchase, warranty, lifecycle, optional documents and movement history | [Expanded #286](https://github.com/Caffoot/Caffoot-Lite/issues/286) | 1 — Everyday IT | Track lifecycle and documented location changes; explore limited related files without duplicating document management |
 | QR codes and printable asset labels | [Existing #287](https://github.com/Caffoot/Caffoot-Lite/issues/287) | 3 — Inventory tools | Scan equipment to open its authorised record |
 | Optional stocktakes and physical asset verification | [New #322](https://github.com/Caffoot/Caffoot-Lite/issues/322) | 3 — Inventory tools | Confirm documented equipment is physically present, with or without QR scanning |
 | CSV import/export, safe duplicate preview and practical bulk updates | [Expanded #288](https://github.com/Caffoot/Caffoot-Lite/issues/288) | 3 — Inventory tools | Import from spreadsheets without silently duplicating or overwriting devices |
 | Safe multiple-device duplication (templates rejected in later planning) | [Existing #289](https://github.com/Caffoot/Caffoot-Lite/issues/289) | 3 — Inventory tools | Duplicate similar devices safely without copying unique identity |
 | Printable inventory and audit reports | [Existing #290](https://github.com/Caffoot/Caffoot-Lite/issues/290) | 3 — Inventory tools | Share a clear inventory with managers or auditors |
 | Inventory completeness checks | [Existing #291](https://github.com/Caffoot/Caffoot-Lite/issues/291) | 3 — Inventory tools | Find missing locations, owners or key details without forcing every optional field |
-| Organisation-specific asset information (closed, not planned) | [Closed #323](https://github.com/Caffoot/Caffoot-Lite/issues/323) | Not planned | Historical proposal; not part of the current work |
 | Remembered inventory filters and saved views | [Existing #241](https://github.com/Caffoot/Caffoot-Lite/issues/241) | 3 — Inventory tools | Revisit frequently used lists without rebuilding the search |
 | Multiple network interfaces, IP addresses and IPv6 | [Existing #231](https://github.com/Caffoot/Caffoot-Lite/issues/231) | 2 — Connected infrastructure | Document real-world network interfaces and addresses |
 | Switch ports, patch panels, cabling, documented connection tracing and topology diagrams, including proposed PDF/draw.io/Visio-compatible exports | [Expanded #235](https://github.com/Caffoot/Caffoot-Lite/issues/235) | 2 — Connected infrastructure | Follow documented connections and share diagrams; explore editable draw.io files for compatible Nextcloud editors |
@@ -47,9 +38,6 @@ The current [public roadmap](../../ROADMAP.md) remains authoritative for publish
 | Equipment relationships and documented dependency impact views | [New #314](https://github.com/Caffoot/Caffoot-Lite/issues/314) | 2 — Connected infrastructure | Understand related infrastructure beyond individual cables |
 | VLAN membership across switches, ports and devices | [New #315](https://github.com/Caffoot/Caffoot-Lite/issues/315) | 2 — Connected infrastructure | Find documented equipment using a selected VLAN |
 | DNS and DHCP documentation for each network | [New #319](https://github.com/Caffoot/Caffoot-Lite/issues/319) | 2 — Connected infrastructure | Know which recorded services provide addressing and name resolution; no live DNS/DHCP service |
-| People, departments and assigned devices | [Existing #232](https://github.com/Caffoot/Caffoot-Lite/issues/232) | 1 — Everyday IT | See who uses equipment and which team owns it |
-| Equipment handover and reassignment history | [Existing #292](https://github.com/Caffoot/Caffoot-Lite/issues/292); related to #232 | 1 — Everyday IT | Understand when an asset changed hands |
-| Device-linked support tickets and service desk | [Existing #233](https://github.com/Caffoot/Caffoot-Lite/issues/233) | 1 — Everyday IT | Report and resolve problems with the right context |
 | IT documentation with version history | [Existing #237](https://github.com/Caffoot/Caffoot-Lite/issues/237) | 3 — Inventory tools | Keep procedures and records tied to relevant systems |
 | Infrastructure monitoring, alerts and live status | [Existing #236](https://github.com/Caffoot/Caffoot-Lite/issues/236) | 4 — Optional IT operations | Notice and investigate meaningful problems |
 | Optional network discovery and SNMP-assisted inventory | [New #320](https://github.com/Caffoot/Caffoot-Lite/issues/320) | 4 — Optional IT operations | Explore authorised, read-only assistance; feasibility, safety and optionality require separate approval |
@@ -57,7 +45,6 @@ The current [public roadmap](../../ROADMAP.md) remains authoritative for publish
 | Patch management and deployment | [Existing #294](https://github.com/Caffoot/Caffoot-Lite/issues/294) | 4 — Optional IT operations | Understand and apply supported updates safely |
 | Authorised remote assistance | [Existing #295](https://github.com/Caffoot/Caffoot-Lite/issues/295) | 4 — Optional IT operations | Help a person or troubleshoot a managed computer remotely |
 | Simple operational automation | [Existing #296](https://github.com/Caffoot/Caffoot-Lite/issues/296) | 4 — Optional IT operations | Reduce repetitive approved IT tasks |
-| Optional application sections or capabilities | [Existing #238](https://github.com/Caffoot/Caffoot-Lite/issues/238) | 1 — Everyday IT | Keep the core simple when advanced functions are not needed |
 | LDAP, LLDAP and Active Directory integration | [Existing #240](https://github.com/Caffoot/Caffoot-Lite/issues/240) | 5 — Identity and access | Work alongside a business's existing directory |
 | Standards-based self-hosted application SSO | [Existing #297](https://github.com/Caffoot/Caffoot-Lite/issues/297) | 5 — Identity and access | Give authorised users a consistent sign-in for supported applications |
 | Domainless login for supported PCs | [Existing #298](https://github.com/Caffoot/Caffoot-Lite/issues/298); long-term ambition | 5 — Identity and access | Use a managed identity on computers without requiring a traditional domain |

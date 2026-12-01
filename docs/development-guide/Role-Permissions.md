@@ -10,14 +10,7 @@ The inventory importer remains dependent on Devices/IPAM/Racks Edit; it does not
 
 ### Historical Stage 1 Checkpoint
 
-The following paragraph records the earlier pre-merge position, not current status.
-
-This is development on `milestone-1`; the published release remains v2.1.
-Original Stage 1 was [accepted](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6816955325)
-at `53252613cf5302d8e526324c0982b8807472e251`. The additional
-[IT Staff feature](https://github.com/Caffoot/Caffoot-Lite/issues/365) introduces
-schema 12 and requires separate private Raspberry Pi acceptance before any new
-merge decision. PR #358 remains draft and unmerged.
+The original Stage 1 implementation and acceptance are retained in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Role-Permissions.md#historical-stage-1-checkpoint). Follow the current permission contract above.
 
 ## Configurable Built-In Roles — Schema 12
 

@@ -1,10 +1,10 @@
 # Private Raspberry Pi Acceptance — Owner Runbook
 
-**Development testing only.** Use this procedure for an explicitly authorised private acceptance build, not a production update or public release. The owner's 24 November 2026 SSH session recovered the existing checkout and successfully built the Stage 6.6 ARM64 image. At that 24 November checkpoint, the subsequent Portainer update was initiated and startup/functional acceptance had not yet been confirmed. For the later accepted native results and limitations, see [Development Status](Development-Status.md) and the [v2.2 handover](../historical/development-handovers/v2.2.md). The stack and checkout below record the approved private test environment; verify the exact authorised revision and environment before reuse.
+**Development testing only.** Use this procedure only for an explicitly authorised private acceptance build. Confirm the existing private test environment, approved branch and exact revision before reuse. The published v2.2 baseline does not authorise an update, recovery rehearsal or production change. See [Development Status](Development-Status.md) for accepted native results and limitations.
 
 ## Fixed test boundary
 
-- Existing checkout: `~/caffoot-stage2-bda35d`, on `milestone-1`. This supersedes the older checkout location in the [8 November runbook](https://github.com/Caffoot/Caffoot-Lite/issues/329#issuecomment-6725330707). Do not invent another checkout.
+- Existing checkout: `~/caffoot-stage2-bda35d`. Verify this location before reuse. `main` is the sole permanent branch; use an explicitly agreed temporary task branch only when required. Do not invent another checkout or deployment route.
 - Existing private Portainer stack: `caffoot-v21-private`, container `caffoot-v21-private-caffoot-lite-1`, HTTPS port 8445, named volume `caffoot-v21-private_caffoot-v21-private-data` at `/data`.
 - Production: container `caffoot-lite`, HTTPS port 8443, named volume `caffoot-lite_caffoot_data` at `/data`. Production and every unrelated stack are out of scope.
 - The owner confirmed the private test data is disposable for authorised testing. Preserve snapshots and matching images needed for any recovery rehearsal. Never delete production data, use global Docker pruning, or reuse the production mount.
@@ -23,44 +23,33 @@ Both named volumes above were confirmed separate on 24 November. Repeat this che
 
 ## 2. The four familiar SSH commands
 
-These exact four commands were recovered from the owner's SSH history and used again in Stage 6.6. Run them in order, checking the output of each rather than pasting them as an unconditional batch:
+For an explicitly authorised build from `main`, run these commands in order, checking each result. If a temporary task branch is authorised, use that agreed branch instead of `main`; verify the checkout is on that branch before pulling. Stop if it is not.
 
 ```sh
 cd ~/caffoot-stage2-bda35d
 git status --short --branch
-git pull --ff-only origin milestone-1
+git pull --ff-only origin main
 python3 scripts/build_private_acceptance.py
 ```
 
-**Mandatory revision gate between commands 3 and 4:** run `git rev-parse HEAD` and check the complete SHA against the explicitly authorised candidate. Confirm the checkout remains clean and on `milestone-1`. Stop on any mismatch, local changes or failed fast-forward; do not reset, force-pull or build the wrong revision.
+**Mandatory revision gate between commands 3 and 4:** run `git rev-parse HEAD` and check the complete SHA against the explicitly authorised candidate. Confirm the checkout remains clean and on the explicitly agreed branch. Stop on any mismatch, local changes or failed fast-forward; do not reset, force-pull or build the wrong revision.
 
 The build helper uses the exact committed tree and embeds its full revision label. It produces a local `caffoot-lite:private-<first-12-characters-of-SHA>` image. It does not push an image, update Portainer or modify data volumes.
 
 ## 3. Verify the local image
 
-For the Stage 6.6 candidate, the authorised revision was `68df336856b1a710c375b34f16b4bb3eae5689e6`. The owner ran:
+Inspect the built tag reported by the helper, substituting only the approved revision's first 12 characters:
 
 ```sh
-docker image inspect caffoot-lite:private-68df336856b1 --format 'Architecture: {{.Architecture}} | Revision: {{index .Config.Labels "org.opencontainers.image.revision"}}'
+docker image inspect caffoot-lite:private-APPROVED_SHORT_SHA --format 'Architecture: {{.Architecture}} | Revision: {{index .Config.Labels "org.opencontainers.image.revision"}}'
 ```
 
-Actual confirmed output:
-
-```text
-Architecture: arm64 | Revision: 68df336856b1a710c375b34f16b4bb3eae5689e6
-```
-
-For future builds substitute only the approved revision's short tag and compare the returned full SHA and `arm64`. Stop if either differs. Never assume an image has built merely because its tag was expected.
+Compare the full returned revision with the approved commit and require `arm64`. Stop if either differs. A tag alone is not proof of a successful build.
 
 ## 4. Update the existing private stack in Portainer
 
 1. Open **Stacks → caffoot-v21-private → Editor**. Check the existing configuration and data mapping.
-2. Replace only the existing `image:` line. For Stage 6.6 it was `image: caffoot-lite:private-519842b46861`, replaced by:
-
-   ```yaml
-   image: caffoot-lite:private-68df336856b1
-   ```
-
+2. Replace only the existing `image:` line with the exact local `caffoot-lite:private-<first-12-characters-of-approved-SHA>` tag that passed inspection.
 3. Select **Update the stack**, leaving the image re-pull option disabled; this image exists locally. If Portainer reports a registry pull error, stop and investigate rather than publishing the image or switching to another stack.
 4. After the update, inspect the containers and mounts again with the preflight commands. Verify the private image, running status, correct HTTPS endpoint and expected schema; sign in only after confirming the trusted certificate. Confirm production retains its original image and volume. Stop on migration, startup or isolation errors.
 
@@ -70,4 +59,4 @@ The remembered automatic SSH stack-update command was not recovered. The fourth 
 
 Record the exact commit, image revision, architecture, relevant native browser/device, pass/fail results and outstanding limitations. Use fictional records and sanitised results. Do not treat the image build as proof of successful migration, Portainer operation, Safari compatibility, or recovery. Obtain separate approval for any destructive recovery procedure, application correction, merge or publication.
 
-Authority: [approved private testing arrangement](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6891505360), [Stage 6 plan](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7020041373), [Stage 6.5 sign-off](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7133639567). This guide records the recovered and used commands without claiming the remaining Stage 6.6 acceptance is complete.
+Authority: [approved private testing arrangement](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6891505360), [Stage 6 plan](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7020041373), [Stage 6.5 sign-off](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7133639567). The [original dated runbook](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Private-Raspberry-Pi-Acceptance.md) records the historical commands and their limits; new testing needs its own authorisation.
