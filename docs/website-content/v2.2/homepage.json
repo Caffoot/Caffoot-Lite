@@ -26,8 +26,8 @@
       }
     ],
     "downloadLabel": "Get Caffoot Lite",
-    "footerDescription": "Free, open-source IT management for small businesses, IT teams and home labs.",
-    "footerTagline": "Everyday IT Management.",
+    "footerDescription": "Free, open-source IT management software for small businesses, IT teams and homelabs.",
+    "footerTagline": "Everyday IT Management, Simplified.",
     "footerCommunityLinks": [
       {
         "label": "GitHub Discussions",
@@ -78,10 +78,10 @@
     ]
   },
   "hero": {
-    "eyebrow": "Infrastructure, Simplified.",
-    "headline": "Simplicity in Everything.",
+    "eyebrow": "Simplicity in everything.",
+    "headline": "Everyday IT Management, Simplified.",
     "tagline": "tagline",
-    "description": "Free, open-source, self-hosted IT management software for small businesses, IT teams and home labs. Manage your infrastructure, IT assets, equipment assignments and service desk in one connected application, while keeping control of your own data.",
+    "description": "Free, open-source IT management software for small businesses, IT teams and homelabs. Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place.",
     "primaryLabel": "Get Caffoot Lite",
     "secondaryLabel": "Explore Caffoot",
     "secondaryTarget": "showcase",
