@@ -530,7 +530,7 @@
       },
       {
         "heading": "Standalone v1.3.3 Restore",
-        "body": "Use the data management tools to import a compatible backup and check the expected records."
+        "body": "In Data Management → Back Up & Restore, select Choose Backup File. Review the validation summary and replacement confirmation before restoring, then check the expected records. Restore replaces inventory; it does not merge it."
       },
       {
         "heading": "Protect Browser Data",
@@ -551,8 +551,8 @@
         "heading": "Restore A Backup",
         "steps": [
           "Open Caffoot Lite and go to Settings & Data.",
-          "Find the backup import or restore option under Data Management.",
-          "Select your compatible backup and follow the prompts.",
+          "Under Data Management → Back Up & Restore, select Choose Backup File.",
+          "Select your compatible JSON backup, review the validation summary and confirm replacement only when the proposed inventory is correct.",
           "Check that your expected records are present."
         ]
       }

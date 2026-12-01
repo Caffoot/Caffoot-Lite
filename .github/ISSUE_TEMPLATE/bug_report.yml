@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for helping improve Caffoot Lite! You do not need to be a developer to report a bug.
 
-        Please explain what happened in your own words. Screenshots are welcome, but optional. Categories cover published and forthcoming features; availability depends on your version.
+        Please explain what happened in your own words. Screenshots are welcome, but optional. Choose the closest area below and include your installed version so we can check the relevant instructions.
 
         **Security or privacy concern?** Please do not publish passwords, authentication codes, tokens, private IP addresses, personal data or exploit details here. Read our [Security Reporting Guide](https://github.com/Caffoot/Caffoot-Lite/blob/main/SECURITY.md) first.
   - type: input
@@ -38,7 +38,7 @@ body:
         - "IPAM"
         - "Network Racks"
         - "Audit Trail / Change History"
-        - "Users & Permissions"
+        - "Accounts / Roles / Permissions"
         - "My Account"
         - "Settings & Data / Optional Features"
         - "Import / Backup / Upgrade / Recovery"

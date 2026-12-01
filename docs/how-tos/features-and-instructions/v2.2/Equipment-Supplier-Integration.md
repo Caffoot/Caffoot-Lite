@@ -152,7 +152,7 @@ Registration does not automatically copy a receipt's Supplier association onto i
 3. To make the company selectable again, open the same company and choose **Re-enable**. Review the latest warning before confirming. If the impact changes while the dialog is open, reopen the company and review it again.
 4. Use the **Audit Trail** to check the recorded changes if your account has the required access. A correction or removal leaves the earlier relationship in the retained audit record. A company with confirmed supply history remains protected from deletion.
 
-For company, location and contact lifecycle actions, see [Supplier Management](Supplier-Management.md). Keep the complete application data volume when following your organisation's SQLite backup process. The published v1.3.3 JSON import is an inventory migration path. For isolated v2.2 review only, see [installation and recovery](Installation.md).
+For company, location and contact lifecycle actions, see [Supplier Management](Supplier-Management.md). Keep the complete application data volume when following your organisation's SQLite backup process. The published v1.3.3 JSON import is an inventory migration path. Use [Installation](Installation.md) for a new instance and [Legacy Import, Upgrade And Recovery](Legacy-Import-and-Docker-Upgrade.md) for an existing installation. Verify your own isolated upgrade and matching-image recovery before changing production.
 
 ## Troubleshoot Access And Confirmations
 

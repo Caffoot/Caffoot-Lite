@@ -2,7 +2,7 @@
 
 **Development testing only.** Use this procedure only for an explicitly authorised private acceptance build. Confirm the existing private test environment, approved branch and exact revision before reuse. The published v2.2 baseline does not authorise an update, recovery rehearsal or production change. See [Development Status](Development-Status.md) for accepted native results and limitations.
 
-## Fixed test boundary
+## Fixed Test Boundary
 
 - Existing checkout: `~/caffoot-stage2-bda35d`. Verify this location before reuse. `main` is the sole permanent branch; use an explicitly agreed temporary task branch only when required. Do not invent another checkout or deployment route.
 - Existing private Portainer stack: `caffoot-v21-private`, container `caffoot-v21-private-caffoot-lite-1`, HTTPS port 8445, named volume `caffoot-v21-private_caffoot-v21-private-data` at `/data`.
@@ -10,7 +10,7 @@
 - The owner confirmed the private test data is disposable for authorised testing. Preserve snapshots and matching images needed for any recovery rehearsal. Never delete production data, use global Docker pruning, or reuse the production mount.
 - Keep the private stack's existing port, environment, TLS settings and data mapping when changing an image. Do not replace its definition with a generic installation template. Do not share environment secrets, IP addresses, private exports or credentials in evidence.
 
-## 1. Read-only preflight
+## 1. Read-Only Preflight
 
 From the Pi SSH session, inspect only the relevant containers and their mounts:
 
@@ -21,7 +21,7 @@ docker inspect caffoot-v21-private-caffoot-lite-1 caffoot-lite --format '{{.Name
 
 Both named volumes above were confirmed separate on 24 November. Repeat this check before future image updates. Stop if the stack identities, mounts or isolation differ. Check available storage and retain access to the matching old image. For data that needs preservation, use the [complete stopped-volume backup procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) before updating.
 
-## 2. The four familiar SSH commands
+## 2. The Four Familiar SSH Commands
 
 For an explicitly authorised build from `main`, run these commands in order, checking each result. If a temporary task branch is authorised, use that agreed branch instead of `main`; verify the checkout is on that branch before pulling. Stop if it is not.
 
@@ -36,7 +36,7 @@ python3 scripts/build_private_acceptance.py
 
 The build helper uses the exact committed tree and embeds its full revision label. It produces a local `caffoot-lite:private-<first-12-characters-of-SHA>` image. It does not push an image, update Portainer or modify data volumes.
 
-## 3. Verify the local image
+## 3. Verify The Local Image
 
 Inspect the built tag reported by the helper, substituting only the approved revision's first 12 characters:
 
@@ -46,7 +46,7 @@ docker image inspect caffoot-lite:private-APPROVED_SHORT_SHA --format 'Architect
 
 Compare the full returned revision with the approved commit and require `arm64`. Stop if either differs. A tag alone is not proof of a successful build.
 
-## 4. Update the existing private stack in Portainer
+## 4. Update The Existing Private Stack In Portainer
 
 1. Open **Stacks → caffoot-v21-private → Editor**. Check the existing configuration and data mapping.
 2. Replace only the existing `image:` line with the exact local `caffoot-lite:private-<first-12-characters-of-approved-SHA>` tag that passed inspection.
@@ -55,7 +55,7 @@ Compare the full returned revision with the approved commit and require `arm64`.
 
 The remembered automatic SSH stack-update command was not recovered. The fourth recovered SSH command builds the image; it does not change the stack. Manual Portainer editing is the documented route. Do not guess a Portainer API call, Compose file location or an alternative automatic deployment command.
 
-## 5. Acceptance and evidence
+## 5. Acceptance And Evidence
 
 Record the exact commit, image revision, architecture, relevant native browser/device, pass/fail results and outstanding limitations. Use fictional records and sanitised results. Do not treat the image build as proof of successful migration, Portainer operation, Safari compatibility, or recovery. Obtain separate approval for any destructive recovery procedure, application correction, merge or publication.
 

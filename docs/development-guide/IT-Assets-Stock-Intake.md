@@ -2,15 +2,14 @@
 
 > **Technical contract:** v2.2 is the published baseline. Schema numbers below identify migrations and must not be read as the current database version. See [Development Status](Development-Status.md) for current acceptance limits and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for user procedures.
 
-> Unreleased v2.2. Batch 3.7 merged and was visually accepted via PR #388 at
+> **Historical intake checkpoint:** Batch 3.7 merged and was visually accepted via PR #388 at
 > `7f91f5d42feb3916cfab060abd5ca4b1558a92ba`. The dated verification below records
-> that batch. [Batch 3.8 circulation](IT-Assets-Issue-Return-and-Write-Off.md) extends
-> these screens on its separate draft branch; it is not merged or visually accepted.
+> that batch. The published application also includes [stock circulation](IT-Assets-Issue-Return-and-Write-Off.md).
 
 ## Interface Source Mapping
 
 This mapping was recorded before implementing the new stock interface.
-The [accepted functional reference](https://github.com/Caffoot/Caffoot-Lite/blob/docs/milestone-01-stage-2-3-previews/future-design/stage-3-previews/caffoot-it-assets-receive-stock-ready-review.html)
+The [accepted functional reference](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-it-assets-receive-stock-ready-review.html)
 defines the Receive Stock, Stock Inventory and Receipt History interactions.
 The existing v2.1 design remains the visual authority.
 
@@ -80,7 +79,7 @@ protection. Stock audit projection also respects feature-off privacy for adminis
 The frontend loads a separate small module using existing shared/Staff styles plus
 scoped stock table/grid rules. It clears cached stock on denied access, refreshes
 session rights on feature changes, and places IT Assets after Devices in the IT group.
-No new role, permission, feature flag, table, migration or Device registration exists.
+The intake implementation added no role, permission, feature flag, table or migration. [Device registration](Device-Stock-Registration-and-Reissue.md) is a separate operation in published v2.2.
 
 ## Verification And Review
 
@@ -92,4 +91,4 @@ existing Optional Features browser regression passed with eight further captures
 See [the evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stock-intake/Report.md)
 for exact commands, Docker/documentation checks, screenshots and limitations.
 
-Issue, return, write-off, movement/specification editing, Device registration, associated equipment, dashboards, Low Stock, Suppliers and Service Desk are part of published v2.2. Stocktakes remain a [future proposal](https://github.com/Caffoot/Caffoot-Lite/issues/322). Use [Development Status](Development-Status.md) for accepted verification limits.
+Issue, return, write-off, quantity corrections, Device registration, associated equipment, dashboards, Low Stock, Suppliers and Service Desk are part of published v2.2. Specification-correction storage has no general screen or API. Stocktakes remain a [future proposal](https://github.com/Caffoot/Caffoot-Lite/issues/322). Use [Development Status](Development-Status.md) for accepted verification limits.

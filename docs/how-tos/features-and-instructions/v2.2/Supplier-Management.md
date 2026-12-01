@@ -14,7 +14,7 @@ A verified administrator can enable Suppliers and manage access. Suppliers start
 
 **Example.** Give your purchasing team Edit through a purchasing role. Give a colleague who needs supplier telephone numbers Read through an individual override. A colleague who receives equipment can keep their existing IT Assets permission. The effective permission view shows each section separately.
 
-If Suppliers is missing, check the organisation's switch, the user's active roles and individual override, and MFA enrolment. If the switch is unavailable, verify that you are a signed-in administrator using the v2.2 development build. An organisation-wide feature change may require colleagues to reopen the workspace.
+If Suppliers is missing, check the organisation's switch, the user's active roles and individual override, and MFA enrolment. If the switch is unavailable, verify that you are a signed-in administrator using Caffoot Lite v2.2. An organisation-wide feature change may require colleagues to reopen the workspace.
 
 ## Find A Supplier
 

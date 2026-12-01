@@ -78,7 +78,7 @@ Disabling does not delete inventory, stock, placements, address relationships or
 
 ### Defaults And Independent Use
 
-In v2.2, a genuinely new installation starts with all optional areas disabled. The existing-installation migration preserves prior Devices, IPAM and Network Racks availability by initially enabling those three, even when the existing inventory is empty. IT Assets, Suppliers and Equipment Lifecycle are initially disabled. Later restarts and upgrades retain saved choices. For an existing installation, use the isolated [upgrade guidance](Legacy-Import-and-Docker-Upgrade.md); no production v2.2 upgrade procedure is available.
+In v2.2, a genuinely new installation starts with all optional areas disabled. The existing-installation migration preserves prior Devices, IPAM and Network Racks availability by initially enabling those three, even when the existing inventory is empty. IT Assets, Suppliers and Equipment Lifecycle are initially disabled. Later restarts and upgrades retain saved choices. For an existing installation, use the isolated [upgrade guidance](Legacy-Import-and-Docker-Upgrade.md); verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery.
 
 | Intended Use | Feature Choices And Practical Effect |
 | --- | --- |

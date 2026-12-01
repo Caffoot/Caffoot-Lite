@@ -23,9 +23,11 @@ applies to both UPS and PDU suggestions.
 | `interface/stock-intake.js` | Existing stock cards/forms, inventory detail actions, registered Device views, recipient picker and movement history supply source selection and reissue patterns |
 | `interface/equipment.js`, `interface/screens/device-details.html` | Existing Assigned To tab, Staff/Department relationships and employee-safe My Equipment use canonical assignments; no second assignment store |
 
-## Planned Technical Boundaries
+## Implemented Technical Boundaries
 
-Extract only the existing Device creation transaction body into a helper that
+<a id="planned-technical-boundaries"></a>
+
+The Device creation transaction body is shared through a helper that
 requires an active transaction and never commits. Direct creation retains its
 public transaction-owning wrapper. Stock registration calls the helper under its
 own immediate transaction, then links one stock unit and appends one registered
@@ -57,7 +59,7 @@ remain authoritative. The pinned source is
 `c26db4a56bbc30f95b56201e81a7a76d13c6037b:future-design/approved/devices-details-forms-batch-04.html`,
 indexed in [Approved HTML Integration](Approved-HTML-Integration.md).
 The functional equipment journey and Server storage previews are read from
-`docs/milestone-01-stage-2-3-previews:future-design/stage-3-previews/`.
+[the preserved functional previews](https://github.com/Caffoot/Caffoot-Lite/tree/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/).
 They supply behaviour only; no demo shell, example data or replacement style is
 to be copied. New controls must use existing local patterns, Title Case,
 keyboard access, responsive layout and both themes.

@@ -1,8 +1,8 @@
-# Caffoot Lite — Feature Brainstorm and Milestone Mapping
+# Caffoot Lite — Feature Brainstorm And Milestone Mapping
 
 > **Current direction:** v2.2 is published. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. Future requests remain proposals requiring their own agreed scope. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md). Issues hold decisions; Git history holds completed milestone and batch planning.
 
-## Our starting point
+## Our Starting Point
 
 Caffoot Lite aims to become **a self-hosted IT management and identity platform that puts businesses back in control of their infrastructure, their users and their data**.
 
@@ -10,7 +10,7 @@ Caffoot Lite aims to become **a self-hosted IT management and identity platform 
 
 We began with Devices, IPAM and Racks. They are the foundation of the wider ambition, not the limit of the project.
 
-## How to read this list
+## How To Read This List
 
 - **Existing #number:** an open GitHub issue already holds the idea. Discuss scope there instead of creating a duplicate.
 - **New suggestion:** raised during brainstorming without a dedicated GitHub issue; create one only after discussing its boundaries, if prioritised. Existing ideas with issues are linked in the register.
@@ -19,7 +19,7 @@ We began with Devices, IPAM and Racks. They are the foundation of the wider ambi
 
 The current [public roadmap](../../ROADMAP.md) remains authoritative for published and actively approved work. These established planning groupings are *planning aids*, not a replacement.
 
-## Brainstorm register
+## Brainstorm Register
 
 | Idea | Current record | Planning milestone | What it could help someone do |
 | --- | --- | --- | --- |
@@ -55,21 +55,21 @@ The current [public roadmap](../../ROADMAP.md) remains authoritative for publish
 | Secure remote access deployment guidance | [Existing #300](https://github.com/Caffoot/Caffoot-Lite/issues/300); cross-cutting | Across milestones | Reach a self-hosted service safely when away from the office |
 | Backup, restore and migration experience | [Existing #301](https://github.com/Caffoot/Caffoot-Lite/issues/301); review current behaviour before scoping | Across milestones | Keep control of business data and recover when things go wrong |
 
-**Important:** A proposed name here does **not** imply that the current application lacks every part of the behaviour. Before opening a new feature issue, compare the suggestion with the released functions and approved v2.1 work to avoid duplicates.
+**Important:** A proposed name here does **not** imply that the current application lacks every part of the behaviour. Before opening a new feature issue, compare the suggestion with published v2.2 functionality to avoid duplicates.
 
-## Suggested milestone boundaries
+## Suggested Milestone Boundaries
 
 These six groups correspond to [GitHub Milestones #20–#25](PROPOSED-MILESTONES.md). **Their numbers are organisational labels, not six promised releases.**
 
 ### Milestone 1 — Everyday IT Management
 
-**The next planning priority after v2.1.** Plan Suppliers, independently optional IT Assets/stock, core Staff/Departments, assignments, handovers and full Service Desk together so that shared relationships and permissions are correct, while developing individually approved features in a sensible sequence. Lifecycle and small approved usability improvements also belong here.
+**Delivered in v2.2.** Suppliers, independently optional IT Assets/stock, core Staff/Departments, assignments, handovers, Lifecycle and Service Desk share the published application. The original milestone decisions remain in [#351](https://github.com/Caffoot/Caffoot-Lite/issues/351); further improvements need their own agreed scope.
 
-**Dependencies:** preserve Devices, IPAM, Racks and published data; establish RBAC, employee-versus-login identity, stock movements, assignment history and safe linked records before implementation.
+**Established foundations:** role-based access control (RBAC), separate Staff and login identities, stock movements, assignment history and protected linked records. Future work must preserve Devices, IPAM, Racks, permissions and published data.
 
 **Keep simple:** normal device creation stays quick, quantity stock does not need individual device records or IPAM, and no full CRM/procurement system is implied.
 
-### Milestone 2 — Connected infrastructure
+### Milestone 2 — Connected Infrastructure
 
 Build on existing IPAM and Devices to document network interfaces, switch ports and the links between them. Only then consider diagrams based on those recorded relationships.
 
@@ -85,7 +85,7 @@ Build on established Devices, Assets, People and Service Desk records with CSV/J
 
 **Keep simple:** these supporting tools should reduce repetitive work without creating competing inventory or document systems.
 
-### Milestone 4 — Optional IT operations
+### Milestone 4 — Optional IT Operations
 
 Explore genuine availability monitoring, then whether endpoint management, patching, remote assistance and automation are worthwhile. These are substantial separate areas, not a single feature.
 
@@ -93,7 +93,7 @@ Explore genuine availability monitoring, then whether endpoint management, patch
 
 **Keep simple:** someone who only wants inventory should not be required to install monitoring or endpoint-management components.
 
-### Milestone 5 — Identity and access
+### Milestone 5 — Identity And Access
 
 Start by investigating integration with existing directories. Explore standards-based application SSO and, as a **long-term goal**, managed domainless computer sign-in. Traditional directory integration and domainless operation should both remain potential choices.
 
@@ -101,7 +101,7 @@ Start by investigating integration with existing directories. Explore standards-
 
 **Keep simple:** use established standards and proven components; never create a proprietary authentication protocol merely for convenience. **No claim of Active Directory replacement or cross-platform PC login is approved or available today.**
 
-### Milestone 6 — Larger organisations and service providers
+### Milestone 6 — Larger Organisations And Service Providers
 
 Investigate customer separation, overlapping private addresses, permission boundaries and reliable operation at a larger scale.
 
@@ -109,35 +109,35 @@ Investigate customer separation, overlapping private addresses, permission bound
 
 **Keep simple:** no mandatory multi-customer setup for a single business or home lab.
 
-## Longer-term departmental direction
+## Longer-Term Departmental Direction
 
 [Issue #353](https://github.com/Caffoot/Caffoot-Lite/issues/353) records a **future, unassigned** possibility for Maintenance, Facilities and Production to manage machinery, equipment, inspections and service schedules. No such work is authorised in the current IT-focused milestones. Shared departments and assets must continue to respect explicit #350 permissions.
 
-## How the ideas connect
+## How The Ideas Connect
 
 Some proposals become more useful when earlier capabilities exist. These are *possible dependencies*, not decisions to bundle features:
 
-- **Suppliers, Devices and Assets → People/Departments → assignments and handovers → linked support tickets.** Plan the connected foundation together in Milestone 01; approve each detailed implementation separately.
+- **Suppliers, Devices and Assets → People/Departments → assignments and handovers → linked support tickets.** This connected foundation was delivered in v2.2; approve further changes separately.
 - **Device interfaces → physical connections → topology diagrams.** Diagrams should reflect recorded facts rather than imply automatic discovery.
 - **Inventory → monitoring → optional endpoint actions.** Knowing that a device exists is different from having authority to control it.
 - **Existing directory integration → application SSO discovery → domainless PC login research.** These solve different problems and must have distinct security and acceptance requirements.
 - **Data exports, recovery and permissions** matter across every milestone rather than appearing only at the end.
 
-## What should we prioritise first?
+## What Should We Prioritise First?
 
 These original planning questions are retained for later proposals. Follow the decisions above for Milestone 01; its target, core Staff/Departments and optional IT Assets are already agreed. For other ideas, discuss:
 
-1. **Most useful near-term improvements:** which three everyday problems should we solve after v2.1?
+1. **Most useful near-term improvements:** which everyday problems should we address after published v2.2?
 2. **Core versus optional:** which capabilities must every installation have, and which should be explicitly enabled?
 3. **Existing records:** do any new ideas actually belong as additions to open issues rather than separate requests?
 4. **Security and operational burden:** which features need specialist review, device components or ongoing maintenance?
 5. **Small releases:** can we deliver each benefit in manageable, independently testable increments?
 6. **Community evidence:** what are existing users asking for, and what problems do prospective users face?
 
-## Decisions and next steps
+## Decisions And Next Steps
 
 - **Agreed vision:** a self-hosted IT management and identity platform, with *Lite* meaning simplicity and data sovereignty at its core.
 - **Planning updated 10 November 2026:** six GitHub Milestones #20–#25 remain; #232, #233 and #292 moved into Milestone 01 alongside new #352; nine inventory-tool issues moved to 03; Milestone 02 unchanged; future departmental idea #353 remains unassigned. See the current issue milestone fields and [#351 checkpoint](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6764257679).
-- **Original decision boundary, updated:** v2.2 and the Stage 1–3 decisions above are now agreed. Other proposals remain unapproved unless their issue records a later explicit decision; no release date or blanket implementation approval is implied.
-- **Current next steps:** follow [Development Status](../development-guide/Development-Status.md) for integrated v2.2 work and outstanding acceptance. The original Department Details and feature-planning questions above are historical; do not restart settled work or implement another proposal from this register without its own approval.
+- **Current decision boundary:** Milestone 01 is delivered in published v2.2. Other proposals remain unapproved unless their issue records a later explicit decision; no release date or blanket implementation approval is implied.
+- **Current next steps:** follow [Development Status](../development-guide/Development-Status.md) for the published v2.2 baseline and links to accepted verification limits. The original Department Details and feature-planning questions above are historical; do not restart settled work or implement another proposal from this register without its own approval.
 - **Not affected:** the published v2.1 release, its approved designs, or existing functionality; future work still needs separate approval.

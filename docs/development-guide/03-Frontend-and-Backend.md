@@ -1,19 +1,21 @@
-# 03 — Frontend, backend and API
+# 03 — Frontend, Backend And API
 
-**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
+**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for the published baseline and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for accepted evidence and limitations.
 
-## In simple terms
+## In Simple Terms
 
 The familiar inventory screens are still built from the published HTML application's interface. A small integration layer in the new HTML file communicates with the server to load shared data and save changes. The browser shows the forms; **the server decides whether a write is allowed and valid**.
 
-## Where to look
+The frontend is the interface running in the browser; the backend is the server code. An application programming interface (API) is the set of request addresses and data formats they use to communicate.
+
+## Where To Look
 
 - [`inventory.html`](../../inventory.html) is the shared application shell. [`interface/loader.js`](../../interface/loader.js) loads the authenticated screen fragments, pinned styles and runtime; [`interface/application.js`](../../interface/application.js) owns inventory interactions.
 - [`setup.html`](../../setup.html) handles first-run setup and sign-in, including the approved two-stage MFA sign-in presentation.
 - [`backend/server.py`](../../backend/server.py) contains `Handler.do_GET`, `Handler.do_POST` and the backend API dispatch.
 - [`backend/`](../../backend/) contains the write, validation, import and security functions reached by the handler.
 
-## How the page talks to SQLite
+## How The Page Talks To SQLite
 
 In `interface/application.js`, find `refreshCentralInventory` for reloading shared state, `postInventory` for posting a modifying request, `applyAllowedControls` for showing actions permitted by the active user's role, `loadCentralUsers` for the administrator's user list, and `showImportReview` / `actOnImport` for the migration interface.
 
@@ -23,17 +25,17 @@ Some functions inherited from the HTML release still exist for compatibility; **
 
 The UI hides edit controls from read-only users, but that is presentation only. The backend performs authorisation again for every protected operation.
 
-## Approved appearance and font loading
+## Approved Appearance And Font Loading
 
 The released v2.1 pages follow the twelve pinned HTML sources and explicit approved amendments, including the full tagline on Sign In/About. Shared navigation, screen fragments and extracted source styles remain modular. Inter has a system-font fallback; authentication and SQLite operations do not depend on external font delivery. The original published v1.3.3 single-file application remains historical compatibility input, not the current presentation structure.
 
-## Local Tailwind stylesheet
+## Local Tailwind Stylesheet
 
 The Docker edition ships [`assets/tailwind.css`](../../assets/tailwind.css), a **static Tailwind CSS v3.4.17** build generated for the application shell and modular interface, preserving the existing `darkMode: 'class'` behaviour and established `brand` colour values. The HTTPS backend serves this file from `/assets/tailwind.css` and the Dockerfile bundles it. **There is no externally loaded Tailwind JavaScript, Node.js requirement or CSS compilation during installation or at runtime.**
 
 If an approved future UI change needs new Tailwind utility classes, regenerate the stylesheet using that pinned Tailwind v3 version, the same dark-mode and brand settings, and the shell plus all runtime HTML/JavaScript under `interface/` and `setup.html` as content inputs; commit the resulting CSS alongside the HTML change. Then rerun the relevant Chromium compatibility checks and compare affected screens with the relevant pinned approved HTML and explicit issue amendments for that change. Do not introduce an unapproved inventory redesign or a permanent runtime build dependency.
 
-## HTTP endpoints
+## HTTP Endpoints
 
 The live route list is defined by the conditions in `Handler.do_GET` and `Handler.do_POST`, not by this summary. Particularly useful route groups are:
 
@@ -53,7 +55,7 @@ The live route list is defined by the conditions in `Handler.do_GET` and `Handle
 
 v2.2 integrates mandatory enrolment and eligible MFA removal into the existing sign-in and My Account screens. See the [exact fields and security contract](Role-Permissions.md#existing-account-mfa-operations). Authenticated `/account` serves the existing interface for own-account operations without inventory grants; `/api/session` reports server-derived `mfa_removal_eligible`. Static interface resources contain templates/code only; inventory and administrator data still require their established API permissions. The [administrator role contract](Role-Permissions.md#administrator-role-operations) covers server-computed previews and atomic confirmation. The old direct-permission route returns HTTP 410 and cannot mutate access. These routes use the same HTTPS server, not a second service. The backend derives the user from the validated session rather than trusting a browser-supplied user ID. The exact JSON request/response fields should always be read from the handler and its matching UI caller.
 
-## Example: editing a device
+## Example: Editing A Device
 
 1. The user opens an existing device's Edit control. The browser calls `/api/devices/edit/start` with the device identity and relevant section.
 2. The server checks section edit access, removes expired reservations and gives the editor a reservation tied to the device's current revision. The reservation lasts **300 seconds** from acquisition/refresh.
@@ -63,12 +65,12 @@ v2.2 integrates mandatory enrolment and eligible MFA removal into the existing s
 
 The reservation is shared across Devices, IPAM and Racks editing paths; a Racks-only editor is restricted to rack-placement fields on the device record.
 
-## Relevant backend modules
+## Relevant Backend Modules
 
 [`device_saves.py`](../../backend/device_saves.py) covers create/save/delete with device dependencies; [`ipam_saves.py`](../../backend/ipam_saves.py) covers independent and bulk allocation changes; [`collection_saves.py`](../../backend/collection_saves.py) covers collection saves, subnet/VLAN changes and dependency-aware subnet deletion; [`device_catalogue.py`](../../backend/device_catalogue.py) handles managed type/location changes. Validation helpers are listed in the [code reference](07-Function-and-Code-Reference.md).
 
 **Do not add endpoints or browser fallbacks merely because a historical source comment refers to future integration.** Check the actual handler, UI call and current tests first.
 
-### Related reading
+### Related Reading
 
 [Architecture](01-Architecture.md) · [Database](02-Database.md) · [Authentication](04-Authentication-and-Permissions.md) · [Code reference](07-Function-and-Code-Reference.md)

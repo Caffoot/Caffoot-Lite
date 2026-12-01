@@ -59,7 +59,7 @@ The schema tests exercise transactional upgrade and rollback, repeat startup, pr
 The IT Service Desk HTTP and attachment tests exercise authorised creation and filters, stale concurrent actions, simultaneous file writes under the retained quota, format checks, authenticated download, removal history and revocation. The [development evidence](../development-handovers/evidence/it-service-desk/README.md) records the focused run, the genuine browser captures and outstanding review gates. [Attachment tests](../../tests/test_service_desk_attachments.py)
 
 
-## Schema 32 original-request receipts
+## Schema 32 Original-Request Receipts
 
 The [approved final correction](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/Milestone-01-Final-Native-Corrections.md) adds persistent `service_desk_ticket_reads` beside existing message receipts, without rewriting tickets or manufacturing reply messages. `service_desk_reads.py` uses the same ticket audience filter for distinct-ticket totals and per-ticket counts. Only IT scope adds one original submission by another account; initial attachment placeholders remain excluded from eligible messages. Employee scopes are unchanged.
 

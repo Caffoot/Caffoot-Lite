@@ -13,7 +13,7 @@ IDs default to random 128-bit hexadecimal values; names and login IDs are not
 Staff identities. Multiple Staff records can have no login. A non-null `account_id`
 must refer to an existing account and can belong to only one Staff record.
 Department references prevent deletion of a Department still containing Staff.
-Future assignment/history safeguards belong to their separately authorised work.
+[Device assignments](Device-Assignments.md) and stock relationships also protect referenced Staff and Departments from deletion.
 
 `initialise_database` runs `migrate_staff_directory` under its existing
 `BEGIN IMMEDIATE` transaction. The migration creates exactly one linked record
@@ -34,8 +34,7 @@ After version 14 is recorded, startup does not repeat the backfill.
 
 The upgrade writes no original account, profile, security, session, role, grant,
 override, inventory or history rows. It creates no logins or equipment assignments.
-The foundation left account creation unchanged; combined Staff/login creation and
-future-account links are added in Batch 3.2. `assign_staff_member` assigns the protected security
+The foundation left account creation unchanged; published v2.2 also includes combined Staff/login creation and links for new accounts through the [Staff APIs](Staff-Directory-APIs.md). `assign_staff_member` assigns the protected security
 role, not a Staff directory record.
 
 ## Login Separation
@@ -44,9 +43,7 @@ The existing account-delete operation still deletes the login under its existing
 administrator and last-administrator safeguards. The optional foreign key uses
 `ON DELETE SET NULL`: removing that login retains the Staff identity and profile,
 as [already required](https://github.com/Caffoot/Caffoot-Lite/issues/232#issuecomment-6771823411).
-Disabling a login does not mark Staff Inactive. Account-profile updates continue
-to update only account profiles; no new synchronisation policy or directory edit
-flow is introduced. The initial copy is a one-time upgrade operation.
+Disabling a login does not mark Staff Inactive. The initial profile copy is a one-time schema-14 migration. Published v2.2 also shares linked first name, surname and email through the [linked-personal-details contract](Staff-Directory-APIs.md#linked-personal-details). Marking Staff Left Company disables the linked login; reactivation leaves it disabled until explicitly enabled by an administrator.
 
 ## Permissions
 
@@ -57,10 +54,7 @@ Highest enabled-role grant, explicit overrides, Inherit, independent administrat
 access, MFA and session revocation all use the existing services.
 
 Staff Members and Departments are core: their availability is not an optional
-feature choice, but account rights and MFA still apply. IT Assets can have a
-configured section grant but effective feature access remains denied, even for
-administrators, until the later feature-switch batch. No IT Assets feature row or
-UI is added here.
+feature choice, but account rights and MFA still apply. IT Assets has its own optional-feature switch. A configured section grant allows effective access only when that switch is enabled, including for administrators. The schema-14 migration itself added no IT Assets feature row or interface; these were added later in v2.2.
 
 Full legacy inventory import still requires effective Edit on **Devices, IPAM and
 Racks**, including all three feature gates. It does not require Staff Members,

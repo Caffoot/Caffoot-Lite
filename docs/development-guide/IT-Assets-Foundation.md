@@ -3,11 +3,9 @@
 > **Historical foundation checkpoint.** Batch 3.6 merged via PR #387 at
 > `774dee3ecaaf1d50ba94dbf55891aa4b79b853c5`, schema 16. The foundation introduced empty
 > stock tables and a default-off switch; it did not create stock for existing Devices.
-> [Batch 3.7 Stock Intake](IT-Assets-Stock-Intake.md) now uses that unchanged foundation
-> following its accepted merge in PR #388 at `7f91f5d42feb3916cfab060abd5ca4b1558a92ba`.
-> [Batch 3.8 circulation](IT-Assets-Issue-Return-and-Write-Off.md) adds Schema 17
-> assignment closure on a separate draft-review branch, without changing the four
-> stock tables. This does not release v2.2.
+> [Stock intake](IT-Assets-Stock-Intake.md) and [circulation](IT-Assets-Issue-Return-and-Write-Off.md)
+> subsequently extended it. Published v2.2 uses schema 32 and includes receipt, issue, return,
+> write-off, registration, handover, corrections and stock reporting.
 
 The sections below describe the Batch 3.6 foundation checkpoint and its safeguards.
 Statements about absent screens or writers refer to that checkpoint. The linked
@@ -164,16 +162,17 @@ overrides. Missing/off flags deny access, including for administrators. Staff
 Members and Departments remain core; Devices remain independent. No new role or
 stock navigation was introduced by the foundation. Batch 3.7 adds independently protected stock navigation and APIs; it does not add stock to the existing inventory projections.
 
-## Checks And Remaining Work
+## Historical Checks And Later Work
+
+<a id="checks-and-remaining-work"></a>
 
 The [implementation evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/it-assets-foundation/Report.md)
 records focused tests, genuine screenshots and limits.
 
-The current assignment update/delete guards are retained. A later Device return
-or write-off needs a separately approved change allowing audited assignment
-closure. Batch 3.7 adds receiving and readiness; issue/return, write-off, corrections,
-associated equipment, Device registration, dashboards/warnings, Suppliers and
-Service Desk remain unimplemented.
-
-Complete-milestone import compatibility and full-volume upgrade/restore acceptance
-remain Stage 6 work. This guide is not a tested production upgrade procedure.
+At the foundation checkpoint, Device return/write-off closure, receiving/readiness,
+corrections, associated equipment, registration, reporting, Suppliers and Service Desk
+were later work. They are included in published v2.2. The migration and journal
+safeguards above retain their original scope; they are not instructions to repeat
+completed development. See the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md)
+for subsequent import, upgrade and recovery evidence and its limitations. Use the
+[current recovery guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) for installation procedures.

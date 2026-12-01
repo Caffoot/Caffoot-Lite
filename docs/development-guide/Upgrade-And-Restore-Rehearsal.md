@@ -3,7 +3,7 @@
 This development check starts published v2.1 (schema 10), creates a fictional
 installation, upgrades it to the historical Stage 1 schema 12, then restores the whole saved directory
 before starting the matching v2.1 image. It does not use an owner's installation
-or establish that a production backup exists. Stage 1 was subsequently accepted and merged via PR #358. This is not a current Milestone 01/schema-31 or production upgrade procedure.
+or establish that a production backup exists. Stage 1 was subsequently accepted and merged via PR #358. This is not a current schema-32 or production upgrade procedure.
 
 ## Run The Check
 
@@ -75,7 +75,7 @@ permission, concurrency, MFA and email regression checks.
 
 ## Before Any Future Real Upgrade
 
-The retained checklist below describes Stage 1 planning safeguards, not a newly tested public v2.2 procedure. Completed-milestone compatibility and complete-volume upgrade/restore verification remain Stage 6 work; follow [Development Status](Development-Status.md).
+The retained checklist below describes Stage 1 planning safeguards, not a newly tested public v2.2 procedure. For the published version, follow the [v2.2 upgrade and recovery guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) and its recorded AMD64 testing limits. The historical rehearsal below does not replace those checks.
 
 The owner must independently confirm all of the following before a separately
 authorised deployment:
@@ -102,6 +102,6 @@ authorised deployment:
    backup are not recovered by restoring it. Inventory JSON cannot restore
    accounts, MFA, SMTP or TLS identity.
 
-See [Installation](../../INSTALLATION.md#external-backup-and-recovery-of-your-docker-installation),
+See [Installation](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation),
 [Role Permissions](Role-Permissions.md#backup-and-rollback) and the
 [Batch 05 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/milestone-01-batch-05/Report.md).

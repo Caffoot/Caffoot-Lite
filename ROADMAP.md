@@ -26,7 +26,7 @@ See the release notes for accepted verification and recovery limits. Verify the 
 
 Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [six planning milestones](docs/product-direction/PROPOSED-MILESTONES.md) retain the longer-term context; proposals require their own agreed scope before development.
 
-## Ideas under consideration — not yet scheduled
+## Ideas Under Consideration — Not Yet Scheduled
 
 The community is welcome to suggest and discuss improvements. Current individual proposals include:
 
@@ -43,7 +43,7 @@ Explore [all future requests](https://github.com/Caffoot/Caffoot-Lite/labels/fut
 
 Earlier release chronology and instructions remain in [version history](https://github.com/Caffoot/Caffoot-Lite/releases) and the [documentation archive](docs/historical/README.md).
 
-## Help shape Caffoot Lite
+## Help Shape Caffoot Lite
 
 You don't need to write code to contribute. Share your experience, tell us what was difficult or suggest something useful.
 

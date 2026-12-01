@@ -1,12 +1,12 @@
 # Caffoot Lite — Development Guide
 
-> **Version boundary:** v2.2 uses schema 32. [Development Status](Development-Status.md#current-boundary--30-november-2026) records accepted native and local AMD64 upgrade/recovery evidence, retained limitations and remaining gates; [v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows.
+> **Version boundary:** v2.2 uses schema 32. [Development Status](Development-Status.md#current-boundary--30-november-2026) identifies the published baseline; the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) records accepted native and local AMD64 upgrade/recovery evidence and its limitations; [v2.2 guides](../how-tos/features-and-instructions/v2.2/README.md) explain the workflows.
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
 **Status:** v2.2 includes the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](Modular-Interface.md), [Account Recovery](Account-Recovery.md) and the [historical v2.1 release acceptance record](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
 
-## In simple terms
+## In Simple Terms
 
 **Published v2.2.** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [v2.2 handover](../historical/development-handovers/v2.2.md), [release notes](../historical/release-notes/Release-Notes-v2.2.md). Accepted results retain their recorded limits. New work requires its own agreed scope, checks and owner acceptance.
 
@@ -22,7 +22,7 @@ For example, when somebody edits a device, the browser requests an exclusive, te
 
 **Important:** The old HTML release's browser-local storage and JSON backup mechanism are **not** the Docker application's ongoing backup system. The deployed application's data is backed up and restored by external Docker/volume backup tools. The JSON importer is only for **one-way migration from a fresh published v1.3.3 export**.
 
-## Find what you need
+## Find What You Need
 
 | Guide | What it answers |
 | --- | --- |
@@ -38,9 +38,9 @@ For example, when somebody edits a device, the browser requests an exclusive, te
 | [Security fixes and releases — owner checklist](Security-Fixes-and-Releases.md) | The short, safe path from private report or approved change to a verified release |
 | [v2.0.3 development handover (historical)](../historical/development-handovers/v2.0.3.md) | Completed v2.0.3 decisions and work, kept as a dated record |
 
-All contributors should first read [CONTRIBUTING.md](../../CONTRIBUTING.md) and complete the repository pull-request checklist. Each technical chapter starts with **In simple terms**, then adds details for developers. Follow links rather than reading all eight chapters in order.
+All contributors should first read [CONTRIBUTING.md](../../CONTRIBUTING.md) and complete the repository pull-request checklist. Each technical chapter starts with **In Simple Terms**, then adds details for developers. Follow links rather than reading all eight chapters in order.
 
-## Quick source map
+## Quick Source Map
 
 - [`inventory.html`](../../inventory.html): the shared application shell; screen fragments and runtime logic are under [`interface/`](../../interface/).
 - [`interface/loader.js`](../../interface/loader.js), [`interface/application.js`](../../interface/application.js), [`interface/screens/`](../../interface/screens/) and [`interface/styles/`](../../interface/styles/): authenticated modular presentation and shared navigation.
@@ -54,7 +54,7 @@ All contributors should first read [CONTRIBUTING.md](../../CONTRIBUTING.md) and 
 
 For current installation instructions see [`INSTALLATION.md`](../../INSTALLATION.md). The [root README](../../README.md) introduces v2.2 and links to its guides and archived release records.
 
-## Before making a change
+## Before Making A Change
 
 Read the approved scope for the proposed change, inspect the exact authorised source revision, review the Function Index and relevant tests, and preserve established inventory behaviour, using tagged earlier releases when a compatibility question arises rather than assumptions. Historical audit findings may already have been fixed. Source renaming for clarity is a welcome, separately approved maintenance activity: update every dependent reference, test and guide. [Future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) are suggestions, not permission to start implementation.
 

@@ -1,12 +1,12 @@
-# 02 — SQLite database
+# 02 — SQLite Database
 
-> **Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for accepted evidence, limitations and release gates.
+> **Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for the published baseline and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for accepted evidence and limitations.
 
 > **Historical Stage 6.2 checkpoint — 24 November 2026:** `2107de3668b08c5abdfdae6fe231a3114bbfc380` used schema 28. Its isolated schema-10 → 28 result remains in the [Stage 6.2 evidence](../development-handovers/evidence/stage-6-2/README.md). It does not establish current schema-32 upgrade/recovery acceptance.
 
 > **Historical Batch 3.12 review branch:** Schema 20 updates the built-in IT Staff default and preserves existing account levels through compatibility overrides. No stock tables or journal entries are migrated. See [dashboard and upgrade contract](IT-Assets-Dashboard.md). Earlier dated checkpoints below retain their historical scope.
 
-## In simple terms
+## In Simple Terms
 
 SQLite is a database stored in a file rather than a separate database server. Caffoot Lite opens that file when handling requests. The data survives container replacement **only if the `/data` mount is preserved**.
 
@@ -28,7 +28,7 @@ The current schema-32 database holds more than the original infrastructure colle
 
 Ticket attachments, account photos and branding logos are database bytes. Private SMTP configuration, the email-proof key and TLS material are supporting files in the persistent installation. A complete stopped-volume backup must retain both; an inventory JSON file cannot recreate them. See the [complete-installation procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 
-## Source and schema version
+## Source And Schema Version
 
 **Historical Batch 3.10 Checkpoint D:** Schema 19 adds nullable `handover_event_id` and
 `successor_assignment_id` references to the canonical `device_assignments` table.
@@ -44,7 +44,7 @@ and [the writer contract](Associated-Equipment.md#direct-handover-checkpoint-d).
 `device_equipment_associations` table and protected history reads. Stock and
 assignment schemas remain unchanged. No existing recipient match creates an
 association. See [Associated Equipment](Associated-Equipment.md) for migration,
-privacy, transaction boundaries and remaining work. The earlier checkpoints
+privacy and transaction boundaries. The earlier checkpoints
 below retain their historical scope; this is not a production upgrade guide.
 
 The original schema-16/17 development checkpoint remains in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/02-Database.md). v2.2 uses schema 32; individual migration numbers below describe their own changes, not the current release.
@@ -81,14 +81,14 @@ The exact definitions are in [`backend/schema.py`](../../backend/schema.py). The
 
 The `record_json`/`value_json` columns have SQLite JSON-validity checks. The schema uses relational keys for identities, unique names, revisions, sessions, permissions and editing reservations. Some inventory relationships are checked in application validation rather than represented solely by SQL foreign keys; **do not mistake a missing SQL foreign key for permission to remove a dependency check**.
 
-## Which area owns what?
+## Which Area Owns What?
 
 - **Devices:** device identities, properties and host/guest/device relationships. The device record may carry a `primaryIp` or rack presentation fields, but those must agree with shared authority.
 - **IPAM:** authoritative IP allocations, assignments and reservations; device updates alter allocation records in the **same transaction**.
 - **Racks:** definitions and accessory records; device placement is validated against shared rack occupancy, faces, collisions and capacity.
 - **Accounts:** not part of exported/migrated inventory; user passwords, MFA, sessions and permissions are never overwritten by a v1.3.3 inventory import.
 
-## How writing works
+## How Writing Works
 
 `server.connect()` opens SQLite with foreign keys enabled and a busy timeout. Save modules such as [`device_saves.py`](../../backend/device_saves.py), [`ipam_saves.py`](../../backend/ipam_saves.py) and [`collection_saves.py`](../../backend/collection_saves.py) use `BEGIN IMMEDIATE` and commit or roll back their changes as one operation. The device writer checks the stored revision and reservation before committing.
 
@@ -102,11 +102,11 @@ The database also holds Change History separately. Record-specific event behavio
 
 Protected account/security events are stored with the shared audit history and filtered by server-side visibility rules. The private SMTP configuration is a separate file beside SQLite; the installation email-proof secret is `account-email-secret.key` in that private directory. Back up the whole persistent directory, including those files and TLS, rather than SQLite alone.
 
-## Operational limits
+## Operational Limits
 
 The container mount is the persistence boundary. Back up and restore the deployed database using the user's existing **external container/volume backup process**, per #215; importing a v1.3.3 JSON file is not the application's regular backup method. Read [deployment instructions](../../INSTALLATION.md) for the mount and TLS files. Do not advise deleting the data directory to reset certificates or repair a database.
 
-### Related reading
+### Related Reading
 
 [Architecture](01-Architecture.md) · [Inventory and migration](05-Inventory-and-Migration.md) · [Code reference](07-Function-and-Code-Reference.md)
 

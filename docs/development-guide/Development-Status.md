@@ -1,4 +1,4 @@
-# Development status
+# Development Status
 
 ## Current Boundary — 30 November 2026
 
