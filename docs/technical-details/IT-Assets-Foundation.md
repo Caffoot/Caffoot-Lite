@@ -9,7 +9,7 @@
 
 The sections below describe the Batch 3.6 foundation checkpoint and its safeguards.
 Statements about absent screens or writers refer to that checkpoint. The linked
-Batch 3.7 guide describes receipt, inventory and readiness operations; the Batch 3.8 guide describes the additional workflows at their original review checkpoint. See [Development Status](Development-Status.md) for current acceptance and the [v2.2 stock guides](../how-tos/features-and-instructions/v2.2/README.md) for current procedures.
+Batch 3.7 guide describes receipt, inventory and readiness operations; the Batch 3.8 guide describes the additional workflows at their original review checkpoint. See [Development Status](../development-guide/Development-Status.md) for current acceptance and the [v2.2 stock guides](../how-tos/features-and-instructions/v2.2/README.md) for current procedures.
 
 ## Schema 16
 

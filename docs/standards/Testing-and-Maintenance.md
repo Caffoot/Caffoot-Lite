@@ -1,4 +1,4 @@
-# 08 — Testing And Maintenance
+# Testing And Maintenance
 
 ## In Simple Terms
 
@@ -11,14 +11,14 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
 | [`tests/test_compose_lifecycle.py`](../../tests/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
-| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
+| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](../development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
 
 ## Device Registration, Reissue And Optional Storage
 
 Focused backend commands and source/transaction boundaries are recorded in
-[Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md).
+[Device Stock Registration And Reissue](../technical-details/Device-Stock-Registration-and-Reissue.md).
 The existing browser workflow also runs `tests/device-stock-interface.cjs` and
 `tests/device-storage-interface.cjs` against real isolated HTTPS/SQLite. Set
 `CAFFOOT_DEVICE_CAPTURE=1` for changed-screen desktop/mobile light/dark captures,
@@ -58,11 +58,11 @@ Workflows have path filters to conserve CI minutes. A documentation-only PR may 
 
 ## Maintenance Procedure
 
-**When resuming work:** Verify current GitHub state, the approved issues and [Development Status](Development-Status.md) before resuming. v2.2 uses schema 32; v2.1 uses schema 10. Verify the relevant revision in Development Status and the accepted results and limits in the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md). Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
+**When resuming work:** Verify current GitHub state, the approved issues and [Development Status](../development-guide/Development-Status.md) before resuming. v2.2 uses schema 32; v2.1 uses schema 10. Verify the relevant revision in Development Status and the accepted results and limits in the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md). Do not present old Stage 1 or earlier release tests as current milestone, native/manual or production-upgrade acceptance. The [archived v2.1 handover](../historical/development-handovers/v2.1.md) and [historical v2.0.3 handover](../historical/development-handovers/v2.0.3.md) remain evidence; follow the [modular interface guide](../technical-details/Modular-Interface.md) and [release checklist](Security-Fixes-and-Releases.md) for their relevant scope.
 
 1. Review the product-owner-approved scope, current decisions and the [contribution guide](../../CONTRIBUTING.md). [#215](https://github.com/Caffoot/Caffoot-Lite/issues/215) and [#218](https://github.com/Caffoot/Caffoot-Lite/issues/218) are completed historical release records, not live development restrictions.
 2. Verify the protected `main` branch, relevant CI and [published v1.3.3 compatibility baseline](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3).
-3. Find the existing owner in the [code reference](07-Function-and-Code-Reference.md). Reconcile older reports against subsequent fixes.
+3. Find the existing owner in the [code reference](../technical-details/Function-and-Code-Reference.md). Reconcile older reports against subsequent fixes.
 4. Change only the approved path in a coherent batch. Preserve established inventory functionality.
 5. Run relevant existing tests, adding a focused test only for a changed path or genuine gap.
 6. Update factual documentation and report only checks actually executed. Merging and publishing require separate approval.
@@ -81,7 +81,7 @@ Check changed Markdown links manually against the current repository tree. The h
 
 The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, including manual same-device backup/restore testing, are recorded in [completed release tracker #218](https://github.com/Caffoot/Caffoot-Lite/issues/218). The manual restore did not prove off-host backup resilience. Subsequently, the v2.0.2 security correction and testing were tracked in [#255](https://github.com/Caffoot/Caffoot-Lite/issues/255) and its release preparation in [PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256). [Caffoot Lite v2.0.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2) was published on 2 November 2026. These records are historical evidence, not instructions to repeat completed release work.
 
-[Start here](README.md) · [Inventory migration](05-Inventory-and-Migration.md)
+[Start here](../development-guide/README.md) · [Inventory migration](../technical-details/Inventory-and-Migration.md)
 
 ## Device Assignment Checks
 

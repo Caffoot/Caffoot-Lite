@@ -1,6 +1,6 @@
-# 04 — Authentication, MFA And Permissions
+# Authentication, MFA And Permissions
 
-**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
+**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 ## In Simple Terms
 
@@ -83,8 +83,8 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. See [Account Recovery](Account-Recovery.md) for the current guided flow, short-code limits and private backup/upgrade requirements.
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. See [Account Recovery](../development-guide/Account-Recovery.md) for the current guided flow, short-code limits and private backup/upgrade requirements.
 
 ### Related Reading
 
-[Frontend and API](03-Frontend-and-Backend.md) · [Database](02-Database.md) · [Tests](08-Testing-and-Maintenance.md)
+[Frontend and API](Frontend-and-Backend.md) · [Database](Database.md) · [Tests](../standards/Testing-and-Maintenance.md)

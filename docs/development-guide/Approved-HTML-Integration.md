@@ -1,6 +1,6 @@
 # Approved HTML Interface Integration — Source And Acceptance Record
 
-**Current status:** This is the preserved integration/source record. For the current modular implementation and owner acceptance, read [Modular Interface](Modular-Interface.md) and the [v2.1 handover archived for release preparation](../historical/development-handovers/v2.1.md). The twelve source revisions and hashes remain authoritative.
+**Current status:** This is the preserved integration/source record. For the current modular implementation and owner acceptance, read [Modular Interface](../technical-details/Modular-Interface.md) and the [v2.1 handover archived for release preparation](../historical/development-handovers/v2.1.md). The twelve source revisions and hashes remain authoritative.
 
 This record accompanies [issue #280](https://github.com/Caffoot/Caffoot-Lite/issues/280).
 
@@ -41,11 +41,11 @@ All 12 files have been checked as retrievable from that Git revision. The previo
 
 ## Acceptance before another owner Docker test
 
-Follow the existing [testing guide](08-Testing-and-Maintenance.md), [private acceptance runbook](Private-Raspberry-Pi-Acceptance.md) and [release safeguards](Security-Fixes-and-Releases.md) for an agreed future change.
+Follow the existing [testing guide](../standards/Testing-and-Maintenance.md), [private acceptance runbook](Private-Raspberry-Pi-Acceptance.md) and [release safeguards](../standards/Security-Fixes-and-Releases.md) for an agreed future change.
 
 ## Current status
 
-The modular interface is published in v2.2. See [Modular Interface](Modular-Interface.md) and [Development Status](Development-Status.md) for current architecture and acceptance limits.
+The modular interface is published in v2.2. See [Modular Interface](../technical-details/Modular-Interface.md) and [Development Status](Development-Status.md) for current architecture and acceptance limits.
 
 ## Source-by-source status register — 4 November 2026
 
@@ -73,4 +73,4 @@ The completed integration register, checkpoints, audit and Actions investigation
 
 ## Development standards
 
-Follow [CONTRIBUTING.md](../../CONTRIBUTING.md), the [Coding and Naming Conventions](06-Coding-and-Naming-Conventions.md) and the [Function Index](Function-Index.md). Describe source and test changes in plain British English, and keep the Function Index accurate if live functions are added or renamed.
+Follow [CONTRIBUTING.md](../../CONTRIBUTING.md), the [Coding and Naming Conventions](../standards/Coding-and-Naming-Conventions.md) and the [Function Index](../technical-details/Function-Index.md). Describe source and test changes in plain British English, and keep the Function Index accurate if live functions are added or renamed.

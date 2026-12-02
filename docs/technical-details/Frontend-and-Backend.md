@@ -1,6 +1,6 @@
-# 03 — Frontend, Backend And API
+# Frontend, Backend And API
 
-**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
+**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 ## In Simple Terms
 
@@ -67,13 +67,13 @@ The reservation is shared across Devices, IPAM and Racks editing paths; a Racks-
 
 ## Relevant Backend Modules
 
-[`device_saves.py`](../../backend/device_saves.py) covers create/save/delete with device dependencies; [`ipam_saves.py`](../../backend/ipam_saves.py) covers independent and bulk allocation changes; [`collection_saves.py`](../../backend/collection_saves.py) covers collection saves, subnet/VLAN changes and dependency-aware subnet deletion; [`device_catalogue.py`](../../backend/device_catalogue.py) handles managed type/location changes. Validation helpers are listed in the [code reference](07-Function-and-Code-Reference.md).
+[`device_saves.py`](../../backend/device_saves.py) covers create/save/delete with device dependencies; [`ipam_saves.py`](../../backend/ipam_saves.py) covers independent and bulk allocation changes; [`collection_saves.py`](../../backend/collection_saves.py) covers collection saves, subnet/VLAN changes and dependency-aware subnet deletion; [`device_catalogue.py`](../../backend/device_catalogue.py) handles managed type/location changes. Validation helpers are listed in the [code reference](Function-and-Code-Reference.md).
 
 **Do not add endpoints or browser fallbacks merely because a historical source comment refers to future integration.** Check the actual handler, UI call and current tests first.
 
 ### Related Reading
 
-[Architecture](01-Architecture.md) · [Database](02-Database.md) · [Authentication](04-Authentication-and-Permissions.md) · [Code reference](07-Function-and-Code-Reference.md)
+[Architecture](Architecture.md) · [Database](Database.md) · [Authentication](Authentication-and-Permissions.md) · [Code reference](Function-and-Code-Reference.md)
 
 <a id="unreleased-v221-personal-details"></a>
 

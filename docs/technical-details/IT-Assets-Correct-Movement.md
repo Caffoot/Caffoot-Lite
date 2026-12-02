@@ -15,7 +15,7 @@ Movement History extends `interface/stock-intake.js` and `interface/styles/stock
 It reuses accepted stock cards, Staff form proportions, tables, shared inputs,
 Title Case and the Batch 3.10 orange primary action with secondary Cancel,
 together at the bottom right of the whole form. The pinned v2.1 sources remain
-indexed in [Approved HTML Integration](Approved-HTML-Integration.md), particularly
+indexed in [Approved HTML Integration](../development-guide/Approved-HTML-Integration.md), particularly
 Device Details/Forms Batch 04 and the shared inventory table conventions.
 The shared application permission filter recognises the new form only with IT
 Assets Edit. Theme redraws retain draft fields and their original unsaved baseline.

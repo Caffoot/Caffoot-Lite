@@ -1,6 +1,6 @@
 # Staff Members And Departments Foundation
 
-> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
+> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](../development-guide/Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
 
 Schema 14 introduced Staff Members and Departments. The [Staff APIs](Staff-Directory-APIs.md) add account and directory operations without rerunning that migration. Staff Members and Departments are core; IT Assets remains independently optional. See the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for current procedures.
 

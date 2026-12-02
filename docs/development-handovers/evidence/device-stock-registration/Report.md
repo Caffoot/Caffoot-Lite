@@ -19,7 +19,7 @@ One feature branch: `feat/it-assets-device-registration-reissue`.
 | Draft guidance/source preparation | `2f56ce6` | Draft guide, feature/privacy and custom-preference checks; complete local verification started |
 | Inline compatibility safeguard | `3f52974` | Actual browser validation and final 36 changed-screen captures passed |
 
-The [technical mapping](../../../development-guide/Device-Stock-Registration-and-Reissue.md)
+The [technical mapping](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Device-Stock-Registration-and-Reissue.md)
 records the exact write boundaries and API routes. Device creation, managed IPAM
 changes, stock linkage, transfer and audit share one immediate transaction.
 The normal Device writer is reused without an internal commit. Reissue creates a

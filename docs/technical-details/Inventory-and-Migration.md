@@ -1,4 +1,4 @@
-# 05 — Inventory Behaviour And v1.3.3 Migration
+# Inventory Behaviour And v1.3.3 Migration
 
 ## In Simple Terms
 
@@ -30,7 +30,7 @@ The published v1.3.3 export and the current [SQLite projection](../../backend/in
 
 Device records may carry `typeDetails`, `virtualHostId`, `primaryIp`, mounting/location fields and other optional historical properties. The exact available fields and relationships come from the published application and its current validators, not a fixed list in this guide. Importing retains the existing Access Point and legacy mounting reviews when triggered by the supplied v1.3.3 export, without adding support for older direct imports.
 
-Source-shaped records are reconstructed by [`inventory.reconstruct_inventory`](../../backend/inventory.py) for compatibility checks and display. Core authoritative data remains divided across SQLite tables; save modules must keep linked IP/rack outcomes consistent. See [database ownership](02-Database.md).
+Source-shaped records are reconstructed by [`inventory.reconstruct_inventory`](../../backend/inventory.py) for compatibility checks and display. Core authoritative data remains divided across SQLite tables; save modules must keep linked IP/rack outcomes consistent. See [database ownership](Database.md).
 
 ## Supported One-Way Import
 
@@ -60,4 +60,4 @@ The dated acceptance checkpoints above are historical evidence rather than an ex
 
 ### Related Reading
 
-[Database](02-Database.md) · [Frontend and API](03-Frontend-and-Backend.md) · [Testing](08-Testing-and-Maintenance.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)
+[Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [Testing](../standards/Testing-and-Maintenance.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)

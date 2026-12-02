@@ -1,10 +1,10 @@
-# 07 — Function And Code Reference
+# Function And Code Reference
 
 <a id="unreleased-v221-sign-in-throttling-feedback"></a>
 
 ## v2.2.1 Sign-In Throttling Feedback
 
-[`LoginThrottle.remaining_seconds`](../../backend/login_throttle.py) reads rolling failure timestamps under the existing lock; `allowed` shares this calculation. [`sign_in_throttle_feedback`](../../backend/request_auth.py) converts the wait to rounded-up minutes and structured neutral feedback. [`server.py`](../../backend/server.py) uses it for normal login and required enrolment, preserving HTTP 401 and existing audit/notification paths. [`sign-in.js`](../../interface/sign-in.js) renders the approved heading and server message in the existing alert. See [authentication boundaries](04-Authentication-and-Permissions.md#unreleased-v221-sign-in-feedback) and [user guidance](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
+[`LoginThrottle.remaining_seconds`](../../backend/login_throttle.py) reads rolling failure timestamps under the existing lock; `allowed` shares this calculation. [`sign_in_throttle_feedback`](../../backend/request_auth.py) converts the wait to rounded-up minutes and structured neutral feedback. [`server.py`](../../backend/server.py) uses it for normal login and required enrolment, preserving HTTP 401 and existing audit/notification paths. [`sign-in.js`](../../interface/sign-in.js) renders the approved heading and server message in the existing alert. See [authentication boundaries](Authentication-and-Permissions.md#unreleased-v221-sign-in-feedback) and [user guidance](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
 
 Stock reporting uses `backend/stock_reporting.py:read_stock_report`, `backend/schema.py:migrate_it_staff_stock_default` and the Overview rendering/filter functions in `interface/stock-intake.js`. See the [dashboard contract and upgrade boundary](IT-Assets-Dashboard.md) and [actual verification limits](../development-handovers/evidence/stock-dashboard/Report.md).
 
@@ -27,7 +27,7 @@ For the retained source-pinned list of named declarations, owning bridge methods
 | Source | Search terms | Responsibility |
 | --- | --- | --- |
 | [`backend/server.py`](../../backend/server.py) | `Handler.do_GET`, `Handler.do_POST`, `Handler.handle_import`, `main` | HTTPS entry point and request routing |
-| [`backend/history_permissions.py`](../../backend/history_permissions.py) | `visible_change_history`, `visible_subnet_batch_reason` | Both inventory history responses; essential administrator events independent of optional features, with hidden-inventory filtering and existing association redaction; see [administrator audit history](04-Authentication-and-Permissions.md#administrator-audit-history) |
+| [`backend/history_permissions.py`](../../backend/history_permissions.py) | `visible_change_history`, `visible_subnet_batch_reason` | Both inventory history responses; essential administrator events independent of optional features, with hidden-inventory filtering and existing association redaction; see [administrator audit history](Authentication-and-Permissions.md#administrator-audit-history) |
 | [`backend/service_desk.py`](../../backend/service_desk.py) | `read_ticket_list`, `read_ticket_attachment`, `save_ticket_request` | Transactional ticket storage and employee/IT projections |
 | [`backend/service_desk_attachments.py`](../../backend/service_desk_attachments.py) | `validate_ticket_attachments`, `insert_ticket_attachments` | File format validation and transaction-bound retained quota |
 | [`interface/service-desk.js`](../../interface/service-desk.js) | `hydrateTicketQueue`, `hydrateTicketReporting`, `hydrateServiceDeskSettings` | Employee and technician queues, shared ticket details, activity dashboard and administrator calendar and categories |
@@ -148,13 +148,13 @@ Start in [`import_drafts.py`](../../backend/import_drafts.py) (`ImportDrafts.beg
 
 Published inventory behaviour comes from [tagged v1.3.3 source](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html), including `createInventoryBackup`, `validateBackupVersion` and `normaliseImportedBackupAndPlanLegacyMountRepairs`. For declarations and search locations in the v2.2 application, use the [Function Index](Function-Index.md). Older source investigations remain in the [historical Git snapshot](https://github.com/Caffoot/Caffoot-Lite/tree/049262f196be494074f698a72f377153f202171b/docs/required-only), not as new specifications.
 
-See [coding conventions](06-Coding-and-Naming-Conventions.md) and [tests](08-Testing-and-Maintenance.md).
+See [coding conventions](../standards/Coding-and-Naming-Conventions.md) and [tests](../standards/Testing-and-Maintenance.md).
 
 Rack printing uses `printRackElevation` for the existing document and default separate print view. `printRackElevationInFrame` is the explicitly selected same-tab trial. `readRackDimension` and `formatRackDimension` read saved modern/legacy dimensions without inventing values; `rackPhysicalDetails` supplies defaults only for a new rack. See the Issue #306 section of [Modular Interface](Modular-Interface.md) for the trial and acceptance gate.
 
-The approved owner follow-up uses `updateRackDragPointerLabel` and `clearRackDragPointerLabel` with the pinned preview styles. Vertical drops reuse `renderRackViewPreservingScrollPosition`; placement validation and persistence are unchanged. `initialiseAccountEmailVerification` connects the saved verification badge and guided inline form to the existing proof endpoints. On Sign In, `resetRecoveryFlow` clears secret fields and `showRecoveryFeedback` keeps neutral results visible. The recovery backend remains username-only. See [Account Recovery](Account-Recovery.md).
+The approved owner follow-up uses `updateRackDragPointerLabel` and `clearRackDragPointerLabel` with the pinned preview styles. Vertical drops reuse `renderRackViewPreservingScrollPosition`; placement validation and persistence are unchanged. `initialiseAccountEmailVerification` connects the saved verification badge and guided inline form to the existing proof endpoints. On Sign In, `resetRecoveryFlow` clears secret fields and `showRecoveryFeedback` keeps neutral results visible. The recovery backend remains username-only. See [Account Recovery](../development-guide/Account-Recovery.md).
 
-Email proof helpers now use `email_proof_secret`, `email_attempts_remaining`, `issue_email_proof` and `confirm_email_proof` for account-bound eight-digit challenges. Schema 10 and the approved transition are documented in [Account Recovery](Account-Recovery.md). The exact inventory trial route preserves the default print action and its security boundary.
+Email proof helpers now use `email_proof_secret`, `email_attempts_remaining`, `issue_email_proof` and `confirm_email_proof` for account-bound eight-digit challenges. Schema 10 and the approved transition are documented in [Account Recovery](../development-guide/Account-Recovery.md). The exact inventory trial route preserves the default print action and its security boundary.
 
 ## Device Editor Amendments
 
@@ -209,7 +209,7 @@ For independent schema-upgrade and complete-directory restoration checks, see
 [fictional fixture](../../tests/fixtures/upgrade_restore.py). These test helpers
 are outside the Function Index's documented runtime scope; no runtime function
 or declaration location changes in this verification batch. The
-[rehearsal guide](Upgrade-And-Restore-Rehearsal.md) explains the comparison method.
+[rehearsal guide](../development-guide/Upgrade-And-Restore-Rehearsal.md) explains the comparison method.
 
 `renderRoleCatalogue`, `renderRoleMemberships` and `accountMfaLabel` display the `/api/users` catalogue and account details without calculating authoritative grants. `previewRoleAction`, `requestRoleChange` and `renderRoleImpact` connect the server's preview/confirmation responses, including stale proofs. `openRoleEditor`, `openRoleLayer` and `closeRoleLayer` keep the new dialogs within existing Users conventions and contain keyboard focus. `roleNotificationMessage` describes queue state rather than delivery. Existing `nextRenderUsers`, `loadCentralUsers` and account-management handlers retain profile/lifecycle functionality.
 
@@ -254,7 +254,7 @@ Department renderer and My Account controls are preserved.
 status action immediately after profile/login content and before the equipment
 placeholder. The action's permission, confirmation and handler are unchanged.
 See the [consolidated Batch 3.4 review](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Visual-Review.md)
-for the original active/inactive administrator and restricted views. Use [Development Status](Development-Status.md) for later acceptance.
+for the original active/inactive administrator and restricted views. Use [Development Status](../development-guide/Development-Status.md) for later acceptance.
 
 ## Release Consistency Checks
 
@@ -262,7 +262,7 @@ for the original active/inactive administrator and restricted views. Use [Develo
 
 `publication_notice_scope` records the active publication surfaces and explicit historical exceptions. `check_publication_notices` rejects residual candidate wording, stale current-version claims and mismatched targets; `_check_publication_links` checks local document/image destinations and sections. `_current_section` requires the named current status sections, `_current_paragraph` requires the named current-direction and documentation-policy paragraphs without scanning adjacent dated records, `_heading_anchors` preserves original section addresses, and `_check_required_time_zone` shares the mandatory operator-supplied IANA TZ rule between candidate and final stacks. Compatibility verification also requires the complete archived v2.1 set, matching notices and original anchors at both legacy paths, correct version indexes and persistent root installation archive links.
 
-The release verifier and tests are outside the retained application [Function Index](Function-Index.md)'s documented scope. No application functions were added, removed or renamed in this transition. See the [release checklist](Security-Fixes-and-Releases.md#mandatory-publication-notice-link-and-version-scan) for the precise scan scope, exceptions and remaining publication conditions.
+The release verifier and tests are outside the retained application [Function Index](Function-Index.md)'s documented scope. No application functions were added, removed or renamed in this transition. See the [release checklist](../standards/Security-Fixes-and-Releases.md#mandatory-publication-notice-link-and-version-scan) for the precise scan scope, exceptions and remaining publication conditions.
 
 <a id="unreleased-v221-account-dialogue"></a>
 

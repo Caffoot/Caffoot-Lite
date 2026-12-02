@@ -70,7 +70,7 @@ wide tables and tab rows retain the application’s horizontal scrolling.
 Representative final images were visually inspected against the existing v2.1
 page-header, card, native form, table, action, theme and responsive conventions,
 and the original approved Return/equipment-journey functional compositions linked
-in the [implementation guide](../../../development-guide/IT-Assets-Issue-Return-and-Write-Off.md#interface-mapping-before-implementation).
+in the [implementation guide](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/IT-Assets-Issue-Return-and-Write-Off.md#interface-mapping-before-implementation).
 Existing navigation/screen fragments/shared styles are also verified unchanged.
 This is source and visual review, **not product-owner acceptance or a pixel-match
 claim**. Every capture is provided for separate owner review; not every image was
@@ -241,7 +241,7 @@ The real issue, mixed/partial return, preparation, held/issued write-off, Device
 closure, Staff/Department links and employee-safe views are integrated using existing
 styles. Original screens, sidebar grouping and controls remain. The earlier
 preparation question is **resolved by the owner's instruction in this session**;
-the [technical guide](../../../development-guide/IT-Assets-Issue-Return-and-Write-Off.md#checkpoint-5b-integrated-interface-and-owner-clarification)
+the [technical guide](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/IT-Assets-Issue-Return-and-Write-Off.md#checkpoint-5b-integrated-interface-and-owner-clarification)
 records the exact rules and reuse of existing check controls. No data-bearing
 field or replacement layout was added.
 

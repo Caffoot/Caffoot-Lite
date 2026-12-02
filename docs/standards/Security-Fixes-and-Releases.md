@@ -101,4 +101,4 @@ This is a proportionality rule, **not** an instruction to run a full security au
 
 The [v2.0.2 security review #255](https://github.com/Caffoot/Caffoot-Lite/issues/255) is complete. The published [v2.0.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2), [release-preparation PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256), [workflow housekeeping PR #257](https://github.com/Caffoot/Caffoot-Lite/pull/257) and [historical documentation PR #258](https://github.com/Caffoot/Caffoot-Lite/pull/258) are historical examples, not steps to repeat.
 
-Use the [testing and maintenance guide](08-Testing-and-Maintenance.md) for technical test details and [INSTALLATION.md](../../INSTALLATION.md) for supported deployment and backup instructions. Keep actionable security reports private under [SECURITY.md](../../SECURITY.md).
+Use the [testing and maintenance guide](Testing-and-Maintenance.md) for technical test details and [INSTALLATION.md](../../INSTALLATION.md) for supported deployment and backup instructions. Keep actionable security reports private under [SECURITY.md](../../SECURITY.md).

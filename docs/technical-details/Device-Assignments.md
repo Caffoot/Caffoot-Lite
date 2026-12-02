@@ -1,7 +1,7 @@
 # Device Assignments
 
 The original assignment implementation merged via PR #382 at
-`05b162aa10a74994c970d0b6dbf111dc59b47513`; its manual acceptance was deferred at that checkpoint. See [Development Status](Development-Status.md) for later acceptance and limitations, and the [v2.2 user guide](../how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md).
+`05b162aa10a74994c970d0b6dbf111dc59b47513`; its manual acceptance was deferred at that checkpoint. See [Development Status](../development-guide/Development-Status.md) for later acceptance and limitations, and the [v2.2 user guide](../how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md).
 The sections below retain the historical initial-allocation contract. Current schema-29-and-later shared Devices support several equal Departments in one physical custody period; see [Shared Devices](../../backend/shared_devices.py) and the [current assignment guide](../how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md). [Batch 3.8 circulation](IT-Assets-Issue-Return-and-Write-Off.md) adds protected stock projections and Schema 17 one-way closure; no original assignment field becomes editable.
 Scope: [Batch 3.4](https://github.com/Caffoot/Caffoot-Lite/issues/368#issuecomment-6881744109).
 

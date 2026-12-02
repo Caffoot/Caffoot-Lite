@@ -1,8 +1,8 @@
-# 01 — Architecture
+# Architecture
 
 ## In Simple Terms
 
-**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
+**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 Shared role tables, permission policy and MFA govern account access. Optional features have independent rules. Staff and Department equipment assignments, IT Assets, Suppliers, purchasing and Equipment Lifecycle share the same application. Service Desk adds technician/employee ticket workflows, reporting, email templates and notifications on the same server and database. Refer to [Role Permissions](Role-Permissions.md), [Optional Features](Optional-Features.md) and [Staff Directory Foundation](Staff-Directory-Foundation.md) for their established contracts.
 
@@ -51,4 +51,4 @@ The architecture is deliberately modest. There is one central SQLite inventory, 
 
 ### Related Reading
 
-[Database](02-Database.md) · [Frontend and API](03-Frontend-and-Backend.md) · [Authentication](04-Authentication-and-Permissions.md) · [Tests](08-Testing-and-Maintenance.md)
+[Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [Authentication](Authentication-and-Permissions.md) · [Tests](../standards/Testing-and-Maintenance.md)

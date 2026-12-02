@@ -1,6 +1,6 @@
 # IT Assets: Issue, Return And Write Off
 
-> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
+> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](../development-guide/Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
 
 
 ## Unassigned Device Return Correction — 16 November 2026
@@ -48,7 +48,7 @@ Read gates. Original records and all Schema 17 definitions remain unchanged.
 
 ## Current Implementation
 
-Published v2.2 implements issue, partial/mixed return, preparation, held/issued write-off and protected Staff/Department/My Equipment projections. The [user instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md) describe the workflow. See [Development Status](Development-Status.md) for accepted verification limits and [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/IT-Assets-Issue-Return-and-Write-Off.md) for dated implementation results.
+Published v2.2 implements issue, partial/mixed return, preparation, held/issued write-off and protected Staff/Department/My Equipment projections. The [user instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md) describe the workflow. See [Development Status](../development-guide/Development-Status.md) for accepted verification limits and [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/IT-Assets-Issue-Return-and-Write-Off.md) for dated implementation results.
 
 ## Authority And Scope
 

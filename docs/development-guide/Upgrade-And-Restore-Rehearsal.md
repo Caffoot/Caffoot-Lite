@@ -103,5 +103,5 @@ authorised deployment:
    accounts, MFA, SMTP or TLS identity.
 
 See [Installation](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation),
-[Role Permissions](Role-Permissions.md#backup-and-rollback) and the
+[Role Permissions](../technical-details/Role-Permissions.md#backup-and-rollback) and the
 [Batch 05 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/milestone-01-batch-05/Report.md).

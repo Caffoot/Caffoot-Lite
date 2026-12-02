@@ -1,6 +1,6 @@
 # IT Assets Stock Intake
 
-> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
+> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](../development-guide/Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
 
 > **Historical intake checkpoint:** Batch 3.7 merged and was visually accepted via PR #388 at
 > `7f91f5d42feb3916cfab060abd5ca4b1558a92ba`. The dated verification below records
@@ -91,4 +91,4 @@ existing Optional Features browser regression passed with eight further captures
 See [the evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stock-intake/Report.md)
 for exact commands, Docker/documentation checks, screenshots and limitations.
 
-Issue, return, write-off, quantity corrections, Device registration, associated equipment, dashboards, Low Stock, Suppliers and Service Desk are part of published v2.2. Specification-correction storage has no general screen or API. Stocktakes remain a [future proposal](https://github.com/Caffoot/Caffoot-Lite/issues/322). Use [Development Status](Development-Status.md) for accepted verification limits.
+Issue, return, write-off, quantity corrections, Device registration, associated equipment, dashboards, Low Stock, Suppliers and Service Desk are part of published v2.2. Specification-correction storage has no general screen or API. Stocktakes remain a [future proposal](https://github.com/Caffoot/Caffoot-Lite/issues/322). Use [Development Status](../development-guide/Development-Status.md) for accepted verification limits.

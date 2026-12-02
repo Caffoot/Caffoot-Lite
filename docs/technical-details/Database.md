@@ -1,6 +1,6 @@
-# 02 — SQLite Database
+# SQLite Database
 
-> **Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
+> **Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 > **Historical Stage 6.2 checkpoint — 24 November 2026:** `2107de3668b08c5abdfdae6fe231a3114bbfc380` used schema 28. Its isolated schema-10 → 28 result remains in the [Stage 6.2 evidence](../development-handovers/evidence/stage-6-2/README.md). It does not establish current schema-32 upgrade/recovery acceptance.
 
@@ -92,13 +92,13 @@ The `record_json`/`value_json` columns have SQLite JSON-validity checks. The sch
 
 `server.connect()` opens SQLite with foreign keys enabled and a busy timeout. Save modules such as [`device_saves.py`](../../backend/device_saves.py), [`ipam_saves.py`](../../backend/ipam_saves.py) and [`collection_saves.py`](../../backend/collection_saves.py) use `BEGIN IMMEDIATE` and commit or roll back their changes as one operation. The device writer checks the stored revision and reservation before committing.
 
-[`inventory.py`](../../backend/inventory.py) reconstructs the established inventory-shaped representation from the tables for validation/UI compatibility. Its `stage_inventory` checks durable Device dependencies under the write lock. Identical protected rows retain their identities and revisions. A changed or missing protected Device rejects the whole replacement. Account and security rows are outside the transaction's replacement scope. [Migration details](05-Inventory-and-Migration.md)
+[`inventory.py`](../../backend/inventory.py) reconstructs the established inventory-shaped representation from the tables for validation/UI compatibility. Its `stage_inventory` checks durable Device dependencies under the write lock. Identical protected rows retain their identities and revisions. A changed or missing protected Device rejects the whole replacement. Account and security rows are outside the transaction's replacement scope. [Migration details](Inventory-and-Migration.md)
 
 The database also holds Change History separately. Record-specific event behaviour is implemented by the related save operations; it is not an invitation to invent a new audit platform.
 
 ## Profile, Mail And Audit Storage
 
-`account_profiles` holds optional personal details, saved verification status and bounded photo bytes. `account_email_proofs` binds a keyed code digest to an opaque challenge, account, purpose, saved email and expiry. `account_email_attempts` retains failed confirmation timestamps for the rolling budget. No plain code is stored. See [Account Recovery](Account-Recovery.md) for limits, resend and upgrade behaviour.
+`account_profiles` holds optional personal details, saved verification status and bounded photo bytes. `account_email_proofs` binds a keyed code digest to an opaque challenge, account, purpose, saved email and expiry. `account_email_attempts` retains failed confirmation timestamps for the rolling budget. No plain code is stored. See [Account Recovery](../development-guide/Account-Recovery.md) for limits, resend and upgrade behaviour.
 
 Protected account/security events are stored with the shared audit history and filtered by server-side visibility rules. The private SMTP configuration is a separate file beside SQLite; the installation email-proof secret is `account-email-secret.key` in that private directory. Back up the whole persistent directory, including those files and TLS, rather than SQLite alone.
 
@@ -108,7 +108,7 @@ The container mount is the persistence boundary. Back up and restore the deploye
 
 ### Related Reading
 
-[Architecture](01-Architecture.md) · [Inventory and migration](05-Inventory-and-Migration.md) · [Code reference](07-Function-and-Code-Reference.md)
+[Architecture](Architecture.md) · [Inventory and migration](Inventory-and-Migration.md) · [Code reference](Function-and-Code-Reference.md)
 
 Schema 15 adds [Device Assignments](Device-Assignments.md) without changing any
 existing records or inferring stock/readiness. Referenced Devices and recipients

@@ -2,7 +2,7 @@
 
 The [Issue #309 presentation amendment](https://github.com/Caffoot/Caffoot-Lite/issues/309) uses one 16px gap between main tabs and the first content block. Headings and secondary navigation keep their own internal spacing. Audit Trail places its tabs before the four shared totals, which remain visible on every Audit tab. Twenty-six previously text-only tabs use the existing shared SVG icons; their labels and actions are unchanged. Focusing a tab reveals its complete label by scrolling only that navigation row. The pinned source files and backend permissions remain unchanged.
 
-The modular interface was released in v2.1. It uses HTML screen modules, separate JavaScript and the twelve approved source stylesheets, with recorded owner amendments. The existing `/`, `/setup`, `/inventory` and inventory fragment entry points remain available. See [Development Status](Development-Status.md) to distinguish published source from later account and Staff workspace additions.
+The modular interface was released in v2.1. It uses HTML screen modules, separate JavaScript and the twelve approved source stylesheets, with recorded owner amendments. The existing `/`, `/setup`, `/inventory` and inventory fragment entry points remain available. See [Development Status](../development-guide/Development-Status.md) to distinguish published source from later account and Staff workspace additions.
 
 ## Source And Rendering
 
@@ -41,7 +41,7 @@ Optional email verification requires an authenticated session, CSRF proof and th
 
 Email operations have a separate bounded request limit; the existing five-failures/fifteen-minute peer-and-username login limiter is unchanged. Significant blocked sign-ins produce protected, deduplicated audit events. Essential account/security notices go only to verified affected addresses and active verified administrators. Notices are coalesced for one minute per recipient and delivered through a bounded, best-effort queue. Mail failures do not undo account operations or prevent ordinary use. Delivery is not guaranteed across process termination, and no real external mail-provider result is claimed by the automated tests.
 
-See [Account Recovery](Account-Recovery.md) for the strictly local emergency procedure. There is no HTTP endpoint for host recovery.
+See [Account Recovery](../development-guide/Account-Recovery.md) for the strictly local emergency procedure. There is no HTTP endpoint for host recovery.
 
 ## Checks And Private Acceptance
 
@@ -55,7 +55,7 @@ Build only from the clean implementation commit:
 python scripts/build_private_acceptance.py --expected-branch APPROVED_BRANCH --expected-commit APPROVED_FULL_SHA --save /path/to/private-acceptance.tar
 ```
 
-Use the explicitly approved branch name and full 40-character commit SHA for the two placeholders; follow the [private acceptance runbook](Private-Raspberry-Pi-Acceptance.md) for the mandatory checks. The script rejects a detached HEAD, checkout mismatches and local changes before Docker. It builds a local image from `git archive`, labels it with the exact commit and verifies that label. When a build proxy requires a private CA, add `--build-ca /path/to/trusted-ca-bundle.pem`. Docker mounts this optional bundle only while installing packages; it is not stored in the image. For the opt-in Compose lifecycle test, set `CAFFOOT_BUILD_CA` to the same bundle path. It has no image push, merge or release action. It must not be used as evidence of a successful build when dependency access fails. See the [Issue #282 handover](../historical/development-handovers/v2.1.md) for current results and limitations.
+Use the explicitly approved branch name and full 40-character commit SHA for the two placeholders; follow the [private acceptance runbook](../development-guide/Private-Raspberry-Pi-Acceptance.md) for the mandatory checks. The script rejects a detached HEAD, checkout mismatches and local changes before Docker. It builds a local image from `git archive`, labels it with the exact commit and verifies that label. When a build proxy requires a private CA, add `--build-ca /path/to/trusted-ca-bundle.pem`. Docker mounts this optional bundle only while installing packages; it is not stored in the image. For the opt-in Compose lifecycle test, set `CAFFOOT_BUILD_CA` to the same bundle path. It has no image push, merge or release action. It must not be used as evidence of a successful build when dependency access fails. See the [Issue #282 handover](../historical/development-handovers/v2.1.md) for current results and limitations.
 
 
 Batch 02 presentation corrections use `styles/themes.css` for the existing slate dark palette across page and external modal mounts; high-specificity shared controls consume theme tokens with unchanged light fallbacks. `sign-in-controls.css` applies that palette to the public authentication flow without changing protected asset access. The existing preference is also applied by `applySignInTheme` in `sign-in.js`. See the [Batch 02 verification record](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/owner-acceptance-batch-02.md) for measured results and remaining owner acceptance.

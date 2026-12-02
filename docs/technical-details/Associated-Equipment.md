@@ -1,6 +1,6 @@
 # Associated Equipment — Backend Operations
 
-> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
+> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](../development-guide/Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
 
 Schema 18 provides explicit associations; schema 19 adds audited direct assignment closure and successor links on the canonical assignment table. The physical-return path preserves its original safeguards. Registered custody transfers use the existing ledger without a receipt or held/Ready increase; Devices-only handovers create no stock. Device status, location, rack and IPAM stay unchanged. The owner-approved [direct sequence](Direct-Handover-Decision.md) remains the technical contract.
 
@@ -152,11 +152,11 @@ conflicting operation references return 409. Successful writes return 200 with
 
 ## Checkpoint A Verification
 
-Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
+Use [Development Status](../development-guide/Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
 
 ## Checkpoint B Verification
 
-Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
+Use [Development Status](../development-guide/Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
 
 ## Earlier C And Partial D Checkpoints
 
@@ -252,8 +252,8 @@ recorded before starting the handover remain true historical facts if it fails.
 
 ### D Verification
 
-Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
+Use [Development Status](../development-guide/Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
 
 ## Remaining Acceptance
 
-Use [Development Status](Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).
+Use [Development Status](../development-guide/Development-Status.md) for current acceptance and limitations. Dated verification results remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Associated-Equipment.md).

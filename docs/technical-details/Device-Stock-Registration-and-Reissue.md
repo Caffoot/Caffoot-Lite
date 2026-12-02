@@ -1,6 +1,6 @@
 # Device Stock Registration And Reissue
 
-> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
+> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](../development-guide/Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
 
 
 ## Preflight And Approved Approach
@@ -57,7 +57,7 @@ fields. Any need to alter that boundary must return to the owner.
 The current accepted v2.1 editor and Details layout, shared styles and navigation
 remain authoritative. The pinned source is
 `c26db4a56bbc30f95b56201e81a7a76d13c6037b:future-design/approved/devices-details-forms-batch-04.html`,
-indexed in [Approved HTML Integration](Approved-HTML-Integration.md).
+indexed in [Approved HTML Integration](../development-guide/Approved-HTML-Integration.md).
 The functional equipment journey and Server storage previews are read from
 [the preserved functional previews](https://github.com/Caffoot/Caffoot-Lite/tree/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/).
 They supply behaviour only; no demo shell, example data or replacement style is
@@ -66,7 +66,7 @@ keyboard access, responsive layout and both themes.
 
 ## Checkpoints And Verification
 
-Use the [testing guide](08-Testing-and-Maintenance.md) for proportionate checks of registration, reissue, permissions, stock and hardware. Accepted release limits are recorded in [Development Status](Development-Status.md); historical batch results do not approve a future change.
+Use the [testing guide](../standards/Testing-and-Maintenance.md) for proportionate checks of registration, reissue, permissions, stock and hardware. Accepted release limits are recorded in [Development Status](../development-guide/Development-Status.md); historical batch results do not approve a future change.
 
 ## Registration Backend Checkpoint
 

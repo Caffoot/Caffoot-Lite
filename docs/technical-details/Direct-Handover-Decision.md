@@ -54,4 +54,4 @@ entries, with no receipt or held/Ready increase. Both canonical holder records,
 preparation evidence and any stock custody commit together. The original
 physical-return path remains separately guarded. See [the API and checks](Associated-Equipment.md#direct-handover-checkpoint-d).
 
-For current acceptance and verification limits, see [Development Status](Development-Status.md). Changes to these controls or rules require a new owner decision.
+For current acceptance and verification limits, see [Development Status](../development-guide/Development-Status.md). Changes to these controls or rules require a new owner decision.
