@@ -41,7 +41,7 @@ The [Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
-The Portainer file uses the published v2.2.1 image. Confirm the GitHub Release, image revision, AMD64/ARM64 manifests and anonymous registry access before pulling it. Do not substitute an unverified image. Compose retains the authorised source-build route. The unchanged v2.2 guide remains available for that version. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
+The Portainer file uses the published v2.2.1 Docker image. Check the [GitHub Release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1), confirm that the image supports your server's processor (AMD64 or ARM64), matches the release revision and can be downloaded without signing in. Do not substitute an unverified image. Docker Compose also lets you build the application from the approved source code. If you use v2.2, follow the guide for that version. When upgrading an existing installation, keep its processor architecture, Docker project and `/data` storage settings. Follow the upgrade and recovery guide rather than replacing your configuration.
 
 ### Environment And Ports
 
