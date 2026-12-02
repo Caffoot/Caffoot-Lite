@@ -1,6 +1,6 @@
 # Caffoot Lite — Public Roadmap
 
-**v2.2.1 maintenance preparation:** Personal Details saving, sign-in restriction feedback and rack styling retain schema 32 and the existing feature set. See [v2.2.1 guides](docs/how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.1.md). Development, testing and owner acceptance are complete. Final-revision checks, merge and publication remain separate gates. Installation requires verified public image availability.
+**v2.2.1 maintenance release:** Personal Details saving, sign-in restriction feedback and rack styling retain schema 32 and the existing feature set. See [v2.2.1 guides](docs/how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.1.md). v2.2.1 is published with verified AMD64/ARM64 images and anonymous registry access. New work requires separate approval.
 
 **Everyday IT Management.** Caffoot Lite brings infrastructure, people, equipment and support work together for small businesses, IT teams and home labs. v2.2 brings together the connected workflows below.
 

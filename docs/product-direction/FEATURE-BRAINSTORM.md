@@ -1,6 +1,6 @@
 # Caffoot Lite — Feature Brainstorm And Milestone Mapping
 
-> **Current direction:** v2.2.1 maintenance preparation retains the v2.2 feature set and schema 32. Development, testing and owner acceptance are complete. Final-revision checks, merge and verified publication remain required. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
+> **Current direction:** v2.2.1 maintenance release retains the v2.2 feature set and schema 32. v2.2.1 is published with verified AMD64/ARM64 images and anonymous registry access. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
 
 ## Our Starting Point
 
