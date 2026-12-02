@@ -31,5 +31,3 @@ This is a snapshot when a request is answered, with no live countdown. A blocked
 Check the username, current password, correct authenticator account and the authenticator device's time. If you were given a temporary password, follow the [mandatory password-change instructions](../v2.2/Roles-Section-Permissions-and-MFA.md#after-an-administrator-gives-you-a-temporary-password). Do not repeatedly reset passwords or enrol again simply to clear a restriction.
 
 If you cannot complete sign-in after the wait, contact your administrator privately. An administrator can check login status and existing security information; the warning itself does not establish why an earlier attempt failed. Required MFA and permissions still apply. First-administrator setup and password recovery have their existing separate guidance and behaviour.
-
-The owner-approved original and its source revision/checksum are recorded in the [screenshot provenance](screenshots/README.md).

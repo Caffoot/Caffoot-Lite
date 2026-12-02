@@ -22,7 +22,7 @@ Changing an email address removes its previous verification. The account owner m
 
 ![Manage alex.morgan in the desktop light theme, showing the Personal Details fields, optional email verification status and orange Done button.](screenshots/personal-details.png)
 
-*Done saves changed Personal Details before closing. Other account controls continue to save separately. This owner-approved capture shows fictional details on the accepted private ARM64 revision.*
+*Done saves changed Personal Details before closing. Other account controls continue to save separately.*
 
 ## Cancel Personal Edits
 
@@ -44,5 +44,3 @@ Invalid fields become visible on **Personal Details** for correction. A rejected
 If another person saved newer details, the revision check rejects the stale draft rather than overwriting their work. Note the changes you need, close and discard the stale draft, reopen the account and review the latest values before applying them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](../v2.2/Staff-Members.md#edit-staff-and-shared-personal-details).
 
 If the message says **Personal Details saved. Unable to refresh the latest account data. Reload the page.**, the save succeeded and the dialogue closes. Reload to obtain the current Staff/account data; do not repeat the save merely because refreshing failed.
-
-Screenshot originals, exact source revision and checksums are recorded in the [screenshot provenance](screenshots/README.md).

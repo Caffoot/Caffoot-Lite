@@ -1,6 +1,6 @@
 # Network Racks — v2.2.1 Unreleased Corrections
 
-**Unreleased:** this supplement describes the approved v2.2.1 rack styling corrections. Published installations should use the [complete v2.2 rack guide](../v2.2/Racks.md). This is not installation or upgrade guidance.
+**Unreleased:** this supplement describes the v2.2.1 rack styling corrections. Published installations should use the [complete v2.2 rack guide](../v2.2/Racks.md). This is not installation or upgrade guidance.
 
 ## What Changes
 
@@ -43,5 +43,3 @@ The same confirmation styling applies to independent horizontal accessories. A s
 ## If Something Looks Wrong
 
 Check the selected rack and **Front**/**Rear** face first. Empty rail marks are height guides, while coloured blocks are recorded accessories. If a proposed placement is rejected, check the span, face, side and existing occupants rather than creating a duplicate. Ask an administrator about missing controls or access. Use the [complete rack troubleshooting guidance](../v2.2/Racks.md#protected-relationships-and-troubleshooting) for existing workflows.
-
-Both owner-approved originals and their exact source revision/checksums are recorded in the [screenshot provenance](screenshots/README.md).
