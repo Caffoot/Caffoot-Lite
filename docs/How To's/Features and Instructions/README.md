@@ -2,7 +2,7 @@
 
 ## v2.2.1 — Maintenance
 
-**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** Installation requires verified publication and public image access; see the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for pending gates.
+**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** These instructions are for the current release. See the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for what has changed.
 
 ## v2.2 — Everyday IT Management
 

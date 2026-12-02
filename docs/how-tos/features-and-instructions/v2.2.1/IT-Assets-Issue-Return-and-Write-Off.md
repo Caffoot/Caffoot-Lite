@@ -1,6 +1,6 @@
 # IT Assets: Issue, Return And Write Off
 
-**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** These instructions are for Caffoot Lite v2.2.1. If you use v2.2, read the [v2.2 guides](../v2.2/README.md).
 
 Use IT Assets to record who has equipment, what has physically returned and which items can safely be issued again. An issue reduces available stock; a genuine return records what came back; preparation confirms which returned items are ready; a write-off records equipment that must leave usable inventory. Each action keeps the original equipment identity and a permanent movement record.
 

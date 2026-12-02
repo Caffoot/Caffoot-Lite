@@ -1,6 +1,6 @@
 # Associated Equipment — Backend Operations
 
-> **Technical contract:** v2.2 is the published baseline. Schema numbers below identify migrations and must not be read as the current database version. See [Development Status](Development-Status.md) for current acceptance limits and the [v2.2 instructions](../how-tos/features-and-instructions/v2.2/README.md) for user procedures.
+> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
 
 Schema 18 provides explicit associations; schema 19 adds audited direct assignment closure and successor links on the canonical assignment table. The physical-return path preserves its original safeguards. Registered custody transfers use the existing ledger without a receipt or held/Ready increase; Devices-only handovers create no stock. Device status, location, rack and IPAM stay unchanged. The owner-approved [direct sequence](Direct-Handover-Decision.md) remains the technical contract.
 

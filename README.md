@@ -12,7 +12,7 @@ Caffoot Lite is free, self-hosted IT asset management and ticketing software tha
 
 *Simplicity in everything.*
 
-> **v2.2.1 release preparation:** installation requires a verified GitHub Release, public AMD64/ARM64 image and anonymous registry access after publication. [Published v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) remains available for existing users.
+> **Latest release: [v2.2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1)** — released on 2 December 2026. If you use an earlier version, [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) remains available.
 
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 
@@ -102,7 +102,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-The [v2.2.1 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.1.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The intended image is `ghcr.io/caffoot/caffoot-lite:v2.2.1`; pull it only after verified publication. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
+The [v2.2.1 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.1.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The published image is `ghcr.io/caffoot/caffoot-lite:v2.2.1`; verify the image and architecture for your installation. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
 
 **Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 

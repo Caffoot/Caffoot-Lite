@@ -1,21 +1,21 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** These instructions are for Caffoot Lite v2.2.1. If you use v2.2, read the [v2.2 guides](../v2.2/README.md).
 
 Choose the procedure for the installation you already have.
 
 | Starting Point | Procedure |
 | --- | --- |
 | The standalone v1.3.3 HTML application | Export its inventory with **Download Backup**, then use [Import legacy inventory](#import-legacy-inventory). This is a one-way transfer of inventory into Docker. |
-| An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To v2.2.1](#upgrade-v22-to-the-v221-candidate), after verified publication and an authorised isolated rehearsal. Both use schema 32. |
+| An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To v2.2.1](#upgrade-v22-to-the-v221-candidate), after an authorised isolated rehearsal. Both use schema 32. |
 | An existing v2.1 Docker installation | Read the retained [v2.1 → v2.2 migration reference](#upgrade-a-v21-docker-installation) and published v2.2 guidance; no direct v2.1 → v2.2.1 rehearsal is claimed. |
 | A Docker installation that needs recovery | Use your external backup tooling and [restore the complete installation with its matching image](#restore-a-complete-installation). A standalone inventory JSON file cannot recover a Docker installation. |
 
 ## Version And Recovery Limits
 
-The accepted v2.2.1 rehearsal used published v2.2 and a private candidate on ARM64 through Portainer, both at schema 32. Owner-supplied output supports complete stopped-volume backup/restore comparisons for both images, candidate integrity checks and owner-reported sign-in, MFA, permissions and representative records. Matching-image rollback to v2.2 was owner-reported; raw rollback extraction/comparison output was not supplied. Trusted HTTPS was owner-reported, without a recorded fingerprint comparison. This is accepted evidence within those limits, not independent execution or proof for every installation.
+Before release, the maintainer tested the v2.2 to v2.2.1 upgrade on an ARM64 server using Portainer. Both versions use the same database structure (schema 32). Backups of the complete stopped data volume were restored and compared, and the upgraded database passed integrity checks. The maintainer reported successful sign-in, multi-factor authentication (MFA), permission and sample record checks, a return to v2.2 and trusted HTTPS. The rollback file comparison and certificate fingerprint were not independently verified. See the [release testing record](../../../historical/development-handovers/v2.2.1.md) for the details.
 
-Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence remains historical. Neither rehearsal establishes recovery after host loss or crashes, off-host tooling, active-writer backups, SQLite journal/sidecar-specific recovery, graceful shutdown or exhaustive record equivalence. Private production legacy exports remain unverified. Preserve complete backups and matching images and verify your own separately authorised isolated recovery. Verify publication and public image access before using the v2.2.1 tag.
+Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do not prove that every installation can be recovered, or that backups taken while the application is writing data are safe. Recovery after a server failure or crash, recovery using tools on another host, SQLite journal and related database files, graceful shutdown, complete record comparisons and real production legacy exports were not fully verified. Keep a complete backup and its matching Docker image. With authorisation, practise upgrading and restoring your own installation in a separate test environment before changing the live system. Confirm that you can obtain the correct public v2.2.1 image.
 
 ## Import Legacy Inventory
 
@@ -77,19 +77,19 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ## Upgrade v2.2 To v2.2.1
 
-This maintenance release keeps schema **32** and introduces no database migration. Schema equality does not make images interchangeable or remove the need for a complete matching-image backup. Use `ghcr.io/caffoot/caffoot-lite:v2.2.1` only after verified publication and an authorised isolated rehearsal. A production transition needs its own approval.
+This maintenance release keeps schema **32** and introduces no database migration. Schema equality does not make images interchangeable or remove the need for a complete matching-image backup. Use `ghcr.io/caffoot/caffoot-lite:v2.2.1` after an authorised isolated rehearsal. A production transition needs its own approval.
 
 1. Obtain separate approval for the exact v2.2.1 image/revision and isolated target. Record the source v2.2 image digest/revision, architecture, actual `/data` mount, project/stack and private environment. Follow [Make A Complete Pre-Upgrade Backup](#make-a-complete-pre-upgrade-backup) and retain the matching v2.2 image.
-2. Restore a consistent stopped snapshot into a different volume/directory. Confirm the candidate cannot access production storage and cannot send unintended mail. Preserve HTTPS identity and trust, ports, environment and IANA `TZ`; deliberately isolate the test endpoint without overwriting the source configuration.
+2. Restore a consistent stopped snapshot into a different volume/directory. Confirm the test installation cannot access live storage or send unintended email. Preserve HTTPS identity and trust, ports, environment and IANA `TZ`; deliberately isolate the test endpoint without overwriting the source configuration.
 3. In the existing isolated Portainer stack's **Editor → Update the stack**, change only the image to the separately verified v2.2.1 image, retaining the actual restored mount and settings. For an existing Compose image-based test definition, replace its image and recreate with the same project/file options. A source-build definition follows [Installation](Installation.md#method-2-docker-compose-source-build) after separate build approval. Do not replace an existing stack with the new-install template.
 4. Inspect the running image architecture/revision and mount, health, trusted HTTPS and About installed version. Check administrator and representative user passwords/MFA, roles/permissions, Department membership, Device/rack records and any other data important to your installation. Check schema 32 and database integrity using authorised read-only tools. Verify the three changed workflows through their guides: [Personal Details](Personal-Details.md), [Sign-In Feedback](Sign-In-Throttling.md) and [Racks](Racks.md).
-5. Restart/recreate with the same mount and verify persistence. If anything differs unexpectedly, stop, preserve the candidate copy/logs privately and investigate. Keep the source, all backups and test volumes. To roll back, stop the candidate and [restore the complete pre-upgrade snapshot with its matching v2.2 image](#roll-back-using-the-complete-pre-upgrade-backup) into a separate clean target. Never run the old image directly on candidate-written data as a substitute for recovery.
+5. Restart/recreate with the same mount and verify persistence. If anything differs unexpectedly, stop, keep the test copy and its logs private and investigate. Keep the source, all backups and test volumes. To roll back, stop the test installation and [restore the complete pre-upgrade snapshot with its matching v2.2 image](#roll-back-using-the-complete-pre-upgrade-backup) into a separate clean target. Never run the old image directly on data written by the upgraded installation as a substitute for recovery.
 
-The accepted rehearsal is described in [Version And Recovery Limits](#version-and-recovery-limits). It does not waive installation-specific recovery verification or authorise another deployment.
+See [Version And Recovery Limits](#version-and-recovery-limits) for what was tested. You must still test recovery for your own installation and obtain authorisation before changing the live system.
 
 ## Upgrade A v2.1 Docker Installation
 
-This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish a direct v2.1 → v2.2.1 rehearsal or verification of public v2.2.1 availability. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition; v2.2.1 testing starts from the separately verified source and backup above.
+This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish that a direct upgrade from v2.1 to v2.2.1 has been tested. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition; v2.2.1 testing starts from the separately verified source and backup above.
 
 v2.2 uses **schema 32**; published v2.1 uses **schema 10**. The application applies pending numbered migrations on startup and rejects a database newer than the image understands.
 
@@ -129,7 +129,7 @@ Reactivation later leaves the login disabled. An administrator must first reacti
 
 1. Stop the upgraded container. If you need its data for investigation or later recovery, back up its complete stopped mount separately and label that copy with its exact image, revision and schema.
 2. [Restore The Complete Pre-Upgrade Snapshot](#restore-a-complete-installation) into a clean target using the matching source image and saved stack settings. Use the stopped backup with that image, because the upgraded database may already be schema 32 or otherwise changed by that image. **Never simply start an older image against the newer migrated database as a rollback.**
-3. Check trusted HTTPS, MFA sign-in, representative inventory, profiles, permissions and private settings. For a v2.2 or candidate source, also check Staff assignments, stock and restricted Service Desk access. Rollback restores the state captured in the backup. Any later changes are absent from that recovery.
+3. Check trusted HTTPS, MFA sign-in, representative inventory, profiles, permissions and private settings. For a v2.2 or v2.2.1 source, also check Staff assignments, stock and restricted Service Desk access. Rollback restores the state captured in the backup. Any later changes are absent from that recovery.
 
 ## Back Up A Complete Installation
 
@@ -143,7 +143,7 @@ Use trusted external host/volume backup tooling selected for your installation. 
 
 ## Restore A Complete Installation
 
-This is administrator guidance for a separately authorised recovery. Complete stopped-volume recovery has accepted historical AMD64 evidence and focused owner-supplied ARM64/Portainer evidence for v2.2 and the private candidate, within the [version and recovery limits](#version-and-recovery-limits). Protect the original backup and source. Recovering a snapshot returns to its capture time; later changes are absent unless separately preserved and supported recovery is established. Do not improvise a merge between old and upgraded databases.
+Administrators should use these steps only for an authorised recovery. Restoring complete backups taken while the application was stopped has been tested on specific AMD64 and ARM64 installations, including v2.2 and the v2.2.1 test build. Read [Version And Recovery Limits](#version-and-recovery-limits) for what was tested. Protect the original backup and installation. Restoring a backup returns your data to the time it was taken. Any later changes will be missing unless you have saved them separately and verified a suitable recovery method. Do not try to merge old and upgraded databases.
 
 1. Create a new, isolated target. Confirm its container is stopped and its `/data` mapping is a new empty volume or a new empty bind directory. Check the mapping before extracting. Keep the source and earlier recovery copies available.
 2. Extract with the external tool, restoring all paths, numeric ownership and modes. Make sure the application user `10001:10001` inside the container can read and write its data and traverse the mount. For a standard rootful bind mount, an administrator can prepare a new directory with `sudo install -d -m 0750 -o 10001 -g 10001 /path/to/new-data` before restoring. For rootless Docker or user namespace remapping, check the ownership as seen inside a container using that mapping. The host IDs can differ. Preserve restrictive modes on private files.

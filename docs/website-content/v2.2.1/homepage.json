@@ -25,7 +25,7 @@
         "targetId": "about"
       }
     ],
-    "downloadLabel": "Unreleased v2.2.1",
+    "downloadLabel": "v2.2.1",
     "footerDescription": "Free, open-source IT management software for small businesses, IT teams and homelabs.",
     "footerTagline": "Everyday IT Management, Simplified.",
     "footerCommunityLinks": [
@@ -48,7 +48,7 @@
     ],
     "footerFeatureHeading": "Explore",
     "footerCommunityHeading": "Get Involved",
-    "copyrightText": "Caffoot · Free And Open Source",
+    "copyrightText": "Caffoot \u00b7 Free And Open Source",
     "footerHelpHeading": "Help & Documentation",
     "footerHelpLinks": [
       {
@@ -76,14 +76,14 @@
         "targetId": "previous-versions"
       }
     ],
-    "footerVersionNote": "v2.2.1 preparation; public actions await verified publication and final website synchronisation."
+    "footerVersionNote": "v2.2.1 \u2014 published maintenance release."
   },
   "hero": {
     "eyebrow": "Simplicity in everything.",
     "headline": "Everyday IT Management, Simplified.",
     "tagline": "tagline",
-    "description": "Free, open-source IT management software for small businesses, IT teams and homelabs. Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place. v2.2.1 is prepared for final review; public installation requires verified publication and final website synchronisation.",
-    "primaryLabel": "Unreleased v2.2.1",
+    "description": "Free, open-source IT management software for small businesses, IT teams and homelabs. Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place. v2.2.1 is published for AMD64 and ARM64 Docker hosts.",
+    "primaryLabel": "v2.2.1",
     "secondaryLabel": "Explore Caffoot",
     "secondaryTarget": "showcase",
     "imageId": "hero-dashboard"
@@ -116,7 +116,7 @@
         "value": "Self-hosted Docker and SQLite with shared accounts and section permissions"
       }
     ],
-    "ctaLabel": "Read Candidate Guidance",
+    "ctaLabel": "Read The Guides",
     "quickLinks": [
       {
         "heading": "Keep IP Addresses Organised",
@@ -154,9 +154,9 @@
     "targetId": "users-and-permissions"
   },
   "whatsNew": {
-    "kicker": "Unreleased v2.2.1",
-    "heading": "Maintenance Candidate",
-    "lead": "Three focused corrections retain schema 32 and existing permissions and security safeguards.",
+    "kicker": "v2.2.1",
+    "heading": "Maintenance Release",
+    "lead": "This update improves saving personal details, temporary sign-in messages and network rack controls without changing existing permissions or security safeguards.",
     "items": [
       {
         "heading": "Personal Details",
@@ -174,36 +174,36 @@
     "releaseNotesLabel": "Release Notes"
   },
   "install": {
-    "kicker": "Unreleased v2.2.1 · Docker & SQLite",
-    "heading": "Candidate Installation Guidance",
-    "lead": "v2.2.1 installation examples are prepared, conditional on verified publication. Download and Copy Stack remain unavailable here until final website synchronisation is separately approved. Read the version-specific guide for prerequisites and safeguards.",
-    "stackLabel": "Unreleased Candidate Configuration",
-    "copyLabel": "Stack Unavailable",
-    "copySuccessLabel": "Stack Unavailable",
-    "copyFailureLabel": "Stack Unavailable",
-    "copySuccessMessage": "No public candidate stack is available.",
-    "copyFailureMessage": "No public candidate stack is available.",
-    "newInstallHeading": "Prepare Before Any Authorised Installation",
+    "kicker": "Get Caffoot Lite v2.2 \u00b7 Docker & SQLite",
+    "heading": "Install Caffoot Lite With Docker",
+    "lead": "Caffoot Lite v2.2.1 is available for AMD64 and ARM64 Docker hosts. Use the new-installation stack for a new installation, or follow the upgrade and recovery guidance for an existing installation.",
+    "stackLabel": "Official Docker / Portainer Stack",
+    "copyLabel": "Copy Stack",
+    "copySuccessLabel": "Copied!",
+    "copyFailureLabel": "Copy Stack",
+    "copySuccessMessage": "Stack copied. Review the server address, port, time zone and persistent storage before deploying.",
+    "copyFailureMessage": "Clipboard access is unavailable here. Select the stack text and copy it manually.",
+    "newInstallHeading": "New Installation: Before You Deploy",
     "newInstallSteps": [
-      "Use published v2.2 instructions for the current release. v2.2.1 installation requires verified publication.",
-      "For any separately authorised isolated test, verify its exact source/image revision and host architecture.",
-      "Keep distinct storage and endpoint, correct HTTPS identity and IANA time zone, and protect configuration and secrets.",
-      "Preserve the complete stopped-data backup and matching image. Verify isolated recovery before relying on a backup."
+      "Check the actual published release and image for your host architecture before deployment.",
+      "Choose the correct server address, an unused host port and an appropriate IANA time zone.",
+      "For a new installation, use a persistent data mount and establish HTTPS trust before creating the first administrator and enrolling MFA.",
+      "Back up the complete persistent data and verify recovery. A named volume is not itself a backup."
     ],
     "links": [
       {
-        "label": "Candidate Installation Guide",
+        "label": "Read The Installation Guide",
         "targetId": "installation"
       },
       {
-        "label": "Published v2.2 Guides",
-        "targetId": "historical22Guides"
+        "label": "Published v2.1 Installation Instructions",
+        "targetId": "historical21Install"
       }
     ],
     "ownFolderHeading": "Prefer Your Own Folder?",
     "ownFolderBody": "A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.",
     "upgradeHeading": "Upgrading Your Installation",
-    "upgradeBody": "v2.2 → v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 → v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery.",
+    "upgradeBody": "Do not replace your existing stack with a new-install example. Preserve the exact /data mapping, ports, HTTPS identity, environment and secrets. Back up the complete stopped installation, including database, TLS files and account-email key when present. The upgrade from v2.1 to v2.2 (database schema 10 to 32), recovery from complete stopped-volume backups and rollback using the matching image have been tested locally on AMD64 with fictional data, using the exact source builds. Recovery on Raspberry Pi, Portainer or ARM64, actual off-host backup tools, recovery after host loss or crashes, backups while data is being written, recovery with SQLite journal files present and graceful shutdown have not been verified. Verify your own isolated recovery with the matching image and backup.",
     "legacyBody": "The original standalone v1.3.3 edition remains available separately for browser-local use. It does not have shared server accounts and needs regular JSON exports."
   },
   "community": {
@@ -272,7 +272,7 @@
       {
         "id": "docker",
         "question": "Do I need Docker, a database or a container manager?",
-        "answer": "The shared server edition uses Docker and SQLite; standalone v1.3.3 runs in one browser. Published v2.2 supports AMD64 and ARM64. v2.2.1 public installation requires verified publication, platforms and anonymous image access."
+        "answer": "The shared server edition uses Docker and SQLite; standalone v1.3.3 runs in one browser. Published v2.2 supports AMD64 and ARM64. v2.2.1 supports AMD64 and ARM64; public image access is verified."
       },
       {
         "id": "offline",
@@ -312,7 +312,7 @@
       {
         "id": "upgrade",
         "question": "Can I upgrade or import my standalone inventory?",
-        "answer": "Use the guide for your installed version. v2.2.1 installation requires verified publication and an authorised isolated rehearsal. v2.2 → v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 → v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery. Legacy import from published v1.3.3 is one-way inventory transfer, not Docker recovery."
+        "answer": "Use the guide for your installed version. Before upgrading, back up the complete installation and practise restoring it in a separate test environment with authorisation. v2.2.1 uses the same database structure as v2.2. Keep your existing data location (/data), stack settings, ports, HTTPS certificates and secrets. Upgrade and recovery were tested on specific installations, but these tests do not guarantee recovery on every server or after a crash or hardware failure. Keep the backup and its matching Docker image. Read the upgrade and recovery guide for the full procedure and testing limits. Importing a v1.3.3 backup transfers inventory only; it does not restore a Docker installation."
       },
       {
         "id": "physical-and-virtual",
@@ -523,11 +523,11 @@
     "points": [
       {
         "heading": "Standalone v1.3.3 Export",
-        "body": "Create a portable JSON copy using Settings & Data → Data Management → Download Backup. Store it outside your browser."
+        "body": "Create a portable JSON copy using Settings & Data \u2192 Data Management \u2192 Download Backup. Store it outside your browser."
       },
       {
         "heading": "Standalone v1.3.3 Restore",
-        "body": "In Data Management → Back Up & Restore, select Choose Backup File. Review the validation summary and replacement confirmation before restoring, then check the expected records. Restore replaces inventory; it does not merge it."
+        "body": "In Data Management \u2192 Back Up & Restore, select Choose Backup File. Review the validation summary and replacement confirmation before restoring, then check the expected records. Restore replaces inventory; it does not merge it."
       },
       {
         "heading": "Protect Browser Data",
@@ -548,7 +548,7 @@
         "heading": "Restore A Backup",
         "steps": [
           "Open Caffoot Lite and go to Settings & Data.",
-          "Under Data Management → Back Up & Restore, select Choose Backup File.",
+          "Under Data Management \u2192 Back Up & Restore, select Choose Backup File.",
           "Select your compatible JSON backup, review the validation summary and confirm replacement only when the proposed inventory is correct.",
           "Check that your expected records are present."
         ]

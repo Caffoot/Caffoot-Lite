@@ -1,6 +1,6 @@
 # Caffoot Lite v2.2.1 — Release Notes
 
-The [v2.2.1 release notes](historical/release-notes/Release-Notes-v2.2.1.md) record the maintenance changes, accepted evidence, limits and pending gates. This retained address preserves earlier links.
+Read the [v2.2.1 release notes](historical/release-notes/Release-Notes-v2.2.1.md) to find out what changed, what was tested and which issues remain open. This page keeps earlier links working.
 
 <a id="caffoot-lite-v221--draft-release-notes"></a>
 
@@ -28,4 +28,4 @@ The [v2.2.1 release notes](historical/release-notes/Release-Notes-v2.2.1.md) rec
 
 <a id="remaining-gates-and-deferred-work"></a>
 
-[Remaining Gates And Deferred Work](historical/release-notes/Release-Notes-v2.2.1.md#remaining-gates-and-deferred-work)
+[Open Issues And Future Work](historical/release-notes/Release-Notes-v2.2.1.md#remaining-gates-and-deferred-work)

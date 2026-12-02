@@ -4,7 +4,9 @@ Thank you for helping improve Caffoot Lite. Whether you report a problem, sugges
 
 ## Start With An Agreed Scope
 
-The v2.2.1 maintenance release is prepared at schema 32 with development, testing, independent review and owner acceptance complete at the accepted B4 revision. Final-revision checks and separately approved merge and publication remain required. Published v2.2 records remain available. Start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md). Read [AGENTS.md](AGENTS.md), the [development guide](docs/development-guide/README.md) and the relevant existing code, tests and approved decisions before making changes.
+The current release is Caffoot Lite v2.2.1. If you would like to contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what has been completed and what is planned.
+
+Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 
 Check [existing feature requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) before opening an [issue](https://github.com/Caffoot/Caffoot-Lite/issues/new/choose). Use one issue per feature or improvement. The maintainer agrees what to build, how it should behave and when it is ready. Record decisions, scope changes and acceptance in that issue. Keep pull requests focused on the agreed work; don't start speculative features, unsolicited audits or unrelated architectural changes.
 

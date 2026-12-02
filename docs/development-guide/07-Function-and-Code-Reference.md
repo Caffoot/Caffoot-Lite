@@ -1,6 +1,8 @@
 # 07 — Function And Code Reference
 
-## Unreleased v2.2.1 Sign-In Throttling Feedback
+<a id="unreleased-v221-sign-in-throttling-feedback"></a>
+
+## v2.2.1 Sign-In Throttling Feedback
 
 [`LoginThrottle.remaining_seconds`](../../backend/login_throttle.py) reads rolling failure timestamps under the existing lock; `allowed` shares this calculation. [`sign_in_throttle_feedback`](../../backend/request_auth.py) converts the wait to rounded-up minutes and structured neutral feedback. [`server.py`](../../backend/server.py) uses it for normal login and required enrolment, preserving HTTP 401 and existing audit/notification paths. [`sign-in.js`](../../interface/sign-in.js) renders the approved heading and server message in the existing alert. See [authentication boundaries](04-Authentication-and-Permissions.md#unreleased-v221-sign-in-feedback) and [user guidance](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
 
@@ -262,6 +264,8 @@ for the original active/inactive administrator and restricted views. Use [Develo
 
 The release verifier and tests are outside the retained application [Function Index](Function-Index.md)'s documented scope. No application functions were added, removed or renamed in this transition. See the [release checklist](Security-Fixes-and-Releases.md#mandatory-publication-notice-link-and-version-scan) for the precise scan scope, exceptions and remaining publication conditions.
 
-## Unreleased v2.2.1 Account Dialogue
+<a id="unreleased-v221-account-dialogue"></a>
+
+## v2.2.1 Account Dialogue
 
 In [`interface/application.js`](../../interface/application.js), `userProfileChanged` detects editable personal drafts, `requestUserWorkspaceClose` confirms discarding, and `saveUserWorkspace` validates and commits through the existing profile route before closing. `updateUserWorkspace` retains draft values, original revision and comparison values across independent account operations. `closeUserWorkspace` is the unconditional internal closure path. The existing `tests/native-acceptance-corrections.cjs` supports `CAFFOOT_CORRECTIONS_ONLY_PERSONAL=1` for the focused real HTTPS/SQLite browser checks; `tests/users-roles-interface.cjs` continues to exercise independent account and role operations.

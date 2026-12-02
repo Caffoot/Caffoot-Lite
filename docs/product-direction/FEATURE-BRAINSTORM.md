@@ -1,6 +1,6 @@
 # Caffoot Lite — Feature Brainstorm And Milestone Mapping
 
-> **Current direction:** v2.2.1 maintenance preparation retains the v2.2 feature set and schema 32. Development, testing and owner acceptance are complete. Final-revision checks, merge and verified publication remain required. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
+> **Current direction:** Caffoot Lite v2.2.1 is available and includes the features introduced in v2.2. The ideas below are for discussion, not agreed development work. See [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md) for the current position.
 
 ## Our Starting Point
 
@@ -55,7 +55,7 @@ The current [public roadmap](../../ROADMAP.md) remains authoritative for publish
 | Secure remote access deployment guidance | [Existing #300](https://github.com/Caffoot/Caffoot-Lite/issues/300); cross-cutting | Across milestones | Reach a self-hosted service safely when away from the office |
 | Backup, restore and migration experience | [Existing #301](https://github.com/Caffoot/Caffoot-Lite/issues/301); review current behaviour before scoping | Across milestones | Keep control of business data and recover when things go wrong |
 
-**Important:** A proposed name here does **not** imply that the current application lacks every part of the behaviour. Before opening a new feature issue, compare the suggestion with published v2.2 functionality to avoid duplicates.
+**Important:** A proposed name here does **not** imply that the current application lacks every part of the behaviour. Before suggesting a feature, check whether it already exists in v2.2.1.
 
 ## Suggested Milestone Boundaries
 
@@ -139,5 +139,5 @@ These original planning questions are retained for later proposals. Follow the d
 - **Agreed vision:** a self-hosted IT management and identity platform, with *Lite* meaning simplicity and data sovereignty at its core.
 - **Planning updated 10 November 2026:** six GitHub Milestones #20–#25 remain; #232, #233 and #292 moved into Milestone 01 alongside new #352; nine inventory-tool issues moved to 03; Milestone 02 unchanged; future departmental idea #353 remains unassigned. See the current issue milestone fields and [#351 checkpoint](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6764257679).
 - **Current decision boundary:** Milestone 01 is delivered in published v2.2. Other proposals remain unapproved unless their issue records a later explicit decision; no release date or blanket implementation approval is implied.
-- **Current next steps:** follow [Development Status](../development-guide/Development-Status.md) for the published v2.2 baseline and links to accepted verification limits. The original Department Details and feature-planning questions above are historical; do not restart settled work or implement another proposal from this register without its own approval.
+- **Current next steps:** follow [Development Status](../development-guide/Development-Status.md) for the current release and links to testing information. The original Department Details and feature-planning questions above are historical; do not restart settled work or implement another proposal from this register without its own approval.
 - **Not affected:** the published v2.1 release, its approved designs, or existing functionality; future work still needs separate approval.

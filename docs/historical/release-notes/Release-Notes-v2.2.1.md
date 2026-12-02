@@ -1,6 +1,6 @@
 # Caffoot Lite v2.2.1 — Release Notes
 
-**Release preparation.** This maintenance release contains the accepted corrections below and keeps database **schema 32**. Use the intended v2.2.1 image only after the GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following separately approved publication. The [complete guides](../../how-tos/features-and-instructions/v2.2.1/README.md) retain installation and recovery safeguards.
+**Published 2 December 2026.** Caffoot Lite v2.2.1 improves saving personal details, temporary sign-in messages and network rack controls. The database structure remains unchanged (schema 32). The Docker image is publicly available for supported 64-bit Intel/AMD (AMD64) and ARM (ARM64) servers. Read the [user and administrator guides](../../how-tos/features-and-instructions/v2.2.1/README.md) before installing or upgrading.
 
 ## Personal Details In Manage Permissions
 
@@ -30,16 +30,18 @@ See the [rack instructions](../../how-tos/features-and-instructions/v2.2.1/Racks
 
 The permanent [user and administrator collection](../../how-tos/features-and-instructions/v2.2.1/README.md) carries forward unchanged workflows and integrates the three corrections. Illustrations retain descriptions and captions; inherited v2.2 screenshots are labelled by source version. Published v2.2 guides, configuration, notes and earlier archives are preserved. Both selectors retain historical destinations and compatibility anchors. Installed About identifies v2.2.1; Help links use an immutable commit of the final guide collection.
 
-[Installation](../../how-tos/features-and-instructions/v2.2.1/Installation.md) explains Portainer and source-build Compose, required IANA time zone, HTTPS, initial administrator and exact persistent-storage mappings. The root and permanent-guide Portainer files are identical and use intended `ghcr.io/caffoot/caffoot-lite:v2.2.1`, conditional on verified publication. [Upgrade and complete-volume recovery](../../how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md) retains complete stopped backups and matching-image rollback. The superseded root v2.2 installation and stack are archived under the existing conventions.
+[Installation](../../how-tos/features-and-instructions/v2.2.1/Installation.md) explains Portainer and source-build Compose, required IANA time zone, HTTPS, initial administrator and exact persistent-storage mappings. The root and permanent-guide Portainer files are identical and use published `ghcr.io/caffoot/caffoot-lite:v2.2.1`. [Upgrade and complete-volume recovery](../../how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md) retains complete stopped backups and matching-image rollback. The superseded root v2.2 installation and stack are archived under the existing conventions.
 
 ## Accepted Verification And Limits
 
-Development, testing, independent review and owner acceptance are complete. The [historical acceptance record](../development-handovers/v2.2.1.md) retains the accepted checkpoints, exact revisions and verification limits. Final-revision checks remain required before merge; acceptance does not establish public image availability.
+Development, testing, independent review and owner acceptance are complete. The [historical acceptance record](../development-handovers/v2.2.1.md) retains the accepted checkpoints, exact revisions and verification limits. Final-revision checks and the publication workflow passed.
 
 Upgrade and recovery evidence covers the recorded isolated rehearsals, not every installation or host-loss scenario. Keep complete stopped-volume backups, matching images and test volumes, and verify recovery for your own installation. Native Safari and manual screen-reader acceptance are not established by automated browser checks; no broader accessibility or recovery claim is made.
 
-## Remaining Gates And Deferred Work
+<a id="remaining-gates-and-deferred-work"></a>
 
-Application merge, tagging, image/release publication, deployment and website synchronisation require separate approvals. Installation remains conditional on verified GitHub Release availability, AMD64/ARM64 images and anonymous registry access.
+## Open Issues And Future Work
+
+The application release is published. Deployment and website changes require their own approval; preserve installation, backup and recovery safeguards.
 
 [#516](https://github.com/Caffoot/Caffoot-Lite/issues/516) remains open: its accepted test-only investigation did not reproduce the original incident or establish its cause. [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521), [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525), [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526), Milestone 02 and manual screen-reader checks remain deferred. No broader accessibility, recovery or authentication-fix claim is made.
