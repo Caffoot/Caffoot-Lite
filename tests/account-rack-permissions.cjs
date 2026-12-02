@@ -52,7 +52,7 @@ print(next(device['id'] for device in state['devices'] if device.get('rackId')==
   await new Promise(resolve=>setTimeout(resolve,100));
  }
  await probe.close();
- for(const name of ['staff-display','rack-reader','owner']){
+ if(process.env.CAFFOOT_RACK_PERMISSIONS_ONLY!=='1')for(const name of ['staff-display','rack-reader','owner']){
   const credentials=name==='owner'?JSON.parse(fs.readFileSync(path.join(tmp,'test-credentials.json'))):{password,secret:name==='staff-display'?null:secret};
   const context=await login(name,credentials),page=await context.newPage();
   await page.goto(address+'/account');await page.locator('#app[aria-busy="false"]').waitFor();
@@ -74,7 +74,7 @@ print(next(device['id'] for device in state['devices'] if device.get('rackId')==
   if(name==='owner')await page.screenshot({path:path.join(out,'account-admin-1440.png'),fullPage:true});
   await context.close();
  }
- console.log('PASS: My Account shows Staff Member, additional/disabled roles and separate Administrator status; Staff security unchanged');
+ if(process.env.CAFFOOT_RACK_PERMISSIONS_ONLY!=='1')console.log('PASS: My Account shows Staff Member, additional/disabled roles and separate Administrator status; Staff security unchanged');
  for(const name of ['rack-reader','mixed-reader','rack-editor']){
   const context=await login(name),page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const session=await (await context.request.get(address+'/api/session')).json();
