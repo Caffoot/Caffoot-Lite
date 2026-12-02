@@ -1,34 +1,21 @@
 # Caffoot Lite Website
 
-The website is built from the same repository as the application. Its text, user guides, installation examples and approved screenshots come from [docs](../docs/). This folder contains only the website templates, branding assets, privacy controls and build code. The templates are inputs, not finished pages.
+This folder contains the source for [caffoot.co.uk](https://caffoot.co.uk). It is maintained as part of Caffoot Lite, not as a separate product.
 
-## Build The Website
+## Updating The Website
 
-Use a clean Git checkout containing the published v2.2.1 tag and current documentation. Python 3.10 or later is required. From the repository root:
+Update product information in [docs/website-content](../docs/website-content/README.md) and use the existing versioned guides and approved screenshots in `docs/`. Keep earlier guide addresses working. The website templates and branding are held here; the documentation and screenshots are not duplicated.
 
-```sh
-python3 -m venv ../caffoot-website-venv
-../caffoot-website-venv/bin/python -m pip install --require-hashes --only-binary=:all: -r website/tools/website-sync/requirements.txt
-../caffoot-website-venv/bin/python -B website/tools/website-sync/build.py --output ../caffoot-website-public
-```
+## Building The Website
 
-Choose a new output directory for each build. The build checks the published release, installation stack, content, screenshot hashes, guide links, page inventory and privacy controls before writing the 71 static pages and their assets. It also generates the sitemap and llms.txt. It does not change the application or deploy anything.
-
-Review the generated site before publishing it. Only the contents of the output directory belong on the web server. Do not upload this source folder.
-
-## Check The Build Code
-
-The existing focused tests cover input handling, guide conversion, screenshot checks and consent behaviour. From the repository root, use the same Python environment and Node.js (for the consent tests):
+For maintainers, use a clean checkout with the published v2.2.1 tag and a Python 3.10 or later environment containing the [required packages](tools/website-sync/requirements.txt). Run from the repository root:
 
 ```sh
-../caffoot-website-venv/bin/python -B -m unittest discover -s website/tools/website-sync -p 'test_*.py'
-node --test website/tools/website-sync/test_privacy_runtime.cjs
+python -B website/tools/website-sync/build.py --output ../caffoot-website-public
 ```
 
-## Updating Content
+Choose a new output directory each time. The build checks content, links and approved images and generates the static pages and discovery files. If the build code changes, run its existing Python and Node.js tests before publishing.
 
-Update product text and versioned information in [docs/website-content](../docs/website-content/README.md), instructions in the appropriate versioned guide, and screenshots in their existing approved locations. The two image mapping files in the build folder preserve approved historical screenshot addresses and checksums. They do not contain copies of the images. Older v2.2 guides and their addresses remain available.
+## Publishing Updates
 
-## Privacy And Deployment
-
-The generated site has optional analytics disabled by default. Keep the separately approved live consent settings, analytics configuration and accurate privacy notice when preparing a deployment. Do not store live configuration in this repository. Obtain the owner's approval before publishing through the existing hosting arrangement. See the root [working instructions](../AGENTS.md) and [contribution guide](../CONTRIBUTING.md).
+Review the generated website and obtain the owner's approval. Publish only the generated files through the existing hosting arrangement. Preserve the live analytics consent settings and privacy notice; generated analytics are disabled by default. Never commit live analytics configuration or upload this source folder.
