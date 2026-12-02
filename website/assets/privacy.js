@@ -1,4 +1,4 @@
-/* Consent and minimal Umami transport. Inactive until separately authorised.
+/* Consent and minimal Umami transport. Collection requires affirmative consent.
    No remotely loaded tracker, identifiers, cookies, forms or automatic events.
    Activation values are source configuration, never visitor/runtime inputs. */
 (function () {
@@ -33,7 +33,7 @@
       let value;
       try { value = JSON.parse(raw); } catch (_) { window.localStorage.removeItem(KEY); return null; }
       if (!value || Object.keys(value).sort().join(',') !== 'choice,expiresAt,savedAt,version' ||
-          value.version !== 1 || !['allow', 'decline'].includes(value.choice) ||
+          (value.version !== 2 && !(value.version === 1 && value.choice === 'decline')) || !['allow', 'decline'].includes(value.choice) ||
           !Number.isSafeInteger(value.savedAt) || value.savedAt <= 0 || value.savedAt > Date.now() ||
           value.expiresAt !== sixMonths(value.savedAt) || value.expiresAt <= Date.now()) {
         window.localStorage.removeItem(KEY); return null;
@@ -148,7 +148,7 @@
     stop();
     const savedAt = Date.now();
     try {
-      window.localStorage.setItem(KEY, JSON.stringify({version: 1, choice, savedAt, expiresAt: sixMonths(savedAt)}));
+      window.localStorage.setItem(KEY, JSON.stringify({version: 2, choice, savedAt, expiresAt: sixMonths(savedAt)}));
       const saved = read();
       if (!saved || saved.choice !== choice || saved.savedAt !== savedAt) throw new Error('Preference unavailable');
     } catch (_) {
