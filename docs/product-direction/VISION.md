@@ -99,7 +99,7 @@ Features should earn their place by making the product more useful, not by makin
 
 ## v2.2 — Everyday IT Management
 
-The v2.2.1 maintenance release retains this feature set and schema 32, with Personal Details, sign-in feedback and rack corrections. See the [v2.2.1 guides](../how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](../historical/release-notes/Release-Notes-v2.2.1.md). Installation requires verified publication; B3 content is owner-accepted, while B4 final verification, independent final-head review, final B4 acceptance and required CI remain pending.
+The v2.2.1 maintenance release retains this feature set and schema 32, with Personal Details, sign-in feedback and rack corrections. See the [v2.2.1 guides](../how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](../historical/release-notes/Release-Notes-v2.2.1.md). Development, testing and owner acceptance are complete. Final-revision checks and separately approved merge and publication remain required; installation requires verified publication.
 
 <a id="current-development-target--unreleased-v22"></a>
 
