@@ -4,14 +4,14 @@
 # These addresses are examples only, not installation defaults.
 # If you change port 8443, update all three port settings consistently.
 
-# Caffoot Lite v2.2.1 — unreleased; private review only.
-# No public v2.2.1 image is available. Use only a separately authorised private image.
+# Caffoot Lite v2.2.1 — use only after verified publication.
+# Verify the GitHub Release, image revision, platforms and public access before pulling.
 # Change the example server IP address and port to suit your installation.
 # New installations use a Docker-managed named volume for persistent data.
 # IMPORTANT: Existing installations must keep their current /data mount.
 services:
   caffoot-lite:
-    image: ${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}
+    image: ghcr.io/caffoot/caffoot-lite:v2.2.1
     container_name: caffoot-lite
     restart: unless-stopped
     environment:

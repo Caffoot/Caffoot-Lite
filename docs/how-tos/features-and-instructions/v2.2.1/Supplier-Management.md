@@ -1,6 +1,6 @@
 # Supplier Management
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Suppliers holds the companies your organisation buys from. A company can have several offices and contacts, one shared company address and separate notes about the company or individual people. Supplier access is independent of Devices and IT Assets. Open **Purchasing → Suppliers** from the workspace sidebar. Supplier Details provides **Overview**, **Locations**, **Contacts** and **Notes & Issues**. If you can read an enabled equipment section, **Supplied Equipment** and the **Supplier Equipment** Overview metric also appear. See [Supplier Issues And Purchasing](Supplier-Issues-and-Purchasing.md) for the tracked Issues workflow.
 

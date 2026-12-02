@@ -1,6 +1,6 @@
 # Manage Email Templates And Company Branding
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Use **Email Templates** to change the words and formatting in seven Service Desk notifications and three account and security emails. Use **Company Branding** to give supported emails a shared company name, colours, footer and optional logo. Changing wording never changes notification events, recipients, access rules or required system-managed ticket/security details. [Approved Service Desk events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent)
 

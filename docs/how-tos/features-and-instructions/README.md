@@ -1,5 +1,9 @@
 # Caffoot Lite — Versioned Guides
 
+## v2.2.1 — Maintenance
+
+**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** Installation requires verified publication and public image access; see the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for pending gates.
+
 ## v2.2 — Everyday IT Management
 
 <a id="v22--unreleased"></a>

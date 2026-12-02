@@ -1,4 +1,4 @@
-# Caffoot Lite v2.2.1 source-build example — unreleased; private review only.
+# Caffoot Lite v2.2.1 source-build example — build only from verified source.
 # Build from the verified version-specific source checkout.
 services:
   caffoot-lite:

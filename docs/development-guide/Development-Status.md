@@ -1,14 +1,14 @@
 # Development Status
 
-## Current Boundary — 30 November 2026
+<a id="current-boundary--30-november-2026"></a>
 
-Caffoot Lite **v2.2**, schema 32, is published and is the development baseline. Keep `main` as the only permanent branch; use temporary task branches when required and delete them after accepted merges. Issues hold decisions, pull requests hold changes, Actions holds automated verification and Git history holds superseded development material.
+## Current Boundary — 2 December 2026
 
-The [release notes](../historical/release-notes/Release-Notes-v2.2.md) describe delivered functionality and accepted verification limits. The [release acceptance record](../historical/development-handovers/v2.2.md) remains because release preflight requires it. It is a historical record, not current work or approval for another release.
+Caffoot Lite **v2.2.1**, schema 32, is prepared for final review on `release/v2.2.1-preparation` in [draft PR #528](https://github.com/Caffoot/Caffoot-Lite/pull/528), under [owner-approved application finalisation](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7347530896). Independent final-head review, separate owner acceptance and required CI at Ready For Review remain pending. Integration/merge, publication and website synchronisation require separate decisions. Use the intended public image only after verified publication, platforms and anonymous access.
 
-Preserve all open future requests, planned improvements and unresolved bugs. Agree each new task in its own issue; no feature is approved merely because it appears on the [roadmap](../../ROADMAP.md). [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [development guide](README.md) define the existing contributor standards.
+The [v2.2.1 release notes](../historical/release-notes/Release-Notes-v2.2.1.md) and [historical acceptance record](../historical/development-handovers/v2.2.1.md) distinguish completed acceptance from pending gates and retained limits. Published [v2.2 notes](../historical/release-notes/Release-Notes-v2.2.md), [acceptance](../historical/development-handovers/v2.2.md) and [guides](../how-tos/features-and-instructions/v2.2/README.md) remain unchanged. The sections below record the earlier Stage 5 checkpoint; they are dated history, not current instructions.
 
-[Previous detailed development status](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-guide/Development-Status.md), [historical releases](../historical/README.md) and version-specific guides remain available. New merges, releases, publication and deployment require their own approvals and checks.
+Preserve frozen branches, open issues, future requests, all backups and test volumes. Keep `main` as the only permanent branch; no cleanup is authorised here. Issues hold decisions, PRs hold changes, Actions holds automated results and Git history holds superseded development material. [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [development guide](README.md) retain the existing standards.
 
 ## v2.2.1 Stage 5 — Combined Integration, Unreleased
 

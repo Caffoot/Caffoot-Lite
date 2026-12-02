@@ -1,6 +1,6 @@
 # IT Assets Overview And Low Stock Warnings
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 The IT Assets **Overview** brings together the organisation's current equipment balances, preparation backlog, stock movements and optional Low Stock warnings. It helps a technician answer practical questions: what is held, what can be issued now, which items need checks and which quantity-based items are below their configured minimum?
 

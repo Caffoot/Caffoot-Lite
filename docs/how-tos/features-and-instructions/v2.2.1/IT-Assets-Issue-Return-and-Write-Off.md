@@ -1,6 +1,6 @@
 # IT Assets: Issue, Return And Write Off
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Use IT Assets to record who has equipment, what has physically returned and which items can safely be issued again. An issue reduces available stock; a genuine return records what came back; preparation confirms which returned items are ready; a write-off records equipment that must leave usable inventory. Each action keeps the original equipment identity and a permanent movement record.
 

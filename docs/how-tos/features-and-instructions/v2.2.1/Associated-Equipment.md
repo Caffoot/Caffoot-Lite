@@ -1,6 +1,6 @@
 # Associated Equipment And Direct Device Handover
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Associated Equipment records which accessories belong with a particular Device's assignment. For example, a technician can explicitly link a monitor, keyboard and mouse to a workstation issued to Alex. Equipment issued to the same person or Department is not linked automatically: Alex's other monitor may belong with a different workstation.
 

@@ -1,13 +1,13 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Choose the procedure for the installation you already have.
 
 | Starting Point | Procedure |
 | --- | --- |
 | The standalone v1.3.3 HTML application | Export its inventory with **Download Backup**, then use [Import legacy inventory](#import-legacy-inventory). This is a one-way transfer of inventory into Docker. |
-| An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To The v2.2.1 Candidate](#upgrade-v22-to-the-v221-candidate), only for separately authorised isolated testing. Both use schema 32. |
+| An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To v2.2.1](#upgrade-v22-to-the-v221-candidate), after verified publication and an authorised isolated rehearsal. Both use schema 32. |
 | An existing v2.1 Docker installation | Read the retained [v2.1 → v2.2 migration reference](#upgrade-a-v21-docker-installation) and published v2.2 guidance; no direct v2.1 → v2.2.1 rehearsal is claimed. |
 | A Docker installation that needs recovery | Use your external backup tooling and [restore the complete installation with its matching image](#restore-a-complete-installation). A standalone inventory JSON file cannot recover a Docker installation. |
 
@@ -15,7 +15,7 @@ Choose the procedure for the installation you already have.
 
 The accepted v2.2.1 rehearsal used published v2.2 and a private candidate on ARM64 through Portainer, both at schema 32. Owner-supplied output supports complete stopped-volume backup/restore comparisons for both images, candidate integrity checks and owner-reported sign-in, MFA, permissions and representative records. Matching-image rollback to v2.2 was owner-reported; raw rollback extraction/comparison output was not supplied. Trusted HTTPS was owner-reported, without a recorded fingerprint comparison. This is accepted evidence within those limits, not independent execution or proof for every installation.
 
-Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence remains historical. Neither rehearsal establishes recovery after host loss or crashes, off-host tooling, active-writer backups, SQLite journal/sidecar-specific recovery, graceful shutdown or exhaustive record equivalence. Private production legacy exports remain unverified. Preserve complete backups and matching images and verify your own separately authorised isolated recovery. No public v2.2.1 image is available.
+Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence remains historical. Neither rehearsal establishes recovery after host loss or crashes, off-host tooling, active-writer backups, SQLite journal/sidecar-specific recovery, graceful shutdown or exhaustive record equivalence. Private production legacy exports remain unverified. Preserve complete backups and matching images and verify your own separately authorised isolated recovery. Verify publication and public image access before using the v2.2.1 tag.
 
 ## Import Legacy Inventory
 
@@ -73,21 +73,23 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 | A protected Device is changed or missing | Use the list in the rejection dialog to check that you chose the intended backup and, where applicable, the correct mounting choices. Proceed only if the reviewed backup leaves every listed Device identical. If the only copy conflicts, stop and keep the current installation and the original export. |
 | The review expires, you sign out or the application restarts | Choose the file again and repeat the review. Reviews are temporary and specific to your session. |
 
-## Upgrade v2.2 To The v2.2.1 Candidate
+<a id="upgrade-v22-to-the-v221-candidate"></a>
 
-This maintenance candidate keeps schema **32** and introduces no database migration. Schema equality does not make images interchangeable or remove the need for a complete matching-image backup. There is no public v2.2.1 image or authorised production transition through this guide.
+## Upgrade v2.2 To v2.2.1
 
-1. Obtain separate approval for the exact candidate image/revision and isolated target. Record the source v2.2 image digest/revision, architecture, actual `/data` mount, project/stack and private environment. Follow [Make A Complete Pre-Upgrade Backup](#make-a-complete-pre-upgrade-backup) and retain the matching v2.2 image.
+This maintenance release keeps schema **32** and introduces no database migration. Schema equality does not make images interchangeable or remove the need for a complete matching-image backup. Use `ghcr.io/caffoot/caffoot-lite:v2.2.1` only after verified publication and an authorised isolated rehearsal. A production transition needs its own approval.
+
+1. Obtain separate approval for the exact v2.2.1 image/revision and isolated target. Record the source v2.2 image digest/revision, architecture, actual `/data` mount, project/stack and private environment. Follow [Make A Complete Pre-Upgrade Backup](#make-a-complete-pre-upgrade-backup) and retain the matching v2.2 image.
 2. Restore a consistent stopped snapshot into a different volume/directory. Confirm the candidate cannot access production storage and cannot send unintended mail. Preserve HTTPS identity and trust, ports, environment and IANA `TZ`; deliberately isolate the test endpoint without overwriting the source configuration.
-3. In the existing isolated Portainer stack's **Editor → Update the stack**, change only the image to the separately verified private candidate, retaining the actual restored mount and settings. For an existing Compose image-based test definition, replace its image and recreate with the same project/file options. A source-build definition follows [Installation](Installation.md#method-2-docker-compose-source-build) after separate build approval. Do not replace an existing stack with the new-install template.
-4. Inspect the running image architecture/revision and mount, health, trusted HTTPS and About candidate version. Check administrator and representative user passwords/MFA, roles/permissions, Department membership, Device/rack records and any other data important to your installation. Check schema 32 and database integrity using authorised read-only tools. Verify the three changed workflows through their guides: [Personal Details](Personal-Details.md), [Sign-In Feedback](Sign-In-Throttling.md) and [Racks](Racks.md).
+3. In the existing isolated Portainer stack's **Editor → Update the stack**, change only the image to the separately verified v2.2.1 image, retaining the actual restored mount and settings. For an existing Compose image-based test definition, replace its image and recreate with the same project/file options. A source-build definition follows [Installation](Installation.md#method-2-docker-compose-source-build) after separate build approval. Do not replace an existing stack with the new-install template.
+4. Inspect the running image architecture/revision and mount, health, trusted HTTPS and About installed version. Check administrator and representative user passwords/MFA, roles/permissions, Department membership, Device/rack records and any other data important to your installation. Check schema 32 and database integrity using authorised read-only tools. Verify the three changed workflows through their guides: [Personal Details](Personal-Details.md), [Sign-In Feedback](Sign-In-Throttling.md) and [Racks](Racks.md).
 5. Restart/recreate with the same mount and verify persistence. If anything differs unexpectedly, stop, preserve the candidate copy/logs privately and investigate. Keep the source, all backups and test volumes. To roll back, stop the candidate and [restore the complete pre-upgrade snapshot with its matching v2.2 image](#roll-back-using-the-complete-pre-upgrade-backup) into a separate clean target. Never run the old image directly on candidate-written data as a substitute for recovery.
 
 The accepted rehearsal is described in [Version And Recovery Limits](#version-and-recovery-limits). It does not waive installation-specific recovery verification or authorise another deployment.
 
 ## Upgrade A v2.1 Docker Installation
 
-This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish a direct v2.1 → v2.2.1 rehearsal or public availability of the maintenance candidate. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition; v2.2.1 testing starts from the separately verified source and backup above.
+This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish a direct v2.1 → v2.2.1 rehearsal or verification of public v2.2.1 availability. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition; v2.2.1 testing starts from the separately verified source and backup above.
 
 v2.2 uses **schema 32**; published v2.1 uses **schema 10**. The application applies pending numbered migrations on startup and rejects a database newer than the image understands.
 

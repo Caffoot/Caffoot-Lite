@@ -1,6 +1,6 @@
 # Temporary Sign-In Restrictions — v2.2.1
 
-**Unreleased v2.2.1 guidance.** These instructions describe the changed feedback in development builds. For published v2.2, use the [existing account and MFA guide](../v2.2/Roles-Section-Permissions-and-MFA.md). No v2.2.1 installation or upgrade is available through this guide.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 ## Sign In And Read The Feedback
 

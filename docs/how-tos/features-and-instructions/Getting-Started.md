@@ -1,6 +1,6 @@
 # Caffoot Lite v2.1 — Getting Started with Caffoot Lite
 
-The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Getting-Started.md)**. Use that guide for v2.1; [choose another version](README.md) for v2.2.
+The published **v2.1** instructions are preserved in the **[archived guide](../../historical/features-and-instructions/v2.1/Getting-Started.md)**. Use that guide for v2.1; [choose another version](README.md) for v2.2.1 or v2.2.
 
 ## Original v2.1 Sections
 

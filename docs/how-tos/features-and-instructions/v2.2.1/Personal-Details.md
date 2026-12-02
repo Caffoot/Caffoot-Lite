@@ -1,6 +1,6 @@
 # Personal Details In Manage Permissions — v2.2.1
 
-**Draft — unreleased.** These instructions describe the approved v2.2.1 Personal Details change. Published [v2.2 instructions](../v2.2/Roles-Section-Permissions-and-MFA.md#review-an-account) remain available for that version. Installation, account security and independent role/account operations retain their v2.2 requirements.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 ## Before You Start
 

@@ -309,7 +309,7 @@
         {
           "id": "maintenance-appearance",
           "heading": "Read Rail Boundaries And Removal Actions",
-          "body": "The v2.2.1 candidate restores slate 0U rail shading and U boundaries and uses standard secondary/destructive accessory-removal buttons with visible focus and wrapping. Geometry, permissions and placement remain. Existing nested-editor focus and 320px page overflow limitations remain."
+          "body": "v2.2.1 restores slate 0U rail shading and U boundaries and uses standard secondary/destructive accessory-removal buttons with visible focus and wrapping. Geometry, permissions and placement remain. Existing nested-editor focus and 320px page overflow limitations remain."
         }
       ],
       "relatedGuideIds": [
@@ -664,7 +664,7 @@
         {
           "id": "personal-details",
           "heading": "Save Personal Details With Done",
-          "body": "In the unreleased v2.2.1 candidate, Done saves changed Personal Details from any Manage Permissions tab before closing. Close or Escape offers Keep Editing or Discard Changes. Independent account and role changes retain their own controls; My Account keeps Save Personal Details."
+          "body": "In v2.2.1, Done saves changed Personal Details from any Manage Permissions tab before closing. Close or Escape offers Keep Editing or Discard Changes. Independent account and role changes retain their own controls; My Account keeps Save Personal Details."
         },
         {
           "id": "sign-in-feedback",

@@ -1,12 +1,12 @@
 # v2.2.1 User And Administrator Guides
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Illustrations labelled **v2.2 illustration** show unchanged workflows from the published version. Their original files, accessibility descriptions, captions and provenance remain at the linked source paths; they are not v2.2.1 captures. The five approved v2.2.1 originals and their limits are described in [Screenshot Provenance](screenshots/README.md).
 
 <a id="draft-v22-user-and-administrator-guides"></a>
 
-This v2.2.1 maintenance candidate retains v2.2’s everyday IT management workflows and adds the three corrections linked below. It connects Devices, IPAM and Network Racks with accounts, Staff Members, Departments and optional IT Assets. Record who holds equipment, what is physically in stock and what is ready to issue; keep Supplier and lifecycle information alongside it; and handle support through employee tickets and the IT Service Desk. These guides explain the connected workflows, permissions, reporting, email and administration for employees, IT technicians and administrators. Examples use fictional people, organisations and equipment.
+This v2.2.1 maintenance release retains v2.2’s everyday IT management workflows and adds the three corrections linked below. It connects Devices, IPAM and Network Racks with accounts, Staff Members, Departments and optional IT Assets. Record who holds equipment, what is physically in stock and what is ready to issue; keep Supplier and lifecycle information alongside it; and handle support through employee tickets and the IT Service Desk. These guides explain the connected workflows, permissions, reporting, email and administration for employees, IT technicians and administrators. Examples use fictional people, organisations and equipment.
 
 Start with the task you need to complete. Each feature guide explains its permissions, controls, numbered procedures, examples and recovery steps. A missing section may mean the feature is switched off or your account lacks permission; ask an administrator to check before creating duplicate records.
 
@@ -153,6 +153,6 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 - [Sign-In Feedback](Sign-In-Throttling.md): temporary restrictions show the server-calculated remaining wait.
 - [Network Racks](Racks.md#v221-appearance-and-accessory-removal): clearer 0U rail boundaries and accessory-removal actions.
 
-The unchanged schema is **32**. Application Help remains pinned to published v2.2 until separately authorised finalisation. The [draft release notes](../../../Release-Notes-v2.2.1.md) distinguish accepted evidence from remaining release gates.
+The unchanged schema is **32**. Application Help links to an immutable revision of this version-specific collection. The [release notes](../../../historical/release-notes/Release-Notes-v2.2.1.md) distinguish accepted evidence from remaining release gates.
 
 <a id="v22-user-and-administrator-guides"></a>

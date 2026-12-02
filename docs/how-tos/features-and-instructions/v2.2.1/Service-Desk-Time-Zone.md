@@ -1,6 +1,6 @@
 # Set The Service Desk Time Zone
 
-**Draft — unreleased.** This is v2.2.1 candidate guidance. Published [v2.2 guides](../v2.2/README.md) remain available. No public v2.2.1 image or release is available; installation or upgrade requires separate authorisation.
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 The Service Desk uses one installation time zone for working hours, excluded dates and reporting dates. A named time zone follows local clock changes automatically. Ticket creation, updates and the live queue remain available while the time zone needs attention.
 
@@ -24,7 +24,7 @@ The Service Desk uses one installation time zone for working hours, excluded dat
 4. Keep the verified current image; a time-zone correction does not need a new public image or a fresh volume. Use **Update the stack** to apply the edited configuration. For a Git-managed stack, make the equivalent edit in its actual source and apply it using the stack’s existing update method. The service may be briefly unavailable while the container is recreated.
 5. Use [Check The Result](#check-the-result) after Caffoot Lite comes back.
 
-The [Portainer example](portainer-v2.2.1.yaml) shows where `TZ` goes. Supply `TZ` in the stack environment settings; the required-variable expression rejects missing or empty values. You may instead set the literal IANA name in your private editor copy. The candidate example requires a separately authorised private image through `CAFFOOT_V221_PREVIEW_IMAGE`; it does not offer an unpublished image. See [candidate installation](Installation.md) before any separately authorised deployment.
+The [Portainer example](portainer-v2.2.1.yaml) shows where `TZ` goes. Supply `TZ` in the stack environment settings; the required-variable expression rejects missing or empty values. You may instead set the literal IANA name in your private editor copy. The example uses the intended v2.2.1 image, conditional on verified publication. See [installation](Installation.md) before any authorised deployment.
 
 ## Update A Docker Compose Installation
 
@@ -70,7 +70,7 @@ No completed closures (displayed as a dash), a genuine measured zero (**0h 0m**)
 ## If The Warning Persists
 
 - Check the exact spelling and capitalisation of the IANA name, the indentation and whether the entry is under the Caffoot Lite service. Check that you edited and updated the actual running stack or project.
-- Confirm that you are running the intended Caffoot Lite v2.2.1 candidate. Use the same storage mount and installation settings when applying a correction.
+- Confirm that you are running the intended Caffoot Lite v2.2.1 revision. Use the same storage mount and installation settings when applying a correction.
 - A valid zone takes effect when the application applies it during startup. Eligible elapsed time already measured under known settings is retained. A closure that spans a period whose time zone was unknown has no complete duration. Later corrections allow accurate future measurements, including a new resolution attempt if the ticket is reopened.
 
 See [set working hours and excluded dates](Service-Desk-Administration.md#configure-working-hours) for examples of calendar changes and clock changes.

@@ -1,45 +1,55 @@
-# Caffoot Lite v2.2 — Docker / SQLite Installation
+# Caffoot Lite v2.2.1 — Docker / SQLite Installation
 
-**Using published v2.1?** Follow the [v2.1 feature guides](docs/historical/features-and-instructions/v2.1/README.md) and [v2.1 installation guide](docs/historical/installation/INSTALLATION-v2.1.md). These archived instructions remain available for existing installations.
+<a id="caffoot-lite-v22--docker--sqlite-installation"></a>
+<a id="upgrade-backup-and-recovery"></a>
+<a id="before-using-the-v22-image"></a>
+
+**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. **Earlier installations:** retain the [v2.2 installation guide](docs/historical/installation/INSTALLATION-v2.2.md), [v2.1 feature guides](docs/historical/features-and-instructions/v2.1/README.md) and [v2.1 installation guide](docs/historical/installation/INSTALLATION-v2.1.md). [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) remain available for that version.
+
+<a id="install-an-isolated-v22-review-instance"></a>
 
 This guide explains the Docker and Portainer examples for a new installation. A container is the running application; an image is the packaged application it starts from. A Docker volume or bind mount holds persistent data outside that replaceable container. A new empty mount creates a new installation; it does not copy an existing one.
 
 ## Decide Which Procedure Applies
 
-| Your situation | Start here |
+| Your Situation | Start Here |
 | --- | --- |
-| New v2.2 installation | Follow this guide with a distinct stack/project, endpoint and empty storage. |
-| Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
-| Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
+| New v2.2.1 installation after verified publication | Follow this guide with a distinct stack/project, endpoint and empty storage. |
+| Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
+| Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
+
+The accepted v2.2.1 rehearsal used published v2.2 and a private candidate on ARM64 through Portainer, both at schema 32. Owner-supplied output supports complete stopped-volume backup/restore comparisons for both images, candidate integrity checks and owner-reported sign-in, MFA, permissions and representative records. Matching-image rollback to v2.2 was owner-reported; raw rollback extraction/comparison output was not supplied. Trusted HTTPS was owner-reported, without a recorded fingerprint comparison. This is accepted evidence within those limits, not independent execution or proof for every installation.
+
+Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence remains historical. Neither rehearsal establishes recovery after host loss or crashes, off-host tooling, active-writer backups, SQLite journal/sidecar-specific recovery, graceful shutdown or exhaustive record equivalence. Private production legacy exports remain unverified. Preserve complete backups and matching images and verify your own separately authorised isolated recovery. Verify publication and public image access before using the v2.2.1 tag.
 
 ## Prerequisites And Preparation
 
 1. Obtain authorisation for the intended installation and source revision. Identify the Docker host, operator, intended browser address and a free host port. Have access to Docker Engine with the **Docker Compose plugin**, or an existing Portainer environment capable of running a Docker stack. Host administrator/Docker permissions can expose the installation's secrets; limit them appropriately.
-2. Check that the actual image supports the host architecture, such as AMD64 or ARM64. Verify the published image and architecture before deployment. Do not use an image for another architecture or infer successful startup from a successful build.
+2. Check that the actual image supports the host architecture, such as AMD64 or ARM64. Verify the exact image/source revision and architecture before deployment. Public installation must wait for verified publication and separate approval. Do not use an image for another architecture or infer successful startup from a successful build.
 3. Reserve separate storage and capacity for the image/build, growing SQLite data, ticket attachment bytes, profile/branding images and complete protected backup copies. No universal minimum disk/RAM requirement is specified. Check free capacity for the intended workload and retention; the 100 MB attachment allowance is per ticket, not an installation storage cap.
 4. Choose a distinct project/stack, container identity, host endpoint and data mount. Keep production and other installations inaccessible to an isolated test stack. Copied data may contain active accounts, private files and SMTP settings: isolate it and use controlled mail destinations before exercising notifications. Never reuse a production mount for an isolated test.
 5. Keep the existing repository YAML unchanged. Make your installation-specific copy or Portainer editor configuration privately. Protect saved environment/configuration and backups. Do not put passwords, mail credentials or private certificates in Git, tickets or screenshots.
-6. Select the organisation's IANA time zone before starting. `Europe/London` is a **UK example**, not a default. The examples require `TZ` through the shell, a private environment file or Portainer stack environment settings. There is no default; an empty or missing value fails configuration validation. Use an IANA name, not a fixed clock offset. [Time zone configuration and warnings](docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md)
+6. Select the organisation's IANA time zone before starting. `Europe/London` is a **UK example**, not a default. The examples require `TZ` through the shell, a private environment file or Portainer stack environment settings. There is no default; an empty or missing value fails configuration validation. Use an IANA name, not a fixed clock offset. [Time zone configuration and warnings](docs/how-tos/features-and-instructions/v2.2.1/Service-Desk-Time-Zone.md)
 
 ## Understand The Examples
 
 <a id="understand-the-draft-examples"></a>
 
-[Portainer example](portainer-v2.2.yaml) uses `ghcr.io/caffoot/caffoot-lite:v2.2`. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
+The [Portainer example](portainer-v2.2.1.yaml) uses the intended image `ghcr.io/caffoot/caffoot-lite:v2.2.1`, conditional on verified publication. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
 
-[Compose example](docs/how-tos/features-and-instructions/v2.2/compose-v2.2.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
+The [Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
-The Portainer example uses the published image `ghcr.io/caffoot/caffoot-lite:v2.2`, available for AMD64 and ARM64. Compose retains the source-build route. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
+The Portainer file is prepared for v2.2.1 publication. Confirm the GitHub Release, image revision, AMD64/ARM64 manifests and anonymous registry access before pulling it. Do not substitute an unverified image. Compose retains the authorised source-build route. The unchanged v2.2 guide remains available for that version. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
 
 ### Environment And Ports
 
-For fictional Aster Services, a direct review endpoint might be `https://192.0.2.40:8446`. Documentation-range addresses below are illustrations; replace them with reachable addresses for your host.
+For fictional Aster Services, a direct test address might be `https://192.0.2.40:8446`. Documentation-range addresses below are illustrations; replace them with reachable addresses for your host.
 
-| Setting | Meaning and checks |
+| Setting | Meaning And Checks |
 | --- | --- |
-| `CAFFOOT_WEB_ADDRESS` | Exact canonical HTTPS browser origin, such as `https://192.0.2.40:8446`. No path, trailing slash, credentials, query or fragment. For a reverse proxy, use its external HTTPS origin. This also supplies the trusted origin used for protected requests and links; do not derive it from arbitrary forwarding headers. |
+| `CAFFOOT_WEB_ADDRESS` | Exact HTTPS browser origin, such as `https://192.0.2.40:8446`. No path, trailing slash, credentials, query or fragment. For a reverse proxy, use its external HTTPS origin. This also supplies the trusted origin used for protected requests and links; do not derive it from arbitrary forwarding headers. |
 | `CAFFOOT_SERVER_ADDRESS` | Hostname/IP used to establish the application's TLS identity, without a scheme or port. For direct access, align it with the host part of the browser URL. The TLS source accepts comma-separated identities if genuinely needed. Existing stored certificates are not silently regenerated when it changes. |
 | `CAFFOOT_PORT` | Published **host** port, numeric 1–65535. Set it consistently with the browser URL and left side of `ports`. It does not change the fixed internal listener. |
 | `ports` | Host-to-container mapping. For the example: `8446:8080`; preserve the container side **8080**. The supplied examples publish on Docker host interfaces; restrict reachability using the intended network/firewall. |
@@ -64,25 +74,33 @@ The image defaults to `/data/caffoot.sqlite3` and `/data/tls`. Advanced `CAFFOOT
 
 1. For a new standard instance, retain a named volume declaration and its `:/data` mapping. Docker creates it. Record the actual mount source from the container inspection, not merely the short YAML name.
 2. For a deliberately chosen bind mount, use a new host directory, for example `/srv/caffoot-review/data:/data`, and prepare its access for container UID/GID **10001:10001**. On a standard rootful host, an administrator can prepare a new directory with `sudo install -d -m 0750 -o 10001 -g 10001 /srv/caffoot-review/data`. Rootless Docker/user namespaces may map host IDs differently; verify ownership as seen inside the container rather than applying guessed IDs to existing data.
-3. Keep the complete mount: SQLite stores accounts/MFA/permissions, inventory, Staff/custody, tickets/messages/attachment bytes, templates and branding. TLS files, optional private SMTP settings and the account-email proof key also persist as files. See [complete backup contents](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+3. Keep the complete mount: SQLite stores accounts/MFA/permissions, inventory, Staff/custody, tickets/messages/attachment bytes, templates and branding. TLS files, optional private SMTP settings and the account-email proof key also persist as files. See [complete backup contents](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 4. Before changing an existing container, record its mount and preserve that exact storage. A renamed project, new volume or extra enclosing directory can make an old installation appear empty. Never remove a volume or use `docker compose down -v` as an update or repair step.
 
-## Method 1 — Portainer Stack Editor
+## Method 1: Portainer Stack Editor
 
-1. In the intended Docker environment, confirm that your server architecture is supported by `ghcr.io/caffoot/caffoot-lite:v2.2`. Verify the actual image identity and `org.opencontainers.image.revision` against the release source. A tag alone is not proof of identity.
-2. In Portainer choose **Stacks → Add stack**, use a distinct stack name, then **Web editor**. Paste a private copy of the [Portainer example](portainer-v2.2.yaml).
+Proceed only after verified publication and approval for the intended installation. Preparing or validating this file does not authorise deployment.
+
+<a id="method-1--portainer-stack-editor"></a>
+
+1. In the intended Docker environment, confirm verified publication and that `ghcr.io/caffoot/caffoot-lite:v2.2.1` supports your server architecture before pulling it. Verify the actual image identity and `org.opencontainers.image.revision` against the release source. A tag alone is not proof of identity.
+2. In Portainer choose **Stacks → Add stack**, use a distinct stack name, then **Web editor**. Paste a private copy of the [Portainer example](portainer-v2.2.1.yaml).
 3. Supply the correct IANA `TZ` through the stack's environment settings. The required-variable expression fails when no time zone is supplied. Never insert a token into a shared stack definition.
 4. Review/change the example addresses, all three host-port references, `TZ`, container name and storage for this isolated instance. Keep the service name `caffoot-lite`. For an existing instance, stop here and follow its preserved upgrade/configuration procedure instead of changing its mount.
-5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. If image access fails, stop and verify the published image, architecture and access rather than substituting an unverified image.
+5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. If image access fails, stop and check publication, image architecture and access rather than substituting an unverified image.
 6. Continue with HTTPS verification and initial setup below. Deployment/healthy status alone does not prove browser trust, authentication or data preservation.
 
 Portainer labels can vary by installed version. The established flow uses **Web editor** for creation and the existing stack's **Editor → Update the stack** for updates. Use the update procedure and storage mapping established for your existing installation.
 
-## Method 2 — Docker Compose Source Build
+## Method 2: Docker Compose Source Build
+
+The commands below describe an authorised build and installation. Configuration validation alone does not build or start the application.
+
+<a id="method-2--docker-compose-source-build"></a>
 
 Use a separate isolated instance when testing a source build or upgrade; do not reuse production storage.
 
-1. Use a clean checkout at the exact v2.2 source revision and record `git rev-parse HEAD`. Keep local changes/other branches safe. Confirm that the Dockerfile and example build context identify this checkout. Never label an unverified working tree as an exact source revision.
+1. Use a clean checkout at the exact separately authorised v2.2.1 source revision and record `git rev-parse HEAD`. Keep local changes/other branches safe. Confirm that the Dockerfile and example build context identify this checkout. Never label an unverified working tree as an exact source revision.
 2. In the shell from that repository root, provide the values for your isolated instance. Example only:
 
    ```sh
@@ -138,21 +156,21 @@ A fresh database has no fixed/default administrator password and no public regis
 3. On **Secure Your Account**, scan the private QR code with your authenticator. If needed use **Can't scan? Show setup key**. Enter the current six-digit **Authenticator Code** and choose **Confirm MFA Setup**. Keep the QR code, setup key and authenticator codes private. An invalid code leaves setup incomplete; check the selected account and device clock before trying again.
 4. At **You're All Set!**, choose **Continue to Sign In**. Enter **Username** and **Password**, then **Sign In**. The enrolled account sees **Verify Your Identity**: enter **Authenticator Code** and choose **Verify & Sign In**.
 5. If setup was interrupted, use **Finish Administrator Setup → Continue Enrolment** with the original credentials. Do not clear the database to restart enrolment. Unexpected first-run setup on an existing installation is a reason to stop and check the mount.
-6. After sign-in, use **My Account** to review personal/security settings and verify an email address when SMTP is configured. A successful SMTP test is not account verification or recovery eligibility. Later promotion of another administrator has its own verified-email/MFA/no-pending-password-change requirements; the initial setup exception is deliberate. [Accounts and MFA](docs/how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md)
-7. An administrator reviews **Settings & Data → Optional Features**, granting section access separately, and checks **Service Desk → Working Hours → Installation Time Zone**. Fresh feature choices and employee equipment eligibility follow their guides; do not assume every optional section is enabled. [Initial workflow index](docs/how-tos/features-and-instructions/v2.2/README.md)
+6. After sign-in, use **My Account** to review personal/security settings and verify an email address when SMTP is configured. A successful SMTP test is not account verification or recovery eligibility. Later promotion of another administrator has its own verified-email/MFA/no-pending-password-change requirements; the initial setup exception is deliberate. [Accounts and MFA](docs/how-tos/features-and-instructions/v2.2.1/Roles-Section-Permissions-and-MFA.md)
+7. An administrator reviews **Settings & Data → Optional Features**, granting section access separately, and checks **Service Desk → Working Hours → Installation Time Zone**. Fresh feature choices and employee equipment eligibility follow their guides; do not assume every optional section is enabled. [Initial workflow index](docs/how-tos/features-and-instructions/v2.2.1/README.md)
 
 ## Confirm Startup And Persistence
 
 1. Confirm the intended container is running/healthy and read its relevant logs for migration, origin, TLS or storage errors. Health confirms local liveness; check access and data separately.
 2. Sign in through trusted HTTPS and check the expected installation: existing accounts/data for an upgrade/recovery, or the new setup for a new installation. Open representative permitted records and verify feature choices and the applied time zone.
 3. As part of separately authorised installation verification, recreate/restart using the **same** mount and settings, then check sign-in, HTTPS fingerprint and records remain. Recreating is not a backup. Do not run deletion or recovery rehearsals merely because this guide lists verification steps.
-4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
+4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
 
 ## Troubleshoot Without Discarding Data
 
-| Symptom | Checks and safe response |
+| Symptom | Checks And Safe Response |
 | --- | --- |
-| Image missing, pull denied or wrong architecture | Confirm the selected Docker host, published v2.2 image identity, access and architecture. Stop rather than substitute an unverified image. |
+| Image missing, pull denied or wrong architecture | Confirm the selected Docker host, verified publication, image identity, access and architecture. Stop rather than substitute an unverified image. |
 | Build cannot verify package-server TLS | Check the approved trusted CA/BuildKit-secret configuration with the environment administrator. Keep TLS verification enabled; no build was performed here. |
 | Container does not start | Read the targeted logs and validate actual web origin, numeric host port, server identity, mount permissions and database compatibility. Startup initialises/migrates the database before serving HTTPS; a later configuration failure does not prove no migration occurred. Preserve that copy and use matching-image recovery if needed. |
 | Address unreachable or host port occupied | Check reachable host/DNS, matching URL and left port mapping, firewall and another container using that port. Keep internal 8080; do not stop unrelated services or change an existing mount to fix networking. |
@@ -163,14 +181,6 @@ A fresh database has no fixed/default administrator password and no public regis
 | Sign-in/MFA fails | Confirm intended instance/account, actual system/device time and current authenticator. Use the documented account/recovery controls; never edit database security flags as an installation shortcut. |
 | Storage is full | Stop new writes as appropriate, preserve current files, and arrange capacity/backup with the host administrator. Do not delete database, ticket bytes or TLS material to make room. |
 
-[Time zone](docs/how-tos/features-and-instructions/v2.2/Service-Desk-Time-Zone.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.2/Service-Desk-Administration.md) · [Legacy import, upgrade and recovery](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) · [User guides](docs/how-tos/features-and-instructions/v2.2/README.md)
+[Time Zone](docs/how-tos/features-and-instructions/v2.2.1/Service-Desk-Time-Zone.md) · [Service Desk Administration](docs/how-tos/features-and-instructions/v2.2.1/Service-Desk-Administration.md) · [Legacy Import, Upgrade And Recovery](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md) · [User Guides](docs/how-tos/features-and-instructions/v2.2.1/README.md)
 
-## Upgrade, Backup And Recovery
-
-For an existing Docker instance, read [the upgrade and complete-volume recovery procedure](docs/how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md) before changing anything. Preserve the actual `/data` mount, environment, HTTPS identity and matching image; take a consistent protected backup of the complete stopped volume. JSON import is a one-way legacy inventory migration, never a Docker upgrade or full backup. Rollback requires the complete matching pre-upgrade backup and old image, never an old binary against a newer database. Local AMD64 checks with fictional data demonstrated the exact-source schema-10 → 32 upgrade, complete stopped-volume recovery and matching-image rollback. Native Pi/Portainer/ARM64 recovery, actual off-host tooling and host-loss recovery, hot/active-writer/crash/sidecar recovery, graceful shutdown and actual private production exports remain unverified. See the guide’s version and recovery limits; do not experiment against production or the only live copy.
-
-## Before Using The v2.2 Image
-
-<a id="before-a-public-v22-installation-is-offered"></a>
-
-Verify the published v2.2 image revision, availability for AMD64 or ARM64 as appropriate, and your own installation. Test a complete matching-image backup on an isolated copy before upgrading existing data.
+<a id="install-caffoot-lite-v22"></a>

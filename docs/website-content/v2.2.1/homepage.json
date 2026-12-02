@@ -76,13 +76,13 @@
         "targetId": "previous-versions"
       }
     ],
-    "footerVersionNote": "v2.2.1 candidate guidance; v2.2 remains published."
+    "footerVersionNote": "v2.2.1 preparation; public actions await verified publication and final website synchronisation."
   },
   "hero": {
     "eyebrow": "Simplicity in everything.",
     "headline": "Everyday IT Management, Simplified.",
     "tagline": "tagline",
-    "description": "Free, open-source IT management software for small businesses, IT teams and homelabs. Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place. This v2.2.1 candidate is unreleased; use the published v2.2 guidance for current installations.",
+    "description": "Free, open-source IT management software for small businesses, IT teams and homelabs. Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place. v2.2.1 is prepared for final review; public installation requires verified publication and final website synchronisation.",
     "primaryLabel": "Unreleased v2.2.1",
     "secondaryLabel": "Explore Caffoot",
     "secondaryTarget": "showcase",
@@ -171,12 +171,12 @@
         "description": "Clearer 0U rail boundaries and standard accessory-removal confirmation actions."
       }
     ],
-    "releaseNotesLabel": "Draft Release Notes"
+    "releaseNotesLabel": "Release Notes"
   },
   "install": {
     "kicker": "Unreleased v2.2.1 · Docker & SQLite",
     "heading": "Candidate Installation Guidance",
-    "lead": "v2.2.1 is unreleased. No public image or installation stack is offered. Read the candidate guide for prerequisites and safeguards; any private build, installation or upgrade requires separate authorisation.",
+    "lead": "v2.2.1 installation examples are prepared, conditional on verified publication. Download and Copy Stack remain unavailable here until final website synchronisation is separately approved. Read the version-specific guide for prerequisites and safeguards.",
     "stackLabel": "Unreleased Candidate Configuration",
     "copyLabel": "Stack Unavailable",
     "copySuccessLabel": "Stack Unavailable",
@@ -185,8 +185,8 @@
     "copyFailureMessage": "No public candidate stack is available.",
     "newInstallHeading": "Prepare Before Any Authorised Installation",
     "newInstallSteps": [
-      "Use published v2.2 instructions for the current release. The v2.2.1 candidate is unavailable for public installation.",
-      "For any separately authorised isolated candidate test, verify its exact source/image revision and host architecture.",
+      "Use published v2.2 instructions for the current release. v2.2.1 installation requires verified publication.",
+      "For any separately authorised isolated test, verify its exact source/image revision and host architecture.",
       "Keep distinct storage and endpoint, correct HTTPS identity and IANA time zone, and protect configuration and secrets.",
       "Preserve the complete stopped-data backup and matching image. Verify isolated recovery before relying on a backup."
     ],
@@ -272,7 +272,7 @@
       {
         "id": "docker",
         "question": "Do I need Docker, a database or a container manager?",
-        "answer": "The shared server edition uses Docker and SQLite; standalone v1.3.3 runs in one browser. Published v2.2 supports AMD64 and ARM64. v2.2.1 is an unreleased candidate, with no public image or installation stack."
+        "answer": "The shared server edition uses Docker and SQLite; standalone v1.3.3 runs in one browser. Published v2.2 supports AMD64 and ARM64. v2.2.1 public installation requires verified publication, platforms and anonymous image access."
       },
       {
         "id": "offline",
@@ -312,7 +312,7 @@
       {
         "id": "upgrade",
         "question": "Can I upgrade or import my standalone inventory?",
-        "answer": "Use the guide for your installed version. v2.2.1 is unreleased; candidate testing from v2.2 keeps schema 32 and needs separate authorisation. v2.2 → v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 → v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery. Legacy import from published v1.3.3 is one-way inventory transfer, not Docker recovery."
+        "answer": "Use the guide for your installed version. v2.2.1 installation requires verified publication and an authorised isolated rehearsal. v2.2 → v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 → v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery. Legacy import from published v1.3.3 is one-way inventory transfer, not Docker recovery."
       },
       {
         "id": "physical-and-virtual",
