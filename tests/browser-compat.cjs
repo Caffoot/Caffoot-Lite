@@ -657,7 +657,7 @@ async function run(){
   assert.ok(await fullGuides.isVisible(),'Full documentation link must be visible');
   await page.locator('[data-action="select-account-section"][data-section="about"]').first().click();
   assert.ok(await page.getByText('Installed Version',{exact:true}).isVisible());
-  assert.ok(await page.getByText('v2.2',{exact:true}).isVisible());
+  assert.ok(await page.getByText('v2.2.1',{exact:true}).isVisible());
   await page.locator('.account-screen [data-action="caffoot-licences"]').click();
   await page.locator('#modal-content').getByRole('heading',{name:'Software Licences'}).waitFor();
   assert.ok((await page.locator('#modal-content').textContent()).includes('MIT License'));
