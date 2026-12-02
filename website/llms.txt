@@ -1,0 +1,121 @@
+# Caffoot Lite
+
+[Published v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1)
+
+Free, open-source, self-hosted IT management software for small businesses, IT teams and home labs. Keep infrastructure, people, equipment and support work together.
+
+## Release Status And Limitations
+
+Caffoot Lite documents recorded infrastructure; it does not automatically discover devices, monitor endpoints or change live network configuration.
+Optional features and permissions are separate; available actions depend on both.
+Audit Trail and legacy JSON inventory import are not complete Docker backups.
+
+## Pages And Guides
+
+- [Free, Open-Source IT Management Software](https://caffoot.co.uk/): Manage infrastructure, IT assets, equipment assignments and IT support with free, open-source, self-hosted Caffoot Lite.
+- [User And Administrator Documentation](https://caffoot.co.uk/documentation/): Practical instructions for managing infrastructure, equipment, people, access and IT support with Caffoot Lite.
+- [v2.2.1 User And Administrator Guides — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/): v2.2.1 User And Administrator Guides — v2.2.1. Choose a task and follow the complete guide for Caffoot Lite v2.2.1.
+- [Associated Equipment And Direct Handovers — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/associated-equipment/): Associated Equipment And Direct Handovers — v2.2.1. Associate accessories and record checked handovers.
+- [Read The Audit Trail — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/audit-trail/): Read The Audit Trail — v2.2.1. Search event history, inspect readable changes and export authorised records.
+- [Connected Equipment Journey — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/connected-equipment-journey/): Connected Equipment Journey — v2.2.1. Follow equipment from receipt through custody, return and reuse.
+- [Connected Service Desk Journey — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/connected-service-desk-journey/): Connected Service Desk Journey — v2.2.1. Follow a fictional employee request and technician response.
+- [Departments And Shared Equipment — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/departments-and-shared-equipment/): Departments And Shared Equipment — v2.2.1. Manage Department membership and shared equipment.
+- [Device Assignments And My Equipment — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/device-assignments-and-my-equipment/): Device Assignments And My Equipment — v2.2.1. Understand custody and employee equipment visibility.
+- [Device Stock Registration And Reissue — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/device-stock-registration-and-reissue/): Device Stock Registration And Reissue — v2.2.1. Register computers from stock and retain Device identity.
+- [Devices: Creating, Editing And Managing Equipment — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/devices/): Devices: Creating, Editing And Managing Equipment — v2.2.1. Record and maintain physical Devices and virtual machines.
+- [Email Templates And Company Branding — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/email-templates-and-company-branding/): Email Templates And Company Branding — v2.2.1. Preview, test and publish email templates and configure branding.
+- [Equipment Lifecycle — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/equipment-lifecycle/): Equipment Lifecycle — v2.2.1. Review warranty, service dates and replacement warnings.
+- [Equipment Supplier Integration — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/equipment-supplier-integration/): Equipment Supplier Integration — v2.2.1. Link suppliers to Devices and original stock receipts.
+- [Installation — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/installation/): Installation — v2.2.1. Understand Docker, persistent storage, time zone and initial setup.
+- [IPAM: Subnets, VLANs And Individual Addresses — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/ipam/): IPAM: Subnets, VLANs And Individual Addresses — v2.2.1. Manage subnets, address blocks, reservations and allocations.
+- [Correct Movement — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/it-assets-correct-movement/): Correct Movement — v2.2.1. Correct eligible movement errors while retaining history.
+- [IT Assets Overview And Reporting — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/it-assets-dashboard/): IT Assets Overview And Reporting — v2.2.1. Read held and ready stock, movement reporting and low-stock warnings.
+- [Issue, Return And Write Off — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/it-assets-issue-return-and-write-off/): Issue, Return And Write Off — v2.2.1. Record issues, returns, preparation and write-offs.
+- [Receive Stock And Stock Inventory — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/it-assets-stock-intake/): Receive Stock And Stock Inventory — v2.2.1. Receive deliveries and inspect stock readiness.
+- [Import Legacy Inventory Or Upgrade Docker — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/legacy-import-and-docker-upgrade/): Import Legacy Inventory Or Upgrade Docker — v2.2.1. Understand legacy import, upgrade rehearsals and complete-installation recovery.
+- [Network Racks — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/network-racks/): Network Racks — v2.2.1. Document rack elevations, equipment placement, shelves and capacity.
+- [Optional Features, Basic IPv4 And Link To IPAM — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/optional-features-and-link-to-ipam/): Optional Features, Basic IPv4 And Link To IPAM — v2.2.1. Enable optional sections and explicitly link basic IPv4 addresses to IPAM.
+- [Personal Details In Manage Permissions — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/personal-details/): Personal Details In Manage Permissions — v2.2.1. v2.2.1 instructions, examples and troubleshooting.
+- [Roles, Section Permissions And MFA — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/roles-section-permissions-and-mfa/): Roles, Section Permissions And MFA — v2.2.1. Understand roles, overrides, MFA and account recovery.
+- [Administer The Service Desk — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/service-desk-administration/): Administer The Service Desk — v2.2.1. Configure access, working hours, categories and email settings.
+- [Service Desk Tickets — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/service-desk-tickets/): Service Desk Tickets — v2.2.1. Raise, manage and follow support requests with appropriate permissions.
+- [Set The Service Desk Time Zone — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/service-desk-time-zone/): Set The Service Desk Time Zone — v2.2.1. Set or correct the installation time zone.
+- [Temporary Sign-In Restrictions — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/sign-in-throttling/): Temporary Sign-In Restrictions — v2.2.1. v2.2.1 instructions, examples and troubleshooting.
+- [Staff Members — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/staff-members/): Staff Members — v2.2.1. Maintain staff records, status and linked accounts.
+- [Supplier Issues And Purchasing — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/supplier-issues-and-purchasing/): Supplier Issues And Purchasing — v2.2.1. Record supplier issues and contact handovers.
+- [Supplier Management — v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/supplier-management/): Supplier Management — v2.2.1. Manage companies, contacts, categories and notes.
+- [v2.2 User And Administrator Guides](https://caffoot.co.uk/documentation/v2.2/): Choose a task and follow the complete guide for Caffoot Lite v2.2.
+- [Associated Equipment And Direct Handovers](https://caffoot.co.uk/documentation/v2.2/associated-equipment/): Associate accessories and record checked handovers.
+- [Read The Audit Trail](https://caffoot.co.uk/documentation/v2.2/audit-trail/): Search event history, inspect readable changes and export authorised records.
+- [Connected Equipment Journey](https://caffoot.co.uk/documentation/v2.2/connected-equipment-journey/): Follow equipment from receipt through custody, return and reuse.
+- [Connected Service Desk Journey](https://caffoot.co.uk/documentation/v2.2/connected-service-desk-journey/): Follow a fictional employee request and technician response.
+- [Departments And Shared Equipment](https://caffoot.co.uk/documentation/v2.2/departments-and-shared-equipment/): Manage Department membership and shared equipment.
+- [Device Assignments And My Equipment](https://caffoot.co.uk/documentation/v2.2/device-assignments-and-my-equipment/): Understand custody and employee equipment visibility.
+- [Device Stock Registration And Reissue](https://caffoot.co.uk/documentation/v2.2/device-stock-registration-and-reissue/): Register computers from stock and retain Device identity.
+- [Devices: Creating, Editing And Managing Equipment](https://caffoot.co.uk/documentation/v2.2/devices/): Record and maintain physical Devices and virtual machines.
+- [Email Templates And Company Branding](https://caffoot.co.uk/documentation/v2.2/email-templates-and-company-branding/): Preview, test and publish email templates and configure branding.
+- [Equipment Lifecycle](https://caffoot.co.uk/documentation/v2.2/equipment-lifecycle/): Review warranty, service dates and replacement warnings.
+- [Equipment Supplier Integration](https://caffoot.co.uk/documentation/v2.2/equipment-supplier-integration/): Link suppliers to Devices and original stock receipts.
+- [Installation](https://caffoot.co.uk/documentation/v2.2/installation/): Understand Docker, persistent storage, time zone and initial setup.
+- [IPAM: Subnets, VLANs And Individual Addresses](https://caffoot.co.uk/documentation/v2.2/ipam/): Manage subnets, address blocks, reservations and allocations.
+- [Correct Movement](https://caffoot.co.uk/documentation/v2.2/it-assets-correct-movement/): Correct eligible movement errors while retaining history.
+- [IT Assets Overview And Reporting](https://caffoot.co.uk/documentation/v2.2/it-assets-dashboard/): Read held and ready stock, movement reporting and low-stock warnings.
+- [Issue, Return And Write Off](https://caffoot.co.uk/documentation/v2.2/it-assets-issue-return-and-write-off/): Record issues, returns, preparation and write-offs.
+- [Receive Stock And Stock Inventory](https://caffoot.co.uk/documentation/v2.2/it-assets-stock-intake/): Receive deliveries and inspect stock readiness.
+- [Import Legacy Inventory Or Upgrade Docker](https://caffoot.co.uk/documentation/v2.2/legacy-import-and-docker-upgrade/): Understand legacy import, upgrade rehearsals and complete-installation recovery.
+- [Network Racks](https://caffoot.co.uk/documentation/v2.2/network-racks/): Document rack elevations, equipment placement, shelves and capacity.
+- [Optional Features, Basic IPv4 And Link To IPAM](https://caffoot.co.uk/documentation/v2.2/optional-features-and-link-to-ipam/): Enable optional sections and explicitly link basic IPv4 addresses to IPAM.
+- [Roles, Section Permissions And MFA](https://caffoot.co.uk/documentation/v2.2/roles-section-permissions-and-mfa/): Understand roles, overrides, MFA and account recovery.
+- [Administer The Service Desk](https://caffoot.co.uk/documentation/v2.2/service-desk-administration/): Configure access, working hours, categories and email settings.
+- [Service Desk Tickets](https://caffoot.co.uk/documentation/v2.2/service-desk-tickets/): Raise, manage and follow support requests with appropriate permissions.
+- [Set The Service Desk Time Zone](https://caffoot.co.uk/documentation/v2.2/service-desk-time-zone/): Set or correct the installation time zone.
+- [Staff Members](https://caffoot.co.uk/documentation/v2.2/staff-members/): Maintain staff records, status and linked accounts.
+- [Supplier Issues And Purchasing](https://caffoot.co.uk/documentation/v2.2/supplier-issues-and-purchasing/): Record supplier issues and contact handovers.
+- [Supplier Management](https://caffoot.co.uk/documentation/v2.2/supplier-management/): Manage companies, contacts, categories and notes.
+- [Frequently Asked Questions About Caffoot Lite](https://caffoot.co.uk/faq/): Find answers about getting started, managing your IT equipment and keeping your data safe. Choose the documentation for your installed version for detailed instructions.
+- [IT Device Inventory Management Software](https://caffoot.co.uk/features/device-inventory/): Record computers, servers, virtual machines, hardware, software and equipment locations with free, self-hosted Caffoot Lite Device Inventory.
+- [IT Equipment Lifecycle Management](https://caffoot.co.uk/features/equipment-lifecycle/): Review IT equipment purchase, first-service, warranty and planned replacement dates in Caffoot Lite, with configurable warnings and retained physical Device history.
+- [Free, Self-Hosted IP Address Management (IPAM)](https://caffoot.co.uk/features/ip-address-management/): Document IPv4 subnets, VLANs, reservations and allocations with free, self-hosted Caffoot Lite IPAM. Link addresses to your Device inventory.
+- [Open-Source IT Asset And Stock Management](https://caffoot.co.uk/features/it-assets-and-stock/): Track IT stock receipts, readiness, equipment issues, returns and write-offs with self-hosted Caffoot Lite. Keep permanent Device identities and accurate custody history.
+- [Self-Hosted IT Service Desk & Support Ticketing Software](https://caffoot.co.uk/features/it-service-desk/): Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.
+- [Network Rack Management And Documentation](https://caffoot.co.uk/features/network-racks/): Document network racks, front and rear elevations, rack units, accessories and shelf-mounted equipment in free, self-hosted Caffoot Lite.
+- [Staff And IT Equipment Assignment](https://caffoot.co.uk/features/staff-and-departments/): Organise Staff Members, Departments and personal or shared IT equipment assignments in Caffoot Lite, with separate account permissions and safe self-service views.
+- [IT Supplier And Purchasing Management](https://caffoot.co.uk/features/suppliers-and-purchasing/): Keep IT Supplier contacts, delivery issues and original equipment supply together in Caffoot Lite, with independent permissions and retained purchasing history.
+- [User Management, Roles And Permissions](https://caffoot.co.uk/features/users-and-permissions/): Manage IT inventory accounts, reusable roles, individual permissions and multi-factor authentication with self-hosted Caffoot Lite.
+- [Privacy Notice](https://caffoot.co.uk/privacy/): This notice explains how we handle information when you visit caffoot.co.uk.
+
+## Installation, Upgrade And Recovery Boundaries
+
+Caffoot Lite v2.2.1 is available for AMD64 and ARM64 Docker hosts. Use the new-installation stack for a new installation, or follow the upgrade and recovery guidance for an existing installation.
+
+Check the actual published release and image for your host architecture before deployment.
+Choose the correct server address, an unused host port and an appropriate IANA time zone.
+For a new installation, use a persistent data mount and establish HTTPS trust before creating the first administrator and enrolling MFA.
+Back up the complete persistent data and verify recovery. A named volume is not itself a backup.
+
+A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.
+
+Do not replace your existing stack with a new-install example. Preserve the exact /data mapping, ports, HTTPS identity, environment and secrets. Back up the complete stopped installation, including database, TLS files and account-email key when present. The upgrade from v2.1 to v2.2 (database schema 10 to 32), recovery from complete stopped-volume backups and rollback using the matching image have been tested locally on AMD64 with fictional data, using the exact source builds. Recovery on Raspberry Pi, Portainer or ARM64, actual off-host backup tools, recovery after host loss or crashes, backups while data is being written, recovery with SQLite journal files present and graceful shutdown have not been verified. Verify your own isolated recovery with the matching image and backup.
+
+## Earlier Editions
+
+The original standalone v1.3.3 edition remains available separately for browser-local use. It does not have shared server accounts and needs regular JSON exports.
+
+- [v2.2.1](https://caffoot.co.uk/documentation/v2.2.1/)
+- [v2.2](https://github.com/Caffoot/Caffoot-Lite/blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/docs/how-tos/features-and-instructions/v2.2/README.md)
+- [v2.1](https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md)
+- [Standalone v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3)
+
+## Community And Maintained Sources
+
+- [GitHub Repository](https://github.com/Caffoot/Caffoot-Lite)
+- [GitHub Discussions](https://github.com/Caffoot/Caffoot-Lite/discussions)
+- [Report A Problem](https://github.com/Caffoot/Caffoot-Lite/issues)
+- [Roadmap](https://github.com/Caffoot/Caffoot-Lite/blob/main/ROADMAP.md)
+- [Contribution Guidance](https://github.com/Caffoot/Caffoot-Lite/blob/main/CONTRIBUTING.md)
+- [Security Guidance](https://github.com/Caffoot/Caffoot-Lite/blob/main/SECURITY.md)
+- [v2.1 Installation Instructions](https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/installation/INSTALLATION-v2.1.md)
+- [Published v2.1 Release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1)
+- [Standalone v1.3.3 Security](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/SECURITY.md)
+
+llms.txt is supplementary guidance, not a promise of indexing.

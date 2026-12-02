@@ -1,0 +1,71 @@
+
+/* Batch 5 reading and navigation, using the accepted feature-page grid. */
+.documentation-page .hero{padding:40px 0 42px}
+@media(min-width:701px){.documentation-page .body-content{padding-left:26px;padding-right:26px}}
+.documentation-page .hero h1{font-size:clamp(32px,4vw,52px);line-height:1.14;overflow-wrap:anywhere}
+.documentation-landing .body-content{grid-template-columns:minmax(0,1fr)}
+.documentation-welcome{margin-bottom:28px}
+.documentation-welcome p{max-width:none}
+.documentation-audiences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0}
+.documentation-audience,.documentation-faq{background:#fff;border:1px solid #dce1e6;border-radius:16px;padding:24px}
+.documentation-audience h2,.documentation-faq h2{margin-top:0}
+.documentation-audience ul{padding-left:22px;line-height:1.8}
+.documentation-shortcut{color:#92420b;font-weight:700}
+.audience-guides{scroll-margin-top:110px;margin:32px 0}
+.audience-guides h3{font-size:18px;margin-bottom:8px}
+.site-footer-v21-top{grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:28px}
+.site-footer-v21-version{font-size:14px;line-height:1.7;color:#cad7e2;margin:10px 0 0}
+.lite-intro-slogan{font-weight:750}
+@media(max-width:1000px){.site-footer-v21-top{grid-template-columns:repeat(2,minmax(0,1fr))}.site-footer-v21-brand{grid-column:auto}}
+@media(max-width:700px){.documentation-audiences{grid-template-columns:1fr}}
+@media(max-width:600px){.site-footer-v21-top{grid-template-columns:1fr}}
+.breadcrumbs{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:14px;margin:0 0 22px}
+.breadcrumbs a{color:#ffd0a9}.breadcrumbs span{color:#d4dce5}
+.version-links{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.version-links a{display:inline-block;background:#fff;border:1px solid #dfc7b4;border-radius:9px;padding:9px 14px;text-decoration:none;font-weight:700}
+.version-links a[aria-current="page"]{background:#fff1e5;border-color:#f47b20}
+.doc-navigation{max-height:calc(100vh - 125px);overflow-y:auto;overscroll-behavior:contain}
+.doc-navigation details+details{border-top:1px solid #e4e7ea;margin-top:18px;padding-top:18px}
+.doc-navigation summary{cursor:pointer;font-size:18px;font-weight:800;line-height:1.4;color:#142232}
+.doc-navigation h3{font-size:14px;margin:22px 0 8px}
+.doc-navigation ul{margin-top:14px}.doc-navigation li a{overflow-wrap:anywhere}
+.doc-navigation li.toc-sub a{font-size:13px;padding-left:22px;font-weight:500}
+.guide-body{min-width:0;overflow-wrap:anywhere}
+.guide-body h2,.guide-body h3,.guide-body h4,.guide-body a[id],.documentation-page section[id]{scroll-margin-top:110px}
+.guide-body h3{font-size:23px;line-height:1.3;margin:32px 0 12px}
+.guide-body h4{font-size:19px;line-height:1.35}
+.guide-body img{display:block;max-width:100%;width:auto;height:auto;margin:24px auto 12px;border:1px solid #d7dfe6;border-radius:10px}
+.guide-body p:has(>em:only-child){font-size:14px;color:#586777}
+.guide-body table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:22px 0 30px;font-size:15px}
+.guide-body th,.guide-body td{border:1px solid #d7dfe6;padding:12px 14px;text-align:left;vertical-align:top;min-width:120px}
+.guide-body th{background:#edf1f5;color:#142232}.guide-body td{background:#fff}
+.guide-body pre{max-width:100%;overflow-x:auto;background:#142232;color:#f8f6f0;padding:20px;border-radius:10px;font-size:14px;line-height:1.65;overflow-wrap:normal}
+.guide-body code{font-size:.9em}.guide-body :not(pre)>code{background:#edf1f5;color:#213d56;padding:2px 5px;border-radius:4px}
+.guide-body blockquote,.documentation-gate{background:#fff1e5;border-left:4px solid #f47b20;margin:24px 0;padding:16px 20px;border-radius:8px;color:#543c2d}
+.guide-body blockquote p:last-child{margin-bottom:0}
+.documentation-gate p{margin:0;color:inherit}.documentation-gate p+p{margin-top:10px}
+.documentation-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:28px 0 40px}
+.documentation-category{background:#fff;border:1px solid #dfe3e8;border-radius:14px;padding:22px;min-width:0}
+.documentation-category h3{font-size:20px;margin:0 0 10px;line-height:1.3}
+.documentation-category p{color:#475767;margin:0 0 12px}.documentation-category ul{padding-left:20px;margin-bottom:0}
+.documentation-category li{margin:8px 0}.documentation-category a{overflow-wrap:anywhere}
+.related-guides,.guide-pagination{border-top:1px solid #dfe3e8;padding-top:24px;margin-top:36px}
+.related-guides h2{font-size:25px;line-height:1.25}.related-guides ul{padding-left:22px}.related-guides li{margin:8px 0}
+.guide-pagination{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.guide-pagination a{max-width:46%;font-weight:700;overflow-wrap:anywhere}
+.faq-group{margin-bottom:36px;scroll-margin-top:110px}
+.faq-group h2{font-size:28px;line-height:1.25;margin:0 0 20px}
+.faq-group details{border:1px solid #dfe3e8;border-radius:12px;background:#fff;padding:18px 20px;margin-bottom:12px}
+.faq-group summary{cursor:pointer;font-weight:750;line-height:1.5}.faq-group details p{color:#475767;margin:14px 0 0}
+.faq-guide-links{display:flex;flex-wrap:wrap;gap:8px 20px;padding-left:20px;font-size:14px}
+/* The extra approved navigation item needs the existing menu at intermediate widths. */
+@media(min-width:761px) and (max-width:1100px){
+ header .menu{display:block;flex:none}header .navlinks{display:none;position:absolute;top:82px;left:0;right:0;padding:18px 26px 24px;background:#142232;flex-direction:column;align-items:stretch;gap:19px}
+ header .navlinks.open{display:flex}header .navlinks a{display:block}header .navlinks .navcta{align-self:stretch;text-align:center}
+}
+@media(max-width:700px){
+ .documentation-page .body-content{gap:28px}.documentation-page .feature-sidebar{order:0;position:static}
+ .documentation-page .feature-content-main{order:1}.doc-navigation{max-height:none;overflow:visible}
+ .documentation-categories{grid-template-columns:1fr}.documentation-page .hero{padding:32px 0}
+ .guide-body th,.guide-body td{padding:10px;min-width:110px}.guide-pagination a{max-width:100%}
+}
