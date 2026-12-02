@@ -12,7 +12,7 @@ Caffoot Lite is free, self-hosted IT asset management and ticketing software tha
 
 *Simplicity in everything.*
 
-> **v2.2.1 is published:** the GitHub Release, AMD64/ARM64 image and anonymous registry access were verified on 2 December 2026. [Published v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) remains available for existing users.
+> **Latest release: [v2.2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1)** — released on 2 December 2026. If you use an earlier version, [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) remains available.
 
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 

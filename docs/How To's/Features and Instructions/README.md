@@ -2,7 +2,7 @@
 
 ## v2.2.1 — Maintenance
 
-**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** v2.2.1 is published for AMD64 and ARM64; see the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for changes and installation safeguards.
+**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** These instructions are for the current release. See the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for what has changed.
 
 ## v2.2 — Everyday IT Management
 

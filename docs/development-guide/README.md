@@ -1,6 +1,6 @@
 # Caffoot Lite — Development Guide
 
-> **Version boundary:** v2.2.1 retains schema 32 and is published for AMD64 and ARM64. [Development Status](Development-Status.md#current-boundary--2-december-2026) identifies the published version and current work; the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) records accepted native and local AMD64 upgrade/recovery evidence and its limitations; [v2.2.1 guides](../how-tos/features-and-instructions/v2.2.1/README.md) explain the workflows.
+> **Current release: v2.2.1.** See [Development Status](Development-Status.md#current-boundary--2-december-2026) for current work, the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday use and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and recovery information.
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
@@ -8,7 +8,7 @@ Welcome. This guide explains **how Caffoot Lite actually works**, from the every
 
 ## In Simple Terms
 
-**Published v2.2.1.** The integrated application includes roles and optional features; Staff/Departments and equipment custody; IT Assets stock/circulation; Suppliers and Lifecycle; and employee/technician Service Desk, reporting, templates and notifications. See [Development Status](Development-Status.md), the [v2.2 handover](../historical/development-handovers/v2.2.md), [v2.2.1 release notes](../historical/release-notes/Release-Notes-v2.2.1.md). Accepted results retain their recorded limits. New work requires its own agreed scope, checks and owner acceptance.
+**Published v2.2.1.** Caffoot Lite brings equipment, staff, stock, suppliers and IT support together. Administrators manage access and choose which optional features to enable. Read the [v2.2.1 release notes](../historical/release-notes/Release-Notes-v2.2.1.md) for the latest changes and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier work and testing. Agree any new work with the maintainer before starting.
 
 Caffoot Lite helps small IT teams manage infrastructure, people, equipment custody and support work. Devices, IPAM and Network Racks share identities and access checks with the Staff directory, stock, Suppliers, Lifecycle and Service Desk. The earlier HTML release saves its inventory in one browser. The Docker application keeps a **shared inventory** in a central SQLite database so authorised users see the same information.
 

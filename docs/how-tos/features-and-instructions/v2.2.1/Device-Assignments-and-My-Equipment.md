@@ -1,6 +1,6 @@
 # Device Assignments And My Equipment
 
-**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** These instructions are for Caffoot Lite v2.2.1. If you use v2.2, read the [v2.2 guides](../v2.2/README.md).
 
 An assignment records one Staff Member or one or more Departments using an existing Device during a single physical custody period. Staff Details, Department Details and Device Details read the same saved relationship. My Equipment gives a linked person a limited view of their personal assignments and their Department's shared equipment.
 

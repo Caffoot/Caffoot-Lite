@@ -1,6 +1,6 @@
 # Manage Email Templates And Company Branding
 
-**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** These instructions are for Caffoot Lite v2.2.1. If you use v2.2, read the [v2.2 guides](../v2.2/README.md).
 
 Use **Email Templates** to change the words and formatting in seven Service Desk notifications and three account and security emails. Use **Company Branding** to give supported emails a shared company name, colours, footer and optional logo. Changing wording never changes notification events, recipients, access rules or required system-managed ticket/security details. [Approved Service Desk events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent)
 

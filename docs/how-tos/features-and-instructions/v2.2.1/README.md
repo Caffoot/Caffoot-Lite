@@ -1,8 +1,8 @@
 # v2.2.1 User And Administrator Guides
 
-**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** These instructions are for Caffoot Lite v2.2.1. If you use v2.2, read the [v2.2 guides](../v2.2/README.md).
 
-Illustrations labelled **v2.2 illustration** show unchanged workflows from the published version. Their original files, accessibility descriptions, captions and provenance remain at the linked source paths; they are not v2.2.1 captures. The five approved v2.2.1 originals and their limits are described in [Screenshot Provenance](screenshots/README.md).
+Screenshots labelled **v2.2 illustration** show features that have not changed in v2.2.1. Screenshots of the changed features were taken during v2.2.1 development. See the [screenshot information](screenshots/README.md) for their original sources.
 
 <a id="draft-v22-user-and-administrator-guides"></a>
 

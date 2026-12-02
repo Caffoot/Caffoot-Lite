@@ -2,7 +2,7 @@
 
 ## In Simple Terms
 
-**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for the published baseline and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for accepted evidence and limitations.
+**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 Shared role tables, permission policy and MFA govern account access. Optional features have independent rules. Staff and Department equipment assignments, IT Assets, Suppliers, purchasing and Equipment Lifecycle share the same application. Service Desk adds technician/employee ticket workflows, reporting, email templates and notifications on the same server and database. Refer to [Role Permissions](Role-Permissions.md), [Optional Features](Optional-Features.md) and [Staff Directory Foundation](Staff-Directory-Foundation.md) for their established contracts.
 

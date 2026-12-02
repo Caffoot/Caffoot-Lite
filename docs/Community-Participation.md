@@ -15,7 +15,7 @@ If no beginner-friendly tasks are listed yet, that simply means none have been p
 
 ## What The Issue Labels Mean
 
-These initial categories use GitHub's standard label names, where available. Repository maintainers should verify the label names under **Issues > Labels** before activating the forms. A label helps organise a request; it does not imply that the feature or fix has been approved.
+Labels help you find and follow different types of requests on GitHub. A label does not mean a feature or fix has been approved.
 
 | Label | Meaning | Who Applies It |
 | --- | --- | --- |

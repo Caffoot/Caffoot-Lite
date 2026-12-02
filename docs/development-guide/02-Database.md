@@ -1,6 +1,6 @@
 # 02 — SQLite Database
 
-> **Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for the published baseline and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for accepted evidence and limitations.
+> **Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 > **Historical Stage 6.2 checkpoint — 24 November 2026:** `2107de3668b08c5abdfdae6fe231a3114bbfc380` used schema 28. Its isolated schema-10 → 28 result remains in the [Stage 6.2 evidence](../development-handovers/evidence/stage-6-2/README.md). It does not establish current schema-32 upgrade/recovery acceptance.
 

@@ -1,6 +1,6 @@
 # 04 — Authentication, MFA And Permissions
 
-**Version boundary:** Caffoot Lite v2.2 uses schema 32. v2.1 uses schema 10. See [Development Status](Development-Status.md) for the published baseline and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for accepted evidence and limitations.
+**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
 
 ## In Simple Terms
 
@@ -21,7 +21,9 @@ MFA (multi-factor authentication) adds an authenticator code to the password che
 
 The configured `CAFFOOT_WEB_ADDRESS` defines the permitted HTTPS origin; altering a frontend control cannot change backend access rights.
 
-### Unreleased v2.2.1 Sign-In Feedback
+<a id="unreleased-v221-sign-in-feedback"></a>
+
+### v2.2.1 Sign-In Feedback
 
 `LoginThrottle.remaining_seconds` reads counted failures under the existing lock, using monotonic time and the expiry that brings the total below five. `allowed` uses the same calculation. `request_auth.sign_in_throttle_feedback` rounds positive seconds up to whole minutes and supplies `code: login_throttled`, `retry_after_minutes` and the approved human-readable `error`. HTTP 401 remains unchanged. Normal `/api/login` and required enrolment `/api/login/mfa/start` and `/api/login/mfa/confirm` use this feedback on the threshold-reaching failure and blocked retries. Non-throttled errors and MFA challenge responses retain their existing contracts.
 

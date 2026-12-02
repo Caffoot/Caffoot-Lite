@@ -1,6 +1,6 @@
 # Caffoot Lite — Long-Term Planning Milestones
 
-> **Current direction:** v2.2.1 maintenance release retains the v2.2 feature set and schema 32. v2.2.1 is published with verified AMD64/ARM64 images and anonymous registry access. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
+> **Current direction:** Caffoot Lite v2.2.1 is available and includes the features introduced in v2.2. The ideas below are for discussion, not agreed development work. See [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md) for the current position.
 
 ## Where We Are Today
 

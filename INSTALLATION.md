@@ -4,7 +4,7 @@
 <a id="upgrade-backup-and-recovery"></a>
 <a id="before-using-the-v22-image"></a>
 
-**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. **Earlier installations:** retain the [v2.2 installation guide](docs/historical/installation/INSTALLATION-v2.2.md), [v2.1 feature guides](docs/historical/features-and-instructions/v2.1/README.md) and [v2.1 installation guide](docs/historical/installation/INSTALLATION-v2.1.md). [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) remain available for that version.
+**Version v2.2.1.** You can install Caffoot Lite using Docker on a supported 64-bit Intel/AMD (AMD64) or ARM (ARM64) server. The image is publicly available. Review the prerequisites and obtain authorisation before installing. **Earlier installations:** retain the [v2.2 installation guide](docs/historical/installation/INSTALLATION-v2.2.md), [v2.1 feature guides](docs/historical/features-and-instructions/v2.1/README.md) and [v2.1 installation guide](docs/historical/installation/INSTALLATION-v2.1.md). [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) remain available for that version.
 
 <a id="install-an-isolated-v22-review-instance"></a>
 

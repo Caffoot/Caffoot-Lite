@@ -156,7 +156,7 @@
   "whatsNew": {
     "kicker": "v2.2.1",
     "heading": "Maintenance Release",
-    "lead": "Three focused corrections retain schema 32 and existing permissions and security safeguards.",
+    "lead": "This update improves saving personal details, temporary sign-in messages and network rack controls without changing existing permissions or security safeguards.",
     "items": [
       {
         "heading": "Personal Details",
@@ -312,7 +312,7 @@
       {
         "id": "upgrade",
         "question": "Can I upgrade or import my standalone inventory?",
-        "answer": "Use the guide for your installed version. Rehearse upgrades and recovery in an authorised isolated environment. v2.2 \u2192 v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 \u2192 v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery. Legacy import from published v1.3.3 is one-way inventory transfer, not Docker recovery."
+        "answer": "Use the guide for your installed version. Before upgrading, back up the complete installation and practise restoring it in a separate test environment with authorisation. v2.2.1 uses the same database structure as v2.2. Keep your existing data location (/data), stack settings, ports, HTTPS certificates and secrets. Upgrade and recovery were tested on specific installations, but these tests do not guarantee recovery on every server or after a crash or hardware failure. Keep the backup and its matching Docker image. Read the upgrade and recovery guide for the full procedure and testing limits. Importing a v1.3.3 backup transfers inventory only; it does not restore a Docker installation."
       },
       {
         "id": "physical-and-virtual",

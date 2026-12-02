@@ -4,11 +4,11 @@
 
 ## Current Boundary — 2 December 2026
 
-Caffoot Lite **v2.2.1** is published at schema 32, tag revision `b4eca7245ed958d8b59d42ad5efdddee8a18c4dc`. The [approved publication record](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7350692732) confirms workflow 46912977148, AMD64/ARM64 images and anonymous registry inspection. Publication Firefox passed; separate post-merge Firefox job 143572624507 timed out saving subnet-first IPAM. Its cause is unestablished; no new development is authorised.
+Caffoot Lite **v2.2.1** was released on 2 December 2026. The database structure is unchanged from v2.2 (schema 32). The [release record](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7350692732) confirms that the Docker image is publicly available for AMD64 and ARM64, from revision `b4eca7245ed958d8b59d42ad5efdddee8a18c4dc` (workflow 46912977148). Firefox checks passed during release testing, but a separate Firefox check after merging (job 143572624507) timed out when saving an IPAM subnet. The cause is not known. No new application development has been approved.
 
-The current documentation describes published v2.2.1. See the [release notes](../historical/release-notes/Release-Notes-v2.2.1.md) and [historical acceptance record](../historical/development-handovers/v2.2.1.md). The owner has [approved consolidating the website into Caffoot-Lite](https://github.com/Caffoot/Caffoot-Lite/pull/529#issuecomment-7352421811). Existing versioned guides, screenshots, published URLs and live analytics/consent arrangements remain authoritative. Website deployment is separate from application publication.
+Read the [release notes](../historical/release-notes/Release-Notes-v2.2.1.md) for what changed and the [release testing record](../historical/development-handovers/v2.2.1.md) for what was checked. The owner has [approved moving the website into the Caffoot Lite repository](https://github.com/Caffoot/Caffoot-Lite/pull/529#issuecomment-7352421811). Keep existing guides, screenshots, website addresses and analytics preferences working. Website deployment remains separate from application publication.
 
-Installed Help remains pinned to immutable revision `75054e76f078192d7ed93723c34d5b5ead203be6`. Preserve open #516, deferred #521/#525/#526, Milestone 02, backups and test volumes. Reuse accepted evidence within its recorded limits.
+The installed application's Help links continue to use the fixed guide revision `75054e76f078192d7ed93723c34d5b5ead203be6`. Issue #516 remains open. Issues #521, #525 and #526 and Milestone 02 remain deferred. Keep existing backups and test volumes. Do not repeat completed tests without a reason.
 
 <a id="v221-stage-5--combined-integration-unreleased"></a>
 

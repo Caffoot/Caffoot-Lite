@@ -1,6 +1,6 @@
 # Caffoot Lite v2.2.1 — Release Notes
 
-**Published 2 December 2026.** This maintenance release contains the accepted corrections below and keeps database **schema 32**. The GitHub Release, AMD64/ARM64 images and anonymous registry access are verified. The [complete guides](../../how-tos/features-and-instructions/v2.2.1/README.md) retain installation and recovery safeguards.
+**Published 2 December 2026.** Caffoot Lite v2.2.1 improves saving personal details, temporary sign-in messages and network rack controls. The database structure remains unchanged (schema 32). The Docker image is publicly available for supported 64-bit Intel/AMD (AMD64) and ARM (ARM64) servers. Read the [user and administrator guides](../../how-tos/features-and-instructions/v2.2.1/README.md) before installing or upgrading.
 
 ## Personal Details In Manage Permissions
 
@@ -38,7 +38,9 @@ Development, testing, independent review and owner acceptance are complete. The 
 
 Upgrade and recovery evidence covers the recorded isolated rehearsals, not every installation or host-loss scenario. Keep complete stopped-volume backups, matching images and test volumes, and verify recovery for your own installation. Native Safari and manual screen-reader acceptance are not established by automated browser checks; no broader accessibility or recovery claim is made.
 
-## Remaining Gates And Deferred Work
+<a id="remaining-gates-and-deferred-work"></a>
+
+## Open Issues And Future Work
 
 The application release is published. Deployment and website changes require their own approval; preserve installation, backup and recovery safeguards.
 
