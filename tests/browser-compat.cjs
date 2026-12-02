@@ -440,6 +440,8 @@ async function run(){
   const beforeRackNavigation=await state(page);
   const originalTheme=await page.evaluate(()=>caffootThemePreference());
   const originalViewport=page.viewportSize();
+  // Measure settled layout, as in the original #305 visual test.
+  const layoutStyle=await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}'});
   for(const width of [1440,390])for(const theme of ['light','dark']){
     await page.setViewportSize({width,height:width===390?844:950});
     await page.evaluate(theme=>{caffootSetTheme(theme);activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';switchTab('devices');},theme);
@@ -453,6 +455,7 @@ async function run(){
     await firstTab.focus();await page.keyboard.press('Enter');
     assert.equal(await firstTab.getAttribute('aria-pressed'),'true');
   }
+  await layoutStyle.evaluate(element=>element.remove());
   await page.setViewportSize(originalViewport);
   await page.evaluate(theme=>caffootSetTheme(theme),originalTheme);
   assert.deepEqual(await state(page),beforeRackNavigation,'Rack Overview checks must not save inventory');
