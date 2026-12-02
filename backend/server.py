@@ -67,7 +67,7 @@ from .mfa import new_secret, provisioning_uri, verify_code
 from .import_drafts import ImportDrafts
 from .request_auth import authenticated_account, csrf_for_session
 from .http_security import read_session_cookie, session_cookie, clear_session_cookie
-from .request_auth import login, logout, THROTTLE
+from .request_auth import login, logout, sign_in_throttle_feedback, THROTTLE
 from .permissions import (can_access, feature_enabled, create_user,
                           set_account_active, set_administrator, delete_user,
                           reset_user_password)
@@ -691,8 +691,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(400, {"error": "invalid request"})
                 return
             peer, username = self.client_address[0], payload["username"]
-            if not THROTTLE.allowed(peer, username):
-                self.respond(401, {"error": "invalid credentials or MFA request"})
+            feedback = sign_in_throttle_feedback(peer, username)
+            if feedback is not None:
+                self.respond(401, feedback)
                 return
             with connect() as connection:
                 try:
@@ -711,7 +712,9 @@ class Handler(BaseHTTPRequestHandler):
                     recipients.update(security_recipients(connection, administrators=True))
                 except (PermissionError, ValueError):
                     THROTTLE.failed(peer, username)
-                    self.respond(401, {"error": "invalid credentials or MFA request"})
+                    feedback = sign_in_throttle_feedback(peer, username)
+                    self.respond(401, feedback if feedback is not None else
+                                 {"error": "invalid credentials or MFA request"})
                     return
             THROTTLE.succeeded(peer, username)
             notify_security_change(smtp_config_path(DB_PATH), recipients, database_path=DB_PATH)
@@ -781,12 +784,13 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, {"status": "password change required", "proof": exc.proof})
             return
         if token is None:
-            if not THROTTLE.allowed(self.client_address[0], payload["username"]):
+            feedback = sign_in_throttle_feedback(self.client_address[0], payload["username"])
+            if feedback is not None:
                 with connect() as connection:
                     if record_blocked_sign_in(connection, self.client_address[0], payload["username"]):
                         notify_security_change(smtp_config_path(DB_PATH), security_recipients(connection, administrators=True),
                                                database_path=DB_PATH)
-                self.respond(401, {"error": "Sign-in is temporarily limited after repeated attempts. Please wait and try again."})
+                self.respond(401, feedback)
                 return
             self.respond(401, {"error": "invalid credentials"})
             return

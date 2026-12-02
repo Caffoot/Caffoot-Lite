@@ -37,7 +37,7 @@ class RequiredMfaHttpTests(unittest.TestCase):
             self.user = create_user(db, self.admin, "worker", "password")
             self.staff_token = login_session(db, "worker", "password")
             set_permission(db, self.admin, self.user, "Devices", "read")
-        throttle = LoginThrottle()
+        self.throttle = throttle = LoginThrottle()
         for name, value in (("DB_PATH", self.path), ("PUBLIC_ORIGIN", ORIGIN), ("THROTTLE", throttle)):
             patcher = patch("backend.server." + name, value)
             patcher.start()
@@ -143,14 +143,56 @@ class RequiredMfaHttpTests(unittest.TestCase):
         self.assertEqual(self.request("/api/login/mfa/start", self.credentials())[0], 401)
 
     def test_start_and_valid_password_login_do_not_reset_failed_code_budget(self):
-        secret = self.request("/api/login/mfa/start", self.credentials())[1]["mfaSecret"]
-        for _ in range(5):
-            self.assertEqual(self.request("/api/login/mfa/start", self.credentials())[0], 200)
-            self.assertEqual(self.request("/api/login", self.credentials())[0], 200)
-            self.assertEqual(self.request("/api/login/mfa/confirm", self.credentials(mfa_code="bad"))[0], 401)
-        self.assertEqual(self.request("/api/login/mfa/confirm", self.credentials(mfa_code=code_at(secret, time.time())))[0], 401)
-        self.assertEqual(self.request("/api/login/mfa/start", self.credentials())[0], 401)
-        self.assertEqual(self.request("/api/login", self.credentials())[0], 401)
+        with patch('backend.login_throttle.time.monotonic', return_value=100) as clock:
+            secret = self.request("/api/login/mfa/start", self.credentials())[1]["mfaSecret"]
+            for index in range(5):
+                self.assertEqual(self.request("/api/login/mfa/start", self.credentials())[0], 200)
+                self.assertEqual(self.request("/api/login", self.credentials())[0], 200)
+                status, body, cookie = self.request("/api/login/mfa/confirm", self.credentials(mfa_code="bad"))
+                self.assertEqual((status, cookie), (401, None))
+                self.assertEqual(body.get('code') == 'login_throttled', index == 4)
+                if index < 4:
+                    self.assertEqual(body, {'error': 'invalid credentials or MFA request'})
+            counted = list(self.throttle._failures[('127.0.0.1', 'worker')])
+            for timestamp, minutes in ((100, 15), (280, 12), (999.9, 1)):
+                clock.return_value = timestamp
+                for route, payload in (('/api/login', self.credentials()),
+                                       ('/api/login/mfa/start', self.credentials()),
+                                       ('/api/login/mfa/confirm', self.credentials(mfa_code=code_at(secret, time.time())))):
+                    notices = self.notice.call_count
+                    status, body, cookie = self.request(route, payload)
+                    self.assertEqual((status, cookie), (401, None))
+                    self.assertEqual(body['code'], 'login_throttled')
+                    self.assertEqual(body['retry_after_minutes'], minutes)
+                    if route != '/api/login':
+                        self.assertEqual(self.notice.call_count, notices)
+            self.assertEqual(self.throttle._failures[('127.0.0.1', 'worker')], counted)
+            notices = self.notice.call_count
+            clock.return_value = 1000
+            self.assertEqual(self.request('/api/login/mfa/start', self.credentials())[1]['mfaSecret'], secret)
+            self.assertEqual(self.request('/api/login/mfa/confirm', self.credentials(mfa_code=code_at(secret, time.time()))),
+                             (200, {'status': 'mfa enrolled'}, None))
+            self.assertNotIn(('127.0.0.1', 'worker'), self.throttle._failures)
+            self.assertEqual(self.notice.call_count, notices + 1)
+            self.assertEqual(self.request('/api/login', self.credentials(mfa_code=code_at(secret, time.time())))[0], 200)
+
+    def test_enrolment_password_threshold_and_blocked_feedback_have_identity_parity(self):
+        with patch('backend.login_throttle.time.monotonic', return_value=100):
+            for route in ('/api/login/mfa/start', '/api/login/mfa/confirm'):
+                outcomes = []
+                for username in ('worker', 'unknown'):
+                    self.throttle.succeeded('127.0.0.1', username)
+                    payload = self.credentials(username=username, password='wrong')
+                    if route.endswith('confirm'):
+                        payload['mfa_code'] = 'bad'
+                    results = [self.request(route, payload) for _ in range(5)]
+                    results.append(self.request(route, {**payload, 'password': 'password'}))
+                    self.assertEqual(results[:4], [(401, {'error': 'invalid credentials or MFA request'}, None)] * 4)
+                    expected = (401, {'code': 'login_throttled', 'retry_after_minutes': 15,
+                        'error': 'Too many unsuccessful sign-in attempts. Please try again in 15 minutes.'}, None)
+                    self.assertEqual(results[4:], [expected, expected])
+                    outcomes.append(results)
+                self.assertEqual(*outcomes)
 
     def test_bad_password_budget_is_shared_between_all_prelogin_routes(self):
         for path in ("/api/login", "/api/login/mfa/start", "/api/login/mfa/confirm", "/api/login", "/api/login/mfa/start"):
@@ -168,16 +210,21 @@ class RequiredMfaHttpTests(unittest.TestCase):
             current_codes = {code_at(secret, timestamp + shift) for shift in (-30, 0, 30)}
             expired = next(code_at(secret, timestamp - offset) for offset in range(120, 421, 30)
                            if code_at(secret, timestamp - offset) not in current_codes)
-            for _ in range(5):
+            for index in range(5):
+                expected = ({'error': 'invalid credentials or MFA request'} if index < 4 else
+                            {'code': 'login_throttled', 'retry_after_minutes': 15,
+                             'error': 'Too many unsuccessful sign-in attempts. Please try again in 15 minutes.'})
                 self.assertEqual(self.request('/api/login/mfa/confirm', self.credentials(mfa_code=expired)),
-                                 (401, {'error': 'invalid credentials or MFA request'}, None))
+                                 (401, expected, None))
             valid = self.credentials(mfa_code=code_at(secret, timestamp))
             clock.return_value = 999
+            restricted = {'code': 'login_throttled', 'retry_after_minutes': 1,
+                          'error': 'Too many unsuccessful sign-in attempts. Please try again in 1 minute.'}
             for route, payload in (('/api/login/mfa/start', self.credentials()),
                                    ('/api/login/mfa/confirm', valid)):
                 self.assertEqual(self.request(route, payload),
-                                 (401, {'error': 'invalid credentials or MFA request'}, None))
-            self.assertIn('temporarily limited', self.request('/api/login', self.credentials())[1]['error'])
+                                 (401, restricted, None))
+            self.assertEqual(self.request('/api/login', self.credentials()), (401, restricted, None))
             clock.return_value = 1000
             resumed = self.request('/api/login/mfa/start', self.credentials())
             self.assertEqual((resumed[0], resumed[2]), (200, None))
