@@ -13,6 +13,7 @@ const origin = 'https://127.0.0.1:' + port;
 const database = path.join(temporary, 'inventory.sqlite3');
 const password = 'Fictional-Batch-One-Password!';
 const screenshots = process.env.CAFFOOT_STAGE_6_6_SIGN_IN_SCREENSHOTS;
+const throttleScreenshots = process.env.CAFFOOT_THROTTLE_SCREENSHOTS;
 let server, browser;
 
 function python(source, ...args) {
@@ -57,6 +58,112 @@ async function allRestrictedNavigationHidden(page) {
     links => links.map(link => link.dataset.tab)), ['equipment']);
 }
 
+async function throttlingFeedback(context, page) {
+  const heading = 'Sign-In Temporarily Restricted';
+  const message = minutes => `Too many unsuccessful sign-in attempts. Please try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+  const warning = page.getByRole('alert');
+  async function checkWarning(minutes) {
+    await warning.locator('strong').getByText(heading, {exact: true}).waitFor();
+    assert.equal(await warning.innerText(), heading + '\n' + message(minutes));
+    assert.ok(await page.locator('#submit').isEnabled());
+    assert.ok(!await warning.evaluate(element => element.classList.contains('good')));
+  }
+  // Reach the limit through genuine UI failures, then retry from a fresh browser context.
+  await page.goto(origin + '/setup');
+  for (let index = 0; index < 5; index++) {
+    await submitCredentials(page, 'restricted.staff', 'wrong-password');
+    if (index < 4) await warning.getByText('Unable to sign in. Please check your credentials or contact your administrator.', {exact: true}).waitFor();
+    else await checkWarning(15);
+    assert.equal(await page.locator('#password').inputValue(), '');
+  }
+  const privateContext = await browser.newContext({ignoreHTTPSErrors: true});
+  const privatePage = await privateContext.newPage();
+  await privatePage.goto(origin + '/setup');
+  await submitCredentials(privatePage, ' RESTRICTED.STAFF ');
+  await privatePage.getByRole('alert').locator('strong').getByText(heading, {exact: true}).waitFor();
+  assert.equal(await privatePage.getByRole('alert').innerText(), heading + '\n' + message(15));
+  assert.equal((await privateContext.request.get(origin + '/api/session')).status(), 401);
+  await privateContext.close();
+
+  for (const [theme, width, height] of [['light', 1440, 960], ['dark', 1440, 960], ['light', 390, 844], ['dark', 390, 844]]) {
+    await page.setViewportSize({width, height});
+    await page.evaluate(theme => {localStorage.setItem('caffoot_theme_preference', theme); applySignInTheme();}, theme);
+    await checkWarning(15);
+    assert.equal(await page.locator('html').evaluate(element => element.classList.contains('dark')), theme === 'dark');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const contrast = await warning.evaluate(element => {
+      const luminance = colour => {
+        const values = colour.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
+          value /= 255; return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+        });
+        return values[0] * .2126 + values[1] * .7152 + values[2] * .0722;
+      };
+      const style = getComputedStyle(element), foreground = luminance(style.color), background = luminance(style.backgroundColor);
+      return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
+    });
+    assert.ok(contrast >= 4.5, `${theme} warning contrast: ${contrast}`);
+    await page.locator('#password').focus();
+    assert.ok(await page.locator('#password').evaluate(element => document.activeElement === element));
+    await page.keyboard.press('Tab');
+    assert.ok(await page.getByRole('button', {name: 'Show', exact: true}).first().evaluate(element => document.activeElement === element));
+    if (throttleScreenshots) {
+      fs.mkdirSync(throttleScreenshots, {recursive: true});
+      const capture = path.join(throttleScreenshots, `sign-in-restricted-${theme}-${width}.png`);
+      if (!fs.existsSync(capture)) await page.screenshot({path: capture, fullPage: true});
+    }
+    await page.evaluate(() => {
+      window.throttleFontSizes = [...document.querySelectorAll('.form-side *')].map(element =>
+        [element, element.style.fontSize, parseFloat(getComputedStyle(element).fontSize)]);
+      for (const [element, , size] of window.throttleFontSizes) element.style.fontSize = size * 2 + 'px';
+    });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.evaluate(() => {
+      for (const [element, size] of window.throttleFontSizes) element.style.fontSize = size;
+      delete window.throttleFontSizes;
+    });
+    console.log(`Throttle warning: ${theme} ${width}px, alert text, keyboard focus, contrast ${contrast.toFixed(2)} and enlarged text passed.`);
+  }
+  // Server values are covered by HTTP clocks; check singular wording in the real feedback area.
+  await context.route('**/api/login', route => route.fulfill({status: 401, json: {
+    code: 'login_throttled', retry_after_minutes: 1, error: message(1),
+  }}), {times: 1});
+  await submitCredentials(page, 'restricted.staff');
+  await checkWarning(1);
+
+  for (const [username, required] of [['restricted.mfa', false], ['enrolment.staff', true]]) {
+    await page.goto(origin + '/setup');
+    await submitCredentials(page, username);
+    await page.getByRole('heading', {name: required ? 'Secure Your Account' : 'Verify Your Identity'}).waitFor();
+    const secret = required ? await page.locator('#secret').textContent() : python(`
+import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    print(db.execute("SELECT mfa_secret FROM accounts WHERE username='restricted.mfa'").fetchone()[0])
+`, database);
+    const invalid = python(`
+from backend.mfa import code_at,verify_code
+import sys,time
+now=time.time()
+print(next(code_at(sys.argv[1],now-offset) for offset in range(120,421,30)
+           if not verify_code(sys.argv[1],code_at(sys.argv[1],now-offset),timestamp=now)))
+`, secret);
+    for (let index = 0; index < 5; index++) {
+      await page.locator('#code').fill(invalid);
+      if (required) await page.locator('#submit').click();
+      if (index < 4) {
+        await warning.getByText(required ? 'invalid credentials or MFA request' : 'Unable to sign in. Please check your credentials or contact your administrator.', {exact: true}).waitFor();
+      } else await checkWarning(15);
+      await page.waitForFunction(() => !document.getElementById('submit').disabled);
+    }
+    assert.equal((await context.request.get(origin + '/api/session')).status(), 401);
+    await page.locator('#back-to-login').click();
+    assert.equal(await page.locator('#message').textContent(), '');
+    assert.equal(await page.locator('#secret').textContent(), '');
+  }
+  await page.setViewportSize({width: 1440, height: 960});
+  await page.evaluate(() => {localStorage.setItem('caffoot_theme_preference', 'light'); applySignInTheme();});
+  console.log('Password/MFA/enrolment threshold warnings, generic errors, singular wording and shared private-browser restriction passed.');
+}
+
 async function run() {
   const secret = python(`
 import sqlite3, sys, time
@@ -65,6 +172,7 @@ from backend.mfa import code_at
 from backend.permissions import create_user
 from backend.schema import initialise_database
 sys.path.insert(0, 'tests')
+from confirmed_permissions import set_permission
 from enabled_inventory import enable_inventory_features
 with sqlite3.connect(sys.argv[1]) as db:
     db.execute('PRAGMA foreign_keys=ON')
@@ -73,6 +181,12 @@ with sqlite3.connect(sys.argv[1]) as db:
     actor, secret = bootstrap_first_admin(db, 'local-admin', sys.argv[2])
     confirm_admin_mfa(db, actor, code_at(secret, time.time()))
     create_user(db, actor, 'jamie.taylor', sys.argv[2])
+    create_user(db, actor, 'restricted.staff', sys.argv[2])
+    restricted = create_user(db, actor, 'restricted.mfa', sys.argv[2])
+    db.execute('UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?', (secret, restricted))
+    db.commit()
+    enrolling = create_user(db, actor, 'enrolment.staff', sys.argv[2])
+    set_permission(db, actor, enrolling, 'Devices', 'read')
     disabled = create_user(db, actor, 'disabled.staff', sys.argv[2])
     db.execute('UPDATE accounts SET active=0 WHERE id=?', (disabled,))
 print(secret)
@@ -94,6 +208,7 @@ print(secret)
     await new Promise(resolve => setTimeout(resolve, 150));
   }
   assert.ok(healthy, fs.readFileSync(path.join(temporary, 'server.log'), 'utf8'));
+  await throttlingFeedback(context, page);
   await page.goto(origin + '/setup');
   await page.getByRole('heading', {name: 'Welcome Back'}).waitFor();
   for (const [username, enteredPassword] of [
@@ -199,7 +314,8 @@ print(secret)
 }
 
 run().catch(error => {
-  console.error(error, fs.readFileSync(path.join(temporary, 'server.log'), 'utf8'));
+  const log = path.join(temporary, 'server.log');
+  console.error(error, fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : 'Server not started');
   process.exitCode = 1;
 }).finally(async () => {
   if (browser) await browser.close();

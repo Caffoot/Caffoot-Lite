@@ -1,0 +1,29 @@
+# Temporary Sign-In Restrictions — v2.2.1
+
+**Unreleased v2.2.1 guidance.** These instructions describe the changed feedback in development builds. For published v2.2, use the [existing account and MFA guide](../v2.2/Roles-Section-Permissions-and-MFA.md). No v2.2.1 installation or upgrade is available through this guide.
+
+## Sign In And Read The Feedback
+
+You need your existing Caffoot Lite username, password and any required authenticator. No administrator permission or special setting is needed to see sign-in feedback. An administrator creates your login; there is no public registration. MFA means multi-factor authentication: an authenticator code checks your identity alongside your password.
+
+1. Open your organisation's trusted Caffoot Lite address. At **Welcome Back**, enter **Username** and **Password**, then select **Sign In**.
+2. If **Verify Your Identity** appears, enter your current six-digit **Authenticator Code**. If **Secure Your Account** appears, follow the [required enrolment instructions](../v2.2/Roles-Section-Permissions-and-MFA.md#required-enrolment-at-sign-in) instead. The same temporary restriction feedback applies during enrolment.
+3. Below the limit, incorrect credentials retain the existing generic error. At normal sign-in this is **Unable to sign in. Please check your credentials or contact your administrator.** Check your details privately. The message does not tell you whether a username exists or an account is available.
+4. When sign-in is restricted, the existing feedback area shows **Sign-In Temporarily Restricted**, followed by a message such as **Too many unsuccessful sign-in attempts. Please try again in 12 minutes.** Wait for the indicated period before trying again. The message also appears on the failure that reaches the limit.
+5. Try again with the correct password and a fresh authenticator code when required. Expiry permits another attempt; all normal account and MFA checks still apply. Successful sign-in clears the counted failures for that peer and username.
+
+**Back to Sign In** leaves an authenticator challenge or required enrolment and clears its local fields. It does not remove a server restriction. Closing the tab or switching browsers also does not clear it. Never share a password, authenticator code or setup key in a support ticket.
+
+## Understand The Wait
+
+The existing limit counts five failures in a rolling 15-minute window for the connection's peer address and normalised username. A peer is the network address seen by the server. Username padding and letter case do not create separate limits. Another browser using the same peer and username shares the restriction, including attempts with correct credentials.
+
+The server calculates when enough counted failures will expire to bring the total below five. It rounds the remaining time up to a whole minute: 11 minutes and 1 second is displayed as **12 minutes**; 60 seconds or less is displayed as **1 minute**. For example, fictional user Jamie's failures spread over several minutes can leave less than 15 minutes to wait when the fifth failure occurs.
+
+This is a snapshot when a request is answered, with no live countdown. A blocked retry can show a shorter remaining wait; it does not count as another failure or restart the restriction. After expiry, another unsuccessful attempt can reach five again if four earlier failures are still within the rolling window.
+
+## Troubleshoot Without Resetting The Account
+
+Check the username, current password, correct authenticator account and the authenticator device's time. If you were given a temporary password, follow the [mandatory password-change instructions](../v2.2/Roles-Section-Permissions-and-MFA.md#after-an-administrator-gives-you-a-temporary-password). Do not repeatedly reset passwords or enrol again simply to clear a restriction.
+
+If you cannot complete sign-in after the wait, contact your administrator privately. An administrator can check login status and existing security information; the warning itself does not establish why an earlier attempt failed. Required MFA and permissions still apply. First-administrator setup and password recovery have their existing separate guidance and behaviour.

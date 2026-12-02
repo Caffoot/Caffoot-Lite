@@ -161,12 +161,58 @@ class LoginHttpTests(unittest.TestCase):
                 **password_proof, "mfa_code": "bad-code",
             }, headers)
             self.assertEqual((status, cookie), (401, None))
-            self.assertEqual("temporarily limited" in response["error"], index == 4)
+            self.assertEqual(response.get("code") == "login_throttled", index == 4)
         status, response, cookie = self.request("POST", "/api/login", {
             **password_proof, "mfa_code": code_at(self.secret, time.time()),
         }, headers)
         self.assertEqual((status, cookie), (401, None))
-        self.assertIn("temporarily limited", response["error"])
+        self.assertEqual(response["code"], "login_throttled")
+
+    def test_throttle_feedback_parity_remaining_wait_and_success_clearing(self):
+        headers = {"Origin": ORIGIN, "Content-Type": "application/json"}
+        with patch('backend.login_throttle.time.monotonic', return_value=100) as clock, \
+                patch('backend.server.record_blocked_sign_in', return_value=True) as audit, \
+                patch('backend.server.notify_security_change') as notice:
+            for username in ('owner', 'unknown'):
+                for index, timestamp in enumerate((100, 160, 220, 280, 340)):
+                    clock.return_value = timestamp
+                    result = self.request('POST', '/api/login',
+                                          {'username': username, 'password': 'wrong'}, headers)
+                    expected = {'error': 'invalid credentials'} if index < 4 else {
+                        'error': 'Too many unsuccessful sign-in attempts. Please try again in 11 minutes.',
+                        'code': 'login_throttled', 'retry_after_minutes': 11}
+                    self.assertEqual(result, (401, expected, None))
+                counted = list(self.throttle._failures[('127.0.0.1', username)])
+                for timestamp, minutes in ((340.1, 11), (879.9, 3), (880, 2), (940, 1), (999.99, 1)):
+                    clock.return_value = timestamp
+                    # Each request opens a new client; forwarding/browser headers cannot change scope.
+                    status, body, cookie = self.request('POST', '/api/login', {
+                        'username': ' ' + username.upper() + ' ', 'password': 'password',
+                        'mfa_code': code_at(self.secret, time.time())},
+                        {**headers, 'User-Agent': 'Another private browser', 'X-Forwarded-For': '192.0.2.8'})
+                    self.assertEqual((status, cookie), (401, None))
+                    unit = 'minute' if minutes == 1 else 'minutes'
+                    self.assertEqual(body, {'code': 'login_throttled', 'retry_after_minutes': minutes,
+                        'error': f'Too many unsuccessful sign-in attempts. Please try again in {minutes} {unit}.'})
+                self.assertEqual(self.throttle._failures[('127.0.0.1', username)], counted)
+            self.assertEqual(audit.call_count, 12)
+            self.assertEqual(notice.call_count, 12)
+            clock.return_value = 1000
+            status, body, cookie = self.request('POST', '/api/login', {
+                'username': 'owner', 'password': 'password', 'mfa_code': code_at(self.secret, time.time())}, headers)
+            self.assertEqual((status, body), (200, {'status': 'signed in'}))
+            self.assertIsNotNone(cookie)
+            self.assertNotIn(('127.0.0.1', 'owner'), self.throttle._failures)
+            for _ in range(4):
+                self.assertEqual(self.request('POST', '/api/login',
+                    {'username': 'owner', 'password': 'wrong'}, headers),
+                    (401, {'error': 'invalid credentials'}, None))
+            self.assertTrue(self.throttle.allowed('127.0.0.1', 'unknown'))
+            # Its four unexpired failures remain: a new failed proof reaches five again.
+            self.assertEqual(self.request('POST', '/api/login',
+                {'username': 'unknown', 'password': 'password'}, headers),
+                (401, {'code': 'login_throttled', 'retry_after_minutes': 1,
+                       'error': 'Too many unsuccessful sign-in attempts. Please try again in 1 minute.'}, None))
 
 
 if __name__ == "__main__":
