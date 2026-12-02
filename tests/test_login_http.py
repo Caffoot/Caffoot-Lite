@@ -168,6 +168,36 @@ class LoginHttpTests(unittest.TestCase):
         self.assertEqual((status, cookie), (401, None))
         self.assertIn("temporarily limited", response["error"])
 
+    def test_invalid_mfa_throttle_expires_at_controlled_window_boundary(self):
+        headers = {"Origin": ORIGIN, "Content-Type": "application/json"}
+        credentials = {"username": "owner", "password": "password"}
+        timestamp = 1800000000
+        with patch('backend.sessions.time.time', return_value=timestamp), \
+                patch('backend.login_throttle.time.monotonic', return_value=100) as clock:
+            valid = code_at(self.secret, timestamp)
+            current_codes = {code_at(self.secret, timestamp + shift) for shift in (-30, 0, 30)}
+            expired = next(code_at(self.secret, timestamp - offset) for offset in range(120, 421, 30)
+                           if code_at(self.secret, timestamp - offset) not in current_codes)
+            for index in range(5):
+                # A valid password challenge does not clear the failed-code budget.
+                self.assertEqual(self.request('POST', '/api/login', credentials, headers),
+                                 (401, {'error': 'invalid credentials', 'code': 'mfa_required'}, None))
+                status, body, cookie = self.request('POST', '/api/login',
+                                                    {**credentials, 'mfa_code': expired}, headers)
+                self.assertEqual((status, cookie), (401, None))
+                self.assertEqual('temporarily limited' in body['error'], index == 4)
+            clock.return_value = 999
+            # A separate HTTP client with the same peer/username cannot bypass the limit.
+            status, body, cookie = self.request('POST', '/api/login',
+                                                {**credentials, 'mfa_code': valid}, headers)
+            self.assertEqual((status, cookie), (401, None))
+            self.assertIn('temporarily limited', body['error'])
+            clock.return_value = 1000
+            status, body, cookie = self.request('POST', '/api/login',
+                                                {**credentials, 'mfa_code': valid}, headers)
+            self.assertEqual((status, body), (200, {'status': 'signed in'}))
+            self.assertIsNotNone(cookie)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {spawn, spawnSync} = require('node:child_process');
 const {chromium} = require('playwright');
-const {openStaffAccount} = require('./staff-account-workflow.cjs');
+const {openStaffAccount, startStaffLoginForm} = require('./staff-account-workflow.cjs');
 
 const root = path.resolve(__dirname, '..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-stage-6-6-account-security-'));
@@ -60,6 +60,177 @@ async function fillPasswords(dialog, password, confirmation = password) {
   await dialog.getByLabel('Confirm Temporary Password *', {exact: true}).fill(confirmation);
 }
 
+// #516: keep the original browser context through creation, reset and fresh sign-in.
+// Retain only response classifications; never print payloads, proofs, cookies or keys.
+async function reportedJourney(originalClient, client, ownerSecret) {
+  const {page, context} = originalClient;
+  const username = 'casey.fictional';
+  async function outcome(target, route, action, expected, navigates = false) {
+    const pending = target.waitForResponse(response =>
+      response.url() === origin + route && response.request().method() === 'POST');
+    await action();
+    const response = await pending;
+    assert.equal(response.status(), expected, route);
+    // Chromium may discard response bodies when a successful action navigates.
+    const body = navigates ? {} : await response.json();
+    const cookie = (await response.allHeaders())['set-cookie'];
+    const sessionCookie = !cookie ? 'absent' : /Max-Age=0/i.test(cookie) ? 'cleared' : 'issued';
+    assert.equal(sessionCookie, route === '/api/logout' ? 'cleared' : navigates ? 'issued' : 'absent');
+    console.log(JSON.stringify({route, http: response.status(), status: body.status,
+      error: body.error, code: body.code, sessionCookie}));
+    return body;
+  }
+  async function noSession(target) {
+    for (const route of ['/api/session', '/api/inventory/sections'])
+      assert.equal((await target.request.get(origin + route)).status(), 401, route);
+    assert.equal((await target.cookies()).filter(cookie => cookie.name === 'caffoot_session').length, 0);
+  }
+  async function cleared(target, secret = '') {
+    for (const id of ['password', 'new-password', 'confirm-new-password', 'code'])
+      assert.ok(await target.locator('#' + id).inputValue() === '', id + ' must be cleared');
+    assert.ok(await target.evaluate(() => pendingCredentials === null && passwordChangeProof === ''));
+    assert.equal(await target.locator('#secret').textContent(), '');
+    const stored = await target.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
+    for (const value of [original, temporaryPassword, personalPassword, secret].filter(Boolean))
+      assert.ok(!stored.includes(value), 'Browser storage must not retain authentication material');
+    assert.equal(await target.locator('#password').getAttribute('autocomplete'), 'current-password');
+    assert.equal(await target.locator('#new-password').getAttribute('autocomplete'), 'new-password');
+    assert.equal(await target.locator('#code').getAttribute('autocomplete'), 'one-time-code');
+  }
+  async function signOut(target) {
+    await target.getByRole('button', {name: 'Open My Account'}).click();
+    await outcome(target, '/api/logout', () => target.locator('#next-account-signout').click(), 200, true);
+    await target.waitForURL('**/setup');
+    await target.getByRole('heading', {name: 'Welcome Back'}).waitFor();
+    await cleared(target);
+  }
+  async function mfaSignIn(target, account, password, secret) {
+    await submitCredentials(target, account, password);
+    await target.getByRole('heading', {name: 'Verify Your Identity'}).waitFor();
+    assert.ok(await target.locator('#password').inputValue() === '');
+    await outcome(target, '/api/login', () => target.locator('#code').fill(authenticator(secret)), 200, true);
+    await target.waitForURL('**/inventory');
+    await target.locator('#app[aria-busy="false"]').waitFor();
+  }
+  async function authorised(target) {
+    const session = await (await target.request.get(origin + '/api/session')).json();
+    assert.equal(session.username, username);
+    assert.equal(session.is_admin, false);
+    const access = await target.request.get(origin + '/api/inventory/sections');
+    assert.equal(access.status(), 200);
+    assert.deepEqual((await access.json()).sections.Devices, {read: true, edit: true});
+    assert.equal((await target.request.get(origin + '/api/users')).status(), 403);
+    const cookie = (await target.cookies()).find(item => item.name === 'caffoot_session');
+    assert.ok(cookie && cookie.secure && cookie.httpOnly && cookie.sameSite === 'Strict');
+  }
+
+  await page.locator('#sidebar [data-tab="departments"]').click();
+  await page.locator('[data-staff-action="department-add"]').click();
+  await page.locator('#staff-department-name').fill('IT');
+  await page.locator('#staff-department-form [type="submit"]').click();
+  await page.locator('#staff-department-form').waitFor({state: 'detached'});
+  const form = await startStaffLoginForm(page);
+  await form.locator('#preview-firstName').fill('Casey');
+  await form.locator('#preview-lastName').fill('Fictional');
+  await form.locator('#preview-departmentId').selectOption({label: 'IT'});
+  await form.locator('#preview-username').fill(username);
+  await form.locator('#preview-password').fill(original);
+  await form.locator('#preview-confirmPassword').fill(original);
+  await form.locator('[type="submit"]').click();
+  await page.getByRole('heading', {name: 'Staff Details'}).waitFor();
+  const catalogue = await (await context.request.get(origin + '/api/users')).json();
+  const role = catalogue.roles.find(item => item.roleKey === 'it_staff');
+  const created = catalogue.users.find(item => item.username === username);
+  assert.equal(created.isAdmin, false);
+  assert.equal(created.accessDetails.roles.length, 1);
+  assert.deepEqual(created.permissions, {});
+  await openStaffAccount(page, username, 'roles');
+  await page.locator('[data-role-membership="' + role.id + '"]').click();
+  const confirm = page.locator('[data-role-command="confirm"]');
+  await confirm.click();
+  await confirm.waitFor({state: 'detached'});
+  await page.locator('[data-action="users-close-editor"]').first().click();
+  await signOut(page);
+  await noSession(context);
+
+  await outcome(page, '/api/login', () => submitCredentials(page, username, original), 200);
+  await page.getByRole('heading', {name: 'Secure Your Account'}).waitFor();
+  const initialSecret = await page.locator('#secret').textContent();
+  await noSession(context);
+  console.log('Initial UI-created IT Staff sign-in reached required MFA enrolment without a credential failure.');
+  await page.locator('#back-to-login').click();
+  await cleared(page, initialSecret);
+  await mfaSignIn(page, 'local-admin', original, ownerSecret);
+  await openStaffAccount(page, username, 'controls');
+  await page.getByRole('button', {name: 'Reset Password', exact: true}).click();
+  const reset = page.getByRole('dialog', {name: 'Reset Password', exact: true});
+  await fillPasswords(reset, temporaryPassword);
+  await outcome(page, '/api/users/reset-password', () =>
+    reset.getByRole('button', {name: 'Reset Password', exact: true}).click(), 200);
+  await page.locator('[data-password-reset-result]').getByText(/Password reset for casey\.fictional/).waitFor();
+  await page.locator('[data-action="users-close-editor"]').first().click();
+  await signOut(page);
+  await noSession(context);
+
+  await submitCredentials(page, username, temporaryPassword);
+  await page.getByRole('heading', {name: 'Secure Your Account'}).waitFor();
+  const secret = await page.locator('#secret').textContent();
+  assert.ok(secret === initialSecret, 'Reset must preserve the existing pending enrolment');
+  const invalid = python(`
+import sys,time
+from backend.mfa import code_at,verify_code
+now=time.time()
+print(next(code_at(sys.argv[1], now-offset) for offset in range(120, 421, 30)
+           if not verify_code(sys.argv[1], code_at(sys.argv[1], now-offset), timestamp=now)))
+`, secret);
+  await page.locator('#code').fill(invalid);
+  await outcome(page, '/api/login/mfa/confirm', () => page.locator('#submit').click(), 401);
+  await page.locator('#message').getByText('invalid credentials or MFA request', {exact: true}).waitFor();
+  await noSession(context);
+  await page.locator('#code').fill(authenticator(secret));
+  await outcome(page, '/api/login/mfa/confirm', () => page.locator('#submit').click(), 200);
+  await page.getByText('MFA enrolled. Sign in again with your password and authenticator code.').waitFor();
+  await cleared(page, secret);
+  await noSession(context);
+  await submitCredentials(page, username, temporaryPassword);
+  await page.getByRole('heading', {name: 'Verify Your Identity'}).waitFor();
+  await outcome(page, '/api/login', () => page.locator('#code').fill(authenticator(secret)), 200);
+  await page.getByRole('heading', {name: 'Change Your Password'}).waitFor();
+  await noSession(context);
+  await page.locator('#new-password').fill(personalPassword);
+  await page.locator('#confirm-new-password').fill(personalPassword);
+  await outcome(page, '/api/login/change-password', () => page.locator('#submit').click(), 200);
+  await page.getByText('Password changed successfully. Sign in again with your new password.').waitFor();
+  await cleared(page, secret);
+  await noSession(context);
+
+  await outcome(page, '/api/login', () => submitCredentials(page, username, temporaryPassword), 401);
+  await page.getByText('Unable to sign in. Please check your credentials or contact your administrator.').waitFor();
+  await cleared(page, secret);
+  await submitCredentials(page, username, personalPassword);
+  await page.getByRole('heading', {name: 'Verify Your Identity'}).waitFor();
+  await outcome(page, '/api/login', () => page.locator('#code').fill(invalid), 401);
+  await page.getByText('Unable to sign in. Please check your credentials or contact your administrator.').waitFor();
+  await noSession(context);
+  await outcome(page, '/api/login', () => page.locator('#code').fill(authenticator(secret)), 200, true);
+  await page.waitForURL('**/inventory');
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await authorised(context);
+  await page.locator('#sidebar [data-action="tab-devices"]').click();
+  await page.getByRole('heading', {name: 'Devices', exact: true}).waitFor();
+  await signOut(page);
+  await mfaSignIn(page, username, personalPassword, secret);
+  await authorised(context);
+  const isolated = await client();
+  await noSession(isolated.context);
+  await isolated.page.goto(origin + '/setup');
+  await cleared(isolated.page, secret);
+  await mfaSignIn(isolated.page, username, personalPassword, secret);
+  await authorised(isolated.context);
+  await isolated.context.close();
+  console.log('Full #516 journey, expected bad-code/old-password rejection and fresh original/private-context sign-ins passed; no further reset or re-enrolment.');
+}
+
 async function run() {
   const secrets = JSON.parse(python(`
 import json, sqlite3, sys, time
@@ -67,9 +238,12 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.mfa import code_at, new_secret
 from backend.permissions import create_user
 from backend.schema import initialise_database
+sys.path.insert(0, 'tests')
+from enabled_inventory import enable_inventory_features
 with sqlite3.connect(sys.argv[1]) as db:
     db.execute('PRAGMA foreign_keys=ON')
     initialise_database(db)
+    enable_inventory_features(db)
     owner, owner_secret = bootstrap_first_admin(db, 'local-admin', sys.argv[2])
     confirm_admin_mfa(db, owner, code_at(owner_secret, time.time()))
     def add(username, first, surname):
@@ -221,6 +395,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await warning.waitFor();
   await captureThemes(admin.page, 'my-account-administrator-warning', warning);
   assert.ok((await (await admin.context.request.get(origin + '/api/session')).json()).is_admin);
+  await reportedJourney(admin, client, secrets.owner);
   assert.deepEqual(errors, []);
   console.log(`Assisted password reset, mandatory change and administrator eligibility passed over HTTPS (Chromium ${browser.version()}).`);
 }
