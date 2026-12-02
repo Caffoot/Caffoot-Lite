@@ -4,13 +4,13 @@
 
 ## Current Boundary — 2 December 2026
 
-Caffoot Lite **v2.2.1**, schema 32, has completed development, testing, independent review and [B4 owner acceptance](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7349016076) at `1a7f64730c698a55972fdc2363d2db2ee223eb33`. Required CI passed at that accepted revision; the branch-specific supplemental Optional Features workflow was intentionally skipped, not passed. Earlier evidence limits and deferrals remain in force.
+Caffoot Lite **v2.2.1** is published at schema 32, tag revision `b4eca7245ed958d8b59d42ad5efdddee8a18c4dc`. The [approved publication record](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7350692732) confirms workflow 46912977148, AMD64/ARM64 images and anonymous registry inspection. Publication Firefox passed; separate post-merge Firefox job 143572624507 timed out saving subnet-first IPAM. Its cause is unestablished; no new development is authorised.
 
-[Owner-approved Batch C](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7349157394) authorises factual documentation corrections on `release/v2.2.1-preparation` in [PR #528](https://github.com/Caffoot/Caffoot-Lite/pull/528), strict final-revision preflight and affected documentation checks, then Ready For Review for existing required CI. Reuse accepted evidence. A normal merge commit must preserve inherited #527 history and immutable Help revision `75054e76f078192d7ed93723c34d5b5ead203be6`; no squash or rebase. Independent verification and the application merge decision remain separate gates. Publication and website synchronisation require separate approvals; use the intended public image only after verified publication, platforms and anonymous access.
+The approved final batch prepares current documentation and website source, existing website PR #38 and public output for separate owner acceptance, merge and manual deployment. Preserve the live analytics/consent arrangements. No merge, deployment, release-body edit, branch deletion or issue closure is authorised.
 
-The [v2.2.1 release notes](../historical/release-notes/Release-Notes-v2.2.1.md) and [historical acceptance record](../historical/development-handovers/v2.2.1.md) distinguish completed acceptance from pending gates and retained limits. Published [v2.2 notes](../historical/release-notes/Release-Notes-v2.2.md), [acceptance](../historical/development-handovers/v2.2.md) and [guides](../how-tos/features-and-instructions/v2.2/README.md) remain unchanged. The sections below record the earlier Stage 5 checkpoint; they are dated history, not current instructions.
+Installed Help remains pinned to immutable revision `75054e76f078192d7ed93723c34d5b5ead203be6`; its publication-era wording cannot change without a new build. Current guide copies can be corrected without repinning or retagging. Preserve open #516, deferred #521/#525/#526 and Milestone 02, backups and test volumes. Reuse accepted evidence within its recorded limits.
 
-Preserve frozen branches, open issues, future requests, all backups and test volumes. Keep `main` as the only permanent branch; no cleanup is authorised here. Issues hold decisions, PRs hold changes, Actions holds automated results and Git history holds superseded development material. [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [development guide](README.md) retain the existing standards.
+The sections below preserve the historical Stage 5 checkpoint and are not current instructions.
 
 ## v2.2.1 Stage 5 — Combined Integration, Unreleased
 

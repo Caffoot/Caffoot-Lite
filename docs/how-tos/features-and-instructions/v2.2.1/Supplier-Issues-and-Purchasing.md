@@ -1,6 +1,6 @@
 # Supplier Issues And Purchasing
 
-**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Use Purchasing to track problems with companies you buy from. A Supplier Issue has a title, a main description and a current status. It belongs to the Supplier company for its entire life. You can link the people handling it and keep a dated record of what happened. For an observation that needs no tracked status, use a [Supplier or Contact Note](Supplier-Management.md#record-correct-or-delete-notes).
 

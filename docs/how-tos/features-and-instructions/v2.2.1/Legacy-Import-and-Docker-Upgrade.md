@@ -1,13 +1,13 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Choose the procedure for the installation you already have.
 
 | Starting Point | Procedure |
 | --- | --- |
 | The standalone v1.3.3 HTML application | Export its inventory with **Download Backup**, then use [Import legacy inventory](#import-legacy-inventory). This is a one-way transfer of inventory into Docker. |
-| An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To v2.2.1](#upgrade-v22-to-the-v221-candidate), after verified publication and an authorised isolated rehearsal. Both use schema 32. |
+| An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To v2.2.1](#upgrade-v22-to-the-v221-candidate), after an authorised isolated rehearsal. Both use schema 32. |
 | An existing v2.1 Docker installation | Read the retained [v2.1 → v2.2 migration reference](#upgrade-a-v21-docker-installation) and published v2.2 guidance; no direct v2.1 → v2.2.1 rehearsal is claimed. |
 | A Docker installation that needs recovery | Use your external backup tooling and [restore the complete installation with its matching image](#restore-a-complete-installation). A standalone inventory JSON file cannot recover a Docker installation. |
 
@@ -77,7 +77,7 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ## Upgrade v2.2 To v2.2.1
 
-This maintenance release keeps schema **32** and introduces no database migration. Schema equality does not make images interchangeable or remove the need for a complete matching-image backup. Use `ghcr.io/caffoot/caffoot-lite:v2.2.1` only after verified publication and an authorised isolated rehearsal. A production transition needs its own approval.
+This maintenance release keeps schema **32** and introduces no database migration. Schema equality does not make images interchangeable or remove the need for a complete matching-image backup. Use `ghcr.io/caffoot/caffoot-lite:v2.2.1` after an authorised isolated rehearsal. A production transition needs its own approval.
 
 1. Obtain separate approval for the exact v2.2.1 image/revision and isolated target. Record the source v2.2 image digest/revision, architecture, actual `/data` mount, project/stack and private environment. Follow [Make A Complete Pre-Upgrade Backup](#make-a-complete-pre-upgrade-backup) and retain the matching v2.2 image.
 2. Restore a consistent stopped snapshot into a different volume/directory. Confirm the candidate cannot access production storage and cannot send unintended mail. Preserve HTTPS identity and trust, ports, environment and IANA `TZ`; deliberately isolate the test endpoint without overwriting the source configuration.

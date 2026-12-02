@@ -1,6 +1,6 @@
 # v2.2.1 User And Administrator Guides
 
-**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 Illustrations labelled **v2.2 illustration** show unchanged workflows from the published version. Their original files, accessibility descriptions, captions and provenance remain at the linked source paths; they are not v2.2.1 captures. The five approved v2.2.1 originals and their limits are described in [Screenshot Provenance](screenshots/README.md).
 

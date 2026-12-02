@@ -1,6 +1,6 @@
 # Install Caffoot Lite v2.2.1
 
-**Version v2.2.1.** Use the public image only after its GitHub Release, AMD64/ARM64 platforms and anonymous access have been verified following publication. These instructions do not authorise deployment. [v2.2 guides](../v2.2/README.md) remain available for that version.
+**Version v2.2.1.** The published Docker image supports AMD64 and ARM64; publication and anonymous registry access were verified on 2 December 2026. Review the prerequisites and obtain authorisation for your installation. [v2.2 guides](../v2.2/README.md) remain available for that version.
 
 <a id="install-an-isolated-v22-review-instance"></a>
 
@@ -10,7 +10,7 @@ This guide explains the Docker and Portainer examples for a new installation. A 
 
 | Your Situation | Start Here |
 | --- | --- |
-| New v2.2.1 installation after verified publication | Follow this guide with a distinct stack/project, endpoint and empty storage. |
+| New v2.2.1 installation | Follow this guide with a distinct stack/project, endpoint and empty storage. |
 | Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
 | Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
 
@@ -21,7 +21,7 @@ Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence rema
 ## Prerequisites And Preparation
 
 1. Obtain authorisation for the intended installation and source revision. Identify the Docker host, operator, intended browser address and a free host port. Have access to Docker Engine with the **Docker Compose plugin**, or an existing Portainer environment capable of running a Docker stack. Host administrator/Docker permissions can expose the installation's secrets; limit them appropriately.
-2. Check that the actual image supports the host architecture, such as AMD64 or ARM64. Verify the exact image/source revision and architecture before deployment. Public installation must wait for verified publication and separate approval. Do not use an image for another architecture or infer successful startup from a successful build.
+2. Check that the actual image supports the host architecture, such as AMD64 or ARM64. Verify the exact image/source revision and architecture before deployment. Obtain approval for the intended installation. Do not use an image for another architecture or infer successful startup from a successful build.
 3. Reserve separate storage and capacity for the image/build, growing SQLite data, ticket attachment bytes, profile/branding images and complete protected backup copies. No universal minimum disk/RAM requirement is specified. Check free capacity for the intended workload and retention; the 100 MB attachment allowance is per ticket, not an installation storage cap.
 4. Choose a distinct project/stack, container identity, host endpoint and data mount. Keep production and other installations inaccessible to an isolated test stack. Copied data may contain active accounts, private files and SMTP settings: isolate it and use controlled mail destinations before exercising notifications. Never reuse a production mount for an isolated test.
 5. Keep the existing repository YAML unchanged. Make your installation-specific copy or Portainer editor configuration privately. Protect saved environment/configuration and backups. Do not put passwords, mail credentials or private certificates in Git, tickets or screenshots.
@@ -31,13 +31,13 @@ Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence rema
 
 <a id="understand-the-draft-examples"></a>
 
-The [Portainer example](portainer-v2.2.1.yaml) uses the intended image `ghcr.io/caffoot/caffoot-lite:v2.2.1`, conditional on verified publication. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
+The [Portainer example](portainer-v2.2.1.yaml) uses the intended image `ghcr.io/caffoot/caffoot-lite:v2.2.1`, published for AMD64 and ARM64. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
 
 The [Compose example](compose-v2.2.1.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
-The Portainer file is prepared for v2.2.1 publication. Confirm the GitHub Release, image revision, AMD64/ARM64 manifests and anonymous registry access before pulling it. Do not substitute an unverified image. Compose retains the authorised source-build route. The unchanged v2.2 guide remains available for that version. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
+The Portainer file uses the published v2.2.1 image. Confirm the GitHub Release, image revision, AMD64/ARM64 manifests and anonymous registry access before pulling it. Do not substitute an unverified image. Compose retains the authorised source-build route. The unchanged v2.2 guide remains available for that version. For an existing installation, preserve the actual architecture, project and `/data` mount and follow the upgrade and recovery guide rather than replacing your configuration.
 
 ### Environment And Ports
 
@@ -75,7 +75,7 @@ The image defaults to `/data/caffoot.sqlite3` and `/data/tls`. Advanced `CAFFOOT
 
 ## Method 1: Portainer Stack Editor
 
-Proceed only after verified publication and approval for the intended installation. Preparing or validating this file does not authorise deployment.
+Proceed only after approval for the intended installation. Preparing or validating this file does not authorise deployment.
 
 <a id="method-1--portainer-stack-editor"></a>
 

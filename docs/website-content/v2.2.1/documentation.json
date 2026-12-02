@@ -8,7 +8,7 @@
       "socialImageId": "hero-dashboard"
     },
     "heading": "User And Administrator Documentation",
-    "intro": "Complete v2.2.1 guidance prepared for final review. Public installation requires verified publication; v2.2 guides remain available for that version.",
+    "intro": "Complete user and administrator guidance for published v2.2.1. Choose the guide for your installed version.",
     "welcomeHeading": "Welcome To The Caffoot Lite Documentation Centre",
     "welcomeParagraphs": [
       "Whether you're getting started, managing your everyday IT infrastructure or administering Caffoot Lite for your organisation, our documentation provides detailed, step-by-step instructions, application screenshots and practical examples.",
@@ -132,9 +132,9 @@
   "versions": [
     {
       "version": "2.2.1",
-      "label": "v2.2.1 — Unreleased",
+      "label": "v2.2.1",
       "indexTarget": "documentation-v2.2.1",
-      "status": "draft"
+      "status": "published"
     },
     {
       "version": "2.2",
@@ -532,7 +532,7 @@
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/Personal-Details.md",
       "title": "Personal Details In Manage Permissions",
       "seoTitle": "Personal Details In Manage Permissions | Caffoot Lite",
-      "description": "Unreleased v2.2.1 instructions, examples and troubleshooting.",
+      "description": "v2.2.1 instructions, examples and troubleshooting.",
       "categoryId": "security"
     },
     {
@@ -541,7 +541,7 @@
       "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md",
       "title": "Temporary Sign-In Restrictions",
       "seoTitle": "Temporary Sign-In Restrictions | Caffoot Lite",
-      "description": "Unreleased v2.2.1 instructions, examples and troubleshooting.",
+      "description": "v2.2.1 instructions, examples and troubleshooting.",
       "categoryId": "security"
     }
   ]
