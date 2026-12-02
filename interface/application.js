@@ -11423,6 +11423,7 @@ void (async () => {
     const {layer,accountId}=staffAccountEditor;
     const user=users.find(item=>item.id===accountId);
     if(!user){closeUserWorkspace();return;}
+    if(staffAccountEditor.savingProfile&&preserveProfile)return;
     const scroll=layer.querySelector('.users-modal-scroll')?.scrollTop||0;
     const profileForm=layer.querySelector('#next-user-profile-form');
     const draft=preserveProfile&&profileForm?{values:Object.fromEntries(new FormData(profileForm)),revision:profileForm.dataset.revision}:null;
@@ -11431,6 +11432,9 @@ void (async () => {
       const form=layer.querySelector('#next-user-profile-form');
       for(const [name,value] of Object.entries(draft.values))form.elements[name].value=value;
       form.dataset.revision=draft.revision;
+    }
+    if(!preserveProfile||!staffAccountEditor.savedProfile){
+      staffAccountEditor.savedProfile=Object.fromEntries(new FormData(layer.querySelector('#next-user-profile-form')));
     }
     selectAccountTab(staffAccountEditor.tab||'personal');
     layer.querySelector('.users-modal-scroll').scrollTop=scroll;
@@ -11452,6 +11456,59 @@ void (async () => {
     host.append(layer);document.body.style.overflow='hidden';
     updateUserWorkspace();
   }
+  function userProfileChanged(){
+    const editor=staffAccountEditor,form=editor?.layer.querySelector('#next-user-profile-form');
+    if(!form)return false;
+    return [...new FormData(form)].some(([name,value])=>value!==editor.savedProfile[name]);
+  }
+  function requestUserWorkspaceClose(){
+    if(!staffAccountEditor||staffAccountEditor.savingProfile||roleLayers.length)return;
+    if(!userProfileChanged()){closeUserWorkspace();return;}
+    const layer=openRoleLayer('Unsaved Personal Details',
+      'You have unsaved changes to Personal Details. If you continue, those changes will be lost.','',
+      '<button type="button" class="btn" data-role-command="close" data-keep-personal-details>Keep Editing</button><button type="button" class="btn danger" data-action="users-discard-editor">Discard Changes</button>');
+    layer.querySelector('[data-keep-personal-details]').focus();
+  }
+  async function saveUserWorkspace(){
+    const editor=staffAccountEditor;
+    if(!editor||editor.savingProfile||roleLayers.length||!sessionIsAdmin)return;
+    if(!userProfileChanged()){closeUserWorkspace();return;}
+    const form=editor.layer.querySelector('#next-user-profile-form');
+    // Reveal invalid fields before asking the browser to explain how to correct them.
+    if(!form.checkValidity()){selectAccountTab('personal');form.reportValidity();return;}
+    const profile=Object.fromEntries(new FormData(form));
+    profile.revision=form.dataset.revision;
+    const feedback=form.querySelector('[data-profile-error]');
+    feedback.hidden=true;feedback.textContent='';
+    editor.savingProfile=true;
+    form.setAttribute('aria-busy','true');
+    const controls=[...editor.layer.querySelectorAll('button,input,select')].map(control=>[control,control.disabled]);
+    controls.forEach(([control])=>control.disabled=true);
+    try{
+      await postInventory('/api/users/profile',{userId:editor.accountId,profile});
+    }catch(error){
+      if(staffAccountEditor===editor){
+        selectAccountTab('personal');feedback.textContent=error.message;feedback.hidden=false;feedback.focus();
+        showToast(error.message,'error');
+      }
+      return;
+    }finally{
+      editor.savingProfile=false;form.removeAttribute('aria-busy');
+      controls.forEach(([control,disabled])=>control.disabled=disabled);
+    }
+    // A confirmed commit must never be retried because a later refresh failed.
+    // Close only this workspace; security-driven closure may already have removed it.
+    if(staffAccountEditor!==editor)return;
+    editor.savingProfile=true;
+    editor.layer.inert=true;
+    let refreshFailed=false;
+    try{
+      refreshFailed=await window.caffootStaffDirectory.refresh(false)!==true;
+      await loadCentralUsers(false);
+    }catch(error){refreshFailed=true;}
+    if(staffAccountEditor===editor)closeUserWorkspace();
+    showToast(refreshFailed?'Personal Details saved. Unable to refresh the latest account data. Reload the page.':'Account updated.',refreshFailed?'error':undefined);
+  }
   function closeUserWorkspace(restoreStaff=true){
     if(!staffAccountEditor)return;
     while(roleLayers.length)closeRoleLayer();
@@ -11472,17 +11529,19 @@ void (async () => {
     if(currentTab==='staff')window.caffootStaffDirectory.openStaffWorkspace(view,accountId);
   }
   document.addEventListener('click',event=>{
-    const target=event.target.closest('[data-action="users-close-editor"],[data-action="users-open-editor"],[data-action="users-add-nav"],[data-action="users-view-staff"],[data-action="users-filter-pending"],[data-action="sidebar-users-list"],[data-action="sidebar-users-add"],[data-action="select-users-section"][data-tab="list"],[data-action="select-users-section"][data-tab="add"]');
+    const target=event.target.closest('[data-action="users-close-editor"],[data-action="users-done-editor"],[data-action="users-discard-editor"],[data-action="users-open-editor"],[data-action="users-add-nav"],[data-action="users-view-staff"],[data-action="users-filter-pending"],[data-action="sidebar-users-list"],[data-action="sidebar-users-add"],[data-action="select-users-section"][data-tab="list"],[data-action="select-users-section"][data-tab="add"]');
     if(!target)return;
     event.preventDefault();event.stopImmediatePropagation();
     if(!sessionIsAdmin)return;
     const action=target.dataset.action;
-    if(action==='users-close-editor'){closeUserWorkspace();return;}
+    if(action==='users-close-editor'){requestUserWorkspaceClose();return;}
+    if(action==='users-done-editor'){void saveUserWorkspace();return;}
+    if(action==='users-discard-editor'){closeUserWorkspace();return;}
     if(action==='users-open-editor'){openStaffAdministration('account',Number(target.dataset.userId));return;}
     openStaffAdministration(target.dataset.tab==='add'||['sidebar-users-add','users-add-nav'].includes(action)?'add':'list');
   },true);
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&staffAccountEditor){event.preventDefault();closeUserWorkspace();}
+    if(event.key==='Escape'&&staffAccountEditor&&!event.defaultPrevented){event.preventDefault();requestUserWorkspaceClose();}
   });
   let signedInUsername = '';
   async function loadCentralUsers(preserveProfile=true) {
@@ -11710,19 +11769,7 @@ void (async () => {
   document.addEventListener('submit',event=>{
     if(event.target.id!=='next-user-profile-form'||!sessionIsAdmin)return;
     event.preventDefault();event.stopImmediatePropagation();
-    const form=event.target,fields=new FormData(form);
-    const submit=form.querySelector('button[type="submit"]');
-    submit.disabled=true;
-    void changeCentralUser('/api/users/profile',{
-      userId:Number(form.dataset.userId),
-      profile:{
-        firstName:String(fields.get('firstName')||''),
-        lastName:String(fields.get('lastName')||''),
-        displayName:String(fields.get('displayName')||''),
-        email:String(fields.get('email')||''),
-        revision:form.dataset.revision
-      }
-    }).catch(error=>{showToast(error.message,'error');submit.disabled=false;});
+    void saveUserWorkspace();
   },true);
   document.addEventListener('change',event=>{
     const select=event.target.closest('[data-next-user-permission]');

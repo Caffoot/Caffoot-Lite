@@ -74,3 +74,7 @@ The reservation is shared across Devices, IPAM and Racks editing paths; a Racks-
 ### Related Reading
 
 [Architecture](01-Architecture.md) · [Database](02-Database.md) · [Authentication](04-Authentication-and-Permissions.md) · [Code reference](07-Function-and-Code-Reference.md)
+
+## Unreleased v2.2.1 Personal Details
+
+`saveUserWorkspace` in `interface/application.js` posts changed editable fields and their original revision through `/api/users/profile`. It prevents duplicate submission, exposes Personal Details on validation/save errors, and closes only after a confirmed write. Staff and account refresh errors after that write produce saved/reload feedback rather than retrying the mutation. `userProfileChanged` compares against the original saved fields across rerenders; `requestUserWorkspaceClose` uses the existing nested role-dialog and focus machinery for Keep Editing/Discard Changes. Internal `closeUserWorkspace` remains available to authoritative account/session/navigation closure. No backend, API, schema or permission contract changes.

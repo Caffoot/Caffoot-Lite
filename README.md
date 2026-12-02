@@ -18,6 +18,8 @@ It runs in Docker with a shared SQLite database, HTTPS, administrator-managed ac
 
 **[Visit The Website](https://caffoot.co.uk)** · **[Install v2.2](INSTALLATION.md)** · **[Explore The v2.2 Guides](docs/how-tos/features-and-instructions/v2.2/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.2.md)** · **[See The Roadmap](ROADMAP.md)**
 
+**Maintenance work in progress:** v2.2.1 Stage 1 changes Personal Details saving in Manage Permissions. See the [development instructions](docs/how-tos/features-and-instructions/v2.2.1/Personal-Details.md), [maintenance notes](docs/Release-Notes-v2.2.1.md) and [development status](docs/development-guide/Development-Status.md). v2.2.1 is not released; v2.2 remains the published release.
+
 ## Infrastructure In One Place
 
 - **Devices:** find, filter, create, duplicate and maintain physical equipment and virtual machines. Record hardware, serial numbers, software, locations, host/guest relationships and type-specific details, including physical-server boot storage and ZFS information. Five-minute editing reservations protect a Device from competing edits.

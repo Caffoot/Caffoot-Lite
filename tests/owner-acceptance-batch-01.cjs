@@ -150,8 +150,10 @@ module.exports=async function verifyOwnerAcceptanceBatch({page,reference,sourceB
   await page.getByRole('heading',{name:'Staff Details'}).waitFor();
   const userId=await page.evaluate(async name=>(await (await fetch('/api/users')).json()).users.find(u=>u.username===name).id,username);
   const manage=await openStaffAccount(page,username);assert.equal(await workspace.locator('.profile-modal-grid input:disabled').count(),0);
-  await page.locator('#user-display-name').fill('Acceptance Viewer');await page.locator('#next-user-profile-form button[type="submit"]').click();
+  await page.locator('#user-display-name').fill('Acceptance Viewer');await page.locator('[data-action="users-done-editor"]').click();
   await page.waitForFunction(async id=>(await (await fetch('/api/users')).json()).users.find(u=>u.id===id).profile.displayName==='Acceptance Viewer',userId);
+  await page.locator('[data-staff-account-modal]').waitFor({state:'detached'});
+  await openStaffAccount(page,username);
   await page.locator('[data-account-tab="permissions"]').click();
   await page.locator('[data-next-user-permission][data-section="Devices"]').selectOption('read');
   await page.waitForFunction(async id=>(await (await fetch('/api/users')).json()).users.find(u=>u.id===id).permissions.Devices==='read',userId);

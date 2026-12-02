@@ -2142,13 +2142,15 @@ async function run(){
   const [profileResponse]=await Promise.all([
     page.waitForResponse(response=>response.url().endsWith('/api/users/profile') &&
       response.request().method()==='POST'),
-    page.locator('#next-user-profile-form button[type="submit"]').click()
+    page.locator('[data-action="users-done-editor"]').click()
   ]);
   assert.equal(profileResponse.status(),200,'User profile must save before permission preview');
   await page.waitForFunction(async id=>{
     const r=await fetch('/api/users',{cache:'no-store'});
     return r.ok && (await r.json()).users.find(u=>u.id===id)?.profile.displayName==='Taylor Updated';
   },editorId);
+  await page.locator('[data-staff-account-modal]').waitFor({state:'detached'});
+  await openStaffAccount(page,'editor');
   await confirmPermission(page,editorId,'Devices','edit');
   await confirmPermission(page,editorId,'IPAM','read');
   await confirmPermission(page,editorId,'Racks','read');

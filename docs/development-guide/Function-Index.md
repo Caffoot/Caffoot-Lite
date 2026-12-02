@@ -1960,3 +1960,13 @@ The account hydration/photo functions now have purpose-based callable bindings m
 | [`require_active_staff_login`](https://github.com/Caffoot/Caffoot-Lite/blob/0251b43a3b5d41d626aa022c6d7f9b4d860433da/backend/staff_employment.py#L9) | 9 |
 | [`disable_employment_login`](https://github.com/Caffoot/Caffoot-Lite/blob/0251b43a3b5d41d626aa022c6d7f9b4d860433da/backend/staff_employment.py#L15) | 15 |
 | [`reconcile_employment_logins`](https://github.com/Caffoot/Caffoot-Lite/blob/0251b43a3b5d41d626aa022c6d7f9b4d860433da/backend/staff_employment.py#L48) | 48 |
+
+## Unreleased v2.2.1 Account Dialogue Additions
+
+The retained map above remains pinned to its recorded source. These current additions are in [`interface/application.js`](../../interface/application.js) and are explained in the [code reference](07-Function-and-Code-Reference.md#unreleased-v221-account-dialogue).
+
+| Function | Purpose |
+| --- | --- |
+| `userProfileChanged` | Compare editable fields with their saved values, including after account rerenders. |
+| `requestUserWorkspaceClose` | Keep or discard a personal draft on user dismissal. |
+| `saveUserWorkspace` | Validate, save once, refresh and close; retain a rejected draft. |
