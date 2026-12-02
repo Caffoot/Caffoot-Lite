@@ -7890,7 +7890,7 @@ function openIpModal(ip) {
                     '</div></section>';
             } else if (section === 'help') {
                 // The authoritative Markdown user guides are shared with GitHub and the future website.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/903651fdfc2b5ffe0763ac0dd3cb650ea3269f0d/docs/how-tos/features-and-instructions/v2.2/';
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/75054e76f078192d7ed93723c34d5b5ead203be6/docs/how-tos/features-and-instructions/v2.2.1/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -7914,7 +7914,7 @@ function openIpModal(ip) {
                     '<img src="../assets/caffoot-icon-1024.png" alt="Caffoot hedgehog logo" width="76" height="76">' +
                     renderInterfaceTemplate("settings/about-summary",[]) +
                     '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.2.1</strong></div>' +
-                    '<p>v2.2.1 is an unreleased review candidate. v2.2 remains the published release.</p>' +
+                    '<p>Public image use requires verified publication of the GitHub Release, platforms and anonymous access.</p>' +
                     '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access.</p>' +
                     '<h4>Project & Documentation</h4><div class="settings-about-links">' +
                     renderInterfaceTemplate("settings/repository-link",[]) +

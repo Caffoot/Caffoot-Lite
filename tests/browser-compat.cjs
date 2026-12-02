@@ -629,7 +629,7 @@ async function run(){
   assert.ok(await page.getByText('Security At A Glance',{exact:true}).isVisible());
   await page.locator('[data-action="select-account-section"][data-section="help"]').first().click();
   await page.locator('.account-screen .expander').first().waitFor();
-  const versionGuideRoot='https://github.com/Caffoot/Caffoot-Lite/blob/903651fdfc2b5ffe0763ac0dd3cb650ea3269f0d/docs/how-tos/features-and-instructions/v2.2/';
+  const versionGuideRoot='https://github.com/Caffoot/Caffoot-Lite/blob/75054e76f078192d7ed93723c34d5b5ead203be6/docs/how-tos/features-and-instructions/v2.2.1/';
   const expectedHelpTopics=[
     ['Getting Started',['README.md']],
     ['Import From v1.3.3',['Legacy-Import-and-Docker-Upgrade.md']],
@@ -650,8 +650,8 @@ async function run(){
     ]));
   assert.deepEqual(actualHelpTopics,expectedHelpTopics.map(([topic,files])=>
     [topic,files.map(file=>versionGuideRoot+file)]),
-    'Help & Guides must contain all eleven approved v2.2 topics and their nineteen exact permanent guide links');
-  const fullGuides=page.getByRole('link',{name:/^Open v2\.2 Guides/});
+    'Help & Guides must contain all eleven approved v2.2.1 topics and their nineteen exact permanent guide links');
+  const fullGuides=page.getByRole('link',{name:/^Open v2\.2\.1 Guides/});
   assert.equal(await fullGuides.count(),1,'Approved full documentation link must remain');
   assert.equal(await fullGuides.getAttribute('href'),versionGuideRoot+'README.md');
   assert.ok(await fullGuides.isVisible(),'Full documentation link must be visible');
