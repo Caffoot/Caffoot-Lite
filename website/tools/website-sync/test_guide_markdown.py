@@ -1,4 +1,9 @@
 import unittest
+from unittest.mock import patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from guide_preview import load_guide_images, GuidePreviewError, digest
 
 from guide_markdown import EXPLICIT, PREFIX, MarkdownError, convert
 
@@ -88,6 +93,42 @@ class GuideMarkdownTests(unittest.TestCase):
 
     def test_deterministic(self):
         self.assertEqual(self.render('# Same\n\n## Same'), self.render('# Same\n\n## Same'))
+
+
+class GuideImageTests(unittest.TestCase):
+    def test_only_linked_pngs_and_existing_public_names(self):
+        old = PREFIX + 'screenshots/example.png'
+        replacement = PREFIX + 'screenshots/stage-6-7-approved/example.png'
+        new = PREFIX.replace('/v2.2/', '/v2.2.1/') + 'screenshots/example.png'
+        raw = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'
+        with TemporaryDirectory() as directory:
+            png = Path(directory) / 'example.png'
+            png.write_bytes(raw)
+            with patch('guide_preview.source_file', return_value=png) as read:
+                mapping, assets, records = load_guide_images(Path(directory), {
+                    A: '![Example](screenshots/example.png)\n\n[Again](screenshots/example.png)\n\n'
+                       '![Replacement](screenshots/stage-6-7-approved/example.png)',
+                    A.replace('/v2.2/', '/v2.2.1/'): '![New](screenshots/example.png)',
+                })
+                self.assertEqual(read.call_count, 3)
+        self.assertEqual(mapping, {
+            old: '/assets/v2.2/guides/' + digest(old.encode())[:12] + '-example.png',
+            replacement: '/assets/v2.2/guides/' + digest(raw)[:12] + '-example.png',
+            new: '/assets/v2.2.1/guides/' + digest(raw)[:12] + '-example.png',
+        })
+        self.assertEqual(set(assets), {path[1:] for path in mapping.values()})
+        self.assertEqual(set(records), set(mapping))
+
+    def test_reject_invalid_image_or_outside_directory(self):
+        with TemporaryDirectory() as directory:
+            png = Path(directory) / 'example.png'
+            png.write_bytes(b'not a PNG')
+            with patch('guide_preview.source_file', return_value=png):
+                for source in ('![Invalid](screenshots/example.png)',
+                               '![Outside](example.png)',
+                               '![Query](screenshots/example.png?x=1)'):
+                    with self.subTest(source=source), self.assertRaises(GuidePreviewError):
+                        load_guide_images(Path(directory), {A: source})
 
 
 if __name__ == '__main__':

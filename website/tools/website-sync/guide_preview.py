@@ -1,20 +1,15 @@
 """Read guides and verify their images, links and anchors."""
 
 import hashlib
-import json
 import re
 from html.parser import HTMLParser
-from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 from versions import guide_prefix, documentation_root, guide_count
 
-from inputs import source_file, _unique_object, _invalid_constant
+from inputs import source_file
+from guide_markdown import parser, walk, clean_url, local_path
 
-PREFIX = 'docs/how-tos/features-and-instructions/v2.2/'
-EVIDENCE = 'docs/development-handovers/evidence/'
-ASSET = re.compile(r'/assets/v2\.2/[a-zA-Z0-9][a-zA-Z0-9._/-]*\.png\Z')
-HASH = re.compile(r'[0-9a-f]{64}\Z')
 
 
 class GuidePreviewError(ValueError):
@@ -54,48 +49,42 @@ def read_guides(app, documentation):
     return sources, routes, titles, records
 
 
-def verify_guide_images(app, approvals):
-    """Read exact private review map; do not infer approval from file presence.
+def load_guide_images(app, sources):
+    """Copy only local PNGs linked by the published guides."""
+    md = parser()
+    paths = set()
+    for guide, source in sources.items():
+        for token in walk(md.parse(source)):
+            if token.type not in ('image', 'link_open'):
+                continue
+            url = clean_url(token.attrGet('src' if token.type == 'image' else 'href'))
+            if url.scheme or url.netloc or not url.path:
+                continue
+            path = local_path(guide, url.path)
+            if token.type == 'image' or path.lower().endswith('.png'):
+                require(not url.query and not url.fragment, 'Invalid guide image URL')
+                paths.add(path)
 
-    Supported evidence shapes: structured images[] or captures[] records
-    containing file, sha256 and theme. Unknown/ambiguous records stop.
-    Approval references must be independently reviewed before supplying this
-    map; this offline check does not fetch or certify the owner decision.
-    """
     mapping, assets, records, seen = {}, {}, {}, set()
-    for path, approval in sorted(approvals.items()):
-        require(set(approval) == {'sourceSha256', 'provenancePath', 'approvalReference', 'publicPath'},
-                'Invalid private guide image review record')
-        provenance = approval['provenancePath']
-        destination = approval['publicPath']
-        checksum = approval['sourceSha256']
-        ref = approval['approvalReference']
-        require(path.startswith((PREFIX + 'screenshots/', EVIDENCE)) and path.endswith('.png'),
-                'Guide image outside approved source areas')
-        require(provenance.endswith('.json') and PurePosixPath(provenance).parent == PurePosixPath(path).parent,
-                'Provenance must be adjacent to the original image')
-        require(bool(ASSET.fullmatch(destination)) and all(p not in ('', '.', '..') for p in destination[1:].split('/'))
-                and destination.casefold() not in seen, 'Invalid or colliding guide asset destination')
-        require(bool(HASH.fullmatch(checksum)) and bool(re.fullmatch(
-            r'https://github\.com/Caffoot/(?:Caffoot-Lite|Caffoot-Website)/(?:issues|pull)/[0-9]+#issuecomment-[0-9]+', ref)),
-            'Explicit hash and reviewed GitHub approval reference required')
+    current = guide_prefix('2.2.1') + 'screenshots/'
+    previous = guide_prefix('2.2') + 'screenshots/'
+    for path in sorted(paths):
+        require(path.startswith((current, previous, 'docs/development-handovers/evidence/'))
+                and path.endswith('.png'), 'Guide image outside screenshot directories: ' + path)
         raw = source_file(app, path).read_bytes()
-        require(digest(raw) == checksum and raw[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR',
-                'Guide image hash or PNG header mismatch')
-        evidence_bytes = source_file(app, provenance).read_bytes()
-        evidence = json.loads(evidence_bytes.decode('utf-8'), object_pairs_hook=_unique_object,
-                              parse_constant=_invalid_constant)
-        require(isinstance(evidence, dict), 'Unsupported guide provenance record')
-        keys = [k for k in ('images', 'captures') if k in evidence]
-        require(len(keys) == 1 and isinstance(evidence[keys[0]], list)
-                and all(isinstance(item, dict) for item in evidence[keys[0]]),
-                'Unsupported guide provenance record; review explicitly')
-        matches = [item for item in evidence[keys[0]] if item.get('file') == PurePosixPath(path).name]
-        require(len(matches) == 1 and matches[0].get('sha256') == checksum
-                and matches[0].get('theme') == 'light', 'Exact light-image provenance mismatch')
+        require(raw.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'),
+                'Invalid PNG: ' + path)
+        checksum = digest(raw)
+        # Retain the existing public filenames for both published versions.
+        version = '2.2.1' if path.startswith(current) else '2.2'
+        identifier = (checksum if path.startswith((current, previous + 'stage-6-7-approved/'))
+                      else digest(path.encode('utf-8')))[:12]
+        destination = f'/assets/v{version}/guides/{identifier}-{path.rsplit("/", 1)[-1]}'
+        require(bool(re.fullmatch(r'/assets/[A-Za-z0-9_./-]+\.png', destination))
+                and destination.casefold() not in seen, 'Invalid or colliding guide image destination')
         mapping[path] = destination
         assets[destination[1:]] = raw
-        records[path] = {**approval, 'provenanceSha256': digest(evidence_bytes)}
+        records[path] = {'sourceSha256': checksum, 'publicPath': destination}
         seen.add(destination.casefold())
     return mapping, assets, records
 

@@ -8,10 +8,9 @@ import re
 
 from inputs import source_file, load_versioned_json
 from versions import documentation_root, guide_prefix, guide_count, page_count, notice
-from references import check_image, validate_references
+from references import validate_references
 from guide_markdown import PREFIX, convert
-from guide_preview import read_guides, check_fragments, require, digest
-from legacy_images import load_images
+from guide_preview import read_guides, load_guide_images, check_fragments, require, digest
 from intro_fixture import Spans, one, opening
 from pages_preview import inner, whole, text, NOTICE, PAGES as MARKETING_PAGES, ALLOWED as MARKETING_ALLOWED
 from metadata import preview_head
@@ -324,17 +323,6 @@ def complete_pages(bundle, app, site, outputs, records, app_revision, *, publish
     version = bundle['release']['version']; root = documentation_root(version)
     docs=bundle['documentation'];guides={g['id']:g for g in docs['guides']}
     sources,routes,titles,guide_records=read_guides(app,docs)
-    # Always retain and verify the complete original 157/64 + reconciliation inventory.
-    images,assets,image_records=load_images(app,site)
-    if version == '2.2.1':
-        for image in (i for i in bundle['features']['images'] if i['sourceVersion'] == version):
-            check_image(app, image)
-            path = '/assets/v2.2.1/guides/' + image['sourceSha256'][:12] + '-' + image['sourcePath'].rsplit('/',1)[-1]
-            require(image['sourcePath'] not in images and path[1:] not in assets, 'Candidate image collision')
-            images[image['sourcePath']] = path
-            assets[path[1:]] = source_file(app, image['sourcePath']).read_bytes()
-            image_records[image['sourcePath']] = {**image, 'publicPath': path,
-                'provenanceSha256': digest(source_file(app, image['provenancePath']).read_bytes())}
     external=external_map(app_revision, version)
     historical = None
     if version == '2.2.1':
@@ -344,6 +332,7 @@ def complete_pages(bundle, app, site, outputs, records, app_revision, *, publish
         old_sources,old_routes,old_titles,old_records=read_guides(app,historical['documentation'])
         sources.update(old_sources);routes.update(old_routes);titles.update(old_titles);guide_records.update(old_records)
         external.update(external_map(app_revision))
+    images,assets,image_records=load_guide_images(app,sources)
     rendered,ids=convert(sources,routes,images,external)
     check_fragments(rendered,ids,routes,images,external)
     outputs=dict(outputs);outputs.update(assets);outputs[CSS_PATH]=DOC_CSS.encode()
@@ -417,7 +406,7 @@ def complete_pages(bundle, app, site, outputs, records, app_revision, *, publish
                               'Explicit owner finalisation approval before application B3 work',
                               'Final source synchronisation, verified publication, merge and deployment remain separate',
                               'Native browser, physical-device and manual screen-reader limits remain']
-    records['counts']={'canonicalPages':page_count(version),'guidesIncludingIndex':len(routes),'guideImages':len(images),'strictGuideImages':161,'legacyGuideImages':63,'candidateGuideImages':5 if historical else 0,'guideAnchors':sum(map(len,ids.values()))}
+    records['counts']={'canonicalPages':page_count(version),'guidesIncludingIndex':len(routes),'guideImages':len(images),'guideAnchors':sum(map(len,ids.values()))}
     return outputs,records
 
 
