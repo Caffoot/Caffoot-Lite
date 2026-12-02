@@ -1,21 +1,21 @@
 # Caffoot Lite Website
 
-This folder contains the source for [caffoot.co.uk](https://caffoot.co.uk). It is maintained as part of Caffoot Lite, not as a separate product.
+This folder contains the source for [caffoot.co.uk](https://caffoot.co.uk). The homepage, feature pages, documentation landing page, FAQs and Privacy Notice are ordinary HTML. Edit them directly. CSS and JavaScript are in `assets/`. Keep the existing layout, links and privacy choices working.
 
-## Updating The Website
+The [versioned Markdown guides](../docs/how-tos/features-and-instructions/) are authoritative. `render_guides.py` converts them into the existing reading layout in `guide.html`, retaining guide addresses and screenshots. [Guide navigation metadata](../docs/website-content/README.md) supplies existing guide routes, labels and categories. Feature-image links in `assets/v2.2/` point to approved original screenshots in the repository; they are not copies.
 
-Update product information in [docs/website-content](../docs/website-content/README.md) and use the existing versioned guides and approved screenshots in `docs/`. Keep earlier guide addresses working. The website templates and branding are held here; the documentation and screenshots are not duplicated.
+## Prepare The Public Website
 
-## Building The Website
-
-For maintainers, use a clean checkout with the published v2.2.1 tag and a Python 3.10 or later environment containing the [required packages](tools/website-sync/requirements.txt). Run from the repository root:
+For maintainers using an environment with the existing [Markdown dependency](requirements.txt), run from the repository root. Use a new directory outside the checkout:
 
 ```sh
-python -B website/tools/website-sync/build.py --output ../caffoot-website-public
+mkdir ../caffoot-website-public
+cp -RL website/index.html website/features website/documentation website/faq website/privacy website/assets website/robots.txt website/sitemap.xml website/llms.txt ../caffoot-website-public/
+python -B website/render_guides.py --output ../caffoot-website-public
 ```
 
-Choose a new output directory each time. The build checks content, links and approved images and generates the static pages and discovery files. If the build code changes, run its existing Python and Node.js tests before publishing.
+Review the public output, including links, images and privacy controls, and run `node --test website/test_privacy_runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the approved analytics route/event list current when public addresses change. Never serve the repository source, template, scripts or private configuration.
 
 ## Publishing Updates
 
-Review the generated website and obtain the owner's approval. Publish only the generated files through the existing hosting arrangement. Preserve the live analytics consent settings and privacy notice; generated analytics are disabled by default. Never commit live analytics configuration or upload this source folder.
+Obtain the owner's acceptance before merging or deploying. Publish only the prepared public files through the existing hosting arrangement. The source analytics configuration remains disabled; preserve the separately approved live consent configuration and privacy notice during the separate deployment step. Never commit live analytics settings.

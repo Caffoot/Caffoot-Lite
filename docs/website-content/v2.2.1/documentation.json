@@ -2,30 +2,10 @@
   "schemaVersion": 1,
   "version": "2.2.1",
   "landing": {
-    "seo": {
-      "title": "User And Administrator Documentation | Caffoot Lite",
-      "description": "Practical instructions for managing infrastructure, equipment, people, access and IT support with Caffoot Lite.",
-      "socialImageId": "hero-dashboard"
-    },
-    "heading": "User And Administrator Documentation",
-    "intro": "Complete user and administrator guidance for published v2.2.1. Choose the guide for your installed version.",
-    "welcomeHeading": "Welcome To The Caffoot Lite Documentation Centre",
-    "welcomeParagraphs": [
-      "Whether you're getting started, managing your everyday IT infrastructure or administering Caffoot Lite for your organisation, our documentation provides detailed, step-by-step instructions, application screenshots and practical examples.",
-      "Choose the version of Caffoot Lite you are using before following the relevant guides."
-    ],
-    "versionHeading": "Choose Your Version",
-    "shortcutLabel": "v2.2.1 Guide Shortcut",
-    "faqHeading": "Have A Question?",
-    "faqIntro": "Find answers to common questions about Caffoot Lite, its features, installation and data management.",
-    "faqLabel": "View Frequently Asked Questions",
     "audiences": [
       {
         "anchor": "user-guides",
-        "heading": "User Documentation",
         "indexHeading": "User Guides",
-        "intro": "Learn how to use Caffoot Lite for everyday IT management, equipment tracking and support.",
-        "label": "Explore User Guides",
         "topics": [
           {
             "label": "Devices & Network Infrastructure",
@@ -81,10 +61,7 @@
       },
       {
         "anchor": "administrator-guides",
-        "heading": "Administrator Documentation",
         "indexHeading": "Administrator Guides",
-        "intro": "Learn how to install, configure, secure and maintain your Caffoot Lite installation.",
-        "label": "Explore Administrator Guides",
         "topics": [
           {
             "label": "Installation & Configuration",
@@ -127,34 +104,9 @@
           }
         ]
       }
-    ]
+    ],
+    "shortcutLabel": "v2.2.1 Guide Shortcut"
   },
-  "versions": [
-    {
-      "version": "2.2.1",
-      "label": "v2.2.1",
-      "indexTarget": "documentation-v2.2.1",
-      "status": "published"
-    },
-    {
-      "version": "2.2",
-      "label": "v2.2",
-      "indexTarget": "historical22Guides",
-      "status": "published"
-    },
-    {
-      "version": "2.1",
-      "label": "v2.1",
-      "indexTarget": "historical21Guides",
-      "status": "published"
-    },
-    {
-      "version": "1.3.3",
-      "label": "Standalone v1.3.3",
-      "indexTarget": "legacyRelease",
-      "status": "published"
-    }
-  ],
   "categories": [
     {
       "id": "getting-started",
