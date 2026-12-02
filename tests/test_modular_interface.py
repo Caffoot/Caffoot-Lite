@@ -36,6 +36,32 @@ AUDIT_APPROVED_RULES = b"""
 """
 
 
+# #488/#489 amendments, taken from frozen #524 at
+# 3d550cd254b37a1ec87d40189fe7eb6f1f5806eb, not from runtime CSS.
+RACKS_APPROVED_REPLACEMENTS = (
+    (
+        b'.rack-side-rail{background:#263447;border-right:1px solid #5a697a;position:relative;display:block;min-width:0}',
+        b'.rack-side-rail{background:repeating-linear-gradient(to bottom,#334155 0px,#334155 38px,#475569 38px,#475569 40px);border-right:1px solid #64748b;position:relative;display:block;min-width:0}',
+    ),
+    (
+        b'.rack-side-rail:last-child{border-left:1px solid #5a697a;border-right:0}',
+        b'.rack-side-rail:last-child{border-left:1px solid #64748b;border-right:0}',
+    ),
+    (
+        b'.rack-side-rail .rail-add:hover{background:#32465d}',
+        b'.rack-side-rail .rail-add:hover{background:#32465d33}',
+    ),
+)
+RACKS_APPROVED_RULES = b"""
+/* Accessory removal is appended to body, outside the usual theme containers. */
+html.dark #remove-confirm .btn.rack-secondary{background:var(--theme-control);color:var(--ink);border-color:var(--theme-control-border)}
+html.dark #remove-confirm .btn.rack-secondary:hover{background:var(--theme-hover);color:var(--ink)}
+html.dark #remove-confirm .btn.rack-danger{background:var(--theme-danger-bg);color:var(--theme-danger-text);border-color:#9f1239}
+html:not(.dark) #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{outline:2px solid var(--light-focus);outline-offset:2px}
+html.dark #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{outline:2px solid var(--theme-focus);outline-offset:2px}
+"""
+
+
 class ModularInterfaceTests(unittest.TestCase):
     def test_every_design_stylesheet_is_the_exact_pinned_source(self):
         sources=json.loads((ROOT/'interface/design-sources.json').read_text())
@@ -58,6 +84,17 @@ class ModularInterfaceTests(unittest.TestCase):
                 elif source['screen']=='audit-trail':
                     self.assertEqual(actual[len(expected):], AUDIT_APPROVED_RULES)
                     actual = actual[:len(expected)]
+                elif source['screen']=='racks':
+                    self.assertEqual(expected.count(RACKS_APPROVED_RULES), 0)
+                    self.assertEqual(actual.count(RACKS_APPROVED_RULES), 1)
+                    self.assertTrue(actual.endswith(RACKS_APPROVED_RULES))
+                    actual = actual[:-len(RACKS_APPROVED_RULES)]
+                    for old, new in RACKS_APPROVED_REPLACEMENTS:
+                        self.assertEqual(expected.count(old), 1)
+                        self.assertEqual(expected.count(new), 0)
+                        self.assertEqual(actual.count(old), 0)
+                        self.assertEqual(actual.count(new), 1)
+                        actual = actual.replace(new, old, 1)
                 self.assertEqual(actual,expected)
                 self.assertEqual(hashlib.sha256(actual).hexdigest(),source['cssSha256'])
 

@@ -1,6 +1,6 @@
 # Caffoot Lite — Feature Brainstorm And Milestone Mapping
 
-> **Current direction:** v2.2 is published. Staff, stock, Suppliers, Lifecycle and Service Desk are integrated. Future requests remain proposals requiring their own agreed scope. See the [public roadmap](../../ROADMAP.md) and [Development Status](../development-guide/Development-Status.md). Issues hold decisions; Git history holds completed milestone and batch planning.
+> **Current direction:** v2.2.1 maintenance preparation retains the v2.2 feature set and schema 32. Development, testing and owner acceptance are complete. Final-revision checks, merge and verified publication remain required. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
 
 ## Our Starting Point
 

@@ -26,12 +26,19 @@ class LoginThrottle:
             del self._failures[oldest]
 
     def allowed(self, peer, username, *, now=None):
+        return self.remaining_seconds(peer, username, now=now) == 0
+
+    def remaining_seconds(self, peer, username, *, now=None):
+        """Wait until enough counted failures expire to allow another proof."""
         if now is None:
             now = time.monotonic()
         key = self._key(peer, username)
         with self._lock:
-            values = self._failures.get(key, ())
-            return sum(value > now - WINDOW_SECONDS for value in values) < MAX_FAILURES
+            values = sorted(value for value in self._failures.get(key, ())
+                            if value > now - WINDOW_SECONDS)
+            if len(values) < MAX_FAILURES:
+                return 0
+            return values[-MAX_FAILURES] + WINDOW_SECONDS - now
 
     def failed(self, peer, username, *, now=None):
         if now is None:

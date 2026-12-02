@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "version": "2.2.1",
+  "productName": "Caffoot Lite",
+  "identity": "Everyday IT Management",
+  "summary": "Free, open-source, self-hosted IT management software for small businesses, IT teams and home labs. Keep infrastructure, people, equipment and support work together.",
+  "tagline": "Simplicity in Everything.",
+  "sloganParts": [
+    "Your Infrastructure.",
+    "Your Users.",
+    "Your Data."
+  ],
+  "status": "draft",
+  "publishedReleaseUrl": null,
+  "officialSourceRef": "2c9df1725115dd80e89cdd84351651338f329e42",
+  "platforms": [
+    "Docker (AMD64; publication verification pending)",
+    "Docker (ARM64; publication verification pending)"
+  ],
+  "licenceUrl": "https://github.com/Caffoot/Caffoot-Lite/blob/2c9df1725115dd80e89cdd84351651338f329e42/LICENSE",
+  "links": {
+    "repository": "https://github.com/Caffoot/Caffoot-Lite",
+    "roadmap": "https://github.com/Caffoot/Caffoot-Lite/blob/main/ROADMAP.md",
+    "discussions": "https://github.com/Caffoot/Caffoot-Lite/discussions",
+    "issues": "https://github.com/Caffoot/Caffoot-Lite/issues",
+    "contributing": "https://github.com/Caffoot/Caffoot-Lite/blob/main/CONTRIBUTING.md",
+    "security": "https://github.com/Caffoot/Caffoot-Lite/blob/main/SECURITY.md",
+    "legacySecurity": "https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/SECURITY.md",
+    "legacyRelease": "https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3",
+    "published21": "https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1",
+    "historical21Guides": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md",
+    "historical21Install": "https://github.com/Caffoot/Caffoot-Lite/blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/installation/INSTALLATION-v2.1.md",
+    "releaseNotes": "https://github.com/Caffoot/Caffoot-Lite/blob/release/v2.2.1-preparation/docs/historical/release-notes/Release-Notes-v2.2.1.md",
+    "published22": "https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2",
+    "historical22Guides": "https://github.com/Caffoot/Caffoot-Lite/blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/docs/how-tos/features-and-instructions/v2.2/README.md"
+  },
+  "stackSource": "docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml",
+  "limitations": [
+    "v2.2.1 application finalisation is prepared for final review. Public release actions remain unavailable until verified publication and separately approved website synchronisation. The existing source checkpoint is historical, not the final verified release/source pin.",
+    "Caffoot Lite documents recorded infrastructure; it does not automatically discover devices, monitor endpoints or change live network configuration.",
+    "Optional features and permissions are separate; available actions depend on both.",
+    "Audit Trail and legacy JSON inventory import are not complete Docker backups."
+  ],
+  "releaseNotesLink": "releaseNotes",
+  "softwareCategory": "BusinessApplication",
+  "pricing": {
+    "free": true,
+    "currency": "GBP"
+  },
+  "supportedFeatures": [
+    "device-inventory",
+    "it-assets-and-stock",
+    "ip-address-management",
+    "network-racks",
+    "staff-and-departments",
+    "it-service-desk",
+    "suppliers-and-purchasing",
+    "equipment-lifecycle",
+    "users-and-permissions"
+  ]
+}

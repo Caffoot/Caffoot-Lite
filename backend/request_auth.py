@@ -4,6 +4,7 @@ Identity comes from a verified session cookie, not a caller-supplied account
 identifier. Modifying requests also require the expected origin and proof."""
 import hashlib
 import hmac
+import math
 
 from backend.http_security import (
     check_csrf, read_session_cookie, require_same_origin,
@@ -14,6 +15,17 @@ from backend.sessions import (
 )
 
 THROTTLE = LoginThrottle()
+
+
+def sign_in_throttle_feedback(peer, username):
+    """Return neutral feedback with a server-rounded wait, only while blocked."""
+    remaining = THROTTLE.remaining_seconds(peer, username)
+    if remaining == 0:
+        return None
+    minutes = math.ceil(remaining / 60)
+    unit = "minute" if minutes == 1 else "minutes"
+    return {"error": f"Too many unsuccessful sign-in attempts. Please try again in {minutes} {unit}.",
+            "code": "login_throttled", "retry_after_minutes": minutes}
 
 
 def login(connection, peer, username, password, *, mfa_code=None, now=None):

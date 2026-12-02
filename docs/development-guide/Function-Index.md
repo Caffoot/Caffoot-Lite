@@ -1,5 +1,14 @@
 # Caffoot Lite — Function Index
 
+## Unreleased v2.2.1 Sign-In Additions
+
+The retained source-pinned map below keeps its historical scope. The two added named definitions for this change are linked to their current modules; no existing definitions are removed or renamed. See the [code reference](07-Function-and-Code-Reference.md#unreleased-v221-sign-in-throttling-feedback).
+
+| Definition | Purpose |
+| --- | --- |
+| [`LoginThrottle.remaining_seconds`](../../backend/login_throttle.py) | Read the time until sufficient rolling failures expire, under the existing lock. |
+| [`sign_in_throttle_feedback`](../../backend/request_auth.py) | Return structured sign-in feedback with a server-rounded wait while restricted. |
+
 This retained definition map links to the owner-approved application source `0251b43a3b5d41d626aa022c6d7f9b4d860433da`. Existing entries have their declaration links corrected where a named definition can be located. A dash means the historical binding has no independently located declaration in that file: open the module and follow its current bindings. This is a selective reference, not an exhaustive inventory of later additions. Start with the [code reference](07-Function-and-Code-Reference.md) for current module responsibilities; the [earlier map](https://github.com/Caffoot/Caffoot-Lite/blob/bf5a016039b9812c0825644b47c6b619bbad653e/docs/development-guide/Function-Index.md) preserves the previous entries and recorded line values.
 
 Recorded scope: named JavaScript declarations/assignments in the indexed application scripts, the identified IPAM/Settings/integrity/reset/catalogue/Rack bridge methods with their owning binding names, the Python functions/methods included in the original map, and `build_private_acceptance` with its nested helper in the selected maintenance script. Tests, anonymous callbacks, third-party code, generated HTML and other maintenance scripts (including the release verifier) are excluded. This is a definition map, not a repository-wide call graph, reference-count report or removal authority.
@@ -1960,3 +1969,13 @@ The account hydration/photo functions now have purpose-based callable bindings m
 | [`require_active_staff_login`](https://github.com/Caffoot/Caffoot-Lite/blob/0251b43a3b5d41d626aa022c6d7f9b4d860433da/backend/staff_employment.py#L9) | 9 |
 | [`disable_employment_login`](https://github.com/Caffoot/Caffoot-Lite/blob/0251b43a3b5d41d626aa022c6d7f9b4d860433da/backend/staff_employment.py#L15) | 15 |
 | [`reconcile_employment_logins`](https://github.com/Caffoot/Caffoot-Lite/blob/0251b43a3b5d41d626aa022c6d7f9b4d860433da/backend/staff_employment.py#L48) | 48 |
+
+## Unreleased v2.2.1 Account Dialogue Additions
+
+The retained map above remains pinned to its recorded source. These current additions are in [`interface/application.js`](../../interface/application.js) and are explained in the [code reference](07-Function-and-Code-Reference.md#unreleased-v221-account-dialogue).
+
+| Function | Purpose |
+| --- | --- |
+| `userProfileChanged` | Compare editable fields with their saved values, including after account rerenders. |
+| `requestUserWorkspaceClose` | Keep or discard a personal draft on user dismissal. |
+| `saveUserWorkspace` | Validate, save once, refresh and close; retain a rejected draft. |

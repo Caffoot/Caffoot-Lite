@@ -21,6 +21,12 @@ MFA (multi-factor authentication) adds an authenticator code to the password che
 
 The configured `CAFFOOT_WEB_ADDRESS` defines the permitted HTTPS origin; altering a frontend control cannot change backend access rights.
 
+### Unreleased v2.2.1 Sign-In Feedback
+
+`LoginThrottle.remaining_seconds` reads counted failures under the existing lock, using monotonic time and the expiry that brings the total below five. `allowed` uses the same calculation. `request_auth.sign_in_throttle_feedback` rounds positive seconds up to whole minutes and supplies `code: login_throttled`, `retry_after_minutes` and the approved human-readable `error`. HTTP 401 remains unchanged. Normal `/api/login` and required enrolment `/api/login/mfa/start` and `/api/login/mfa/confirm` use this feedback on the threshold-reaching failure and blocked retries. Non-throttled errors and MFA challenge responses retain their existing contracts.
+
+Blocked retries add no failure timestamps; normal successful sign-in and enrolment confirmation retain their existing clearing. Password-only challenges and enrolment starts do not clear failed proofs. Peer/normalised username scope and account-existence privacy remain unchanged. The existing normal-login blocked audit/notification path remains in place; enrolment retains its existing notification behaviour. Setup and recovery are outside this change. The browser renders the approved heading and server message as text in the existing alert and theme styles, without a timer. See the [user instructions](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
+
 ## Roles And Permissions
 
 Schema 12 adds the protected, configurable IT Staff role. Existing active

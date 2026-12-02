@@ -104,8 +104,9 @@ async function confirm(page){
   assert.equal(await page.locator('#user-first-name').inputValue(),'Test');assert.ok(await page.locator('#user-first-name').isEditable());
   await page.locator('#user-first-name').fill('Updated');
   await page.locator('#user-email').fill('colleague@example.test');
-  await page.locator('#next-user-profile-form [type="submit"]').click();
-  await page.waitForFunction(()=>document.querySelector('#user-first-name')?.value==='Updated'&&!document.querySelector('#next-user-profile-form [type="submit"]').disabled);
+  await page.locator('[data-action="users-done-editor"]').click();
+  await page.locator('[data-staff-account-modal]').waitFor({state:'detached'});
+  await openStaffAccount(page,'colleague');
   await audit(page,'user-additions',{include:['.role-memberships','.role-permission-summary']});
   await page.locator('[data-account-tab="roles"]').click();
   const member=page.locator('[data-role-membership="'+role.id+'"]');await member.click();

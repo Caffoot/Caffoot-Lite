@@ -3,6 +3,7 @@
 
 import argparse
 import html
+import json
 import re
 from pathlib import Path
 from urllib.parse import unquote
@@ -86,6 +87,8 @@ LEGACY_GUIDE_ANCHORS = {'Devices.md': ['devices--creating-editing-and-managing-e
                                   'verified-email-and-password-recovery']}
 
 UNRELEASED_PATTERN = re.compile(r"\b(?:unreleased|draft\s+v[0-9]|review candidate|private review only)\b", re.I)
+MAINTENANCE_NOTICE = ("v2.2.1 is an unreleased review candidate. "
+                      "v2.2 remains the published release.")
 VERSION_PATTERN = re.compile(r"v[0-9]+\.[0-9]+(?:\.[0-9]+)?\Z")
 
 
@@ -261,7 +264,11 @@ def publication_notice_scope(root, version):
 
 def check_publication_notices(root, version):
     """Reject leftover candidate notices and incorrect current-version claims."""
-    scope = publication_notice_scope(root, version)
+    return _check_publication_notices(publication_notice_scope(root, version), root, version)
+
+
+def _check_publication_notices(scope, root, version):
+    """Scan the supplied current surfaces, including all their local links."""
     number = r"v[0-9]+\.[0-9]+(?:\.[0-9]+)?"
     candidate = re.compile(
         r"\bunreleased\b|\b(?:release|review)[ -]candidate\b|"
@@ -434,6 +441,16 @@ def check_repository_files(root):
     if readme_version != version:
         # Retain the earlier approved split README/published-installation path.
         return check_release_files(root, version, allow_unreleased_readme=True)
+    # Only this approved maintenance transition retains published installation
+    # and Help files while both installed About versions advance. No CLI
+    # publication path can select it.
+    if version == readme_version == "v2.2":
+        account = _read_required(root, "interface/screens/my-account.html")
+        application = _read_required(root, "interface/application.js")
+        if ((root / "docs/Release-Notes-v2.2.1.md").exists()
+                or "Installed Version</label><b>v2.2.1</b>" in account
+                or "Installed Version</span><strong>Caffoot Lite v2.2.1</strong>" in application):
+            return check_maintenance_files(root)
     notes = _read_required(root, f"docs/historical/release-notes/Release-Notes-{version}.md")
     stack = _read_required(root, f"portainer-{version}.yaml")
     modern = tuple(map(int, version[1:].split("."))) >= (2, 2)
@@ -444,10 +461,90 @@ def check_repository_files(root):
     return check_release_files(root, version)
 
 
+def check_maintenance_files(root):
+    """Check the read-only v2.2 → v2.2.1 transition, never publication."""
+    root = Path(root)
+    _check_installed_about(root, "v2.2.1", candidate=True)
+    for name in ("interface/screens/my-account.html", "interface/application.js"):
+        if _read_required(root, name).count(MAINTENANCE_NOTICE) != 1:
+            raise ReleasePreflightError(f"{name} needs the exact maintenance candidate notice")
+    notes_name = "docs/Release-Notes-v2.2.1.md"
+    notes = _read_required(root, notes_name)
+    if (_heading_version(notes, notes_name) != "v2.2.1"
+            or not re.search(r"(?im)^\*\*Draft — unreleased\.\*\*", notes)):
+        raise ReleasePreflightError("Maintenance candidate needs versioned draft unreleased notes")
+    # Check every published baseline safeguard. Only the two verified About
+    # version/notice presentations are projected back to published v2.2 for
+    # that scan; every other byte and all links remain subject to its checks.
+    _check_release_files(root, "v2.2", maintenance=True)
+    # The earlier accepted About-only checkpoint remains supported. Once any
+    # Batch A preparation is present, require the complete candidate collection.
+    guide = root / "docs/how-tos/features-and-instructions/v2.2.1"
+    website = root / "docs/website-content/v2.2.1"
+    if ((guide / "README.md").exists() or list(guide.glob("*.yaml")) or website.exists()):
+        _check_maintenance_preparation(root)
+    return "v2.2.1"
+
+
+def _check_maintenance_preparation(root):
+    """Check prepared candidate additions without changing publication gates."""
+    prefix = "docs/how-tos/features-and-instructions/"
+    baseline = root / (prefix + "v2.2")
+    candidate = prefix + "v2.2.1/"
+    names = {p.name for p in baseline.glob("*.md")} | {"Personal-Details.md", "Sign-In-Throttling.md"}
+    for name in sorted(names):
+        text = _read_required(root, candidate + name)
+        if not re.search(r"\bunreleased\b", text, re.I):
+            raise ReleasePreflightError(f"Prepared maintenance guide needs an unreleased notice: {name}")
+        _check_publication_links(root, candidate + name, text)
+    _check_publication_links(root, "docs/Release-Notes-v2.2.1.md",
+                             _read_required(root, "docs/Release-Notes-v2.2.1.md"))
+    private_image = "${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}"
+    for stem in ("portainer", "compose"):
+        name = candidate + f"{stem}-v2.2.1.yaml"
+        text = _read_required(root, name)
+        if not re.search(r"\bunreleased\b", text, re.I):
+            raise ReleasePreflightError(f"Prepared maintenance configuration needs an unreleased notice: {name}")
+        _check_required_time_zone(text)
+        previous = _read_required(root, prefix + f"v2.2/{stem}-v2.2.yaml")
+        # Comments may explain candidate status. Operational settings must stay
+        # identical to the published example apart from the required image gate.
+        if stem == "portainer":
+            if re.findall(r"^\s*image:\s*(.+?)\s*$", text, re.M) != [private_image]:
+                raise ReleasePreflightError("Prepared maintenance stack must require the private review image")
+            text = text.replace(private_image, "ghcr.io/caffoot/caffoot-lite:v2.2")
+        settings = lambda value: [line for line in value.splitlines()
+                                  if line.strip() and not line.lstrip().startswith("#")]
+        if settings(text) != settings(previous):
+            raise ReleasePreflightError(f"Prepared maintenance {stem} settings differ from the published safeguards")
+    for name in ("release", "homepage", "features", "documentation"):
+        path = f"docs/website-content/v2.2.1/{name}.json"
+        try:
+            data = json.loads(_read_required(root, path))
+        except json.JSONDecodeError as exc:
+            raise ReleasePreflightError(f"Invalid candidate website JSON: {path}") from exc
+        if (not isinstance(data, dict) or type(data.get("schemaVersion")) is not int
+                or data["schemaVersion"] != 1 or data.get("version") != "2.2.1"):
+            raise ReleasePreflightError(f"Candidate website content needs schema 1 and version 2.2.1: {path}")
+        if name == "release" and (data.get("status") != "draft"
+                or data.get("publishedReleaseUrl") is not None
+                or "publishedReleaseUrl" not in data
+                or data.get("stackSource") != candidate + "portainer-v2.2.1.yaml"):
+            raise ReleasePreflightError("Candidate website release must remain draft with no public release URL and the candidate stack reference")
+
+
 def check_release_files(root, version, *, allow_unreleased_readme=False):
     """Verify the requested version is consistent across the release files."""
+    return _check_release_files(root, version, allow_unreleased_readme=allow_unreleased_readme)
+
+
+def _check_release_files(root, version, *, allow_unreleased_readme=False, maintenance=False):
+    """Share baseline checks; maintenance is confined to the approved transition."""
     root = Path(root)
     version = normalise_version(version)
+    if maintenance and version != "v2.2":
+        raise ReleasePreflightError("Maintenance baseline must remain published v2.2")
+    installed_version = "v2.2.1" if maintenance else version
     readme = _read_required(root, "README.md")
     installation = _read_required(root, "INSTALLATION.md")
     inventory = _read_required(root, "inventory.html")
@@ -495,7 +592,7 @@ def check_release_files(root, version, *, allow_unreleased_readme=False):
         "inventory.html About page": (
             f"Installed Version</span><strong>Caffoot Lite {version}</strong>"
             in inventory or f"Published Release</label><b>{version}</b>" in modular_account
-            or f"Installed Version</label><b>{version}</b>" in modular_account
+            or f"Installed Version</label><b>{installed_version}</b>" in modular_account
         ),
         stack_name: (
             f"image: ghcr.io/caffoot/caffoot-lite:{version}" in stack
@@ -510,8 +607,20 @@ def check_release_files(root, version, *, allow_unreleased_readme=False):
 
     if tuple(map(int, version[1:].split("."))) >= (2, 2):
         _check_required_time_zone(stack)
-        check_publication_notices(root, version)
-        _check_installed_about(root, version)
+        if maintenance:
+            scope = publication_notice_scope(root, version)
+            for name, before, after in (
+                ("interface/screens/my-account.html",
+                 "Installed Version</label><b>v2.2.1</b>", "Installed Version</label><b>v2.2</b>"),
+                ("interface/application.js",
+                 "Installed Version</span><strong>Caffoot Lite v2.2.1</strong>",
+                 "Installed Version</span><strong>Caffoot Lite v2.2</strong>"),
+            ):
+                scope[name] = scope[name].replace(before, after).replace(MAINTENANCE_NOTICE, "")
+            _check_publication_notices(scope, root, version)
+        else:
+            check_publication_notices(root, version)
+        _check_installed_about(root, installed_version, candidate=maintenance)
         _check_guide_links(root, version)
         guide_stack = _read_required(root, f"docs/how-tos/features-and-instructions/{version}/portainer-{version}.yaml")
         if guide_stack != stack:

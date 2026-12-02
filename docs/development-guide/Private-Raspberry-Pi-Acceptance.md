@@ -29,12 +29,14 @@ For an explicitly authorised build from `main`, run these commands in order, che
 cd ~/caffoot-stage2-bda35d
 git status --short --branch
 git pull --ff-only origin main
-python3 scripts/build_private_acceptance.py
+python3 scripts/build_private_acceptance.py --expected-branch main --expected-commit APPROVED_FULL_SHA
 ```
 
 **Mandatory revision gate between commands 3 and 4:** run `git rev-parse HEAD` and check the complete SHA against the explicitly authorised candidate. Confirm the checkout remains clean and on the explicitly agreed branch. Stop on any mismatch, local changes or failed fast-forward; do not reset, force-pull or build the wrong revision.
 
-The build helper uses the exact committed tree and embeds its full revision label. It produces a local `caffoot-lite:private-<first-12-characters-of-SHA>` image. It does not push an image, update Portainer or modify data volumes.
+Replace `APPROVED_FULL_SHA` with the owner's explicitly approved full 40-character commit SHA. For an approved temporary branch, replace `main` in both the pull command and `--expected-branch` with that exact branch name. Both helper arguments are mandatory: do not fill them automatically from the current checkout, since that would not check it against the approval. A tooling correction does not approve a combined application acceptance revision; obtain that approval separately.
+
+Before invoking Docker, the helper rejects a detached HEAD, a branch or commit mismatch, an incomplete or invalid SHA, and any tracked or untracked working-tree changes. It uses the exact committed Git archive and embeds its full revision label, then verifies the built image's revision before any optional export. Optional `--save /path/to/private-acceptance.tar` exports a private Docker archive; optional `--build-ca /path/to/trusted-ca-bundle.pem` retains the existing private build-proxy CA behaviour. It produces a local `caffoot-lite:private-<first-12-characters-of-SHA>` image. It does not push an image, update Portainer or modify data volumes.
 
 ## 3. Verify The Local Image
 

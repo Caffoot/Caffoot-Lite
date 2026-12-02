@@ -197,7 +197,13 @@ $('form').addEventListener('submit',async e=>{
      throw error.message==='invalid credentials'?Error(neutralSignInFailure):error;
    }
  }
- }catch(err){$('message').textContent=err.message}
+ }catch(err){
+  if(err.code==='login_throttled' && ['login','login-mfa','required-enrol'].includes(mode)){
+   const heading=document.createElement('strong');
+   heading.textContent='Sign-In Temporarily Restricted';
+   $('message').replaceChildren(heading,document.createElement('br'),document.createTextNode(err.message));
+  }else $('message').textContent=err.message;
+ }
  finally{$('submit').disabled=$('back-to-login').disabled=false}
 });
 

@@ -1,0 +1,909 @@
+{
+  "schemaVersion": 1,
+  "version": "2.2.1",
+  "features": [
+    {
+      "id": "device-inventory",
+      "slug": "device-inventory",
+      "navLabel": "Device Inventory",
+      "cardTitle": "Device Inventory",
+      "cardSummary": "Keep a searchable inventory of physical equipment and virtual machines, with their locations, hardware details and connected records.",
+      "cardImageId": "devices-inventory",
+      "seo": {
+        "title": "IT Device Inventory Management Software | Caffoot Lite",
+        "description": "Record computers, servers, virtual machines, hardware, software and equipment locations with free, self-hosted Caffoot Lite Device Inventory.",
+        "socialImageId": "devices-inventory"
+      },
+      "hero": {
+        "heading": "IT Device Inventory Management",
+        "highlight": "",
+        "description": "Keep a searchable inventory of computers, servers, network equipment and virtual machines. Connect hardware details, software records, locations, IP addresses and equipment history in one self-hosted application."
+      },
+      "images": [
+        "devices-inventory"
+      ],
+      "sections": [
+        {
+          "id": "capture",
+          "heading": "Search And Document Your IT Equipment",
+          "body": "Keep physical equipment records together, including Device name, type, manufacturer, model, serial number, location and lifecycle status. The available hardware and software details depend on the type of equipment, so a server does not need the same record as a printer. Reusable Device Types, Locations, Manufacturers, Models and Software catalogues help keep records consistent. Search Device Inventory and combine filters for type, location, network assignment, status and mounting. For example, find a switch in a fictional Training Room before creating a new record. Device Details brings the permitted saved information together, while Overview summarises recorded hardware, operating systems, software and data completeness. These are maintained inventory records, not automated discovery results."
+        },
+        {
+          "id": "virtual-machines",
+          "heading": "Document Physical Servers And Virtual Machines",
+          "body": "Record an eligible physical server as a hypervisor host, with its hypervisor software and optional version. A hypervisor is the platform that runs virtual machines. Link a supported virtual machine to an eligible physical host and record its vCPUs, allocated RAM, virtual disk, network adapters and guest software. The guest inherits its recorded location from its host and does not acquire an independent physical mounting or custody record. For example, document two lab virtual machines against one physical training server rather than counting them as separate rack-mounted servers. When changing a host platform or disabling hosting, review affected guest relationships. Caffoot Lite records these relationships; it does not provision, migrate or monitor virtual machines."
+        },
+        {
+          "id": "network",
+          "heading": "Connect Devices To IPv4 Networks",
+          "body": "An IP address is optional: you can document an offline printer, spare laptop or equipment awaiting setup without inventing an address. With IPAM disabled, eligible Devices can have a basic IPv4 address. With IPAM enabled and the appropriate Edit permissions, choose a matching managed subnet and an available primary IP. For example, record a fictional switch at 192.0.2.10 on an approved lab subnet. Existing basic addresses are not silently converted when IPAM is enabled; use Link to IPAM deliberately with both Devices Edit and IPAM Edit. A protected managed IP remains recorded when IPAM is disabled. Review saved network details and resolve conflicts rather than forcing an assignment."
+        },
+        {
+          "id": "rack-placement",
+          "heading": "Record Device Locations And Rack Placement",
+          "body": "A Location Area records where equipment is located; a rack association records its actual cabinet and mounting position. For eligible rack-mounted equipment, document the mounting face, start U and occupied rack height with the necessary Rack permissions. A supported tabletop or shelf-mounted printer can instead reference an actual Rack shelf and derive its position without occupying a separate U footprint. Linking an existing Device to a rack avoids creating an independent copy of the equipment record. Keep measurements and physical installations accurate, and check the saved Device location and rack elevation after a permitted move. Moving existing equipment between racks does not automatically overwrite its recorded Location Area."
+        },
+        {
+          "id": "custody",
+          "heading": "Follow Equipment Assignment And Lifecycle History",
+          "body": "Keep the same Device identity as eligible physical equipment moves between Staff Members, Departments and stock workflows. For example, a returned laptop can remain the same Device while IT records its physical return, preparation and later reissue through IT Assets. Active, Maintenance and Retired describe operational status; physical custody, stock readiness and assignment are separate records. Unassigned does not mean held in stock, and a returned laptop is not automatically ready to issue. Virtual machines are not physically assigned to people or Departments. With the appropriate permissions and enabled features, connected records help you understand the equipment's history without inventing another Device for each holder."
+        },
+        {
+          "id": "editing",
+          "heading": "Keep Device Records Up To Date",
+          "body": "Authorised users can update existing records, and a temporary exclusive edit reservation helps prevent two people editing the same Device at once. A colleague may still inspect that Device or edit a different one. Abandoned reservations normally expire after five minutes. Save or discard your changes through the editor; do not force a conflicting operation. The Duplicate action can help record a separate similar item, but it needs its own unique Device Name and, if supplied, unused primary IP. Review copied fields and relationships carefully. Use existing assignment and reissue workflows for the original equipment, not Duplicate. Managed IP and rack changes require the applicable additional permissions."
+        },
+        {
+          "id": "access",
+          "heading": "Control Device Access And Protect Your Records",
+          "body": "Enable Devices through Optional Features and grant Devices Read for inspection or Devices Edit for permitted changes. Wider access requires multi-factor authentication. IPAM, Network Racks and IT Assets have separate feature switches and permissions; a Devices editor cannot use ordinary editing to bypass their safeguards. A disabled feature retains its existing relationships rather than deleting them. If a record or field seems missing, check filters, feature availability and access before creating another record. Caffoot Lite is a manual IT inventory and documentation tool, not an endpoint management, patching or live discovery system. The maintained v2.2.1 Devices, Optional Features, Device Assignments and stock registration guides cover the detailed workflows."
+        }
+      ],
+      "relatedGuideIds": [
+        "devices",
+        "optional-features-and-link-to-ipam",
+        "device-assignments-and-my-equipment",
+        "device-stock-registration-and-reissue"
+      ],
+      "legacyView": {
+        "routeKey": "devices",
+        "seoTitle": "IT Device Inventory Management Software | Caffoot Lite",
+        "seoDescription": "Record computers, servers, virtual machines, hardware, software and equipment locations with free, self-hosted Caffoot Lite Device Inventory.",
+        "kicker": "Device Inventory",
+        "heading": "IT Device Inventory Management",
+        "lead": "Keep a searchable inventory of computers, servers, network equipment and virtual machines. Connect hardware details, software records, locations, IP addresses and equipment history in one self-hosted application.",
+        "imageId": "devices-inventory",
+        "points": [
+          {
+            "heading": "Search And Document Your IT Equipment",
+            "body": "Keep physical equipment records together, including Device name, type, manufacturer, model, serial number, location and lifecycle status. The available hardware and software details depend on the type of equipment, so a server does not need the same record as a printer. Reusable Device Types, Locations, Manufacturers, Models and Software catalogues help keep records consistent. Search Device Inventory and combine filters for type, location, network assignment, status and mounting. For example, find a switch in a fictional Training Room before creating a new record. Device Details brings the permitted saved information together, while Overview summarises recorded hardware, operating systems, software and data completeness. These are maintained inventory records, not automated discovery results."
+          },
+          {
+            "heading": "Connect Devices To IPv4 Networks",
+            "body": "An IP address is optional: you can document an offline printer, spare laptop or equipment awaiting setup without inventing an address. With IPAM disabled, eligible Devices can have a basic IPv4 address. With IPAM enabled and the appropriate Edit permissions, choose a matching managed subnet and an available primary IP. For example, record a fictional switch at 192.0.2.10 on an approved lab subnet. Existing basic addresses are not silently converted when IPAM is enabled; use Link to IPAM deliberately with both Devices Edit and IPAM Edit. A protected managed IP remains recorded when IPAM is disabled. Review saved network details and resolve conflicts rather than forcing an assignment."
+          },
+          {
+            "heading": "Follow Equipment Assignment And Lifecycle History",
+            "body": "Keep the same Device identity as eligible physical equipment moves between Staff Members, Departments and stock workflows. For example, a returned laptop can remain the same Device while IT records its physical return, preparation and later reissue through IT Assets. Active, Maintenance and Retired describe operational status; physical custody, stock readiness and assignment are separate records. Unassigned does not mean held in stock, and a returned laptop is not automatically ready to issue. Virtual machines are not physically assigned to people or Departments. With the appropriate permissions and enabled features, connected records help you understand the equipment's history without inventing another Device for each holder."
+          }
+        ],
+        "closingHeading": "Ready To Organise Your Infrastructure?",
+        "closingBody": "Explore the relevant version-specific instructions and features.",
+        "safetyNote": "Standalone v1.3.3 is browser-local and has no shared server or login. Keep separate JSON backups.",
+        "links": [
+          {
+            "label": "Security Guidance",
+            "targetId": "legacySecurity"
+          }
+        ]
+      },
+      "cardLinkLabel": "Explore Device Inventory →"
+    },
+    {
+      "id": "it-assets-and-stock",
+      "slug": "it-assets-and-stock",
+      "navLabel": "IT Assets & Stock",
+      "cardTitle": "IT Assets & Stock",
+      "cardSummary": "Track deliveries, readiness, equipment issue and return, including quantity-based and individually tracked stock.",
+      "cardImageId": "stock-overview-card-v22",
+      "seo": {
+        "title": "Open-Source IT Asset And Stock Management | Caffoot Lite",
+        "description": "Track IT stock receipts, readiness, equipment issues, returns and write-offs with self-hosted Caffoot Lite. Keep permanent Device identities and accurate custody history.",
+        "socialImageId": "stock-mixed-overview"
+      },
+      "hero": {
+        "heading": "IT Asset And Stock Management",
+        "highlight": "",
+        "description": "Know what IT equipment is physically held, what is ready to issue and who currently holds it. Connect receipts, checks, individual Device records and stock movements without counting the same machine twice."
+      },
+      "images": [
+        "stock-overview-card-v22"
+      ],
+      "sections": [
+        {
+          "id": "intake",
+          "heading": "Record Deliveries And The Checks Actually Completed",
+          "body": "Receive Stock records a real delivery, its date, quantity, optional Supplier and common equipment specification. Use quantity-based stock for interchangeable equipment with the same specification, or individual tracking when each unit needs its own identity. Category alone does not decide the method. For example, fictional Aster Services receives ten identical keyboards and checks four: record ten Physically Held, four Ready To Issue and six Awaiting Checks. Ready is part of held stock, not an extra quantity. Another delivery of the same specification belongs in Receive More Of An Existing Item; different specifications need separate stock entries. Receiving computers creates neither managed Devices nor employee assignments."
+        },
+        {
+          "id": "registration",
+          "heading": "Register A Computer Without Duplicating Stock",
+          "body": "The Brand New button marked Get From Stock registers one checked, unregistered unit of compatible quantity-based Desktop, Laptop or physical Server stock as a permanent Device. Common hardware specifications are carried into the normal Device form; add the actual individual name, known serial and location. The new Device remains held, unassigned and Ready. If ten desktops were held before registration, ten remain held afterwards: nine unregistered units and one registered Device. An authorised physical issue then reduces held stock to nine. Registration and reissue require both Devices Edit and IT Assets Edit with both features enabled. Direct Add Device remains available independently and does not declare physical stock possession."
+        },
+        {
+          "id": "issue",
+          "heading": "Issue Ready Equipment To The Correct Holder",
+          "body": "Use Issue Equipment for eligible stock and Reissue Existing Device for an already registered machine genuinely held and Ready. Check the intended Active Staff Member or eligible Department recipient, real issue date and available quantity before confirming. An issue records custody and reduces the appropriate held and Ready balances together. Staff and Department equipment views show those same saved relationships. Accessories can be explicitly associated with a Device through their own workflow, rather than assuming every item issued to a person belongs to their laptop. Resolve outstanding Associated Equipment before an affected handover or reissue. A changed balance, recipient or edit reservation can reject an old form without a partial issue."
+        },
+        {
+          "id": "returns",
+          "heading": "Separate Physical Return From Preparation",
+          "body": "Return Equipment records what actually comes back against the original outstanding issue. A return can be partial; returning one of Alex's two adapters leaves one outstanding. A returned computer can be physically held while Awaiting Preparation. Complete its working and data-wipe/reset checks before Mark Ready To Issue; printers and other equipment follow their applicable cleaning, working and data-clearing requirements. Preparation changes readiness without adding another held unit. Equipment genuinely missing from an issue uses its appropriate Write Off route, which does not invent a physical return. Writing off equipment retains its original identity and history and does not automatically dispose of associated accessories."
+        },
+        {
+          "id": "overview",
+          "heading": "Read Current Stock And Low Stock Warnings",
+          "body": "IT Assets Overview distinguishes current Physically Held, Ready To Issue, awaiting and Currently Issued figures from dated movement reporting. Last 30 Days and Last 90 Days affect movements, recent activity and the Written Off card; they do not turn current balances into historical snapshots. An optional Minimum Stock Level applies to each quantity-based item's Ready balance. A minimum of five with four Ready produces Low Stock, even if ten are held; five Ready is sufficient. Blank means no threshold, and individually tracked items have no quantity-threshold warning. These warnings neither place an order nor send an automatic purchasing email."
+        },
+        {
+          "id": "corrections",
+          "heading": "Correct A Recording Error With Its History Intact",
+          "body": "Movement History retains original receipts, issues, returns and write-offs. Correct Movement can amend an eligible original quantity by appending a reasoned correction, showing Stock Impact Before Saving and validating the dependent movement sequence. Enter the corrected total, rather than a difference. A receipt recorded as twenty when ten arrived may be corrected to ten only if subsequent checks and movements remain possible. A later delivery cannot repair an impossible earlier balance. Quantity changes to individually tracked units or permanent Device records are blocked. Do not create fictitious receipts or returns to force a total; review the original entry, correction history and supporting evidence."
+        },
+        {
+          "id": "permissions",
+          "heading": "Enable Stock Management With Appropriate Access",
+          "body": "IT Assets is independently optional and starts disabled. An administrator enables it and grants Read or Edit separately; enabling a feature grants no account access. IT Assets Read provides complete stock aggregates while Device identities, histories and held-stock classification require the relevant Devices access. My Equipment remains a separate limited personal view. Keep serials, Supplier details and staff-related movement notes appropriately restricted and never enter credentials. The maintained v2.2.1 stock intake, issue/return/write-off, Device registration/reissue, Associated Equipment, Correct Movement and IT Assets Overview guides cover exact steps and troubleshooting. Caffoot Lite records your team's physical checks; it does not discover assets or manage endpoints automatically."
+        }
+      ],
+      "relatedGuideIds": [
+        "it-assets-stock-intake",
+        "it-assets-issue-return-and-write-off",
+        "device-stock-registration-and-reissue",
+        "associated-equipment",
+        "it-assets-correct-movement",
+        "it-assets-dashboard",
+        "connected-equipment-journey"
+      ],
+      "cardLinkLabel": "Explore IT Assets & Stock →"
+    },
+    {
+      "id": "ip-address-management",
+      "slug": "ip-address-management",
+      "navLabel": "IP Address Management",
+      "cardTitle": "IP Address Management",
+      "cardSummary": "Document IPv4 subnets, address blocks, VLANs, reservations and allocations alongside Device records.",
+      "cardImageId": "ipam-address-grid",
+      "seo": {
+        "title": "Free, Self-Hosted IP Address Management (IPAM) | Caffoot Lite",
+        "description": "Document IPv4 subnets, VLANs, reservations and allocations with free, self-hosted Caffoot Lite IPAM. Link addresses to your Device inventory.",
+        "socialImageId": "ipam-address-grid"
+      },
+      "hero": {
+        "heading": "Free, Self-Hosted IP Address Management (IPAM)",
+        "highlight": "",
+        "description": "Organise IPv4 subnets, VLANs and address allocations in one shared IP address management tool. Keep your network plan connected to your Device records, without relying on separate spreadsheets."
+      },
+      "images": [
+        "ipam-address-grid"
+      ],
+      "sections": [
+        {
+          "id": "organise",
+          "heading": "Organise Networks And Subnets",
+          "body": "Give each IPv4 network a recognisable name and purpose, such as LAN, Management or VPN. Record its CIDR range, gateway, optional VLAN and a useful description. A CIDR combines a network address with its prefix length; it defines the address range rather than just one host. LAN and Management networks require a usable gateway, while VPN networks can leave it empty. Optional IP Address Blocks group related subnets without allocating addresses themselves. You can keep a small network inventory simple, or organise several networks under a broader block as your infrastructure grows."
+        },
+        {
+          "id": "assign",
+          "heading": "Track Available, Assigned And Reserved IP Addresses",
+          "body": "Browse individual usable addresses by network, search by address or hostname and filter the displayed range or page by status. Available means there is no recorded managed allocation; Assigned indicates a Device primary IP or an independent allocation, and Reserved holds an address for a purpose or Device. Keep notes against the address itself, separate from Device notes. For a fictional lab network 192.0.2.0/24, record 192.0.2.1 as its protected gateway and link a switch to 192.0.2.10 after checking actual availability. The suggested next available address is not a reservation. Saved availability is not proof that an address is unused on the live network."
+        },
+        {
+          "id": "preview",
+          "heading": "Create And Review Multiple IPv4 Subnets",
+          "body": "Use guided bulk subnet creation for up to 50 subnets in one operation, with aligned /23 to /30 prefixes. Consecutive creates adjacent ranges, Every 10th Subnet spaces networks ten subnet-sized steps apart, and Custom CIDRs lets you edit individual ranges. For example, plan two fictional /26 training networks at 198.51.100.0/26 and 198.51.100.64/26, each with 62 usable addresses. Review unique names, purposes, gateways and optional VLANs before saving. Validation checks conflicting ranges and invalid settings. The batch saves together or none of it saves, so a failed row is not silently skipped. Further valid batches are possible; 50 is not the installation-wide limit."
+        },
+        {
+          "id": "shared-records",
+          "heading": "Connect IP Addresses To Your Device Inventory",
+          "body": "Manage IPAM independently or link it to the Devices feature when both are enabled. A managed primary IP belongs to a recorded Device and must be in the selected subnet. You can reserve that same address for the Device without losing the relationship. An existing basic IPv4 address remains basic when IPAM is enabled; use the explicit Link to IPAM workflow with both Devices Edit and IPAM Edit to make the connection. Administrators manage section access and the Docker edition stores shared records in SQLite. Authorised users can review recorded changes in Audit Trail, but change history does not replace a complete external backup."
+        },
+        {
+          "id": "scope",
+          "heading": "Manage IPAM Access And Keep Records Accurate",
+          "body": "An administrator enables IP Address Management under Optional Features. IPAM Read permits inspection and IPAM Edit permits authorised changes; editing Devices alone does not grant managed address changes. Independent address allocations do not create Device records automatically. Check the real network plan and investigate conflicts before saving, including protected gateways and existing Device addresses. Caffoot Lite documents your planned and recorded IPv4 allocations. It does not discover live hosts, provide DHCP or change router or switch configuration. The maintained v2.2.1 IPAM and Optional Features guides explain the detailed allocation, reservation and linking workflows."
+        }
+      ],
+      "relatedGuideIds": [
+        "ipam",
+        "optional-features-and-link-to-ipam",
+        "devices"
+      ],
+      "legacyView": {
+        "routeKey": "ipam",
+        "seoTitle": "Free, Self-Hosted IP Address Management (IPAM) | Caffoot Lite",
+        "seoDescription": "Document IPv4 subnets, VLANs, reservations and allocations with free, self-hosted Caffoot Lite IPAM. Link addresses to your Device inventory.",
+        "kicker": "IP Address Management",
+        "heading": "Free, Self-Hosted IP Address Management (IPAM)",
+        "lead": "Organise IPv4 subnets, VLANs and address allocations in one shared IP address management tool. Keep your network plan connected to your Device records, without relying on separate spreadsheets.",
+        "imageId": "ipam-address-grid",
+        "points": [
+          {
+            "heading": "Organise Networks And Subnets",
+            "body": "Give each IPv4 network a recognisable name and purpose, such as LAN, Management or VPN. Record its CIDR range, gateway, optional VLAN and a useful description. A CIDR combines a network address with its prefix length; it defines the address range rather than just one host. LAN and Management networks require a usable gateway, while VPN networks can leave it empty. Optional IP Address Blocks group related subnets without allocating addresses themselves. You can keep a small network inventory simple, or organise several networks under a broader block as your infrastructure grows."
+          },
+          {
+            "heading": "Track Available, Assigned And Reserved IP Addresses",
+            "body": "Browse individual usable addresses by network, search by address or hostname and filter the displayed range or page by status. Available means there is no recorded managed allocation; Assigned indicates a Device primary IP or an independent allocation, and Reserved holds an address for a purpose or Device. Keep notes against the address itself, separate from Device notes. For a fictional lab network 192.0.2.0/24, record 192.0.2.1 as its protected gateway and link a switch to 192.0.2.10 after checking actual availability. The suggested next available address is not a reservation. Saved availability is not proof that an address is unused on the live network."
+          },
+          {
+            "heading": "Create And Review Multiple IPv4 Subnets",
+            "body": "Use guided bulk subnet creation for up to 50 subnets in one operation, with aligned /23 to /30 prefixes. Consecutive creates adjacent ranges, Every 10th Subnet spaces networks ten subnet-sized steps apart, and Custom CIDRs lets you edit individual ranges. For example, plan two fictional /26 training networks at 198.51.100.0/26 and 198.51.100.64/26, each with 62 usable addresses. Review unique names, purposes, gateways and optional VLANs before saving. Validation checks conflicting ranges and invalid settings. The batch saves together or none of it saves, so a failed row is not silently skipped. Further valid batches are possible; 50 is not the installation-wide limit."
+          }
+        ],
+        "closingHeading": "Ready To Organise Your Infrastructure?",
+        "closingBody": "Explore the relevant version-specific instructions and features.",
+        "safetyNote": "Standalone v1.3.3 is browser-local and has no shared server or login. Keep separate JSON backups.",
+        "links": [
+          {
+            "label": "Security Guidance",
+            "targetId": "legacySecurity"
+          }
+        ]
+      },
+      "cardLinkLabel": "Explore IPAM →"
+    },
+    {
+      "id": "network-racks",
+      "slug": "network-racks",
+      "navLabel": "Network Racks",
+      "cardTitle": "Network Racks",
+      "cardSummary": "Document front and rear rack elevations, equipment placement, shelves and available rack space.",
+      "cardImageId": "racks-front-read-only",
+      "seo": {
+        "title": "Network Rack Management And Documentation | Caffoot Lite",
+        "description": "Document network racks, front and rear elevations, rack units, accessories and shelf-mounted equipment in free, self-hosted Caffoot Lite.",
+        "socialImageId": "racks-front-read-only"
+      },
+      "hero": {
+        "heading": "Network Rack Management And Documentation",
+        "highlight": "",
+        "description": "Document your network cabinets, front and rear rack elevations, equipment positions and accessories. Plan available rack-unit space while keeping equipment linked to your Device Inventory."
+      },
+      "images": [
+        "racks-front-read-only",
+        "v221-rack-confirmation-candidate",
+        "v221-rack-rails-candidate"
+      ],
+      "sections": [
+        {
+          "id": "faces",
+          "heading": "Document Network Cabinets And Rack Elevations",
+          "body": "Record enclosure names, types, rooms, measured width, depth and height. A rack elevation is a diagram showing where equipment occupies the cabinet; one U is a standard rack unit of vertical space. Caffoot Lite records front and rear faces independently, so you can inspect the appropriate side before planning changes. Document supported horizontal accessories, such as patch panels and blanking plates, alongside vertical 0U accessories on the side rails. Vertical 0U accessories do not consume central rack units. For example, document a fictional 12U training rack with a front-mounted switch and a rear-mounted patch panel. Keep actual enclosure measurements and equipment heights accurate."
+        },
+        {
+          "id": "placement",
+          "heading": "Place And Move Rack-Mounted Equipment",
+          "body": "Connect a real eligible rack-mounted Device to the cabinet rather than creating a separate equipment record for the diagram. Choose the intended face and a free span that fits its recorded height. A 2U item starting at U5 occupies U5 and U6; its full span must be available on that face. Position checks help prevent overlapping saved equipment. Supported placement controls allow authorised users to move equipment and accessories, but a collision, changed record or another editor's reservation can reject a move and preserve the original position. Reopen the elevation and Device Details after a successful save to check the recorded location."
+        },
+        {
+          "id": "shelf-dependencies",
+          "heading": "Manage Rack Shelves And Dependent Equipment",
+          "body": "Record a real Rack shelf for eligible tabletop or shelf-mounted Devices. A printer resting on the shelf derives its current face and U from that shelf without consuming a second central rack-unit span. Moving the shelf changes the derived location of its dependent Devices. Removing a shelf with linked Devices requires both Devices Edit and Racks Edit. Review each linked Device and choose an existing or newly recorded replacement shelf, or Retired to clear its active placement while preserving its record and history. The reviewed shelf removal and reassignment or retirement save together or none do; a separately saved new replacement shelf remains independent. Conflicting edits or invalid destinations block the operation."
+        },
+        {
+          "id": "capacity",
+          "heading": "Plan Available Rack-Unit Space",
+          "body": "Inspect Available U Positions on the selected face and check Other Side for equipment on the opposite face. Total free units may be spread across several gaps: a 4U server needs four consecutive units, not just four free units anywhere. Rack Inventory counts occupied numbered units once across both faces, while Overview capacity can count front and rear positions separately. Vertical 0U accessories do not consume central U. Review recorded equipment and capacity together, and use the supported print or save-as-PDF view when you need a reference. Recorded capacity is a planning aid, not proof of physical clearance, safe weight, airflow or electrical capacity."
+        },
+        {
+          "id": "manual-records",
+          "heading": "Maintain Accurate Rack Documentation",
+          "body": "Keep enclosure specifications and equipment relationships up to date as your infrastructure changes. Measure actual cabinet depth and width, equipment height and mounting requirements before recording a placement. A change to a recorded rack measurement does not physically replace a cabinet or move its equipment. Caffoot Lite does not detect equipment automatically, monitor electrical loads or map cable connectivity. If a position looks free but your account cannot see its Device occupants, ask an authorised colleague to check it; hidden records are still considered by server validation. Use the diagram alongside real installation checks, not as a substitute for them."
+        },
+        {
+          "id": "access",
+          "heading": "Control Rack Viewing And Editing Permissions",
+          "body": "Network Racks is optional and can be used for enclosure and accessory records independently of IPAM or Devices. Racks Read allows permitted inspection without drag or placement controls; Racks Edit allows authorised rack and accessory changes. Placing an existing eligible Device through Rack controls requires Racks Edit and readable enabled Devices. Changing its rack or shelf association through the Device editor, or removing an occupied shelf, requires both Edit permissions. A disabled feature cannot be bypassed by a saved permission. The maintained v2.2.1 Network Racks and Devices guides explain enclosure creation, placement, shelf dependencies, capacity and safe removal."
+        },
+        {
+          "id": "maintenance-appearance",
+          "heading": "Read Rail Boundaries And Removal Actions",
+          "body": "v2.2.1 restores slate 0U rail shading and U boundaries and uses standard secondary/destructive accessory-removal buttons with visible focus and wrapping. Geometry, permissions and placement remain. Existing nested-editor focus and 320px page overflow limitations remain."
+        }
+      ],
+      "relatedGuideIds": [
+        "network-racks",
+        "devices",
+        "optional-features-and-link-to-ipam"
+      ],
+      "legacyView": {
+        "routeKey": "racks",
+        "seoTitle": "Network Rack Management And Documentation | Caffoot Lite",
+        "seoDescription": "Document network racks, front and rear elevations, rack units, accessories and shelf-mounted equipment in free, self-hosted Caffoot Lite.",
+        "kicker": "Network Racks",
+        "heading": "Network Rack Management And Documentation",
+        "lead": "Document your network cabinets, front and rear rack elevations, equipment positions and accessories. Plan available rack-unit space while keeping equipment linked to your Device Inventory.",
+        "imageId": "racks-front-read-only",
+        "points": [
+          {
+            "heading": "Document Network Cabinets And Rack Elevations",
+            "body": "Record enclosure names, types, rooms, measured width, depth and height. A rack elevation is a diagram showing where equipment occupies the cabinet; one U is a standard rack unit of vertical space. Caffoot Lite records front and rear faces independently, so you can inspect the appropriate side before planning changes. Document supported horizontal accessories, such as patch panels and blanking plates, alongside vertical 0U accessories on the side rails. Vertical 0U accessories do not consume central rack units. For example, document a fictional 12U training rack with a front-mounted switch and a rear-mounted patch panel. Keep actual enclosure measurements and equipment heights accurate."
+          },
+          {
+            "heading": "Place And Move Rack-Mounted Equipment",
+            "body": "Connect a real eligible rack-mounted Device to the cabinet rather than creating a separate equipment record for the diagram. Choose the intended face and a free span that fits its recorded height. A 2U item starting at U5 occupies U5 and U6; its full span must be available on that face. Position checks help prevent overlapping saved equipment. Supported placement controls allow authorised users to move equipment and accessories, but a collision, changed record or another editor's reservation can reject a move and preserve the original position. Reopen the elevation and Device Details after a successful save to check the recorded location."
+          },
+          {
+            "heading": "Plan Available Rack-Unit Space",
+            "body": "Inspect Available U Positions on the selected face and check Other Side for equipment on the opposite face. Total free units may be spread across several gaps: a 4U server needs four consecutive units, not just four free units anywhere. Rack Inventory counts occupied numbered units once across both faces, while Overview capacity can count front and rear positions separately. Vertical 0U accessories do not consume central U. Review recorded equipment and capacity together, and use the supported print or save-as-PDF view when you need a reference. Recorded capacity is a planning aid, not proof of physical clearance, safe weight, airflow or electrical capacity."
+          }
+        ],
+        "closingHeading": "Ready To Organise Your Infrastructure?",
+        "closingBody": "Explore the relevant version-specific instructions and features.",
+        "safetyNote": "Standalone v1.3.3 is browser-local and has no shared server or login. Keep separate JSON backups.",
+        "links": [
+          {
+            "label": "Security Guidance",
+            "targetId": "legacySecurity"
+          }
+        ]
+      },
+      "cardLinkLabel": "Explore Network Racks →"
+    },
+    {
+      "id": "staff-and-departments",
+      "slug": "staff-and-departments",
+      "navLabel": "Staff & Departments",
+      "cardTitle": "Staff & Departments",
+      "cardSummary": "Maintain Staff records, Department membership and eligible equipment assignments without granting unnecessary inventory access.",
+      "cardImageId": "staff-directory-administrator",
+      "seo": {
+        "title": "Staff And IT Equipment Assignment | Caffoot Lite",
+        "description": "Organise Staff Members, Departments and personal or shared IT equipment assignments in Caffoot Lite, with separate account permissions and safe self-service views.",
+        "socialImageId": "staff-directory-administrator"
+      },
+      "hero": {
+        "heading": "Staff And IT Equipment Assignment",
+        "highlight": "",
+        "description": "Connect people to the equipment they use. Maintain Staff and Department records, review personal and shared assignments, and give linked employees a limited My Equipment view without opening the wider IT inventory."
+      },
+      "images": [
+        "staff-directory-administrator"
+      ],
+      "sections": [
+        {
+          "id": "people",
+          "heading": "Keep People And Sign-In Accounts Distinct",
+          "body": "Staff Members is a directory of people who may hold equipment, including people who never need to sign in. Record known names, work contact details, job title, optional Department and Active or Left Company status. An optional linked Caffoot login has its own username, authentication and permissions. For example, fictional Alex Morgan can receive a laptop without receiving credentials. Creating a Staff record does not create an account unless an authorised administrator deliberately chooses that action. Staff Members and Departments are core sections, subject to their own permissions; they do not require IT Assets to be enabled or need to be populated before using Devices or IPAM."
+        },
+        {
+          "id": "departments",
+          "heading": "Organise Departments And Shared Equipment",
+          "body": "Departments are independent groups, without a hierarchy. One person can have one current Department or No Department, while an eligible Desktop, Laptop or Printer can be shared equally by several Departments during one physical custody period. Accounts and Sales can therefore share the same printer record rather than creating duplicate printers. Department Details brings together permitted members, shared Devices, outstanding IT Assets and history from the original records. Membership grants no application permissions. Moving Alex from Accounts to Sales changes which Department equipment Alex can see; it does not move the printer or transfer Alex's personally assigned laptop."
+        },
+        {
+          "id": "assignments",
+          "heading": "Choose The Right Equipment Assignment",
+          "body": "Initial allocation is available for an Active physical Desktop, Laptop or Printer with no earlier assignment or equipment-stock history. With Devices Edit and Devices enabled, use Assign Device in Device Details, or Assign Equipment from Staff Details with the additional Staff access. Select an Active Staff Member or eligible non-archived Departments, confirm the intended equipment and check the saved assignment history. A login is optional for the recipient. Previously assigned or stock-recorded equipment follows its return, preparation, reissue or direct-handover route. Initial allocation creates no stock receipt and does not declare equipment Ready. Virtual machines cannot be physically assigned."
+        },
+        {
+          "id": "self-service",
+          "heading": "Offer A Limited My Equipment View",
+          "body": "An active person with a linked enabled account can see Assigned to Me and Shared with My Department after satisfying their sign-in and MFA requirements. Current assignments and enabled equipment features govern this view; no general Devices, Staff directory or IT Assets permission is required for self-service. Employees see permitted equipment identity, recorded details and outstanding quantities, rather than network settings, licence keys, private IT notes, Supplier purchase information or previous holders' history. If Alex holds two adapters and IT records one actual return, My Equipment shows one outstanding adapter. Staff status or Department membership changes alone do not record that physical return."
+        },
+        {
+          "id": "access",
+          "heading": "Give Directory And Equipment Access Separately",
+          "body": "Staff Members Read permits directory viewing and Edit permits authorised employment-detail changes. Departments has its own Read and Edit rights; equipment panels and actions require the relevant independent equipment permissions and switches. Department membership and a job title never substitute for those grants. Creating logins, managing permissions and resolving linked profile differences require administrator authority and MFA, with the applicable Staff access. Keep work details relevant and avoid secrets in directory fields. If a panel is restricted or cannot load, check access before interpreting it as an empty list. The server checks current rights and saved records again when an action is submitted."
+        },
+        {
+          "id": "leavers",
+          "heading": "Handle Leavers Without Losing Equipment History",
+          "body": "Mark As Left Company retains the person's assignments and history, blocks new assignments and disables a linked login with its sessions and outstanding security proofs. Changing linked employment status requires administrator authority as well as Staff Members Edit. Reactivate restores employment eligibility but leaves the login disabled until an administrator separately enables it. Archiving a Department similarly retains membership and equipment relationships while preventing new membership and assignments; it does not disable accounts or return equipment. Review the actual laptop, adapters and shared equipment before recording genuine returns, write-offs or handovers. Department deletion is reserved for genuinely unused records; Staff records have no permanent-delete action."
+        },
+        {
+          "id": "guidance",
+          "heading": "Follow The Connected Equipment Guides",
+          "body": "The maintained v2.2.1 Staff Members, Departments And Shared Equipment, and Device Assignments And My Equipment guides explain the exact forms, eligibility, cancellation, stale-record handling and safe personal views. The Connected Equipment Journey follows fictional equipment through its wider stock and custody history. Use those procedures for the task in front of you, preserving the original Device and holder relationships. This feature connects directory and equipment records; it does not provide payroll, employment administration or automatic account provisioning from an external directory."
+        }
+      ],
+      "relatedGuideIds": [
+        "staff-members",
+        "departments-and-shared-equipment",
+        "device-assignments-and-my-equipment",
+        "connected-equipment-journey",
+        "roles-section-permissions-and-mfa"
+      ],
+      "cardLinkLabel": "Explore Staff & Departments →"
+    },
+    {
+      "id": "it-service-desk",
+      "slug": "it-service-desk",
+      "navLabel": "IT Service Desk",
+      "cardTitle": "IT Service Desk",
+      "cardSummary": "Manage eligible employee support requests and IT technician work with separate access boundaries.",
+      "cardImageId": "service-desk-overview-v22",
+      "seo": {
+        "title": "Self-Hosted IT Service Desk & Support Ticketing Software | Caffoot Lite",
+        "description": "Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.",
+        "socialImageId": "service-desk-overview-v22"
+      },
+      "hero": {
+        "heading": "Self-Hosted IT Service Desk & Support Ticketing Software",
+        "highlight": "",
+        "description": "Manage IT support tickets, track equipment-related issues and keep employees and technicians connected. Give your IT team a shared service desk with ticket history, status tracking and controlled access to support requests."
+      },
+      "images": [
+        "service-desk-overview-v22"
+      ],
+      "sections": [
+        {
+          "id": "request",
+          "heading": "Raise A Request Against The Right Equipment",
+          "body": "A linked active Staff Member can use My Equipment → Report A Problem or My Tickets → Create Ticket for eligible personally assigned or Department-shared equipment. The corresponding Devices or IT Assets feature must be enabled, but these personal views require no general inventory or Service Desk grant. Choose the actual equipment and a category, explain the expected and observed behaviour, and add a permitted file if useful. A saved ticket has a reference and starts Open, Medium priority and Unassigned. Cancelling creates no request; a stale assignment or rejected file leaves the ticket and attachment unsaved. Saving is separate from email delivery."
+        },
+        {
+          "id": "queue",
+          "heading": "Manage Support In The Technician Queue",
+          "body": "IT → Service Desk requires Service Desk Read plus Read access to the ticket's enabled equipment section. Edit permits technician actions. Filter the queue by status, priority, assignment or equipment and open Overview, Updates or History. Assigning an Open ticket moves it to In Progress. Technicians can record a justified reassignment, place work On Hold, resume it or close it with a required employee-visible Resolution Note. Reopening returns the same ticket to Open with its technician and prior closure attempts retained. For example, a fictional reception-printer fault can be investigated, paused for parts, resolved and reopened if the same problem returns without losing its reference."
+        },
+        {
+          "id": "conversation",
+          "heading": "Separate Shared Updates From Internal IT Notes",
+          "body": "Updates begins with Original Request and continues with attributed replies and permitted files. A technician deliberately selects Make Update Visible To Employee for a shared response; an internal note and its files stay with authorised IT. The closure note and selected On Hold reason are employee-visible too, so write for that audience. Eligible employees can reply on active tickets and reopen accessible Closed tickets before replying again. Supported attachments include genuine PNG, JPEG, PDF, TXT, DOCX and XLSX, up to ten megabytes per file and one hundred megabytes retained per ticket. Files inherit the conversation's access boundary, and a saved link cannot bypass later access changes."
+        },
+        {
+          "id": "privacy",
+          "heading": "Respect Shared Equipment And Custody Boundaries",
+          "body": "A Department-assigned Device and its explicitly associated outstanding accessories carry a confidentiality warning before the employee's writing fields. Keep personal and confidential information out of a shared-printer report and its files. Eligible current members of all Departments sharing that Device can read current-period employee-visible conversations, including earlier ones in the same custody period when their Department is added. Removing a Department revokes that access. A physical return, reassignment, write-off or reissue ends the previous employee audience: a new holder does not inherit the former holder's conversations. Authorised IT retains history. Historical accessory tickets with unverifiable audiences remain restricted to IT."
+        },
+        {
+          "id": "unread",
+          "heading": "Recognise New Requests And Read Your Own Updates",
+          "body": "Unread state belongs to each signed-in account. In IT Service Desk, another account's original submission contributes one unread item; its original files do not multiply that count. Later eligible replies contribute their own items, while the sidebar counts distinct unread tickets across statuses and pages. Employee indicators count eligible replies rather than original requests. Opening Overview or History does not acknowledge a conversation. Successfully loading and displaying Updates acknowledges only the eligible content in that snapshot for your account. Another technician's unread state stays intact, and a reply arriving afterwards remains unread until loaded. Reading needs no Edit permission and changes no ticket status."
+        },
+        {
+          "id": "reporting",
+          "heading": "Distinguish Live Workload From Period Reports",
+          "body": "Current Workload shows live Open, In Progress and On Hold totals. Service Desk Activity and Technician Activity use the selected reporting period in the installation time zone. Closure Events counts resolution attempts, so one ticket closed twice after reopening can produce two closures. Work Started attributes the first genuine IT support update in an attempt, rather than merely its assignment. Average Resolution Time uses eligible working time, configured working hours and excluded dates, with holds excluded. No closures shows a dash; measured zero is distinct from incomplete timing. A missing or invalid installation time zone makes period reports unavailable while ordinary ticket work and live workload continue."
+        },
+        {
+          "id": "administration",
+          "heading": "Configure Support Without Depending On Email",
+          "body": "Administrators manage Working Hours, Excluded Dates and Ticket Categories. New schedules start Monday to Friday, 09:00–17:00, with weekends closed; employees can still submit outside those hours. Set the installation's valid named time zone through its maintained deployment procedure while preserving existing storage and configuration. Optional outgoing email and company-branded templates can notify eligible verified recipients; a blank mailbox or mail failure does not undo a ticket save. The v2.2.1 Service Desk Tickets, Service Desk Administration, Service Desk Time Zone, Email Templates And Company Branding, and Connected Service Desk Journey guides explain the complete workflows. This equipment-linked support desk does not promise automated discovery, endpoint repair or enterprise IT service management."
+        }
+      ],
+      "relatedGuideIds": [
+        "service-desk-tickets",
+        "service-desk-administration",
+        "service-desk-time-zone",
+        "email-templates-and-company-branding",
+        "connected-service-desk-journey"
+      ],
+      "cardLinkLabel": "Explore IT Service Desk →"
+    },
+    {
+      "id": "suppliers-and-purchasing",
+      "slug": "suppliers-and-purchasing",
+      "navLabel": "Suppliers & Purchasing",
+      "cardTitle": "Suppliers & Purchasing",
+      "cardSummary": "Record supplier companies, contacts, issues and original equipment supply alongside your inventory.",
+      "cardImageId": "purchasing-journey",
+      "seo": {
+        "title": "IT Supplier And Purchasing Management | Caffoot Lite",
+        "description": "Keep IT Supplier contacts, delivery issues and original equipment supply together in Caffoot Lite, with independent permissions and retained purchasing history.",
+        "socialImageId": "purchasing-journey"
+      },
+      "hero": {
+        "heading": "IT Supplier And Purchasing Management",
+        "highlight": "",
+        "description": "Keep the companies you buy from, their contacts and outstanding Supplier Issues alongside your IT records. Link original equipment supply deliberately and follow a purchasing problem without confusing it with employee support."
+      },
+      "images": [
+        "purchasing-journey"
+      ],
+      "sections": [
+        {
+          "id": "directory",
+          "heading": "Keep Supplier Companies And Contacts Together",
+          "body": "The Supplier Directory holds companies, categories, locations and contacts. A company can have a Main Office, additional branches and contacts covering the whole company or selected locations. Search names and descriptions and filter by company category before adding another record. For example, fictional Northlight Technology Ltd can have Manchester and Leeds offices while one account manager covers both. Supplier Details brings together Overview, Locations, Contacts and Notes & Issues, with Supplied Equipment where independently authorised. Correct the original company or contact when details change so colleagues continue using the same identity and its retained work history."
+        },
+        {
+          "id": "issues",
+          "heading": "Follow Delivery And Supplier Problems",
+          "body": "A Supplier Issue records a problem with a company, an optional Issue Category and any associated contacts. It starts Open. Add dated progress updates and use In Progress, Resolved or Closed as the situation changes; reopening keeps the same record. For a fictional delivery with three damaged monitors, record the delivery facts, the replacement arrangement and the checked outcome as separate steps. A contact handover changes the people currently linked to the Issue while preserving its history. Corrections retain attribution and protected audit history. Supplier company categories and Issue Categories are separate catalogues, and a Supplier Issue is separate from an employee Service Desk ticket."
+        },
+        {
+          "id": "purchasing",
+          "heading": "Review Current Purchasing Work",
+          "body": "The Purchasing Dashboard summarises retained and available Suppliers, Open Supplier Issues and Issues In Progress. Available excludes archived or disabled companies; their retained Issues still contribute to the relevant status totals. Recent Supplier Issues shows up to five Open or In Progress records, newest update first. Use View All Issues to include Resolved and Closed work rather than assuming an empty recent list means no history. These figures describe directory and Issue records. They are not spend totals, purchase orders or current stock availability. Supplier Issue changes send no automatic notifications, so keep communication with suppliers in your team's usual channels."
+        },
+        {
+          "id": "supply",
+          "heading": "Link Original Supply To Equipment Deliberately",
+          "body": "With Suppliers enabled, an authorised equipment editor can select a company in a Device or stock receipt's Supplier chooser without gaining the whole Supplier Directory. Typing an exact matching name alone remains text; select the result to confirm the association. Manufacturer identifies the maker and remains a separate fact. Each delivery can have its own Supplier even when several receipts feed the same stock item. Registration does not automatically copy the receipt association onto the new Device. Historical receipt links can be corrected or removed through their dedicated controls while the original Supplier text, date, quantity and movements remain recorded."
+        },
+        {
+          "id": "totals",
+          "heading": "Understand What Supplied Equipment Counts",
+          "body": "Supplier Equipment measures original associated supply, rather than equipment still held or issued. A linked receipt for fifty keyboards and one independently purchased Device contribute fifty-one supplied units. Registering Devices from that receipt does not add the same units again. The original receipt quantity remains the basis of this historical metric even after a quantity correction changes effective stock balances. Use Movement History for effective quantities and IT Assets for current stock. Supplied Equipment rows and totals also follow independent Devices and IT Assets Read access; a colleague without those rights cannot infer every source record from the Supplier view."
+        },
+        {
+          "id": "retention",
+          "heading": "Keep Access And Supplier History Appropriate",
+          "body": "Suppliers is independently optional, starts disabled and grants no automatic Supplier access to existing roles. Read permits authorised company, contact, note and Issue viewing; Edit permits the supported changes. Equipment and account-administration rights remain separate. Store factual work information, avoiding passwords, tokens, payment details and unnecessary personal material. Archive retains records and relationships; protected note, Issue or supply history can prevent permanent deletion. Cross-section Disable or Re-enable for a company with linked supply history requires administrator confirmation of the impact. Turning the Suppliers feature off retains its data and associations; it is not deletion or a stock adjustment."
+        },
+        {
+          "id": "guidance",
+          "heading": "Connect Purchasing Records To The Equipment Journey",
+          "body": "The maintained v2.2.1 Supplier Management, Supplier Issues And Purchasing, and Equipment Supplier Integration guides explain company forms, contact scope, status changes, confirmations and stale-record recovery. The Connected Equipment Journey shows a fictional purchase continuing through receipt, assignment and later use. Follow the appropriate equipment workflow for a real receipt, return or issue; changing a Supplier link does not perform that movement. This is a practical supplier directory and problem record, rather than an accounting ledger, automated ordering system or substitute for your organisation's purchasing approval process."
+        }
+      ],
+      "relatedGuideIds": [
+        "supplier-management",
+        "supplier-issues-and-purchasing",
+        "equipment-supplier-integration",
+        "connected-equipment-journey"
+      ],
+      "cardLinkLabel": "Explore Suppliers & Purchasing →"
+    },
+    {
+      "id": "equipment-lifecycle",
+      "slug": "equipment-lifecycle",
+      "navLabel": "Equipment Lifecycle",
+      "cardTitle": "Equipment Lifecycle",
+      "cardSummary": "Review purchase, first-service, warranty and planned replacement dates with configurable warnings.",
+      "cardImageId": "lifecycle-boundaries-and-retired",
+      "seo": {
+        "title": "IT Equipment Lifecycle Management | Caffoot Lite",
+        "description": "Review IT equipment purchase, first-service, warranty and planned replacement dates in Caffoot Lite, with configurable warnings and retained physical Device history.",
+        "socialImageId": "lifecycle-boundaries-and-retired"
+      },
+      "hero": {
+        "heading": "IT Equipment Lifecycle Management",
+        "highlight": "",
+        "description": "Plan warranty reviews and equipment replacements from the physical Device records you already maintain. Keep original service dates through returns and reissues, with configurable warning periods and clear limits on what the dates tell you."
+      },
+      "images": [
+        "lifecycle-boundaries-and-retired"
+      ],
+      "sections": [
+        {
+          "id": "dates",
+          "heading": "Keep Useful Dates With The Original Device",
+          "body": "Record optional Purchase Date, Original In Service Date and Warranty Expiry on the same physical Device. A planned replacement can be calculated from its Device Type lifespan or set as an administrator's fixed override. The original service date takes precedence over purchase date for calculation; if neither is known, the calculation stays blank. Enter evidenced dates rather than inventing them to fill a dashboard. For fictional second-hand equipment, service may legitimately predate your purchase. Use DD/MM/YYYY for date entry. Purchase and first-service dates cannot be in the future under the application's UTC calendar date, while known warranty and replacement dates can be past or future."
+        },
+        {
+          "id": "warranty",
+          "heading": "Review Warranty Cover Before Accepting A Suggestion",
+          "body": "When Purchase Date is known and Warranty Expiry is blank, Caffoot Lite offers a date twelve calendar months later. Use Suggestion is a deliberate choice, not proof of the supplier's actual cover. A laptop bought with three years of warranty needs the confirmed expiry from its paperwork instead. Editing Purchase Date leaves an already recorded warranty unchanged. Devices Read permits viewing with Devices and Equipment Lifecycle enabled; Devices Edit permits ordinary date changes. The fixed Planned Replacement Date override and Use Calculated Date also require administrator authority. Save Device records the intended changes; discarding the editor leaves saved dates intact."
+        },
+        {
+          "id": "first-service",
+          "heading": "Preserve First Service Through Reissue",
+          "body": "A qualifying first physical stock issue records Original In Service Date when it is blank and the registered Device has no previous stock issue, return or Device assignment. It saves together with the real issue and holder assignment, including while Equipment Lifecycle is disabled. Receiving, checking or registering stock does not start service. If a fictional laptop is registered Tuesday and first issued Wednesday, Wednesday is its service date. Returning, preparing and reissuing it later keeps that date rather than restarting its age. Older equipment with prior history needs an evidenced manual date; a later reissue cannot reconstruct missing first service or repopulate a deliberately cleared date."
+        },
+        {
+          "id": "settings",
+          "heading": "Choose Lifespans And Warning Periods",
+          "body": "Equipment Lifecycle starts disabled. An MFA-verified administrator enables it and uses Lifecycle Settings to configure separate warranty and replacement warning periods, initially ninety days each. Device Type lifespans describe your planning assumptions: Desktop and Laptop start at three years, while custom types and Unknown start blank. A blank lifespan leaves calculation unavailable rather than asserting equipment has unlimited life. A fixed administrator replacement override survives later baseline or lifespan changes until Use Calculated Date is saved. Archiving a Device Type retains the type and lifespan on existing Devices. Equipment Lifecycle applies to physical Devices, excluding virtual machines and standalone IT Asset accessories."
+        },
+        {
+          "id": "warnings",
+          "heading": "Read Upcoming Dates And Historical Records",
+          "body": "IT → Lifecycle separates Warranty Expired, Warranty Expiring Soon, Replacement Overdue and Replacement Due Soon. Today through the configured final day is included in a soon warning. With a ninety-day period, day ninety qualifies and day ninety-one does not yet qualify. One Device can need both warranty and replacement attention, so adding all counters does not give a unique Device count. Search and Device Type filters narrow the list; open a result to review its underlying dates. Include Retired Devices with All Conditions permits historical date review while retired equipment stays outside the four active counters. Blank dates generate no corresponding warning."
+        },
+        {
+          "id": "limits",
+          "heading": "Use Warnings To Inform A Real Equipment Decision",
+          "body": "A warning does not purchase, renew, email, retire, wipe, write off or physically move equipment. Review the recorded facts and use separate authorised equipment workflows for what actually happens. An empty list can reflect filters, missing dates or disabled access; it is not a certificate that equipment is complete, safe or covered. Turning Lifecycle off hides its controls and warnings while retaining dates and settings, and eligible first-service dates continue to be recorded. Successful date and settings changes are attributable in Audit Trail, which is not a backup. Protect the complete persistent installation through the maintained recovery guidance rather than treating legacy inventory JSON as lifecycle recovery."
+        },
+        {
+          "id": "guidance",
+          "heading": "Follow The Maintained Lifecycle Procedures",
+          "body": "The v2.2.1 Equipment Lifecycle guide explains the four dates, leap-year calculations, date validation, manual overrides, warning boundaries, Device Type settings and troubleshooting. Device Stock Registration And Reissue explains how a new unit becomes the same permanent Device used throughout its later life. The Connected Equipment Journey brings supply, stock, custody and retained dates together. Use those detailed procedures for changes; this feature helps a small IT team plan from maintained records without claiming automated asset valuation, depreciation or a scheduled replacement service."
+        }
+      ],
+      "relatedGuideIds": [
+        "equipment-lifecycle",
+        "device-stock-registration-and-reissue",
+        "connected-equipment-journey"
+      ],
+      "cardLinkLabel": "Explore Equipment Lifecycle →"
+    },
+    {
+      "id": "users-and-permissions",
+      "slug": "users-and-permissions",
+      "navLabel": "Users & Permissions",
+      "cardTitle": "Users & Permissions",
+      "cardSummary": "Manage accounts, role grants, individual overrides and multi-factor authentication with server-side access checks.",
+      "cardImageId": "roles-directory",
+      "seo": {
+        "title": "User Management, Roles And Permissions | Caffoot Lite",
+        "description": "Manage IT inventory accounts, reusable roles, individual permissions and multi-factor authentication with self-hosted Caffoot Lite.",
+        "socialImageId": "roles-directory"
+      },
+      "hero": {
+        "heading": "User Management, Roles And Permissions",
+        "highlight": "",
+        "description": "Share your self-hosted IT inventory with the right people. Manage individual accounts, reusable roles, section permissions and multi-factor authentication while keeping equipment and support access appropriately restricted."
+      },
+      "images": [
+        "roles-directory",
+        "v221-personal-details",
+        "v221-unsaved-personal-details",
+        "v221-sign-in-restricted-candidate"
+      ],
+      "sections": [
+        {
+          "id": "roles",
+          "heading": "Manage User Roles And Individual Permissions",
+          "body": "Every account has a protected Staff Member baseline that grants no general inventory access. Administrators can assign the built-in IT Staff role or create custom roles for different responsibilities. No Access denies general section access when set as an individual override; Read permits authorised viewing and Edit permits authorised changes. Multiple enabled roles contribute the highest grant for each section; an individual Inherit, No Access, Read or Edit choice determines the effective access. For example, two fictional technicians can share the IT Staff role while one has Devices Read and Racks Read overrides and inherits IPAM Edit from the current role. Review the actual role grants, as administrators can customise them. Feature switches and cross-section safeguards remain separate from permissions."
+        },
+        {
+          "id": "mfa",
+          "heading": "Protect Accounts With Multi-Factor Authentication (MFA)",
+          "body": "MFA combines a password with a changing code from an authenticator app. In v2.2.1, administrators, accounts with wider Read or Edit access and accounts with an enabled additional role require MFA. Eligible baseline-only Staff Members can enrol voluntarily; once enrolled, they continue using their authenticator unless eligible removal is completed. Users must satisfy required enrolment before normal access is available. Keep authenticator setup keys, passwords and recovery codes private. There is no public registration: administrators create accounts. Password recovery never removes or bypasses MFA. Host the Docker edition with the version-specific HTTPS and security guidance, and keep your persistent server data protected."
+        },
+        {
+          "id": "accounts",
+          "heading": "Manage Staff Accounts And Account Recovery",
+          "body": "A Staff record can exist without a sign-in account. Administrators manage linked logins and permissions; Staff Members Edit or Departments Edit alone does not confer account administration. In My Account, users can maintain personal details, change their password and verify their email address. Password recovery requires an active account, verified email and configured outgoing email. When a colleague leaves, Mark As Left Company disables their linked login and ends sessions; it does not record a return of their physical equipment. Reactivating the Staff record does not automatically enable the login. Review the person's current access and equipment relationships before taking the separate authorised account or equipment actions."
+        },
+        {
+          "id": "editing",
+          "heading": "Prevent Conflicting Changes And Review Access Decisions",
+          "body": "An authorised editor obtains a temporary exclusive reservation on a Device, while colleagues can continue viewing it or editing other Devices. Abandoned reservations normally expire after five minutes. Permission and role changes have a separate review showing proposed effective access, MFA consequences and affected sessions. For example, changing a technician's individual Racks permission from Read to Inherit follows the current role's grant rather than automatically choosing Edit. Review Access Change before confirming. Membership changes end the target's sessions, and other changes can end sessions when effective access or MFA requirements change. These checks help keep shared records and access decisions consistent without giving everyone unrestricted rights."
+        },
+        {
+          "id": "history",
+          "heading": "Review Authorised Changes In Audit Trail",
+          "body": "Audit Trail helps authorised users see what changed, who recorded it and when. Search and filter visible saved events, open their readable details and review available recorded field changes. Historical names describe the event at the time it was recorded, rather than assuming the current name was used then. Section permissions and enabled features govern what appears; a missing event is not proof that no change occurred. Audit history and authorised exports do not replace a complete backup of the persistent installation. The maintained v2.2.1 Roles, Section Permissions And MFA, Staff Members and Audit Trail guides explain account setup, access reviews, recovery and recorded history in detail."
+        },
+        {
+          "id": "personal-details",
+          "heading": "Save Personal Details With Done",
+          "body": "In v2.2.1, Done saves changed Personal Details from any Manage Permissions tab before closing. Close or Escape offers Keep Editing or Discard Changes. Independent account and role changes retain their own controls; My Account keeps Save Personal Details."
+        },
+        {
+          "id": "sign-in-feedback",
+          "heading": "Understand A Temporary Sign-In Restriction",
+          "body": "After the fifth counted failure and on blocked retries, Sign-In Temporarily Restricted shows the server-calculated remaining wait rounded up to whole minutes. The existing five-failure rolling 15-minute peer/normalised-username limit and MFA checks remain; blocked retries do not extend the wait."
+        }
+      ],
+      "relatedGuideIds": [
+        "roles-section-permissions-and-mfa",
+        "staff-members",
+        "audit-trail",
+        "optional-features-and-link-to-ipam",
+        "personal-details",
+        "sign-in-throttling"
+      ],
+      "cardLinkLabel": "Explore Users & Permissions →"
+    }
+  ],
+  "images": [
+    {
+      "id": "devices-inventory",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/devices-inventory.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/manifest.json",
+      "sourceSha256": "f00e411f4a6dd00906e83f80091f3892bc87f564adb0fd5a1ae63fda968460f4",
+      "alt": "Device Inventory listing eight training devices with type, location, primary IP, status and hardware columns.",
+      "caption": "v2.2 illustration of an unchanged workflow. Recorded fictional Device Inventory; these are saved records, not discovery results.",
+      "width": 1440,
+      "height": 1050,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7211815146"
+    },
+    {
+      "id": "ipam-address-grid",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/ipam-address-grid.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/manifest.json",
+      "sourceSha256": "9ac295ca2c64e3d1f846d77d0ce84fcfefbf3efe5bc4420ce5cfe2ecef6be529",
+      "alt": "Lab Network IP Addresses showing the .1–.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards.",
+      "caption": "v2.2 illustration of an unchanged workflow. The selected .1–.32 range shows the protected Reserved gateway, an Assigned Device address and Available cards; other ranges have their own controls.",
+      "width": 1440,
+      "height": 1050,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7211815146"
+    },
+    {
+      "id": "racks-front-read-only",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/racks-front-read-only.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/manifest.json",
+      "sourceSha256": "e622bcf3dc8bfb7cd8addd0ea36a02e93913835e0eb0af172e51beff1b92b23e",
+      "alt": "Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7–U8 and two shelves.",
+      "caption": "v2.2 illustration of an unchanged workflow. Front elevation under Racks Read: inspect saved equipment and capacity without placement or drag controls.",
+      "width": 1440,
+      "height": 1050,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7211815146"
+    },
+    {
+      "id": "roles-directory",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7b/roles-directory.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7b/manifest.json",
+      "sourceSha256": "ec6b0ea3f584a76f2d7bfc3f829de3cb5185390d43b8e9f56cb06cb9fba91e5c",
+      "alt": "Manage Roles directory showing protected Staff Member with no section grants, and enabled IT Staff with Devices, IPAM, Racks and IT Assets Edit.",
+      "caption": "v2.2 illustration of an unchanged workflow. Manage Roles shows the protected Staff Member baseline and the enabled IT Staff definition.",
+      "width": 1440,
+      "height": 1050,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766"
+    },
+    {
+      "id": "staff-directory-administrator",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7b/staff-directory-administrator.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7b/manifest.json",
+      "sourceSha256": "2b2612bd72d93935b343f1a25f01fbe3e91ed33096af54ec6f2162876aeb3257",
+      "alt": "Administrator Staff Members directory with linked usernames, Linked Login or No Login badges, Staff Status, View Details and Edit.",
+      "caption": "v2.2 illustration of an unchanged workflow. Administrator view: usernames and login badges help distinguish Staff identities, including a migrated record whose name is not recorded.",
+      "width": 1440,
+      "height": 1160,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7212506766"
+    },
+    {
+      "id": "stock-mixed-overview",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7c/stock-mixed-overview.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7c/manifest.json",
+      "sourceSha256": "414c68a8a09efa56868a31d834d35eaafa263760f8a609d5655528d178794cf4",
+      "alt": "IT Assets Overview with mixed stock, classifications, reporting controls and low-stock attention.",
+      "caption": "v2.2 illustration of an unchanged workflow. Mixed quantity and individually tracked stock use complete held totals. The 90-day reporting control affects movement reporting, not current stock arithmetic.",
+      "width": 1440,
+      "height": 2514,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7218536926"
+    },
+    {
+      "id": "purchasing-journey",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7c/purchasing-journey.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7c/manifest.json",
+      "sourceSha256": "767ef42884cd7e54f596fe719a21aa33510ab729fa740688c8a0b23cd472e9d7",
+      "alt": "Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.",
+      "caption": "v2.2 illustration of an unchanged workflow. The connected journey has one active Supplier Issue. Purchasing totals concern Suppliers and their Issues, not an employee Service Desk queue.",
+      "width": 1440,
+      "height": 1050,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7218536926"
+    },
+    {
+      "id": "lifecycle-boundaries-and-retired",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7d/lifecycle-boundaries-and-retired.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7d/manifest.json",
+      "sourceSha256": "e57097b2b7eeca922b79520aefbccfeb1a967832823a5429394a11432c9114f4",
+      "alt": "Lifecycle Dashboard with warning counters, named date-boundary examples and Include Retired showing historical AST-LAP-014.",
+      "caption": "v2.2 illustration of an unchanged workflow. Named warranty examples distinguish yesterday, today, day 90 and day 91 under the 90-day rule. Include Retired with All Conditions retains AST-LAP-014 and its 15/12 warranty for historical review, while Retired Devices stay outside the four active counters.",
+      "width": 1440,
+      "height": 1270,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/366#issuecomment-7218601672"
+    },
+    {
+      "id": "service-desk-original-unread",
+      "sourcePath": "docs/development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/development-handovers/evidence/milestone-01-final-native-corrections/tickets/Provenance.json",
+      "sourceSha256": "31a782af754334a2dbc1edf5a7c8b0d0d1a1407e3b5b18e23247b7572d8eaa59",
+      "alt": "IT Service Desk queue with fictional tickets, unread indicators and a sidebar count of six.",
+      "caption": "v2.2 illustration of an unchanged workflow. New requests can contribute an unread notification for other authorised IT staff.",
+      "width": 1440,
+      "height": 1000,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/pull/498"
+    },
+    {
+      "id": "hero-dashboard",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/dashboard-overview-v22.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/dashboard-overview-v22-provenance.json",
+      "sourceSha256": "7be8ef3f241ab2ef9116f99ebef5ffeacd13931cdd3f5beac7d4a2e2ce66ac6c",
+      "alt": "Caffoot Lite Dashboard Overview showing device and network totals, quick access, recent devices, rack capacity and the expanded navigation menu.",
+      "caption": "v2.2 illustration of an unchanged workflow. Dashboard Overview with fictional test records, showing saved infrastructure, rack capacity and IP address allocations.",
+      "width": 2048,
+      "height": 1076,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7256145562"
+    },
+    {
+      "id": "service-desk-overview-v22",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-service-desk-2026-11-29/service-desk-overview-v22.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-service-desk-2026-11-29/Provenance.json",
+      "sourceSha256": "b07cbbca18f47889db142e091977ba3fb9cf447bbbfea4d3bf04f884e938132e",
+      "alt": "Service Desk overview showing 6 Open, 0 In Progress and 0 On Hold tickets, Today activity with 2 tickets created, Technician Activity and a sidebar unread count of 3.",
+      "caption": "v2.2 illustration of an unchanged workflow. Service Desk workload and activity overview with fictional data. The ticket queue is below the overview.",
+      "width": 2048,
+      "height": 1129,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7258958111"
+    },
+    {
+      "id": "stock-overview-card-v22",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-stock-card-2026-11-29/stock-overview-card-v22.png",
+      "sourceVersion": "2.2",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2/screenshots/website-stock-card-2026-11-29/Provenance.json",
+      "sourceSha256": "04a4972ba18acafa0226b16fbab9c16594f43a9370970b47e3cd786cdc9e52c5",
+      "alt": "IT Assets Overview showing 9 Physically Held, 9 Ready To Issue, 0 Awaiting Checks / Preparation and 6 Currently Issued, with Last 30 Days reporting, Equipment Distribution and Stock Readiness.",
+      "caption": "v2.2 illustration of an unchanged workflow. IT Assets Overview with current stock totals and the Last 30 Days reporting period; Equipment Distribution and Stock Readiness are visible.",
+      "width": 3412,
+      "height": 1816,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Website/issues/30#issuecomment-7259681397"
+    },
+    {
+      "id": "v221-personal-details",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/personal-details.png",
+      "sourceVersion": "2.2.1",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/README.md",
+      "sourceSha256": "8716ad2e8d4dca66cfb7509cd347c68af343f8c88573a00a4bf9a49145568d11",
+      "alt": "Manage alex.morgan in the desktop light theme, showing the Personal Details fields, optional email verification status and orange Done button.",
+      "caption": "Done saves changed Personal Details before closing. Other account controls continue to save separately.",
+      "width": 1905,
+      "height": 905,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/pull/518#issuecomment-7339177964"
+    },
+    {
+      "id": "v221-unsaved-personal-details",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/unsaved-personal-details.png",
+      "sourceVersion": "2.2.1",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/README.md",
+      "sourceSha256": "90c7bc8fdd3bde6d151bd8616a85d1439921736d5e52b76f4b9c146e2000ab28",
+      "alt": "Unsaved Personal Details confirmation over Manage alex.morgan, offering Keep Editing and Discard Changes and warning that continuing will lose the personal edits.",
+      "caption": "Keep Editing retains the draft; Discard Changes closes without saving those personal edits. Saved role, permission and account changes remain in effect.",
+      "width": 1897,
+      "height": 904,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/pull/518#issuecomment-7339177964"
+    },
+    {
+      "id": "v221-sign-in-restricted-candidate",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/sign-in-restricted-candidate.png",
+      "sourceVersion": "2.2.1",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/README.md",
+      "sourceSha256": "bb3484d26fe7cbb2a8689cf375eb76192034b215f49216b3d27f4d35b4d961fd",
+      "alt": "Caffoot Lite sign-in in the desktop light theme, showing Sign-In Temporarily Restricted and a server-calculated wait of 15 minutes for a fictional username.",
+      "caption": "The remaining wait appears in the existing sign-in feedback area after repeated unsuccessful attempts.",
+      "width": 1440,
+      "height": 960,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/517#issuecomment-7339951691"
+    },
+    {
+      "id": "v221-rack-confirmation-candidate",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/rack-confirmation-candidate.png",
+      "sourceVersion": "2.2.1",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/README.md",
+      "sourceSha256": "9281e8cbb803a97fd2f32d7d619f03157b076b66dcd99eb51d6c93dd96084422",
+      "alt": "Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.",
+      "caption": "Removal confirmation for the fictional vertical PDU, with Keep accessory initially focused.",
+      "width": 1440,
+      "height": 950,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/488#issuecomment-7341165308"
+    },
+    {
+      "id": "v221-rack-rails-candidate",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/rack-rails-candidate.png",
+      "sourceVersion": "2.2.1",
+      "provenancePath": "docs/how-tos/features-and-instructions/v2.2.1/screenshots/README.md",
+      "sourceSha256": "b5bbc5a699b4414d54a774479ac0b042fba3cbdf88567c691f3922e29d80d4ee",
+      "alt": "Light-theme Rack A front elevation showing slate boundaries aligned with central U positions, a Fictional Panel at U30–U31, Fictional Rail Blocker on the left rail and Fictional Right PDU on the right.",
+      "caption": "Front rack elevation with visible U boundaries beside a 2U panel and occupied left and right rails.",
+      "width": 1440,
+      "height": 1325,
+      "theme": "light",
+      "approvalReference": "https://github.com/Caffoot/Caffoot-Lite/issues/488#issuecomment-7341165308"
+    }
+  ]
+}
