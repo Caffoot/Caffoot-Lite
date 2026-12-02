@@ -160,6 +160,32 @@ class RequiredMfaHttpTests(unittest.TestCase):
             self.assertEqual(self.request(path, payload)[0], 401)
         self.assertEqual(self.request("/api/login/mfa/start", self.credentials())[0], 401)
 
+    def test_enrolment_throttle_recovers_without_reset_or_new_secret(self):
+        timestamp = 1800000000
+        with patch('backend.mfa.time.time', return_value=timestamp), \
+                patch('backend.login_throttle.time.monotonic', return_value=100) as clock:
+            secret = self.request('/api/login/mfa/start', self.credentials())[1]['mfaSecret']
+            current_codes = {code_at(secret, timestamp + shift) for shift in (-30, 0, 30)}
+            expired = next(code_at(secret, timestamp - offset) for offset in range(120, 421, 30)
+                           if code_at(secret, timestamp - offset) not in current_codes)
+            for _ in range(5):
+                self.assertEqual(self.request('/api/login/mfa/confirm', self.credentials(mfa_code=expired)),
+                                 (401, {'error': 'invalid credentials or MFA request'}, None))
+            valid = self.credentials(mfa_code=code_at(secret, timestamp))
+            clock.return_value = 999
+            for route, payload in (('/api/login/mfa/start', self.credentials()),
+                                   ('/api/login/mfa/confirm', valid)):
+                self.assertEqual(self.request(route, payload),
+                                 (401, {'error': 'invalid credentials or MFA request'}, None))
+            self.assertIn('temporarily limited', self.request('/api/login', self.credentials())[1]['error'])
+            clock.return_value = 1000
+            resumed = self.request('/api/login/mfa/start', self.credentials())
+            self.assertEqual((resumed[0], resumed[2]), (200, None))
+            self.assertTrue(resumed[1]['mfaSecret'] == secret)
+            self.assertEqual(self.request('/api/login/mfa/confirm', valid),
+                             (200, {'status': 'mfa enrolled'}, None))
+            self.assertEqual(self.request('/api/login', valid)[:2], (200, {'status': 'signed in'}))
+
     def test_prelogin_origin_content_size_and_field_guards(self):
         for path in ("/api/login/mfa/start", "/api/login/mfa/confirm"):
             payload = self.credentials(**({"mfa_code": "123456"} if path.endswith("confirm") else {}))
