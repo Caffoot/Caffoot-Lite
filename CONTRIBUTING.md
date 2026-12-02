@@ -12,7 +12,7 @@ Check [existing feature requests](https://github.com/Caffoot/Caffoot-Lite/labels
 
 ## How We Write For Our Community
 
-Use clear, friendly British English in issues, pull requests, guides, release notes and code comments. Explain unfamiliar terms, put the reader's needs first and link to existing evidence rather than copying it. Keep records concise. AI assistance is welcome, but the contributor remains responsible for accuracy and review. Write for people, not for an AI tool.
+Use clear, friendly British English in issues, pull requests, guides, release notes and code comments. Explain unfamiliar terms, put the reader's needs first and link to existing evidence rather than copying it. Keep records concise. Write for people, not for an AI tool.
 
 ### Before Posting An Issue Or Pull Request Update
 
@@ -21,6 +21,12 @@ Use clear, friendly British English in issues, pull requests, guides, release no
 - Make the current position and next decision clear. Never imply a proposal is approved, a skipped test passed or a release is published when it isn't.
 
 Maintainers and reviewers check the writing as well as the code. People reporting problems or asking for help can write in their own words. Preserve completed historical records rather than rewriting them for tone.
+
+## AI-Assisted Development And Review
+
+Caffoot Lite is developed with AI-assisted coding and documentation tools. The project owner decides the features, design and scope, reviews and tests changes, and approves their acceptance, merge and release. Community contributions may also use AI assistance; the contributor remains responsible for understanding the changes, checking their accuracy and explaining how they were verified.
+
+Review changes against the agreed requirements and relevant test evidence. Where a review is AI-assisted, automated or carried out by the owner, describe it accurately. A separate AI-assisted review is not an independent professional human security audit, and passing automated checks does not establish that the application has no vulnerabilities. State any untested areas and limitations. Report suspected security weaknesses privately using [SECURITY.md](SECURITY.md).
 
 ## Mandatory Naming And UI Standards
 
