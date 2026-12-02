@@ -3,6 +3,7 @@
 
 import argparse
 import html
+import json
 import re
 from pathlib import Path
 from urllib.parse import unquote
@@ -476,7 +477,60 @@ def check_maintenance_files(root):
     # version/notice presentations are projected back to published v2.2 for
     # that scan; every other byte and all links remain subject to its checks.
     _check_release_files(root, "v2.2", maintenance=True)
+    # The earlier accepted About-only checkpoint remains supported. Once any
+    # Batch A preparation is present, require the complete candidate collection.
+    guide = root / "docs/how-tos/features-and-instructions/v2.2.1"
+    website = root / "docs/website-content/v2.2.1"
+    if ((guide / "README.md").exists() or list(guide.glob("*.yaml")) or website.exists()):
+        _check_maintenance_preparation(root)
     return "v2.2.1"
+
+
+def _check_maintenance_preparation(root):
+    """Check prepared candidate additions without changing publication gates."""
+    prefix = "docs/how-tos/features-and-instructions/"
+    baseline = root / (prefix + "v2.2")
+    candidate = prefix + "v2.2.1/"
+    names = {p.name for p in baseline.glob("*.md")} | {"Personal-Details.md", "Sign-In-Throttling.md"}
+    for name in sorted(names):
+        text = _read_required(root, candidate + name)
+        if not re.search(r"\bunreleased\b", text, re.I):
+            raise ReleasePreflightError(f"Prepared maintenance guide needs an unreleased notice: {name}")
+        _check_publication_links(root, candidate + name, text)
+    _check_publication_links(root, "docs/Release-Notes-v2.2.1.md",
+                             _read_required(root, "docs/Release-Notes-v2.2.1.md"))
+    private_image = "${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}"
+    for stem in ("portainer", "compose"):
+        name = candidate + f"{stem}-v2.2.1.yaml"
+        text = _read_required(root, name)
+        if not re.search(r"\bunreleased\b", text, re.I):
+            raise ReleasePreflightError(f"Prepared maintenance configuration needs an unreleased notice: {name}")
+        _check_required_time_zone(text)
+        previous = _read_required(root, prefix + f"v2.2/{stem}-v2.2.yaml")
+        # Comments may explain candidate status. Operational settings must stay
+        # identical to the published example apart from the required image gate.
+        if stem == "portainer":
+            if re.findall(r"^\s*image:\s*(.+?)\s*$", text, re.M) != [private_image]:
+                raise ReleasePreflightError("Prepared maintenance stack must require the private review image")
+            text = text.replace(private_image, "ghcr.io/caffoot/caffoot-lite:v2.2")
+        settings = lambda value: [line for line in value.splitlines()
+                                  if line.strip() and not line.lstrip().startswith("#")]
+        if settings(text) != settings(previous):
+            raise ReleasePreflightError(f"Prepared maintenance {stem} settings differ from the published safeguards")
+    for name in ("release", "homepage", "features", "documentation"):
+        path = f"docs/website-content/v2.2.1/{name}.json"
+        try:
+            data = json.loads(_read_required(root, path))
+        except json.JSONDecodeError as exc:
+            raise ReleasePreflightError(f"Invalid candidate website JSON: {path}") from exc
+        if (not isinstance(data, dict) or type(data.get("schemaVersion")) is not int
+                or data["schemaVersion"] != 1 or data.get("version") != "2.2.1"):
+            raise ReleasePreflightError(f"Candidate website content needs schema 1 and version 2.2.1: {path}")
+        if name == "release" and (data.get("status") != "draft"
+                or data.get("publishedReleaseUrl") is not None
+                or "publishedReleaseUrl" not in data
+                or data.get("stackSource") != candidate + "portainer-v2.2.1.yaml"):
+            raise ReleasePreflightError("Candidate website release must remain draft with no public release URL and the candidate stack reference")
 
 
 def check_release_files(root, version, *, allow_unreleased_readme=False):

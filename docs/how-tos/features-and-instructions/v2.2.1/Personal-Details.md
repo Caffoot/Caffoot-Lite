@@ -41,6 +41,6 @@ Escape in a nested role or password dialogue acts on that dialogue first. Mandat
 
 Invalid fields become visible on **Personal Details** for correction. A rejected or failed save keeps the dialogue open, retains your draft and shows the error. Correct the details and select **Done** again when appropriate.
 
-If another person saved newer details, the revision check rejects the stale draft rather than overwriting their work. Note the changes you need, close and discard the stale draft, reopen the account and review the latest values before applying them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](../v2.2/Staff-Members.md#edit-staff-and-shared-personal-details).
+If another person saved newer details, the revision check rejects the stale draft rather than overwriting their work. Note the changes you need, close and discard the stale draft, reopen the account and review the latest values before applying them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](Staff-Members.md#edit-staff-and-shared-personal-details).
 
 If the message says **Personal Details saved. Unable to refresh the latest account data. Reload the page.**, the save succeeded and the dialogue closes. Reload to obtain the current Staff/account data; do not repeat the save merely because refreshing failed.

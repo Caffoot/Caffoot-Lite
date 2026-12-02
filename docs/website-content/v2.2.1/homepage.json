@@ -1,0 +1,576 @@
+{
+  "schemaVersion": 1,
+  "version": "2.2.1",
+  "seo": {
+    "title": "Free, Open-Source IT Management Software | Caffoot Lite",
+    "description": "Manage infrastructure, IT assets, equipment assignments and IT support with free, open-source, self-hosted Caffoot Lite.",
+    "socialImageId": "hero-dashboard"
+  },
+  "shared": {
+    "headerLinks": [
+      {
+        "label": "Features",
+        "targetId": "features"
+      },
+      {
+        "label": "Documentation",
+        "targetId": "documentation"
+      },
+      {
+        "label": "FAQs",
+        "targetId": "faq"
+      },
+      {
+        "label": "About",
+        "targetId": "about"
+      }
+    ],
+    "downloadLabel": "Unreleased v2.2.1",
+    "footerDescription": "Free, open-source IT management software for small businesses, IT teams and homelabs.",
+    "footerTagline": "Everyday IT Management, Simplified.",
+    "footerCommunityLinks": [
+      {
+        "label": "GitHub Discussions",
+        "targetId": "discussions"
+      },
+      {
+        "label": "Report An Issue",
+        "targetId": "issues"
+      },
+      {
+        "label": "Development Roadmap",
+        "targetId": "roadmap"
+      },
+      {
+        "label": "Contributing",
+        "targetId": "contributing"
+      }
+    ],
+    "footerFeatureHeading": "Explore",
+    "footerCommunityHeading": "Get Involved",
+    "copyrightText": "Caffoot · Free And Open Source",
+    "footerHelpHeading": "Help & Documentation",
+    "footerHelpLinks": [
+      {
+        "label": "Documentation Centre",
+        "targetId": "documentation"
+      },
+      {
+        "label": "Getting Started",
+        "targetId": "documentation-v2.2.1"
+      },
+      {
+        "label": "Installation",
+        "targetId": "installation"
+      },
+      {
+        "label": "Frequently Asked Questions",
+        "targetId": "faq"
+      },
+      {
+        "label": "Backup & Recovery",
+        "targetId": "legacy-import-and-docker-upgrade"
+      },
+      {
+        "label": "Previous Versions",
+        "targetId": "previous-versions"
+      }
+    ],
+    "footerVersionNote": "v2.2.1 candidate guidance; v2.2 remains published."
+  },
+  "hero": {
+    "eyebrow": "Simplicity in everything.",
+    "headline": "Everyday IT Management, Simplified.",
+    "tagline": "tagline",
+    "description": "Free, open-source IT management software for small businesses, IT teams and homelabs. Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place. This v2.2.1 candidate is unreleased; use the published v2.2 guidance for current installations.",
+    "primaryLabel": "Unreleased v2.2.1",
+    "secondaryLabel": "Explore Caffoot",
+    "secondaryTarget": "showcase",
+    "imageId": "hero-dashboard"
+  },
+  "introduction": {
+    "kicker": "What Is Caffoot Lite?",
+    "heading": "Your Everyday IT Management, All In One Place.",
+    "lead": "Managing IT involves much more than keeping a list of computers. Knowing where equipment is located, who is using it, what is available in stock and which support requests need attention are all part of everyday IT management.",
+    "paragraphs": [
+      "Caffoot Lite brings these responsibilities together in a single, free, open-source application. Manage your physical and virtual Devices, IP addresses and network racks alongside Staff Members, Departments, IT Assets, Suppliers and equipment lifecycle information.",
+      "Follow equipment throughout its working life, from purchasing and receiving stock to issuing it to staff, recording returns, planning replacements and managing IT support requests. Connected records help you maintain a clearer picture of your infrastructure without relying on separate spreadsheets for every task.",
+      "Designed for small businesses, IT teams and home labs, Caffoot Lite allows you to choose the features you need and control who can access them. Employees can view their eligible equipment and raise support requests, whilst authorised IT staff manage inventory, stock and support activities.",
+      "Self-hosted on your own infrastructure, Caffoot Lite keeps you in control of your installation and your data. There are no software subscription fees, and you can start with the features that matter most to you."
+    ],
+    "atAGlance": [
+      {
+        "label": "What It Does",
+        "value": "Infrastructure, people, equipment and IT support"
+      },
+      {
+        "label": "Who It's For",
+        "value": "Small businesses, IT teams and home labs"
+      },
+      {
+        "label": "What It Costs",
+        "value": "Free and open source"
+      },
+      {
+        "label": "How It Runs",
+        "value": "Self-hosted Docker and SQLite with shared accounts and section permissions"
+      }
+    ],
+    "ctaLabel": "Read Candidate Guidance",
+    "quickLinks": [
+      {
+        "heading": "Keep IP Addresses Organised",
+        "description": "Track IPv4 networks, allocations and reservations.",
+        "targetId": "ip-address-management",
+        "label": "Explore IPAM"
+      },
+      {
+        "heading": "Know Your Equipment",
+        "description": "Record Devices, stock and equipment assignments.",
+        "targetId": "device-inventory",
+        "label": "Explore Inventory"
+      },
+      {
+        "heading": "See Your Rack Layout",
+        "description": "Document equipment placement and available rack space.",
+        "targetId": "network-racks",
+        "label": "Explore Racks"
+      }
+    ],
+    "storageNote": "Shared server records and associated files are stored in persistent /data. Protect the complete data with regular external backups. Standalone v1.3.3 stores inventory in the browser and needs regular JSON exports.",
+    "closingSlogan": "Your Infrastructure. Your Users. Your Data."
+  },
+  "showcase": {
+    "kicker": "Explore Caffoot Lite",
+    "heading": "Explore IT Management And Infrastructure Features",
+    "lead": "Explore the tools for documenting infrastructure, managing equipment and supporting your colleagues.",
+    "backupLinkLabel": "Looking For Backup & Restore Guidance?"
+  },
+  "team": {
+    "kicker": "Users & Permissions",
+    "heading": "One Inventory. Your Whole Team.",
+    "lead": "Give authorised people the access they need. Staff can view eligible equipment and support requests, while IT technicians and administrators work within their own permissions.",
+    "linkLabel": "Explore Users & Permissions",
+    "targetId": "users-and-permissions"
+  },
+  "whatsNew": {
+    "kicker": "Unreleased v2.2.1",
+    "heading": "Maintenance Candidate",
+    "lead": "Three focused corrections retain schema 32 and existing permissions and security safeguards.",
+    "items": [
+      {
+        "heading": "Personal Details",
+        "description": "Done saves changed Personal Details in Manage Permissions before closing; Close or Escape checks unsaved changes."
+      },
+      {
+        "heading": "Sign-In Feedback",
+        "description": "Temporary restrictions show the server-calculated remaining wait without changing the existing limiter."
+      },
+      {
+        "heading": "Network Racks",
+        "description": "Clearer 0U rail boundaries and standard accessory-removal confirmation actions."
+      }
+    ],
+    "releaseNotesLabel": "Draft Release Notes"
+  },
+  "install": {
+    "kicker": "Unreleased v2.2.1 · Docker & SQLite",
+    "heading": "Candidate Installation Guidance",
+    "lead": "v2.2.1 is unreleased. No public image or installation stack is offered. Read the candidate guide for prerequisites and safeguards; any private build, installation or upgrade requires separate authorisation.",
+    "stackLabel": "Unreleased Candidate Configuration",
+    "copyLabel": "Stack Unavailable",
+    "copySuccessLabel": "Stack Unavailable",
+    "copyFailureLabel": "Stack Unavailable",
+    "copySuccessMessage": "No public candidate stack is available.",
+    "copyFailureMessage": "No public candidate stack is available.",
+    "newInstallHeading": "Prepare Before Any Authorised Installation",
+    "newInstallSteps": [
+      "Use published v2.2 instructions for the current release. The v2.2.1 candidate is unavailable for public installation.",
+      "For any separately authorised isolated candidate test, verify its exact source/image revision and host architecture.",
+      "Keep distinct storage and endpoint, correct HTTPS identity and IANA time zone, and protect configuration and secrets.",
+      "Preserve the complete stopped-data backup and matching image. Verify isolated recovery before relying on a backup."
+    ],
+    "links": [
+      {
+        "label": "Candidate Installation Guide",
+        "targetId": "installation"
+      },
+      {
+        "label": "Published v2.2 Guides",
+        "targetId": "historical22Guides"
+      }
+    ],
+    "ownFolderHeading": "Prefer Your Own Folder?",
+    "ownFolderBody": "A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.",
+    "upgradeHeading": "Upgrading Your Installation",
+    "upgradeBody": "v2.2 → v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 → v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery.",
+    "legacyBody": "The original standalone v1.3.3 edition remains available separately for browser-local use. It does not have shared server accounts and needs regular JSON exports."
+  },
+  "community": {
+    "kicker": "Community & Getting Involved",
+    "heading": "Built For Real People. Improved Together.",
+    "lead": "Have an idea, a question or some feedback? Join the conversation and help shape Caffoot Lite.",
+    "cards": [
+      {
+        "heading": "Join The Conversation",
+        "description": "Ask questions and share your experiences.",
+        "label": "Join The Conversation",
+        "targetId": "discussions"
+      },
+      {
+        "heading": "Suggest An Improvement",
+        "description": "Share ideas for consideration and explore the public roadmap.",
+        "label": "Suggest An Improvement",
+        "targetId": "discussions"
+      },
+      {
+        "heading": "Report A Problem",
+        "description": "Check existing reports and describe reproducible problems. Never share credentials.",
+        "label": "Report A Problem",
+        "targetId": "issues"
+      }
+    ],
+    "footerLinks": [
+      {
+        "label": "Contribution Guidelines",
+        "targetId": "contributing"
+      },
+      {
+        "label": "Public Roadmap",
+        "targetId": "roadmap"
+      }
+    ]
+  },
+  "about": {
+    "kicker": "About Caffoot",
+    "heading": "Built From A Real Need. Made For Everyone.",
+    "paragraphs": [],
+    "creatorHeading": "How Caffoot Began",
+    "creatorParagraphs": [
+      "Caffoot started as a Microsoft Access database I built for a client who needed a better way to manage their IT infrastructure.",
+      "I've always enjoyed using open-source software, and I wanted to create something of my own that others could use. I decided to take what I'd built and turn it into a web-based application that was simple to use and didn't rely on Microsoft Access.",
+      "That's how Caffoot Lite came about. I wanted to make something useful for people managing IT equipment and networks, whether they're running a small business, working in IT or looking after their own home lab.",
+      "Caffoot Lite is free and open source, and I want to keep it that way."
+    ],
+    "creatorPhotoId": "assets/creator.jpg",
+    "aiHeading": "Developing Caffoot Lite",
+    "aiParagraphs": [
+      "I use AI-assisted coding tools to help me develop Caffoot Lite. The ideas, features and direction of the project come from me, and I'm actively involved in reviewing and testing the application as it develops.",
+      "My aim is to keep Caffoot Lite straightforward, useful and accessible to everyone."
+    ]
+  },
+  "faq": {
+    "kicker": "Frequently Asked Questions",
+    "heading": "Frequently Asked Questions About Caffoot Lite",
+    "lead": "The essentials before you get started with Caffoot Lite.",
+    "items": [
+      {
+        "id": "free",
+        "question": "Is Caffoot Lite really free?",
+        "answer": "Yes. Caffoot Lite is free and open source under the MIT licence. The Caffoot name and official branding have separate conditions."
+      },
+      {
+        "id": "docker",
+        "question": "Do I need Docker, a database or a container manager?",
+        "answer": "The shared server edition uses Docker and SQLite; standalone v1.3.3 runs in one browser. Published v2.2 supports AMD64 and ARM64. v2.2.1 is an unreleased candidate, with no public image or installation stack."
+      },
+      {
+        "id": "offline",
+        "question": "Does Caffoot Lite work offline?",
+        "answer": "The standalone v1.3.3 edition is designed for local use, including without an internet connection. The Docker edition needs access to your own running server; configured email and external services have their own connectivity requirements."
+      },
+      {
+        "id": "storage",
+        "question": "Where is my inventory saved?",
+        "answer": "The server edition stores persistent data under /data. A Docker named volume or configured host directory holds that data outside the replaceable container. Standalone v1.3.3 uses browser-local storage."
+      },
+      {
+        "id": "backup",
+        "question": "How do I back up my data?",
+        "answer": "Protect the complete persistent installation using appropriate external backup tools, including its database and associated security files. A stopped-volume copy or proven SQLite-aware approach needs matching recovery checks. Standalone users should export JSON separately; one-way legacy import is not a Docker backup."
+      },
+      {
+        "id": "multi-user",
+        "question": "Can I put Caffoot Lite on a server for my team?",
+        "answer": "The Docker edition supports authenticated accounts, MFA and server-side permissions. Follow the version-specific HTTPS and security instructions and protect the server. Never expose standalone v1.3.3 as a public multi-user application."
+      },
+      {
+        "id": "discovery",
+        "question": "Does it automatically discover devices on my network?",
+        "answer": "No. Caffoot Lite manages the records you add. It does not scan your network, monitor endpoints or change live network configuration."
+      },
+      {
+        "id": "optional",
+        "question": "Do I have to use every feature?",
+        "answer": "No. Optional Features allow independent selection of infrastructure, stock, supplier and lifecycle functions. Access permissions are separate; disabling a feature retains its data."
+      },
+      {
+        "id": "employee",
+        "question": "Can employees raise IT support requests?",
+        "answer": "Caffoot Lite v2.2.1 allows linked Staff to raise and follow requests for eligible personal or Department equipment. Authorised IT staff work in a separate queue."
+      },
+      {
+        "id": "upgrade",
+        "question": "Can I upgrade or import my standalone inventory?",
+        "answer": "Use the guide for your installed version. v2.2.1 is unreleased; candidate testing from v2.2 keeps schema 32 and needs separate authorisation. v2.2 → v2.2.1 keeps schema 32. Preserve the exact /data mount, project, environment, ports, HTTPS identity and secrets. Focused ARM64/Portainer upgrade and stopped-volume recovery evidence was supplied by the owner; matching-image rollback was owner-reported without raw extraction/comparison output. Historical AMD64 evidence covers v2.1 → v2.2. Neither establishes every installation, host-loss/off-host recovery, active-writer or crash/sidecar recovery, graceful shutdown or exhaustive record equivalence. Retain complete backups and matching images and verify separately authorised isolated recovery. Legacy import from published v1.3.3 is one-way inventory transfer, not Docker recovery."
+      },
+      {
+        "id": "physical-and-virtual",
+        "question": "Can I record physical and virtual equipment?",
+        "answer": "Yes. Record physical computers, servers and network equipment alongside virtual machines, with their relevant hardware, software, location and IP address details. Caffoot Lite records the information you enter rather than discovering it automatically."
+      },
+      {
+        "id": "stock-and-staff",
+        "question": "Can I track stock and equipment issued to staff?",
+        "answer": "Yes. Record deliveries, readiness, issues, returns and write-offs. Register eligible computers from stock as permanent Device records without counting them twice. IT Assets is optional and starts switched off."
+      },
+      {
+        "id": "ipam",
+        "question": "Can I manage subnets, VLANs and IP addresses?",
+        "answer": "Yes. IPAM records IPv4 subnets, VLANs, reservations and allocations. You can link addresses to Device records when both features are enabled. Recorded availability is not proof that an address is unused on the live network."
+      },
+      {
+        "id": "rack-faces",
+        "question": "Can I document the front and rear of a network rack?",
+        "answer": "Yes. Record front and rear elevations, equipment positions, rack-unit space and supported accessories. Link eligible Devices to the rack rather than creating duplicate equipment records."
+      },
+      {
+        "id": "shared-equipment",
+        "question": "Can staff see their own and shared Department equipment?",
+        "answer": "Linked Staff Members can use My Equipment to view eligible personal and Department equipment without gaining access to the wider IT inventory. Department membership and access permissions are checked separately."
+      },
+      {
+        "id": "service-desk-email",
+        "question": "Does the IT Service Desk need email to work?",
+        "answer": "No. Staff and authorised IT technicians can use the ticket interface without outgoing email. Email notifications are optional; a mail failure does not undo a saved ticket."
+      },
+      {
+        "id": "supplier-issues",
+        "question": "Can I keep supplier details and purchasing issues together?",
+        "answer": "Yes. Maintain supplier companies, contacts and Supplier Issues, and link suppliers to Devices and original stock receipts. Suppliers is optional and starts switched off."
+      },
+      {
+        "id": "lifecycle-planning",
+        "question": "Can I plan warranty reviews and equipment replacement?",
+        "answer": "Yes. Use recorded purchase and service dates, warranty expiry and configurable replacement warnings to support planning. A suggested warranty date is not confirmation of the actual cover."
+      },
+      {
+        "id": "different-access",
+        "question": "Can different users have different access?",
+        "answer": "Yes. Administrators can assign roles and individual section permissions. Optional Features and account access are separate, and wider access requires multi-factor authentication."
+      }
+    ],
+    "note": "Read the relevant version-specific documentation for complete instructions, prerequisites and safety guidance.",
+    "homepageItemIds": [
+      "free",
+      "docker",
+      "multi-user",
+      "storage",
+      "backup"
+    ],
+    "viewAllLabel": "View All Frequently Asked Questions",
+    "page": {
+      "heading": "Frequently Asked Questions About Caffoot Lite",
+      "intro": "Find answers about getting started, managing your IT equipment and keeping your data safe. Choose the documentation for your installed version for detailed instructions.",
+      "groups": [
+        {
+          "id": "general",
+          "heading": "General",
+          "itemIds": [
+            "free",
+            "offline",
+            "optional"
+          ],
+          "targetIds": [
+            "optional-features-and-link-to-ipam",
+            "documentation-v2.2.1"
+          ]
+        },
+        {
+          "id": "installation",
+          "heading": "Installation & Upgrades",
+          "itemIds": [
+            "docker",
+            "upgrade"
+          ],
+          "targetIds": [
+            "installation",
+            "legacy-import-and-docker-upgrade"
+          ]
+        },
+        {
+          "id": "devices",
+          "heading": "Device Inventory",
+          "itemIds": [
+            "discovery",
+            "physical-and-virtual"
+          ],
+          "targetIds": [
+            "devices"
+          ]
+        },
+        {
+          "id": "stock",
+          "heading": "IT Assets & Stock",
+          "itemIds": [
+            "stock-and-staff"
+          ],
+          "targetIds": [
+            "it-assets-stock-intake",
+            "it-assets-issue-return-and-write-off",
+            "device-stock-registration-and-reissue"
+          ]
+        },
+        {
+          "id": "ipam",
+          "heading": "IP Address Management",
+          "itemIds": [
+            "ipam"
+          ],
+          "targetIds": [
+            "ipam",
+            "optional-features-and-link-to-ipam"
+          ]
+        },
+        {
+          "id": "racks",
+          "heading": "Network Racks",
+          "itemIds": [
+            "rack-faces"
+          ],
+          "targetIds": [
+            "network-racks"
+          ]
+        },
+        {
+          "id": "staff",
+          "heading": "Staff & Departments",
+          "itemIds": [
+            "shared-equipment"
+          ],
+          "targetIds": [
+            "device-assignments-and-my-equipment",
+            "departments-and-shared-equipment"
+          ]
+        },
+        {
+          "id": "service-desk",
+          "heading": "IT Service Desk",
+          "itemIds": [
+            "employee",
+            "service-desk-email"
+          ],
+          "targetIds": [
+            "service-desk-tickets",
+            "service-desk-administration",
+            "email-templates-and-company-branding"
+          ]
+        },
+        {
+          "id": "suppliers",
+          "heading": "Suppliers & Purchasing",
+          "itemIds": [
+            "supplier-issues"
+          ],
+          "targetIds": [
+            "supplier-management",
+            "supplier-issues-and-purchasing",
+            "equipment-supplier-integration"
+          ]
+        },
+        {
+          "id": "lifecycle",
+          "heading": "Equipment Lifecycle",
+          "itemIds": [
+            "lifecycle-planning"
+          ],
+          "targetIds": [
+            "equipment-lifecycle"
+          ]
+        },
+        {
+          "id": "security",
+          "heading": "Users, Permissions & Security",
+          "itemIds": [
+            "multi-user",
+            "different-access"
+          ],
+          "targetIds": [
+            "roles-section-permissions-and-mfa"
+          ]
+        },
+        {
+          "id": "data",
+          "heading": "Data, Backup & Recovery",
+          "itemIds": [
+            "storage",
+            "backup"
+          ],
+          "targetIds": [
+            "legacy-import-and-docker-upgrade",
+            "legacy-backups"
+          ]
+        }
+      ]
+    }
+  },
+  "legacyBackups": {
+    "seoTitle": "Backup And Restore | Caffoot Lite",
+    "seoDescription": "Understand standalone JSON backups, one-way legacy import and complete persistent Docker data protection.",
+    "kicker": "Caffoot Lite / Backup & Restore",
+    "heading": "Your Inventory. Your Backup.",
+    "lead": "Standalone v1.3.3 stores inventory in your browser and needs separate JSON backups. The Docker edition instead needs a complete external backup of persistent server data.",
+    "points": [
+      {
+        "heading": "Standalone v1.3.3 Export",
+        "body": "Create a portable JSON copy using Settings & Data → Data Management → Download Backup. Store it outside your browser."
+      },
+      {
+        "heading": "Standalone v1.3.3 Restore",
+        "body": "In Data Management → Back Up & Restore, select Choose Backup File. Review the validation summary and replacement confirmation before restoring, then check the expected records. Restore replaces inventory; it does not merge it."
+      },
+      {
+        "heading": "Protect Browser Data",
+        "body": "Export before changing versions, switching browsers or clearing browser data. Browser storage is not a backup."
+      }
+    ],
+    "steps": [
+      {
+        "heading": "Download A Backup",
+        "steps": [
+          "Open Caffoot Lite.",
+          "Click Settings & Data.",
+          "Under Data Management, click Download Backup.",
+          "Save the downloaded file in a safe separate location."
+        ]
+      },
+      {
+        "heading": "Restore A Backup",
+        "steps": [
+          "Open Caffoot Lite and go to Settings & Data.",
+          "Under Data Management → Back Up & Restore, select Choose Backup File.",
+          "Select your compatible JSON backup, review the validation summary and confirm replacement only when the proposed inventory is correct.",
+          "Check that your expected records are present."
+        ]
+      }
+    ],
+    "warning": "Backups are not automatic. Check confirmation prompts before restoring. Clearing browser data may erase standalone inventory; Docker recovery needs a consistent complete persistent-data backup and matching image. Legacy JSON import is one-way, not a Docker restore.",
+    "closingHeading": "Ready To Organise Your Infrastructure?",
+    "closingBody": "Choose the appropriate version-specific guidance before installing, upgrading or recovering Caffoot Lite.",
+    "safetyNote": "Standalone v1.3.3 has no login or shared backend. Keep JSON exports separate and never expose it as a public multi-user application.",
+    "links": [
+      {
+        "label": "Legacy Import, Upgrade And Recovery",
+        "targetId": "legacy-import-and-docker-upgrade"
+      },
+      {
+        "label": "Standalone Security Guidance",
+        "targetId": "legacySecurity"
+      },
+      {
+        "label": "Standalone v1.3.3",
+        "targetId": "legacyRelease"
+      }
+    ]
+  }
+}

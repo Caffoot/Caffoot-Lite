@@ -1,5 +1,6 @@
 """Focused checks for the safe, reusable release preflight."""
 
+import json
 import shutil
 import sys
 import tempfile
@@ -677,6 +678,96 @@ class MaintenancePreflightTests(unittest.TestCase):
                 self.change(name, before, after)
                 with self.assertRaises(ReleasePreflightError):
                     check_release_files(self.root, "v2.2.1")
+
+    def prepare_batch_a(self):
+        self.prepare_maintenance()
+        prefix = "docs/how-tos/features-and-instructions/"
+        self.write(prefix + "v2.2/compose-v2.2.yaml",
+                   'services:\n  caffoot-lite:\n    build:\n      context: ../../../..\n'
+                   '    environment:\n      TZ: "${TZ:?Set TZ to your organisation\'s IANA time zone}"\n'
+                   '    ports: ["8080:8080"]\n    volumes: ["caffoot_data:/data"]\n')
+        for name in ("README.md", "Devices.md", "Personal-Details.md", "Sign-In-Throttling.md"):
+            self.write(prefix + "v2.2.1/" + name,
+                       f"# {name}\n**Draft — unreleased.**\n[Guides](README.md)\n")
+        for stem in ("compose", "portainer"):
+            text = (self.root / (prefix + f"v2.2/{stem}-v2.2.yaml")).read_text()
+            text = text.replace("ghcr.io/caffoot/caffoot-lite:v2.2",
+                                "${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}")
+            self.write(prefix + f"v2.2.1/{stem}-v2.2.1.yaml", "# Unreleased; private review only\n" + text)
+        for name in ("release", "homepage", "features", "documentation"):
+            data = {"schemaVersion": 1, "version": "2.2.1"}
+            if name == "release":
+                data.update(status="draft", publishedReleaseUrl=None,
+                            stackSource=prefix + "v2.2.1/portainer-v2.2.1.yaml")
+            self.write(f"docs/website-content/v2.2.1/{name}.json", json.dumps(data))
+
+    def test_batch_a_is_read_only_and_still_cannot_be_published(self):
+        self.prepare_batch_a()
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.assertEqual(check_repository_files(self.root), "v2.2.1")
+        self.assertEqual(before, {p.relative_to(self.root): p.read_bytes()
+                                 for p in self.root.rglob("*") if p.is_file()})
+        for version in ("v2.2", "v2.2.1"):
+            with self.subTest(version=version), self.assertRaises(ReleasePreflightError):
+                check_release_files(self.root, version)
+
+    def test_batch_a_rejects_partial_collection_missing_notices_and_broken_links(self):
+        prefix = "docs/how-tos/features-and-instructions/v2.2.1/"
+        for name in ("README.md", "Devices.md", "Personal-Details.md", "Sign-In-Throttling.md",
+                     "compose-v2.2.1.yaml", "portainer-v2.2.1.yaml"):
+            with self.subTest(missing=name):
+                self.prepare_batch_a()
+                (self.root / (prefix + name)).unlink()
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
+        for text in ("Published guidance", "Draft — unreleased. [Missing](Missing.md)",
+                     "Draft — unreleased. [Missing](README.md#missing)"):
+            with self.subTest(text=text):
+                self.prepare_batch_a()
+                self.write(prefix + "Devices.md", text)
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
+
+    def test_batch_a_preserves_private_image_and_configuration_safeguards(self):
+        prefix = "docs/how-tos/features-and-instructions/v2.2.1/"
+        mutations = (
+            ("portainer", "${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}",
+             "ghcr.io/caffoot/caffoot-lite:v2.2.1"),
+            ("portainer", "IANA", "fixed"),
+            ("compose", "../../../..", "../../.."),
+            ("compose", '"8080:8080"', '"8080:80"'),
+            ("compose", '"caffoot_data:/data"', '"other:/data"'),
+        )
+        for stem, before, after in mutations:
+            with self.subTest(stem=stem, before=before):
+                self.prepare_batch_a()
+                self.change(prefix + f"{stem}-v2.2.1.yaml", before, after)
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
+
+    def test_batch_a_requires_four_versioned_draft_website_documents(self):
+        for name in ("release", "homepage", "features", "documentation"):
+            for content in (None, "{", '{"schemaVersion": true, "version": "2.2.1"}',
+                            '{"schemaVersion": 1, "version": "2.2"}'):
+                with self.subTest(name=name, content=content):
+                    self.prepare_batch_a()
+                    path = f"docs/website-content/v2.2.1/{name}.json"
+                    if content is None:
+                        (self.root / path).unlink()
+                    else:
+                        self.write(path, content)
+                    with self.assertRaises(ReleasePreflightError):
+                        check_repository_files(self.root)
+        for field, value in (("status", "published"), ("publishedReleaseUrl", "https://example.com/release"),
+                             ("stackSource", "portainer-v2.2.yaml")):
+            with self.subTest(field=field):
+                self.prepare_batch_a()
+                name = "docs/website-content/v2.2.1/release.json"
+                data = json.loads((self.root / name).read_text())
+                data[field] = value
+                self.write(name, json.dumps(data))
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
 
 
 if __name__ == "__main__":
