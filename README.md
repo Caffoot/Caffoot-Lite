@@ -59,9 +59,9 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 - Correct eligible recording errors with an attributed correction that retains the original movement and protects dependent history.
 - Review current balances, category/readiness charts, 30/90-day movement reporting and optional per-item **Low Stock** warnings based on Ready quantities.
 
-![v2.2 IT Assets Overview in the desktop light theme, showing fictional held and Ready balances, category distribution, preparation backlog, a Low Stock warning and stock movements.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7c/stock-mixed-overview.png)
+![v2.2 IT Assets Overview in the desktop light theme, showing 9 Physically Held, 9 Ready To Issue, 0 Awaiting Checks / Preparation and 6 Currently Issued, with Last 30 Days reporting, Equipment Distribution and Stock Readiness.](docs/how-tos/features-and-instructions/v2.2/screenshots/website-stock-card-2026-11-29/stock-overview-card-v22.png)
 
-*Of 55 units physically held in this example, 13 are Ready and 42 need checks or preparation. The reporting period changes movement reporting, not the current held balance.*
+*v2.2 illustration of an unchanged workflow, showing fictional stock totals, Equipment Distribution and Stock Readiness. All 9 physically held units are Ready To Issue; the Last 30 Days reporting period affects movement reporting, not current stock balances.*
 
 [Stock intake](docs/how-tos/features-and-instructions/v2.2.1/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.2.1/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.2.1/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.2.1/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.2.1/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.2.1/IT-Assets-Dashboard.md)
 
