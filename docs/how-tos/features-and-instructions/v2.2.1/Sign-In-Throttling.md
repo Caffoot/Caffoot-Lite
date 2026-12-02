@@ -14,6 +14,10 @@ You need your existing Caffoot Lite username, password and any required authenti
 
 **Back to Sign In** leaves an authenticator challenge or required enrolment and clears its local fields. It does not remove a server restriction. Closing the tab or switching browsers also does not clear it. Never share a password, authenticator code or setup key in a support ticket.
 
+![Caffoot Lite sign-in in the desktop light theme, showing Sign-In Temporarily Restricted and a server-calculated wait of 15 minutes for a fictional username.](screenshots/sign-in-restricted-candidate.png)
+
+*The remaining wait appears in the existing sign-in feedback area after repeated unsuccessful attempts.*
+
 ## Understand The Wait
 
 The existing limit counts five failures in a rolling 15-minute window for the connection's peer address and normalised username. A peer is the network address seen by the server. Username padding and letter case do not create separate limits. Another browser using the same peer and username shares the restriction, including attempts with correct credentials.
@@ -27,3 +31,5 @@ This is a snapshot when a request is answered, with no live countdown. A blocked
 Check the username, current password, correct authenticator account and the authenticator device's time. If you were given a temporary password, follow the [mandatory password-change instructions](../v2.2/Roles-Section-Permissions-and-MFA.md#after-an-administrator-gives-you-a-temporary-password). Do not repeatedly reset passwords or enrol again simply to clear a restriction.
 
 If you cannot complete sign-in after the wait, contact your administrator privately. An administrator can check login status and existing security information; the warning itself does not establish why an earlier attempt failed. Required MFA and permissions still apply. First-administrator setup and password recovery have their existing separate guidance and behaviour.
+
+The owner-approved original and its source revision/checksum are recorded in the [screenshot provenance](screenshots/README.md).

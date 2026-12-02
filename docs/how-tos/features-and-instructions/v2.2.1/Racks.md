@@ -1,6 +1,6 @@
 # Network Racks — v2.2.1 Unreleased Corrections
 
-**Unreleased:** this supplement describes the proposed v2.2.1 rack styling corrections. Published installations should use the [complete v2.2 rack guide](../v2.2/Racks.md). This is not installation or upgrade guidance.
+**Unreleased:** this supplement describes the approved v2.2.1 rack styling corrections. Published installations should use the [complete v2.2 rack guide](../v2.2/Racks.md). This is not installation or upgrade guidance.
 
 ## What Changes
 
@@ -22,6 +22,10 @@ An administrator must enable **Network Racks** in Optional Features. You need th
 
 For example, a fictional Rear Right PDU spanning U10–U17 occupies eight units on the rear right rail. It does not occupy the central U10–U17 positions. Check its real mounting, power, depth and clearance separately. See [full vertical accessory instructions](../v2.2/Racks.md#add-and-maintain-vertical-0u-accessories).
 
+![Light-theme Rack A front elevation showing slate boundaries aligned with central U positions, a Fictional Panel at U30–U31, Fictional Rail Blocker on the left rail and Fictional Right PDU on the right.](screenshots/rack-rails-candidate.png)
+
+*Front rack elevation with visible U boundaries beside a 2U panel and occupied left and right rails.*
+
 ## Remove An Independent Accessory
 
 1. Select the accessory and check its name, rack, face and position in the editor. Choose **Remove accessory**.
@@ -30,8 +34,14 @@ For example, a fictional Rear Right PDU spanning U10–U17 occupies eight units 
 4. To proceed, choose **Remove accessory** in the confirmation. Only that accessory is removed from the saved rack record. This does not physically remove equipment.
 5. If saving fails, the application restores the previous inventory and reports that the accessory could not be removed. Check the saved rack before retrying; ask your administrator to check your access or the connection if the problem continues.
 
+![Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.](screenshots/rack-confirmation-candidate.png)
+
+*Removal confirmation for the fictional vertical PDU, with Keep accessory initially focused.*
+
 The same confirmation styling applies to independent horizontal accessories. A shelf holding Devices continues to use its separate [linked shelf removal review](../v2.2/Racks.md#remove-a-shelf-that-holds-devices), with its existing permission and reassignment requirements.
 
 ## If Something Looks Wrong
 
 Check the selected rack and **Front**/**Rear** face first. Empty rail marks are height guides, while coloured blocks are recorded accessories. If a proposed placement is rejected, check the span, face, side and existing occupants rather than creating a duplicate. Ask an administrator about missing controls or access. Use the [complete rack troubleshooting guidance](../v2.2/Racks.md#protected-relationships-and-troubleshooting) for existing workflows.
+
+Both owner-approved originals and their exact source revision/checksums are recorded in the [screenshot provenance](screenshots/README.md).

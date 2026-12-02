@@ -20,6 +20,10 @@ For example, change fictional colleague Morgan Reed’s display name to “Morga
 
 Changing an email address removes its previous verification. The account owner must verify the new address through My Account. Saving details never changes the sign-in username, grants access or bypasses account security. My Account retains its own existing save controls.
 
+![Manage alex.morgan in the desktop light theme, showing the Personal Details fields, optional email verification status and orange Done button.](screenshots/personal-details.png)
+
+*Done saves changed Personal Details before closing. Other account controls continue to save separately. This owner-approved capture shows fictional details on the accepted private ARM64 revision.*
+
 ## Cancel Personal Edits
 
 Select **Close** or press Escape. When personal details are unchanged the dialogue closes immediately. Otherwise **Unsaved Personal Details** offers:
@@ -29,6 +33,10 @@ Select **Close** or press Escape. When personal details are unchanged the dialog
 
 Escape in a nested role or password dialogue acts on that dialogue first. Mandatory session termination still takes precedence; a personal draft cannot keep an ended session open. Unsaved drafts are held in the open dialogue, not a recovery store; do not rely on them surviving page reload or session termination.
 
+![Unsaved Personal Details confirmation over Manage alex.morgan, offering Keep Editing and Discard Changes and warning that continuing will lose the personal edits.](screenshots/unsaved-personal-details.png)
+
+*Keep Editing retains the draft; Discard Changes closes without saving those personal edits. Saved role, permission and account changes remain in effect.*
+
 ## Correct A Problem
 
 Invalid fields become visible on **Personal Details** for correction. A rejected or failed save keeps the dialogue open, retains your draft and shows the error. Correct the details and select **Done** again when appropriate.
@@ -36,3 +44,5 @@ Invalid fields become visible on **Personal Details** for correction. A rejected
 If another person saved newer details, the revision check rejects the stale draft rather than overwriting their work. Note the changes you need, close and discard the stale draft, reopen the account and review the latest values before applying them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](../v2.2/Staff-Members.md#edit-staff-and-shared-personal-details).
 
 If the message says **Personal Details saved. Unable to refresh the latest account data. Reload the page.**, the save succeeded and the dialogue closes. Reload to obtain the current Staff/account data; do not repeat the save merely because refreshing failed.
+
+Screenshot originals, exact source revision and checksums are recorded in the [screenshot provenance](screenshots/README.md).
