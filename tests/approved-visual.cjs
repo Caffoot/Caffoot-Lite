@@ -86,7 +86,6 @@ async function main(){
  if(process.env.CAFFOOT_INTERFACE_CONSISTENCY==='1')await require('./interface-consistency.cjs')({page,context,out});
  if(process.env.CAFFOOT_ISSUE306_ACTIONS==='1')await require('./rack-dimension-and-editor-actions.cjs')({page,context,out});
  if(process.env.CAFFOOT_ISSUE306==='1')await require('./rack-print-and-form-regression.cjs')({page,context,out});
- if(process.env.CAFFOOT_ISSUE305==='1')await require('./issue-305-visual.cjs')({page,out});
  if(process.env.CAFFOOT_OWNER_BATCH02==='1')await require('./owner-acceptance-batch-02.cjs')({page,context,out});
  if(process.env.CAFFOOT_OWNER_BATCH==='1')await require('./owner-acceptance-batch-01.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out});
  for(const [name,file,tab,section,extra] of selectedItems){

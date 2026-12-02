@@ -1,6 +1,33 @@
 // Check the agreed navigation spacing, icons and keyboard access using isolated data.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 
+// Compare the current Device Intelligence layout with each Rack Overview subtab.
+// Shared with the mandatory browser regression; no frozen measurement file needed.
+async function measureOverview(page,devices){
+ return page.evaluate(devices=>{
+  const root=document.getElementById('main-content');
+  const rect=selector=>root.querySelector(selector).getBoundingClientRect();
+  const heading=rect(devices?'.intelligence-heading':'.racks-panel[data-panel="overview"] .racks-hub-bar');
+  const tabs=rect(devices?'.intelligence-pills':'.racks-panel[data-panel="overview"] > .rack-subtabs');
+  const grid=root.querySelector(devices?'.intelligence-panel[data-insight-panel="overview"] .intelligence-grid':'#rack-overview-stats');
+  const metrics=grid.getBoundingClientRect();
+  const insights=root.querySelector(devices?'.intelligence-panel[data-insight-panel="overview"] > .intelligence-two':'#rack-overview-insights');
+  const style=getComputedStyle(grid);
+  const groups=devices?[insights]:[insights,...insights.querySelectorAll('.rack-overview-stack,.rack-overview-grid')];
+  return {mainGap:heading.top-rect(devices?'.device-tabs':'.racks-tabs').bottom,
+   headingGap:tabs.top-heading.bottom,stripHeight:tabs.height,metricsGap:metrics.top-tabs.bottom,
+   insightsGap:insights.getBoundingClientRect().top-metrics.bottom,
+   rowGap:parseFloat(style.rowGap),columnGap:parseFloat(style.columnGap),
+   groupGaps:groups.map(e=>parseFloat(getComputedStyle(e).gap)),overflow:document.documentElement.scrollWidth>innerWidth};
+ },devices);
+}
+function assertOverviewLayout(reference,actual){
+ for(const key of ['mainGap','headingGap','stripHeight','metricsGap','insightsGap','rowGap','columnGap'])
+  assert.ok(Math.abs(actual[key]-reference[key])<.1,`Rack Overview ${key}: ${actual[key]} vs Devices ${reference[key]}`);
+ assert.ok(actual.groupGaps.every(g=>g===reference.groupGaps[0]),'Rack insight groups match Device spacing');
+ assert.equal(actual.overflow,false,'Rack Overview must fit the viewport');
+}
+
 module.exports=async({page,context,out})=>{
  const extrasOnly=process.env.CAFFOOT_INTERFACE_CONSISTENCY_EXTRAS==='1';
  const results=[],errors=[];
@@ -69,7 +96,7 @@ module.exports=async({page,context,out})=>{
  },item);}
  for(const width of extrasOnly?[]:[2560,1440,1024,390])for(const theme of ['light','dark']){
   await page.setViewportSize({width,height:width===2560?1440:width===1440?950:width===1024?768:844});
-  let auditTotals;
+  let auditTotals,deviceOverview;
   for(const item of scenarios){
    await selectScreen(item,theme);const result=await measure(item);
    assert.ok(Math.abs(result.entrance-16)<.1,JSON.stringify({width,theme,...result}));
@@ -92,7 +119,11 @@ module.exports=async({page,context,out})=>{
     assert.match(result.audit.notice,/View changes you have permission to see/);
     assert.match(result.audit.security,/without storing passwords, authentication codes or other sensitive credentials/);
    }
-   if(result.rack){assert.equal(result.rack.headingGap,width===390?14:17);assert.equal(result.rack.stripHeight,55);assert.equal(result.rack.metricsGap,19);}
+   if([1440,390].includes(width)&&item.screen==='devices'&&item.value==='overview')deviceOverview=await measureOverview(page,true);
+   if(result.rack){
+    assert.equal(result.rack.headingGap,width===390?14:17);assert.equal(result.rack.stripHeight,55);assert.equal(result.rack.metricsGap,19);
+    if(deviceOverview)assertOverviewLayout(deviceOverview,await measureOverview(page,false));
+   }
    results.push({width,theme,...result});
    if(['dashboard','ipam','audit','racks'].includes(item.screen)&&['overview','activity'].includes(item.value)&&!item.group&&[1440,390].includes(width))await page.screenshot({path:path.join(out,item.screen+'-'+theme+'-'+width+'.png'),fullPage:false});
   }
@@ -158,3 +189,6 @@ module.exports=async({page,context,out})=>{
  fs.writeFileSync(path.join(out,extrasOnly?'navigation-extras.json':'navigation-checks.json'),JSON.stringify({results,keyboard,enlarged,empty,inventoryUnchanged:true,errors},null,2));
  console.log('Interface consistency passed:',results.length,'layouts,',keyboard.length,'keyboard activations,',enlarged.length,'enlarged-label states and',empty.length,'empty-inventory states');
 };
+
+module.exports.measureOverview=measureOverview;
+module.exports.assertOverviewLayout=assertOverviewLayout;

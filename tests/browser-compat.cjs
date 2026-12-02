@@ -6,6 +6,7 @@ const os=require('node:os');
 const path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const {chromium}=require('playwright');
+const {measureOverview,assertOverviewLayout}=require('./interface-consistency.cjs');
 const root=path.resolve(__dirname,'..');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-next-ui-'));
 const address='https://127.0.0.1:8080';
@@ -28,6 +29,34 @@ async function state(page){
     if(!r.ok)throw Error('SQLite inventory unavailable: '+r.status);
     return r.json();
   });
+}
+async function checkRackOverview(page,expected,occupied,reference){
+  const tabs=page.locator('#main-content .racks-panel[data-panel="overview"] > .rack-subtabs');
+  const cards=page.locator('#rack-overview-stats > .rack-stat');
+  const insights=page.locator('#rack-overview-insights');
+  const headings={capacity:['Combined face utilisation','Front vs rear occupancy','Largest contiguous free space','Understanding available rack space'],
+    equipment:['Mounted equipment by type','Devices and accessories by rack','How to read these charts'],
+    locations:['Racks by location','Mounted devices by location','How to read location charts']};
+  for(const tab of ['capacity','equipment','locations']){
+    await tabs.locator(`[data-tab="${tab}"]`).click();
+    assert.equal(await tabs.locator(`[data-tab="${tab}"]`).getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await cards.locator('.metric-name').allTextContents(),['Total racks','Physical rack capacity','Mounted devices','Rack accessories']);
+    assert.deepEqual(await cards.locator('strong').allTextContents(),expected);
+    for(const card of await cards.all())assert.ok(await card.isVisible());
+    assert.deepEqual(await insights.locator('h3').allTextContents(),headings[tab]);
+    if(tab==='capacity')assert.ok(await insights.getByRole('img',{name:`${occupied} of ${2*parseInt(expected[1],10)} rack units occupied`,exact:true}).isVisible());
+    if(tab==='equipment'&&expected[0]==='1'){
+      const charts=insights.locator('.rack-overview-grid > div');
+      assert.deepEqual(await charts.nth(0).locator('strong').allTextContents(),[expected[2]]);
+      assert.deepEqual(await charts.nth(1).locator('strong').allTextContents(),expected.slice(2));
+    }
+    if(tab==='locations'&&expected[0]==='1'){
+      const charts=insights.locator('.rack-overview-grid > div');
+      assert.deepEqual(await charts.nth(0).locator('strong').allTextContents(),[expected[0]]);
+      assert.deepEqual(await charts.nth(1).locator('strong').allTextContents(),[expected[2]]);
+    }
+    if(reference)assertOverviewLayout(reference,await measureOverview(page,false));
+  }
 }
 async function confirmPermission(page,userId,section,level){
   await page.locator('[data-account-tab="permissions"]').click();
@@ -408,6 +437,25 @@ async function run(){
   await page.locator('#main-content .racks-grid#rack-overview-stats').waitFor();
   assert.equal(await page.locator('#main-content .rack-stat').count(),4,
     'Approved Network Racks Overview must show four live totals');
+  const beforeRackNavigation=await state(page);
+  const originalTheme=await page.evaluate(()=>caffootThemePreference());
+  const originalViewport=page.viewportSize();
+  for(const width of [1440,390])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height:width===390?844:950});
+    await page.evaluate(theme=>{caffootSetTheme(theme);activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';switchTab('devices');},theme);
+    const reference=await measureOverview(page,true);
+    await page.evaluate(()=>{v13RackSection='overview';switchTab('racks');});
+    await checkRackOverview(page,['0','0U','0','0'],0,reference);
+    const lastTab=page.locator('.racks-panel[data-panel="overview"] > .rack-subtabs [data-tab="locations"]');
+    await lastTab.focus();
+    assert.ok(await lastTab.evaluate(e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1;}),'Last Rack subtab remains reachable');
+    const firstTab=page.locator('.racks-panel[data-panel="overview"] > .rack-subtabs [data-tab="capacity"]');
+    await firstTab.focus();await page.keyboard.press('Enter');
+    assert.equal(await firstTab.getAttribute('aria-pressed'),'true');
+  }
+  await page.setViewportSize(originalViewport);
+  await page.evaluate(theme=>caffootSetTheme(theme),originalTheme);
+  assert.deepEqual(await state(page),beforeRackNavigation,'Rack Overview checks must not save inventory');
   await page.locator('#main-content [data-action="select-rack-section"][data-section-tab="inventory"]').click();
   await page.locator('#main-content .rack-directory').waitFor();
   await page.locator('#main-content #v13-rack-search.rack-text-input').waitFor();
@@ -1243,7 +1291,24 @@ async function run(){
   assert.ok(await page.locator('#asset-list .asset-item').count()>=1,
     'Approved Asset History must group real authorised records');
   await page.locator('.audit-screen [data-action="audit-section"][data-tab="coverage"]').click();
-  await page.locator('#pane-coverage:not([hidden])').waitFor();
+  const coverage=page.locator('#pane-coverage:not([hidden])');
+  await coverage.waitFor();
+  assert.deepEqual(await coverage.locator('.coverage-card .big').allTextContents(),['Existing inventory events','Accountable changes','No automatic expiry']);
+  assert.deepEqual(await coverage.locator('.coverage-card p').allTextContents(),[
+    'Saved device, IPAM, rack and settings changes. Older records keep the information originally recorded.',
+    'New inventory events capture authenticated actor and outcome. Additional account and security event coverage is being integrated.',
+    'History is retained by default. Deletion and purging are not available, and server-side section permissions remain enforced.']);
+  assert.equal(await coverage.locator('.coverage-card .eyebrow').count(),0,'No redundant Audit card labels');
+  assert.deepEqual(await coverage.locator('.coverage-status').allTextContents(),['Recorded','Recorded','Recorded','Recorded','In development','In development','Recorded','Permission protected']);
+  assert.match(await coverage.locator('.audit-warn').textContent(),/without storing passwords, authentication codes or other sensitive credentials/);
+  const beforeAuditExport=await state(page);
+  const coverageHistory=await page.evaluate(()=>JSON.parse(JSON.stringify(auditHistory)));
+  const coverageDownload=page.waitForEvent('download');
+  await page.locator('[data-action="export-audit"]').click();
+  const exportedCoverage=JSON.parse(fs.readFileSync(await (await coverageDownload).path(),'utf8'));
+  assert.deepEqual(exportedCoverage.events,coverageHistory,'Export from Recording Coverage preserves the authorised events');
+  assert.ok(Number.isFinite(Date.parse(exportedCoverage.exportedAt)));
+  assert.deepEqual(await state(page),beforeAuditExport,'Audit export does not change saved records');
   await page.locator('#sidebar [data-action="tab-dashboard"]').click();
   console.log('Approved Audit Trail real events, filters and detail inspection passed');
 
@@ -1468,7 +1533,13 @@ async function run(){
   assert.equal(rackSaved.devices.find(d=>d.id===rackSwitch.id).rackId,rackId);
   assert.equal(rackSaved.rackAccessories.length,2);
   await page.locator('#sidebar [data-action="tab-racks"]').click();
-  await page.locator('#main-content .section-page-header [data-action="select-rack-section"][data-section-tab="accessories"]').click();
+  const rackSection=tab=>page.locator(`#main-content .section-page-header [data-action="select-rack-section"][data-section-tab="${tab}"]`);
+  await rackSection('overview').click();
+  await checkRackOverview(page,['1',`${rackSaved.racks.find(r=>r.id===rackId).heightU}U`,'1','2'],2);
+  await rackSection('inventory').click();await rackSection('accessories').click();await rackSection('overview').click();
+  assert.equal(await page.locator('.racks-panel[data-panel="overview"] > .rack-subtabs [aria-pressed="true"]').getAttribute('data-tab'),'locations','Rack Overview retains its selected subtab');
+  assert.deepEqual(await state(page),rackSaved,'Rack Overview navigation must preserve saved records');
+  await rackSection('accessories').click();
   const savedAccessoryCard=page.locator('#rack-accessory-root .rack-directory-item')
     .filter({hasText:'Browser Rack'});
   assert.ok(await savedAccessoryCard.getByText('2 accessories · 1 vertical 0U rails',{exact:true}).isVisible(),
