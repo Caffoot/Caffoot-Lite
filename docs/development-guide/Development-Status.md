@@ -8,7 +8,7 @@ Caffoot Lite **v2.2.1** was released on 2 December 2026. The database structure 
 
 Read the [release notes](../historical/release-notes/Release-Notes-v2.2.1.md) for what changed and the [release testing record](../historical/development-handovers/v2.2.1.md) for what was checked. The owner has [approved moving the website into the Caffoot Lite repository](https://github.com/Caffoot/Caffoot-Lite/pull/529#issuecomment-7352421811). Keep existing guides, screenshots, website addresses and analytics preferences working. Website deployment remains separate from application publication.
 
-The installed application's Help links continue to use the fixed guide revision `75054e76f078192d7ed93723c34d5b5ead203be6`. Issue #516 remains open. Issues #521, #525 and #526 and Milestone 02 remain deferred. Keep existing backups and test volumes. Do not repeat completed tests without a reason.
+The installed application's Help links continue to use the fixed guide revision `75054e76f078192d7ed93723c34d5b5ead203be6`. Issue #516 remains open. [Issue #521](https://github.com/Caffoot/Caffoot-Lite/issues/521) is the current owner-approved repository standards and dependency transparency task. The website source consolidation is complete; the source consent reconciliation and agreed website wording/link corrections remain part of #521. Issues #525 and #526 and Milestone 02 remain deferred. Keep existing backups and test volumes. Do not repeat completed tests without a reason.
 
 <a id="v221-stage-5--combined-integration-unreleased"></a>
 

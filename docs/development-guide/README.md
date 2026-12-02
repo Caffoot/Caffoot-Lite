@@ -33,6 +33,7 @@ For example, when somebody edits a device, the browser requests an exclusive, te
 | [05 — Inventory and migration](05-Inventory-and-Migration.md) | Data relationships, v1.3.3 compatibility and importing |
 | [06 — Coding and naming conventions](06-Coding-and-Naming-Conventions.md) | Mandatory standards for naming, UI labels, refactoring and documentation |
 | [07 — Function and code reference](07-Function-and-Code-Reference.md) | Where to find an implementation before changing it |
+| [Dependencies and licences](../technical-details/Dependencies.md) | What the application, website and development tools depend on, including release evidence and known limits |
 | [Full Function Index](Function-Index.md) | Existing named runtime definitions and bridge methods linked to the approved application source; use the code reference for later additions |
 | [08 — Testing and maintenance](08-Testing-and-Maintenance.md) | How to check a change and protect the published baseline |
 | [Security fixes and releases — owner checklist](Security-Fixes-and-Releases.md) | The short, safe path from private report or approved change to a verified release |
