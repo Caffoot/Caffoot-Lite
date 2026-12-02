@@ -655,6 +655,8 @@ async function run(){
   assert.equal(await fullGuides.count(),1,'Approved full documentation link must remain');
   assert.equal(await fullGuides.getAttribute('href'),versionGuideRoot+'README.md');
   assert.ok(await fullGuides.isVisible(),'Full documentation link must be visible');
+  assert.ok(await page.locator('.account-screen .account-panel[data-section="help"]').getByText('Version-specific guides for Caffoot Lite v2.2.1.',{exact:true}).isVisible(),
+    'Full User Documentation subtitle must visibly identify v2.2.1');
   await page.locator('[data-action="select-account-section"][data-section="about"]').first().click();
   assert.ok(await page.getByText('Installed Version',{exact:true}).isVisible());
   assert.ok(await page.getByText('v2.2.1',{exact:true}).isVisible());
