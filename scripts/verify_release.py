@@ -245,8 +245,6 @@ def publication_notice_scope(root, version):
                           ("docs/development-guide/Development-Status.md", "Current Boundary")):
         scope[f"{name} [{heading}]"] = _current_section(_read_required(root, name), heading, name)
     for name, prefix in (
-        ("docs/product-direction/PROPOSED-MILESTONES.md", "> **Current direction:**"),
-        ("docs/product-direction/FEATURE-BRAINSTORM.md", "> **Current direction:**"),
         ("AGENTS.md", "- Write approachable, thorough"),
         ("AGENTS.md", "- Maintain **version-specific truth**:"),
         ("CONTRIBUTING.md", "**Our standard for all current and future feature instructions"),

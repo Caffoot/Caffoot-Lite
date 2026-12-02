@@ -57,7 +57,7 @@ fields. Any need to alter that boundary must return to the owner.
 The current accepted v2.1 editor and Details layout, shared styles and navigation
 remain authoritative. The pinned source is
 `c26db4a56bbc30f95b56201e81a7a76d13c6037b:future-design/approved/devices-details-forms-batch-04.html`,
-indexed in [Approved HTML Integration](../development-guide/Approved-HTML-Integration.md).
+indexed in [Approved HTML Integration](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/development-guide/Approved-HTML-Integration.md).
 The functional equipment journey and Server storage previews are read from
 [the preserved functional previews](https://github.com/Caffoot/Caffoot-Lite/tree/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/).
 They supply behaviour only; no demo shell, example data or replacement style is

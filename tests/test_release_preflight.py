@@ -228,10 +228,6 @@ class CandidatePreflightTests(unittest.TestCase):
                               ("docs/development-guide/Development-Status.md", "Current Boundary")):
             self.write(name, f"## {heading}\nv2.2 is the current release.\n"
                        "## Historical Record\nv2.1 remains the published release. Draft v2.2 — Unreleased.\n")
-        for name in ("docs/product-direction/PROPOSED-MILESTONES.md",
-                     "docs/product-direction/FEATURE-BRAINSTORM.md"):
-            self.write(name, "> **Current direction:** v2.2 is the current release.\n"
-                       "> **Historical decision update:** Draft v2.2 — Unreleased.\n")
         for name, paragraphs in (
             ("AGENTS.md", "- Write approachable, thorough guidance.\n"
                           "- Maintain **version-specific truth**: use accurate release wording.\n"),
@@ -475,8 +471,7 @@ class CandidatePreflightTests(unittest.TestCase):
 
     def test_current_paragraph_cannot_be_omitted_to_bypass_publication_scan(self):
         self.prepare_final_release()
-        self.write("docs/product-direction/PROPOSED-MILESTONES.md",
-                   "> **Historical decision update:** Draft v2.2 — Unreleased.\n")
+        self.change("AGENTS.md", "- Maintain **version-specific truth**:", "- Historical wording:")
         with self.assertRaisesRegex(ReleasePreflightError, "Missing or ambiguous current paragraph"):
             check_release_files(self.root, "v2.2")
 
