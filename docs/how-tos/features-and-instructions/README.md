@@ -1,5 +1,9 @@
 # Caffoot Lite — Versioned Guides
 
+## v2.2.1 — Unreleased Rack Corrections
+
+[Read the proposed rack styling supplement](v2.2.1/Racks.md). This is unreleased guidance; use the v2.2 guides for published installations.
+
 ## v2.2 — Everyday IT Management
 
 <a id="v22--unreleased"></a>
