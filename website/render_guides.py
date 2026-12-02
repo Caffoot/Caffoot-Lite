@@ -173,7 +173,7 @@ def render(repo, output):
             return link(page, dest, label, current)
         def listing(ids):
             return '<ul>' + ''.join('<li>'+a(route(v, guides[i]['slug']), guides[i]['title'], selected is guides[i])+'</li>' for i in ids) + '</ul>'
-        versions = '<nav class="version-links" aria-label="Documentation Versions">' + ''.join(a(route(x), 'v'+x, x==v) for x in reversed(VERSIONS)) + a(GITHUB+'blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md', 'v2.1') + a(GITHUB+'releases/tag/v1.3.3', 'Standalone v1.3.3') + '</nav>'
+        versions = '<nav class="version-links" aria-label="Documentation Versions">' + a(route('2.2.1'), 'v2.2.1', v=='2.2.1') + a(GITHUB+'blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/docs/how-tos/features-and-instructions/v2.2/README.md', 'v2.2') + a(GITHUB+'blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md', 'v2.1') + a(GITHUB+'releases/tag/v1.3.3', 'Standalone v1.3.3') + '</nav>'
         ordered = [i for c in data['categories'] for i in c['guideIds']]
         if len(ordered) != len(guides) or set(ordered) != set(guides):
             raise ValueError('Incomplete guide navigation')
