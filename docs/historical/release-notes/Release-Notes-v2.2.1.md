@@ -34,7 +34,7 @@ The permanent [user and administrator collection](../../how-tos/features-and-ins
 
 ## Accepted Verification And Limits
 
-Development, testing, independent review and owner acceptance are complete. The [historical acceptance record](../development-handovers/v2.2.1.md) retains the accepted checkpoints, exact revisions and verification limits. Final-revision checks remain required before merge; acceptance does not establish public image availability.
+Development, testing, independent review and owner acceptance are complete. The [historical acceptance record](../development-handovers/v2.2.1.md) retains the accepted checkpoints, exact revisions and verification limits. Final-revision checks and the publication workflow passed.
 
 Upgrade and recovery evidence covers the recorded isolated rehearsals, not every installation or host-loss scenario. Keep complete stopped-volume backups, matching images and test volumes, and verify recovery for your own installation. Native Safari and manual screen-reader acceptance are not established by automated browser checks; no broader accessibility or recovery claim is made.
 
