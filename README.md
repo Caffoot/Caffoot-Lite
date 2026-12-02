@@ -102,7 +102,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-The [v2.2.1 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.1.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The intended image is `ghcr.io/caffoot/caffoot-lite:v2.2.1`; verify the image and architecture for your installation. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
+The [v2.2.1 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.1.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The published image is `ghcr.io/caffoot/caffoot-lite:v2.2.1`; verify the image and architecture for your installation. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
 
 **Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 

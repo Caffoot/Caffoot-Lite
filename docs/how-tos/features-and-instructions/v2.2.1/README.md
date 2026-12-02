@@ -153,6 +153,6 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 - [Sign-In Feedback](Sign-In-Throttling.md): temporary restrictions show the server-calculated remaining wait.
 - [Network Racks](Racks.md#v221-appearance-and-accessory-removal): clearer 0U rail boundaries and accessory-removal actions.
 
-The unchanged schema is **32**. Application Help links to an immutable revision of this version-specific collection. The [release notes](../../../historical/release-notes/Release-Notes-v2.2.1.md) distinguish accepted evidence from remaining release gates.
+The unchanged schema is **32**. Application Help links to an immutable revision of this version-specific collection. The [release notes](../../../historical/release-notes/Release-Notes-v2.2.1.md) record the release, accepted verification and its limitations.
 
 <a id="v22-user-and-administrator-guides"></a>

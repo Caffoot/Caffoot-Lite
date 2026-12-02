@@ -31,7 +31,7 @@ Earlier local AMD64 v2.1 → v2.2 schema-10-to-32 upgrade/recovery evidence rema
 
 <a id="understand-the-draft-examples"></a>
 
-The [Portainer example](portainer-v2.2.1.yaml) uses the intended image `ghcr.io/caffoot/caffoot-lite:v2.2.1`, published for AMD64 and ARM64. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
+The [Portainer example](portainer-v2.2.1.yaml) uses the published image `ghcr.io/caffoot/caffoot-lite:v2.2.1`, available for AMD64 and ARM64. It uses example server IP `192.168.1.100`, host port 8443, fixed container name `caffoot-lite`, and named `caffoot_data` storage. Those values must be reviewed for a new isolated instance so it cannot collide with another installation.
 
 The [Compose example](compose-v2.2.1.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
 
