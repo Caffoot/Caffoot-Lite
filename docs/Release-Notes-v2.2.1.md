@@ -4,7 +4,7 @@ The [v2.2.1 release notes](historical/release-notes/Release-Notes-v2.2.1.md) rec
 
 <a id="caffoot-lite-v221--draft-release-notes"></a>
 
-[Caffoot Lite v2.2.1 — Draft Release Notes](historical/release-notes/Release-Notes-v2.2.1.md)
+[Caffoot Lite v2.2.1 — Release Notes](historical/release-notes/Release-Notes-v2.2.1.md)
 
 <a id="personal-details-in-manage-permissions"></a>
 
@@ -20,7 +20,7 @@ The [v2.2.1 release notes](historical/release-notes/Release-Notes-v2.2.1.md) rec
 
 <a id="installation-and-documentation-preparation"></a>
 
-[Installation And Documentation Preparation](historical/release-notes/Release-Notes-v2.2.1.md#installation-and-documentation-preparation)
+[Installation And Documentation](historical/release-notes/Release-Notes-v2.2.1.md#installation-and-documentation-preparation)
 
 <a id="accepted-verification-and-limits"></a>
 
