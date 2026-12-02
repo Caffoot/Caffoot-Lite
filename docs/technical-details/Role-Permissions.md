@@ -115,7 +115,7 @@ Use only disposable, fictional databases for development checks. Before a future
 
 For a v2.1-to-v2.2 upgrade, rollback requires restoring the entire pre-upgrade v2.1 directory and matching image together. Never run the v2.1 application against a database upgraded for v2.2 (schema 11 or later). See [Database](Database.md), [Account Recovery](../development-guide/Account-Recovery.md) and the [current complete-installation recovery guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md).
 
-The [isolated upgrade and restore rehearsal](../development-guide/Upgrade-And-Restore-Rehearsal.md)
+The [isolated upgrade and restore rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md)
 describes the two-image check, exact comparison method and owner preflight.
 Its fictional data cannot establish that another installation has a usable backup.
 

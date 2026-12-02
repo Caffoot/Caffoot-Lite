@@ -11,7 +11,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
 | [`tests/test_compose_lifecycle.py`](../../tests/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
-| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](../development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
+| [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
 
@@ -23,7 +23,7 @@ The existing browser workflow also runs `tests/device-stock-interface.cjs` and
 `tests/device-storage-interface.cjs` against real isolated HTTPS/SQLite. Set
 `CAFFOOT_DEVICE_CAPTURE=1` for changed-screen desktop/mobile light/dark captures,
 with `CAFFOOT_DEVICE_STOCK_OUTPUT` and `CAFFOOT_STORAGE_OUTPUT` as destinations.
-See [actual results and gallery](../development-handovers/evidence/device-stock-registration/Report.md).
+See [actual results and gallery](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/device-stock-registration/Report.md).
 
 ## Stock Circulation Checks
 
@@ -33,7 +33,7 @@ The stock circulation checks include [assignment-closure tests](../../tests/test
 [circulation and privacy tests](../../tests/test_stock_circulation.py) and the real
 [HTTPS browser flow](../../tests/stock-circulation-interface.cjs). The latter captures
 52 fictional desktop/mobile light/dark views when `CAFFOOT_CIRCULATION_CAPTURE=1`.
-See [the version-pinned report](../development-handovers/evidence/stock-circulation/Report.md)
+See [the version-pinned report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-circulation/Report.md)
 for actual commands, passes, skips, source hashes and separate owner visual review.
 The [unassigned-Device return tests](../../tests/test_unassigned_device_returns.py) and
 [real browser flow](../../tests/unassigned-device-return-interface.cjs) cover the separately

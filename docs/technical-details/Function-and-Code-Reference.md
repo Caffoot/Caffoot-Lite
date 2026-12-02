@@ -6,7 +6,7 @@
 
 [`LoginThrottle.remaining_seconds`](../../backend/login_throttle.py) reads rolling failure timestamps under the existing lock; `allowed` shares this calculation. [`sign_in_throttle_feedback`](../../backend/request_auth.py) converts the wait to rounded-up minutes and structured neutral feedback. [`server.py`](../../backend/server.py) uses it for normal login and required enrolment, preserving HTTP 401 and existing audit/notification paths. [`sign-in.js`](../../interface/sign-in.js) renders the approved heading and server message in the existing alert. See [authentication boundaries](Authentication-and-Permissions.md#unreleased-v221-sign-in-feedback) and [user guidance](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
 
-Stock reporting uses `backend/stock_reporting.py:read_stock_report`, `backend/schema.py:migrate_it_staff_stock_default` and the Overview rendering/filter functions in `interface/stock-intake.js`. See the [dashboard contract and upgrade boundary](IT-Assets-Dashboard.md) and [actual verification limits](../development-handovers/evidence/stock-dashboard/Report.md).
+Stock reporting uses `backend/stock_reporting.py:read_stock_report`, `backend/schema.py:migrate_it_staff_stock_default` and the Overview rendering/filter functions in `interface/stock-intake.js`. See the [dashboard contract and upgrade boundary](IT-Assets-Dashboard.md) and [actual verification limits](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-dashboard/Report.md).
 
 Stock registration uses [`device_stock.py`](../../backend/device_stock.py) for atomic stock
 registration and separate canonical reissue, and
@@ -209,7 +209,7 @@ For independent schema-upgrade and complete-directory restoration checks, see
 [fictional fixture](../../tests/fixtures/upgrade_restore.py). These test helpers
 are outside the Function Index's documented runtime scope; no runtime function
 or declaration location changes in this verification batch. The
-[rehearsal guide](../development-guide/Upgrade-And-Restore-Rehearsal.md) explains the comparison method.
+[rehearsal guide](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) explains the comparison method.
 
 `renderRoleCatalogue`, `renderRoleMemberships` and `accountMfaLabel` display the `/api/users` catalogue and account details without calculating authoritative grants. `previewRoleAction`, `requestRoleChange` and `renderRoleImpact` connect the server's preview/confirmation responses, including stale proofs. `openRoleEditor`, `openRoleLayer` and `closeRoleLayer` keep the new dialogs within existing Users conventions and contain keyboard focus. `roleNotificationMessage` describes queue state rather than delivery. Existing `nextRenderUsers`, `loadCentralUsers` and account-management handlers retain profile/lifecycle functionality.
 

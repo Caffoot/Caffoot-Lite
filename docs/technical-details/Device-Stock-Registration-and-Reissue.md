@@ -130,7 +130,7 @@ Final review clears cached stock after access refresh and hides stock controls
 when the independent Edit rights disappear. A selected registration cannot fall
 back to direct creation if access is lost. Additional tests cover both independent
 registration grants and Laptop/physical Server registration without IPAM/Racks.
-Historical source/capture results remain in the [original report](../development-handovers/evidence/device-stock-registration/Report.md).
+Historical source/capture results remain in the [original report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/device-stock-registration/Report.md).
 
 A final compatibility check also covers a stock batch whose Device Type has been
 removed from the current editor catalogue. Selection now reports the incompatibility

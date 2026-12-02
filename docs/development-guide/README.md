@@ -60,7 +60,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 - [Account Recovery](Account-Recovery.md): recovery procedures and eligibility.
 - [Private Raspberry Pi Acceptance](Private-Raspberry-Pi-Acceptance.md): isolated owner testing.
 - [Approved HTML Integration](Approved-HTML-Integration.md): preserved design source and acceptance record.
-- [Upgrade and Restore Rehearsal](Upgrade-And-Restore-Rehearsal.md): historical Stage 1 procedure and its limits.
+- [Upgrade and Restore Rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md): historical Stage 1 procedure and its limits.
 - [Historical development handover](../historical/development-handovers/v2.0.3.md): earlier decisions and completed work.
 
 ## Quick Source Map
