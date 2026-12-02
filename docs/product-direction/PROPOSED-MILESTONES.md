@@ -1,6 +1,6 @@
 # Caffoot Lite — Long-Term Planning Milestones
 
-> **Current direction:** v2.2.1 maintenance preparation retains the v2.2 feature set and schema 32. Final review, owner acceptance, required CI and verified publication remain pending. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
+> **Current direction:** v2.2.1 maintenance preparation retains the v2.2 feature set and schema 32. B3 content is owner-accepted; B4 final verification, independent final-head review, final B4 acceptance, required CI and verified publication remain pending. These dated proposals do not authorise new features; see [Development Status](../development-guide/Development-Status.md) and the [roadmap](../../ROADMAP.md).
 
 ## Where We Are Today
 
