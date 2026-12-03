@@ -16,10 +16,9 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-category').selectOption('Mouse');
   await page.locator('#stock-model').fill('Fictional Mouse');
   await page.locator('#stock-quantity').fill('5');
+  await form.locator('[name="itemsChecked"]').check();
+  await form.locator('[name="conditionChecked"]').check();
   await page.locator('#stock-readyQuantity').fill('3');
-  await page.locator('#stock-itemsChecked').check();
-  await page.locator('#stock-conditionChecked').check();
-  await page.locator('#stock-readyQuantity').dispatchEvent('input');
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
   await form.locator('button[type="submit"]').click();
   await page.waitForFunction(() => !document.getElementById('stock-receipt-form'));
@@ -35,8 +34,9 @@ async function checkStock({page, context, address}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('it-assets'));
   await page.locator('#stock-tab-overview').click();
+  const reportResponse = page.waitForResponse(response => response.url().includes('/api/it-assets/report') && response.url().includes('90'));
   await page.locator('#stock-report-days').selectOption('90');
-  await page.waitForResponse(response => response.url().includes('/api/it-assets/report') && response.url().includes('90'));
+  assert.equal((await reportResponse).status(), 200);
 }
 
 if (require.main === module) run(checkStock).catch(error => {console.error(error); process.exitCode = 1;});

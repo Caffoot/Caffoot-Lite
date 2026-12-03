@@ -7,10 +7,11 @@ from uuid import uuid4
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.mfa import code_at
+from backend.device_saves import create_device
 from backend.schema import initialise_database
 from backend.sessions import login_session
 from backend.staff_directory import save_department
-from backend.stock_circulation import issue_stock, prepare_stock, return_stock, stock_issue_records, write_off_stock
+from backend.stock_circulation import canonical_device_choice, registered_stock_devices, issue_stock, prepare_stock, return_stock, stock_issue_records, write_off_stock
 from backend.stock_corrections import preview_stock_correction, save_stock_correction, stock_correction_context
 from backend.stock_intake import receive_stock, stock_item, update_stock_readiness
 from backend.stock_reporting import read_stock_report
@@ -129,3 +130,28 @@ class StockTests(unittest.TestCase):
         self.assertIsNone(report['classification'])
         self.assertFalse(report['canDrillAggregates'])
         self.assertEqual(report['totals']['physicallyHeld'], str(2**53-1))
+
+    def test_unassigned_device_return_requires_physical_confirmation_and_preparation(self):
+        create_device(self.database, self.owner, dict(id='returned', name='Returned Printer', type='Printer',
+                      mountType='Desktop', primaryIp='', location='Office'))
+        choice = canonical_device_choice(self.database, 'returned')
+        returned = dict(operationId=uuid4().hex, deviceId='returned', physicalReturnConfirmed=True,
+            version=choice['version'], quantityReturned=1, readyQuantity=0, writeOffQuantity=0,
+            returnedOn=self.today, checks=dict(cleanedWorking=False, dataPreparationConfirmed=False),
+            writeOffReason='', note='Physically returned')
+        self.reject_unchanged(ValueError, return_stock, dict(returned, physicalReturnConfirmed=False))
+        return_stock(self.database, self.owner, self.token, returned)
+        held = registered_stock_devices(self.database)[0]
+        self.assertEqual(held['states'].get('awaiting_preparation'), 1)
+        prepared = dict(operationId=uuid4().hex, stockUnitId=held['stockUnitId'], version=held['version'],
+                        quantity=1, checkedOn=self.today, checks=self.checks, note='Checked printer data and condition')
+        self.reject_unchanged(ValueError, prepare_stock, dict(prepared, checks=dict(cleanedWorking=True, dataPreparationConfirmed=False)))
+        prepare_stock(self.database, self.owner, self.token, prepared)
+        choice = canonical_device_choice(self.database, 'returned')
+        self.assertEqual(choice['states'].get('ready'), 1)
+        written = dict(operationId=uuid4().hex, deviceId='returned', version=choice['version'], quantity=1,
+                       fromState='ready', writtenOffOn=self.today, reason='Permanently damaged', note='Retain identity')
+        result = write_off_stock(self.database, self.owner, self.token, written)
+        self.assertEqual(write_off_stock(self.database, self.owner, self.token, written), result)
+        self.assertEqual(canonical_device_choice(self.database, 'returned')['states'].get('written_off'), 1)
+        self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_devices').fetchone()[0], 1)
