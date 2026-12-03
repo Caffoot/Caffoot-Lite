@@ -14,25 +14,18 @@ from markdown_it import MarkdownIt
 VERSIONS = ('2.2', '2.2.1')
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
+ARCHIVED_V22 = GITHUB + 'blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/'
 
 
 def route(version, slug=''):
+    if version == '2.2.1':
+        return '/documentation/' + (slug or 'guides') + '/'
     return f'/documentation/v{version}/' + (slug + '/' if slug else '')
 
 
 def slug(text):
     return ''.join('-' if c == ' ' else c for c in text.lower()
                    if c in ' -_' or unicodedata.category(c)[0] in 'LMN')
-
-
-def relative(page, destination):
-    path, _, fragment = destination.partition('#')
-    if not path:
-        return '#' + fragment
-    if path.endswith('/'):
-        path += 'index.html'
-    result = posixpath.relpath(path, page)
-    return result + ('#' + fragment if fragment else '')
 
 
 def walk(tokens):
@@ -98,8 +91,8 @@ def render(repo, output):
                 hs.append((token.tag, ident, label))
         parsed[source], anchors[source], headings[source] = tokens, ids, hs
 
-    def link(page, destination, label, current=False):
-        href = destination if destination.startswith('https://') else relative(page, destination)
+    def link(destination, label, current=False):
+        href = destination
         event = ' data-analytics-event="download_link_click"' if href == GITHUB+'releases/tag/v1.3.3' else ''
         return f'<a href="{escape(href)}"' + (' aria-current="page"' if current else '') + event + f'>{escape(label)}</a>'
 
@@ -113,7 +106,7 @@ def render(repo, output):
         target.write_bytes(content)
 
     for source, page in routes.items():
-        v = page.split('/')[2][1:]
+        v = source[len(BASE):].split('/')[0][1:]
         data = metadata[v]
         guides = {g['id']: g for g in data['guides']}
         selected = next((g for g in guides.values() if g['sourcePath'] == source), None)
@@ -139,6 +132,9 @@ def render(repo, output):
             if target in routes:
                 if fragment and fragment not in anchors[target]:
                     raise ValueError(f'Missing anchor: {target}#{fragment}')
+                if v == '2.2.1' and target.startswith(BASE + 'v2.2/'):
+                    t.attrSet(attr, ARCHIVED_V22 + target + ('#' + u.fragment if fragment else ''))
+                    continue
                 linked.add(routes[target])
                 destination = ('' if target == source and fragment else routes[target]) + ('#' + u.fragment if fragment else '')
             elif target.endswith('.png'):
@@ -164,7 +160,7 @@ def render(repo, output):
                     revision = 'a0ed9e45053ff92eeb2bde7880cf47792bf57ad0'  # Updated published Compose example.
                 t.attrSet(attr, GITHUB + 'blob/' + revision + '/' + target + ('#' + u.fragment if fragment else ''))
                 continue
-            t.attrSet(attr, relative(page, destination))
+            t.attrSet(attr, destination)
         title = selected['seoTitle'] if selected else f'v{v} User And Administrator Guides | Caffoot Lite'
         intro = selected['description'] if selected else f'Choose a task and follow the complete guide for Caffoot Lite v{v}.'
         if v == '2.2.1':
@@ -175,10 +171,10 @@ def render(repo, output):
             raise ValueError(f'Missing guide heading: {source}')
         body = html[:h1.start()] + html[h1.end():]
         def a(dest, label, current=False):
-            return link(page, dest, label, current)
+            return link(dest, label, current)
         def listing(ids):
             return '<ul>' + ''.join('<li>'+a(route(v, guides[i]['slug']), guides[i]['title'], selected is guides[i])+'</li>' for i in ids) + '</ul>'
-        versions = '<nav class="version-links" aria-label="Documentation Versions">' + a(route('2.2.1'), 'v2.2.1', v=='2.2.1') + a(GITHUB+'blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/docs/how-tos/features-and-instructions/v2.2/README.md', 'v2.2') + a(GITHUB+'blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md', 'v2.1') + a(GITHUB+'releases/tag/v1.3.3', 'Standalone v1.3.3') + '</nav>'
+        versions = '<nav class="version-links" aria-label="Documentation Versions">' + a(route('2.2.1'), 'v2.2.1', v=='2.2.1') + a(ARCHIVED_V22+BASE+'v2.2/README.md', 'v2.2') + a(GITHUB+'blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md', 'v2.1') + a(GITHUB+'releases/tag/v1.3.3', 'Standalone v1.3.3') + '</nav>'
         ordered = [i for c in data['categories'] for i in c['guideIds']]
         if len(ordered) != len(guides) or set(ordered) != set(guides):
             raise ValueError('Incomplete guide navigation')
@@ -207,10 +203,14 @@ def render(repo, output):
         browse = '<p>'+a('/documentation/', 'Choose Your Version')+'</p><p>'+a(root, f'v{v} Guide Index', not selected)+'</p>' + ''.join('<h3>'+escape(c['title'])+'</h3>'+listing(c['guideIds']) for c in data['categories'] if c['guideIds']) + '<p>'+a('/faq/', 'Frequently Asked Questions')+'</p>'
         toc = '<ul>' + ('' if selected else '<li>'+a('#browse-guides-by-task', 'Browse Guides By Task')+'</li>') + ''.join('<li'+(' class="toc-sub"' if tag=='h3' else '')+'>'+a('#'+ident, label)+'</li>' for tag, ident, label in headings[source] if tag in ('h2','h3')) + '</ul>'
         sidebar = f'<aside class="feature-sidebar" aria-label="Documentation Navigation"><nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>{toc}</details><details open><summary>Browse v{v} Guides</summary>{browse}</details></nav></aside>'
-        hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/index.html','Home'),a('/documentation/','Documentation'),a(root,'v'+v),'<span>'+escape(selected['title'] if selected else 'Guide Index')+'</span>'])+'</nav>'+h1[0]+'<p>'+escape(intro)+'</p>'
-        values = dict(title=escape(title), description=escape(title.removesuffix(' | Caffoot Lite') + '. ' + intro if v == '2.2.1' else intro), route=page, root='../'*(len(page.strip('/').split('/'))), hero=hero, content=content, sidebar=sidebar)
+        hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),a(root,'v'+v),'<span>'+escape(selected['title'] if selected else 'Guide Index')+'</span>'])+'</nav>'+h1[0]+'<p>'+escape(intro)+'</p>'
+        values = dict(title=escape(title), description=escape(title.removesuffix(' | Caffoot Lite') + '. ' + intro if v == '2.2.1' else intro), route=page, root='/', robots='index,follow' if v == '2.2.1' else 'noindex,follow', hero=hero, content=content, sidebar=sidebar)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
         write(page+'index.html', result.encode())
+        if v == '2.2.1':
+            # Keep previously published addresses working; the canonical points to the clean URL.
+            old_page = '/documentation/v2.2.1/' + (selected['slug'] + '/' if selected else '')
+            write(old_page+'index.html', result.encode())
     print(f'Rendered {len(routes)} guide pages.')
 
 

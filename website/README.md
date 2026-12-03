@@ -2,7 +2,7 @@
 
 This folder contains the source for [caffoot.co.uk](https://caffoot.co.uk). The homepage, feature pages, documentation landing page, FAQs and Privacy Notice are ordinary HTML. Edit them directly. CSS and JavaScript are in `assets/`. Keep the existing layout, links and privacy choices working.
 
-The [versioned Markdown guides](../docs/how-tos/features-and-instructions/) are authoritative. `render_guides.py` converts them into the existing reading layout in `guide.html`, retaining guide addresses and screenshots. [Guide navigation metadata](../docs/website-content/README.md) supplies existing guide routes, labels and categories. Feature-image links in `assets/v2.2/` point to approved original screenshots in the repository; they are not copies.
+The [versioned Markdown guides](../docs/how-tos/features-and-instructions/) are authoritative. `render_guides.py` converts them into the existing reading layout in `guide.html`, retaining screenshots and the existing version-specific source. Current guides use permanent `/documentation/<guide>/` addresses and the guide index is `/documentation/guides/`. Current public page links use trailing slashes rather than `index.html`. Previously published versioned addresses remain available for compatibility; v2.2 archives are excluded from indexing and v2.2.1 compatibility copies declare the clean canonical address. [Guide navigation metadata](../docs/website-content/README.md) supplies existing guide routes, labels and categories. Feature-image links in `assets/v2.2/` point to approved original screenshots in the repository; they are not copies.
 
 ## Prepare The Public Website
 

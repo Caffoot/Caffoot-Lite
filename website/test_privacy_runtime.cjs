@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const path = require('node:path');
 const template = fs.readFileSync(path.join(__dirname, 'assets', 'privacy.js'), 'utf8');
-const SOURCE = template.replace(/(?<=const ROUTES = Object.freeze\()\[[^\n]*\](?=\);)/, JSON.stringify(['/', '/privacy/', '/documentation/v2.2/devices/', '/documentation/v2.2.1/personal-details/']))
+const SOURCE = template.replace(/(?<=const ROUTES = Object.freeze\()\[[^\n]*\](?=\);)/, JSON.stringify(['/', '/privacy/', '/documentation/v2.2/devices/', '/documentation/personal-details/']))
   .replace(/(?<=const EVENTS = Object.freeze\()\{[^\n]*\}(?=\);)/, JSON.stringify({github_repository_click: ['https://github.com/Caffoot/Caffoot-Lite'], download_link_click: ['https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1']}));
 const KEY = 'caffoot.analytics-preference.v1';
 const ACTIVE = "{enabled: true, endpoint: 'https://collector.example.test/api/send', websiteId: '00000000-0000-4000-8000-000000000001', approvedOrigin: 'https://collector.example.test'}";
@@ -196,13 +196,13 @@ test('invalid, local, insecure, credentialled or mismatched activation endpoints
   for (const url of ['http://caffoot.co.uk/', 'https://other.example.test/', 'file:///offline/index.html']) { const f = fixture({active: true, initial: preference(), url}); f.click(); assert.equal(f.requests.length, 0); }
 });
 
-test('candidate guide route stays offline and uses only its approved normalised path in the fake active fixture', () => {
-  const url = 'https://caffoot.co.uk/documentation/v2.2.1/personal-details/index.html?private=secret#private';
+test('current guide route stays offline and uses only its approved normalised path in the fake active fixture', () => {
+  const url = 'https://caffoot.co.uk/documentation/personal-details/index.html?private=secret#private';
   const offline = fixture({url, initial: preference()});
   offline.click(); offline.fire('focus');
   assert.equal(offline.requests.length, 0);
   const active = fixture({active: true, url, initial: preference()});
   assert.equal(active.requests.length, 1);
-  assert.equal(active.requests[0].body.payload.url, '/documentation/v2.2.1/personal-details/');
+  assert.equal(active.requests[0].body.payload.url, '/documentation/personal-details/');
   assert.equal(JSON.stringify(active.requests).includes('secret'), false);
 });

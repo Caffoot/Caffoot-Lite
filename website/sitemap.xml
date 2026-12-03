@@ -7,178 +7,94 @@
     <loc>https://caffoot.co.uk/documentation/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/</loc>
+    <loc>https://caffoot.co.uk/documentation/associated-equipment/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/associated-equipment/</loc>
+    <loc>https://caffoot.co.uk/documentation/audit-trail/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/audit-trail/</loc>
+    <loc>https://caffoot.co.uk/documentation/connected-equipment-journey/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/connected-equipment-journey/</loc>
+    <loc>https://caffoot.co.uk/documentation/connected-service-desk-journey/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/connected-service-desk-journey/</loc>
+    <loc>https://caffoot.co.uk/documentation/departments-and-shared-equipment/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/departments-and-shared-equipment/</loc>
+    <loc>https://caffoot.co.uk/documentation/device-assignments-and-my-equipment/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/device-assignments-and-my-equipment/</loc>
+    <loc>https://caffoot.co.uk/documentation/device-stock-registration-and-reissue/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/device-stock-registration-and-reissue/</loc>
+    <loc>https://caffoot.co.uk/documentation/devices/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/devices/</loc>
+    <loc>https://caffoot.co.uk/documentation/email-templates-and-company-branding/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/email-templates-and-company-branding/</loc>
+    <loc>https://caffoot.co.uk/documentation/equipment-lifecycle/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/equipment-lifecycle/</loc>
+    <loc>https://caffoot.co.uk/documentation/equipment-supplier-integration/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/equipment-supplier-integration/</loc>
+    <loc>https://caffoot.co.uk/documentation/guides/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/installation/</loc>
+    <loc>https://caffoot.co.uk/documentation/installation/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/ipam/</loc>
+    <loc>https://caffoot.co.uk/documentation/ipam/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/it-assets-correct-movement/</loc>
+    <loc>https://caffoot.co.uk/documentation/it-assets-correct-movement/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/it-assets-dashboard/</loc>
+    <loc>https://caffoot.co.uk/documentation/it-assets-dashboard/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/it-assets-issue-return-and-write-off/</loc>
+    <loc>https://caffoot.co.uk/documentation/it-assets-issue-return-and-write-off/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/it-assets-stock-intake/</loc>
+    <loc>https://caffoot.co.uk/documentation/it-assets-stock-intake/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/legacy-import-and-docker-upgrade/</loc>
+    <loc>https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/network-racks/</loc>
+    <loc>https://caffoot.co.uk/documentation/network-racks/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/optional-features-and-link-to-ipam/</loc>
+    <loc>https://caffoot.co.uk/documentation/optional-features-and-link-to-ipam/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/personal-details/</loc>
+    <loc>https://caffoot.co.uk/documentation/personal-details/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/roles-section-permissions-and-mfa/</loc>
+    <loc>https://caffoot.co.uk/documentation/roles-section-permissions-and-mfa/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/service-desk-administration/</loc>
+    <loc>https://caffoot.co.uk/documentation/service-desk-administration/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/service-desk-tickets/</loc>
+    <loc>https://caffoot.co.uk/documentation/service-desk-tickets/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/service-desk-time-zone/</loc>
+    <loc>https://caffoot.co.uk/documentation/service-desk-time-zone/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/sign-in-throttling/</loc>
+    <loc>https://caffoot.co.uk/documentation/sign-in-throttling/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/staff-members/</loc>
+    <loc>https://caffoot.co.uk/documentation/staff-members/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/supplier-issues-and-purchasing/</loc>
+    <loc>https://caffoot.co.uk/documentation/supplier-issues-and-purchasing/</loc>
   </url>
   <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2.1/supplier-management/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/associated-equipment/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/audit-trail/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/connected-equipment-journey/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/connected-service-desk-journey/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/departments-and-shared-equipment/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/device-assignments-and-my-equipment/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/device-stock-registration-and-reissue/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/devices/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/email-templates-and-company-branding/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/equipment-lifecycle/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/equipment-supplier-integration/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/installation/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/ipam/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/it-assets-correct-movement/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/it-assets-dashboard/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/it-assets-issue-return-and-write-off/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/it-assets-stock-intake/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/legacy-import-and-docker-upgrade/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/network-racks/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/optional-features-and-link-to-ipam/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/roles-section-permissions-and-mfa/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/service-desk-administration/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/service-desk-tickets/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/service-desk-time-zone/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/staff-members/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/supplier-issues-and-purchasing/</loc>
-  </url>
-  <url>
-    <loc>https://caffoot.co.uk/documentation/v2.2/supplier-management/</loc>
+    <loc>https://caffoot.co.uk/documentation/supplier-management/</loc>
   </url>
   <url>
     <loc>https://caffoot.co.uk/faq/</loc>
