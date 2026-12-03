@@ -126,7 +126,7 @@ jobs:
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
           for section in $APPLICATION_SECTIONS; do
               case "$section" in
-                  dashboard) test=dashboard/dashboard.cjs ;;
+                  dashboard) test=dashboard/dashboard-tests.cjs ;;
                   devices) test=devices/device-editing.cjs ;;
                   ipam) test=ipam/subnet-management.cjs ;;
                   racks) test=racks/rack-tests.cjs ;;
@@ -190,7 +190,7 @@ jobs:
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
           for section in $APPLICATION_SECTIONS; do
               case "$section" in
-                  dashboard) test=dashboard/dashboard.cjs ;;
+                  dashboard) test=dashboard/dashboard-tests.cjs ;;
                   devices) test=devices/device-editing.cjs ;;
                   ipam) test=ipam/subnet-management.cjs ;;
                   racks) test=racks/rack-tests.cjs ;;
