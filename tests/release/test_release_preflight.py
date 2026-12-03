@@ -1,6 +1,5 @@
 """Focused checks for the safe, reusable release preflight."""
 
-import json
 import shutil
 import sys
 import tempfile
@@ -11,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 from verify_release import (  # noqa: E402
     ReleasePreflightError,
-    MAINTENANCE_NOTICE,
     check_release_files,
     check_repository_files,
     publication_notice_scope,
@@ -77,32 +75,6 @@ class ReleasePreflightTests(unittest.TestCase):
     def test_product_subtitle_keeps_exact_release_version_check(self):
         self.write("README.md", f"# Caffoot Lite {self.version} — Everyday IT Management\n")
         self.assertEqual(check_release_files(self.root, self.version), self.version)
-
-    def test_unreleased_readme_is_only_accepted_for_read_only_check(self):
-        self.write("README.md", "# Caffoot Lite v2.2 — Everyday IT Management\n"
-                   "v2.2 is unreleased. v2.0.3 remains the published download.\n")
-        self.write("docs/Release-Notes-v2.2.md", "# Caffoot Lite v2.2 — Notes\nDraft — Unreleased.\n")
-        self.assertEqual(check_release_files(self.root, self.version,
-                                            allow_unreleased_readme=True), self.version)
-        with self.assertRaisesRegex(ReleasePreflightError, "README.md"):
-            check_release_files(self.root, self.version)
-        with self.assertRaisesRegex(ReleasePreflightError, "portainer-v2.2.yaml"):
-            check_release_files(self.root, "v2.2")
-
-    def test_unreleased_readme_needs_notice_and_draft_notes(self):
-        self.write("README.md", "# Caffoot Lite v2.2 — Everyday IT Management\n"
-                   "v2.0.3 remains published.\n")
-        self.write("docs/Release-Notes-v2.2.md", "Draft — Unreleased.\n")
-        with self.assertRaisesRegex(ReleasePreflightError, "README.md"):
-            check_release_files(self.root, self.version, allow_unreleased_readme=True)
-        self.write("README.md", "# Caffoot Lite v2.2 — Everyday IT Management\n"
-                   "v2.2 is unreleased. v2.0.3 remains published.\n")
-        self.write("docs/Release-Notes-v2.2.md", "Released.\n")
-        with self.assertRaisesRegex(ReleasePreflightError, "README.md"):
-            check_release_files(self.root, self.version, allow_unreleased_readme=True)
-        (self.root / "docs/Release-Notes-v2.2.md").unlink()
-        with self.assertRaisesRegex(ReleasePreflightError, "Missing release file"):
-            check_release_files(self.root, self.version, allow_unreleased_readme=True)
 
     def test_incorrect_about_version_is_caught(self):
         self.write("inventory.html", "Installed Version: Caffoot Lite v2.0.2")
@@ -292,7 +264,7 @@ class CandidatePreflightTests(unittest.TestCase):
     def test_candidate_requires_private_image_required_zone_and_stack_notice(self):
         for before, after in (("${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}",
                                "ghcr.io/caffoot/caffoot-lite:v2.2"),
-                              ("${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London"),
+                              ("${TZ:?Set TZ to your organisation's IANA time zone}", "Invalid/Zone"),
                               ("UNRELEASED", "Published")):
             with self.subTest(before=before):
                 self.prepare_candidate()
@@ -371,13 +343,6 @@ class CandidatePreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleasePreflightError, "final public stack"):
             check_release_files(self.root, "v2.2")
 
-    def test_read_only_keeps_older_published_and_split_baseline_paths(self):
-        self.assertEqual(check_repository_files(self.root), "v2.0.3")
-        self.write("README.md", "# Caffoot Lite v2.2 — Everyday IT Management\n"
-                   "v2.2 is unreleased. v2.0.3 remains published.\n")
-        self.write("docs/Release-Notes-v2.2.md", "Draft — Unreleased.\n")
-        self.assertEqual(check_repository_files(self.root), "v2.0.3")
-
     def test_publication_rejects_leftover_notices(self):
         for name, notice in (("INSTALLATION.md", "Draft — Unreleased.\n"),
                              ("docs/historical/release-notes/Release-Notes-v2.2.md", "Draft — Unreleased.\n"),
@@ -393,7 +358,7 @@ class CandidatePreflightTests(unittest.TestCase):
 
     def test_final_portainer_requires_supplied_iana_zone(self):
         valid = '      TZ: "${TZ:?Set TZ to your organisation\'s IANA time zone}"\n'
-        for replacement in ("", '      TZ: "Europe/London"\n',
+        for replacement in ("", '      TZ: "Invalid/Zone"\n',
                             '      TZ: "${TZ:-Europe/London}"\n', '      TZ: "${TZ}"\n',
                             '      TZ: "${TZ:?Set a zone}"\n'):
             with self.subTest(replacement=replacement):
@@ -524,250 +489,66 @@ class CandidatePreflightTests(unittest.TestCase):
         self.write("docs/how-tos/features-and-instructions/v2.2/Devices.md", "[Read guide](README.md#using-devices)\n")
         self.assertEqual(check_release_files(self.root, "v2.2"), "v2.2")
 
+    def test_future_candidate_and_release_use_same_checks(self):
+        # A different release version and milestone must use the same verifier.
+        for version in ("v2.2.1", "v3.1.4"):
+            for published in (False, True):
+                with self.subTest(version=version, published=published):
+                    if published:
+                        self.prepare_final_release()
+                    else:
+                        self.prepare_candidate()
+                    files = [(p.relative_to(self.root), p.read_text())
+                             for p in self.root.rglob("*") if p.is_file()]
+                    for name, content in files:
+                        if name.parts[:3] == ("docs", "historical", "features-and-instructions"):
+                            continue
+                        target = str(name).replace("v2.2", version).replace("milestone-01.md", "milestone-07.md")
+                        if target != str(name):
+                            (self.root / name).unlink()
+                        variable = "CAFFOOT_V" + version[1:].replace(".", "") + "_PREVIEW_IMAGE"
+                        self.write(target, content.replace("v2.2", version).replace("CAFFOOT_V22_PREVIEW_IMAGE", variable))
+                    before = {p.relative_to(self.root): p.read_bytes()
+                              for p in self.root.rglob("*") if p.is_file()}
+                    self.assertEqual(check_repository_files(self.root), version)
+                    self.assertEqual(before, {p.relative_to(self.root): p.read_bytes()
+                                              for p in self.root.rglob("*") if p.is_file()})
+                    if published:
+                        self.assertEqual(check_release_files(self.root, version), version)
+                    else:
+                        with self.assertRaises(ReleasePreflightError):
+                            check_release_files(self.root, version)
 
-class MaintenancePreflightTests(unittest.TestCase):
-    """Keep the specific maintenance transition separate from publication."""
-
-    setUp = CandidatePreflightTests.setUp
-    write = CandidatePreflightTests.write
-    write_files = CandidatePreflightTests.write_files
-    change = CandidatePreflightTests.change
-    prepare_candidate = CandidatePreflightTests.prepare_candidate
-    prepare_final_release = CandidatePreflightTests.prepare_final_release
-
-    def prepare_maintenance(self):
+    def test_inconsistent_release_versions_are_rejected_in_both_modes(self):
         self.prepare_final_release()
-        for name in ("interface/screens/my-account.html", "interface/application.js"):
-            self.change(name, "v2.2</", "v2.2.1</")
-            self.change(name, "v2.2 is the current release.", MAINTENANCE_NOTICE)
-        self.write("docs/Release-Notes-v2.2.1.md",
-                   "# Caffoot Lite v2.2.1 — Draft Release Notes\n"
-                   "**Draft — unreleased.** Published v2.2 remains unchanged.\n")
+        self.write("README.md", "# Caffoot Lite v2.3\nv2.3 is unreleased.\n")
+        for check in (check_repository_files, lambda root: check_release_files(root, "v2.2")):
+            with self.subTest(check=check), self.assertRaises(ReleasePreflightError):
+                check(self.root)
 
-    def prepare_final_maintenance_release(self):
+    def test_valid_explicit_iana_example_and_invalid_zone(self):
         self.prepare_final_release()
-        # Prepare the whole publication fixture, including guide/index targets,
-        # matching public stacks and completed archived acceptance. Retain the
-        # previous published release's records and guides.
-        files = [(path.relative_to(self.root), path.read_text())
-                 for path in self.root.rglob("*") if path.is_file()]
-        for name, content in files:
-            if name.parts[:3] == ("docs", "historical", "features-and-instructions"):
-                continue  # Published v2.1 headings and anchors are immutable.
-            self.write(str(name).replace("v2.2", "v2.2.1"),
-                       content.replace("v2.2", "v2.2.1"))
-        (self.root / "portainer-v2.2.yaml").unlink()
-        for name in ("portainer-v2.2.1.yaml",
-                     "docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml"):
+        paths = ("portainer-v2.2.yaml", "docs/how-tos/features-and-instructions/v2.2/portainer-v2.2.yaml")
+        for name in paths:
             self.change(name, "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London")
-        self.write("docs/historical/portainer/portainer-v2.2.yaml",
-                   "image: ghcr.io/caffoot/caffoot-lite:v2.2\n")
+        self.assertEqual(check_release_files(self.root, "v2.2"), "v2.2")
+        for name in paths:
+            self.change(name, "Europe/London", "Invalid/Zone")
+        with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
+            check_release_files(self.root, "v2.2")
 
-    def test_maintenance_is_read_only_and_preserves_published_bytes(self):
-        self.prepare_maintenance()
-        before = {str(path.relative_to(self.root)): path.read_bytes()
-                  for path in self.root.rglob("*") if path.is_file()}
-        self.assertEqual(check_repository_files(self.root), "v2.2.1")
-        after = {str(path.relative_to(self.root)): path.read_bytes()
-                 for path in self.root.rglob("*") if path.is_file()}
-        self.assertEqual(before, after)
-        for version in ("v2.2", "v2.2.1"):
-            with self.subTest(version=version):
-                with self.assertRaises(ReleasePreflightError):
-                    check_release_files(self.root, version)
-
-    def test_maintenance_requires_both_candidate_versions_and_exact_notices(self):
-        for name in ("interface/screens/my-account.html", "interface/application.js"):
-            for before, after in (("v2.2.1</", "v2.2</"),
-                                  ("Installed Version", "Published Release"),
-                                  (MAINTENANCE_NOTICE, ""),
-                                  ("v2.2 remains the published release.", "v2.2.1 is published.")):
-                with self.subTest(name=name, before=before):
-                    self.prepare_maintenance()
-                    self.change(name, before, after)
-                    with self.assertRaises(ReleasePreflightError):
-                        check_repository_files(self.root)
-            self.prepare_maintenance()
-            self.write(name, (self.root / name).read_text() + MAINTENANCE_NOTICE)
-            with self.assertRaisesRegex(ReleasePreflightError, "exact maintenance"):
-                check_repository_files(self.root)
-
-    def test_maintenance_requires_versioned_draft_notes(self):
-        for content in (None, "# Caffoot Lite v2.2.1 — Notes\nPublished.\n",
-                        "# Caffoot Lite v2.3 — Notes\n**Draft — unreleased.**\n"):
+    def test_candidate_retains_previous_guides_and_checks_notices_and_links(self):
+        self.prepare_candidate()
+        self.write("docs/how-tos/features-and-instructions/v2.1/Devices.md", "Published device guide.")
+        name = "docs/how-tos/features-and-instructions/v2.2/Devices.md"
+        for content in (None, "Published guidance.", "Draft — unreleased. [Missing](Missing.md)"):
             with self.subTest(content=content):
-                self.prepare_maintenance()
-                name = "docs/Release-Notes-v2.2.1.md"
-                if content is None:
-                    (self.root / name).unlink()
-                else:
+                if content is not None:
                     self.write(name, content)
                 with self.assertRaises(ReleasePreflightError):
                     check_repository_files(self.root)
-
-    def test_maintenance_preserves_baseline_safeguards(self):
-        mutations = (
-            ("README.md", "# Caffoot Lite v2.2", "# Caffoot Lite v2.3"),
-            ("INSTALLATION.md", "# Caffoot Lite v2.2", "# Caffoot Lite v2.3"),
-            ("portainer-v2.2.yaml", "ghcr.io/caffoot/caffoot-lite:v2.2", "private:review"),
-            ("portainer-v2.2.yaml", "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London"),
-            ("docs/how-tos/features-and-instructions/v2.2/portainer-v2.2.yaml", "services:", "ports: [9999:8080]\nservices:"),
-            ("interface/screens/settings.html", "a" * 40, "b" * 40),
-            ("interface/screens/my-account.html", "/v2.2/", "/v2.2.1/"),
-            ("docs/How To's/Features and Instructions/Devices.md", "Original v2.1", "Changed v2.1"),
-            ("docs/historical/features-and-instructions/v2.1/Devices.md", "## What a device record represents", "## Changed"),
-            ("docs/historical/development-handovers/v2.2.md", "Release acceptance: complete", "Pending"),
-            ("INSTALLATION.md", "docs/historical/installation/INSTALLATION-v2.1.md", "README.md"),
-        )
-        for name, before, after in mutations:
-            with self.subTest(name=name):
-                self.prepare_maintenance()
-                self.assertIn(before, (self.root / name).read_text())
-                self.change(name, before, after)
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
-        for name in ("docs/historical/portainer/portainer-v2.1.yaml",
-                     ".github/workflows/publish-release.yml"):
-            with self.subTest(missing=name):
-                self.prepare_maintenance()
-                (self.root / name).unlink()
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
-        for name in ("portainer-v2.2.1.yaml", ".github/workflows/v2-release-image.yml",
-                     "docs/development-handovers/milestone-01.md",
-                     "docs/development-guide/Current-Development-Status.md"):
-            with self.subTest(extra=name):
-                self.prepare_maintenance()
-                self.write(name, "Unexpected active file\n")
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
-
-    def test_maintenance_does_not_hide_other_notices_claims_or_links(self):
-        for name in ("interface/screens/my-account.html", "interface/application.js",
-                     "README.md", "docs/how-tos/features-and-instructions/v2.2/Devices.md"):
-            for extra in ("Draft v2.2 — Unreleased.", "v2.1 remains the published release.",
-                          "[Broken](Missing.md)", "[Broken section](README.md#missing)"):
-                with self.subTest(name=name, extra=extra):
-                    self.prepare_maintenance()
-                    self.write(name, (self.root / name).read_text() + "\n" + extra)
-                    with self.assertRaisesRegex(ReleasePreflightError, "Publication rejects"):
-                        check_repository_files(self.root)
-
-    def test_fully_prepared_maintenance_release_passes_strictly(self):
-        self.prepare_final_maintenance_release()
-        self.assertEqual(check_release_files(self.root, "v2.2.1"), "v2.2.1")
-        self.assertEqual(check_repository_files(self.root), "v2.2.1")
-
-    def test_strict_maintenance_release_retains_publication_safeguards(self):
-        mutations = (
-            ("interface/application.js", "v2.2.1 is the current release.", MAINTENANCE_NOTICE),
-            ("interface/screens/my-account.html", "v2.2.1</", "v2.2</"),
-            ("interface/screens/settings.html", "/v2.2.1/", "/v2.2/"),
-            ("docs/how-tos/features-and-instructions/v2.2.1/Devices.md", "Published", "Draft v2.2.1 — Unreleased."),
-            ("docs/historical/development-handovers/v2.2.1.md", "Release acceptance: complete", "Pending"),
-            ("portainer-v2.2.1.yaml", "ghcr.io/caffoot/caffoot-lite:v2.2.1", "private:review"),
-            ("docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml", "services:", "ports: [9999:8080]\nservices:"),
-            ("portainer-v2.2.1.yaml", 'TZ: "Europe/London"', 'TZ: "Invalid/Zone"'),
-        )
-        for name, before, after in mutations:
-            with self.subTest(name=name):
-                self.prepare_final_maintenance_release()
-                self.assertIn(before, (self.root / name).read_text())
-                self.change(name, before, after)
-                if before == 'TZ: "Europe/London"':
-                    self.change("docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml", before, after)
-                with self.assertRaises(ReleasePreflightError):
-                    check_release_files(self.root, "v2.2.1")
-
-    def prepare_batch_a(self):
-        self.prepare_maintenance()
-        prefix = "docs/how-tos/features-and-instructions/"
-        self.write(prefix + "v2.2/compose-v2.2.yaml",
-                   'services:\n  caffoot-lite:\n    build:\n      context: ../../../..\n'
-                   '    environment:\n      TZ: "${TZ:?Set TZ to your organisation\'s IANA time zone}"\n'
-                   '    ports: ["8080:8080"]\n    volumes: ["caffoot_data:/data"]\n')
-        for name in ("README.md", "Devices.md", "Personal-Details.md", "Sign-In-Throttling.md"):
-            self.write(prefix + "v2.2.1/" + name,
-                       f"# {name}\n**Draft — unreleased.**\n[Guides](README.md)\n")
-        for stem in ("compose", "portainer"):
-            text = (self.root / (prefix + f"v2.2/{stem}-v2.2.yaml")).read_text()
-            text = text.replace("ghcr.io/caffoot/caffoot-lite:v2.2",
-                                "${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}")
-            self.write(prefix + f"v2.2.1/{stem}-v2.2.1.yaml", "# Unreleased; private review only\n" + text)
-        for name in ("release", "homepage", "features", "documentation"):
-            data = {"schemaVersion": 1, "version": "2.2.1"}
-            if name == "release":
-                data.update(status="draft", publishedReleaseUrl=None,
-                            stackSource=prefix + "v2.2.1/portainer-v2.2.1.yaml")
-            self.write(f"docs/website-content/v2.2.1/{name}.json", json.dumps(data))
-
-    def test_batch_a_is_read_only_and_still_cannot_be_published(self):
-        self.prepare_batch_a()
-        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
-        self.assertEqual(check_repository_files(self.root), "v2.2.1")
-        self.assertEqual(before, {p.relative_to(self.root): p.read_bytes()
-                                 for p in self.root.rglob("*") if p.is_file()})
-        for version in ("v2.2", "v2.2.1"):
-            with self.subTest(version=version), self.assertRaises(ReleasePreflightError):
-                check_release_files(self.root, version)
-
-    def test_batch_a_rejects_partial_collection_missing_notices_and_broken_links(self):
-        prefix = "docs/how-tos/features-and-instructions/v2.2.1/"
-        for name in ("README.md", "Devices.md", "Personal-Details.md", "Sign-In-Throttling.md",
-                     "compose-v2.2.1.yaml", "portainer-v2.2.1.yaml"):
-            with self.subTest(missing=name):
-                self.prepare_batch_a()
-                (self.root / (prefix + name)).unlink()
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
-        for text in ("Published guidance", "Draft — unreleased. [Missing](Missing.md)",
-                     "Draft — unreleased. [Missing](README.md#missing)"):
-            with self.subTest(text=text):
-                self.prepare_batch_a()
-                self.write(prefix + "Devices.md", text)
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
-
-    def test_batch_a_preserves_private_image_and_configuration_safeguards(self):
-        prefix = "docs/how-tos/features-and-instructions/v2.2.1/"
-        mutations = (
-            ("portainer", "${CAFFOOT_V221_PREVIEW_IMAGE:?Set CAFFOOT_V221_PREVIEW_IMAGE to your private review image}",
-             "ghcr.io/caffoot/caffoot-lite:v2.2.1"),
-            ("portainer", "IANA", "fixed"),
-            ("compose", "../../../..", "../../.."),
-            ("compose", '"8080:8080"', '"8080:80"'),
-            ("compose", '"caffoot_data:/data"', '"other:/data"'),
-        )
-        for stem, before, after in mutations:
-            with self.subTest(stem=stem, before=before):
-                self.prepare_batch_a()
-                self.change(prefix + f"{stem}-v2.2.1.yaml", before, after)
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
-
-    def test_batch_a_requires_four_versioned_draft_website_documents(self):
-        for name in ("release", "homepage", "features", "documentation"):
-            for content in (None, "{", '{"schemaVersion": true, "version": "2.2.1"}',
-                            '{"schemaVersion": 1, "version": "2.2"}'):
-                with self.subTest(name=name, content=content):
-                    self.prepare_batch_a()
-                    path = f"docs/website-content/v2.2.1/{name}.json"
-                    if content is None:
-                        (self.root / path).unlink()
-                    else:
-                        self.write(path, content)
-                    with self.assertRaises(ReleasePreflightError):
-                        check_repository_files(self.root)
-        for field, value in (("status", "published"), ("publishedReleaseUrl", "https://example.com/release"),
-                             ("stackSource", "portainer-v2.2.yaml")):
-            with self.subTest(field=field):
-                self.prepare_batch_a()
-                name = "docs/website-content/v2.2.1/release.json"
-                data = json.loads((self.root / name).read_text())
-                data[field] = value
-                self.write(name, json.dumps(data))
-                with self.assertRaises(ReleasePreflightError):
-                    check_repository_files(self.root)
+        self.write(name, "Draft — unreleased. [Guide](README.md)")
+        self.assertEqual(check_repository_files(self.root), "v2.2")
 
 
 if __name__ == "__main__":
