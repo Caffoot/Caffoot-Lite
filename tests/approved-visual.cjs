@@ -79,7 +79,7 @@ async function main(){
  if(process.env.CAFFOOT_CONTEXTUAL_CATALOGUE==='1')await require('./devices/device-catalogue.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_RACK_SHELF_APPROVED==='1')await require('./racks/rack-placement.cjs').verifyRackShelfAssociations({page,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_DEVICE_EDITOR_APPROVED==='1')await require('./device-editor-approved.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
- if(process.env.CAFFOOT_ACCEPTANCE_CORRECTIONS==='1')await require('./acceptance-corrections.cjs')({page,context,out});
+ if(process.env.CAFFOOT_ACCEPTANCE_CORRECTIONS==='1')await require('./audit/history-details.cjs')({page,context,out});
  if(process.env.CAFFOOT_DEVICE_EDITOR_PRESERVATION==='1')await require('./device-editor-preservation.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out});
  if(process.env.CAFFOOT_DEVICE_EDITOR_FIDELITY==='1')await require('./device-editor-fidelity.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_APPROVED_OWNER_BATCH==='1')await require('./approved-owner-batch.cjs')({page,context,out});

@@ -1,8 +1,48 @@
-// Focused #477 verification against real persisted history and disposable HTTPS.
+// Exercise timeline buttons against real saved fictional events and the existing details dialog.
+const assert=require('node:assert/strict');
+async function verifyTimeline({page,context}){
+ const address='https://127.0.0.1:8080';
+ await page.goto(address+'/inventory');await page.locator('#app[aria-busy="false"]').waitFor();await page.bringToFront();
+ await page.evaluate(async()=>{
+  const session=await(await fetch('/api/session')).json(),device={...appState.devices.find(d=>d.name==='Hypervisor-01')};
+  const post=async(path,payload)=>{const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf_token},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw Error('Fictional Audit fixture save failed');return result;};
+  for(let index=0;index<12;index++){
+   const reservation=await post('/api/devices/edit/start',{deviceId:device.id,section:'Devices'});
+   device.notes='Fictional audit note '+index;
+   await post('/api/devices/edit/save',{deviceId:device.id,revision:reservation.revision,section:'Devices',record:device});
+  }
+ });
+ await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+ for(const width of [1440,1280,390,320])for(const dark of [false,true]){
+  await page.setViewportSize({width,height:844});await page.evaluate(dark=>{caffootSetTheme(dark?'dark':'light');switchTab('audit');},dark);
+  await page.locator('.audit-tab[data-tab="assets"]').click();await page.locator('.asset-item').filter({hasText:'Hypervisor-01'}).click();
+  const buttons=page.locator('.timeline-list [data-action="audit-view-detail"]');assert.ok(await buttons.count()>=12);
+  const first=buttons.first();assert.ok((await first.getAttribute('class')).split(' ').includes('audit-row-button'));
+  const style=await first.evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderRadius,padding:s.padding,background:s.backgroundColor,border:s.borderStyle,font:s.fontSize};});
+  assert.notEqual(style.radius,'0px');assert.notEqual(style.border,'outset');
+  await first.focus();await page.keyboard.press('Enter');await page.locator('#audit-detail-layer:not([hidden])').waitFor();
+  assert.match(await page.locator('#audit-detail-lead').textContent(),/Hypervisor-01/);assert.ok(await page.locator('#audit-detail-body').getByText('owner',{exact:true}).isVisible());
+  await page.locator('[data-action="audit-close-detail"]').click();assert.ok(await first.evaluate(el=>el===document.activeElement));
+  await buttons.last().click();await page.locator('#audit-detail-layer:not([hidden])').waitFor();assert.match(await page.locator('#audit-detail-lead').textContent(),/Hypervisor-01/);await page.locator('[data-action="audit-close-detail"]').click();
+  const overflow=await page.evaluate(()=>{
+   const styled=document.documentElement.scrollWidth-innerWidth;
+   const buttons=[...document.querySelectorAll('.timeline-list .audit-row-button')];
+   buttons.forEach(el=>el.classList.remove('audit-row-button'));
+   const unstyled=document.documentElement.scrollWidth-innerWidth;
+   buttons.forEach(el=>el.classList.add('audit-row-button'));
+   return {styled,unstyled};
+  });
+  assert.equal(overflow.styled,overflow.unstyled,'Timeline styling must not introduce document overflow');
+  assert.ok(await first.evaluate(el=>el.getBoundingClientRect().right<=el.closest('.timeline-entry').getBoundingClientRect().right+1));
+ }
+ console.log('Audit timeline: eight layout/theme cases, twelve saved events, keyboard/click/details/focus passed.');
+}
+
+async function verifyHistoryDetails(wordingOnly){
+// Verify persisted Audit history and permission-filtered details.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {spawn,spawnSync}=require('node:child_process'),{createHash}=require('node:crypto');
-const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-audit-details-'));
-const output=process.env.CAFFOOT_BATCH4_OUTPUT;
+const {spawn,spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..', '..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-audit-details-'));
 const address='https://127.0.0.1:'+(process.env.CAFFOOT_BATCH4_PORT||'8118'),database=path.join(tmp,'inventory.sqlite3');
 let server,browser;
 function py(code,...args){const r=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim();}
@@ -108,12 +148,7 @@ async function main(){
    await page.evaluate(()=>caffootSetTheme('light'));
    console.log('Audit dialogue width: 850px desktop, existing narrow width preserved, light and dark verified.');
  }
- async function shot(name){
-   if(!output||(process.env.CAFFOOT_FINAL_AUDIT_CAPTURE==='1'&&!name.startsWith('audit-final-')))return;
-   fs.mkdirSync(output,{recursive:true});
-   await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
- }
- if(process.env.CAFFOOT_FOLLOWUP_WORDING==='1'){
+ if(wordingOnly){
    const unavailable='No paired before-and-after values are available for this event.';
    let wordingTrigger=await open('Recorded One-sided Example');
    await body.getByText(unavailable,{exact:true}).waitFor();
@@ -140,7 +175,6 @@ async function main(){
      await restrictedBody.locator('summary').click();
      assert.doesNotMatch(await restrictedBody.innerText(),/Northlight Ltd|Northlight Services|supplierName/);
      assert.equal(await restrictedBody.locator(':scope > .diff-row').count(),0);
-     if(output){fs.mkdirSync(output,{recursive:true});await restricted.screenshot({path:path.join(output,'audit-values-unavailable.png'),animations:'disabled'});}
    }finally{await reader.close();}
    assert.deepEqual(stored().slice(0,original.length),original);
    assert.deepEqual(errors,[]);
@@ -150,19 +184,19 @@ async function main(){
  let finalTrigger=await open('Fictional override example');
  assert.equal(await mainRows.count(),3);assert.match(await mainText(),/Individual override — Devices\s+Inherit from roles\s+Edit/);
  assert.match(await mainText(),/Effective access — Devices\s+Read\s+Edit/);assert.doesNotMatch(await mainText(),/Fictional Technician|Account active|\{/);
- await shot('audit-final-permissions');await summary.click();
+ await summary.click();
   const permissionContext=await technical.innerText();
   assert.match(permissionContext,/Individual override\s+Inherit from roles\s+Edit/);
   assert.match(permissionContext,/Effective access\s+Read\s+Edit/);
   assert.match(permissionContext,/Fictional Technician/);
   assert.doesNotMatch(permissionContext,/\{"|\[\{|\[object Object\]|"override":/);
-  await shot('audit-final-permissions-readable-context');await close(finalTrigger);
+  await close(finalTrigger);
  finalTrigger=await open('Fictional Technician','Roles or individual permissions changed');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role grant — Devices\s+Read\s+Edit/);await close(finalTrigger);
  finalTrigger=await open('Fictional membership example');assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Role membership.*Fictional Technician/);await close(finalTrigger);
  finalTrigger=await open('Fictional invalid permission level');assert.match(await mainText(),/unsupported format/);assert.doesNotMatch(await mainText(),/\[object Object\]|__proto__/);await close(finalTrigger);
  finalTrigger=await open('Fictional malformed access');assert.doesNotMatch(await mainText(),/\{|\[|invalid/);assert.match(await mainText(),/unsupported format/);await close(finalTrigger);
- finalTrigger=await open('Fictional historical Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Department added/);assert.match(await mainText(),/Department removed/);assert.match(await mainText(),/Historical name not recorded \(Department reference department-old\)/);assert.match(await mainText(),/Historical name not recorded \(Department reference department-removed\)/);await shot('audit-final-historical-departments');await close(finalTrigger);
- finalTrigger=await open('Fictional named Department change');assert.equal(await mainRows.count(),2);assert.match(await mainRows.nth(0).innerText(),/^Department added\s+Not assigned\s+Fictional Facilities\s*$/);assert.match(await mainRows.nth(1).innerText(),/^Department removed\s+Fictional Operations\s+Not assigned\s*$/);assert.doesNotMatch(await mainText(),/assignmentId|DepartmentIds|department-new|department-old|Department reference|\{/);await shot('audit-final-departments');await summary.click();assert.match(await technical.innerText(),/Added Departments/);assert.match(await technical.innerText(),/Fictional Facilities/);assert.match(await technical.innerText(),/Fictional Operations/);assert.match(await technical.innerText(),/department-new/);assert.match(await technical.innerText(),/department-old/);assert.doesNotMatch(await technical.innerText(),/\{"|\[\{|\[object Object\]/);await close(finalTrigger);
+ finalTrigger=await open('Fictional historical Department change');assert.equal(await mainRows.count(),2);assert.match(await mainText(),/Department added/);assert.match(await mainText(),/Department removed/);assert.match(await mainText(),/Historical name not recorded \(Department reference department-old\)/);assert.match(await mainText(),/Historical name not recorded \(Department reference department-removed\)/);await close(finalTrigger);
+ finalTrigger=await open('Fictional named Department change');assert.equal(await mainRows.count(),2);assert.match(await mainRows.nth(0).innerText(),/^Department added\s+Not assigned\s+Fictional Facilities\s*$/);assert.match(await mainRows.nth(1).innerText(),/^Department removed\s+Fictional Operations\s+Not assigned\s*$/);assert.doesNotMatch(await mainText(),/assignmentId|DepartmentIds|department-new|department-old|Department reference|\{/);await summary.click();assert.match(await technical.innerText(),/Added Departments/);assert.match(await technical.innerText(),/Fictional Facilities/);assert.match(await technical.innerText(),/Fictional Operations/);assert.match(await technical.innerText(),/department-new/);assert.match(await technical.innerText(),/department-old/);assert.doesNotMatch(await technical.innerText(),/\{"|\[\{|\[object Object\]/);await close(finalTrigger);
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    await page.setViewportSize(viewport);
    for(const theme of ['light','dark']){
@@ -178,7 +212,7 @@ async function main(){
  let trigger=await open('AST-LAP-014','Equipment Supplier association');
  assert.equal(await mainRows.count(),1);assert.match(await mainText(),/Supplier\s+Not assigned\s+Northlight Ltd/);
  assert.doesNotMatch(await mainText(),/Northlight Services|deviceId|supplierId/);
- await shot('audit-supplier-name');await close(trigger);
+ await close(trigger);
  trigger=await open('Legacy Laptop','Equipment Supplier association');
  assert.match(await mainText(),/Historical name not recorded/);
  assert.doesNotMatch(await mainText(),/Northlight Services/);
@@ -188,14 +222,14 @@ async function main(){
  assert.match(await technical.innerText(),/Device Reference/);
  assert.match(await technical.innerText(),/Supplier/);
  assert.match(await technical.innerText(),/Supplier Name/);
- await shot('audit-legacy-technical');await close(trigger);
+ await close(trigger);
  await verifyDialogWidth();
  trigger=await open('Recorded Device Example');
  assert.equal(await mainRows.count(),2);
  assert.match(await mainText(),/Primary IP Address/);assert.match(await mainText(),/Asset Tag/);
  assert.doesNotMatch(await mainText(),/Device Reference|Status/);
- await shot('audit-device-changes');await close(trigger);
- if(process.env.CAFFOOT_BATCH4_WIDTH_ONLY!=='1'){
+ await close(trigger);
+ {
  for(const [label,field] of [['Recorded IPAM Example','Reserved For Device Reference'],['Recorded Rack Example','Height (U)'],['Recorded Staff Example','Department Reference'],['Recorded Department Example','Name'],['Recorded Role Example','Roles and permissions'],['Recorded Security Example','MFA status'],['Recorded Settings Example','Enabled']]){
    trigger=await open(label);assert.ok((await mainText()).includes(field));await close(trigger);
  }
@@ -225,7 +259,15 @@ async function main(){
  for(const [,raw] of original)assert.ok(json.events.some(e=>JSON.stringify(e)===JSON.stringify(JSON.parse(raw))));
  }
  assert.deepEqual(stored().slice(0,original.length),original);assert.deepEqual(errors,[]);
- if(output){const pngs=fs.readdirSync(output).filter(f=>f.endsWith('.png'));fs.writeFileSync(path.join(output,'Provenance.json'),JSON.stringify({revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),browser:browser.version(),viewport:{width:1440,height:1000},fixture:'Disposable HTTPS/SQLite; actual Supplier and Device saves, separately seeded fictional historical role/permission and Department records',sourceHashes:Object.fromEntries(['interface/application.js','backend/shared_devices.py','tests/milestone-01-correction-batch-4.cjs'].map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex')])),hashes:Object.fromEntries(pngs.map(f=>[f,createHash('sha256').update(fs.readFileSync(path.join(output,f))).digest('hex')]))},null,2));}
- console.log(process.env.CAFFOOT_BATCH4_WIDTH_ONLY==='1'?'Audit Details: approved width, three affected visual states, keyboard/focus and immutable stored history verified.':'Audit Details: event-time name, legacy fallback, readable context, representative labels, null/empty/false/zero, escaping, keyboard/focus, immutable history and JSON export verified.');
+ console.log('Audit Details: event-time name, legacy fallback, readable context, representative labels, null/empty/false/zero, escaping, keyboard/focus, immutable history and JSON export verified.');
 }
-main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server)server.kill('SIGKILL');fs.rmSync(tmp,{recursive:true,force:true});});
+try { await main(); } finally {if(browser)await browser.close();if(server&&server.exitCode===null&&server.signalCode===null){const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill('SIGKILL');await stopped;}fs.rmSync(tmp,{recursive:true,force:true});}
+
+}
+
+async function main(){
+ await verifyHistoryDetails(false);
+ await verifyHistoryDetails(true);
+}
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports=verifyTimeline;

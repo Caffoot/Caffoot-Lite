@@ -7,8 +7,8 @@ on:
       - "interface/**"
       - "tests/browser-compat.cjs"
       - "tests/milestone-01-correction-batch-2.cjs"
-      - "tests/milestone-01-correction-batch-3.cjs"
-      - "tests/milestone-01-correction-batch-4.cjs"
+      - "tests/service-desk/ticket-management.cjs"
+      - "tests/audit/history-details.cjs"
       - "tests/settings/email-templates.cjs"
       - "tests/service-desk/service-desk-reporting.cjs"
       - "tests/fixtures/service_desk_reporting.py"
@@ -23,7 +23,7 @@ on:
       - "tests/devices/device-handover.cjs"
       - "tests/devices/device-storage.cjs"
       - "tests/pi-acceptance-corrections.cjs"
-      - "tests/users-roles-interface.cjs"
+      - "tests/users-and-permissions/user-roles.cjs"
       - "tests/device-editor-approved.cjs"
       - "tests/racks/rack-placement.cjs"
       - "tests/devices/device-catalogue.cjs"
@@ -45,8 +45,8 @@ on:
       - "interface/**"
       - "tests/browser-compat.cjs"
       - "tests/milestone-01-correction-batch-2.cjs"
-      - "tests/milestone-01-correction-batch-3.cjs"
-      - "tests/milestone-01-correction-batch-4.cjs"
+      - "tests/service-desk/ticket-management.cjs"
+      - "tests/audit/history-details.cjs"
       - "tests/settings/email-templates.cjs"
       - "tests/service-desk/service-desk-reporting.cjs"
       - "tests/fixtures/service_desk_reporting.py"
@@ -61,7 +61,7 @@ on:
       - "tests/devices/device-handover.cjs"
       - "tests/devices/device-storage.cjs"
       - "tests/pi-acceptance-corrections.cjs"
-      - "tests/users-roles-interface.cjs"
+      - "tests/users-and-permissions/user-roles.cjs"
       - "tests/device-editor-approved.cjs"
       - "tests/racks/rack-placement.cjs"
       - "tests/devices/device-catalogue.cjs"
@@ -127,20 +127,19 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          CAFFOOT_ROLES_OUTPUT: ${{ runner.temp }}/users-roles-evidence
-        run: node tests/users-roles-interface.cjs
+        run: node tests/users-and-permissions/user-roles.cjs
       - name: Check Milestone 01 correction Batch 2
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
         run: node tests/milestone-01-correction-batch-2.cjs
-      - name: Check Milestone 01 correction Batch 3
+      - name: Check Service Desk ticket management
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/milestone-01-correction-batch-3.cjs
-      - name: Check Milestone 01 correction Batch 4
+        run: node tests/service-desk/ticket-management.cjs
+      - name: Check Audit history details
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/milestone-01-correction-batch-4.cjs
+        run: node tests/audit/history-details.cjs
       - name: Exercise Stage 3 Staff Directory and Department interface
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
@@ -193,14 +192,6 @@ jobs:
         with:
           name: stage-3-staff-interface-${{ github.sha }}
           path: ${{ runner.temp }}/staff-directory-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Save Users roles and MFA evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: users-roles-${{ github.sha }}
-          path: ${{ runner.temp }}/users-roles-evidence
           if-no-files-found: ignore
           retention-days: 14
       - name: Check session-expiry sign-in navigation and capture approved views
@@ -346,16 +337,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
           CAFFOOT_ROLES_ENGINE: ${{ matrix.engine }}
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          CAFFOOT_ROLES_OUTPUT: ${{ runner.temp }}/users-roles-evidence
-        run: node tests/users-roles-interface.cjs
-      - name: Save Users roles engine evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: users-roles-${{ matrix.engine }}-${{ github.sha }}
-          path: ${{ runner.temp }}/users-roles-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/users-and-permissions/user-roles.cjs
       - name: Check native selection, rack feedback and pinned select appearance
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
@@ -418,16 +400,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
           CAFFOOT_ROLES_ENGINE: webkit
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          CAFFOOT_ROLES_OUTPUT: ${{ runner.temp }}/users-roles-evidence
-        run: node tests/users-roles-interface.cjs
-      - name: Save Users roles engine evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: users-roles-webkit-${{ github.sha }}
-          path: ${{ runner.temp }}/users-roles-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/users-and-permissions/user-roles.cjs
       - name: Check native selection, rack feedback and pinned select appearance
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules

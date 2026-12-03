@@ -1,3 +1,211 @@
+// Ticket management, queue updates, focus and unread receipts in isolated databases.
+async function verifyTicketHeader(){
+// Check ticket details and unread state against isolated HTTPS/SQLite.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),net=require('node:net');
+const {spawn,spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..', '..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-ticket-header-'));
+const database=path.join(tmp,'tickets.sqlite3');
+let server,browser,base,port;
+const errors=[];
+function py(code,...args){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8'});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
+function checked(message){console.log(message);}
+function launchServer(){
+ const fd=fs.openSync(path.join(tmp,'server.log'),'a');
+ server=spawn('python3',['-c','from backend import server;import sys;server.PORT=int(sys.argv[1]);server.main()',String(port)],{cwd:root,stdio:['ignore',fd,fd],env:{...process.env,TZ:'Europe/London',CAFFOOT_DB_PATH:database,CAFFOOT_TLS_DIR:path.join(tmp,'tls'),CAFFOOT_WEB_ADDRESS:base,CAFFOOT_SERVER_ADDRESS:'127.0.0.1',CAFFOOT_HOST:'127.0.0.1'}});fs.closeSync(fd);
+}
+async function healthy(context){
+ for(let i=0;i<50;i++){try{if((await context.request.get(base+'/health',{timeout:750})).ok())return;}catch{}await new Promise(r=>setTimeout(r,150));}
+ throw new Error(fs.readFileSync(path.join(tmp,'server.log'),'utf8'));
+}
+async function main(){
+ port=await new Promise(resolve=>{const socket=net.createServer().listen(0,'127.0.0.1',()=>{const p=socket.address().port;socket.close(()=>resolve(p));});});base='https://127.0.0.1:'+port;
+ py('import runpy;runpy.run_path("tests/fixtures/service_desk_reporting.py",run_name="__main__")',database,'Europe/London');
+ const asset=py(`import sqlite3,sys
+from pathlib import Path
+sys.path.insert(0,'tests')
+sys.path.extend(str(folder) for folder in Path('tests').iterdir() if folder.is_dir())
+from backend.stock_intake import receive_stock
+from test_stock_intake import receipt_payload
+with sqlite3.connect(sys.argv[1]) as db:
+ db.execute('PRAGMA foreign_keys=ON')
+ db.execute("UPDATE organisation_features SET enabled=1 WHERE feature='it_assets'")
+ db.execute("INSERT INTO account_permission_overrides VALUES(2,'IT Assets','edit')")
+ db.commit()
+ print(receive_stock(db,1,'1'*64,receipt_payload())['stockItemId'])`,database);
+ launchServer();browser=await require('playwright').chromium.launch({headless:true,executablePath:process.env.CAFFOOT_CHROMIUM_PATH||undefined});
+ const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000},locale:'en-GB',timezoneId:'Europe/London'});
+ await context.addCookies([{name:'caffoot_session',value:'2'.repeat(64),url:base,httpOnly:true,secure:true,sameSite:'Strict'}]);
+ const creator=await browser.newContext({ignoreHTTPSErrors:true});await creator.addCookies([{name:'caffoot_session',value:'1'.repeat(64),url:base,httpOnly:true,secure:true,sameSite:'Strict'}]);
+ await healthy(context);
+ const csrf=(await (await creator.request.get(base+'/api/session')).json()).csrf_token;
+ const save=async(route,data)=>{const r=await creator.request.post(base+'/api/service-desk/it/'+route,{headers:{Origin:base,'X-CSRF-Token':csrf},data});assert.ok(r.ok(),await r.text());return r.json();};
+ const payload={equipmentKind:'device',equipmentId:'equipment-0',categoryId:4,subject:'Fictional laptop cannot connect',description:'The laptop cannot connect to the shared support portal. The error appears after sign-in.'};
+ const ticket=(await save('tickets',payload)).id;
+ const attached=(await save('tickets',{...payload,subject:'Fictional request with original attachment',attachments:[{filename:'original.txt',contents:Buffer.from('Fictional original file').toString('base64')}]})).id;
+ const page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/inventory');await page.locator('#app[aria-busy="false"]').waitFor();
+ await page.evaluate(()=>{caffootSetTheme('light');switchTab('service-desk');});
+ await page.locator(`[data-ticket-open="${ticket}"]`).first().waitFor();
+ await page.locator('#service-desk-queue').scrollIntoViewIfNeeded();
+ const sidebar=page.locator('#sidebar [data-tab="service-desk"] [data-unread-nav]');
+ await page.waitForFunction(()=>document.querySelector('#sidebar [data-tab="service-desk"] [data-unread-nav]')?.textContent==='6');
+ for(const id of [ticket,attached]){
+   const badge=page.locator(`[data-unread-ticket="${id}"]`);
+   assert.equal(await badge.textContent(),'1');assert.equal(await badge.getAttribute('aria-label'),'1 unread item');
+   const bounds=await badge.boundingBox();assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=1000);
+ }
+ assert.equal(await sidebar.getAttribute('aria-label'),'6 unread tickets');
+ assert.equal(await page.locator('[data-support-timezone]').isVisible(),false);
+ 
+ checked('Desktop light queue: both fictional ticket rows and individual 1 unread item badges visible, sidebar 6 unread tickets, no missing-time-zone warning (server and browser Europe/London).');
+ const dialog=page.locator('.service-desk-dialog');
+ const open=async id=>{await page.locator(`[data-ticket-open="${id}"]`).first().click();await dialog.locator('[data-ticket-equipment]').waitFor();};
+ const close=async()=>{await dialog.getByRole('button',{name:'Close Ticket Window',exact:true}).click();await dialog.waitFor({state:'hidden'});};
+ await open(ticket);
+ await dialog.getByRole('heading',{name:'Equipment & Requester',exact:true}).waitFor();
+ assert.equal(await dialog.locator('[data-ticket-equipment]').textContent(),'Device / Asset: Reception Laptop');
+ assert.equal(await dialog.locator('[data-ticket-subtitle]').textContent(),'Requester: Alex Morgan · Open · Medium Priority');
+ 
+ await save(`tickets/${ticket}/messages`,{body:'The shared support portal is available again. Please retry sign-in.',employeeVisible:true,attachments:[{filename:'fictional-support-steps.txt',contents:Buffer.from('Fictional support steps.').toString('base64')}]});
+ await save(`tickets/${ticket}/messages`,{body:'Internal check: verified the fictional portal configuration.',employeeVisible:false});
+ await dialog.locator('[data-ticket-tab="Updates"]').click();
+ await dialog.getByText('Internal check: verified the fictional portal configuration.',{exact:true}).waitFor();
+ await dialog.getByText('fictional-support-steps.txt',{exact:true}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-unread-updates]')?.hidden===true);
+ 
+ await dialog.locator('[data-ticket-tab="History"]').click();await dialog.getByRole('heading',{name:'Ticket History',exact:true}).waitFor();
+ await close();
+ // Use actual canonical Device and stock-item records, including long unbroken labels.
+ const longDevice='Fictional Device '+ 'W'.repeat(100),longAsset='FictionalAsset'+ 'M'.repeat(105);
+ py(`import sqlite3,sys,json
+with sqlite3.connect(sys.argv[1]) as db:
+ record={'id':'long-device','name':sys.argv[2],'type':'Laptop'}
+ db.execute('INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,3)',('long-device',sys.argv[2],json.dumps(record)))`,database,longDevice);
+ const longTicket=(await save('tickets',{...payload,equipmentId:'long-device',subject:'Fictional long Device header check'})).id;
+ const assetTicket=(await save('tickets',{...payload,equipmentKind:'stockItem',equipmentId:asset,subject:'Fictional IT Asset header check'})).id;
+ // Refresh the real queue after creating tickets through HTTPS.
+ await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>switchTab('service-desk'));
+ await page.locator(`[data-ticket-open="${assetTicket}"]`).first().waitFor();
+ let combinations=0;
+ for(const [id,label] of [[ticket,'Reception Laptop'],[longTicket,longDevice],[assetTicket,'Display'],[assetTicket,longAsset]]){
+   if(label===longAsset) py("import sqlite3,sys\nwith sqlite3.connect(sys.argv[1]) as db: db.execute('UPDATE it_asset_stock_items SET name=? WHERE id=?',(sys.argv[3],sys.argv[2]))",database,asset,longAsset);
+   await open(id);
+   for(const viewport of [{width:1440,height:1000},{width:700,height:900},{width:390,height:844},{width:320,height:740}]){
+     await page.setViewportSize(viewport);
+     for(const theme of ['light','dark']){
+       await page.evaluate(theme=>caffootSetTheme(theme),theme);
+       for(const tab of ['Overview','Updates','History']){
+         await dialog.locator(`[data-ticket-tab="${tab}"]`).click();
+         await dialog.getByRole('heading',{name:tab==='Overview'?'Equipment & Requester':tab==='History'?'Ticket History':'Ticket Updates',exact:true}).waitFor();
+         assert.equal(await dialog.locator('[data-ticket-equipment]').textContent(),'Device / Asset: '+label);
+         assert.equal(await dialog.locator('h2').textContent(),`SD-${String(id).padStart(4,'0')} — `+(id===ticket?payload.subject:id===longTicket?'Fictional long Device header check':'Fictional IT Asset header check'));
+         assert.equal(await dialog.locator('[data-ticket-subtitle]').textContent(),'Requester: Alex Morgan · Open · Medium Priority');
+         const geometry=await dialog.evaluate(el=>{
+           const line=el.querySelector('[data-ticket-equipment]'),head=el.querySelector('.device-review-head'),close=el.querySelector('.device-review-close'),meta=el.querySelector('[data-ticket-subtitle]');
+           const rect=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+           return {dialog:rect(el),line:rect(line),head:rect(head),close:rect(close),meta:rect(meta),scroll:head.scrollWidth,width:head.clientWidth,font:parseFloat(getComputedStyle(line).fontSize),metaFont:parseFloat(getComputedStyle(meta).fontSize),colour:getComputedStyle(line).color,lineHeight:parseFloat(getComputedStyle(line).lineHeight)};
+         });
+         assert.ok(geometry.dialog.left>=0&&geometry.dialog.right<=viewport.width+1&&geometry.scroll<=geometry.width+1,JSON.stringify({id,viewport,theme,tab,geometry}));
+         assert.ok(geometry.line.right<=geometry.close.left&&geometry.close.bottom<=viewport.height&&geometry.meta.bottom<=geometry.head.bottom,JSON.stringify(geometry));
+         assert.ok(geometry.font>geometry.metaFont);
+         if(viewport.width<=390&&label.length>100)assert.ok(geometry.line.height>geometry.lineHeight*2);
+         combinations++;
+       }
+     }
+   }
+   await close();await page.setViewportSize({width:1440,height:1000});
+ }
+ checked(`${combinations} header combinations passed: Device/IT Asset, normal/long labels, Overview/Updates/History, 1440/700/390/320px, light/dark; primary heading, metadata, wrapping, close control and unchanged equipment panel checked.`);
+ assert.deepEqual(errors,[]);
+}
+try { await main(); } finally {if(browser)await browser.close();if(server)server.kill('SIGKILL');fs.rmSync(tmp,{recursive:true,force:true});}
+
+}
+async function verifyUnreadReceipts(){
+// Check ticket details and unread state against isolated HTTPS/SQLite.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),net=require('node:net');
+const {spawn,spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..', '..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-original-unread-'));
+const database=path.join(tmp,'tickets.sqlite3');
+let server,browser,base,port;
+const errors=[];
+function py(code,...args){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8'});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
+function receipts(){return JSON.parse(py('import sqlite3,json,sys;db=sqlite3.connect(sys.argv[1]);print(json.dumps(db.execute("SELECT * FROM service_desk_ticket_reads ORDER BY account_id,ticket_id").fetchall()))',database));}
+function checked(message){console.log(message);}
+function launchServer(){
+ const fd=fs.openSync(path.join(tmp,'server.log'),'a');
+ server=spawn('python3',['-c','from backend import server;import sys;server.PORT=int(sys.argv[1]);server.main()',String(port)],{cwd:root,stdio:['ignore',fd,fd],env:{...process.env,CAFFOOT_DB_PATH:database,CAFFOOT_TLS_DIR:path.join(tmp,'tls'),CAFFOOT_WEB_ADDRESS:base,CAFFOOT_SERVER_ADDRESS:'127.0.0.1',CAFFOOT_HOST:'127.0.0.1'}});fs.closeSync(fd);
+}
+async function healthy(context){
+ for(let i=0;i<50;i++){try{if((await context.request.get(base+'/health',{timeout:750})).ok())return;}catch{}await new Promise(r=>setTimeout(r,150));}
+ throw new Error(fs.readFileSync(path.join(tmp,'server.log'),'utf8'));
+}
+async function main(){
+ port=await new Promise(resolve=>{const socket=net.createServer().listen(0,'127.0.0.1',()=>{const p=socket.address().port;socket.close(()=>resolve(p));});});base='https://127.0.0.1:'+port;
+ py('import runpy;runpy.run_path("tests/fixtures/service_desk_reporting.py",run_name="__main__")',database,'Europe/London');
+ launchServer();browser=await require('playwright').chromium.launch({headless:true,executablePath:process.env.CAFFOOT_CHROMIUM_PATH||undefined});
+ const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000},locale:'en-GB'});
+ await context.addCookies([{name:'caffoot_session',value:'2'.repeat(64),url:base,httpOnly:true,secure:true,sameSite:'Strict'}]);
+ const creator=await browser.newContext({ignoreHTTPSErrors:true});await creator.addCookies([{name:'caffoot_session',value:'1'.repeat(64),url:base,httpOnly:true,secure:true,sameSite:'Strict'}]);
+ await healthy(context);
+ const csrf=(await (await creator.request.get(base+'/api/session')).json()).csrf_token;
+ const save=async(route,data)=>{const r=await creator.request.post(base+'/api/service-desk/it/'+route,{headers:{Origin:base,'X-CSRF-Token':csrf},data});assert.ok(r.ok(),await r.text());return r.json();};
+ const payload={equipmentKind:'device',equipmentId:'equipment-0',categoryId:4,subject:'Fictional laptop cannot connect',description:'The laptop cannot connect to the shared support portal. The error appears after sign-in.'};
+ const ticket=(await save('tickets',payload)).id;
+ const attached=(await save('tickets',{...payload,subject:'Fictional request with original attachment',attachments:[{filename:'original.txt',contents:Buffer.from('Fictional original file').toString('base64')}]})).id;
+ const unread=async()=>{const session=(await (await context.request.get(base+'/api/session')).json());const r=await context.request.get(base+'/api/service-desk/it/unread',{headers:{'X-CSRF-Token':session.csrf_token}});assert.equal(r.status(),200);return (await r.json()).tickets.it;};
+ assert.equal((await unread())[ticket],1);assert.equal((await unread())[attached],1);
+ const page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/inventory');await page.locator('#app[aria-busy="false"]').waitFor();
+ await page.evaluate(()=>{caffootSetTheme('light');switchTab('service-desk');});
+ await page.locator(`[data-ticket-open="${ticket}"]`).first().waitFor();
+ const badge=page.locator(`[data-unread-ticket="${ticket}"]`);assert.equal(await badge.getAttribute('aria-label'),'1 unread item');
+ 
+ await page.locator(`[data-ticket-open="${ticket}"]`).first().click();
+ const dialog=page.locator('.service-desk-dialog'),updates=dialog.locator('[data-ticket-tab="Updates"]'),history=dialog.locator('[data-ticket-tab="History"]');
+ await updates.waitFor();assert.equal((await unread())[ticket],1);
+ await history.click();await dialog.getByRole('heading',{name:'Ticket History',exact:true}).waitFor();assert.deepEqual(receipts(),[]);
+ await context.request.get(base+`/api/service-desk/it/tickets/${ticket}/messages`);assert.deepEqual(receipts(),[]);
+ const route=`**/api/service-desk/it/tickets/${ticket}/messages`;
+ await page.route(route,r=>r.abort('failed'));await updates.click();await dialog.locator('[data-ticket-error]:not([hidden])').waitFor();assert.deepEqual(receipts(),[]);await page.unroute(route);
+ // An incomplete successful HTTP response must also fail before acknowledgement.
+ await page.route(route,async r=>{const response=await r.fetch(),data=await response.json();delete data.originalRequest;await r.fulfill({response,json:data});});
+ await history.click();await updates.click();await dialog.getByText('The original request could not be loaded. Reopen Updates to try again.',{exact:true}).waitFor();assert.deepEqual(receipts(),[]);await page.unroute(route);
+ checked('Overview, History, background fetch, failed load and missing-original render leave original unread.');
+ // Hold the acknowledgement while a later reply is saved through the real API.
+ let releaseRead,readStarted;
+ const started=new Promise(resolve=>readStarted=resolve),gate=new Promise(resolve=>releaseRead=resolve);
+ await page.route(`**/api/service-desk/it/tickets/${ticket}/read`,async r=>{readStarted();await gate;await r.continue();});
+ await history.click();await updates.click();await started;
+ await dialog.getByText(payload.description,{exact:true}).waitFor();assert.deepEqual(receipts(),[]);
+ await save(`tickets/${ticket}/messages`,{body:'A later technician reply remains unread.',employeeVisible:true});
+ const readResponse=page.waitForResponse(r=>r.url().endsWith(`/tickets/${ticket}/read`));releaseRead();assert.equal((await readResponse).status(),200);
+ await page.waitForFunction(id=>document.querySelector('[data-unread-updates]')?.textContent==='1',ticket);
+ assert.ok(receipts().some(([account,id])=>account===2&&id===ticket));assert.equal((await unread())[ticket],1);
+ await page.unroute(`**/api/service-desk/it/tickets/${ticket}/read`);
+ checked('A displayed original with no replies is acknowledged for this account; concurrent later reply stays unread.');
+ await history.click();await updates.click();await dialog.getByText('A later technician reply remains unread.',{exact:true}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-unread-updates]')?.hidden===true);
+ 
+ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+   await page.setViewportSize(viewport);
+   for(const theme of ['light','dark']){
+     await page.evaluate(theme=>caffootSetTheme(theme),theme);
+     const box=await dialog.locator('[data-ticket-body]').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,viewport:innerWidth}));
+     assert.ok(box.width>0&&box.scroll<=box.width+1&&box.left>=0&&box.right<=box.viewport,JSON.stringify({viewport,theme,box}));
+     assert.equal(await dialog.getByText(payload.description,{exact:true}).count(),1);
+   }
+ }
+ checked('Original request and accurate item labels render in desktop/mobile light and dark without horizontal overflow.');
+ const before=receipts();await new Promise(resolve=>{server.once('exit',resolve);server.kill('SIGTERM');});launchServer();await healthy(context);
+ assert.deepEqual(receipts(),before);assert.equal((await unread())[ticket],undefined);assert.equal((await unread())[attached],1);
+ checked('Real application-process restart retains independent original/message read receipts.');
+ assert.deepEqual(errors,[]);
+}
+try { await main(); } finally {if(browser)await browser.close();if(server)server.kill('SIGKILL');fs.rmSync(tmp,{recursive:true,force:true});}
+
+}
+async function verifyQueueAndFocus(focusOnly){
 // Exercise the real Service Desk screens on a disposable HTTPS installation.
 const assert = require('node:assert/strict');
 const {spawn, spawnSync} = require('node:child_process');
@@ -7,10 +215,9 @@ const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..', '..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-service-desk-'));
 const password = 'Fictional-Batch-Three-Password!';
-const screenshotFolder = process.env.CAFFOOT_BATCH3_OUTPUT;
 
 function python(source, ...args) {
     const result = spawnSync('python3', ['-c', source, ...args], {cwd:root, encoding:'utf8'});
@@ -92,7 +299,7 @@ async function waitForPreference(page, instance, expected) {
 }
 
 
-async function verifyQueueRefresh(page, browser, instance, screenshot) {
+async function verifyQueueRefresh(page, browser, instance) {
     const second = await browser.newContext({ignoreHTTPSErrors:true, viewport:{width:1440,height:960}});
     const sam = await second.newPage();
     const errors = [];
@@ -107,9 +314,8 @@ async function verifyQueueRefresh(page, browser, instance, screenshot) {
     const search = page.locator('#service-desk-search');
     const report = page.locator('.service-desk-report');
     const subject = 'Batch 3 external ticket';
-    // Evidence only: scroll the real queue into view, without altering application state.
-    async function queueScreenshot(name, target = rows) {
-        if (!screenshotFolder) return;
+    // Check queue geometry, restoring the original scroll position.
+    async function checkQueueLayout(name, target = rows) {
         const previousScroll = await page.evaluate(() => {
             const ancestors = [];
             for (let el = document.querySelector('#service-desk-queue'); el; el = el.parentElement) {
@@ -122,9 +328,9 @@ async function verifyQueueRefresh(page, browser, instance, screenshot) {
             for (const locator of [count, status, sort, target]) {
                 const box = await locator.boundingBox();
                 const viewport = page.viewportSize();
-                assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1, 'Queue evidence is outside the viewport: ' + name);
+                assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1, 'Queue content is outside the viewport: ' + name);
             }
-            await screenshot(name);
+
         } finally {
             await page.evaluate(({ancestors,x,y}) => {
                 let el = document.querySelector('#service-desk-queue');
@@ -193,8 +399,8 @@ async function verifyQueueRefresh(page, browser, instance, screenshot) {
         assert.equal(await sort.inputValue(),'oldest');
         assert.deepEqual(await report.locator('[data-report-metric]').allTextContents(),historical);
         assert.deepEqual(await report.locator('.caffoot-uk-date-text').evaluateAll(inputs=>inputs.map(input=>input.value)),savedDates);
-        await screenshot('workload-auto-created');
-        await queueScreenshot('queue-auto-created', rows.getByText(subject,{exact:true}));
+
+        await checkQueueLayout('queue-auto-created', rows.getByText(subject,{exact:true}));
         // Hidden tab: suspend queue requests through a full refresh interval.
         await page.evaluate(()=>{
             Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
@@ -212,8 +418,8 @@ async function verifyQueueRefresh(page, browser, instance, screenshot) {
         });
         await rows.getByText(subject,{exact:true}).waitFor({state:'hidden',timeout:5000});
         assert.equal(Number(await open.innerText()),before);
-        await screenshot('workload-auto-closed');
-        await queueScreenshot('queue-auto-closed');
+
+        await checkQueueLayout('queue-auto-closed');
         // A search control in use and an open Create Ticket draft must not be disrupted.
         await search.focus();
         let requests = queueRequests;
@@ -245,7 +451,7 @@ async function verifyQueueRefresh(page, browser, instance, screenshot) {
         await page.getByText('Automatic refresh failed. Retrying…',{exact:false}).waitFor();
         assert.equal(await rows.innerText(),beforeFailure);
         assert.equal(await page.locator('[data-ticket-workload]').innerText(),workload);
-        await queueScreenshot('workload-refresh-retry');
+        await checkQueueLayout('workload-refresh-retry');
         await returnToTab(page);
         await page.getByText('Automatic refresh failed. Retrying…',{exact:false}).waitFor({state:'hidden'});
         // A delayed older background result must not overwrite a newer filter response.
@@ -412,7 +618,7 @@ async function verifyRetainedFocus(page,browser,instance){
 async function run() {
     let instance, browser;
     try {
-        instance = await startServer('Europe/London','batch3');
+        instance = await startServer('Europe/London','ticket-management');
         browser = await chromium.launch({headless:true, executablePath:process.env.CAFFOOT_CHROMIUM_PATH || undefined});
         const context = await browser.newContext({ignoreHTTPSErrors:true, viewport:{width:1440,height:960}});
         const page = await context.newPage();
@@ -425,7 +631,7 @@ async function run() {
         }
         assert.ok(healthy, fs.readFileSync(instance.logfile,'utf8'));
         await signIn(page,instance,'Alex Morgan');
-        if(process.env.CAFFOOT_FOCUS_REGRESSION==='1'){
+        if(focusOnly){
             await verifyRetainedFocus(page,browser,instance);
             assert.deepEqual(errors,[]);
             await context.close();
@@ -453,20 +659,8 @@ async function run() {
         assert.deepEqual(underlying,['2020-01-01','2020-01-01']);
         assert.deepEqual(await report.locator('[data-report-metric]').allTextContents(),['0','0','0','—']);
         console.log(JSON.stringify({underlying,displayed,preference:(await waitForPreference(page,instance,saved)).preference,chromium:browser.version()}));
-        if (process.env.CAFFOOT_BATCH3_BASELINE==='1') {
-            assert.ok(displayed.some(value=>value!=='01/01/2020'),'Baseline did not reproduce the visible date restoration failure');
-            if (screenshotFolder) {
-                fs.mkdirSync(screenshotFolder,{recursive:true});
-                await page.screenshot({path:path.join(screenshotFolder,'baseline-restored-dates.png')});
-            }
-        } else {
             assert.deepEqual(displayed,['01/01/2020','01/01/2020']);
-            const screenshot = async name => {
-                if (!screenshotFolder) return;
-                fs.mkdirSync(screenshotFolder,{recursive:true});
-                await page.screenshot({path:path.join(screenshotFolder,name+'.png'),animations:'disabled'});
-            };
-            await screenshot('restored-empty-dates');
+
             const ukDate = instance.date.split('-').reverse().join('/');
             // Start with a different technician: their preference must not inherit Alex's.
             await signOut(page,instance);
@@ -488,7 +682,7 @@ async function run() {
             assert.deepEqual(await visible.evaluateAll(inputs=>inputs.map(input=>input.value)),[ukDate,ukDate]);
             const weekend = [0,6].includes(new Date(instance.date).getUTCDay());
             assert.deepEqual(await report.locator('[data-report-metric]').allTextContents(),['4','2','1',weekend?'0h 0m':'1h 0m']);
-            await screenshot('restored-populated-dates');
+
             await signOut(page,instance);
             await signIn(page,instance,'Alex Morgan');
             assert.equal(await period.inputValue(),'custom');
@@ -496,8 +690,7 @@ async function run() {
             assert.deepEqual(await report.locator('[data-report-metric]').allTextContents(),['0','0','0','—']);
             assert.deepEqual((await waitForPreference(page,instance,saved)).counts,{created:0,closed:0,reopened:0});
             console.log('Empty and populated custom dates restored after real sign-out and sign-in; independent technician preferences verified.');
-            await verifyQueueRefresh(page,browser,instance,screenshot);
-        }
+            await verifyQueueRefresh(page,browser,instance);
         assert.deepEqual(errors,[]);
         await context.close();
     } finally {
@@ -506,4 +699,14 @@ async function run() {
         fs.rmSync(temporary,{recursive:true,force:true});
     }
 }
-run().catch(error=>{console.error(error);process.exitCode=1;});
+await run();
+
+}
+
+async function main(){
+ await verifyQueueAndFocus(false);
+ await verifyQueueAndFocus(true);
+ await verifyTicketHeader();
+ await verifyUnreadReceipts();
+}
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
