@@ -21,6 +21,7 @@ async function checkNativeSettings({page}) {
   assert.ok(await authenticate.isChecked());
   assert.ok(await form.locator('[name="password"]').isEnabled());
   await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+  await page.locator('#support-dates-tab').click();
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');
   await dateText.waitFor();

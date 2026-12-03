@@ -43,7 +43,9 @@ async function checkDashboard(session) {
   assert.equal(reports.racks[0].rear, 0);
   assert.equal(reports.subnets[0].capacity, 254);
   assert.equal(reports.subnets[0].assigned, 4);
-  assert.equal(reports.subnets[0].reserved, 0);
+  // The gateway address is reserved even without a separate allocation record.
+  assert.equal(reports.subnets[0].reserved, 1);
+  assert.equal(reports.subnets[0].available, 249);
   // The report writer must protect spreadsheets from executable formula cells.
   const cells = await page.evaluate(() => ['=SUM(A1)', ' +1', '-1', '@command', 'Quote " and comma,']
     .map(value => escapeCsvCellAndNeutraliseSpreadsheetFormula(value)));
