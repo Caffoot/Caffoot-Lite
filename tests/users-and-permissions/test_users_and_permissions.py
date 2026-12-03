@@ -1,7 +1,5 @@
 """Check reviewed role changes, account controls and private personal profiles."""
 import base64
-import copy
-import json
 import sqlite3
 import time
 import unittest
@@ -12,7 +10,7 @@ from backend.permissions import can_access, create_user, delete_user, reset_user
 from backend.profiles import (StaleProfileEdit, read_profile, read_profile_photo, remove_profile_photo,
                               save_profile, save_profile_photo)
 from backend.role_policy import evaluate_role_policy
-from backend.roles import CONFIRMATION_SECONDS, account_access_details, confirm_role_change, preview_role_change, role_catalogue
+from backend.roles import account_access_details, confirm_role_change, preview_role_change, role_catalogue
 from backend.schema import initialise_database
 from backend.sessions import login_session, session_account
 from enabled_inventory import enable_inventory_features

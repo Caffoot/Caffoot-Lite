@@ -4,7 +4,7 @@ const {run} = require('../fixtures/browser-session.cjs');
 
 async function checkNativePermissions({page}) {
   await page.evaluate(() => switchTab('users'));
-  await page.locator('[data-action="select-users-tab"][data-tab="roles"]').click();
+  await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
   await page.locator('[data-role-command="create"]').click();
   const form = page.locator('#role-definition-form');
   await form.waitFor();
@@ -32,7 +32,7 @@ async function checkUsersAndPermissions(session) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('users'));
-  await page.locator('[data-action="select-users-tab"][data-tab="roles"]').click();
+  await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
   assert.ok(await page.getByText('Fictional Readers', {exact: true}).isVisible());
 }
 
