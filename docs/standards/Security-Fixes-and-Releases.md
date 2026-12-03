@@ -21,13 +21,13 @@ This is Caffoot Lite's **short, repeatable process** for correcting security pro
 
 ### Important Release-Workflow Check
 
-### Publish Caffoot Lite In One Controlled Run
+### Publish Release In One Controlled Run
 
-The [Publish Caffoot Lite workflow](../../.github/workflows/publish-release.yml) is the **only publishing entry point**. It runs on a manual GitHub Actions request, rather than publishing automatically when a PR is merged or a tag is pushed. It supports stable version numbers such as `2.0.3` and `2.1`; the leading `v` is optional.
+The [Publish Release workflow](../../.github/workflows/publish-release.yml) is the **only publishing entry point**. It runs on a manual GitHub Actions request, rather than publishing automatically when a PR is merged or a tag is pushed. It supports stable version numbers such as `2.0.3` and `2.1`; the leading `v` is optional.
 
 After the version's development and release-preparation pull requests have been reviewed and merged, and **only after the owner has explicitly approved publication**:
 
-1. Open [GitHub → Actions](https://github.com/Caffoot/Caffoot-Lite/actions), choose **Publish Caffoot Lite**, then **Run workflow**.
+1. Open [GitHub → Actions](https://github.com/Caffoot/Caffoot-Lite/actions), choose **Publish Release**, then **Run workflow**.
 2. Select **main**, enter the approved version number, and select **Run workflow**.
 3. Review the workflow results. Do **not** tell users to pull the new image until the GitHub Release and the public multi-platform image are confirmed.
 
@@ -69,7 +69,7 @@ Exceptions are deliberate: older release notes/archives/tags, dated milestone ev
 Read-only candidate checks require truthful unreleased notices and private-image/TZ settings. A target-only README passes without calling an earlier release current; the complete v2.1 guide, installation, Portainer and release-note archives, both legacy path sets and their anchors remain required. The candidate selector remains specific to the approved v2.2/Milestone 01 transition; each later milestone needs its own scoped adaptation and tests. Do not claim that preparing this permanent publication gate validates an unapproved v2.3 candidate.
 
 
-The existing [release documentation check](../../.github/workflows/release-documentation.yml) retains the protected-branch job identifier `release-documentation`. The [backend tests](../../.github/workflows/backend-tests.yml), [browser tests](../../.github/workflows/browser-compat.yml), [Docker lifecycle test](../../.github/workflows/compose-lifecycle.yml) and [Git history secret scan](../../.github/workflows/git-history-secrets.yml) have different triggers. Inspect the actual run for the relevant commit: **a skipped or untriggered workflow is not a pass**. See [GitHub Actions](https://github.com/Caffoot/Caffoot-Lite/actions).
+The existing [Release Documentation](../../.github/workflows/release-documentation.yml) retains the protected-branch job identifier `release-documentation`. The [Application Backend Tests](../../.github/workflows/backend-tests.yml), [Application Browser Tests](../../.github/workflows/browser-compat.yml), [Docker Tests](../../.github/workflows/compose-lifecycle.yml) and [Security Checks](../../.github/workflows/git-history-secrets.yml) have different triggers. Inspect the actual run for the relevant commit: **a skipped or untriggered workflow is not a pass**. See [GitHub Actions](https://github.com/Caffoot/Caffoot-Lite/actions).
 
 ### Archive The Completed Development Handover Before Publication
 

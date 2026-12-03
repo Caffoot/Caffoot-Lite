@@ -1,4 +1,4 @@
-name: Release documentation consistency
+name: Release Documentation
 
 # Keep the required 'release-documentation' branch check unchanged.
 # A reusable check also protects manual releases, without version-specific edits.

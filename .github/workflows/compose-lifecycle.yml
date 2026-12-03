@@ -1,4 +1,4 @@
-name: Caffoot Lite Docker Compose lifecycle
+name: Docker Tests
 
 on:
   push:

@@ -1,4 +1,4 @@
-name: Publish Caffoot Lite
+name: Publish Release
 
 # The only publishing entry point: manually approved from protected main.
 # Pull requests run a read-only rehearsal of version checks, never publication.

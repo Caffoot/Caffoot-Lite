@@ -46,12 +46,12 @@ The 25 earlier audit, workflow, test-matrix and draft migration documents are ac
 
 ## GitHub Actions
 
-- [Backend](../../.github/workflows/backend-tests.yml) — syntax checking and Python unit tests.
-- [Chromium](../../.github/workflows/browser-compat.yml) — browser compatibility checks of real application workflows.
-- [Compose lifecycle](../../.github/workflows/compose-lifecycle.yml) — opt-in Docker integration check.
-- [Release documentation](../../.github/workflows/release-documentation.yml) — required `release-documentation` pull-request status check; its check identifier must remain stable.
-- [Git history secret scan](../../.github/workflows/git-history-secrets.yml) — full-history secret scan on pull requests and main.
-- [Publish Caffoot Lite](../../.github/workflows/publish-release.yml) — owner-started release workflow with read-only pull-request preflight and shared release checks; publication requires a separate explicit owner decision.
+- [Application Backend Tests](../../.github/workflows/backend-tests.yml) — syntax checking and Python unit tests.
+- [Application Browser Tests](../../.github/workflows/browser-compat.yml) — browser compatibility checks of real application workflows.
+- [Docker Tests](../../.github/workflows/compose-lifecycle.yml) — opt-in Docker integration check.
+- [Release Documentation](../../.github/workflows/release-documentation.yml) — required `release-documentation` pull-request status check; its check identifier must remain stable.
+- [Security Checks](../../.github/workflows/git-history-secrets.yml) — full-history secret scan on pull requests and main.
+- [Publish Release](../../.github/workflows/publish-release.yml) — owner-started release workflow with read-only pull-request preflight and shared release checks; publication requires a separate explicit owner decision.
 - [Release preflight verifier](../../scripts/verify_release.py) and [focused tests](../../tests/test_release_preflight.py) — verify that the version shown in About matches release notes, Portainer and current installation guidance, without publishing anything. A read-only PR check permits an explicitly unreleased README target with draft notes while checking the published installation files. An explicit publication version must match every release file; the read-only allowance grants no publication rights.
 
 Workflows have path filters to conserve CI minutes. A documentation-only PR may not trigger backend or browser checks; don't claim it did. The manual publishing workflow calls the existing test workflows at the release gate, regardless of PR path filters, and publishes nothing unless each required job succeeds.

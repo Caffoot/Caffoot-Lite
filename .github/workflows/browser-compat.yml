@@ -1,4 +1,4 @@
-name: Caffoot Lite browser compatibility
+name: Application Browser Tests
 
 on:
   push:

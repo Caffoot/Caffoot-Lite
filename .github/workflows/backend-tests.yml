@@ -1,4 +1,4 @@
-name: Caffoot Lite backend tests
+name: Application Backend Tests
 
 on:
   push:
