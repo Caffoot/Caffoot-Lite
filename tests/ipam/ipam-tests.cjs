@@ -55,8 +55,12 @@ async function checkIpam(session) {
   await page.locator('form[data-form-action="ip"]').evaluate(form => form.requestSubmit());
   await persisted(page, value => value.ipAllocations['10.80.0.2']?.notes === 'Fictional address note', 'Address notes');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  const beforeGateway = await state(page);
   await page.evaluate(() => openIpModal('10.80.0.1'));
-  assert.equal(await page.locator('form[data-form-action="ip"]').count(), 0);
+  // The closed modal retains its previous form; the gateway must not reopen it.
+  assert.ok(await page.locator('#modal-container').isHidden());
+  assert.equal(await page.locator('#toast-message').textContent(), 'Gateway 10.80.0.1 is protected. Edit the network device instead.');
+  assert.deepEqual((await state(page)).ipAllocations, beforeGateway.ipAllocations);
   // Multiple-subnet preview creates neither networks nor VLANs until all rows are valid.
   const beforeBatch = await state(page);
   await page.evaluate(() => openMultipleSubnets());
