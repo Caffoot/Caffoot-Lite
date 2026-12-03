@@ -1,9 +1,16 @@
 """Check ticket conversations, audience changes and the retained service history."""
 import base64
+import http.client
+import json
 import sqlite3
+import tempfile
+import threading
 import time
 import unittest
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from http.server import ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -11,7 +18,9 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.device_assignments import assign_devices
 from backend.device_handovers import device_handover_context, reassign_device
 from backend.device_saves import create_device
+from backend.http_security import COOKIE_NAME
 from backend.mfa import code_at
+from backend.request_auth import csrf_for_session
 from backend.schema import initialise_database
 from backend.service_desk import read_ticket, read_ticket_attachment, read_ticket_categories, read_ticket_list, save_ticket_request
 from backend.service_desk_email import authorised_mailbox
@@ -19,7 +28,8 @@ from backend.service_desk_attachments import validate_ticket_attachments
 from backend.service_desk_calendar import DEFAULT_WORKING_HOURS, activate_deployment_timezone, eligible_working_time
 from backend.service_desk_reads import acknowledge_conversation, conversation_read_proof, read_unread_counts
 from backend.service_desk_reporting import read_service_desk_report, save_report_period
-from backend.sessions import login_session
+from backend.server import Handler
+from backend.sessions import _digest, login_session
 from backend.staff_directory import save_department, save_staff_member
 from uuid import uuid4
 from enabled_inventory import enable_inventory_features
@@ -173,3 +183,113 @@ class ServiceDeskTests(unittest.TestCase):
         self.assertEqual(report['averageSeconds'], 3600)
         with self.assertRaises(ValueError):
             save_report_period(self.database, self.owner, {'period': 'custom', 'from': '2026-12-04', 'to': '2026-12-03'})
+
+    def test_original_request_http_acknowledgement_requires_current_exact_snapshot(self):
+        # Reuse the existing custody and ticket setup. Two real sessions and a
+        # separate account must not be able to reuse another reader's proof.
+        ticket = self.write(self.employee, 'personal', self.payload)['id']
+        reader = self.database.execute(
+            "INSERT INTO accounts(username,password_hash,mfa_secret,mfa_confirmed) "
+            "VALUES('receipt-reader','fixture hash','fixture secret',1)"
+        ).lastrowid
+        self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',
+                                  [(reader, section, 'read') for section in ('Devices', 'Service Desk')])
+        reader_token, alternate_token = uuid4().hex * 2, uuid4().hex * 2
+        self.database.executemany('INSERT INTO account_sessions VALUES(?,?,9999999999,1)',
+                                  [(_digest(token), reader) for token in (reader_token, alternate_token)])
+        self.database.commit()
+        self.assertIsNone(conversation_read_proof(self.database, reader, 'it', ticket, reader_token, []))
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        filename = Path(directory.name) / 'receipts.sqlite3'
+        with closing(sqlite3.connect(filename)) as target:
+            self.database.backup(target)
+        origin = 'https://caffoot.example'
+        for target, value in (('backend.server.DB_PATH', filename), ('backend.server.PUBLIC_ORIGIN', origin)):
+            setting = patch(target, value)
+            setting.start()
+            self.addCleanup(setting.stop)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        def stop_server():
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+        self.addCleanup(stop_server)
+        path = f'/api/service-desk/it/tickets/{ticket}'
+
+        def request(route, *, token=reader_token, payload=None, headers=None):
+            supplied = {'Origin': origin, 'Cookie': COOKIE_NAME + '=' + token,
+                        'X-CSRF-Token': csrf_for_session(token)}
+            if payload is not None:
+                supplied['Content-Type'] = 'application/json'
+            supplied.update(headers or {})
+            with closing(http.client.HTTPConnection(*server.server_address, timeout=10)) as client:
+                client.request('GET' if payload is None else 'POST', route,
+                               None if payload is None else json.dumps(payload), supplied)
+                response = client.getresponse()
+                return response.status, json.loads(response.read())
+
+        def receipts():
+            with closing(sqlite3.connect(filename)) as db:
+                return db.execute('SELECT account_id,ticket_id FROM service_desk_ticket_reads ORDER BY account_id').fetchall()
+
+        def unread(token=reader_token):
+            status, result = request('/api/service-desk/it/unread', token=token)
+            self.assertEqual(status, 200, result)
+            return result['tickets']['it']
+
+        self.assertEqual(unread(), {str(ticket): 1})
+        self.assertEqual(request(path)[1]['unreadCount'], 1)
+        self.assertEqual(request(path+'/history')[0], 200)
+        status, snapshot = request(path+'/messages')
+        self.assertEqual(status, 200, snapshot)
+        self.assertEqual(snapshot['messages'], [])
+        self.assertEqual(snapshot['originalRequest']['body'], self.payload['description'])
+        proof = snapshot['readProof']
+        self.assertTrue(proof)
+        self.assertEqual(receipts(), [])
+        for token in (self.token, alternate_token):
+            self.assertEqual(request(path+'/read', token=token, payload={'proof': proof})[0], 403)
+        for headers in ({'Origin': 'https://outside.example'}, {'X-CSRF-Token': ''},
+                        {'Sec-Fetch-Site': 'cross-site'}):
+            self.assertEqual(request(path+'/read', payload={'proof': proof}, headers=headers)[0], 403)
+        with patch('backend.service_desk_reads._PROOF_SECONDS', 0):
+            expired = request(path+'/messages')[1]['readProof']
+        self.assertEqual(request(path+'/read', payload={'proof': expired})[0], 403)
+        with closing(sqlite3.connect(filename)) as db, db:
+            db.execute("UPDATE service_desk_tickets SET description='Changed original' WHERE id=?", (ticket,))
+        self.assertEqual(request(path+'/read', payload={'proof': proof})[0], 403)
+        self.assertEqual(receipts(), [])
+        self.assertEqual(unread(), {str(ticket): 1})
+
+        proof = request(path+'/messages')[1]['readProof']
+        with closing(sqlite3.connect(filename)) as db, db:
+            db.execute("UPDATE account_permission_overrides SET level='deny' WHERE account_id=? AND section='Service Desk'", (reader,))
+        self.assertEqual(request(path+'/read', payload={'proof': proof})[0], 403)
+        with closing(sqlite3.connect(filename)) as db, db:
+            db.execute("UPDATE account_permission_overrides SET level='read' WHERE account_id=? AND section='Service Desk'", (reader,))
+            db.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'")
+        self.assertEqual(request(path+'/read', payload={'proof': proof})[0], 404)
+        self.assertEqual(receipts(), [])
+        with closing(sqlite3.connect(filename)) as db, db:
+            db.execute("UPDATE organisation_features SET enabled=1 WHERE feature='devices'")
+        # A reply received after display must remain unread.
+        proof = request(path+'/messages')[1]['readProof']
+        status, result = request(path+'/messages', token=self.token, payload={'body': 'Later reply'})
+        self.assertEqual(status, 200, result)
+        self.assertEqual(request(path+'/read', payload={'proof': proof}), (200, {'unreadCount': 1}))
+        self.assertEqual(receipts(), [(reader, ticket)])
+        with closing(sqlite3.connect(filename)) as db:
+            self.assertEqual(db.execute('SELECT * FROM service_desk_message_reads').fetchall(), [])
+            db.execute('PRAGMA foreign_keys=ON')
+            initialise_database(db)
+            with patch('backend.service_desk_reads._PROOF_KEY', b'restarted-server-key'):
+                self.assertEqual(read_unread_counts(db, reader, 'it')['tickets']['it'], {str(ticket): 1})
+        latest = request(path+'/messages')[1]['readProof']
+        self.assertEqual(request(path+'/read', payload={'proof': latest}), (200, {'unreadCount': 0}))
+        self.assertEqual(unread(), {})
+        self.assertEqual(unread(self.token), {str(ticket): 1})
