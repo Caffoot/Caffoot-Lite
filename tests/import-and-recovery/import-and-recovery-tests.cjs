@@ -8,8 +8,17 @@ async function checkImport({page}) {
     subnets: [], vlans: [], racks: [], rackAccessories: [], ipAllocations: {},
     caffootBackup: {format: 'caffoot-inventory', schemaVersion: 1, app: 'Caffoot Lite', appVersion: '1.3.3', exportedAt: '2026-12-03T10:00:00Z'}};
   // A legacy Access Point must receive an explicit supported mounting choice before approval.
-  const conflicting = {...backup, devices: [{...backup.devices[0], id: 'access-point', name: 'Imported Access Point', type: 'Access Point', mountType: 'Rack Mounted'}]};
-  await page.locator('#import-file').setInputFiles({name: 'mount-review.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(conflicting))});
+  const conflicting = {...backup,
+    racks: [{id: 'legacy-rack', name: 'Fictional Legacy Rack', heightU: 42, widthMm: 600, depthMm: 800}],
+    devices: [{...backup.devices[0], id: 'access-point', name: 'Imported Access Point', type: 'Access Point',
+      mountType: 'Rack Mounted', rackId: 'legacy-rack', rackUStart: 2, rackUEnd: 2, rackUHeight: 1}]};
+  async function upload(value, name) {
+    const response = page.waitForResponse(r => r.url().endsWith('/api/import/preview') && r.request().method() === 'POST');
+    await page.locator('#import-file').setInputFiles({name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(value))});
+    const result = await response;
+    assert.equal(result.status(), 200, await result.text());
+  }
+  await upload(conflicting, 'mount-review.json');
   const mount = page.locator('[data-next-ap-mount]');
   await mount.waitFor();
   await page.locator('[data-next-import-action="choices"]').click();
@@ -21,15 +30,15 @@ async function checkImport({page}) {
   await page.locator('[data-next-import-action="cancel"]').click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   assert.deepEqual(await state(page), before);
-  const upload = () => page.locator('#import-file').setInputFiles({name: 'fictional-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup))});
-  await upload();
+  await upload(backup, 'fictional-backup.json');
   await page.locator('#next-import-replace-approval').waitFor();
   assert.deepEqual(await state(page), before);
   await page.locator('[data-next-import-action="confirm"]').click();
   assert.deepEqual(await state(page), before);
   await page.locator('[data-next-import-action="cancel"]').click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
   assert.deepEqual(await state(page), before);
-  await upload();
+  await upload(backup, 'fictional-backup.json');
   await page.locator('#next-import-replace-approval').check();
   await page.locator('[data-next-import-action="confirm"]').click();
   await persisted(page, inventory => inventory.devices.length === 1 && inventory.devices[0].name === 'Imported Printer', 'Approved import');
