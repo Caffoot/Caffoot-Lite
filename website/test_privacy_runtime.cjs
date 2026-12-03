@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const path = require('node:path');
 const template = fs.readFileSync(path.join(__dirname, 'assets', 'privacy.js'), 'utf8');
-const SOURCE = template.replace(/(?<=const ROUTES = Object.freeze\()\[[^\n]*\](?=\);)/, JSON.stringify(['/', '/privacy/', '/documentation/v2.2/devices/', '/documentation/v2.2.1/personal-details/']))
+const SOURCE = template.replace(/(?<=const ROUTES = Object.freeze\()\[[^\n]*\](?=\);)/, JSON.stringify(['/', '/privacy/', '/documentation/v2.2/devices/', '/documentation/personal-details/']))
   .replace(/(?<=const EVENTS = Object.freeze\()\{[^\n]*\}(?=\);)/, JSON.stringify({github_repository_click: ['https://github.com/Caffoot/Caffoot-Lite'], download_link_click: ['https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1']}));
 const KEY = 'caffoot.analytics-preference.v1';
 const ACTIVE = "{enabled: true, endpoint: 'https://collector.example.test/api/send', websiteId: '00000000-0000-4000-8000-000000000001', approvedOrigin: 'https://collector.example.test'}";
@@ -62,8 +62,8 @@ function fixture({active = false, initial, shared = new Map(), dnt, failure, con
     }
   };
 }
-function preference(choice = 'allow', savedAt = Date.UTC(2026, 10, 30, 12), expiresAt = Date.UTC(2027, 4, 30, 12)) {
-  return JSON.stringify({version: 1, choice, savedAt, expiresAt});
+function preference(choice = 'allow', savedAt = Date.UTC(2026, 10, 30, 12), expiresAt = Date.UTC(2027, 4, 30, 12), version = 2) {
+  return JSON.stringify({version, choice, savedAt, expiresAt});
 }
 
 test('default and ignored invitation make no requests and do not steal focus', () => {
@@ -90,6 +90,27 @@ test('Decline persists six months and does not restrict ordinary page handlers',
   assert.equal(f.shared.get(KEY), preference('decline')); assert.equal(f.requests.length, 0);
   const next = fixture({active: true, shared: f.shared}); assert.equal(next.elements['analytics-panel'].hidden, true);
   next.open(); assert.match(next.elements['analytics-status'].textContent, /Decline Analytics.*off/);
+});
+test('deployed preference compatibility preserves valid old declines and requires fresh old allows', () => {
+  const oldDecline = preference('decline', undefined, undefined, 1);
+  const declined = fixture({active: true, initial: oldDecline});
+  declined.click(); declined.fire('focus');
+  assert.equal(declined.shared.get(KEY), oldDecline);
+  assert.equal(declined.elements['analytics-panel'].hidden, true);
+  assert.equal(declined.requests.length, 0);
+  const oldAllow = preference('allow', undefined, undefined, 1);
+  const allowed = fixture({active: true, initial: oldAllow});
+  allowed.click(); allowed.fire('focus');
+  assert.equal(allowed.shared.has(KEY), false);
+  assert.equal(allowed.elements['analytics-panel'].hidden, false);
+  assert.equal(allowed.requests.length, 0);
+  allowed.choose('allow');
+  assert.equal(allowed.shared.get(KEY), preference());
+  assert.equal(allowed.requests.length, 1);
+  const expired = fixture({active: true, initial: preference('decline', Date.UTC(2026, 0, 1), Date.UTC(2026, 6, 1), 1)});
+  assert.equal(expired.shared.has(KEY), false);
+  assert.equal(expired.elements['analytics-panel'].hidden, false);
+  assert.equal(expired.requests.length, 0);
 });
 test('both choices expire at six calendar months; expired record is removed and no further requests occur', () => {
   for (const choice of ['allow', 'decline']) {
@@ -141,7 +162,7 @@ test('clear-all storage across tabs revokes; foreground rechecks consent even if
   assert.equal(g.requests.length, 1); assert.ok(g.requests[0].options.signal.aborted);
 });
 test('missing, malformed, unsupported, future, expired and extended preferences fail closed', () => {
-  for (const initial of [undefined, 'broken', 'null', '{}', '[]', preference('yes'), preference().replace('"version":1', '"version":2'), preference('allow', Date.UTC(2027, 0, 1), Date.UTC(2027, 6, 1)), preference('allow', Date.UTC(2026, 0, 1), Date.UTC(2026, 6, 1)), JSON.stringify({...JSON.parse(preference()), expiresAt: 9999999999999}), JSON.stringify({...JSON.parse(preference()), ip: 'forbidden'})]) {
+  for (const initial of [undefined, 'broken', 'null', '{}', '[]', preference('yes'), preference().replace('"version":2', '"version":3'), preference('allow', Date.UTC(2027, 0, 1), Date.UTC(2027, 6, 1)), preference('allow', Date.UTC(2026, 0, 1), Date.UTC(2026, 6, 1)), JSON.stringify({...JSON.parse(preference()), expiresAt: 9999999999999}), JSON.stringify({...JSON.parse(preference()), ip: 'forbidden'})]) {
     const f = fixture({active: true, initial}); f.click(); assert.equal(f.requests.length, 0, initial); assert.equal(f.elements['analytics-panel'].hidden, false);
   }
 });
@@ -175,13 +196,13 @@ test('invalid, local, insecure, credentialled or mismatched activation endpoints
   for (const url of ['http://caffoot.co.uk/', 'https://other.example.test/', 'file:///offline/index.html']) { const f = fixture({active: true, initial: preference(), url}); f.click(); assert.equal(f.requests.length, 0); }
 });
 
-test('candidate guide route stays offline and uses only its approved normalised path in the fake active fixture', () => {
-  const url = 'https://caffoot.co.uk/documentation/v2.2.1/personal-details/index.html?private=secret#private';
+test('current guide route stays offline and uses only its approved normalised path in the fake active fixture', () => {
+  const url = 'https://caffoot.co.uk/documentation/personal-details/index.html?private=secret#private';
   const offline = fixture({url, initial: preference()});
   offline.click(); offline.fire('focus');
   assert.equal(offline.requests.length, 0);
   const active = fixture({active: true, url, initial: preference()});
   assert.equal(active.requests.length, 1);
-  assert.equal(active.requests[0].body.payload.url, '/documentation/v2.2.1/personal-details/');
+  assert.equal(active.requests[0].body.payload.url, '/documentation/personal-details/');
   assert.equal(JSON.stringify(active.requests).includes('secret'), false);
 });

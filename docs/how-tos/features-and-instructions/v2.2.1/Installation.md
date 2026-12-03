@@ -25,7 +25,7 @@ Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do no
 3. Reserve separate storage and capacity for the image/build, growing SQLite data, ticket attachment bytes, profile/branding images and complete protected backup copies. No universal minimum disk/RAM requirement is specified. Check free capacity for the intended workload and retention; the 100 MB attachment allowance is per ticket, not an installation storage cap.
 4. Choose a distinct project/stack, container identity, host endpoint and data mount. Keep production and other installations inaccessible to an isolated test stack. Copied data may contain active accounts, private files and SMTP settings: isolate it and use controlled mail destinations before exercising notifications. Never reuse a production mount for an isolated test.
 5. Keep the existing repository YAML unchanged. Make your installation-specific copy or Portainer editor configuration privately. Protect saved environment/configuration and backups. Do not put passwords, mail credentials or private certificates in Git, tickets or screenshots.
-6. Select the organisation's IANA time zone before starting. `Europe/London` is a **UK example**, not a default. The examples require `TZ` through the shell, a private environment file or Portainer stack environment settings. There is no default; an empty or missing value fails configuration validation. Use an IANA name, not a fixed clock offset. [Time zone configuration and warnings](Service-Desk-Time-Zone.md)
+6. Check your organisation's time zone before starting. The installation examples use `TZ: "Europe/London"` for the UK. If your organisation is elsewhere, change it directly in the example to your local IANA time zone (for example `Europe/Paris` or `America/New_York`). Use a named time zone, not a fixed clock offset. [Time zone configuration and warnings](Service-Desk-Time-Zone.md)
 
 ## Understand The Examples
 
@@ -81,7 +81,7 @@ Proceed only after approval for the intended installation. Preparing or validati
 
 1. In the intended Docker environment, confirm verified publication and that `ghcr.io/caffoot/caffoot-lite:v2.2.1` supports your server architecture before pulling it. Verify the actual image identity and `org.opencontainers.image.revision` against the release source. A tag alone is not proof of identity.
 2. In Portainer choose **Stacks → Add stack**, use a distinct stack name, then **Web editor**. Paste a private copy of the [Portainer example](portainer-v2.2.1.yaml).
-3. Supply the correct IANA `TZ` through the stack's environment settings. The required-variable expression fails when no time zone is supplied. Never insert a token into a shared stack definition.
+3. Check the `TZ: "Europe/London"` line in the stack. Change it to your organisation's local time zone if needed. No separate Portainer time-zone environment variable is required. Never insert a token into a shared stack definition.
 4. Review/change the example addresses, all three host-port references, `TZ`, container name and storage for this isolated instance. Keep the service name `caffoot-lite`. For an existing instance, stop here and follow its preserved upgrade/configuration procedure instead of changing its mount.
 5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. If image access fails, stop and check publication, image architecture and access rather than substituting an unverified image.
 6. Continue with HTTPS verification and initial setup below. Deployment/healthy status alone does not prove browser trust, authentication or data preservation.
@@ -103,10 +103,9 @@ Use a separate isolated instance when testing a source build or upgrade; do not 
    export CAFFOOT_WEB_ADDRESS='https://192.0.2.40:8446'
    export CAFFOOT_SERVER_ADDRESS='192.0.2.40'
    export CAFFOOT_PORT='8446'
-   export TZ='Europe/London' # UK example only; choose your organisation's zone
    ```
 
-3. Put your private configuration copy beside the original example file, using a distinct filename, so `../../../..` still resolves to the same source root; if storing it elsewhere, explicitly set its build context to the absolute verified source root. The `TZ` expression reads the exported IANA name; no YAML edit is needed for it. A private `.env` file can supply these values instead; use an explicit `--env-file /path/to/private.env` consistently if it is outside Compose's normal environment-file location. Keep it outside Git and protect it as installation configuration. Retain the intended `/data` mapping. Use a distinct project consistently; for illustration, commands below use `aster-review`. In every command replace `/path/to/private-installation.yaml` with the absolute path to that edited private copy.
+3. Put your private configuration copy beside the original example file, using a distinct filename, so `../../../..` still resolves to the same source root; if storing it elsewhere, explicitly set its build context to the absolute verified source root. Edit the `TZ: "Europe/London"` line in your private YAML copy if your organisation uses a different time zone. A private `.env` file can supply the address and port values instead; use an explicit `--env-file /path/to/private.env` consistently if it is outside Compose's normal environment-file location. Keep it outside Git and protect it as installation configuration. Retain the intended `/data` mapping. Use a distinct project consistently; for illustration, commands below use `aster-review`. In every command replace `/path/to/private-installation.yaml` with the absolute path to that edited private copy.
 4. Validate the configuration without starting services:
 
    ```sh
@@ -161,6 +160,16 @@ A fresh database has no fixed/default administrator password and no public regis
 2. Sign in through trusted HTTPS and check the expected installation: existing accounts/data for an upgrade/recovery, or the new setup for a new installation. Open representative permitted records and verify feature choices and the applied time zone.
 3. As part of separately authorised installation verification, recreate/restart using the **same** mount and settings, then check sign-in, HTTPS fingerprint and records remain. Recreating is not a backup. Do not run deletion or recovery rehearsals merely because this guide lists verification steps.
 4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
+
+## Back Up And Maintain Your Installation
+
+Once Caffoot Lite is working, use the following examples with the same Portainer stack, image and data storage that you just configured:
+
+- [Back Up Caffoot Lite](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) — protect the complete installation, whether you use a named volume or your own folder.
+- [Restore Caffoot Lite](Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation) — restore the complete archive into a new empty storage location using the matching image and saved settings.
+- [Recover Administrator Access](Roles-Section-Permissions-and-MFA.md#recover-administrator-access) — use the existing host-only recovery command if the sole administrator cannot sign in.
+
+Keep a protected copy of your backup and stack settings outside the Docker host, and verify recovery in a separate installation before relying on it.
 
 ## Troubleshoot Without Discarding Data
 

@@ -9,7 +9,8 @@ Choose the procedure for the installation you already have.
 | The standalone v1.3.3 HTML application | Export its inventory with **Download Backup**, then use [Import legacy inventory](#import-legacy-inventory). This is a one-way transfer of inventory into Docker. |
 | An existing Caffoot Lite v2.2 Docker installation | Read [Upgrade v2.2 To v2.2.1](#upgrade-v22-to-the-v221-candidate), after an authorised isolated rehearsal. Both use schema 32. |
 | An existing v2.1 Docker installation | Read the retained [v2.1 → v2.2 migration reference](#upgrade-a-v21-docker-installation) and published v2.2 guidance; no direct v2.1 → v2.2.1 rehearsal is claimed. |
-| A Docker installation that needs recovery | Use your external backup tooling and [restore the complete installation with its matching image](#restore-a-complete-installation). A standalone inventory JSON file cannot recover a Docker installation. |
+| A working Docker installation that needs a backup | Follow [Back Up A Complete Installation](#back-up-a-complete-installation). |
+| A Docker installation that needs recovery | Follow [Restore A Complete Installation](#restore-a-complete-installation) using its matching image. A standalone inventory JSON file cannot recover a Docker installation. |
 
 ## Version And Recovery Limits
 
@@ -133,25 +134,131 @@ Reactivation later leaves the login disabled. An administrator must first reacti
 
 ## Back Up A Complete Installation
 
-Use trusted external host/volume backup tooling selected for your installation. Caffoot Lite provides no full-installation recovery export through the browser. This stopped-volume procedure does not establish successful recovery for your installation. An unreadable, incomplete or untested archive has not been proved recoverable.
+Use this example if you installed v2.2.1 using the [Portainer stack](Installation.md#method-1-portainer-stack-editor). It backs up the complete stopped `/data` mount, whether you chose a Docker-managed named volume or your own host directory. You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. Use the actual container name if you changed `caffoot-lite`. For rootless Docker, remapped users or custom data paths, use a suitable backup tool that preserves those mappings and all persistent locations.
 
-1. Record the exact running image digest or revision and architecture, your Compose project or Portainer stack, and the actual mount at `/data`. In Compose, inspect the running service container's mounts. In Portainer, check the container's mount details and **Volumes**. For Docker-managed storage, use the actual named volume, including any project prefix. For a bind mount, use the exact host directory shown as the mount source.
-2. Save the stack definition and its private environment and secrets separately from `/data`. Include the web origin, server address, published port and any configured `TZ`. Retain access to the exact matching image. If TLS terminates at a separate reverse proxy, preserve its configuration and credentials separately.
-3. Stop the source service and confirm every process that writes to its data directory has stopped. For Compose, run `docker compose stop caffoot-lite` in the source project. In Portainer, stop the corresponding container and confirm it is stopped. Keep the service stopped until the external backup finishes.
-4. Use your external Docker volume-backup utility for the named volume or your external host backup tool for the bind directory. Archive the entire mount relative to its root, including hidden entries. Include `caffoot.sqlite3` and any accompanying SQLite database files that remain (such as `-wal`/`-shm`), `tls/server.crt`, `tls/server.key`, optional `smtp-settings.json`, optional `account-email-secret.key` and all other files present. Account profiles/photos, MFA/permissions, directory/custody, stock/Suppliers/lifecycle, ticket messages/events/attachment BLOBs/read receipts, reporting/calendar history, email drafts/published templates and branding/logo BLOBs are in SQLite; they are not separate browser export files. If custom database/TLS paths lie outside `/data`, include those persistent locations too. Preserve numeric owners and groups, directory and file modes, and the directory layout. For example, `caffoot.sqlite3` should restore directly into `/data`.
-5. Check that the backup is readable and contains the expected files before restarting the source. Keep an access-controlled copy outside the Docker host. The archive includes authentication data and can include SMTP credentials, private TLS keys and private tickets and attachments. Protect it and the saved stack settings accordingly. Record the backup date, original image ID/digest/revision, schema, architecture, actual mount, tool and layout, file manifest/checksums and ownership/modes in a restricted record. A readable archive/checksum alone is not recovery acceptance: confirm it through a separately authorised isolated matching-image restore before relying on it. Do not perform a recovery exercise on your only working installation.
+### 1. Find Your Data And Save Your Settings
+
+On the Docker host, run:
+
+```sh
+sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Source}}{{end}}{{end}}' caffoot-lite
+sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite
+```
+
+The first command shows `volume` or `bind` followed by the actual host directory. A named volume may have a Portainer stack prefix. The second shows the configured image and exact local image ID. Save these details and the matching image digest and architecture with a private copy of your stack, environment settings, `TZ`, addresses, ports and any secrets. If you use a reverse proxy, back up its configuration and TLS credentials separately. Keep access to the exact matching image; a version tag alone is not proof of identity.
+
+### 2. Stop And Back Up
+
+Stop Caffoot Lite in Portainer or run:
+
+```sh
+sudo docker stop caffoot-lite
+sudo docker inspect --format '{{.State.Running}}' caffoot-lite
+```
+
+Continue only when the result is `false` and no other process is writing to the same data. Keep the application stopped until the backup is checked. Run these commands in the same shell:
+
+```sh
+DATA=$(sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' caffoot-lite)
+printf '%s\n' "$DATA"
+sudo ls -la "$DATA"
+```
+
+Confirm that the directory is the one shown in step 1 and contains `caffoot.sqlite3`. If the path is empty, unexpected or the database is missing, stop. Do not continue with a different directory.
+
+```sh
+sudo install -d -m 0700 -o root -g root /var/backups/caffoot
+BACKUP=/var/backups/caffoot/caffoot-$(date +%Y%m%d-%H%M%S).tar
+sudo tar --numeric-owner -cpf "$BACKUP" -C "$DATA" .
+sudo chmod 600 "$BACKUP"
+sudo tar -tf "$BACKUP"
+sudo tar --numeric-owner -df "$BACKUP" -C "$DATA"
+printf '%s\n' "$BACKUP"
+```
+
+Stop if any command fails or tar reports differences. The archive must contain `./caffoot.sqlite3` and the complete data directory, including hidden files, any remaining SQLite journal files, the TLS certificate and private key, SMTP settings and account-email key when present. The compare command checks the archive against the stopped source. Do not omit private files or change their permissions.
+
+### 3. Restart And Keep The Backup Safe
+
+```sh
+sudo docker start caffoot-lite
+```
+
+Confirm the application becomes healthy and your existing accounts and records are available. Keep the archive, matching image and saved stack settings in protected storage outside this host. The archive contains private account, MFA, inventory and potentially email credentials and ticket data. Keep it access-controlled; never upload it to GitHub.
+
+A readable archive is not proof of recovery. Practise the [restore procedure](#restore-a-complete-installation) with a separate target before relying on the backup. Caffoot Lite has no complete Docker backup export in the browser. Account details, permissions, staff, inventory, tickets and attachment BLOBs, email templates and branding are stored in SQLite; a standalone inventory JSON cannot recover them. Backups taken while the application writes data are not covered by this example. See [Version And Recovery Limits](#version-and-recovery-limits).
 
 ## Restore A Complete Installation
 
-Administrators should use these steps only for an authorised recovery. Restoring complete backups taken while the application was stopped has been tested on specific AMD64 and ARM64 installations, including v2.2 and the v2.2.1 test build. Read [Version And Recovery Limits](#version-and-recovery-limits) for what was tested. Protect the original backup and installation. Restoring a backup returns your data to the time it was taken. Any later changes will be missing unless you have saved them separately and verified a suitable recovery method. Do not try to merge old and upgraded databases.
+Restore the entire archive with its matching image and saved stack settings. Restoring returns the installation to the date of the backup. Preserve the original installation and archive. Practise on an isolated host or separate endpoint first; never extract over your only working data or mix old and newer databases.
 
-1. Create a new, isolated target. Confirm its container is stopped and its `/data` mapping is a new empty volume or a new empty bind directory. Check the mapping before extracting. Keep the source and earlier recovery copies available.
-2. Extract with the external tool, restoring all paths, numeric ownership and modes. Make sure the application user `10001:10001` inside the container can read and write its data and traverse the mount. For a standard rootful bind mount, an administrator can prepare a new directory with `sudo install -d -m 0750 -o 10001 -g 10001 /path/to/new-data` before restoring. For rootless Docker or user namespace remapping, check the ownership as seen inside a container using that mapping. The host IDs can differ. Preserve restrictive modes on private files.
-3. Verify the expected files are directly under the restored mount. Use the archived image revision and saved stack configuration. Bind the test service to an isolated endpoint, prevent unintended outgoing mail and retain the saved HTTPS identity. Restore the files directly into the mount root, not `/data/data/caffoot.sqlite3` or another extra archive directory. Preserve the original environment and separately stored paths/secrets in the recovery record, including `TZ`, addresses and ports. For an isolated rehearsal, retain `TZ` and use an isolated network/host or deliberately non-conflicting review endpoint. If the review endpoint differs, keep its exact HTTPS origin, published port and verified certificate identity consistent; do not reuse a live endpoint, blindly trust a mismatched certificate or overwrite the original configuration. Stop if safe isolation and trusted HTTPS cannot both be established. Confirm the SHA-256 certificate fingerprint against your trusted record and verify the hostname or IP used by the client before signing in.
-4. Start the target and check HTTPS health, sign-in and MFA, the expected account permissions and representative data. For example, check a saved rack position, a Department assignment, a Service Desk closure and an authorised attachment download. Check that an unrelated account cannot read that ticket. Verify settings and the expected optional-feature choices. Keep any test mail on an isolated receiver.
-5. Restart or recreate the target with the same mount and repeat the checks. If the application opens first-run setup, stop and verify the mount and archive layout. If it reports a permissions error, compare the mount ownership and modes inside the container with those saved. If the schema is newer than the image understands, stop and select the image recorded for that backup.
+These examples use standard rootful Linux Docker and the archive created above. Replace the example backup path with your actual archive filename:
 
-Verify your own off-host backup tooling and isolated matching-image recovery before relying on a backup.
+```sh
+BACKUP=/var/backups/caffoot/caffoot-20261203-070000.tar
+sudo tar -tf "$BACKUP"
+```
+
+Stop if the archive cannot be read or does not contain the expected complete data. Choose **one** of the following storage options. Do not start an application against the new storage until restoration is complete.
+
+### Option A: Restore Into A Docker Named Volume
+
+Create a new volume, using an unused name:
+
+```sh
+sudo docker volume create caffoot-restored
+DATA=$(sudo docker volume inspect --format '{{.Mountpoint}}' caffoot-restored)
+printf '%s\n' "$DATA"
+sudo ls -la "$DATA"
+```
+
+Confirm this is the new, unused, empty volume. In the saved Portainer stack, keep the service mount `caffoot_data:/data` and replace its top-level `volumes:` definition with:
+
+```yaml
+volumes:
+  caffoot_data:
+    external: true
+    name: caffoot-restored
+```
+
+This tells Portainer to use the volume you restored rather than create a differently named stack volume. Do not deploy yet.
+
+### Option B: Restore Into Your Own Folder
+
+Choose a new, unused directory. For example:
+
+```sh
+DATA=/srv/caffoot-restored/data
+sudo install -d -m 0750 -o 10001 -g 10001 "$DATA"
+sudo ls -la "$DATA"
+```
+
+Confirm the directory is new, empty and not used by another service. In the saved Portainer stack, change the service's data mount to:
+
+```yaml
+    volumes:
+      - /srv/caffoot-restored/data:/data
+```
+
+Remove the unused top-level `caffoot_data` volume definition if nothing else uses it. Do not deploy yet.
+
+### Extract And Start The Restored Installation
+
+With the new empty destination confirmed and no container writing to it:
+
+```sh
+sudo tar --numeric-owner --same-owner --same-permissions -xpf "$BACKUP" -C "$DATA"
+sudo tar --numeric-owner -df "$BACKUP" -C "$DATA"
+sudo ls -la "$DATA"
+```
+
+Stop if extraction or comparison fails. The database must be directly inside the destination, not inside an additional `data` directory. Preserve the saved ownership and modes; the application runs as `10001:10001` inside the container. Rootless or user-namespace installations require their own ownership mapping.
+
+Deploy the saved stack with the exact matching image, restored mount, correct `TZ` and saved settings. For an isolated rehearsal, use a separate host or non-conflicting container/stack name, ports and endpoint, and prevent unintended outgoing email. Never reuse a live endpoint or data mount. Keep HTTPS identity and trust consistent with the intended endpoint; check the certificate fingerprint against your trusted record before signing in. If safe isolation and trusted HTTPS cannot both be established, stop.
+
+Check that the container becomes healthy, sign in with your existing account and MFA, and verify representative inventory, rack positions, permissions, staff, tickets, attachments and settings. Restart with the same mount and check that records persist. If setup appears instead of your existing accounts, stop and check the mount; do not initialise a new database. If the image or schema is wrong, stop and use the exact matching image. Keep the original archive and data until recovery is verified.
+
+The stopped-volume recovery approach has been tested on specific AMD64 and ARM64 installations. These particular copyable examples have not been independently executed against every configuration; verify your own isolated recovery before relying on it. See [Version And Recovery Limits](#version-and-recovery-limits).
 
 ### Recovery Problems To Investigate
 
