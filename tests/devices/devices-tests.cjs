@@ -22,8 +22,80 @@ async function checkNativeDevices({page}) {
   await form.locator('[data-action="close-modal"]').first().click();
 }
 
+// Check inventory figures, filtering and duplication using the existing six-Device fixture.
+async function checkInventoryAndDuplication({page}) {
+  const before = await state(page);
+  await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
+  for (const [label, count] of [['Total Devices', '6'], ['With Primary IP', '5']]) {
+    const metric = page.locator('.intelligence-metric').filter({has: page.getByText(label, {exact: true})});
+    assert.equal(await metric.locator('.metric-number').innerText(), count);
+  }
+  await page.getByRole('tab', {name: 'Data Quality', exact: true}).click();
+  const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
+  assert.equal(await missing.locator('.quality-number').innerText(), '1');
+  await missing.click();
+  const inventory = page.locator('[data-device-panel="inventory"]');
+  const names = inventory.locator('button.device-name');
+  assert.deepEqual(await names.allTextContents(), ['Legacy-Test-01']);
+  await inventory.locator('[data-action="clear-device-filters"]').click();
+  await inventory.locator('#device-search').fill('WS-0920');
+  assert.deepEqual(await names.allTextContents(), ['Reception-PC']);
+  await inventory.locator('[data-action="clear-device-filters"]').click();
+  await inventory.locator('#device-status-filter').selectOption('Maintenance');
+  assert.deepEqual(await names.allTextContents(), ['Storage-01']);
+  await inventory.locator('[data-action="clear-device-filters"]').click();
+  await inventory.locator('#device-type-filter').selectOption('Server - Physical');
+  await inventory.locator('#device-sort').selectOption('name-asc');
+  assert.deepEqual(await names.allTextContents(), ['Hypervisor-01', 'Legacy-Test-01']);
+  await inventory.locator('#device-sort').selectOption('name-desc');
+  assert.deepEqual(await names.allTextContents(), ['Legacy-Test-01', 'Hypervisor-01']);
+  await inventory.locator('[data-action="clear-device-filters"]').click();
+  await inventory.locator('button.device-name[data-id="visual-device-4"]').click();
+  await page.locator('[data-action="duplicate-device-from-details"]').click();
+  const form = page.locator('#device-editor-form');
+  await form.waitFor();
+  // A copy starts with a new identity, retaining the source classification and location.
+  assert.equal(await form.getAttribute('data-duplicate-source-id'), 'visual-device-4');
+  for (const field of ['name', 'serial', 'ip']) assert.equal(await form.locator('#dev-' + field).inputValue(), '');
+  assert.equal(await form.locator('#dev-type').inputValue(), 'Desktop');
+  assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices, before.devices);
+}
+
+// Storage controls must preserve the draft pool and VDEV fields when rebuilding the editor.
+async function checkStorageControls({page}) {
+  const before = await state(page);
+  await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-0');});
+  await page.locator('#device-form-tab-hardware').click();
+  const storage = page.locator('#server-storage-controls');
+  await storage.getByRole('button', {name: 'Add Pool', exact: true}).click();
+  const poolName = storage.getByLabel('Pool Name', {exact: true});
+  await poolName.fill('Fictional Data Pool');
+  const vdevs = storage.locator('.server-storage-vdev');
+  await vdevs.first().getByLabel('VDEV Layout').selectOption('Mirror');
+  await storage.getByRole('button', {name: 'Add VDEV', exact: true}).click();
+  assert.equal(await vdevs.count(), 2);
+  assert.equal(await poolName.inputValue(), 'Fictional Data Pool');
+  assert.equal(await vdevs.first().getByLabel('VDEV Layout').inputValue(), 'Mirror');
+  await vdevs.last().getByRole('button', {name: 'Remove VDEV', exact: true}).click();
+  assert.equal(await vdevs.count(), 1);
+  await storage.locator('[data-server-boot-enabled]').check();
+  await storage.getByLabel('Boot Storage Source').selectOption('pool');
+  const bootPool = storage.getByLabel('Existing ZFS Boot Pool');
+  await bootPool.selectOption({label: 'Fictional Data Pool'});
+  assert.ok(await bootPool.inputValue());
+  assert.equal(await storage.getByLabel('Number Of Boot Drives').count(), 0);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices, before.devices);
+}
+
 async function checkDevices(session) {
   const {page} = session;
+  await checkInventoryAndDuplication(session);
+  await checkStorageControls(session);
   await checkNativeDevices(session);
   const before = await state(page);
   await page.evaluate(() => openDeviceModal('visual-device-4'));
