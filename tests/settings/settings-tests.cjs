@@ -15,6 +15,22 @@ async function checkNativeSettings({page}) {
   assert.ok(await form.locator('[name="password"]').isDisabled());
   await form.locator('[name="authenticate"]').check();
   assert.ok(await form.locator('[name="password"]').isEnabled());
+  await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+  const excluded = page.locator('[data-support-form="add-date"]');
+  const dateText = excluded.locator('.caffoot-uk-date-text');
+  await dateText.waitFor();
+  await dateText.fill('29/02/2024');
+  await dateText.press('Tab');
+  assert.equal(await excluded.locator('input[type="date"]').inputValue(), '2024-02-29');
+  await excluded.locator('.caffoot-uk-date-trigger').click();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.equal(await dateText.inputValue(), '01/03/2024');
+  assert.ok(await dateText.evaluate(input => input === document.activeElement));
+  await dateText.fill('31/02/2024');
+  await dateText.press('Tab');
+  assert.equal(await dateText.getAttribute('aria-invalid'), 'true');
+  assert.equal(await excluded.locator('input[type="date"]').inputValue(), '');
 }
 
 async function checkSettings(session) {

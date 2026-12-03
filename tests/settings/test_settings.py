@@ -1,6 +1,5 @@
 """Check organisation settings, private mail configuration and Clean Start safeguards."""
 import copy
-import json
 import sqlite3
 import tempfile
 import time
@@ -10,8 +9,7 @@ from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.device_saves import create_device
-from backend.email_template_catalogue import TEMPLATES
-from backend.email_templates import email_template_state, mutate_email_templates, sample_email
+from backend.email_templates import email_template_state, mutate_email_templates, read_email_branding, sample_email
 from backend.equipment_lifecycle import read_lifecycle_settings, save_lifecycle_settings
 from backend.feature_settings import read_feature_settings, save_feature_setting, unique_feature_fields
 from backend.inventory import reconstruct_inventory
@@ -94,7 +92,7 @@ class SettingsTests(unittest.TestCase):
         published = mutate_email_templates(self.database, self.owner, self.token,
                         dict(action='publish', id=identity, revision=draft['revision']))
         self.assertEqual(published['published']['subject'], 'Fictional subject')
-        sample = sample_email(self.database, self.owner, dict(action='preview', id=identity, **published['published']))
+        sample, _ = sample_email(self.database, self.owner, dict(action='preview', id=identity, **published['published']))
         self.assertNotIn('bad()', sample['html'])
         self.assertNotIn('Saved workstation', sample['text'])
         for body in ['<a href="javascript:alert(1)">Link</a>', '{{unknown_token}}']:
@@ -126,7 +124,7 @@ class SettingsTests(unittest.TestCase):
             # Replace only the external mail transport; verify TLS precedes credential delivery.
             with patch('backend.smtp_settings.smtplib.SMTP') as transport, patch('backend.smtp_settings._NEXT_TEST_AT', 0):
                 send_test_email(path, 'recipient@example.test')
-                calls = transport.return_value.__enter__.return_value.method_calls
+                calls = transport.return_value.method_calls
                 self.assertLess([item[0] for item in calls].index('starttls'), [item[0] for item in calls].index('login'))
                 with self.assertRaises(ValueError):
                     send_test_email(path, 'recipient@example.test')
@@ -148,3 +146,33 @@ class SettingsTests(unittest.TestCase):
         save_service_desk_settings(self.database, self.owner, self.token, dict(action='hide-category', id=category['id']))
         with self.assertRaises(ValueError):
             save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-category', name='Fictional category'))
+
+    def test_branding_preview_and_calendar_edits_remain_separate_from_saved_values(self):
+        branding = read_email_branding(self.database)
+        payload = dict(action='branding', revision=branding['revision'], name='Fictional <Company>',
+                       primary='#123456', accent='#654321', footer='Fictional footer', logo=None)
+        saved = mutate_email_templates(self.database, self.owner, self.token, payload)
+        self.assertEqual(saved['name'], 'Fictional <Company>')
+        with self.assertRaises(FileExistsError):
+            mutate_email_templates(self.database, self.owner, self.token, payload)
+        before = list(self.database.iterdump())
+        invalid = dict(payload, revision=saved['revision'], primary='red; background:url(https://other.test)')
+        with self.assertRaises(ValueError):
+            mutate_email_templates(self.database, self.owner, self.token, invalid)
+        self.assertEqual(list(self.database.iterdump()), before)
+        template = email_template_state(self.database, 'ticket-closed')['published']
+        mail, _ = sample_email(self.database, self.owner, dict(action='preview', id='ticket-closed', **template))
+        self.assertIn('Fictional &lt;Company&gt;', mail['html'])
+        self.assertEqual(list(self.database.iterdump()), before)
+        calendar = read_service_desk_settings(self.database, self.owner)
+        hours = copy.deepcopy(calendar['workingHours'])
+        hours[0]['end'] = '16:00'
+        request = dict(action='working-hours', calendarRevision=calendar['calendarRevision'], workingHours=hours)
+        saved_calendar = save_service_desk_settings(self.database, self.owner, self.token, request)
+        self.assertEqual(saved_calendar['workingHours'][0]['end'], '16:00')
+        with self.assertRaises(FileExistsError):
+            save_service_desk_settings(self.database, self.owner, self.token, request)
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-date', date='2027-01-01', reason='Closed'))
+        self.assertIn({'date': '2027-01-01', 'reason': 'Closed'}, read_service_desk_settings(self.database, self.owner)['excludedDates'])
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='remove-date', date='2027-01-01'))
+        self.assertNotIn({'date': '2027-01-01', 'reason': 'Closed'}, read_service_desk_settings(self.database, self.owner)['excludedDates'])
