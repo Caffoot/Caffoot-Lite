@@ -12,7 +12,7 @@ async function checkNativeSettings({page}) {
   await form.locator('[name="security"]').selectOption('starttls');
   assert.ok(await page.locator('#smtp-insecure-warning').isHidden());
   const authenticate = form.locator('#smtp-auth');
-  const toggle = form.locator('label.toggle').filter({has: authenticate});
+  const toggle = form.locator('label.toggle:has(#smtp-auth)');
   assert.ok(await authenticate.isChecked());
   await toggle.locator('.toggle-slider').click();
   assert.ok(!await authenticate.isChecked());
