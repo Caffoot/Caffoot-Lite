@@ -7,11 +7,8 @@ const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..','..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-email-templates-'));
-const screenshots = process.env.CAFFOOT_EMAIL_TEMPLATE_SCREENSHOTS;
-const notificationScreenshots = process.env.CAFFOOT_TICKET_NOTIFICATION_SCREENSHOTS;
-const ticketCreatedScreenshots = process.env.CAFFOOT_TICKET_CREATED_SCREENSHOTS || notificationScreenshots;
 let server;
 let browser;
 
@@ -108,18 +105,9 @@ async function openEmailTemplates(page) {
     await page.locator('#preview-email .mail-hero').waitFor();
 }
 
-async function captureEmailScreen(page, name, directory = screenshots, fullPage = true) {
+async function checkResponsiveLayout(page, name) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         name + ' has horizontal overflow');
-    if (!directory) return;
-    fs.mkdirSync(directory, {recursive: true});
-    await page.evaluate(() => {
-        document.activeElement?.blur();
-        // Smooth scrolling can still move sticky panels during a full-page capture.
-        window.scrollTo({left: 0, top: 0, behavior: 'instant'});
-    });
-    await page.waitForFunction(() => scrollY === 0 && document.scrollingElement.scrollTop === 0);
-    await page.screenshot({path: path.join(directory, name + '.png'), fullPage, animations: 'disabled'});
 }
 
 async function verifyTicketNotificationSettings(instance) {
@@ -167,17 +155,14 @@ async function verifyTicketNotificationSettings(instance) {
         }
         await page.waitForFunction(() =>
             document.querySelector('input[name="itSupportEmail"]')?.value === 'it-support@example.invalid');
-        if (ticketCreatedScreenshots) {
-            await page.waitForFunction(() => getComputedStyle(document.getElementById('toast')).opacity === '0');
-        }
-        if (notificationScreenshots) await captureEmailScreen(page, 'email-settings-' + mode, notificationScreenshots);
+        await checkResponsiveLayout(page, 'email-settings-' + mode);
         await page.locator('#settings-email-templates-tab').click();
         await page.getByRole('button', {name: /Ticket Created/}).click();
         const preview = page.locator('#preview-email');
         await preview.getByText('Open', {exact: true}).waitFor();
         assert.equal(await page.locator('.var-row').count(), 3);
         assert.equal(await preview.getByText('Open Ticket in Caffoot Lite').getAttribute('href'), null);
-        if (ticketCreatedScreenshots) await captureEmailScreen(page, 'ticket-created-' + mode, ticketCreatedScreenshots);
+        await checkResponsiveLayout(page, 'ticket-created-' + mode);
         assert.deepEqual(errors, []);
         await context.close();
     }
@@ -185,7 +170,7 @@ async function verifyTicketNotificationSettings(instance) {
     const technician = await openEmailWorkspace(instance, {actor: 2});
     await technician.page.goto(instance.base + '/inventory?ticket=it-1');
     await technician.page.getByRole('heading', {name: 'SD-0001 — Printer leaves streaks'}).waitFor();
-    if (notificationScreenshots) await captureEmailScreen(technician.page, 'technician-email-link', notificationScreenshots, false);
+    await checkResponsiveLayout(technician.page, 'technician-email-link');
     assert.deepEqual(technician.errors, []);
     await technician.context.close();
 
@@ -199,7 +184,7 @@ async function verifyTicketNotificationSettings(instance) {
     await page.getByRole('heading', {name: 'SD-0001 — Printer leaves streaks'}).waitFor();
     assert.equal(await page.getByRole('tab', {name: 'Department Tickets'}).getAttribute('aria-selected'), 'true');
     assert.equal((await employee.request.get(instance.base + '/api/service-desk/it/tickets/1')).status(), 403);
-    if (notificationScreenshots) await captureEmailScreen(page, 'department-email-link', notificationScreenshots, false);
+    await checkResponsiveLayout(page, 'department-email-link');
     await employee.close();
 }
 
@@ -231,7 +216,7 @@ async function runEmailTemplateBrowserChecks() {
     assert.equal(await page.locator('.template-option').count(), 10);
     assert.equal(await page.locator('.var-row').count(), 6);
     assert.equal(await page.getByRole('group', {name: 'Visual Formatting'}).getByRole('button').count(), 5);
-    await captureEmailScreen(page, 'templates-desktop-light');
+    await checkResponsiveLayout(page, 'templates-desktop-light');
     for (const [template, recipient] of [
         ['Ticket Created', 'Configured IT support mailbox'],
         ['Ticket Assigned', 'Assigned IT technician'],
@@ -285,7 +270,7 @@ async function runEmailTemplateBrowserChecks() {
     await draft.click();
     await page.getByText('Saved Draft Ready', {exact: true}).waitFor();
     assert.ok(await publish.isEnabled());
-    await captureEmailScreen(page, 'saved-draft-desktop-light');
+    await checkResponsiveLayout(page, 'saved-draft-desktop-light');
     await page.reload();
     await page.locator('#app[aria-busy="false"]').waitFor();
     await openEmailTemplates(page);
@@ -305,18 +290,18 @@ async function runEmailTemplateBrowserChecks() {
     await page.getByRole('button', {name: /Ticket On Hold/}).click();
     await page.locator('#preview-email').getByText(/Waiting for Parts/).first().waitFor();
     assert.equal(await page.locator('.var-row').count(), 7);
-    await captureEmailScreen(page, 'on-hold-variables-desktop-light');
+    await checkResponsiveLayout(page, 'on-hold-variables-desktop-light');
     await page.getByRole('button', {name: /Email Verification/}).click();
     assert.equal(await page.locator('.var-row').count(), 2);
     await page.locator('#preview-email').getByText(/12345678/).waitFor();
-    await captureEmailScreen(page, 'account-verification-desktop-light');
+    await checkResponsiveLayout(page, 'account-verification-desktop-light');
     await page.getByRole('button', {name: /Password Recovery/}).click();
     await page.locator('#preview-email').getByText(/Recover your password/).waitFor();
-    await captureEmailScreen(page, 'account-recovery-desktop-light');
+    await checkResponsiveLayout(page, 'account-recovery-desktop-light');
     await page.getByRole('button', {name: /Account Security Notice/}).click();
     assert.equal(await page.locator('.var-row').count(), 1);
     await page.locator('#preview-email').getByText(/protected Audit Trail/).waitFor();
-    await captureEmailScreen(page, 'account-security-desktop-light');
+    await checkResponsiveLayout(page, 'account-security-desktop-light');
     await page.getByLabel('Send Test Email To').fill('reviewer@example.invalid');
     await page.getByRole('button', {name: 'Send Test Email', exact: true}).click();
     await page.getByText('Configure SMTP before sending a test email').waitFor();
@@ -328,12 +313,12 @@ async function runEmailTemplateBrowserChecks() {
     await brand.getByLabel('Company Name').fill('Maplebrook Ltd');
     await brand.getByLabel('Email Footer').fill('Sent by Maplebrook Ltd IT Support.\nPlease keep account codes private.');
     await page.locator('#branding-preview-email .mail-brandname').getByText('Maplebrook Ltd').waitFor();
-    await captureEmailScreen(page, 'branding-desktop-light');
+    await checkResponsiveLayout(page, 'branding-desktop-light');
     await page.locator('#logo-upload').setInputFiles(await fictionalCompanyLogo(page));
     await page.locator('#branding-preview-email img[width="180"][height="72"]').waitFor();
     await page.getByRole('button', {name: 'Save Company Branding'}).click();
     await page.getByText('Company branding saved.', {exact: true}).waitFor();
-    await captureEmailScreen(page, 'branding-logo-desktop-light');
+    await checkResponsiveLayout(page, 'branding-logo-desktop-light');
     assert.deepEqual(errors, []);
     await context.close();
 
@@ -341,10 +326,10 @@ async function runEmailTemplateBrowserChecks() {
         const view = await openEmailWorkspace(instance, {theme, mobile});
         const size = mobile ? 'mobile' : 'desktop';
         await openEmailTemplates(view.page);
-        await captureEmailScreen(view.page, `templates-${size}-${theme}`);
+        await checkResponsiveLayout(view.page, `templates-${size}-${theme}`);
         await view.page.locator('#email-branding-tab').click();
         await view.page.locator('#branding-preview-email img').waitFor();
-        await captureEmailScreen(view.page, `branding-${size}-${theme}`);
+        await checkResponsiveLayout(view.page, `branding-${size}-${theme}`);
         if (theme === 'dark' && mobile) {
             await view.page.getByRole('button', {name: 'Remove Logo'}).click();
             await view.page.locator('#branding-preview-email .mail-brandname').waitFor();

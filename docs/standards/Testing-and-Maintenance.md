@@ -91,9 +91,8 @@ The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, includi
 
 Run `PYTHONPATH=.:tests:$(printf '%s:' tests/*/) python -m unittest test_device_assignments test_device_assignments_http -v`
 for allocation atomicity, identity/history preservation, permissions and private
-employee views. `node tests/device-assignments-interface.cjs` exercises both
+employee views. `node tests/devices/device-assignments.cjs` exercises both
 entry points and the two My Equipment sections against real HTTPS/SQLite.
-Set `CAFFOOT_EQUIPMENT_OUTPUT` to retain screenshots and measurements; use
-`CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
+Use `CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
 The [Batch 3.4 report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Report.md)
 records the original results, source-preservation checks and then-outstanding owner decisions. Use the v2.2 release acceptance record for subsequent acceptance.

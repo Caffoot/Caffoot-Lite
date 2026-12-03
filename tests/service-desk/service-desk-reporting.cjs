@@ -7,9 +7,8 @@ const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..','..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-service-desk-'));
-const screenshotFolder = process.env.CAFFOOT_SERVICE_DESK_SCREENSHOTS;
 const settingsUrl = '/api/settings/service-desk';
 const categoryName = 'Remote Access Support for Shared Workstations and Department Equipment';
 
@@ -194,10 +193,6 @@ async function verifyTicketDetails(page) {
             assert.ok(completion.y < dismissal.y || (completion.y === dismissal.y && completion.x < dismissal.x));
         }
         assert.ok(await footer.evaluate(element => element.scrollWidth <= element.clientWidth));
-        if (screenshotFolder) {
-            fs.mkdirSync(screenshotFolder,{recursive:true});
-            await page.screenshot({path:path.join(screenshotFolder,`ticket-details-${theme}-${width}.png`)});
-        }
     }
     await footer.getByRole('button', {name:'Close Ticket', exact:true}).click();
     await dialog.locator('[data-ticket-form="close"]').getByRole('button', {name:'Cancel', exact:true}).click();
@@ -234,26 +229,23 @@ async function verifyReport(page, date) {
     await page.locator('.service-desk-report:not([aria-busy])').waitFor();
 }
 
-async function capture(browser, instance, theme, mobile) {
+async function checkResponsiveLayout(browser, instance, theme, mobile) {
     const {page, context, errors} = await openWorkspace(browser, instance, {theme, mobile});
-    const size = mobile ? 'mobile' : 'desktop';
-    async function screenshot(name) {
+    async function checkOverflow(name) {
         await page.evaluate(() => window.scrollTo(0, 0));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' overflows the viewport');
-        await page.screenshot({path:path.join(screenshotFolder, `${name}-${size}-${theme}.png`),
-            fullPage:true, animations:'disabled'});
     }
     try {
         await openServiceDesk(page);
         assert.equal(await page.locator('.service-desk-activity-table').evaluate(card =>
             card.querySelector('table').getBoundingClientRect().right <= card.getBoundingClientRect().right), true);
-        await screenshot('dashboard');
+        await checkOverflow('dashboard');
         await openSettings(page);
-        await screenshot('working-hours');
+        await checkOverflow('working-hours');
         await page.locator('#support-dates-tab').click();
-        await screenshot('excluded-dates');
+        await checkOverflow('excluded-dates');
         await page.locator('#support-categories-tab').click();
-        await screenshot('ticket-categories');
+        await checkOverflow('ticket-categories');
         assert.deepEqual(errors, []);
     } finally {
         await context.close();
@@ -290,12 +282,8 @@ async function run() {
         assert.equal(await warning.page.locator('[data-workload-status="Open"] strong').innerText(), '1');
         await openSettings(warning.page);
         await warning.page.locator('[data-support-timezone]:visible').waitFor();
-        if (screenshotFolder) {
-            fs.mkdirSync(screenshotFolder, {recursive:true});
-            await warning.page.screenshot({path:path.join(screenshotFolder, 'missing-timezone-desktop-light.png'), fullPage:true});
-            for (const mobile of [false, true]) {
-                for (const theme of ['light','dark']) await capture(browser, valid, theme, mobile);
-            }
+        for (const mobile of [false, true]) {
+            for (const theme of ['light','dark']) await checkResponsiveLayout(browser, valid, theme, mobile);
         }
         assert.deepEqual(warning.errors, []);
         console.log(`Chromium ${browser.version()} passed settings, reporting, permissions and missing-timezone checks.`);

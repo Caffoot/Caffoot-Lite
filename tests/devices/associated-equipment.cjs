@@ -2,9 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-associated-equipment-'));
-const output=process.env.CAFFOOT_ASSOCIATION_OUTPUT||path.join(temporary,'evidence');
-fs.mkdirSync(output,{recursive:true});
+const root=path.resolve(__dirname,'..','..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-associated-equipment-'));
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8104';
 let browser,server,log,page;
 function python(code,args=[]){
@@ -43,20 +41,16 @@ async function main(){
  }
  await owner.addCookies([{name:identity.cookieName,value:'b'.repeat(64),url:address,httpOnly:true,secure:true,sameSite:'Strict'}]);
  const session=await (await owner.request.get(address+'/api/session')).json();
- page=await owner.newPage();const errors=[],screens=[];page.setDefaultTimeout(10000);
+ page=await owner.newPage();const errors=[];page.setDefaultTimeout(10000);
  page.on('pageerror',failure=>errors.push(String(failure)));
- async function captureChangedScreen(name,selector){
-  if(process.env.CAFFOOT_ASSOCIATION_CAPTURE!=='1')return;
+ async function checkResponsiveLayout(name,selector){
   await page.waitForFunction(()=>!document.getElementById('toast')||getComputedStyle(document.getElementById('toast')).opacity==='0');
   for(const width of [1440,390])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height:1050});
    await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),theme==='dark');
    await page.locator(selector).scrollIntoViewIfNeeded();
-   const file=name+'-'+(width===1440?'desktop':'mobile')+'-'+theme+'.png';
-   await page.screenshot({path:path.join(output,file),fullPage:true});
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+file);
-   screens.push(file);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+name+' '+width+' '+theme);
   }
   await page.setViewportSize({width:1440,height:1050});await page.evaluate(()=>{localStorage.setItem('caffoot_theme_preference','light');caffootApplyTheme();});
  }
@@ -93,7 +87,7 @@ async function main(){
  await page.locator('#stock-issueQuantity').fill('100');
  assert.equal(await page.locator('#stock-issue-form [type="submit"]').isDisabled(),true);
  await page.locator('#stock-issueQuantity').fill('3');
- await captureChangedScreen('add-equipment-ready','#stock-issue-form');
+ await checkResponsiveLayout('add-equipment-ready','#stock-issue-form');
  const before=await read('/api/it-assets/stock/'+identity.item);
  const saved=page.waitForResponse(response=>response.url().endsWith('/api/equipment/issue-and-associate')&&response.request().method()==='POST');
  await page.locator('#stock-issue-form [type="submit"]').click();assert.equal((await saved).status(),200);
@@ -117,7 +111,7 @@ async function main(){
  assert.equal(optionLabels.length,1,'Wrong-holder, returned and already linked issues are excluded');
  assert.ok(optionLabels[0].includes('Issue #'+identity.existing),'Already-issued selection must identify the exact original issue');
  assert.ok((await page.locator('#stock-issue-availability').textContent()).includes('Issue #'+identity.existing),'Summary must identify the selected issue');
- await captureChangedScreen('add-equipment-existing','#stock-issue-form');
+ await checkResponsiveLayout('add-equipment-existing','#stock-issue-form');
  const issuedBefore=await read('/api/it-assets/stock/'+identity.item);
  const linked=page.waitForResponse(response=>response.url().endsWith('/api/equipment/associations')&&response.request().method()==='POST');
  await page.locator('#stock-issue-form [type="submit"]').click();assert.equal((await linked).status(),200);
@@ -125,7 +119,7 @@ async function main(){
  assert.deepEqual((await read('/api/it-assets/stock/'+identity.item)).item.balances,issuedBefore.item.balances);
  const associated=await read('/api/equipment/associations?deviceId=canonical');
  assert.equal(associated.current.length,2);assert.equal(associated.history.length,3);
- await captureChangedScreen('associated-equipment','#device-details-panel-associated');
+ await checkResponsiveLayout('associated-equipment','#device-details-panel-associated');
  await page.locator('#device-details-tab-assigned').click();
  assert.equal(await page.locator('#device-details-panel-assigned').evaluate(host=>{const copy=host.cloneNode(true);copy.querySelector('[data-equipment-action="reassign-device"]')?.remove();return copy.innerHTML;}),assignedBefore,'Other Assigned To controls and history remain unchanged');
  assert.equal(await page.locator('[data-equipment-action="reassign-device"]').count(),0,'Outstanding accessories block reassignment');
@@ -154,7 +148,7 @@ async function main(){
  await page.locator('#stock-writeoff-form').waitFor();
  assert.equal(await page.locator('#stock-writeOffQuantity').getAttribute('readonly'),null);
  await page.locator('#stock-writeOffQuantity').fill('1');await page.locator('#stock-writeOffReason').fill('One mouse missing');
- await captureChangedScreen('missing-issued-quantity','#stock-writeoff-form');
+ await checkResponsiveLayout('missing-issued-quantity','#stock-writeoff-form');
  const beforeMissing=await read('/api/it-assets/stock/'+identity.item);
  const missing=page.waitForResponse(response=>response.url().endsWith('/api/it-assets/write-off')&&response.request().method()==='POST');
  await page.locator('#stock-writeoff-form [type="submit"]').click();assert.equal((await missing).status(),200);
@@ -163,15 +157,10 @@ async function main(){
  const originalIssue=(await read('/api/it-assets/issues')).issues.find(issue=>issue.id===identity.existing);
  assert.equal(originalIssue.quantity,2);assert.equal(originalIssue.outstanding,1);
  await reader.close();assert.deepEqual(errors,[]);
- const sourceFiles=['interface/application.js','interface/equipment.js','interface/stock-intake.js','interface/screens/devices.html','interface/styles/equipment.css','interface/styles/stock.css','backend/equipment_associations.py','backend/stock_circulation.py','backend/device_stock.py','backend/device_assignments.py'];
- const crypto=require('node:crypto');
- const sourceHashes=Object.fromEntries(sourceFiles.map(file=>[file,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')]));
- fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify({checks:['Separate Device Tab','Assigned To Preserved','Explicit Links Only','Issue And Associate','Selected Item Availability','Associate Existing Without Deduction','Exact Recipient Choices','Read Only','Feature-Off Privacy','Desktop/Mobile Light/Dark','No Page Errors','Missing Issued Quantity Without Return'],pageErrors:errors,screenshots:screens,sourceParent:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),sourceHashes},null,2));
- console.log('PASS: Associated Equipment, both Add Equipment routes, permissions/privacy and missing quantity write-off; captures: '+screens.length);
+ console.log('PASS: Associated Equipment, both Add Equipment routes, permissions/privacy and missing quantity write-off');
 }
 
 main().catch(async failure=>{
- fs.writeFileSync(path.join(output,'failure.txt'),String(failure)+'\n'+(fs.existsSync(path.join(temporary,'server.log'))?fs.readFileSync(path.join(temporary,'server.log'),'utf8'):''));
- if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});
+ if(fs.existsSync(path.join(temporary,'server.log')))console.error(fs.readFileSync(path.join(temporary,'server.log'),'utf8'));
  console.error(failure);process.exitCode=1;
 }).finally(async()=>{if(browser)await browser.close();if(server)server.kill();if(log!==undefined)fs.closeSync(log);fs.rmSync(temporary,{recursive:true,force:true});});

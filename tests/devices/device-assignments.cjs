@@ -3,10 +3,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..');
+const root=path.resolve(__dirname,'..','..');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-equipment-interface-'));
-const output=process.env.CAFFOOT_EQUIPMENT_OUTPUT||path.join(tmp,'screenshots');
-fs.mkdirSync(output,{recursive:true});
 const address='https://127.0.0.1:8080';
 let browser,server;
 function py(code,args=[]){
@@ -52,7 +50,6 @@ async function test(){
  assert.equal(login.status(),200,await login.text());
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- const report={};
 
  const session=await (await context.request.get(address+'/api/session')).json();
  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
@@ -78,9 +75,9 @@ async function test(){
   await page.setViewportSize({width,height:width===390?844:950});
   for(const theme of ['light','dark']){
    await page.evaluate(theme=>caffootSetTheme(theme),theme);
-   const choiceStyles=await verifyDeviceChoiceStyles(theme);
+   await verifyDeviceChoiceStyles(theme);
    const name=`staff-assignment-${width}-${theme}`;
-   await capture(name);report[name].choiceStyles=choiceStyles;
+   await checkResponsiveLayout(name);
   }
  }
 
@@ -152,7 +149,7 @@ async function test(){
    await page.mouse.move(0,0);
   }
  }
- async function capture(name,currentPage=page){
+ async function checkResponsiveLayout(name,currentPage=page){
   await currentPage.waitForFunction(()=>{
    const equipment=document.querySelector('[data-equipment-staff]');
    return !equipment||!equipment.textContent.includes('Loading assigned equipment');
@@ -186,7 +183,6 @@ async function test(){
     assert.ok(Math.abs(item.left-item.headingLeft)<1,'Inactive notice must align with its heading');
     assert.ok(Math.abs(item.rightInset-item.headingRightInset)<1,'Inactive notice must retain the matching right inset');
    }
-   report[name]={positions,notice};
   }
   if(name.startsWith('device-')){
    const visible=await currentPage.locator('#device-details-tab-assigned').evaluate(e=>{
@@ -194,15 +190,13 @@ async function test(){
     return tab.left>=strip.left-1&&tab.right<=strip.right+1;
    });assert.ok(visible,'Selected Assigned To tab must remain visible after resizing');
   }
-  const fullPage=!(await currentPage.locator('#modal-container').isVisible());
-  await currentPage.screenshot({path:path.join(output,name+'.png'),fullPage});
   const metrics=await currentPage.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,
    theme:document.documentElement.className,focused:document.activeElement?.tagName}));
-  assert.ok(metrics.documentWidth<=metrics.width+1,JSON.stringify(metrics));report[name]={...report[name],...metrics,fullPage};
+  assert.ok(metrics.documentWidth<=metrics.width+1,JSON.stringify(metrics));
  }
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:950});
-  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await capture(`staff-${width}-${theme}`);}
+  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await checkResponsiveLayout(`staff-${width}-${theme}`);}
  }
  // Confirm actual status operations retain equipment, history and the linked login.
  const assignmentsBefore=await (await context.request.get(address+'/api/equipment/assignments?staffId='+person.id)).json();
@@ -223,7 +217,7 @@ async function test(){
    await restrictedPage.setViewportSize({width,height:width===390?844:950});
    for(const theme of ['light','dark']){
     await restrictedPage.evaluate(theme=>caffootSetTheme(theme),theme);
-    await capture(`staff-restricted-${active?'active':'inactive'}-${width}-${theme}`,restrictedPage);
+    await checkResponsiveLayout(`staff-restricted-${active?'active':'inactive'}-${width}-${theme}`,restrictedPage);
    }
   }
  }
@@ -237,7 +231,7 @@ async function test(){
  await page.locator('[data-staff-action="staff-status"]').filter({hasText:'Reactivate'}).waitFor();
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:950});
-  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await capture(`staff-inactive-${width}-${theme}`);}
+  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await checkResponsiveLayout(`staff-inactive-${width}-${theme}`);}
  }
  assert.equal(await page.locator('[data-equipment-action="assign-staff"]').count(),0);
  assert.deepEqual(await (await context.request.get(address+'/api/equipment/assignments?staffId='+person.id)).json(),assignmentsBefore);
@@ -278,7 +272,7 @@ async function test(){
  assert.equal(await page.locator('#device-details-panel-assigned').getByRole('button',{name:'Reassign Device',exact:true}).count(),1);
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:950});
-  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await capture(`device-${width}-${theme}`);}
+  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await checkResponsiveLayout(`device-${width}-${theme}`);}
  }
  await page.locator('.device-review-footer [data-action="close-modal"]').click();
  // Allocate the shared item from the original Device dialog, with the same API.
@@ -293,7 +287,7 @@ async function test(){
  await page.locator('[data-department-choice][value="'+dept.id+'"]').check();
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:950});
-  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await capture(`assignment-${width}-${theme}`);}
+  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await checkResponsiveLayout(`assignment-${width}-${theme}`);}
  }
  await page.keyboard.press('Tab');
  assert.ok(await page.locator('#modal-content').evaluate(e=>e.contains(document.activeElement)));
@@ -301,7 +295,7 @@ async function test(){
  await page.locator('#device-details-panel-assigned').getByText('Production',{exact:true}).first().waitFor();
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:950});
-  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await capture(`device-shared-${width}-${theme}`);}
+  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await checkResponsiveLayout(`device-shared-${width}-${theme}`);}
  }
 
  await page.locator('.device-review-footer [data-action="close-modal"]').click();
@@ -318,7 +312,7 @@ async function test(){
   await employeePage.setViewportSize({width,height:width===390?844:950});
   for(const theme of ['light','dark']){
    await employeePage.evaluate(theme=>caffootSetTheme(theme),theme);
-   await capture(`my-account-${width}-${theme}`,employeePage);
+   await checkResponsiveLayout(`my-account-${width}-${theme}`,employeePage);
   }
  }
  await employeePage.locator('.account-screen .subnav [data-section="security"]').click();
@@ -347,7 +341,7 @@ async function test(){
   await employeePage.setViewportSize({width,height:width===390?844:950});
   for(const theme of ['light','dark']){
    await employeePage.evaluate(theme=>caffootSetTheme(theme),theme);
-   await capture(`personal-${width}-${theme}`,employeePage);
+   await checkResponsiveLayout(`personal-${width}-${theme}`,employeePage);
    assert.ok(await employeePage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
  }
@@ -382,7 +376,6 @@ async function test(){
  await employeePage.waitForURL('**/setup#session-ended');
  await employee.close();
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({passed:true,errors,measurements:report},null,2));
  console.log('PASS: Staff status placement/confirmation/reactivation, administrator and restricted views, retained custody, Department-only visibility removal, offboarding login/session revocation, canonical allocation/history, private personal/shared sections, My Account, 1440/390px light/dark and modal keyboard containment.');
 }
 (async()=>{try{await test();}finally{if(browser)await browser.close();if(server){server.kill('SIGTERM');if(server.exitCode===null)await new Promise(r=>server.once('exit',r));}}})().catch(e=>{console.error(e);process.exitCode=1});
