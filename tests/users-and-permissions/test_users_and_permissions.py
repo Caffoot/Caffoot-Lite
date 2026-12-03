@@ -19,6 +19,7 @@ from enabled_inventory import enable_inventory_features
 class UsersAndPermissionsTests(unittest.TestCase):
     def setUp(self):
         self.database = sqlite3.connect(':memory:')
+        self.database.execute('PRAGMA foreign_keys=ON')
         self.addCleanup(self.database.close)
         initialise_database(self.database)
         enable_inventory_features(self.database)
