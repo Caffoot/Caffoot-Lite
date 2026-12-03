@@ -92,10 +92,67 @@ async function checkStorageControls({page}) {
   assert.deepEqual((await state(page)).devices, before.devices);
 }
 
+// Catalogue suggestions must save independently of existing Device records.
+async function checkCatalogues({page}) {
+  const before = await state(page);
+  await page.evaluate(() => {activeDeviceDetailsTab = 'manufacturers'; switchTab('devices'); openHardwareManufacturerManager();});
+  await page.locator('#manufacturer-name').fill('Fictional Manufacturer');
+  await page.locator('input[name="catalogue-manufacturer-device-type"][value="Desktop"]').check();
+  await page.evaluate(() => saveHardwareManufacturer());
+  await persisted(page, value => value.settings.hardwareCatalogue?.some(item => item.manufacturer === 'Fictional Manufacturer' && item.type === 'Desktop'), 'Manufacturer association');
+  await page.evaluate(() => openHardwareModelManager());
+  const type = page.locator('#model-device-type');
+  assert.ok(await type.isDisabled());
+  await page.locator('#hardware-model-manufacturer-select').selectOption('Fictional Manufacturer');
+  assert.deepEqual(await type.locator('option').evaluateAll(options => options.map(option => option.value)), ['', 'Desktop']);
+  await type.selectOption('Desktop');
+  await page.locator('#model-name').fill('Fictional Desktop Model');
+  await page.evaluate(() => saveHardwareModel());
+  await persisted(page, value => value.settings.hardwareCatalogue?.some(item => item.manufacturer === 'Fictional Manufacturer' && item.model === 'Fictional Desktop Model' && item.type === 'Desktop'), 'Model suggestion');
+
+  // Archiving an unused suggestion retains its identity for restoration.
+  await page.evaluate(() => openSoftwareCatalogueEditor());
+  await page.locator('#software-custom-name').fill('Fictional Software');
+  await page.evaluate(() => saveCustomSoftwareEntry());
+  assert.match(await page.locator('#software-custom-error').innerText(), /Select at least one device type/);
+  await page.locator('input[name="software-custom-type"][value="Desktop"]').check();
+  await page.evaluate(() => saveCustomSoftwareEntry());
+  const software = (await persisted(page, value => value.settings.installedSoftware?.some(item => item.label === 'Fictional Software'), 'Custom software')).settings.installedSoftware.find(item => item.label === 'Fictional Software');
+  await page.evaluate(key => archiveSoftwareCatalogueEntry(key), software.key);
+  assert.ok((await state(page)).settings.installedSoftware.find(item => item.key === software.key).archived);
+  await page.evaluate(key => restoreArchivedSoftwareEntry(key), software.key);
+  assert.ok(!(await state(page)).settings.installedSoftware.find(item => item.key === software.key).archived);
+
+  await page.evaluate(() => openServerServiceEditor());
+  await page.locator('#server-service-name-input').fill('Fictional Server Service');
+  await page.evaluate(() => saveServerServiceEntry(''));
+  const service = (await persisted(page, value => value.settings.serverFunctions?.some(item => item.label === 'Fictional Server Service'), 'Custom server service')).settings.serverFunctions.find(item => item.label === 'Fictional Server Service');
+  await page.evaluate(key => archiveServerService(key), service.key);
+  assert.ok((await state(page)).settings.serverFunctions.find(item => item.key === service.key).archived);
+  await page.evaluate(key => restoreArchivedServerService(key), service.key);
+  assert.ok(!(await state(page)).settings.serverFunctions.find(item => item.key === service.key).archived);
+
+  // Inline catalogue creation selects the new suggestion without saving the Device draft.
+  await page.evaluate(() => duplicateDevice('visual-device-4'));
+  await page.locator('#dev-name').fill('Unsaved duplicate');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.evaluate(() => openInlineDeviceQuickAdd('manufacturer'));
+  await page.locator('#review-new-manufacturer').fill('Fictional Inline Manufacturer');
+  await page.evaluate(() => saveInlineHardwareQuickAdd('manufacturer'));
+  assert.equal(await page.locator('#dev-manufacturer').inputValue(), 'Fictional Inline Manufacturer');
+  assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved duplicate');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const current = await state(page);
+  assert.ok(current.settings.hardwareCatalogue.some(item => item.manufacturer === 'Fictional Inline Manufacturer' && item.type === 'Desktop'));
+  assert.deepEqual(current.devices, before.devices);
+}
+
 async function checkDevices(session) {
   const {page} = session;
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
+  await checkCatalogues(session);
   await checkNativeDevices(session);
   const before = await state(page);
   await page.evaluate(() => openDeviceModal('visual-device-4'));
