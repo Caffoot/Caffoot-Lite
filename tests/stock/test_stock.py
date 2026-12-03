@@ -1,5 +1,8 @@
 """Check the stock journal from receipt through issue, return and correction."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import sqlite3
+import tempfile
 import time
 import unittest
 from datetime import date
@@ -155,3 +158,54 @@ class StockTests(unittest.TestCase):
         self.assertEqual(write_off_stock(self.database, self.owner, self.token, written), result)
         self.assertEqual(canonical_device_choice(self.database, 'returned')['states'].get('written_off'), 1)
         self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_devices').fetchone()[0], 1)
+
+    def test_simultaneous_quantity_writers_cannot_oversubscribe_ready_stock(self):
+        # Use real stock intake and separate SQLite connections. Test the database
+        # guard itself, not just the application writer's stale-version check.
+        receipt = receive_stock(self.database, self.owner, self.token,
+                                self.receipt_payload(quantity=10, ready=10))
+        key = receipt['stockItemId']
+        department = self.department['id']
+        with tempfile.TemporaryDirectory() as directory:
+            filename = Path(directory) / 'stock.sqlite3'
+            target = sqlite3.connect(filename)
+            try:
+                self.database.backup(target)
+            finally:
+                target.close()
+
+            def issue():
+                connection = sqlite3.connect(filename, timeout=5)
+                try:
+                    connection.execute('PRAGMA foreign_keys=ON')
+                    with connection:
+                        connection.execute('BEGIN IMMEDIATE')
+                        movement = connection.execute(
+                            'SELECT coalesce(max(id),0)+1 FROM it_asset_stock_movements'
+                        ).fetchone()[0]
+                        connection.execute(
+                            """INSERT INTO it_asset_stock_entries
+                               (movement_id,stock_item_id,quantity,from_state,to_state,department_id,recipient_label)
+                               VALUES(?,?,7,'ready','issued',?,'Operations')""",
+                            (movement, key, department))
+                        connection.execute(
+                            """INSERT INTO it_asset_stock_movements
+                               (id,operation_key,kind,event_date,actor_id,actor_label)
+                               VALUES(?,?,'issued',?,?,'Fictional Owner')""",
+                            (movement, uuid4().hex, self.today, self.owner))
+                    return True
+                except sqlite3.IntegrityError as error:
+                    self.assertIn('Stock balances or original issue quantities would be invalid', str(error))
+                    return False
+                finally:
+                    connection.close()
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda _: issue(), range(2)))
+            self.assertEqual(sorted(results), [False, True])
+            with sqlite3.connect(filename) as connection:
+                self.assertEqual(stock_item(connection, key)['balances']['readyToIssue'], 3)
+                self.assertEqual(connection.execute(
+                    "SELECT count(*) FROM it_asset_stock_movements WHERE kind='issued'"
+                ).fetchone(), (1,))
+                self.assertEqual(connection.execute('PRAGMA foreign_key_check').fetchall(), [])
