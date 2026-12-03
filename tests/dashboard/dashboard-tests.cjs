@@ -87,8 +87,18 @@ async function checkDashboard(session) {
   assert.equal(await alert.count(), 0);
   await page.locator('#alert-filter').selectOption('critical');
   await alert.click();
-  await page.locator('form[data-form-action="ip"]').waitFor();
+  const editor = page.locator('form[data-form-action="ip"]');
+  await editor.waitFor();
+  assert.match(await page.locator('#modal-content').innerText(), /10\.0\.10\.99/);
+  // Navigation refreshes the saved inventory, removing the fictional allocation.
+  assert.equal(await page.locator('#ip-status').inputValue(), 'Available');
+  await page.evaluate(() => {closeModal(true); openIpModal('10.0.10.20');});
+  await editor.waitFor();
+  // A real Device-owned address must retain its assignment; only notes are editable.
+  assert.match(await editor.innerText(), /Hypervisor-01/);
+  assert.equal(await page.locator('#ip-status').inputValue(), 'Assigned');
   assert.ok(await page.locator('#ip-status').isDisabled());
+  assert.ok(await page.locator('#ip-hostname').isDisabled());
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual(await state(page), before);
