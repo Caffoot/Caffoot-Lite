@@ -9,7 +9,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | Source | Purpose |
 | --- | --- |
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
-| [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
+| Feature folders under [`tests/`](../../tests/) | Playwright journeys against disposable HTTPS/SQLite inventory, including browser actions, persistence, permissions, keyboard access and responsive layouts |
 | [`tests/release/test_compose_lifecycle.py`](../../tests/release/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
 | [`tests/import-and-recovery/test_volume_recovery.py`](../../tests/import-and-recovery/test_volume_recovery.py) | Opt-in stopped-volume upgrade from schema 10 to 32, restore and matching v2.1 rollback using pinned isolated images. The superseded intermediate rehearsal tests remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/tree/68dacf123811b41d9ec62179a15ce07a89eadbfc/tests). The [original rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
@@ -53,7 +53,11 @@ The 25 earlier audit, workflow, test-matrix and draft migration documents are ac
 - [Publish Release](../../.github/workflows/publish-release.yml) — owner-started release workflow with read-only pull-request preflight and shared release checks; publication requires a separate explicit owner decision.
 - [Release preflight verifier](../../scripts/verify_release.py) and [focused tests](../../tests/release/test_release_preflight.py) — verify that the version shown in About matches release notes, Portainer and current installation guidance, without publishing anything. A read-only PR check permits an explicitly unreleased README target with draft notes while checking the published installation files. An explicit publication version must match every release file; the read-only allowance grants no publication rights.
 
-Workflows have path filters to conserve CI minutes. A documentation-only PR may not trigger backend or browser checks; don't claim it did. The manual publishing workflow calls the existing test workflows at the release gate, regardless of PR path filters, and publishes nothing unless each required job succeeds.
+Application Backend Tests and Application Browser Tests run manually during development. Enter one or more comma-separated test-group names: `audit`, `authentication`, `dashboard`, `departments`, `devices`, `import-and-recovery`, `ipam`, `racks`, `service-desk`, `settings`, `staff`, `stock`, `suppliers` and `users-and-permissions`. Backend selection also accepts the existing `release` test group. Names match the folders under `tests/`; unknown names, an empty value and empty list entries fail. Selection does not infer dependencies. Select all affected groups explicitly when work crosses sections.
+
+Docker Tests retain manual/release invocation and automatic filters for deployment, schema, TLS and persistence changes. Release Documentation and Security Checks remain automatic. Publish Release calls the existing backend and browser workflows with full release verification, independently of development selections, and retains the Docker, documentation, platform and publication safeguards. Publication still needs separate owner approval.
+
+Run each affected check once after a coordinated change, and reuse recorded results while they remain applicable. Changing draft status does not by itself require another complete application run. A skipped or untriggered check is not a pass. Independent review and owner acceptance remain separate.
 
 ## Maintenance Procedure
 
@@ -68,18 +72,22 @@ Workflows have path filters to conserve CI minutes. A documentation-only PR may 
 
 ## Existing Commands
 
-From the repository root, run the existing backend unit tests in Bash:
+From the repository root, set the existing helper import paths and choose the affected feature folder:
 
 ```sh
 export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
-for directory in tests tests/*/; do
-    if compgen -G "$directory/test_*.py" > /dev/null; then
-        python -m unittest discover -s "$directory" -v || exit 1
-    fi
-done
+python -m unittest discover -s tests/racks -v
+node tests/racks/rack-placement.cjs
+node tests/racks/rack-overview.cjs
 ```
 
-Check changed Markdown links manually against the current repository tree. The historical `scripts/check-documentation-links.cjs` command is no longer present in this repository; do not use it. Chromium tests use the dependencies in their workflow, and Compose lifecycle verification requires Docker and is opt-in.
+Use the same commands with another selected folder or browser file. A full backend verification iterates over every feature folder containing `test_*.py`. Browser verification executes every `.cjs` file in the selected feature folders; `tests/fixtures/` contains shared setup and is not a test group. This includes Equipment Lifecycle, Inventory Import, Supplier Management, Stock Dashboard, date controls and the formerly opt-in functional journeys.
+
+The browser workflow keeps its existing Playwright and axe-core versions. `CAFFOOT_CHROMIUM_PATH` may select an installed Chromium binary. Native Firefox and WebKit runs retain the keyboard-select, IPAM, placement, Dashboard, validation and permissions checks through the feature files' `runNative` entry points. Chromium execution does not establish native Safari or manual owner acceptance.
+
+`tests/fixtures/browser_inventory.py` contains fictional rows directly. `tests/fixtures/browser-session.cjs` creates and stops the disposable HTTPS server, signs in and removes its temporary database. Routine screenshots, comparison servers and capture switches are removed. The pinned v1.3.3 exporter remains because it verifies real import compatibility. Schema-32 stopped-volume recovery and Compose lifecycle checks remain opt-in; report skips and unavailable prerequisites explicitly. Their earlier accepted results do not certify a new recovery rehearsal.
+
+Check changed Markdown links against the current tree. Keep historical evidence revision-pinned and published guides unchanged.
 
 ## Historical Acceptance And Release Evidence
 

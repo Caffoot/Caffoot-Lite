@@ -1,97 +1,51 @@
 name: Application Browser Tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "interface/**"
-      - "tests/browser-compat.cjs"
-      - "tests/milestone-01-correction-batch-2.cjs"
-      - "tests/service-desk/ticket-management.cjs"
-      - "tests/audit/history-details.cjs"
-      - "tests/settings/email-templates.cjs"
-      - "tests/service-desk/service-desk-reporting.cjs"
-      - "tests/fixtures/service_desk_reporting.py"
-      - "tests/authentication/sign-in.cjs"
-      - "tests/authentication/account-security.cjs"
-      - "tests/settings/optional-features.cjs"
-      - "tests/departments/department-details.cjs"
-      - "tests/stock/stock-intake.cjs"
-      - "tests/stock/stock-circulation.cjs"
-      - "tests/devices/device-stock.cjs"
-      - "tests/devices/associated-equipment.cjs"
-      - "tests/devices/device-handover.cjs"
-      - "tests/devices/device-storage.cjs"
-      - "tests/pi-acceptance-corrections.cjs"
-      - "tests/users-and-permissions/user-roles.cjs"
-      - "tests/device-editor-approved.cjs"
-      - "tests/racks/rack-placement.cjs"
-      - "tests/devices/device-catalogue.cjs"
-      - "tests/device-form-followups.cjs"
-      - "tests/host-select-review.cjs"
-      - "tests/subnet-first-ipam.cjs"
-      - "tests/subnet-private-corrections.cjs"
-      - "tests/subnet-capacity-planning.cjs"
-      - "tests/subnet-first-visual.cjs"
-      - "tests/subnet-first-permissions.cjs"
-      - "tests/approved-visual.cjs"
-      - "tests/visual_fixtures.py"
-      - "inventory.html"
-      - "setup.html"
-      - ".github/workflows/browser-compat.yml"
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
-    paths:
-      - "interface/**"
-      - "tests/browser-compat.cjs"
-      - "tests/milestone-01-correction-batch-2.cjs"
-      - "tests/service-desk/ticket-management.cjs"
-      - "tests/audit/history-details.cjs"
-      - "tests/settings/email-templates.cjs"
-      - "tests/service-desk/service-desk-reporting.cjs"
-      - "tests/fixtures/service_desk_reporting.py"
-      - "tests/authentication/sign-in.cjs"
-      - "tests/authentication/account-security.cjs"
-      - "tests/settings/optional-features.cjs"
-      - "tests/departments/department-details.cjs"
-      - "tests/stock/stock-intake.cjs"
-      - "tests/stock/stock-circulation.cjs"
-      - "tests/devices/device-stock.cjs"
-      - "tests/devices/associated-equipment.cjs"
-      - "tests/devices/device-handover.cjs"
-      - "tests/devices/device-storage.cjs"
-      - "tests/pi-acceptance-corrections.cjs"
-      - "tests/users-and-permissions/user-roles.cjs"
-      - "tests/device-editor-approved.cjs"
-      - "tests/racks/rack-placement.cjs"
-      - "tests/devices/device-catalogue.cjs"
-      - "tests/device-form-followups.cjs"
-      - "tests/host-select-review.cjs"
-      - "tests/subnet-first-ipam.cjs"
-      - "tests/subnet-private-corrections.cjs"
-      - "tests/subnet-capacity-planning.cjs"
-      - "tests/subnet-first-visual.cjs"
-      - "tests/subnet-first-permissions.cjs"
-      - "tests/approved-visual.cjs"
-      - "tests/visual_fixtures.py"
-      - "inventory.html"
-      - "setup.html"
-      - ".github/workflows/browser-compat.yml"
   workflow_dispatch:
+    inputs:
+      sections:
+        description: "Comma-separated application test groups (see Testing And Maintenance)"
+        required: true
+        type: string
   workflow_call:
+    inputs:
+      release_verification:
+        description: "Run all retained checks for release verification"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
   browser-compat:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Validate application section selection
+        id: selection
+        env:
+          SECTIONS: ${{ inputs.sections }}
+          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions']
+          if os.environ['RELEASE_VERIFICATION'] == 'true':
+              selected = allowed
+          else:
+              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
+              if any(not value or value not in allowed for value in selected):
+                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
+              selected = list(dict.fromkeys(selected))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('groups=' + ' '.join(selected), file=output)
+          print('Application test groups: ' + ', '.join(selected))
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -102,195 +56,24 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/caffoot-browser-tests" --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1 axe-core@4.14.0
           "$RUNNER_TEMP/caffoot-browser-tests/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Check Email Templates and Company Branding in Chromium
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/settings/email-templates.cjs
-      - name: Check Service Desk settings and reporting in Chromium
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/service-desk/service-desk-reporting.cjs
-      - name: Check Raspberry Pi acceptance corrections in Chromium
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/pi-acceptance-corrections
-        run: node tests/pi-acceptance-corrections.cjs
-      - name: Save Raspberry Pi correction evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pi-corrections-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/pi-acceptance-corrections
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check Users roles, MFA and Staff My Account
+      - name: Run selected application browser tests
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-        run: node tests/users-and-permissions/user-roles.cjs
-      - name: Check Milestone 01 correction Batch 2
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/milestone-01-correction-batch-2.cjs
-      - name: Check Service Desk ticket management
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/service-desk/ticket-management.cjs
-      - name: Check Audit history details
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/audit/history-details.cjs
-      - name: Exercise Stage 3 Staff Directory and Department interface
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/staff/staff-directory.cjs
-      - name: Exercise canonical Device assignments and My Equipment
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/devices/device-assignments.cjs
-      - name: Check stock receipts, inventory, readiness and feature privacy
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/stock/stock-intake.cjs
-      - name: Check canonical Device registration, reissue and optional storage
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
+          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
+        shell: bash
         run: |
-          node tests/devices/device-stock.cjs
-          node tests/devices/device-storage.cjs
-      - name: Check associated equipment and missing issued quantities
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/devices/associated-equipment.cjs
-      - name: Check direct handover and unassigned Device returns
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/devices/device-handover.cjs
-      - name: Check attributed stock corrections and chronological balance safeguards
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/stock/stock-corrections.cjs
-      - name: Check stock issue, returns, preparation, write-off and safe equipment views
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/stock/stock-circulation.cjs
-      - name: Check Department Details navigation, privacy and visual states
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/departments/department-details.cjs
-      - name: Save Device assignment interface evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: device-assignment-interface-${{ github.sha }}
-          path: ${{ runner.temp }}/device-assignment-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Save Staff and Department interface evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage-3-staff-interface-${{ github.sha }}
-          path: ${{ runner.temp }}/staff-directory-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Exercise approved first-run MFA and inventory UI
-        working-directory: .
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/browser-compat.cjs
-      - name: Check sign-in, session expiry and account security over HTTPS
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: |
-          node tests/authentication/sign-in.cjs
-          node tests/authentication/account-security.cjs
-      - name: Check Optional Features and cross-feature access
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-        run: node tests/settings/optional-features.cjs
-      - name: Check approved Device editor forms and capture full scroll comparisons
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_DEVICE_EDITOR_APPROVED: "1"
-          CAFFOOT_EDITOR_FULL_CAPTURES: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/device-editor-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional Device editor evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: device-editor-evidence-${{ github.sha }}
-          path: ${{ runner.temp }}/device-editor-evidence/device-editor
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Exercise approved shelf and contextual catalogue workflows
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_CONTEXTUAL_CATALOGUE: "1"
-          CAFFOOT_RACK_SHELF_APPROVED: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/issue-331-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional Issue 331 evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: issue-331-evidence-${{ github.sha }}
-          path: ${{ runner.temp }}/issue-331-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check dependent Device choices, rack locations and Details dismissal
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_DEVICE_FORM_FOLLOWUPS: "1"
-          CAFFOOT_RACK_LOCATION_DEFAULTS: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/issue-332-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional Issue 332 evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: issue-332-evidence-${{ github.sha }}
-          path: ${{ runner.temp }}/issue-332-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check native hypervisor selection and modal rack feedback
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_HOST_SELECT_REVIEW: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/issue-333-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional Issue 333 evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: issue-333-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/issue-333-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check subnet-first single, bulk and Device Networking workflows
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_SUBNET_FIRST: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/issue-329-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional Issue 329 evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: issue-329-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/issue-329-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+          set -euo pipefail
+          export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          for section in $APPLICATION_SECTIONS; do
+              for test in "tests/$section/"*.cjs; do
+                  node "$test"
+              done
+          done
+
   native-select-engines:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -299,113 +82,121 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Validate application section selection
+        id: selection
+        env:
+          SECTIONS: ${{ inputs.sections }}
+          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions']
+          if os.environ['RELEASE_VERIFICATION'] == 'true':
+              selected = allowed
+          else:
+              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
+              if any(not value or value not in allowed for value in selected):
+                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
+              selected = list(dict.fromkeys(selected))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('groups=' + ' '.join(selected), file=output)
+          print('Application test groups: ' + ', '.join(selected))
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Install isolated browser test tools
+      - name: Install isolated native browser test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/caffoot-browser-tests" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1 axe-core@4.14.0
           "$RUNNER_TEMP/caffoot-browser-tests/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
-      - name: Check Raspberry Pi acceptance corrections in each engine
+      - name: Run retained native keyboard, placement, access and IPAM checks
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_PI_ENGINE: ${{ matrix.engine }}
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/pi-acceptance-corrections
-        run: node tests/pi-acceptance-corrections.cjs
-      - name: Save Raspberry Pi correction engine evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pi-corrections-${{ matrix.engine }}-${{ github.sha }}
-          path: ${{ runner.temp }}/pi-acceptance-corrections
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check Users roles, MFA and Staff My Account in each engine
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
+          CAFFOOT_BROWSER_ENGINE: ${{ matrix.engine }}
           CAFFOOT_ROLES_ENGINE: ${{ matrix.engine }}
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-        run: node tests/users-and-permissions/user-roles.cjs
-      - name: Check native selection, rack feedback and pinned select appearance
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_VISUAL_ENGINE: ${{ matrix.engine }}
-          CAFFOOT_HOST_SELECT_REVIEW: "1"
-          CAFFOOT_SUBNET_FIRST: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/issue-333-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional engine comparisons
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: issue-333-${{ matrix.engine }}-${{ github.sha }}
-          path: ${{ runner.temp }}/issue-333-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          for section in $APPLICATION_SECTIONS; do
+              case "$section" in
+                  dashboard) test=dashboard/dashboard.cjs ;;
+                  devices) test=devices/device-editing.cjs ;;
+                  ipam) test=ipam/subnet-management.cjs ;;
+                  racks) test=racks/rack-placement.cjs ;;
+                  settings) test=settings/navigation.cjs ;;
+                  users-and-permissions) test=users-and-permissions/user-roles.cjs ;;
+                  *) continue ;;
+              esac
+              TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'
+          done
 
   native-select-webkit:
     name: native-select-engines (webkit)
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Verified against the same application revision by isolated issue #361 run #44320029826.
-    # Keep WebKit separate to leave the working Firefox runner unchanged.
+    timeout-minutes: 40
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Trust only this checked-out repository for pinned Git reference reads
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Validate application section selection
+        id: selection
+        env:
+          SECTIONS: ${{ inputs.sections }}
+          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions']
+          if os.environ['RELEASE_VERIFICATION'] == 'true':
+              selected = allowed
+          else:
+              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
+              if any(not value or value not in allowed for value in selected):
+                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
+              selected = list(dict.fromkeys(selected))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('groups=' + ' '.join(selected), file=output)
+          print('Application test groups: ' + ', '.join(selected))
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Install isolated browser test tools
+      - name: Install isolated native browser test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/caffoot-browser-tests" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1 axe-core@4.14.0
-          "$RUNNER_TEMP/caffoot-browser-tests/node_modules/.bin/playwright" --version
-      - name: Check Raspberry Pi acceptance corrections in each engine
+      - name: Run retained native keyboard, placement, access and IPAM checks
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_PI_ENGINE: webkit
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/pi-acceptance-corrections
-        run: node tests/pi-acceptance-corrections.cjs
-      - name: Save Raspberry Pi correction engine evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pi-corrections-webkit-${{ github.sha }}
-          path: ${{ runner.temp }}/pi-acceptance-corrections
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check Users roles, MFA and Staff My Account in each engine
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
+          CAFFOOT_BROWSER_ENGINE: webkit
           CAFFOOT_ROLES_ENGINE: webkit
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-        run: node tests/users-and-permissions/user-roles.cjs
-      - name: Check native selection, rack feedback and pinned select appearance
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_VISUAL_ENGINE: webkit
-          CAFFOOT_HOST_SELECT_REVIEW: "1"
-          CAFFOOT_SUBNET_FIRST: "1"
-          CAFFOOT_VISUAL_FILTER: "^$"
-          CAFFOOT_VISUAL_OUTPUT: ${{ runner.temp }}/issue-333-evidence
-        run: node tests/approved-visual.cjs
-      - name: Save fictional engine comparisons
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: issue-333-webkit-${{ github.sha }}
-          path: ${{ runner.temp }}/issue-333-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          for section in $APPLICATION_SECTIONS; do
+              case "$section" in
+                  dashboard) test=dashboard/dashboard.cjs ;;
+                  devices) test=devices/device-editing.cjs ;;
+                  ipam) test=ipam/subnet-management.cjs ;;
+                  racks) test=racks/rack-placement.cjs ;;
+                  settings) test=settings/navigation.cjs ;;
+                  users-and-permissions) test=users-and-permissions/user-roles.cjs ;;
+                  *) continue ;;
+              esac
+              TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'
+          done

@@ -121,7 +121,7 @@ async function verifyIssueConfirmation({page,owner,session,technician,technician
 }
 
 async function main(){
- const seeded=spawnSync('python3',['tests/visual_fixtures.py',temporary],{cwd:root,encoding:'utf8'});assert.equal(seeded.status,0,seeded.stderr);
+ const seeded=spawnSync('python3',['tests/fixtures/browser_inventory.py',temporary],{cwd:root,encoding:'utf8'});assert.equal(seeded.status,0,seeded.stderr);
  const credentials=JSON.parse(fs.readFileSync(path.join(temporary,'test-credentials.json')));
  const employee=JSON.parse(python([
   'import sqlite3,sys,json',

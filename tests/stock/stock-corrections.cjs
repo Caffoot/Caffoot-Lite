@@ -7,7 +7,7 @@ let browser,server,page;
 function python(code,args=[]){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:['tests', ...fs.readdirSync(path.join(root,'tests'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>path.join('tests',entry.name)), '.'].join(path.delimiter)}});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
 function fingerprint(){return python('import sqlite3,sys,json,hashlib;db=sqlite3.connect(sys.argv[1]);print(hashlib.sha256(json.dumps({t:db.execute("SELECT * FROM "+t+" ORDER BY 1").fetchall() for t in ["accounts","roles","role_grants","account_roles","account_permission_overrides","inventory_devices","inventory_subnets","inventory_vlans","inventory_racks","inventory_rack_accessories","inventory_ip_allocations"]},sort_keys=True).encode()).hexdigest())',[database]);}
 async function main(){
- const seeded=spawnSync('python3',['tests/visual_fixtures.py',temporary],{cwd:root,encoding:'utf8'});assert.equal(seeded.status,0,seeded.stderr);
+ const seeded=spawnSync('python3',['tests/fixtures/browser_inventory.py',temporary],{cwd:root,encoding:'utf8'});assert.equal(seeded.status,0,seeded.stderr);
  const credentials=JSON.parse(fs.readFileSync(path.join(temporary,'test-credentials.json')));
  const employee=JSON.parse(python([
   'import sqlite3,sys,json',

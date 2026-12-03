@@ -1,3 +1,4 @@
+async function runExisting(){
 // Real HTTPS/SQLite Staff screen and owner-reviewed layout smoke test.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
@@ -13,7 +14,7 @@ function py(code,args=[]){
  assert.equal(p.status,0,p.stderr);return p.stdout.trim();
 }
 async function test(){
- const seed=spawnSync('python3',['tests/visual_fixtures.py',tmp],{cwd:root,encoding:'utf8'});
+ const seed=spawnSync('python3',['tests/fixtures/browser_inventory.py',tmp],{cwd:root,encoding:'utf8'});
  assert.equal(seed.status,0,seed.stderr);
  const creds=JSON.parse(fs.readFileSync(path.join(tmp,'test-credentials.json')));
  const readerInfo=JSON.parse(py([
@@ -378,10 +379,154 @@ async function test(){
  assert.deepEqual(errors,[]);
  console.log('PASS: Staff stale form/status conflicts, retained edits, deliberate refresh, approved layout, live CRUD, optional login and permissions.');
 }
-(async()=>{
+return (async()=>{
  try{await test();}
  finally{
   if(browser)await browser.close();
-  if(server){server.kill('SIGTERM');if(server.exitCode===null)await new Promise(r=>server.once('exit',r));}
+  if(server&&server.exitCode===null){const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill('SIGTERM');await stopped;}
  }
-})().catch(e=>{console.error(e);process.exitCode=1});
+})();
+
+}
+async function verifyStaffEquipmentStatus(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    root,
+    address,
+    python: py,
+    mfaCode,
+    state,
+    persisted
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    tmp,
+    credentials
+  } = session;
+  const out = tmp,
+    output = tmp,
+    folder = tmp,
+    errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const fixture = Object.fromEntries((await state(page)).devices.map(d => [d.name, d.id]));
+  const current = await (await context.request.get(address + '/api/session')).json(),
+    headers = {
+      Origin: address,
+      'X-CSRF-Token': current.csrf_token
+    };
+  const read = async route => {
+    const r = await context.request.get(address + route);
+    assert.equal(r.status(), 200, await r.text());
+    return r.json();
+  };
+  const post = async (route, data) => {
+    const r = await context.request.post(address + route, {
+      headers,
+      data
+    });
+    assert.equal(r.status(), 200, await r.text());
+    return r.json();
+  };
+  async function login(ctx, username, password) {
+    const response = await ctx.request.post(address + '/api/login', {
+      headers: {
+        Origin: address
+      },
+      data: {
+        username,
+        password,
+        mfa_code: mfaCode(credentials.secret)
+      }
+    });
+    assert.equal(response.status(), 200, await response.text());
+    return (await ctx.request.get(address + '/api/session')).json();
+  }
+  async function checkLeftCompanyDetails(id, physical) {
+    await page.locator('#sidebar [data-tab="staff"]').click();
+    await page.locator('[data-staff-id="' + id + '"] [data-staff-action="staff-details"]').click();
+    const card = page.locator('[data-equipment-staff="' + id + '"] [aria-label="Current Equipment Assignments"]');
+    const wording = card.getByText('This staff member has left the company. Outstanding assignments are retained. New assignments are unavailable.', {
+      exact: true
+    });
+    await wording.waitFor();
+    assert.equal(await card.locator('[data-equipment-action="assign-staff"],[data-equipment-action="issue-stock-staff"]').count(), 0);
+    assert.ok(await card.getByText('Reception-PC', {
+      exact: true
+    }).isVisible());
+  }
+  const person = (await post('/api/staff-members', {
+    firstName: 'Alex',
+    lastName: 'Morgan'
+  })).staffMember;
+  const physical = fixture['Reception-PC'],
+    projection = id => read('/api/equipment/assignments?deviceId=' + encodeURIComponent(id));
+  const physicalBefore = await projection(physical);
+  await post('/api/equipment/assignments', {
+    recipientKind: 'staff',
+    recipientId: person.id,
+    devices: [{
+      id: physical,
+      revision: physicalBefore.revision
+    }]
+  });
+  const assigned = await projection(physical);
+  // Edit wording follows both saved and unsaved status without changing persistence.
+  await page.locator('#sidebar [data-tab="staff"]').click();
+  const edit = page.locator('[data-staff-id="' + person.id + '"] [data-staff-action="staff-edit"]');
+  await edit.click();
+  const status = page.locator('#preview-active');
+  const guidance = page.locator('#staff-equipment-access-guidance');
+  const active = 'Equipment can be assigned to eligible staff members. Access to tickets is governed by the linked account and its permissions. Use Return Equipment to record physical returns.';
+  const inactive = 'Existing equipment assignments are retained for tracking and return. New equipment assignments are unavailable while this staff member is marked as Left Company. Use Return Equipment to record physical returns.';
+  assert.equal(await guidance.textContent(), active);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+
+  }
+  await status.selectOption('false');
+  assert.equal(await guidance.textContent(), inactive);
+  await status.selectOption('true');
+  assert.equal(await guidance.textContent(), active);
+  await status.selectOption('false');
+  await page.locator('#staff-record-form [data-staff-action="staff-back"]').click();
+  const saved = await read('/api/staff-members/' + person.id);
+  assert.equal(saved.staffMember.active, true);
+  assert.deepEqual(await projection(physical), assigned);
+  await post('/api/staff-members/' + person.id, {
+    active: false,
+    revision: saved.staffMember.revision
+  });
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.locator('#sidebar [data-tab="staff"]').click();
+  await edit.click();
+  assert.equal(await status.inputValue(), 'false');
+  assert.equal(await guidance.textContent(), inactive);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+
+  }
+  assert.deepEqual(await projection(physical), assigned);
+  await checkLeftCompanyDetails(person.id, physical);
+  assert.deepEqual(errors, []);
+}
+
+const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
+
+async function runAll(){
+const failures=[];
+for(const check of [
+async()=>{await runExisting();},
+async()=>{await run(verifyStaffEquipmentStatus,{profile:'milestone'});}
+]){try{await check();}catch(error){console.error(error);failures.push(error);}}
+if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
+}
+if(require.main===module)runAll().catch(error=>{console.error(error);process.exitCode=1;});

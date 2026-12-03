@@ -564,4 +564,408 @@ async function main(){
  await verifyFirstRun('light');
  await verifyFirstRun('dark');
 }
-if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+"use strict";
+
+"use strict";
+
+async function verifyAdministratorSetup(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors
+  } = session;
+  const password = credentials?.password || 'Test-Administrator-Password-2026!';
+  await page.goto(address + '/setup');
+  assert.equal(await page.title(), 'Caffoot Lite — Infrastructure, Simplified.', 'Setup browser tab must use Caffoot branding');
+  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), '/assets/favicon.ico', 'Sign-in and first-run setup must declare the existing Caffoot favicon');
+  assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'), '/assets/apple-touch-icon.png', 'Sign-in and first-run setup must declare the existing touch icon');
+  const faviconResponse = await page.request.get(address + '/assets/favicon.ico');
+  assert.equal(faviconResponse.status(), 200, 'Existing Caffoot favicon should be served to browsers');
+  await page.locator('.brand-side .brand-logo[src="/assets/caffoot-icon-1024.png"]').waitFor();
+  assert.equal(await page.locator('.brand-content h2').innerText(), 'Simplicity in everything.');
+  assert.equal(await page.locator('.brand-tagline-detail').innerText(), 'Your infrastructure. Your users. Your data.');
+  assert.ok((await page.locator('main').evaluate(el => getComputedStyle(el).fontFamily)).includes('Inter'), 'First-run setup must use the approved Inter font stack');
+  await page.setViewportSize({
+    width: 375,
+    height: 812
+  });
+  assert.ok(await page.locator('main').evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= window.innerWidth;
+  }), 'Branded setup panel must fit a narrow screen');
+  await page.setViewportSize({
+    width: 1440,
+    height: 950
+  });
+  await page.locator('#welcome-flow:not([hidden])').waitFor();
+  assert.ok(await page.getByRole('heading', {
+    name: 'Create Your Administrator'
+  }).isVisible(), 'Approved first-run welcome must explain the administrator step');
+  await page.locator('#get-started').click();
+  await page.waitForFunction(() => document.querySelector('#auth-heading')?.textContent === 'Create Your Administrator');
+  await page.locator('#username').fill('owner');
+  await page.locator('#password').fill(password);
+  await page.locator('#confirm-password').fill(password);
+  await page.locator('#submit').click();
+  await page.locator('#enrolment:not([hidden])').waitFor();
+  const secret = (await page.locator('#secret').textContent()).trim();
+  assert.ok(secret.length >= 16, 'MFA enrolment secret missing');
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#setup-qr img');
+    return img && img.complete && img.naturalWidth > 0;
+  });
+  await page.locator('#code').fill(mfaCode(secret));
+  await page.locator('#submit').click();
+  await page.locator('#setup-complete:not([hidden])').waitFor();
+  await page.locator('#setup-continue-sign-in').click();
+  await page.getByText('MFA enrolled. Sign in to continue.').waitFor();
+  assert.ok((await page.locator('#code').inputValue()) === '', 'Returned sign-in must not retain the enrolment verification code');
+  assert.ok((await page.locator('#confirm-password').inputValue()) === '', 'Enrolment-only password confirmation must be cleared');
+  assert.ok((await page.locator('#secret').textContent()) === '', 'The completed enrolment must remove the setup seed from the page');
+  assert.equal(await page.locator('#setup-qr').locator('*').count(), 0, 'The completed enrolment must remove the setup QR code');
+  assert.ok(await page.locator('#code-field').evaluate(el => el.hidden), 'Authenticator code should be hidden before sign-in');
+  await page.locator('#submit').click();
+  await page.locator('#code-field:not([hidden])').waitFor();
+  await page.locator('#code').fill(mfaCode(secret));
+  await page.waitForURL('**/inventory');
+  // This regression checks existing enabled inventory; fresh installations start off.
+  await page.evaluate(async () => {
+    const session = await (await fetch('/api/session')).json();
+    for (const feature of ['devices', 'ipam', 'racks']) {
+      const response = await fetch('/api/settings/features', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': session.csrf_token
+        },
+        body: JSON.stringify({
+          feature,
+          enabled: true
+        })
+      });
+      if (!response.ok) throw Error('Unable to enable regression inventory');
+    }
+  });
+  // The document load can finish before the inventory's asynchronous bootstrap.
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.reload();
+}
+
+"use strict";
+
+"use strict";
+
+async function verifyGuidedPasswordRecovery(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address,
+    python: py
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors,
+    fixtureDirectory
+  } = session;
+  const out = tmp,
+    folder = tmp,
+    output = tmp,
+    database = path.join(tmp, 'inventory.sqlite3');
+  const results = [];
+  page.on('pageerror', e => errors.push(e.message));
+
+  // An unauthenticated page must show the same next step for every neutral result.
+  const publicContext = await context.browser().newContext({
+    ignoreHTTPSErrors: true
+  });
+  const signIn = await publicContext.newPage();
+  signIn.on('pageerror', error => errors.push(error.message));
+  await signIn.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//, route => route.abort());
+  let requestFails = false,
+    resetFails = true,
+    requests = [],
+    requestGate = null,
+    releaseRequest;
+  await signIn.route('**/api/recovery/request', async route => {
+    requests.push(route.request().postDataJSON());
+    if (requestGate) await requestGate;
+    return route.fulfill(requestFails ? {
+      status: 503,
+      json: {
+        error: 'Service unavailable'
+      }
+    } : {
+      json: {
+        message: 'If recovery is available, instructions will be emailed. Otherwise, contact your Caffoot Lite administrator.',
+        challengeId: 'f'.repeat(64)
+      }
+    });
+  });
+  await signIn.route('**/api/recovery/confirm', route => {
+    assert.deepEqual(Object.keys(route.request().postDataJSON()).sort(), ['challengeId', 'mfa_code', 'password', 'token']);
+    return route.fulfill(resetFails ? {
+      status: 400,
+      json: {
+        error: 'Invalid or expired confirmation'
+      }
+    } : {
+      json: {
+        status: 'Password updated; sign in with your authenticator if required'
+      }
+    });
+  });
+  await signIn.goto(address + '/');
+  await signIn.locator('#auth-heading').filter({
+    hasText: 'Welcome Back'
+  }).waitFor();
+  await signIn.getByText('Forgot Password?', {
+    exact: true
+  }).click();
+  await signIn.locator('#recovery-request-form input').fill('fictional-user');
+  requestGate = new Promise(resolve => {
+    releaseRequest = resolve;
+  });
+  const pendingResponse = signIn.waitForResponse(response => response.url().endsWith('/api/recovery/request'));
+  await signIn.locator('#recovery-request-form button').click();
+  assert.match(await signIn.locator('#recovery-message').textContent(), /Requesting recovery/);
+  assert.ok(await signIn.locator('#recovery-request-form button').isDisabled());
+  assert.equal(await signIn.locator('#recovery-request-form').getAttribute('aria-busy'), 'true');
+  assert.ok(await signIn.locator('#recovery-message').evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight;
+  }));
+  await signIn.locator('#recovery-back').click();
+  releaseRequest();
+  await pendingResponse;
+  requestGate = null;
+  assert.ok(await signIn.locator('#recovery-confirm-form').isHidden());
+  assert.ok(await signIn.locator('#form').isVisible());
+  for (const [width, height] of [[1440, 950], [1280, 800], [900, 800], [768, 800], [730, 800], [390, 844], [320, 700]]) for (const dark of [false, true]) {
+    await signIn.setViewportSize({
+      width,
+      height
+    });
+    await signIn.goto(address + '/');
+    await signIn.bringToFront();
+    await signIn.locator('#auth-heading').filter({
+      hasText: 'Welcome Back'
+    }).waitFor();
+    await signIn.evaluate(dark => {
+      localStorage.setItem('caffoot_theme_preference', dark ? 'dark' : 'light');
+      applySignInTheme();
+    }, dark);
+    await signIn.addStyleTag({
+      content: '.screen{animation:none!important}'
+    });
+    assert.equal(await signIn.locator('.brand-tagline-heading').textContent(), 'Simplicity in everything.');
+    assert.equal(await signIn.locator('.brand-tagline-detail').textContent(), 'Your infrastructure. Your users. Your data.');
+    assert.ok(await signIn.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const lines = await signIn.locator('.brand-tagline-detail').evaluate(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    assert.equal(lines, 1);
+    await signIn.getByText('Forgot Password?', {
+      exact: true
+    }).click();
+    assert.ok(await signIn.locator('#recovery-confirm-form').isHidden());
+    assert.ok(await signIn.locator('#form').isHidden());
+    await signIn.locator('#recovery-request-form input').fill('fictional-user');
+    await signIn.locator('#recovery-request-form button').click();
+    await signIn.locator('#recovery-confirm-form').waitFor();
+    assert.ok(await signIn.locator('#form').isHidden());
+    assert.equal(await signIn.locator('#recovery-message').getAttribute('role'), 'status');
+    assert.ok(await signIn.locator('#recovery-message').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight;
+    }));
+    assert.equal(await signIn.locator('#recovery-confirm-form input[name="token"]').evaluate(el => el === document.activeElement), true);
+    const recoveryCode = signIn.locator('#recovery-confirm-form input[name="token"]');
+    assert.equal(await recoveryCode.getAttribute('maxlength'), '8');
+    assert.equal(await recoveryCode.getAttribute('inputmode'), 'numeric');
+    await recoveryCode.evaluate(el => {
+      const clipboard = new DataTransfer();
+      clipboard.setData('text', ' 00001234\n');
+      el.dispatchEvent(new ClipboardEvent('paste', {
+        clipboardData: clipboard,
+        bubbles: true,
+        cancelable: true
+      }));
+    });
+    assert.equal(await recoveryCode.inputValue(), '00001234');
+    await signIn.locator('#recovery-confirm-form input[name="password"]').fill('Fictional reset password');
+    await signIn.locator('#recovery-confirm-form input[name="confirmPassword"]').fill('Fictional reset password');
+    await signIn.locator('#recovery-confirm-form button').click();
+    await signIn.locator('#recovery-message').filter({
+      hasText: 'Invalid or expired'
+    }).waitFor();
+    await signIn.locator('#recovery-back').click();
+    assert.ok(await signIn.locator('#recovery-confirm-form').isHidden());
+    assert.equal(await signIn.locator('#recovery-confirm-form input[name="password"]').inputValue(), '');
+    if (width === 1440 || width === 390) {}
+    await signIn.evaluate(() => document.documentElement.style.fontSize = '200%');
+    assert.ok(await signIn.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await signIn.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+      const sizes = [...document.querySelectorAll('.auth-shell *')].map(el => [el, getComputedStyle(el).fontSize]);
+      sizes.forEach(([el, size]) => {
+        el.style.fontSize = parseFloat(size) * 2 + 'px';
+      });
+    });
+    assert.ok(await signIn.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Doubled Sign In text must fit ' + width);
+  }
+  requestFails = true;
+  await signIn.getByText('Forgot Password?', {
+    exact: true
+  }).click();
+  await signIn.locator('#recovery-request-form input').fill('fictional-user');
+  await signIn.locator('#recovery-request-form button').click();
+  await signIn.locator('#recovery-message').filter({
+    hasText: 'Service unavailable'
+  }).waitFor();
+  assert.ok(await signIn.locator('#recovery-confirm-form').isHidden());
+  requestFails = false;
+  await signIn.locator('#recovery-request-form button').click();
+  await signIn.locator('#recovery-confirm-form').waitFor();
+  await signIn.locator('#recovery-resend').click();
+  assert.ok(await signIn.locator('#recovery-confirm-form').isHidden());
+  await signIn.locator('#recovery-request-form button').click();
+  await signIn.locator('#recovery-confirm-form').waitFor();
+  resetFails = false;
+  await signIn.locator('#recovery-confirm-form input[name="token"]').fill('00001234');
+  await signIn.locator('#recovery-confirm-form input[name="password"]').fill('Fictional reset password');
+  await signIn.locator('#recovery-confirm-form input[name="confirmPassword"]').fill('Fictional reset password');
+  await signIn.locator('#recovery-confirm-form button').click();
+  await signIn.locator('#recovery-message').filter({
+    hasText: 'Password updated'
+  }).waitFor();
+  assert.ok(await signIn.locator('#recovery-confirm-form').isHidden());
+  assert.equal(await signIn.locator('#recovery-confirm-form input[name="password"]').inputValue(), '');
+  assert.ok(requests.every(payload => Object.keys(payload).length === 1 && 'username' in payload));
+  await publicContext.close();
+}
+
+"use strict";
+
+async function verifyPublicSignInTheme(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    tmp,
+    credentials
+  } = session;
+  const out = tmp,
+    results = [],
+    measurements = [],
+    errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const go = async tab => page.evaluate(tab => {
+    closeModal(true);
+    switchTab(tab);
+  }, tab);
+  const {
+    measurePresentation: measure
+  } = require('../settings/navigation.cjs');
+  const screens = [['dashboard', 'dashboard'], ['my-account', 'account'], ['settings', 'settings'], ['devices-overview', 'devices', 'overview'], ['device-inventory', 'devices', 'inventory'], ['device-editor', 'devices', 'overview', 'editor'], ['device-management', 'devices', 'manufacturers'], ['ipam', 'ipam'], ['racks', 'racks'], ['users', 'users'], ['audit', 'audit']];
+  const baseline = false;
+  for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({
+      width,
+      height: width === 1440 ? 950 : 844
+    });
+    const anonymous = await context.browser().newContext({
+      ignoreHTTPSErrors: true,
+      viewport: {
+        width,
+        height: width === 1440 ? 950 : 844
+      }
+    });
+    await anonymous.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//, r => r.abort());
+    await anonymous.addInitScript(theme => localStorage.setItem('caffoot_theme_preference', theme), theme);
+    const login = await anonymous.newPage();
+    await login.goto('https://127.0.0.1:8080/setup');
+    await login.locator('#form:not([hidden])').waitFor();
+    const loginValues = await measure(login);
+    assert.equal(loginValues.dark, theme === 'dark', 'Public sign-in theme');
+    {
+      await login.bringToFront();
+      for (const [preference, scheme, expected] of [['system', 'dark', true], ['system', 'light', false], ['light', 'dark', false], ['dark', 'light', true]]) {
+        await login.evaluate(preference => {
+          localStorage.setItem('caffoot_theme_preference', preference);
+          applySignInTheme();
+        }, preference);
+        await login.emulateMedia({
+          colorScheme: scheme
+        });
+        await login.waitForFunction(expected => document.documentElement.classList.contains('dark') === expected, expected, {
+          timeout: 4000
+        });
+      }
+    }
+    await anonymous.close();
+  }
+  assert.deepEqual(errors, []);
+}
+
+const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
+
+async function runAll(){
+const failures=[];
+for(const check of [
+async()=>{await main();},
+async()=>{await run(verifyAdministratorSetup,{fresh:true});},
+async()=>{await run(verifyGuidedPasswordRecovery,{});},
+async()=>{await run(verifyPublicSignInTheme);}
+]){try{await check();}catch(error){console.error(error);failures.push(error);}}
+if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
+}
+if(require.main===module)runAll().catch(error=>{console.error(error);process.exitCode=1;});

@@ -98,7 +98,7 @@ Report possible security weaknesses privately through [SECURITY.md](SECURITY.md)
 
 Use the [testing guide](docs/standards/Testing-and-Maintenance.md). Test affected functionality, permissions, security, persistence and accessibility as applicable. Reuse accepted evidence. Do not repeat passed tests or captures without a reason, poll CI during coding or invent results.
 
-Keep development pull requests draft. Once the maintainer approves Ready For Review, use the existing full backend, Docker and browser checks and retain required documentation and secret-scanning checks. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
+Keep development pull requests draft. Select the affected application test groups manually during development and retain applicable results when the maintainer approves Ready For Review; that transition does not require another full application run. Keep required documentation and secret-scanning checks, and run Docker checks when deployment or persistence is affected. Full retained verification remains required at release. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
 
 ## Before Opening A Pull Request
 

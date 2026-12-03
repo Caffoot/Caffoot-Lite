@@ -14,7 +14,7 @@ function py(code,args=[]){
  assert.equal(p.status,0,p.stderr);return p.stdout.trim();
 }
 async function test(){
- const seed=spawnSync('python3',['tests/visual_fixtures.py',tmp],{cwd:root,encoding:'utf8'});
+ const seed=spawnSync('python3',['tests/fixtures/browser_inventory.py',tmp],{cwd:root,encoding:'utf8'});
  assert.equal(seed.status,0,seed.stderr);
  const creds=JSON.parse(fs.readFileSync(path.join(tmp,'test-credentials.json')));
  const readerInfo=JSON.parse(py([

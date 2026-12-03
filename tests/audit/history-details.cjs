@@ -48,7 +48,7 @@ let server,browser;
 function py(code,...args){const r=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim();}
 const stored=()=>JSON.parse(py('import sqlite3,json,sys;db=sqlite3.connect(sys.argv[1]);print(json.dumps(db.execute("SELECT id,record_json FROM inventory_change_history ORDER BY id").fetchall()))',database));
 async function main(){
- const seed=spawnSync('python3',['tests/visual_fixtures.py',tmp],{cwd:root,encoding:'utf8'});assert.equal(seed.status,0,seed.stderr);
+ const seed=spawnSync('python3',['tests/fixtures/browser_inventory.py',tmp],{cwd:root,encoding:'utf8'});assert.equal(seed.status,0,seed.stderr);
  const credentials=JSON.parse(fs.readFileSync(path.join(tmp,'test-credentials.json')));
  py("import sqlite3,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n db.execute(\"UPDATE organisation_features SET enabled=1 WHERE feature IN ('suppliers','it_assets')\")",database);
  const log=fs.openSync(path.join(tmp,'server.log'),'w');
@@ -269,5 +269,295 @@ async function main(){
  await verifyHistoryDetails(false);
  await verifyHistoryDetails(true);
 }
-if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+
 module.exports=verifyTimeline;
+
+"use strict";
+
+"use strict";
+
+async function verifySavedAudit(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors
+  } = session;
+  const password = credentials?.password || 'Test-Administrator-Password-2026!';
+  const sub = await state(page),
+    device = sub.devices.find(d => d.name === 'browser-device');
+  await page.evaluate(async id => {
+    const session = await (await fetch('/api/session')).json();
+    const post = async (route, data) => {
+      const r = await fetch(route, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': session.csrf_token
+        },
+        body: JSON.stringify(data)
+      });
+      if (!r.ok) throw Error('Fixture save failed');
+      return r.json();
+    };
+    const r = await post('/api/devices/edit/start', {
+      deviceId: id,
+      section: 'Devices'
+    });
+    const d = appState.devices.find(d => d.id === id);
+    d.notes = 'Audit fixture edit';
+    await post('/api/devices/edit/save', {
+      deviceId: id,
+      revision: r.revision,
+      record: d,
+      section: 'Devices'
+    });
+  }, device.id);
+  await page.evaluate(() => switchTab('settings'));
+  const firstRunHistory = (await state(page)).changeHistory || [];
+  await page.locator('.settings-screen .subnav [data-tab="email"]').click();
+  await page.waitForFunction(() => document.querySelector('#smtp-config-status')?.textContent === 'Not Configured');
+  await page.locator('#smtp-settings-form [name="host"]').fill('mail.example.test');
+  await page.locator('#smtp-settings-form [name="port"]').fill('587');
+  await page.locator('#smtp-settings-form [name="username"]').fill('smtp-owner');
+  await page.locator('#smtp-settings-form [name="password"]').fill('test-smtp-browser-password');
+  await page.locator('#smtp-settings-form [name="fromName"]').fill('Caffoot Lite');
+  await page.locator('#smtp-settings-form [name="fromEmail"]').fill('caffoot@example.test');
+  await page.locator('#smtp-settings-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#smtp-config-status')?.textContent === 'Configured');
+  const smtpDetails = await page.evaluate(async () => {
+    const response = await fetch('/api/settings/email', {
+      cache: 'no-store'
+    });
+    if (!response.ok) throw Error('SMTP configuration not readable');
+    return response.json();
+  });
+  await page.locator('#sidebar [data-action="tab-audit"]').click();
+  await page.waitForFunction(() => document.querySelector('#page-title')?.textContent === 'Audit Trail');
+  assert.ok(await page.locator('#main-content .audit-screen .audit-tabs').isVisible(), 'Owner-approved Audit Trail section navigation must render');
+  assert.equal(await page.locator('.audit-tabs + .audit-stats').count(), 1, 'The four shared totals follow Audit navigation once');
+  assert.equal(await page.locator('.audit-stats').evaluate(el => el.getBoundingClientRect().top - document.querySelector('.audit-tabs').getBoundingClientRect().bottom), 16, 'Audit totals begin 16px below the tabs');
+  assert.equal(await page.locator('.audit-tab .section-tab-icon[aria-hidden="true"][focusable="false"]').count(), 3, 'Audit tab icons remain decorative');
+  assert.equal(await page.locator('.audit-stat .hint').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'Settings help styling must not turn Audit Trail captions into warning panels');
+  assert.equal(await page.locator('#main-content .audit-screen .audit-tab').count(), 3, 'Approved All Activity, Asset History and Recording Coverage must be available');
+  const recordedAudit = (await state(page)).changeHistory || [];
+  assert.equal(recordedAudit.length, firstRunHistory.length + 1, 'Saving SMTP settings must add exactly one genuine event to the three setup feature changes');
+  assert.equal(recordedAudit.filter(entry => entry.reason === 'SMTP configuration updated').length, 1, 'The saved SMTP configuration must have exactly one attributable audit event');
+  assert.equal(await page.locator('#main-content .audit-screen #stat-total').textContent(), String(recordedAudit.length), 'Audit Trail totals must reflect actual saved history, including feature-setting changes');
+  assert.ok(await page.getByText('SMTP configuration updated', {
+    exact: true
+  }).first().isVisible(), 'The real administrator SMTP change must be visible in the authorised Audit Trail');
+  await page.locator('#sidebar [data-action="tab-audit"]').click();
+  await page.locator('.audit-screen #activity-results tr[data-audit-index]').first().waitFor();
+  assert.ok(Number(await page.locator('.audit-screen #stat-total').textContent()) >= 1, 'Audit Trail must show real saved events after a device change');
+  assert.equal(await page.locator('.audit-screen #stat-actors').textContent(), '1', 'Audit events must attribute a successful change to the authenticated owner');
+  assert.ok((await page.locator('.audit-screen #activity-results').getByText('owner').count()) >= 1);
+  await page.locator('.audit-screen #area').selectOption('Devices');
+  await page.locator('.audit-screen #q').fill('browser-device');
+  assert.ok((await page.locator('.audit-screen #activity-results tr[data-audit-index]:visible').count()) >= 1, 'Approved area and search filters must match the saved device event');
+  await page.locator('[data-action="audit-reset-filters"]').click();
+  await page.locator('.audit-screen [data-action="audit-view-detail"]').first().click();
+  await page.locator('#audit-detail-layer:not([hidden])').waitFor();
+  assert.ok(await page.locator('#audit-detail-body').getByText('owner').isVisible());
+  await page.locator('#audit-detail-layer [data-action="audit-close-detail"]').click();
+  await page.locator('.audit-screen [data-action="audit-section"][data-tab="assets"]').click();
+  await page.locator('#pane-assets:not([hidden])').waitFor();
+  assert.ok((await page.locator('#asset-list .asset-item').count()) >= 1, 'Approved Asset History must group real authorised records');
+  await page.locator('.audit-screen [data-action="audit-section"][data-tab="coverage"]').click();
+  const coverage = page.locator('#pane-coverage:not([hidden])');
+  await coverage.waitFor();
+  assert.deepEqual(await coverage.locator('.coverage-card .big').allTextContents(), ['Existing inventory events', 'Accountable changes', 'No automatic expiry']);
+  assert.deepEqual(await coverage.locator('.coverage-card p').allTextContents(), ['Saved device, IPAM, rack and settings changes. Older records keep the information originally recorded.', "New inventory events capture authenticated actor and outcome. Additional account and security event coverage is being integrated.", 'History is retained by default. Deletion and purging are not available, and server-side section permissions remain enforced.']);
+  assert.equal(await coverage.locator('.coverage-card .eyebrow').count(), 0, 'No redundant Audit card labels');
+  assert.deepEqual(await coverage.locator('.coverage-status').allTextContents(), ['Recorded', 'Recorded', 'Recorded', 'Recorded', 'In development', 'In development', 'Recorded', 'Permission protected']);
+  assert.match(await coverage.locator('.audit-warn').textContent(), /without storing passwords, authentication codes or other sensitive credentials/);
+  const beforeAuditExport = await state(page);
+  const coverageHistory = await page.evaluate(() => JSON.parse(JSON.stringify(auditHistory)));
+  const coverageDownload = page.waitForEvent('download');
+  await page.locator('[data-action="export-audit"]').click();
+  const exportedCoverage = JSON.parse(fs.readFileSync(await (await coverageDownload).path(), 'utf8'));
+  assert.deepEqual(exportedCoverage.events, coverageHistory, 'Export from Recording Coverage preserves the authorised events');
+  assert.ok(Number.isFinite(Date.parse(exportedCoverage.exportedAt)));
+  assert.deepEqual(await state(page), beforeAuditExport, 'Audit export does not change saved records');
+  await page.locator('#sidebar [data-action="tab-dashboard"]').click();
+  console.log('Approved Audit Trail real events, filters and detail inspection passed');
+}
+
+"use strict";
+
+"use strict";
+
+async function verifyRecordedFeatureHistory(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address,
+    python: py
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors,
+    fixtureDirectory
+  } = session;
+  const out = tmp,
+    folder = tmp,
+    output = tmp,
+    database = path.join(tmp, 'inventory.sqlite3');
+  const {
+    department,
+    other,
+    person,
+    deviceId
+  } = session;
+  const report = {
+    errors: []
+  };
+  page.on('pageerror', e => report.errors.push(e.message));
+  const checked = message => console.log(message);
+  const get = async route => {
+    const r = await context.request.get(address + route);
+    assert.equal(r.status(), 200, await r.text());
+    return r.json();
+  };
+  const current = await (await context.request.get(address + '/api/session')).json(),
+    headers = {
+      Origin: address,
+      'X-CSRF-Token': current.csrf_token
+    };
+  const save = async (route, data) => {
+    const r = await context.request.post(address + route, {
+      headers,
+      data
+    });
+    assert.equal(r.status(), 200, await r.text());
+    return r.json();
+  };
+  const original = py('import sqlite3,json,sys;db=sqlite3.connect(sys.argv[1]);print(json.dumps(db.execute("SELECT id,record_json FROM inventory_change_history ORDER BY id").fetchall()))', [database]);
+  await page.setViewportSize({
+    width: 1440,
+    height: 1000
+  });
+  await page.evaluate(() => caffootSetTheme('light'));
+  await page.evaluate(() => switchTab('audit'));
+  await page.getByRole('heading', {
+    name: 'Audit Trail',
+    exact: true
+  }).waitFor();
+  for (const label of ['IT Assets', 'Equipment Lifecycle', 'Suppliers', 'Recorded Supplier Feature Name']) assert.ok(await page.locator('tr[data-audit-index]').filter({
+    hasText: label
+  }).count(), label);
+  const supplierRow = page.locator('tr[data-audit-index]').filter({
+    hasText: 'Recorded Supplier Feature Name'
+  }).first();
+  await supplierRow.getByRole('button', {
+    name: 'View Details'
+  }).click();
+  const technical = page.locator('#audit-detail-body details');
+  assert.equal(await technical.evaluate(el => el.open), false);
+  await technical.locator('summary').click();
+  assert.match(await technical.innerText(), /suppliers/);
+  await page.locator('[data-action="audit-close-detail"]').first().click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('[data-action="export-audit"]').click();
+  const download = await downloadPromise;
+  const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+  for (const [, raw] of JSON.parse(original)) assert.ok(exported.events.some(event => JSON.stringify(event) === JSON.stringify(JSON.parse(raw))));
+  const preserved = py('import sqlite3,json,sys;db=sqlite3.connect(sys.argv[1]);ids=json.loads(sys.argv[2]);print(json.dumps([db.execute("SELECT id,record_json FROM inventory_change_history WHERE id=?",(i,)).fetchone() for i in ids]))', [database, JSON.stringify(JSON.parse(original).map(([id]) => id))]);
+  assert.equal(preserved, original);
+  checked('Friendly optional-feature audit labels prefer recorded names; original records, event details and JSON export stay intact');
+}
+
+"use strict";
+
+"use strict";
+
+async function verifyAuditSectionNavigation(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    root,
+    address,
+    python: py,
+    mfaCode,
+    state,
+    persisted
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    tmp,
+    credentials
+  } = session;
+  const out = tmp,
+    output = tmp,
+    folder = tmp,
+    errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const {
+    verifySectionNavigation
+  } = require('../settings/navigation.cjs');
+  await verifySectionNavigation({
+    ...session,
+    out: tmp,
+    screen: 'audit'
+  });
+  assert.deepEqual(errors, []);
+}
+
+const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
+
+async function runAll(){
+const failures=[];
+for(const check of [
+async()=>{await main();},
+async()=>{await run(verifyTimeline);},
+async()=>{await run(verifySavedAudit,{profile:'compatibility'});},
+async()=>{await run(verifyRecordedFeatureHistory,{profile:'corrections'});},
+async()=>{await run(verifyAuditSectionNavigation,{});}
+]){try{await check();}catch(error){console.error(error);failures.push(error);}}
+if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
+}
+if(require.main===module)runAll().catch(error=>{console.error(error);process.exitCode=1;});

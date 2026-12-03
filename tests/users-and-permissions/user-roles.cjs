@@ -222,7 +222,7 @@ async function verifyBuiltinRoles({page,context,address,catalogue,confirmedActio
 
 await (async()=>{
  try{
-  const seed=spawnSync('python3',['tests/visual_fixtures.py',tmp],{cwd:root,encoding:'utf8'});assert.equal(seed.status,0,seed.stderr);
+  const seed=spawnSync('python3',['tests/fixtures/browser_inventory.py',tmp],{cwd:root,encoding:'utf8'});assert.equal(seed.status,0,seed.stderr);
   const creds=JSON.parse(fs.readFileSync(path.join(tmp,'test-credentials.json')));
   const log=fs.openSync(path.join(tmp,'server.log'),'w');
   server=spawn('python3',['-c','from backend import server; import sys; server.PORT=int(sys.argv[1]); server.main()',port],{cwd:root,stdio:['ignore',log,log],env:{...process.env,CAFFOOT_DB_PATH:path.join(tmp,'inventory.sqlite3'),CAFFOOT_TLS_DIR:path.join(tmp,'tls'),CAFFOOT_WEB_ADDRESS:address,CAFFOOT_SERVER_ADDRESS:'127.0.0.1',CAFFOOT_HOST:'127.0.0.1'}});
@@ -499,7 +499,7 @@ function python(source,args=[]){
 }
 const secret='JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 async function run(){
- const fixture=spawnSync('python3',['tests/visual_fixtures.py',tmp],{cwd:root,encoding:'utf8'});
+ const fixture=spawnSync('python3',['tests/fixtures/browser_inventory.py',tmp],{cwd:root,encoding:'utf8'});
  assert.equal(fixture.status,0,fixture.stderr);
  const mountedDeviceId=python(`import sqlite3,sys
 from backend.permissions import create_user
@@ -620,4 +620,1038 @@ async function main(){
  await verifyUserRoles();
  if((process.env.CAFFOOT_ROLES_ENGINE||'chromium')==='chromium')await verifyAccountAndRackPermissions();
 }
-if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+"use strict";
+
+"use strict";
+
+async function verifyPeopleOverview(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors
+  } = session;
+  const password = credentials?.password || 'Test-Administrator-Password-2026!';
+  await page.locator('#sidebar [data-action="tab-users"]').click();
+  await page.getByRole('heading', {
+    name: 'Your people, at a glance'
+  }).waitFor();
+  assert.ok(await page.locator('#main-content .section-page-body .users-live').isVisible(), 'Approved Users overview should fill the inventory workspace');
+  await page.getByText('Total users', {
+    exact: true
+  }).waitFor();
+  await page.getByText('Administrators', {
+    exact: true
+  }).first().waitFor();
+  await page.getByText('Accounts by role', {
+    exact: true
+  }).waitFor();
+  await page.getByText('Authenticator enrolment', {
+    exact: true
+  }).waitFor();
+  assert.ok(await page.locator('#main-content .section-page-header .tabs').isVisible());
+  assert.equal(await page.locator('#next-account-password-form').count(), 0, 'User Management must not contain personal account settings');
+  await page.locator('#sidebar [data-action="tab-users"]').click();
+  assert.equal(await page.locator('#page-title').textContent(), 'Permissions');
+  await openStaffAccount(page, (await (await page.request.get(address + '/api/session')).json()).username);
+  const ownerWorkspace = page.locator('.users-management-modal .modal');
+  assert.equal(await ownerWorkspace.evaluate(el => Math.round(el.getBoundingClientRect().width)), 980, 'Owner workspace must use the approved full-width layout');
+  assert.equal(await ownerWorkspace.locator('.profile-modal-grid .input:disabled').count(), 4, 'Owner personal details must remain protected in the approved workspace');
+  assert.deepEqual(await ownerWorkspace.locator('[data-next-user-operation]:disabled').evaluateAll(controls => controls.map(control => control.dataset.nextUserOperation).sort()), ['active', 'admin', 'delete', 'reset-password'], 'Owner disable, demote, delete and assisted reset controls are protected');
+  await page.setViewportSize({
+    width: 390,
+    height: 844
+  });
+  assert.equal(await ownerWorkspace.locator('.profile-modal-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 1, 'Approved user profile fields must stack on mobile');
+  await ownerWorkspace.locator('[data-action="users-close-editor"]').first().click();
+  await page.setViewportSize({
+    width: 1440,
+    height: 950
+  });
+  await page.locator('#sidebar [data-action="tab-dashboard"]').click();
+  assert.equal((await state(page)).sections.Devices, true);
+  console.log('Authenticated central inventory rendered');
+}
+
+"use strict";
+
+"use strict";
+
+async function verifyUserAccessAndReservations(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors
+  } = session;
+  const password = credentials?.password || 'Test-Administrator-Password-2026!';
+  const sub = await state(page),
+    device = sub.devices.find(d => d.name === 'browser-device');
+  async function confirmPermission(page, userId, section, level) {
+    await page.locator('[data-account-tab="permissions"]').click();
+    // Prepare test accounts through the confirmed API while the approved Users
+    // interface waits for its separately authorised integration.
+    await page.evaluate(async action => {
+      const session = await (await fetch('/api/session')).json();
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': session.csrf_token
+      };
+      const preview = await fetch('/api/users/roles/preview', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action
+        })
+      });
+      if (!preview.ok) throw Error('Permission preview failed: ' + preview.status);
+      const {
+        proof
+      } = await preview.json();
+      const confirmation = await fetch('/api/users/roles/confirm', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action,
+          proof
+        })
+      });
+      if (!confirmation.ok) throw Error('Permission confirmation failed: ' + confirmation.status);
+    }, {
+      type: 'override.set',
+      userId,
+      section,
+      level
+    });
+  }
+
+  // Approved acceptance: new accounts initially lack inventory access.
+  const editorForm = await startStaffLoginForm(page);
+  await editorForm.locator('[name="username"]').fill('editor');
+  await editorForm.locator('[name="password"]').fill(password + '-Editor');
+  await editorForm.locator('[name="confirmPassword"]').fill(password + '-Editor');
+  await editorForm.locator('[name="firstName"]').fill('Taylor');
+  await editorForm.locator('[name="lastName"]').fill('Example');
+  await editorForm.locator('[name="email"]').fill('taylor@example.test');
+  await editorForm.locator('button[type="submit"]').click();
+  await page.getByRole('heading', {
+    name: 'Staff Details'
+  }).waitFor();
+  await page.locator('#sidebar [data-tab="users"]').click();
+  await page.locator('#main-content .section-page-header [data-action="select-users-section"][data-tab="overview"]').click();
+  await page.getByText('Accounts by role', {
+    exact: true
+  }).waitFor();
+  assert.equal(await page.locator('#main-content .users-live .statnum').nth(0).textContent(), '2');
+  assert.equal(await page.locator('#main-content .users-live .statnum').nth(1).textContent(), '1');
+  const editorId = await page.evaluate(async () => {
+    const r = await fetch('/api/users', {
+      cache: 'no-store'
+    });
+    if (!r.ok) throw Error('Unable to read users');
+    return (await r.json()).users.find(user => user.username === 'editor')?.id;
+  });
+  assert.ok(Number.isInteger(editorId), 'User not saved to SQLite');
+  const editorProfile = await page.evaluate(async id => {
+    const r = await fetch('/api/users', {
+      cache: 'no-store'
+    });
+    return (await r.json()).users.find(u => u.id === id)?.profile;
+  }, editorId);
+  assert.equal(editorProfile.firstName, 'Taylor', 'The saved Staff name must be shared with the new account');
+  assert.equal(editorProfile.displayName, '', 'The combined Staff form does not set a display name');
+  assert.equal(editorProfile.email, 'taylor@example.test');
+  assert.equal(editorProfile.emailVerified, false, 'Adding an email must not mark it as verified');
+  const second = await browser.newContext({
+    ignoreHTTPSErrors: true,
+    viewport: {
+      width: 1440,
+      height: 950
+    }
+  });
+  const editor = await second.newPage();
+  editor.setDefaultTimeout(12000);
+  await editor.goto(address + '/setup');
+  await editor.locator('#username').fill('editor');
+  await editor.locator('#password').fill(password + '-Editor');
+  await editor.locator('#submit').click();
+  await editor.waitForURL('**/account');
+  await editor.locator('#app[aria-busy="false"]').waitFor();
+  assert.ok(editor.url().endsWith('/account'), 'Staff users must reach only their approved account page');
+  assert.equal((await second.request.get(address + '/inventory')).status(), 403, 'Newly created user must have no access');
+  await editor.locator('.account-screen .subnav [data-section="security"]').click();
+  await editor.locator('#next-account-mfa-start').waitFor();
+  await editor.locator('#next-account-mfa-start [name="password"]').fill(password + '-Editor');
+  await editor.locator('#next-account-mfa-start button[type="submit"]').click();
+  await editor.locator('#next-account-mfa-details:not([hidden])').waitFor();
+  const editorSecret = (await editor.locator('#next-account-mfa-secret').textContent()).trim();
+  assert.ok(editorSecret.length >= 16, 'Editor MFA secret missing');
+  await editor.waitForFunction(() => {
+    const img = document.querySelector('#next-account-mfa-qr img');
+    return img && img.complete && img.naturalWidth > 0;
+  });
+  await editor.locator('#next-account-mfa-confirm [name="code"]').fill(mfaCode(editorSecret));
+  await editor.locator('#next-account-mfa-confirm button[type="submit"]').click();
+  await editor.waitForURL('**/setup');
+  await openStaffAccount(page, 'editor');
+  await page.locator('#next-user-profile-form input[name="displayName"]').fill('Taylor Updated');
+  // Finish the profile write before creating a state-bound permissions preview.
+  // A concurrent profile audit entry must correctly invalidate an earlier proof.
+  const [profileResponse] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/users/profile') && response.request().method() === 'POST'), page.locator('[data-action="users-done-editor"]').click()]);
+  assert.equal(profileResponse.status(), 200, 'User profile must save before permission preview');
+  await page.waitForFunction(async id => {
+    const r = await fetch('/api/users', {
+      cache: 'no-store'
+    });
+    return r.ok && (await r.json()).users.find(u => u.id === id)?.profile.displayName === 'Taylor Updated';
+  }, editorId);
+  await page.locator('[data-staff-account-modal]').waitFor({
+    state: 'detached'
+  });
+  await openStaffAccount(page, 'editor');
+  await confirmPermission(page, editorId, 'Devices', 'edit');
+  await confirmPermission(page, editorId, 'IPAM', 'read');
+  await confirmPermission(page, editorId, 'Racks', 'read');
+  await page.waitForFunction(async id => {
+    const r = await fetch('/api/users', {
+      cache: 'no-store'
+    });
+    return r.ok && (await r.json()).users.find(user => user.id === id)?.permissions.Devices === 'edit';
+  }, editorId);
+  await page.locator('#main-content .users-management-modal [data-action="users-close-editor"]').first().click();
+  assert.equal(await page.locator('#main-content .users-management-modal').count(), 0, 'Closing Manage Permissions must return to Staff Details');
+  await editor.locator('#username').fill('editor');
+  await editor.locator('#password').fill(password + '-Editor');
+  assert.ok(await editor.locator('#code-field').evaluate(el => el.hidden));
+  await editor.locator('#submit').click();
+  await editor.locator('#code-field:not([hidden])').waitFor();
+  await editor.locator('#code').fill(mfaCode(editorSecret));
+  await editor.waitForURL('**/inventory');
+  await editor.locator('#app[aria-busy="false"]').waitFor();
+  await editor.locator('#app .header-account').waitFor();
+  await editor.waitForFunction(() => document.querySelector('#page-title')?.textContent === 'Dashboard');
+  assert.equal(await editor.locator('#next-dashboard-mfa-notice').count(), 0, 'Enrolled editors must not see MFA setup guidance');
+  await editor.evaluate(() => {
+    appState.devices.push({
+      ...appState.devices[0]
+    });
+    renderContent();
+  });
+  assert.equal(await editor.locator('#next-dashboard-inventory-health').count(), 0, 'Non-administrator editor must not see inventory health warnings');
+  await editor.locator('[data-dashboard-tab="activity"]').click();
+  assert.equal(await editor.getByText('Integrity issues', {
+    exact: true
+  }).count(), 0, 'Non-administrator editor must not see integrity health totals');
+  await editor.evaluate(() => {
+    appState.devices.pop();
+    renderContent();
+  });
+  await editor.locator('#app .header-account').click();
+  await editor.locator('#personal-details-form').waitFor();
+  await editor.locator('[data-action="select-account-section"][data-section="security"]').first().click();
+  await editor.locator('#next-account-password-form').waitFor();
+  assert.equal(await editor.locator('#page-title').textContent(), 'My Account');
+  await editor.locator('[data-action="tab-devices"]').click();
+  assert.ok((await state(editor)).devices.some(d => d.id === device.id), 'Second authenticated browser must see the shared device');
+  assert.ok(await editor.locator('#next-users-nav').evaluate(el => el.classList.contains('hidden')), 'Users management must be administrator-only');
+  assert.ok(await editor.locator('#next-settings-nav').evaluate(el => el.classList.contains('hidden')), 'Settings & Data must be administrator-only');
+  await editor.locator('#sidebar [data-action="tab-ipam"]').click();
+  assert.ok(await editor.locator('#main-content .section-page-header [data-action="open-subnet-modal"]').isHidden());
+  await editor.locator('#sidebar [data-action="tab-racks"]').click();
+  assert.ok(await editor.locator('#main-content .section-page-header [data-action="open-rack-modal"]').isHidden());
+  await editor.locator('#sidebar [data-action="tab-devices"]').click();
+  console.log('Mixed editing and read-only section visibility passed');
+  console.log('User creation, initially no access, editor MFA, permissions and shared viewing passed');
+
+  // A second browser must read fresh SQLite inventory on navigation and on opening a record.
+  await page.evaluate(() => openIpModal('10.64.20.15'));
+  await page.locator('#ip-notes').fill('Remote note after editor sign-in');
+  await page.locator('form[data-form-action="ip"] button[type="submit"]').click();
+  await persisted(page, s => s.ipAllocations['10.64.20.15']?.notes === 'Remote note after editor sign-in', 'Remote IP note');
+  await editor.locator('#sidebar [data-action="tab-ipam"]').click();
+  await editor.waitForFunction(() => appState.ipAllocations['10.64.20.15']?.notes === 'Remote note after editor sign-in');
+  await editor.locator('#main-content .section-page-header [data-action="select-ipam-section"][data-view="addresses"]').click();
+  await editor.locator('[data-action="open-ip"][data-ip="10.64.20.15"]').waitFor();
+  await page.evaluate(() => openIpModal('10.64.20.15'));
+  await page.locator('#ip-notes').fill('Newer remote IP note');
+  await page.locator('form[data-form-action="ip"] button[type="submit"]').click();
+  await persisted(page, s => s.ipAllocations['10.64.20.15']?.notes === 'Newer remote IP note', 'Newer remote IP note');
+  await editor.locator('[data-action="open-ip"][data-ip="10.64.20.15"]').click();
+  await editor.locator('#ip-notes').waitFor();
+  assert.equal(await editor.locator('#ip-notes').inputValue(), 'Newer remote IP note', 'Opening an IP after another user saves must not show stale notes');
+  await editor.evaluate(() => closeModal(true));
+  console.log('Multi-user IPAM navigation and record-opening freshness passed');
+
+  // Simple exclusive reservation across two simultaneous browsers.
+  const ownerStarted = page.waitForResponse(res => res.url().endsWith('/api/devices/edit/start'));
+  await page.evaluate(id => openDeviceModal(id), device.id);
+  assert.equal((await ownerStarted).status(), 200);
+  await page.locator('#dev-name').waitFor();
+  const competing = editor.waitForResponse(res => res.url().endsWith('/api/devices/edit/start'));
+  await editor.evaluate(id => openDeviceModal(id), device.id);
+  assert.notEqual((await competing).status(), 200, 'A second user must not reserve the same device');
+  assert.ok((await state(editor)).devices.some(d => d.id === device.id), 'A competing edit must not prevent inventory viewing');
+  const ownerCancelled = page.waitForResponse(res => res.url().endsWith('/api/devices/edit/cancel'));
+  await page.evaluate(() => closeModal(true));
+  assert.equal((await ownerCancelled).status(), 200);
+  const editorStarted = editor.waitForResponse(res => res.url().endsWith('/api/devices/edit/start'));
+  await editor.evaluate(id => openDeviceModal(id), device.id);
+  assert.equal((await editorStarted).status(), 200, 'The device must be editable after the first user cancels');
+  await editor.locator('#dev-name').waitFor();
+  const editorCancelled = editor.waitForResponse(res => res.url().endsWith('/api/devices/edit/cancel'));
+  await editor.evaluate(() => closeModal(true));
+  assert.equal((await editorCancelled).status(), 200);
+  await second.close();
+  console.log('Two-user exclusive device edit reservations passed');
+  // Staff Member alone may sign in without MFA; wider Read access requires it.
+  const viewerForm = await startStaffLoginForm(page);
+  await viewerForm.locator('[name="firstName"]').fill('Rowan');
+  await viewerForm.locator('[name="lastName"]').fill('Viewer');
+  await viewerForm.locator('[name="username"]').fill('viewer');
+  await viewerForm.locator('[name="password"]').fill(password + '-Viewer');
+  await viewerForm.locator('[name="confirmPassword"]').fill(password + '-Viewer');
+  await viewerForm.locator('button[type="submit"]').click();
+  await page.getByRole('heading', {
+    name: 'Staff Details'
+  }).waitFor();
+  const viewerId = await page.evaluate(async () => {
+    const r = await fetch('/api/users');
+    return (await r.json()).users.find(u => u.username === 'viewer')?.id;
+  });
+  assert.ok(Number.isInteger(viewerId));
+  await openStaffAccount(page, 'viewer', 'permissions');
+  const blockedEdit = page.locator('[data-next-user-permission][data-user-id="' + viewerId + '"][data-section="Devices"]');
+  await blockedEdit.selectOption('edit');
+  await page.locator('[data-role-command="confirm"]').waitFor();
+  await page.locator('[data-role-layer] [data-role-command="close"]').first().click();
+  await page.waitForFunction(id => document.querySelector('[data-next-user-permission][data-user-id="' + id + '"][data-section="Devices"]')?.value === '', viewerId);
+  assert.equal(await page.evaluate(async id => {
+    const user = (await (await fetch('/api/users')).json()).users.find(u => u.id === id);
+    return user?.permissions?.Devices || null;
+  }, viewerId), null, 'Cancelling the preview must not change permissions');
+  const readContext = await browser.newContext({
+    ignoreHTTPSErrors: true
+  });
+  const viewer = await readContext.newPage();
+  await viewer.goto(address + '/setup');
+  await viewer.locator('#username').fill('viewer');
+  await viewer.locator('#password').fill(password + '-Viewer');
+  assert.ok(await viewer.locator('#code-field').evaluate(e => e.hidden));
+  await viewer.locator('#submit').click();
+  await viewer.waitForURL('**/account');
+  await viewer.locator('#app[aria-busy="false"]').waitFor();
+  assert.equal((await readContext.request.get(address + '/inventory')).status(), 403, 'Staff Member alone must not receive inventory access');
+  await viewer.locator('.account-screen .subnav [data-section="security"]').click();
+  await viewer.locator('#next-account-mfa-start').waitFor();
+  await viewer.locator('#next-account-mfa-start [name="password"]').fill(password + '-Viewer');
+  await viewer.locator('#next-account-mfa-start button[type="submit"]').click();
+  await viewer.locator('#next-account-mfa-details:not([hidden])').waitFor();
+  const viewerSecret = (await viewer.locator('#next-account-mfa-secret').textContent()).trim();
+  await viewer.locator('#next-account-mfa-confirm [name="code"]').fill(mfaCode(viewerSecret));
+  await viewer.locator('#next-account-mfa-confirm button[type="submit"]').click();
+  await viewer.waitForURL('**/setup');
+  for (const section of ['Devices', 'IPAM', 'Racks']) await confirmPermission(page, viewerId, section, 'read');
+  await page.waitForFunction(async id => {
+    const user = (await (await fetch('/api/users')).json()).users.find(u => u.id === id);
+    return ['Devices', 'IPAM', 'Racks'].every(key => user?.permissions[key] === 'read');
+  }, viewerId);
+  await page.locator('#main-content .users-management-modal [data-action="users-close-editor"]').first().click();
+  await viewer.locator('#username').fill('viewer');
+  await viewer.locator('#password').fill(password + '-Viewer');
+  await viewer.locator('#submit').click();
+  await viewer.locator('#code-field:not([hidden])').waitFor();
+  await viewer.locator('#code').fill(mfaCode(viewerSecret));
+  await viewer.waitForURL('**/inventory');
+  await viewer.locator('#app[aria-busy="false"]').waitFor();
+  assert.equal(await viewer.locator('#next-dashboard-mfa-notice').count(), 0, 'An enrolled reader must not receive an enrolment reminder');
+  await viewer.evaluate(() => {
+    appState.devices.push({
+      ...appState.devices[0]
+    });
+    renderContent();
+  });
+  assert.equal(await viewer.locator('#next-dashboard-inventory-health').count(), 0, 'Read-only viewer must not see inventory health warnings');
+  await viewer.evaluate(() => {
+    appState.devices.pop();
+    renderContent();
+  });
+  assert.ok(await viewer.locator('#next-settings-nav').isHidden());
+  assert.ok(await viewer.locator('#next-users-nav').isHidden());
+  await viewer.locator('#sidebar [data-action="tab-devices"]').click();
+  assert.ok(await viewer.locator('#main-content .section-page-header [data-action="open-device-modal"]').isHidden());
+  await viewer.evaluate(() => openDeviceModal());
+  assert.ok(await viewer.locator('#modal-container').evaluate(el => el.classList.contains('hidden')), 'Read-only users must not be able to open the Device editor');
+  await viewer.locator('#sidebar [data-action="tab-ipam"]').click();
+  assert.ok(await viewer.locator('#main-content .section-page-header [data-action="open-subnet-modal"]').isHidden());
+  await viewer.locator('#sidebar [data-action="tab-racks"]').click();
+  assert.ok(await viewer.locator('#main-content .section-page-header [data-action="open-rack-modal"]').isHidden());
+  await viewer.locator('#app .header-account').click();
+  await viewer.locator('#personal-details-form').waitFor();
+  assert.equal(await viewer.locator('.account-screen .appearance-buttons [data-theme]').count(), 3, 'All signed-in users must retain the approved appearance controls on Account Overview');
+  for (const tab of ['help', 'about']) {
+    await viewer.locator('[data-action="select-account-section"][data-section="' + tab + '"]').first().click();
+    assert.equal(await viewer.locator('.account-screen .subnav [data-section="' + tab + '"]').getAttribute('aria-selected'), 'true');
+  }
+  const denied = await viewer.evaluate(async () => {
+    const session = await (await fetch('/api/session')).json();
+    const result = await fetch('/api/inventory/reset', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': session.csrf_token
+      },
+      body: JSON.stringify({
+        confirmed: true
+      })
+    });
+    return result.status;
+  });
+  assert.equal(denied, 403, 'System maintenance must require administrator access');
+  await readContext.close();
+  console.log('Staff sign-in, required MFA for Read access, hidden editing controls and administrator-only maintenance passed');
+}
+
+"use strict";
+
+"use strict";
+
+async function verifyAccountSaveConcurrency(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    mfaCode,
+    root,
+    address,
+    python: py
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors,
+    fixtureDirectory
+  } = session;
+  const out = tmp,
+    folder = tmp,
+    output = tmp,
+    database = path.join(tmp, 'inventory.sqlite3');
+  const {
+    department,
+    other,
+    person,
+    deviceId
+  } = session;
+  const report = {
+    errors: []
+  };
+  page.on('pageerror', e => report.errors.push(e.message));
+  const checked = message => console.log(message);
+  const get = async route => {
+    const r = await context.request.get(address + route);
+    assert.equal(r.status(), 200, await r.text());
+    return r.json();
+  };
+  const current = await (await context.request.get(address + '/api/session')).json(),
+    headers = {
+      Origin: address,
+      'X-CSRF-Token': current.csrf_token
+    };
+  const save = async (route, data) => {
+    const r = await context.request.post(address + route, {
+      headers,
+      data
+    });
+    assert.equal(r.status(), 200, await r.text());
+    return r.json();
+  };
+  await openStaffAccount(page, 'morgan.reed');
+  const modal = page.locator('[data-staff-account-modal]');
+  assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
+  await page.locator('#user-display-name').fill('Unsaved Morgan');
+  for (const tab of ['roles', 'permissions', 'controls', 'personal']) await modal.locator('[data-account-tab="' + tab + '"]').click();
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved Morgan');
+  const additionalRole = (await get('/api/users')).roles.find(role => role.roleKey === 'it_staff');
+  await modal.locator('[data-account-tab="roles"]').click();
+  await modal.locator('[data-role-membership="' + additionalRole.id + '"]').click();
+  await page.locator('[data-role-layer] [data-role-command="close"]').first().click();
+  assert.equal((await get('/api/users')).users.find(u => u.id === person.accountId).accessDetails.roles.length, 1);
+  for (let i = 0; i < 2; i++) {
+    await modal.locator('[data-role-membership="' + additionalRole.id + '"]').click();
+    await page.locator('[data-role-command="confirm"]').click();
+    await page.locator('[data-role-layer]').waitFor({
+      state: 'detached'
+    });
+  }
+  await modal.locator('[data-account-tab="personal"]').click();
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved Morgan');
+  // An immediate account change must not replace personal details which have not been saved.
+  await modal.locator('[data-account-tab="controls"]').click();
+  await modal.locator('[data-next-user-operation="active"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-next-user-operation="active"]')?.textContent === 'Enable Login');
+  assert.equal(await modal.locator('[data-account-tab="controls"]').getAttribute('aria-selected'), 'true');
+  await modal.locator('[data-next-user-operation="active"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-next-user-operation="active"]')?.textContent === 'Disable Login');
+  await modal.locator('[data-account-tab="personal"]').click();
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved Morgan');
+  assert.equal((await get('/api/users')).users.find(u => u.id === person.accountId).profile.displayName, '');
+  await page.locator('[data-action="users-done-editor"]').click();
+  await modal.waitFor({
+    state: 'detached'
+  });
+  await openStaffAccount(page, 'morgan.reed');
+  assert.equal((await get('/api/users')).users.find(u => u.id === person.accountId).profile.displayName, 'Unsaved Morgan');
+  await page.waitForFunction(() => document.getElementById('toast').classList.contains('opacity-0'));
+  checked('Four ordered tabs retain unsaved fields through tab and immediate account changes; Done saves Personal Details and closes after success');
+  // Exercise the approved save-and-close contract without changing independent account operations.
+  let writes = 0;
+  const countWrites = request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/users/profile') writes++;
+  };
+  page.on('request', countWrites);
+  const done = page.locator('[data-action="users-done-editor"]');
+  const close = page.locator('[data-action="users-close-editor"]').first();
+  const profile = async () => (await get('/api/users')).users.find(u => u.id === person.accountId).profile;
+  const closed = async () => modal.waitFor({
+    state: 'detached'
+  });
+  const reopen = async () => openStaffAccount(page, 'morgan.reed');
+  assert.equal(await modal.getByRole('button', {
+    name: 'Save Personal Details',
+    exact: true
+  }).count(), 0);
+  assert.ok(await done.evaluate(button => button.classList.contains('primary')));
+  await done.click();
+  await closed();
+  assert.equal(writes, 0);
+  await reopen();
+  await page.locator('#user-display-name').fill('Reverted');
+  await page.locator('#user-display-name').fill('Unsaved Morgan');
+  await done.click();
+  await closed();
+  assert.equal(writes, 0);
+  checked('Unchanged and reverted drafts close without a profile request; Done retains the existing primary style and separate save is absent');
+  for (const tab of ['personal', 'roles', 'permissions', 'controls']) {
+    await reopen();
+    await page.locator('#user-display-name').fill('Saved from ' + tab);
+    await modal.locator('[data-account-tab="' + tab + '"]').click();
+    await done.click();
+    await closed();
+    assert.equal((await profile()).displayName, 'Saved from ' + tab);
+  }
+  assert.equal(writes, 4);
+  checked('Done saves changed details from each of the four tabs, then closes');
+  await reopen();
+  await page.locator('#user-display-name').fill('Keep this draft');
+  await modal.locator('[data-account-tab="roles"]').click();
+  await modal.locator('[data-role-membership="' + additionalRole.id + '"]').click();
+  await page.locator('[data-role-layer] [role="dialog"]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-role-layer]').waitFor({
+    state: 'detached'
+  });
+  assert.ok(await modal.locator('[role="dialog"]').isVisible());
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Keep this draft');
+  await modal.locator('[data-role-membership="' + additionalRole.id + '"]').click();
+  await page.locator('[data-role-command="confirm"]').click();
+  await page.locator('[data-role-layer]').waitFor({
+    state: 'detached'
+  });
+  await close.click();
+  const keep = page.getByRole('button', {
+      name: 'Keep Editing',
+      exact: true
+    }),
+    discard = page.getByRole('button', {
+      name: 'Discard Changes',
+      exact: true
+    });
+  await keep.waitFor();
+  assert.ok(await keep.evaluate(button => button === document.activeElement));
+  await keep.press('Tab');
+  assert.ok(await discard.evaluate(button => button === document.activeElement));
+  await keep.click();
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Keep this draft');
+  await page.keyboard.press('Escape');
+  await keep.waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-role-layer]').waitFor({
+    state: 'detached'
+  });
+  assert.ok(await modal.locator('[role="dialog"]').isVisible());
+  await page.keyboard.press('Escape');
+  await discard.click();
+  await closed();
+  assert.equal((await profile()).displayName, 'Saved from controls');
+  assert.equal(writes, 4);
+  assert.ok((await get('/api/users')).users.find(u => u.id === person.accountId).accessDetails.roles.some(role => role.id === additionalRole.id));
+  await reopen();
+  await modal.locator('[data-account-tab="roles"]').click();
+  await modal.locator('[data-role-membership="' + additionalRole.id + '"]').click();
+  await page.locator('[data-role-command="confirm"]').click();
+  await page.locator('[data-role-layer]').waitFor({
+    state: 'detached'
+  });
+  await done.click();
+  await closed();
+  await reopen();
+  await close.click();
+  await closed();
+  await reopen();
+  await page.keyboard.press('Escape');
+  await closed();
+  checked('Close/Escape confirm only dirty drafts, Keep Editing receives focus, nested Escape cancels only its own dialogue and discard leaves saved data intact');
+  await reopen();
+  await page.locator('#user-email').fill('invalid-email');
+  await modal.locator('[data-account-tab="permissions"]').click();
+  await done.click();
+  assert.equal(await modal.locator('[data-account-tab="personal"]').getAttribute('aria-selected'), 'true');
+  assert.ok(await page.locator('#user-email').evaluate(input => input === document.activeElement));
+  assert.equal(writes, 4);
+  await page.locator('#user-email').fill('morgan@example.test');
+  await page.locator('#user-display-name').fill('Stale draft');
+  const before = await profile();
+  await save('/api/users/profile', {
+    userId: person.accountId,
+    profile: {
+      ...Object.fromEntries(['firstName', 'lastName', 'displayName', 'email', 'revision'].map(key => [key, before[key]])),
+      displayName: 'Newer saved value'
+    }
+  });
+  await modal.locator('[data-account-tab="controls"]').click();
+  await done.click();
+  const error = modal.locator('[data-profile-error]');
+  await error.waitFor({
+    state: 'visible'
+  });
+  assert.equal(await modal.locator('[data-account-tab="personal"]').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Stale draft');
+  assert.equal((await profile()).displayName, 'Newer saved value');
+  assert.match(await error.innerText(), /changed|reopen|reload|refresh/i);
+  await close.click();
+  await discard.click();
+  await closed();
+  await reopen();
+  // A server rejection retains the exact editable draft and returns to Personal Details.
+  await page.route('**/api/users/profile', route => route.fulfill({
+    status: 500,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      error: 'Fictional save failure'
+    })
+  }));
+  await page.locator('#user-display-name').fill('Retry retained draft');
+  await modal.locator('[data-account-tab="roles"]').click();
+  await done.click();
+  await error.waitFor({
+    state: 'visible'
+  });
+  assert.equal(await error.innerText(), 'Fictional save failure');
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Retry retained draft');
+  assert.ok(await error.evaluate(element => element === document.activeElement));
+  await page.unroute('**/api/users/profile');
+  checked('Hidden-tab native validation, real stale revision rejection and server failure retain the draft and reveal accessible correction feedback');
+  let releaseSave, saveStarted;
+  const started = new Promise(resolve => saveStarted = resolve),
+    held = new Promise(resolve => releaseSave = resolve);
+  await page.route('**/api/users/profile', async route => {
+    saveStarted();
+    await held;
+    await route.continue();
+  });
+  await done.click();
+  await started;
+  assert.ok(await done.isDisabled());
+  assert.ok(await close.isDisabled());
+  await page.keyboard.press('Escape');
+  assert.ok(await modal.locator('[role="dialog"]').isVisible());
+  assert.equal(await keep.count(), 0);
+  const pendingWrites = writes;
+  await done.dispatchEvent('click');
+  await page.locator('#next-user-profile-form').dispatchEvent('submit');
+  assert.equal(writes, pendingWrites);
+  releaseSave();
+  await closed();
+  await page.unroute('**/api/users/profile');
+  assert.equal((await profile()).displayName, 'Retry retained draft');
+  checked('Pending saves disable controls, ignore duplicate submit/Done and block accidental Close/Escape dismissal');
+  // A confirmed write followed by a failed account refresh closes with truthful saved/reload feedback.
+  await reopen();
+  await page.locator('#user-display-name').fill('Committed before refresh failure');
+  await page.route('**/api/users', route => route.fulfill({
+    status: 503,
+    contentType: 'application/json',
+    body: '{"error":"Fictional refresh failure"}'
+  }));
+  const writesBeforeRefresh = writes;
+  await done.click();
+  await closed();
+  await page.unroute('**/api/users');
+  assert.equal(writes, writesBeforeRefresh + 1);
+  assert.equal((await profile()).displayName, 'Committed before refresh failure');
+  assert.match(await page.locator('#toast').innerText(), /Personal Details saved.*Reload the page/);
+  await reopen();
+  await done.click();
+  await closed();
+  assert.equal(writes, writesBeforeRefresh + 1);
+  checked('Confirmed saves remain committed when refresh fails; the dialogue closes, reports saved/reload and never blindly retries');
+  await openStaffAccount(page, credentials.username);
+  assert.equal(await modal.locator('.profile-modal-grid input:disabled').count(), 4);
+  const selfWrites = writes;
+  await done.click();
+  await closed();
+  assert.equal(writes, selfWrites);
+  checked('Own administrator Personal Details remain protected and unchanged Done does not submit');
+  page.off('request', countWrites);
+  await reopen();
+  await page.locator('#user-display-name').fill('Morgan Support');
+  await done.click();
+  await closed();
+  await reopen();
+  await page.waitForFunction(() => document.getElementById('toast').classList.contains('opacity-0'));
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({
+      width,
+      height: width === 390 ? 844 : 1000
+    });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => caffootSetTheme(theme), theme);
+      for (const tab of ['personal', 'roles', 'permissions', 'controls']) {
+        const button = modal.locator('[data-account-tab="' + tab + '"]');
+        await button.click();
+        const geometry = await modal.evaluate(root => {
+          const rect = e => {
+            const r = e.getBoundingClientRect();
+            return {
+              x: r.x,
+              y: r.y,
+              width: r.width,
+              height: r.height,
+              bottom: r.bottom,
+              right: r.right
+            };
+          };
+          const scroll = root.querySelector('.users-modal-scroll');
+          scroll.scrollTop = scroll.scrollHeight;
+          return {
+            viewport: {
+              width: innerWidth,
+              height: innerHeight
+            },
+            dialog: rect(root.querySelector('[role="dialog"]')),
+            head: rect(root.querySelector('.modal-head')),
+            tabs: rect(root.querySelector('[role="tablist"]')),
+            footer: rect(root.querySelector('.account-management-footer')),
+            done: rect(root.querySelector('.account-management-footer button')),
+            overflow: document.documentElement.scrollWidth > innerWidth
+          };
+        });
+        assert.ok(!geometry.overflow, JSON.stringify(geometry));
+        assert.ok(geometry.done.y >= 0 && geometry.done.bottom <= geometry.viewport.height, JSON.stringify(geometry));
+        assert.ok(geometry.head.y >= 0 && geometry.head.bottom <= geometry.tabs.y + 1, JSON.stringify(geometry));
+        assert.ok(geometry.footer.bottom <= geometry.viewport.height, JSON.stringify(geometry));
+        if (width === 1440) {
+          assert.equal(Math.round(geometry.dialog.width), 980);
+          if (tab === 'personal') {
+            const alignment = await modal.evaluate(root => ['#user-display-name', '#user-email'].map(id => root.querySelector(id).getBoundingClientRect().y));
+            assert.ok(Math.abs(alignment[0] - alignment[1]) < 1, JSON.stringify(alignment));
+          }
+        }
+        await modal.locator('.users-modal-scroll').evaluate(e => e.scrollTop = 0);
+        const name = `permissions-${tab}-${width}-${theme}.png`;
+      }
+    }
+  }
+  await page.setViewportSize({
+    width: 390,
+    height: 600
+  });
+  await modal.locator('[data-account-tab="personal"]').click();
+  await page.locator('#account-tab-personal').press('End');
+  assert.equal(await page.locator('#account-tab-controls').getAttribute('aria-selected'), 'true');
+  await page.locator('#account-tab-controls').press('Home');
+  assert.equal(await page.locator('#account-tab-personal').getAttribute('aria-selected'), 'true');
+  await modal.locator('.account-management-footer button').click();
+  checked('All four tabs fit desktop and narrow screens in both themes, with aligned inputs, fixed controls and keyboard tab navigation');
+  await reopen();
+  await page.locator('#user-display-name').fill('Session-ended draft');
+  let releaseExpired, expiredStarted;
+  const expiredHold = new Promise(resolve => releaseExpired = resolve),
+    expiredRequest = new Promise(resolve => expiredStarted = resolve);
+  await page.route('**/api/users/profile', async route => {
+    expiredStarted();
+    await expiredHold;
+    await route.continue();
+  });
+  await done.click();
+  await expiredRequest;
+  py('import sqlite3,sys;db=sqlite3.connect(sys.argv[1]);db.execute("DELETE FROM account_sessions");db.commit()', [database]);
+  releaseExpired();
+  await page.waitForURL('**/setup#session-ended');
+  assert.equal(await page.getByRole('button', {
+    name: 'Keep Editing',
+    exact: true
+  }).count(), 0);
+  checked('Mandatory session termination redirects to sign-in even with a dirty draft and pending save');
+  assert.deepEqual(report.errors, []);
+}
+
+"use strict";
+
+async function verifyWorkspaceAndDialogFocus(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    tmp,
+    credentials
+  } = session;
+  const out = tmp,
+    results = [],
+    measurements = [],
+    errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const go = async tab => page.evaluate(tab => {
+    closeModal(true);
+    switchTab(tab);
+  }, tab);
+  async function dismiss() {
+    await page.locator('#modal-content .app-modal-close').first().click();
+    if (await page.locator('#discard-dialog').isVisible()) await page.locator('[data-action="discard-device-form-changes"]').click();
+    await page.locator('#modal-container').waitFor({
+      state: 'hidden'
+    });
+  }
+  async function height(selector) {
+    const el = page.locator(selector).first();
+    await el.waitFor();
+    const value = await el.evaluate(e => {
+      if (e.classList.contains('caffoot-search-native')) e = e.nextElementSibling.querySelector('.caffoot-search-trigger');
+      return {
+        height: e.getBoundingClientRect().height,
+        font: getComputedStyle(e).fontFamily,
+        padding: getComputedStyle(e).padding,
+        border: getComputedStyle(e).borderColor
+      };
+    });
+    assert.equal(Math.round(value.height), 42, 'Approved-derived single-line height: ' + selector);
+    return value;
+  }
+  async function checkLayout(name) {
+
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No document overflow: ' + name);
+    const modal = page.locator('#modal-content:visible,.users-management-modal .modal').first();
+    let modalBounds = null;
+    if (await modal.count()) {
+      modalBounds = await modal.evaluate(e => {
+        const r = e.getBoundingClientRect();
+        return {
+          x: r.x,
+          y: r.y,
+          width: r.width,
+          height: r.height,
+          viewportHeight: innerHeight
+        };
+      });
+      assert.ok(modalBounds.y >= -1 && modalBounds.y + modalBounds.height <= modalBounds.viewportHeight + 1, 'Modal must stay within the actual viewport: ' + name);
+    }
+    console.log('Checked', name);
+  }
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({
+      width,
+      height: width === 1440 ? 950 : 844
+    });
+    for (const [kind, method, args] of [['types', 'openDeviceCatalogueManager', ['type']], ['locations', 'openDeviceCatalogueManager', ['location']], ['manufacturers', 'openHardwareManufacturerManager', []], ['models', 'openHardwareModelManager', []], ['software', 'openSoftwareCatalogueEditor', []], ['services', 'openServerServiceEditor', []], ['rack', 'openRackModal', []], ['bulk-ip', 'openBulkIpModal', ['net-0']], ['ip-address', 'openIpModal', ['10.0.10.21']]]) {
+      await page.evaluate(({
+        method,
+        args
+      }) => window[method](...args), {
+        method,
+        args
+      });
+      const close = page.locator('#modal-content .app-modal-close').first();
+      await close.waitFor();
+      assert.equal(await close.textContent(), 'Close ×', 'Labelled header: ' + kind);
+      assert.ok(await close.evaluate(e => {
+        const r = e.getBoundingClientRect();
+        return r.x >= 0 && r.right <= innerWidth;
+      }), 'Header label must fit: ' + kind);
+      await close.focus();
+      await close.press('Enter');
+      await page.locator('#modal-container').waitFor({
+        state: 'hidden'
+      });
+    }
+    console.log('Checked modal header coverage at', width);
+    const own = await openStaffAccount(page, (await (await page.request.get(address + '/api/session')).json()).username);
+    const workspace = page.locator('.users-management-modal .modal');
+    assert.equal(await workspace.evaluate(e => Math.round(e.getBoundingClientRect().width)), Math.min(980, width - 20));
+    assert.deepEqual(await workspace.locator('[data-next-user-operation]:disabled').evaluateAll(controls => controls.map(control => control.dataset.nextUserOperation).sort()), ['active', 'admin', 'delete', 'reset-password']);
+    assert.equal(await workspace.locator('.profile-modal-grid input:disabled').count(), 4);
+    await height('#user-first-name');
+    await page.locator('[data-account-tab="permissions"]').click();
+    for (const selector of ['[data-next-user-permission][data-section="Devices"]', '[data-next-user-permission][data-section="IPAM"]', '[data-next-user-permission][data-section="Racks"]']) await height(selector);
+    if (width === 1440) {
+      const rows = await workspace.locator('[data-next-user-permission]').evaluateAll(nodes => nodes.map(e => e.getBoundingClientRect().top));
+      assert.ok(rows.every(y => y === rows[0]), 'Workspace permission selectors must align in their shared row');
+    }
+    await checkLayout('09-protected-workspace-' + width);
+    await workspace.locator('.app-modal-close').click();
+    assert.ok(await own.evaluate(e => document.activeElement === e), 'Header Close must return focus to Manage');
+    const username = 'acceptance-viewer-' + width,
+      password = 'Isolated-Acceptance-Viewer-2026!';
+    const loginForm = await startStaffLoginForm(page);
+    await loginForm.locator('[name="firstName"]').fill('Alex');
+    await loginForm.locator('[name="lastName"]').fill('Example');
+    await loginForm.locator('[name="username"]').fill(username);
+    await loginForm.locator('[name="password"]').fill(password);
+    await loginForm.locator('[name="confirmPassword"]').fill(password);
+    await loginForm.locator('button[type="submit"]').click();
+    await page.getByRole('heading', {
+      name: 'Staff Details'
+    }).waitFor();
+    const userId = await page.evaluate(async name => (await (await fetch('/api/users')).json()).users.find(u => u.username === name).id, username);
+    const manage = await openStaffAccount(page, username);
+    assert.equal(await workspace.locator('.profile-modal-grid input:disabled').count(), 0);
+    await page.locator('#user-display-name').fill('Acceptance Viewer');
+    await page.locator('[data-action="users-done-editor"]').click();
+    await page.waitForFunction(async id => (await (await fetch('/api/users')).json()).users.find(u => u.id === id).profile.displayName === 'Acceptance Viewer', userId);
+    await page.locator('[data-staff-account-modal]').waitFor({
+      state: 'detached'
+    });
+    await openStaffAccount(page, username);
+    await page.locator('[data-account-tab="permissions"]').click();
+    await page.locator('[data-next-user-permission][data-section="Devices"]').selectOption('read');
+    await page.waitForFunction(async id => (await (await fetch('/api/users')).json()).users.find(u => u.id === id).permissions.Devices === 'read', userId);
+    await checkLayout('09-manageable-workspace-' + width);
+    await page.keyboard.press('Escape');
+    assert.ok(await manage.evaluate(e => document.activeElement === e));
+    const viewer = await context.browser().newContext({
+      ignoreHTTPSErrors: true,
+      viewport: {
+        width,
+        height: 844
+      }
+    });
+    assert.ok((await viewer.request.post(address + '/api/login', {
+      headers: {
+        Origin: address
+      },
+      data: {
+        username,
+        password
+      }
+    })).ok());
+    const viewerPage = await viewer.newPage();
+    await viewerPage.goto(address + '/inventory');
+    await viewerPage.locator('#app[aria-busy="false"]').waitFor();
+    await viewerPage.evaluate(() => {
+      switchTab('devices');
+      activeDeviceDetailsTab = 'inventory';
+      appState.devices = [];
+      renderContent();
+    });
+    await viewerPage.waitForFunction(() => [...document.querySelectorAll('[data-action="open-device-modal"]')].every(e => e.disabled || e.hidden));
+    await viewerPage.evaluate(() => openDeviceModal());
+    assert.equal(await viewerPage.locator('#device-editor-form').count(), 0, 'Read-only users must not open the editor');
+    const session = await (await viewer.request.get(address + '/api/session')).json();
+    const denied = await viewer.request.post(address + '/api/devices/create', {
+      headers: {
+        Origin: address,
+        'X-CSRF-Token': session.csrf_token
+      },
+      data: {
+        record: {
+          name: 'must-not-save'
+        }
+      }
+    });
+    assert.equal(denied.status(), 403, 'Server must reject read-only device creation');
+    await viewer.close();
+  }
+  assert.deepEqual(errors, []);
+}
+
+const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
+
+async function runAll(){
+const failures=[];
+for(const check of [
+async()=>{await main();},
+async()=>{await run(verifyPeopleOverview,{profile:'empty'});},
+async()=>{await run(verifyUserAccessAndReservations,{profile:'compatibility'});},
+async()=>{await run(verifyAccountSaveConcurrency,{profile:'corrections',prepare:prepareStaffEquipment});},
+async()=>{await run(verifyWorkspaceAndDialogFocus);}
+]){try{await check();}catch(error){console.error(error);failures.push(error);}}
+if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
+}
+if(require.main===module)runAll().catch(error=>{console.error(error);process.exitCode=1;});
+
+module.exports.runNative=async function(){
+await main();
+};

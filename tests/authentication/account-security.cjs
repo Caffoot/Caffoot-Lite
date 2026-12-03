@@ -829,4 +829,549 @@ async function main(){
  await verifyRecovery();
  await verifyAccountSecurity();
 }
-if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+"use strict";
+
+"use strict";
+
+async function verifyPersonalAccount(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors
+  } = session;
+  const password = credentials?.password || 'Test-Administrator-Password-2026!';
+  await page.locator('#app .header-account').click();
+  assert.equal(await page.locator('#page-title').textContent(), 'My Account');
+  await page.locator('#personal-details-form').waitFor();
+  assert.ok(await page.getByRole('heading', {
+    name: 'Personal Details'
+  }).isVisible(), 'Approved My Account Overview must contain personal details');
+  assert.equal(await page.locator('#profile-username').inputValue(), 'owner', 'Sign-in username must remain visible and read-only');
+  assert.equal(await page.locator('#profile-username').getAttribute('readonly'), '', 'Username is never editable in personal details');
+  assert.equal(await page.locator('.account-screen .subnav [data-section="overview"]').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.getByRole('heading', {
+    name: 'My Devices',
+    exact: true
+  }).count(), 0, 'The obsolete planned My Devices card is removed');
+  assert.ok(await page.getByRole('button', {
+    name: 'Open My Equipment',
+    exact: true
+  }).isVisible(), 'The first administrator has an active Staff link and can open My Equipment');
+  await page.locator('[data-action="select-account-section"][data-section="security"]').first().click();
+  await page.locator('#next-account-password-form').waitFor();
+  assert.ok(await page.getByText('Security At A Glance', {
+    exact: true
+  }).isVisible());
+  await page.locator('[data-action="select-account-section"][data-section="help"]').first().click();
+  await page.locator('.account-screen .expander').first().waitFor();
+  const versionGuideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/75054e76f078192d7ed93723c34d5b5ead203be6/docs/how-tos/features-and-instructions/v2.2.1/';
+  const expectedHelpTopics = [['Getting Started', ['README.md']], ['Import From v1.3.3', ['Legacy-Import-and-Docker-Upgrade.md']], ['Devices, IPAM And Racks', ['Devices.md', 'IPAM.md', 'Racks.md']], ['Staff, Departments And My Equipment', ['Staff-Members.md', 'Departments-and-Shared-Equipment.md', 'Device-Assignments-and-My-Equipment.md']], ['Accounts, Roles And MFA', ['Roles-Section-Permissions-and-MFA.md']], ['IT Assets And Equipment Custody', ['IT-Assets-Issue-Return-and-Write-Off.md']], ['Suppliers And Equipment Lifecycle', ['Supplier-Management.md', 'Equipment-Lifecycle.md']], ['Service Desk And Email', ['Service-Desk-Tickets.md', 'Service-Desk-Administration.md', 'Email-Templates-and-Company-Branding.md']], ['Audit Trail And Optional Features', ['Audit-Trail.md', 'Optional-Features-and-Link-To-IPAM.md']], ['Database Backup And Recovery', ['Legacy-Import-and-Docker-Upgrade.md']], ['Appearance', ['README.md']]];
+  const actualHelpTopics = await page.locator('.account-screen .expander').evaluateAll(expanders => expanders.map(expander => [expander.querySelector('button[data-action="toggle-account-help"]').textContent.replace(/\s*⌄\s*$/, '').trim(), Array.from(expander.querySelectorAll('a'), link => link.getAttribute('href'))]));
+  assert.deepEqual(actualHelpTopics, expectedHelpTopics.map(([topic, files]) => [topic, files.map(file => versionGuideRoot + file)]), 'Help & Guides must contain all eleven approved v2.2.1 topics and their nineteen exact permanent guide links');
+  const fullGuides = page.getByRole('link', {
+    name: /^Open v2\.2\.1 Guides/
+  });
+  assert.equal(await fullGuides.count(), 1, 'Approved full documentation link must remain');
+  assert.equal(await fullGuides.getAttribute('href'), versionGuideRoot + 'README.md');
+  assert.ok(await fullGuides.isVisible(), 'Full documentation link must be visible');
+  assert.ok(await page.locator('.account-screen .account-panel[data-section="help"]').getByText('Version-specific guides for Caffoot Lite v2.2.1.', {
+    exact: true
+  }).isVisible(), 'Full User Documentation subtitle must visibly identify v2.2.1');
+  await page.locator('[data-action="select-account-section"][data-section="about"]').first().click();
+  assert.ok(await page.getByText('Installed Version', {
+    exact: true
+  }).isVisible());
+  assert.ok(await page.getByText('v2.2.1', {
+    exact: true
+  }).isVisible());
+  await page.locator('.account-screen [data-action="caffoot-licences"]').click();
+  await page.locator('#modal-content').getByRole('heading', {
+    name: 'Software Licences'
+  }).waitFor();
+  assert.ok((await page.locator('#modal-content').textContent()).includes('MIT License'));
+  await page.locator('#modal-content [data-action="close-modal"]').first().click();
+  await page.locator('[data-action="select-account-section"][data-section="overview"]').first().click();
+  await page.locator('#personal-details-form').waitFor();
+  assert.equal(await page.locator('#personal-details-form input[name="firstName"]').count(), 1);
+  await page.locator('#personal-details-form input[name="firstName"]').fill('Test');
+  await page.locator('#personal-details-form input[name="lastName"]').fill('Administrator');
+  await page.locator('#personal-details-form input[name="displayName"]').fill('Test Owner');
+  await page.locator('#personal-details-form input[name="email"]').fill('owner@example.test');
+  await page.locator('#personal-details-form button[type="submit"]').click();
+  await page.waitForFunction(async () => {
+    const r = await fetch('/api/account/profile', {
+      cache: 'no-store'
+    });
+    return r.ok && (await r.json()).displayName === 'Test Owner';
+  });
+  assert.equal(await page.locator('#profile-username').inputValue(), 'owner', 'Saving personal details must not alter the sign-in username');
+  assert.equal(await page.locator('#personal-details-form input[name="email"]').inputValue(), 'owner@example.test');
+  await page.locator('#open-email-verification').click();
+  await page.locator('#account-email-verification-form input[name="password"]').fill(password);
+  const verificationRequest = page.waitForResponse(response => response.url().endsWith('/api/account/email/request'));
+  await page.locator('#request-email-verification').click();
+  assert.equal((await verificationRequest).status(), 200);
+  await page.waitForFunction(() => document.querySelector('#email-verification-message')?.textContent.includes('contact your Caffoot Lite administrator'));
+  const lightCard = await page.locator('.personal-card').evaluate(el => getComputedStyle(el).backgroundColor);
+  await page.locator('.appearance-buttons [data-theme="dark"]').click();
+  assert.ok(await page.locator('html').evaluate(el => el.classList.contains('dark')));
+  assert.notEqual(await page.locator('.personal-card').evaluate(el => getComputedStyle(el).backgroundColor), lightCard);
+  await page.emulateMedia({
+    colorScheme: 'dark'
+  });
+  await page.locator('.appearance-buttons [data-theme="system"]').click();
+  assert.ok(await page.locator('html').evaluate(el => el.classList.contains('dark')));
+  await page.locator('.appearance-buttons [data-theme="light"]').click();
+  await page.emulateMedia({
+    colorScheme: 'light'
+  });
+  const accountPhoto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5l8AAAAASUVORK5CYII=', 'base64');
+  await page.locator('#account-photo-input').setInputFiles({
+    name: 'profile.png',
+    mimeType: 'image/png',
+    buffer: accountPhoto
+  });
+  await page.locator('#photo-preview-image:visible').waitFor();
+  assert.equal(await page.locator('#header-account-initial img').count(), 1, 'Saved profile photo should also update the approved header avatar');
+  await page.locator('[data-action="account-photo-remove"]').click();
+  await page.waitForFunction(() => !document.querySelector('#header-account-initial img'));
+  assert.ok(await page.locator('#photo-preview-image').isHidden(), 'Removing a profile photo must restore the default avatar');
+  await page.locator('[data-action="select-account-section"][data-section="security"]').first().click();
+}
+
+"use strict";
+
+"use strict";
+
+async function verifyGuidedEmailVerification(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address,
+    python: py
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors,
+    fixtureDirectory
+  } = session;
+  const out = tmp,
+    folder = tmp,
+    output = tmp,
+    database = path.join(tmp, 'inventory.sqlite3');
+  const results = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.evaluate(() => switchTab('account'));
+  assert.equal(await page.locator('#account-email-status').textContent(), 'Not Verified');
+  assert.ok(await page.locator('#open-email-verification').isDisabled());
+  // The backend's proof/security tests exercise real tokens; these browser routes only test UI states.
+  let verified = false;
+  await page.route('**/api/account/profile', async route => {
+    if (route.request().method() !== 'GET') return route.continue();
+    await route.fulfill({
+      json: {
+        firstName: 'Fictional',
+        lastName: 'Person',
+        displayName: 'Fictional Person',
+        email: 'fictional@example.test',
+        emailVerified: verified,
+        hasPhoto: false
+      }
+    });
+  });
+  await page.route('**/api/account/email/request', route => route.fulfill({
+    json: {
+      message: 'If recovery is available, instructions will be emailed. Otherwise, contact your Caffoot Lite administrator.',
+      challengeId: 'f'.repeat(64)
+    }
+  }));
+  let confirmFails = true;
+  await page.route('**/api/account/email/confirm', route => {
+    assert.deepEqual(Object.keys(route.request().postDataJSON()).sort(), ['challengeId', 'password', 'token']);
+    if (confirmFails) return route.fulfill({
+      status: 400,
+      json: {
+        error: 'Invalid or expired confirmation'
+      }
+    });
+    verified = true;
+    return route.fulfill({
+      json: {
+        status: 'Email verified'
+      }
+    });
+  });
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.addStyleTag({
+    content: '*,*::before,*::after{animation:none!important;transition:none!important}'
+  });
+  await page.evaluate(() => switchTab('account'));
+  assert.equal(await page.locator('#account-email-status').textContent(), 'Not Verified');
+  await page.locator('#account-email').fill('changed@example.test');
+  assert.ok(await page.locator('#open-email-verification').isDisabled());
+  await page.locator('#account-email').fill('fictional@example.test');
+  await page.locator('#open-email-verification').click();
+  assert.ok(await page.locator('#email-verification-code-fields').isHidden());
+  await page.locator('#account-email-verification-form input[name="password"]').fill('Fictional password');
+  await page.locator('#request-email-verification').click();
+  await page.locator('#email-verification-code-fields').waitFor();
+  const verificationCode = page.locator('#account-email-verification-form input[name="token"]');
+  assert.equal(await verificationCode.getAttribute('maxlength'), '8');
+  assert.equal(await verificationCode.getAttribute('inputmode'), 'numeric');
+  await verificationCode.evaluate(el => {
+    const clipboard = new DataTransfer();
+    clipboard.setData('text', ' 00001234\n');
+    el.dispatchEvent(new ClipboardEvent('paste', {
+      clipboardData: clipboard,
+      bubbles: true,
+      cancelable: true
+    }));
+  });
+  assert.equal(await verificationCode.inputValue(), '00001234');
+  await page.locator('#account-email-verification-form button[type="submit"]').click();
+  await page.locator('#email-verification-message').filter({
+    hasText: 'Invalid or expired'
+  }).waitFor();
+  assert.equal(await page.locator('#account-email-status').textContent(), 'Not Verified');
+  confirmFails = false;
+  await page.locator('#account-email-verification-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#account-email-status').textContent === 'Verified');
+  assert.ok(await page.locator('#open-email-verification').isHidden());
+  assert.equal(await page.locator('#account-email-verification-form input[name="password"]').inputValue(), '');
+  verified = false;
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.addStyleTag({
+    content: '*,*::before,*::after{animation:none!important;transition:none!important}'
+  });
+  for (const width of [1440, 1280, 390, 320]) for (const dark of [false, true]) {
+    await page.setViewportSize({
+      width,
+      height: 844
+    });
+    await page.evaluate(dark => {
+      caffootSetTheme(dark ? 'dark' : 'light');
+      switchTab('account');
+    }, dark);
+    await page.locator('#open-email-verification').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#account-email-verification-form input[name="password"]').fill('Fictional password');
+    await page.locator('#request-email-verification').click();
+    await page.locator('#email-verification-code-fields').waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Verification form must fit ' + width);
+    if (width === 1440 || width === 390) {}
+    const enlarged = await page.evaluate(() => {
+      const panel = document.querySelector('#account-email-verification');
+      const sizes = [...panel.querySelectorAll('*')].map(el => [el, getComputedStyle(el).fontSize]);
+      sizes.forEach(([el, size]) => {
+        el.style.fontSize = parseFloat(size) * 2 + 'px';
+      });
+      return {
+        overflow: document.documentElement.scrollWidth > innerWidth,
+        wide: [...panel.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > innerWidth).map(el => ({
+          tag: el.tagName,
+          class: el.className,
+          text: el.textContent.slice(0, 40)
+        }))
+      };
+    });
+    assert.ok(!enlarged.overflow, 'Enlarged verification text: ' + width + ' ' + JSON.stringify(enlarged));
+    await page.locator('#cancel-email-verification').click();
+    assert.equal(await page.locator('#account-email-verification-form input[name="password"]').inputValue(), '');
+    assert.equal(await page.locator('#account-email-verification-form input[name="token"]').inputValue(), '');
+    assert.ok(await page.locator('#open-email-verification').evaluate(el => el === document.activeElement));
+  }
+  await page.locator('#open-email-verification').click();
+  await page.locator('#account-email-verification-form input[name="password"]').fill('Fictional password');
+  assert.ok(await page.evaluate(() => {
+    const previous = document.querySelector('#account-email-verification-form');
+    switchTab('dashboard');
+    return previous.elements.password.value === '';
+  }), 'Account navigation clears the previous form');
+}
+
+"use strict";
+
+async function verifyAppearanceAndPortrait(session) {
+let width,theme;
+
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    tmp,
+    credentials
+  } = session;
+  const out = tmp,
+    results = [],
+    measurements = [],
+    errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const go = async tab => page.evaluate(tab => {
+    closeModal(true);
+    switchTab(tab);
+  }, tab);
+  async function checkLayout(name, modal = false) {
+    await page.waitForTimeout(50);
+    const values = await measure(page);
+    assert.equal(values.overflow, false, name + ' page overflow');
+    assert.equal(values.dark, theme === 'dark', name + ' theme');
+    const inline = page.locator('#main-content .modal[role="dialog"]:visible').first();
+    const inlineVisible = await inline.count();
+    modal = modal || !!inlineVisible;
+    if (modal) {
+      const r = await (inlineVisible ? inline : page.locator('#modal-content')).evaluate(e => {
+        if (getComputedStyle(e).display === 'contents') e = e.firstElementChild;
+        const r = e.getBoundingClientRect();
+        return {
+          y: r.y,
+          bottom: r.bottom
+        };
+      });
+      assert.ok(r.y >= -1 && r.bottom <= page.viewportSize().height + 1, name + ' dialog within viewport');
+    }
+  }
+  const {
+    measurePresentation: measure
+  } = require('../settings/navigation.cjs');
+  for (width of [1440, 390]) for (theme of ['light', 'dark']) {
+await page.evaluate(theme=>caffootSetTheme(theme),theme);
+
+    await page.setViewportSize({
+      width,
+      height: width === 1440 ? 950 : 844
+    });
+    await go('devices');
+    await page.evaluate(() => {
+      activeDeviceDetailsTab = 'overview';
+      renderContent();
+      openDeviceModal();
+    });
+    for (const tab of ['General', 'Hardware', 'Software & Firmware', 'Networking', 'Notes']) {
+      await page.locator('#modal-content [role="tab"]').filter({
+        hasText: tab
+      }).first().click();
+      await checkLayout('editor-' + tab.toLowerCase().replace(/[^a-z]+/g, '-'), true);
+    }
+    await page.locator('#modal-content [role="tab"]').filter({
+      hasText: 'General'
+    }).first().click();
+    const trigger = page.locator('#dev-type + .caffoot-select-host .caffoot-search-trigger');
+    await trigger.click();
+    await page.locator('.caffoot-search-popup:visible').waitFor();
+    await checkLayout('searchable-menu', true);
+    await page.keyboard.press('Escape');
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    await page.evaluate(() => caffootSetTheme('system'));
+    for (const scheme of ['light', 'dark', 'light']) {
+      await page.emulateMedia({
+        colorScheme: scheme
+      });
+      await page.waitForFunction(expected => document.documentElement.classList.contains('dark') === expected, scheme === 'dark', {
+        timeout: 4000
+      });
+      assert.equal(await page.locator('html').evaluate(e => e.classList.contains('dark')), scheme === 'dark');
+      assert.deepEqual(await page.locator('#dev-type').evaluate(e => {
+        const a = getComputedStyle(e),
+          b = getComputedStyle(e.nextElementSibling.querySelector('button'));
+        return [b.color, b.backgroundColor, b.borderColor];
+      }), await page.locator('#dev-type').evaluate(e => {
+        const s = getComputedStyle(e);
+        return [s.color, s.backgroundColor, s.borderColor];
+      }), 'Open searchable select follows System both ways');
+    }
+    await page.evaluate(theme => {
+      closeModal(true);
+      caffootSetTheme(theme);
+    }, theme);
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    assert.equal(await page.locator('html').evaluate(e => e.classList.contains('dark')), theme === 'dark', 'Theme survives reload');
+    await go('devices');
+    const devices = await page.evaluate(() => JSON.stringify(appState.devices));
+    await page.evaluate(() => {
+      activeDeviceDetailsTab = 'inventory';
+      appState.devices = [];
+      renderContent();
+    });
+    await checkLayout('inventory-empty');
+    await page.evaluate(devices => {
+      appState.devices = JSON.parse(devices);
+      renderContent();
+    }, devices);
+    await page.evaluate(() => openDeviceDetailView(appState.devices[0].id));
+    await checkLayout('device-details', true);
+    await page.evaluate(() => closeModal(true));
+    await go('ipam');
+    for (const [name, fn, args] of [['subnet', 'openSubnetModal', []], ['ip', 'openIpModal', ['10.0.10.21']], ['bulk', 'openBulkIpModal', ['net-0']]]) {
+      await page.evaluate(({
+        fn,
+        args
+      }) => window[fn](...args), {
+        fn,
+        args
+      });
+      await checkLayout('ipam-dialog-' + name, true);
+      await page.evaluate(() => closeModal(true));
+    }
+    await go('racks');
+    for (const section of ['inventory', 'accessories']) {
+      await page.locator('[data-action="select-rack-section"][data-section-tab="' + section + '"]').click();
+      await checkLayout('racks-' + section);
+    }
+    await page.evaluate(() => {
+      v13RackSection = 'inventory';
+      selectedRackId = appState.racks[0].id;
+      v13RackDetailOpen = true;
+      renderContent();
+    });
+    await checkLayout('rack-elevation');
+    await page.evaluate(() => openRackModal());
+    await checkLayout('rack-dialog', true);
+    await page.evaluate(() => closeModal(true));
+    await openStaffAccount(page, (await (await page.request.get(new URL('/api/session', page.url()).href)).json()).username);
+    await checkLayout('user-workspace');
+    assert.ok((await page.locator('.users-management-modal input:disabled').count()) > 0, 'Own account protections remain disabled');
+    await page.locator('[data-action="users-close-editor"]').first().click();
+    // A portrait fixture is generated in memory, uploaded only to the isolated account.
+    await go('account');
+    const button = page.locator('.header-account'),
+      before = await button.boundingBox();
+    const image = await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 40;
+      c.height = 120;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ed8532';
+      x.fillRect(0, 0, 40, 120);
+      x.fillStyle = '#142b43';
+      x.fillRect(0, 0, 40, 30);
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    await page.locator('#account-photo-input').setInputFiles({
+      name: 'portrait.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(image, 'base64')
+    });
+    await page.locator('#header-account-initial img').waitFor();
+    const photo = await page.locator('#header-account-initial img').evaluate(e => {
+      const r = e.getBoundingClientRect(),
+        s = getComputedStyle(e),
+        p = getComputedStyle(e.closest('.header-account-photo'));
+      return {
+        width: r.width,
+        height: r.height,
+        fit: s.objectFit,
+        position: s.objectPosition,
+        radius: p.borderRadius,
+        overflow: p.overflow
+      };
+    });
+    assert.deepEqual(photo, {
+      width: 32,
+      height: 32,
+      fit: 'cover',
+      position: '50% 50%',
+      radius: '50%',
+      overflow: 'hidden'
+    });
+    assert.deepEqual(await button.boundingBox(), before, 'Photo preserves account button geometry');
+    const alternate = width === 1440 ? 390 : 1440;
+    await page.setViewportSize({
+      width: alternate,
+      height: alternate === 1440 ? 950 : 844
+    });
+    assert.deepEqual(await page.locator('#header-account-initial img').evaluate(e => ({
+      width: e.getBoundingClientRect().width,
+      height: e.getBoundingClientRect().height,
+      naturalWidth: e.naturalWidth,
+      naturalHeight: e.naturalHeight
+    })), {
+      width: 32,
+      height: 32,
+      naturalWidth: 40,
+      naturalHeight: 120
+    }, 'Portrait remains square when resized');
+    await page.setViewportSize({
+      width,
+      height: width === 1440 ? 950 : 844
+    });
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.locator('#header-account-initial img').waitFor();
+    await button.click();
+    assert.equal(await page.evaluate(() => currentTab), 'account');
+    await page.locator('[data-action="account-photo-remove"]').click();
+    await page.waitForFunction(() => !document.querySelector('#header-account-initial img'));
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    assert.equal(await page.locator('#header-account-initial img').count(), 0, 'Removal survives reload');
+  }
+  assert.deepEqual(errors, []);
+}
+
+const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
+
+async function runAll(){
+const failures=[];
+for(const check of [
+async()=>{await main();},
+async()=>{await run(verifyPersonalAccount,{profile:'empty'});},
+async()=>{await run(verifyGuidedEmailVerification,{});},
+async()=>{await run(verifyAppearanceAndPortrait);}
+]){try{await check();}catch(error){console.error(error);failures.push(error);}}
+if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
+}
+if(require.main===module)runAll().catch(error=>{console.error(error);process.exitCode=1;});

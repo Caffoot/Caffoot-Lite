@@ -86,6 +86,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: preflight
     uses: ./.github/workflows/backend-tests.yml
+    with:
+      release_verification: true
     permissions:
       contents: read
 
@@ -94,6 +96,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: preflight
     uses: ./.github/workflows/browser-compat.yml
+    with:
+      release_verification: true
     permissions:
       contents: read
 

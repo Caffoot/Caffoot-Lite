@@ -56,7 +56,7 @@ with sqlite3.connect(sys.argv[1]) as db:
  }
  assert.equal(await sidebar.getAttribute('aria-label'),'6 unread tickets');
  assert.equal(await page.locator('[data-support-timezone]').isVisible(),false);
- 
+
  checked('Desktop light queue: both fictional ticket rows and individual 1 unread item badges visible, sidebar 6 unread tickets, no missing-time-zone warning (server and browser Europe/London).');
  const dialog=page.locator('.service-desk-dialog');
  const open=async id=>{await page.locator(`[data-ticket-open="${id}"]`).first().click();await dialog.locator('[data-ticket-equipment]').waitFor();};
@@ -65,14 +65,14 @@ with sqlite3.connect(sys.argv[1]) as db:
  await dialog.getByRole('heading',{name:'Equipment & Requester',exact:true}).waitFor();
  assert.equal(await dialog.locator('[data-ticket-equipment]').textContent(),'Device / Asset: Reception Laptop');
  assert.equal(await dialog.locator('[data-ticket-subtitle]').textContent(),'Requester: Alex Morgan · Open · Medium Priority');
- 
+
  await save(`tickets/${ticket}/messages`,{body:'The shared support portal is available again. Please retry sign-in.',employeeVisible:true,attachments:[{filename:'fictional-support-steps.txt',contents:Buffer.from('Fictional support steps.').toString('base64')}]});
  await save(`tickets/${ticket}/messages`,{body:'Internal check: verified the fictional portal configuration.',employeeVisible:false});
  await dialog.locator('[data-ticket-tab="Updates"]').click();
  await dialog.getByText('Internal check: verified the fictional portal configuration.',{exact:true}).waitFor();
  await dialog.getByText('fictional-support-steps.txt',{exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('[data-unread-updates]')?.hidden===true);
- 
+
  await dialog.locator('[data-ticket-tab="History"]').click();await dialog.getByRole('heading',{name:'Ticket History',exact:true}).waitFor();
  await close();
  // Use actual canonical Device and stock-item records, including long unbroken labels.
@@ -160,7 +160,7 @@ async function main(){
  await page.evaluate(()=>{caffootSetTheme('light');switchTab('service-desk');});
  await page.locator(`[data-ticket-open="${ticket}"]`).first().waitFor();
  const badge=page.locator(`[data-unread-ticket="${ticket}"]`);assert.equal(await badge.getAttribute('aria-label'),'1 unread item');
- 
+
  await page.locator(`[data-ticket-open="${ticket}"]`).first().click();
  const dialog=page.locator('.service-desk-dialog'),updates=dialog.locator('[data-ticket-tab="Updates"]'),history=dialog.locator('[data-ticket-tab="History"]');
  await updates.waitFor();assert.equal((await unread())[ticket],1);
@@ -186,7 +186,7 @@ async function main(){
  checked('A displayed original with no replies is acknowledged for this account; concurrent later reply stays unread.');
  await history.click();await updates.click();await dialog.getByText('A later technician reply remains unread.',{exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('[data-unread-updates]')?.hidden===true);
- 
+
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
    await page.setViewportSize(viewport);
    for(const theme of ['light','dark']){

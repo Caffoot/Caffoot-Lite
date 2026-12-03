@@ -47,7 +47,7 @@ See [Account Recovery](../development-guide/Account-Recovery.md) for the strictl
 
 The existing Python and Chromium tests cover presentation-resource access, template dependencies, email proof expiry, replay and account binding, MFA-preserving recovery, notification recipient selection and host recovery. The retained `tests/release/test_template_integrity.py` checks template resolution and packaging, not historical stylesheet equality.
 
-`tests/approved-visual.cjs` serves the original pinned HTML over loopback HTTP and captures it alongside the live application using isolated demonstration data at 1440px and 390px. It also captures major tabs, catalogues and device-editor tabs. It does not read an existing installation's data. Different demonstration values are expected; screenshots and geometry alone do not establish pixel equality or owner acceptance. Set `CAFFOOT_VISUAL_OUTPUT` to choose a private output directory.
+Feature files under `tests/` exercise live application actions, permissions, accessibility, persistence and responsive layouts against fictional disposable HTTPS/SQLite inventory. Historical HTML comparison servers, routine screenshots and capture switches have been removed. See [Testing And Maintenance](../standards/Testing-and-Maintenance.md) for manual group selection and separate full release verification.
 
 Build only from the clean implementation commit:
 
@@ -69,14 +69,7 @@ Issue #306 reserves two label lines for the OS/version fields in the existing tw
 **Same-tab printing is an opt-in trial, not the default.** Open `/inventory?rack-print=same-tab`, select a rack and use its existing Print / PDF button. The unchanged generated elevation document prints from a local frame outside the application shell. It remains available after the print call; the next trial or main-section navigation removes it. Remove `?rack-print=same-tab` to use the existing separate print-view tab as the fallback. Native Chromium and owner Safari print/cancel/save acceptance are required before any default change. No authenticated URL is framed and security headers remain unchanged.
 
 
-For the Issue #309 navigation checks, use the existing isolated visual runner:
-
-```sh
-CAFFOOT_INTERFACE_CONSISTENCY=1 CAFFOOT_VISUAL_FILTER='^$' CAFFOOT_VISUAL_OUTPUT=work/issue-309 node tests/approved-visual.cjs
-CAFFOOT_INTERFACE_CONSISTENCY=1 CAFFOOT_INTERFACE_CONSISTENCY_EXTRAS=1 CAFFOOT_VISUAL_FILTER='^$' CAFFOOT_VISUAL_OUTPUT=work/issue-309 node tests/approved-visual.cjs
-```
-
-The first command checks all affected layouts, the exact icon mapping, keyboard activation and focused labels. The second adds 18px tab-label and empty-inventory checks. These commands use temporary demonstration data, not an existing installation. Follow the existing browser-workflow Playwright setup; `CAFFOOT_CHROMIUM_PATH` can select an already-installed Chromium. [Results and private review instructions](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/issue-309/Report.md) distinguish automated checks from owner appearance acceptance.
+The navigation checks are retained in the relevant feature files and `tests/settings/navigation.cjs`. They check current layout spacing, icon mapping, keyboard activation, focused labels, enlarged text and empty inventory. They use temporary fictional data. Follow the existing browser-workflow dependency setup; `CAFFOOT_CHROMIUM_PATH` can select an installed Chromium. [Historical results](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/issue-309/Report.md) remain distinct from current runtime verification and owner appearance acceptance.
 
 ## Approved Rack, Recovery And Brand Follow-Up
 
@@ -84,7 +77,7 @@ Issues [#310](https://github.com/Caffoot/Caffoot-Lite/issues/310), [#311](https:
 
 My Account now presents saved email verification status and an inline password/request/code flow. Sign In offers guided username-only recovery, immediate live feedback and progressive reset fields. The existing backend eligibility, MFA, proof and privacy rules are unchanged. Sign In and About use the exact primary tagline. The Sign In typography is scoped in `sign-in-controls.css`; About changes only its existing tagline paragraph. These explicit visual amendments do not alter the twelve pinned sources or extracted stylesheets. README and website work are excluded.
 
-Run `CAFFOOT_APPROVED_OWNER_BATCH=1 CAFFOOT_VISUAL_FILTER='^$' node tests/approved-visual.cjs` for the focused isolated browser checks. Set `CAFFOOT_CHROMIUM_PATH` if using a system Chromium. Mocked mail/proof responses in UI checks do not establish real external delivery. Native-browser, screen-reader and private owner acceptance remain separate from automated checks.
+Run the Rack Placement, Authentication and Settings feature files for these isolated browser checks. Set `CAFFOOT_CHROMIUM_PATH` if using a system Chromium. Mocked mail/proof responses in UI checks do not establish real external delivery. Native-browser, screen-reader and private owner acceptance remain separate from automated checks.
 
 
 ## Device Editor Compatibility Controls
@@ -96,4 +89,4 @@ Software and server-service names allow up to 100 characters across inline creat
 
 ## Device Follow-Up Regression
 
-Issue #332 adds `tests/device-form-followups.cjs` to the existing isolated visual runner. Use `CAFFOOT_DEVICE_FORM_FOLLOWUPS=1 CAFFOOT_VISUAL_FILTER='^$' node tests/approved-visual.cjs` for dependent choices, rack location defaults/manual overrides and Details close behaviour. It uses fictional records and a temporary SQLite store, captures the unchanged Batch 04 source alongside live Details and checks real saving/history. The regular browser workflow runs it after the existing editor and #331 modules. Native Safari remains owner acceptance; Chromium results do not certify it.
+The dependent-choice, rack-location default/manual override and Device Details dismissal journeys are retained in `tests/devices/device-editing.cjs` and `tests/racks/rack-placement.cjs`. They use fictional records and temporary SQLite, including real saves, history and native keyboard checks. Native Safari remains owner acceptance; Chromium results do not certify it.

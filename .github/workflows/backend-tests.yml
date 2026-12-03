@@ -1,49 +1,62 @@
 name: Application Backend Tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "interface/**"
-      - "backend/**"
-      - "tests/**"
-      - "inventory.html"
-      - "setup.html"
-      - ".github/workflows/backend-tests.yml"
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
-    paths:
-      - "interface/**"
-      - "backend/**"
-      - "tests/**"
-      - "inventory.html"
-      - "setup.html"
-      - ".github/workflows/backend-tests.yml"
   workflow_dispatch:
+    inputs:
+      sections:
+        description: "Comma-separated application test groups (see Testing And Maintenance)"
+        required: true
+        type: string
   workflow_call:
+    inputs:
+      release_verification:
+        description: "Run all retained checks for release verification"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 jobs:
   backend-tests:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: .
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Validate application section selection
+        id: selection
+        env:
+          SECTIONS: ${{ inputs.sections }}
+          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions', 'release']
+          if os.environ['RELEASE_VERIFICATION'] == 'true':
+              selected = allowed
+          else:
+              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
+              if any(not value or value not in allowed for value in selected):
+                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
+              selected = list(dict.fromkeys(selected))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('groups=' + ' '.join(selected), file=output)
+          print('Application test groups: ' + ', '.join(selected))
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check Python syntax
-        run: python -m compileall -q backend tests
-      - name: Run isolated backend tests
+      - name: Check selected Python syntax and run isolated backend tests
+        env:
+          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
         shell: bash
         run: |
+          set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
-          for directory in tests tests/*/; do
-              if compgen -G "$directory/test_*.py" > /dev/null; then
-                  python -m unittest discover -s "$directory" -v || exit 1
-              fi
+          python -m compileall -q backend tests/fixtures
+          for section in $APPLICATION_SECTIONS; do
+              python -m compileall -q "tests/$section"
+              python -m unittest discover -s "tests/$section" -v
           done

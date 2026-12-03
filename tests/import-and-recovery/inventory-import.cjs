@@ -1,3 +1,4 @@
+async function runExisting(){
 // Exercise the actual tagged exporter and the HTTPS import interface with fictional data.
 const assert = require('node:assert/strict');
 const {execFileSync, spawn} = require('node:child_process');
@@ -309,4 +310,162 @@ with sqlite3.connect(sys.argv[1]) as db:
     }
 }
 
-run().catch(error => { console.error(error); process.exitCode = 1; });
+await run();
+
+}
+async function verifyPublishedExporterImport(session) {
+  const assert = require('node:assert/strict'),
+    fs = require('node:fs'),
+    path = require('node:path');
+  const {
+    spawnSync
+  } = require('node:child_process');
+  const {
+    state,
+    persisted,
+    modal,
+    mfaCode,
+    root,
+    address
+  } = require('../fixtures/browser-session.cjs');
+  const {
+    openStaffAccount,
+    startStaffLoginForm
+  } = require('../fixtures/staff-account.cjs');
+  const {
+    page,
+    context,
+    browser,
+    credentials,
+    tmp,
+    errors
+  } = session;
+  const password = credentials?.password || 'Test-Administrator-Password-2026!';
+  let publishedServer;
+  try {
+    // Generate the backup with the unchanged published v1.3.3 exporter itself.
+    const v133Source = spawnSync('git', ['show', 'v1.3.3:app/caffoot-lite.html'], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024
+    });
+    if (v133Source.status !== 0) throw Error('Published v1.3.3 source unavailable: ' + v133Source.stderr);
+    const published = await context.newPage();
+    publishedServer = require('node:http').createServer((request, response) => {
+      response.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8'
+      });
+      response.end(v133Source.stdout);
+    });
+    await new Promise(resolve => publishedServer.listen(0, '127.0.0.1', resolve));
+    await published.goto('http://127.0.0.1:' + publishedServer.address().port + '/');
+    const v133 = {
+      subnets: [{
+        id: 'legacy-subnet',
+        name: 'Office',
+        cidr: '10.0.0.0/24',
+        gateway: '10.0.0.1',
+        vlan: 20
+      }],
+      vlans: [{
+        id: 'legacy-vlan',
+        name: 'Office',
+        vlanId: 20
+      }],
+      racks: [],
+      rackAccessories: [],
+      devices: [{
+        id: 'legacy-device',
+        name: 'legacy-pc',
+        type: 'Desktop',
+        mountType: 'Desktop',
+        location: 'Office',
+        primaryIp: '10.0.0.10',
+        assetTag: 'ASSET-204',
+        notes: 'Preserve this published device note'
+      }],
+      ipAllocations: {
+        '10.0.0.10': {
+          status: 'Assigned',
+          deviceId: 'legacy-device',
+          notes: 'Preserve this IPAM note'
+        }
+      },
+      deviceTypes: ['Desktop', 'Unknown'],
+      deviceLocations: ['Unknown', 'Office'],
+      historicalSetting: {
+        keep: [1, 2, 3]
+      }
+    };
+    const exported = await published.evaluate(source => {
+      if (typeof createInventoryBackup !== 'function') throw Error('Published v1.3.3 backup exporter is unavailable');
+      return createInventoryBackup(source);
+    }, v133);
+    await published.close();
+    assert.equal(exported.caffootBackup.appVersion, '1.3.3');
+    const file = {
+      name: 'caffoot_lite_backup_v1.3.3.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(exported))
+    };
+    await page.evaluate(() => switchTab('settings'));
+    await page.locator('.settings-screen .subnav [data-tab="data"]').click();
+    async function chooseBackup() {
+      assert.equal(await page.locator('[data-action="next-import-pick"]').isEnabled(), true, 'Authorised import button must remain usable');
+      const chooser = page.waitForEvent('filechooser');
+      await page.locator('[data-action="next-import-pick"]').click();
+      await (await chooser).setFiles(file);
+      await page.getByRole('heading', {
+        name: 'Import Inventory from v1.3.3'
+      }).waitFor();
+      await page.getByText('Review the complete inventory replacement', {
+        exact: false
+      }).waitFor();
+    }
+    await chooseBackup();
+    // Cancel must not mutate central inventory.
+    const cancelledImport = page.waitForResponse(res => res.url().endsWith('/api/import/cancel'));
+    await page.locator('[data-next-import-action="cancel"]').click();
+    assert.equal((await cancelledImport).status(), 200);
+    assert.equal((await state(page)).devices.length, 0);
+    await chooseBackup();
+    const confirmation = page.locator('#next-import-replace-approval');
+    await confirmation.check();
+    await page.locator('[data-next-import-action="confirm"]').click();
+    const imported = await persisted(page, s => s.devices.some(d => d.id === 'legacy-device'), 'v1.3.3 import');
+    const legacy = imported.devices.find(d => d.id === 'legacy-device');
+    assert.equal(legacy.assetTag, 'ASSET-204');
+    assert.equal(legacy.notes, 'Preserve this published device note');
+    assert.equal(imported.ipAllocations['10.0.0.10'].notes, 'Preserve this IPAM note');
+    assert.deepEqual(imported.settings.historicalSetting, {
+      keep: [1, 2, 3]
+    });
+    assert.equal(imported.subnets[0].id, 'legacy-subnet');
+    const accountNames = await page.evaluate(async () => {
+      const response = await fetch('/api/users', {
+        cache: 'no-store'
+      });
+      if (!response.ok) throw Error('Users cannot be read after import');
+      return (await response.json()).users.map(x => x.username);
+    });
+    assert.ok(accountNames.includes('owner') && accountNames.includes('editor'), 'Import must preserve users and their account settings');
+    await page.reload();
+    assert.equal((await state(page)).devices[0].id, 'legacy-device');
+    console.log('Published v1.3.3 export, cancelled review, confirmed one-way import, history fields and account retention passed');
+    assert.deepEqual(errors, [], 'Browser JavaScript errors');
+  } finally {
+    if (publishedServer) await new Promise(resolve => publishedServer.close(resolve));
+  }
+}
+
+const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
+
+async function runAll(){
+const failures=[];
+for(const check of [
+async()=>{await runExisting();},
+async()=>{await run(verifyPublishedExporterImport,{profile:'import'});}
+]){try{await check();}catch(error){console.error(error);failures.push(error);}}
+if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
+}
+if(require.main===module)runAll().catch(error=>{console.error(error);process.exitCode=1;});
