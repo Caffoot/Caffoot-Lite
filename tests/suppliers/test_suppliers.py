@@ -31,6 +31,8 @@ class SupplierTests(unittest.TestCase):
         request = dict(operation=operation, data=data)
         if supplier is not None:
             request.update(supplierId=supplier, revision=read_supplier(self.database, supplier, self.owner)['revision'] if revision is None else revision)
+        if supplier is None and revision is not None:
+            request['revision'] = revision
         if record is not None:
             request['recordId'] = record
         return save_supplier_operation(self.database, self.owner, self.token, request)
@@ -131,3 +133,22 @@ class SupplierTests(unittest.TestCase):
         self.database.commit()
         with self.assertRaises(PermissionError):
             self.company('Unavailable')
+
+    def test_categories_and_unused_company_deletion(self):
+        catalogue = self.save('category.save', {'name': 'Fictional Services'})
+        category = next(item for item in catalogue['categories'] if item['name'] == 'Fictional Services')
+        company = self.company()
+        self.save('category.archive', {'confirmed': True}, record=category['id'], revision=category['revision'])
+        payload = dict(name=company['name'], website=company['website'], description=company['description'],
+                       address=self.address, categoryIds=[category['id']])
+        before = list(self.database.iterdump())
+        with self.assertRaises(ValueError):
+            self.save('supplier.save', payload, company['id'])
+        self.assertEqual(list(self.database.iterdump()), before)
+        self.save('category.reactivate', {'confirmed': True}, record=category['id'], revision=category['revision'] + 1)
+        self.save('supplier.save', payload, company['id'])
+        self.assertEqual(read_supplier(self.database, company['id'], self.owner)['categoryIds'], [category['id']])
+        unused = self.company('Unused company')
+        self.save('supplier.delete', {'confirmed': True}, unused['id'])
+        with self.assertRaises(LookupError):
+            read_supplier(self.database, unused['id'], self.owner)
