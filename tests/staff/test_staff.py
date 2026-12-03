@@ -5,7 +5,7 @@ import unittest
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, hash_password
 from backend.mfa import code_at
-from backend.profiles import read_personal_details, read_profile, save_profile
+from backend.profiles import read_personal_details
 from backend.role_policy import evaluate_role_policy
 from backend.schema import initialise_database
 from backend.sessions import login_session, session_account
