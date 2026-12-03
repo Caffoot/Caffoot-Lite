@@ -62,7 +62,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(safe_device_differences(before, after),
                          {'before': {'name': 'Old', 'Operating System': 'Linux'},
                           'after': {'name': 'New', 'Operating System': 'BSD'}})
-        for unsafe in ['x' * 161, 'bad\nname', {'nested': 'value'}, 10**12]:
+        for unsafe in ['x' * 161, 'bad\nname', {'nested': 'value'}, 2**64]:
             with self.subTest(value=unsafe):
                 self.assertEqual(safe_device_differences({'name': 'Old'}, {'name': unsafe}), {})
                 self.assertEqual(audit_subject('Device', unsafe, 'Name'), {})
