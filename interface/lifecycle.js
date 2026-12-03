@@ -198,10 +198,11 @@
     filters.addEventListener('submit',event=>event.preventDefault());
     filters.addEventListener('change',render);
     search.addEventListener('input',render);
-    filters.addEventListener('reset',()=>queueMicrotask(()=>{
+    // Redraw after the browser has restored the form's default values.
+    filters.addEventListener('reset',()=>setTimeout(()=>{
       type.dispatchEvent(new Event('device-dropdown-refresh'));
       render();
-    }));
+    },0));
     render();
   }
 
