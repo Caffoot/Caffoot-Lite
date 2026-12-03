@@ -36,9 +36,6 @@ class VolumeRecoveryChecks(unittest.TestCase):
             probe.bind(('127.0.0.1', 0))
             self.port = probe.getsockname()[1]
         self.origin = f'https://127.0.0.1:{self.port}'
-        fixtures = Path(__file__).parent
-        self.fixture = '\n'.join((fixtures / name).read_text()
-                                 for name in ('upgrade_inventory.py', 'recovery_inventory.py'))
         inspected_images = []
         for variable, revision in images:
             image, label, architecture, user = self.docker(
@@ -264,7 +261,7 @@ class VolumeRecoveryChecks(unittest.TestCase):
         directory.mkdir(mode=0o755)
         self.addCleanup(directory.rmdir)
         self.addCleanup(self.clear_bind, directory)
-        self.helper(self.review, directory, 'restore', 'schema28', bind=True)
+        self.helper(self.review, directory, 'restore', f"schema{saved['version']}", bind=True)
         self.compare(self.snapshot(self.review, directory, bind=True), saved)
         command = self.compose('bind', self.review, directory, bind=True)
         container = self.start(command, directory, self.review, bind=True)

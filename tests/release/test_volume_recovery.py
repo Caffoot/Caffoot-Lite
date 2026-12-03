@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import unittest
-from unittest.mock import patch
 
 from fixtures import volume_recovery as recovery
 
@@ -311,12 +310,3 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         print('ROLLBACK PASS: complete schema-10 restore with v2.1 and recreation; original unchanged', flush=True)
         self.focus_bind(saved32)
         print('FINAL REHEARSAL PASS', flush=True)
-
-    def focus_bind(self, saved):
-        # Reuse the historic bind/optional-feature checks against this archive.
-        original_helper = self.helper
-        def helper(image, mount, action, archive_name=None, **options):
-            return original_helper(image, mount, action,
-                                   'schema32' if archive_name == 'schema28' else archive_name, **options)
-        with patch.object(self, 'helper', helper):
-            super().focus_bind(saved)
