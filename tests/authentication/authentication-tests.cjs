@@ -2,7 +2,8 @@
 const assert = require('node:assert/strict');
 const {run, mfaCode} = require('../fixtures/browser-session.cjs');
 
-async function checkAuthentication({page, context, address, python, tmp}) {
+async function checkAuthentication({page, address, python, tmp}) {
+  const database = require('node:path').join(tmp, 'inventory.sqlite3');
   await page.goto(address + '/setup');
   await page.locator('#get-started').click();
   assert.ok(await page.locator('#username').evaluate(input => input === document.activeElement));
@@ -41,9 +42,15 @@ async function checkAuthentication({page, context, address, python, tmp}) {
   await page.locator('#code-field').waitFor();
   await page.locator('#code').fill(mfaCode(secret));
   await page.waitForURL('**/inventory');
-  await context.clearCookies();
-  await page.goto(address + '/setup#session-ended');
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  // Revoke the disposable session and let the signed-in application handle expiry.
+  python(`import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("DELETE FROM account_sessions")
+`, [database]);
+  await page.evaluate(() => { void fetch('/api/inventory/state', {cache: 'no-store'}).catch(() => {}); });
   await page.waitForFunction(() => document.getElementById('message').textContent.includes('Your Session Has Ended'));
+  assert.equal(new URL(page.url()).pathname, '/setup');
   assert.equal(new URL(page.url()).hash, '');
   await page.locator('#password-recovery > summary').click();
   await page.locator('#recovery-request-form [name="username"]').fill('unknown-person');
@@ -54,7 +61,6 @@ async function checkAuthentication({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#recovery-confirm-form').isHidden());
   assert.equal(await page.locator('#recovery-confirm-form [name="token"]').inputValue(), '');
   // A temporary password must be changed before the first session; wider access then requires MFA.
-  const database = require('node:path').join(tmp, 'inventory.sqlite3');
   python(`import sqlite3, sys
 from backend.accounts import hash_password
 with sqlite3.connect(sys.argv[1]) as db:

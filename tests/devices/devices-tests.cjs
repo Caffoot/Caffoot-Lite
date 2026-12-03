@@ -6,10 +6,10 @@ async function checkNativeDevices({page}) {
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-4');});
   const form = page.locator('#device-editor-form');
   await form.waitFor();
-  const general = form.getByRole('tab', {name: 'General', exact: true});
+  const general = page.locator('#device-form-tab-general');
   await general.focus();
   await page.keyboard.press('End');
-  assert.equal(await form.getByRole('tab', {name: 'Notes', exact: true}).getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#device-form-tab-notes').getAttribute('aria-selected'), 'true');
   await page.keyboard.press('Home');
   assert.equal(await general.getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#dev-name').inputValue(), 'Reception-PC');
@@ -19,7 +19,9 @@ async function checkNativeDevices({page}) {
   await mount.selectOption('Wall Mounted');
   assert.equal(await mount.inputValue(), 'Wall Mounted');
   await mount.selectOption('Desktop');
-  await form.locator('[data-action="close-modal"]').first().click();
+  await page.locator('.device-editor-dialog [data-action="device-editor-back"]').click();
+  await page.getByRole('button', {name: 'Close device details', exact: true}).click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
 }
 
 // Check inventory figures, filtering and duplication using the existing six-Device fixture.
@@ -158,7 +160,7 @@ async function checkDevices(session) {
   await page.evaluate(() => openDeviceModal('visual-device-4'));
   await page.locator('#device-editor-form').waitFor();
   await page.locator('#dev-name').fill('Unsaved workstation');
-  await page.locator('#device-editor-form [data-action="close-modal"]').first().click();
+  await page.locator('.device-editor-dialog [data-action="device-editor-back"]').click();
   // Cancelling the discard question preserves the user's draft.
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved workstation');
