@@ -1,8 +1,14 @@
 """Check reviewed role changes, account controls and private personal profiles."""
 import base64
 import sqlite3
+import tempfile
+import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager
+from pathlib import Path
+from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.mfa import code_at
@@ -136,3 +142,114 @@ class UsersAndPermissionsTests(unittest.TestCase):
             save_profile_photo(self.database, self.user, 'image/svg+xml', b'<svg/>')
         remove_profile_photo(self.database, self.user)
         self.assertEqual(read_profile_photo(self.database, self.user), (None, None))
+
+
+class RoleConcurrencyTests(unittest.TestCase):
+    """Check the protections that depend on separate database writers."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / 'roles.sqlite3'
+        with self.connect() as database:
+            initialise_database(database)
+            self.owner, secret = bootstrap_first_admin(database, 'owner', 'Fictional owner password')
+            confirm_admin_mfa(database, self.owner, code_at(secret, 59), timestamp=59)
+            self.token = login_session(database, 'owner', 'Fictional owner password',
+                                       mfa_code=code_at(secret, 59), now=59)
+            self.user = create_user(database, self.owner, 'reader', 'Fictional reader password')
+            self.role = database.execute("INSERT INTO roles(role_key,name) VALUES('readers','Readers')").lastrowid
+            database.execute("INSERT INTO role_grants VALUES(?, 'Devices', 'read')", (self.role,))
+
+    @contextmanager
+    def connect(self):
+        with closing(sqlite3.connect(self.path, timeout=5)) as database, database:
+            database.execute('PRAGMA foreign_keys=ON')
+            yield database
+
+    def preview(self, action):
+        with self.connect() as database:
+            return preview_role_change(database, self.owner, self.token, action, now=60)
+
+    def membership_action(self):
+        return dict(type='membership.assign', userId=self.user, roleId=self.role)
+
+    def confirm_while_writer_is_busy(self, action, change, *, now=61):
+        # Hold the write lock until the confirmation reaches its own transaction.
+        preview = self.preview(action)
+        attempted = threading.Event()
+
+        def confirm():
+            with self.connect() as database:
+                database.set_trace_callback(lambda query: attempted.set() if query == 'BEGIN IMMEDIATE' else None)
+                return confirm_role_change(database, self.owner, self.token, action, preview['proof'], now=now)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with self.connect() as writer:
+                writer.execute('BEGIN IMMEDIATE')
+                result = pool.submit(confirm)
+                self.assertTrue(attempted.wait(3))
+                self.assertFalse(result.done())
+                change(writer)
+            # The competing change is committed before the confirmation can proceed.
+            return result.result(timeout=5)
+
+    def assert_membership_not_saved(self):
+        with self.connect() as database:
+            self.assertFalse(database.execute('SELECT 1 FROM account_roles WHERE role_id=?', (self.role,)).fetchone())
+
+    def test_parallel_confirmations_save_membership_and_history_once(self):
+        action = self.membership_action()
+        previews = [self.preview(action), self.preview(action)]
+        barrier = threading.Barrier(2)
+
+        def confirm(preview):
+            with self.connect() as database:
+                barrier.wait(timeout=5)
+                return confirm_role_change(database, self.owner, self.token, action, preview['proof'], now=61)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(confirm, previews))
+        self.assertEqual(sorted(result['status'] for result in results), ['confirmation required', 'updated'])
+        with self.connect() as database:
+            self.assertEqual(database.execute('SELECT count(*) FROM account_roles WHERE role_id=?',
+                                              (self.role,)).fetchone()[0], 1)
+            self.assertEqual(database.execute(
+                "SELECT count(*) FROM inventory_change_history WHERE json_extract(record_json,'$.confirmationId') IS NOT NULL"
+            ).fetchone()[0], 1)
+
+    def test_waiting_confirmation_rechecks_changed_permissions_and_account(self):
+        action = dict(type='role.update', roleId=self.role, name='Readers', enabled=False, grants={'Devices': 'read'})
+        for sql, parameters in [
+            ("UPDATE role_grants SET level='edit' WHERE role_id=?", (self.role,)),
+            ("INSERT INTO account_permission_overrides VALUES(?, 'Devices', 'deny')", (self.user,)),
+            ('DELETE FROM account_roles WHERE account_id=? AND role_id=?', (self.user, self.role)),
+            ('UPDATE accounts SET active=0 WHERE id=?', (self.user,)),
+        ]:
+            with self.subTest(sql=sql):
+                with self.connect() as database:
+                    database.execute('INSERT OR IGNORE INTO account_roles VALUES(?,?)', (self.user, self.role))
+                result = self.confirm_while_writer_is_busy(action, lambda writer: writer.execute(sql, parameters))
+                self.assertEqual(result['status'], 'confirmation required')
+                self.assertTrue(result['preview']['available'])
+                with self.connect() as database:
+                    self.assertEqual(database.execute('SELECT enabled FROM roles WHERE id=?',
+                                                      (self.role,)).fetchone()[0], 1)
+
+    def test_waiting_confirmation_rejects_revoked_administrator_session(self):
+        with self.assertRaises(PermissionError):
+            self.confirm_while_writer_is_busy(
+                self.membership_action(),
+                lambda writer: writer.execute('DELETE FROM account_sessions WHERE account_id=?', (self.owner,)))
+        self.assert_membership_not_saved()
+
+    def test_waiting_for_writer_does_not_extend_confirmation_expiry(self):
+        clock = [60]
+
+        def expire_confirmation(writer):
+            clock[0] = 400
+
+        with patch('backend.roles.time.time', side_effect=lambda: clock[0]):
+            result = self.confirm_while_writer_is_busy(self.membership_action(), expire_confirmation, now=None)
+        self.assertEqual(result['status'], 'confirmation required')
+        self.assert_membership_not_saved()
