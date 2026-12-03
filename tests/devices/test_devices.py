@@ -1,6 +1,4 @@
 """Check Device editing, physical identity, custody and optional recorded details."""
-import copy
-import json
 import sqlite3
 import time
 import unittest
@@ -9,7 +7,6 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
-from backend.collection_saves import change_inventory_record
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
 from backend.device_catalogue import change_device_catalogue
 from backend.device_handovers import device_handover_context, reassign_device
@@ -23,7 +20,7 @@ from backend.schema import initialise_database
 from backend.sessions import login_session
 from backend.shared_devices import manage_departments
 from backend.staff_directory import save_department, save_staff_member
-from backend.stock_circulation import canonical_device_choice
+from backend.stock_circulation import canonical_device_choice, return_stock, stock_issue_records
 from backend.stock_intake import receive_stock, stock_item
 from enabled_inventory import enable_inventory_features
 
@@ -203,3 +200,14 @@ class DeviceTests(unittest.TestCase):
         self.reject_unchanged(PermissionError, read_equipment_associations, self.database, 2, 'registered')
         self.assertEqual(project_device_lifecycle(self.database, reconstruct_inventory(self.database)['devices'])['devices'][0]
                          ['originalInServiceDate'], date.today().isoformat())
+
+        # Resolve the original accessory issue before offering another physical handover.
+        issue = next(item for item in stock_issue_records(self.database) if item['id'] == linked['issueEntryIds'][0])
+        return_stock(self.database, self.owner, self.token, dict(operationId=uuid4().hex,
+            issueEntryId=issue['id'], version=issue['version'], quantityReturned=1, readyQuantity=1,
+            writeOffQuantity=0, returnedOn=date.today().isoformat(),
+            checks=dict(cleanedWorking=True, dataPreparationConfirmed=True), writeOffReason='', note='Accessory returned'))
+        associations = read_equipment_associations(self.database, self.owner, 'registered')
+        self.assertEqual(associations['current'], [])
+        self.assertEqual(len(associations['history']), 1)
+        self.assertIsNotNone(device_handover_context(self.database, self.owner, 'registered'))
