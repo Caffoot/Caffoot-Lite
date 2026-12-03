@@ -39,6 +39,7 @@ async function checkRackOverview(page,expected,occupied,reference){
     locations:['Racks by location','Mounted devices by location','How to read location charts']};
   for(const tab of ['capacity','equipment','locations']){
     await tabs.locator(`[data-tab="${tab}"]`).click();
+    await page.waitForFunction(tab=>v13RackOverviewTab===tab,tab);
     assert.equal(await tabs.locator(`[data-tab="${tab}"]`).getAttribute('aria-pressed'),'true');
     assert.deepEqual(await cards.locator('.metric-name').allTextContents(),['Total racks','Physical rack capacity','Mounted devices','Rack accessories']);
     assert.deepEqual(await cards.locator('strong').allTextContents(),expected);
@@ -453,6 +454,7 @@ async function run(){
     assert.ok(await lastTab.evaluate(e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1;}),'Last Rack subtab remains reachable');
     const firstTab=page.locator('.racks-panel[data-panel="overview"] > .rack-subtabs [data-tab="capacity"]');
     await firstTab.focus();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>v13RackOverviewTab==='capacity');
     assert.equal(await firstTab.getAttribute('aria-pressed'),'true');
   }
   await layoutStyle.evaluate(element=>element.remove());
