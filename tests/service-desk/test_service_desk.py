@@ -1,0 +1,152 @@
+"""Check ticket conversations, audience changes and the retained service history."""
+import base64
+import sqlite3
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.device_assignments import assign_devices
+from backend.device_saves import create_device
+from backend.mfa import code_at
+from backend.schema import initialise_database
+from backend.service_desk import read_ticket, read_ticket_attachment, read_ticket_categories, read_ticket_list, save_ticket_request
+from backend.service_desk_attachments import validate_ticket_attachments
+from backend.service_desk_calendar import DEFAULT_WORKING_HOURS, activate_deployment_timezone, eligible_working_time
+from backend.service_desk_reads import acknowledge_conversation, conversation_read_proof, read_unread_counts
+from backend.service_desk_reporting import read_service_desk_report, save_report_period
+from backend.sessions import login_session
+from backend.staff_directory import save_staff_member
+from enabled_inventory import enable_inventory_features
+
+
+class ServiceDeskTests(unittest.TestCase):
+    def setUp(self):
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
+        token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
+        person = save_staff_member(self.database, self.owner, token,
+            dict(firstName='Morgan', lastName='Reed', login=dict(username='morgan', password='Fictional staff password')))
+        self.employee = person['accountId']
+        create_device(self.database, self.owner, dict(id='laptop', name='Fictional Laptop', type='Laptop',
+            mountType='Desktop', primaryIp='', location='Office', notes='Private inventory note'))
+        assign_devices(self.database, self.owner, token,
+                       dict(recipientKind='staff', recipientId=person['id'], devices=[dict(id='laptop', revision=0)]))
+        self.category = read_ticket_categories(self.database, self.employee, 'personal')['categories'][0]['id']
+        self.payload = dict(equipmentKind='device', equipmentId='laptop', categoryId=self.category,
+                            subject='Fictional fault', description='Original employee request')
+
+    def write(self, actor, scope, payload, **options):
+        # The HTTP service owns the transaction; use the same boundary around real ticket operations.
+        with self.database:
+            self.database.execute('BEGIN IMMEDIATE')
+            return save_ticket_request(self.database, actor, scope, payload, **options)
+
+    def test_conversation_privacy_original_request_and_unread_receipts(self):
+        ticket = self.write(self.employee, 'personal', self.payload)['id']
+        self.assertEqual(read_unread_counts(self.database, self.owner, 'it')['it'], 1)
+        private = self.write(self.owner, 'it', {'body': 'Private technician note'}, ticket_id=ticket, action='messages')['id']
+        public = self.write(self.owner, 'it', {'body': 'Visible update', 'employeeVisible': True}, ticket_id=ticket, action='messages')['id']
+        conversation = read_ticket(self.database, self.employee, 'personal', ticket, 'messages')
+        self.assertEqual([item['id'] for item in conversation['messages']], [public])
+        self.assertNotIn('originalRequest', conversation)
+        internal = read_ticket(self.database, self.owner, 'it', ticket, 'messages')
+        self.assertEqual(internal['originalRequest']['body'], 'Original employee request')
+        self.assertEqual(len(internal['messages']), 2)
+        proof = conversation_read_proof(self.database, self.employee, 'personal', ticket, 'employee-session', conversation['messages'])
+        self.assertIsNotNone(proof)
+        with self.assertRaises(PermissionError), self.database:
+            self.database.execute('BEGIN IMMEDIATE')
+            acknowledge_conversation(self.database, self.employee, 'personal', ticket, 'different-session', {'proof': proof})
+        self.write(self.owner, 'it', {'body': 'Newer update', 'employeeVisible': True}, ticket_id=ticket, action='messages')
+        with self.database:
+            self.database.execute('BEGIN IMMEDIATE')
+            result = acknowledge_conversation(self.database, self.employee, 'personal', ticket, 'employee-session', {'proof': proof})
+        self.assertEqual(result['unreadCount'], 1)
+        self.write(self.owner, 'it', {'body': 'Corrected private note'}, ticket_id=ticket, action='messages', message_id=private)
+        history = read_ticket(self.database, self.employee, 'personal', ticket, 'history')
+        self.assertNotIn('Private technician note', str(history))
+        self.assertIn('Private technician note', str(read_ticket(self.database, self.owner, 'it', ticket, 'history')))
+        with self.assertRaises(LookupError):
+            self.write(self.employee, 'personal', {'body': 'Forbidden'}, ticket_id=ticket, action='messages', message_id=public)
+
+    def test_lifecycle_validation_conflicts_and_closure_history(self):
+        ticket = self.write(self.employee, 'personal', self.payload)['id']
+        before = list(self.database.iterdump())
+        for action, payload, exception in [('close', {'resolutionNote': ''}, ValueError),
+                                          ('resume', {}, FileExistsError),
+                                          ('priority', {'priority': 'Urgent'}, ValueError),
+                                          ('assign', {'technicianId': self.employee}, ValueError),
+                                          ('priority', {'priority': 'High', 'expectedUpdatedAt': 'stale'}, FileExistsError)]:
+            with self.subTest(action=action), self.assertRaises(exception):
+                self.write(self.owner, 'it', payload, ticket_id=ticket, action=action)
+            self.assertEqual(list(self.database.iterdump()), before)
+        with self.assertRaises(PermissionError):
+            self.write(self.employee, 'personal', {'priority': 'High'}, ticket_id=ticket, action='priority')
+        self.write(self.owner, 'it', {'technicianId': self.owner}, ticket_id=ticket, action='assign')
+        self.assertEqual(read_ticket(self.database, self.owner, 'it', ticket)['status'], 'In Progress')
+        self.write(self.owner, 'it', {'reason': 'Waiting for Parts', 'explanation': 'Private supplier detail'}, ticket_id=ticket, action='hold')
+        with self.assertRaises(FileExistsError):
+            self.write(self.owner, 'it', {'resolutionNote': 'Premature'}, ticket_id=ticket, action='close')
+        self.write(self.owner, 'it', {}, ticket_id=ticket, action='resume')
+        self.write(self.owner, 'it', {'resolutionNote': 'First resolution'}, ticket_id=ticket, action='close')
+        with self.assertRaises(FileExistsError):
+            self.write(self.employee, 'personal', {'body': 'Reply to closed ticket'}, ticket_id=ticket, action='messages')
+        self.write(self.employee, 'personal', {}, ticket_id=ticket, action='reopen')
+        self.write(self.owner, 'it', {'resolutionNote': 'Second resolution'}, ticket_id=ticket, action='close')
+        self.assertEqual(len(read_ticket(self.database, self.owner, 'it', ticket, 'history')['closureAttempts']), 2)
+        self.assertNotIn('Private supplier detail', str(read_ticket(self.database, self.employee, 'personal', ticket, 'history')))
+        self.assertEqual(read_ticket_list(self.database, self.owner, 'it', status='Closed')['filteredTotal'], 1)
+        self.assertEqual(read_ticket_list(self.database, self.owner, 'it', search='%')['filteredTotal'], 0)
+        # Removing custody immediately removes the former holder's access to the conversation.
+        self.database.execute("UPDATE device_assignments SET ended_at='2026-12-03T12:00:00Z' WHERE device_id='laptop'")
+        self.database.commit()
+        with self.assertRaises(LookupError):
+            read_ticket(self.database, self.employee, 'personal', ticket)
+        self.assertEqual(read_ticket_list(self.database, self.employee, 'personal')['tickets'], [])
+
+    def test_attachment_validation_audience_removal_and_retained_limit(self):
+        encoded = base64.b64encode(b'Fictional diagnostic text\n').decode()
+        attachments = validate_ticket_attachments([dict(filename='diagnostic.txt', contents=encoded)])
+        ticket = self.write(self.employee, 'personal', self.payload, attachments=attachments)['id']
+        files = read_ticket(self.database, self.employee, 'personal', ticket, 'messages')['attachments']
+        identity = files[0]['id']
+        self.assertEqual(read_ticket_attachment(self.database, self.employee, 'personal', ticket, identity), attachments[0])
+        for filename, contents in [('../secret.txt', encoded), ('script.html', encoded), ('fake.png', encoded),
+                                   ('empty.txt', ''), ('valid.txt', 'not base64')]:
+            with self.subTest(filename=filename), self.assertRaises(ValueError):
+                validate_ticket_attachments([dict(filename=filename, contents=contents)])
+        before = list(self.database.iterdump())
+        with patch('backend.service_desk_attachments.MAX_RETAINED_TICKET_BYTES', 1):
+            with self.assertRaises(ValueError):
+                self.write(self.owner, 'it', {'body': 'Extra file'}, ticket_id=ticket, action='messages', attachments=attachments)
+        self.assertEqual(list(self.database.iterdump()), before)
+        self.write(self.owner, 'it', {}, ticket_id=ticket, action='attachments', message_id=identity)
+        with self.assertRaises(LookupError):
+            read_ticket_attachment(self.database, self.employee, 'personal', ticket, identity)
+        self.assertIn('diagnostic.txt', str(read_ticket(self.database, self.owner, 'it', ticket, 'history')))
+
+    def test_calendar_working_time_and_reporting(self):
+        zone = ZoneInfo('Europe/London')
+        start = datetime(2026, 12, 3, 8, tzinfo=timezone.utc)
+        end = datetime(2026, 12, 4, 18, tzinfo=timezone.utc)
+        self.assertEqual(eligible_working_time(start, end, zone, DEFAULT_WORKING_HOURS, {}), timedelta(hours=16))
+        self.assertEqual(eligible_working_time(start, end, zone, DEFAULT_WORKING_HOURS, {'2026-12-04': 'Closed'}), timedelta(hours=8))
+        activate_deployment_timezone(self.database, 'Europe/London', at='2026-01-01T00:00:00.000000Z')
+        with patch('backend.service_desk.utc_timestamp', return_value='2026-12-03T10:00:00.000000Z'):
+            ticket = self.write(self.employee, 'personal', self.payload)['id']
+        with patch('backend.service_desk.utc_timestamp', return_value='2026-12-03T11:00:00.000000Z'):
+            self.write(self.owner, 'it', {'resolutionNote': 'Resolved'}, ticket_id=ticket, action='close')
+        with self.database:
+            save_report_period(self.database, self.owner, {'period': 'today'})
+        report = read_service_desk_report(self.database, self.owner, now=datetime(2026, 12, 3, 12, tzinfo=timezone.utc))
+        self.assertEqual(report['counts'], {'created': 1, 'closed': 1, 'reopened': 0})
+        self.assertEqual(report['averageSeconds'], 3600)
+        with self.assertRaises(ValueError):
+            save_report_period(self.database, self.owner, {'period': 'custom', 'from': '2026-12-04', 'to': '2026-12-03'})
