@@ -16,6 +16,7 @@ from verify_release import (  # noqa: E402
     GUIDE_NAMES,
     LEGACY_GUIDE_ANCHORS,
     normalise_version,
+    _check_publication_links,
 )
 
 
@@ -549,6 +550,71 @@ class CandidatePreflightTests(unittest.TestCase):
                     check_repository_files(self.root)
         self.write(name, "Draft — unreleased. [Guide](README.md)")
         self.assertEqual(check_repository_files(self.root), "v2.2")
+
+
+
+class RepositoryStandardsTests(unittest.TestCase):
+    """Check objective parts of the existing standards, not writing quality."""
+
+    def test_documentation_standards(self):
+        root = Path(__file__).resolve().parents[2]
+        documents = [root / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md')]
+        for directory in ('docs/standards', 'docs/technical-details', 'docs/development-guide'):
+            documents.extend((root / directory).glob('*.md'))
+        for document in documents:
+            with self.subTest(document=document.relative_to(root)):
+                text = document.read_text(encoding='utf-8')
+                self.assertTrue(text.startswith('# '), 'Document needs a clear title')
+                _check_publication_links(root, str(document.relative_to(root)), text)
+
+    def test_coding_standards(self):
+        root = Path(__file__).resolve().parents[2]
+        # Check maintained source and test filenames; preserve published legacy paths.
+        for folder in ('docs/standards', 'docs/technical-details', 'docs/development-guide'):
+            self.assertTrue((root / folder).is_dir(), folder)
+        for group in (root / 'tests').iterdir():
+            if group.is_dir() and not group.name.startswith('.') and group.name != '__pycache__':
+                self.assertRegex(group.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*
+    unittest.main()
+)
+                for file in group.glob('*.py'):
+                    pattern = r'^[a-z][a-z0-9_]*\.py
+    unittest.main()
+ if group.name == 'fixtures' else r'^test_[a-z][a-z0-9_]*\.py
+    unittest.main()
+
+                    self.assertRegex(file.name, pattern)
+                for file in group.glob('*.cjs'):
+                    self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.cjs
+    unittest.main()
+)
+        for file in (root / 'backend').glob('*.py'):
+            self.assertRegex(file.name, r'^[a-z][a-z0-9_]*\.py
+    unittest.main()
+)
+        for file in (root / 'interface').glob('*.js'):
+            self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.js
+    unittest.main()
+)
+
+    def test_application_section_selection(self):
+        from select_test_groups import APPLICATION_GROUPS, native_test_files, select_test_groups
+
+        self.assertEqual(select_test_groups(' racks, devices, racks '), ['racks', 'devices'])
+        self.assertEqual(select_test_groups('', release_verification=True), list(APPLICATION_GROUPS))
+        self.assertEqual(select_test_groups('', release_verification=True, backend=True),
+                         [*APPLICATION_GROUPS, 'release'])
+        self.assertEqual(select_test_groups('release', backend=True), ['release'])
+        for sections in ('', 'racks,', 'unknown', 'release'):
+            with self.subTest(sections=sections), self.assertRaises(ValueError):
+                select_test_groups(sections)
+        self.assertEqual(native_test_files(['stock', 'racks', 'dashboard']),
+                         ['racks/rack-tests.cjs', 'dashboard/dashboard-tests.cjs'])
+        root = Path(__file__).resolve().parents[2]
+        for group in APPLICATION_GROUPS:
+            self.assertTrue(list((root / 'tests' / group).glob('*.cjs')), group)
+        for file in native_test_files(APPLICATION_GROUPS):
+            self.assertTrue((root / 'tests' / file).is_file(), file)
 
 
 if __name__ == "__main__":

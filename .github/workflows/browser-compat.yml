@@ -30,22 +30,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions']
-          if os.environ['RELEASE_VERIFICATION'] == 'true':
-              selected = allowed
-          else:
-              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
-              if any(not value or value not in allowed for value in selected):
-                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
-              selected = list(dict.fromkeys(selected))
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              print('groups=' + ' '.join(selected), file=output)
-          print('Application test groups: ' + ', '.join(selected))
-          PY
+        run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -87,22 +72,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions']
-          if os.environ['RELEASE_VERIFICATION'] == 'true':
-              selected = allowed
-          else:
-              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
-              if any(not value or value not in allowed for value in selected):
-                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
-              selected = list(dict.fromkeys(selected))
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              print('groups=' + ' '.join(selected), file=output)
-          print('Application test groups: ' + ', '.join(selected))
-          PY
+        run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -119,21 +89,12 @@ jobs:
           CAFFOOT_BROWSER_ENGINE: ${{ matrix.engine }}
           CAFFOOT_ROLES_ENGINE: ${{ matrix.engine }}
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
+          NATIVE_TEST_FILES: ${{ steps.selection.outputs.native_files }}
         shell: bash
         run: |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
-          for section in $APPLICATION_SECTIONS; do
-              case "$section" in
-                  dashboard) test=dashboard/dashboard-tests.cjs ;;
-                  devices) test=devices/devices-tests.cjs ;;
-                  ipam) test=ipam/ipam-tests.cjs ;;
-                  racks) test=racks/rack-tests.cjs ;;
-                  settings) test=settings/settings-tests.cjs ;;
-                  users-and-permissions) test=users-and-permissions/users-and-permissions-tests.cjs ;;
-                  *) continue ;;
-              esac
+          for test in $NATIVE_TEST_FILES; do
               TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'
           done
 
@@ -152,22 +113,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions']
-          if os.environ['RELEASE_VERIFICATION'] == 'true':
-              selected = allowed
-          else:
-              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
-              if any(not value or value not in allowed for value in selected):
-                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
-              selected = list(dict.fromkeys(selected))
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              print('groups=' + ' '.join(selected), file=output)
-          print('Application test groups: ' + ', '.join(selected))
-          PY
+        run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -183,20 +129,11 @@ jobs:
           CAFFOOT_BROWSER_ENGINE: webkit
           CAFFOOT_ROLES_ENGINE: webkit
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
+          NATIVE_TEST_FILES: ${{ steps.selection.outputs.native_files }}
         shell: bash
         run: |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
-          for section in $APPLICATION_SECTIONS; do
-              case "$section" in
-                  dashboard) test=dashboard/dashboard-tests.cjs ;;
-                  devices) test=devices/devices-tests.cjs ;;
-                  ipam) test=ipam/ipam-tests.cjs ;;
-                  racks) test=racks/rack-tests.cjs ;;
-                  settings) test=settings/settings-tests.cjs ;;
-                  users-and-permissions) test=users-and-permissions/users-and-permissions-tests.cjs ;;
-                  *) continue ;;
-              esac
+          for test in $NATIVE_TEST_FILES; do
               TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'
           done

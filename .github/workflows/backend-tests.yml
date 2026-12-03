@@ -29,22 +29,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          allowed = ['audit', 'authentication', 'dashboard', 'departments', 'devices', 'import-and-recovery', 'ipam', 'racks', 'service-desk', 'settings', 'staff', 'stock', 'suppliers', 'users-and-permissions', 'release']
-          if os.environ['RELEASE_VERIFICATION'] == 'true':
-              selected = allowed
-          else:
-              selected = [value.strip() for value in os.environ['SECTIONS'].split(',')]
-              if any(not value or value not in allowed for value in selected):
-                  raise SystemExit('Select one or more comma-separated application test groups: ' + ', '.join(allowed))
-              selected = list(dict.fromkeys(selected))
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              print('groups=' + ' '.join(selected), file=output)
-          print('Application test groups: ' + ', '.join(selected))
-          PY
+        run: python3 scripts/select_test_groups.py backend
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

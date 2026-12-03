@@ -28,3 +28,7 @@ jobs:
           version = check_repository_files(Path('.'))
           print('Read-only repository consistency passed:', version)
           PY
+      - name: Documentation Standards
+        run: PYTHONPATH=tests/release python3 -m unittest -v test_release_preflight.RepositoryStandardsTests.test_documentation_standards
+      - name: Coding Standards
+        run: PYTHONPATH=tests/release python3 -m unittest -v test_release_preflight.RepositoryStandardsTests.test_coding_standards test_release_preflight.RepositoryStandardsTests.test_application_section_selection
