@@ -74,18 +74,18 @@ async function main(){
  const page=await context.newPage(),ref=await context.newPage(),results=[];
  if(process.env.CAFFOOT_SUBNET_FIRST==='1')await require('./subnet-first-ipam.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_HOST_SELECT_REVIEW==='1')await require('./host-select-review.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
- if(process.env.CAFFOOT_RACK_LOCATION_DEFAULTS==='1')await require('./rack-location-defaults.cjs')({page,context,out});
+ if(process.env.CAFFOOT_RACK_LOCATION_DEFAULTS==='1')await require('./racks/rack-placement.cjs').verifyRackLocationDefaults({page,context,out});
  if(process.env.CAFFOOT_DEVICE_FORM_FOLLOWUPS==='1')await require('./device-form-followups.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out});
- if(process.env.CAFFOOT_CONTEXTUAL_CATALOGUE==='1')await require('./contextual-device-catalogue.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
- if(process.env.CAFFOOT_RACK_SHELF_APPROVED==='1')await require('./rack-shelf-associations.cjs')({page,context,out,fixtureDirectory:tmp});
+ if(process.env.CAFFOOT_CONTEXTUAL_CATALOGUE==='1')await require('./devices/device-catalogue.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
+ if(process.env.CAFFOOT_RACK_SHELF_APPROVED==='1')await require('./racks/rack-placement.cjs').verifyRackShelfAssociations({page,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_DEVICE_EDITOR_APPROVED==='1')await require('./device-editor-approved.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_ACCEPTANCE_CORRECTIONS==='1')await require('./acceptance-corrections.cjs')({page,context,out});
  if(process.env.CAFFOOT_DEVICE_EDITOR_PRESERVATION==='1')await require('./device-editor-preservation.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out});
  if(process.env.CAFFOOT_DEVICE_EDITOR_FIDELITY==='1')await require('./device-editor-fidelity.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out,fixtureDirectory:tmp});
  if(process.env.CAFFOOT_APPROVED_OWNER_BATCH==='1')await require('./approved-owner-batch.cjs')({page,context,out});
  if(process.env.CAFFOOT_INTERFACE_CONSISTENCY==='1')await require('./interface-consistency.cjs')({page,context,out});
- if(process.env.CAFFOOT_ISSUE306_ACTIONS==='1')await require('./rack-dimension-and-editor-actions.cjs')({page,context,out});
- if(process.env.CAFFOOT_ISSUE306==='1')await require('./rack-print-and-form-regression.cjs')({page,context,out});
+ if(process.env.CAFFOOT_ISSUE306_ACTIONS==='1')await require('./racks/rack-placement.cjs').verifyRackDimensionsAndEditorActions({page,context,out});
+ if(process.env.CAFFOOT_ISSUE306==='1')await require('./racks/rack-placement.cjs').verifyRackPrintAndForms({page,context,out});
  if(process.env.CAFFOOT_OWNER_BATCH02==='1')await require('./owner-acceptance-batch-02.cjs')({page,context,out});
  if(process.env.CAFFOOT_OWNER_BATCH==='1')await require('./owner-acceptance-batch-01.cjs')({page,reference:ref,sourceBase:'http://127.0.0.1:'+reference.address().port,context,out});
  for(const [name,file,tab,section,extra] of selectedItems){
