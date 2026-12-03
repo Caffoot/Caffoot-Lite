@@ -130,7 +130,7 @@ jobs:
                   devices) test=devices/devices-tests.cjs ;;
                   ipam) test=ipam/ipam-tests.cjs ;;
                   racks) test=racks/rack-tests.cjs ;;
-                  settings) test=settings/navigation.cjs ;;
+                  settings) test=settings/settings-tests.cjs ;;
                   users-and-permissions) test=users-and-permissions/user-roles.cjs ;;
                   *) continue ;;
               esac
@@ -194,7 +194,7 @@ jobs:
                   devices) test=devices/devices-tests.cjs ;;
                   ipam) test=ipam/ipam-tests.cjs ;;
                   racks) test=racks/rack-tests.cjs ;;
-                  settings) test=settings/navigation.cjs ;;
+                  settings) test=settings/settings-tests.cjs ;;
                   users-and-permissions) test=users-and-permissions/user-roles.cjs ;;
                   *) continue ;;
               esac
