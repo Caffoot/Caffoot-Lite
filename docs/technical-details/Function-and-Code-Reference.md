@@ -205,8 +205,8 @@ accessory and empty-U representations as non-interactive content for readers
 and removes drag affordances without changing stored records or data visibility.
 
 For independent schema-upgrade and complete-directory restoration checks, see
-[`test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) and its
-[fictional fixture](../../tests/fixtures/upgrade_restore.py). These test helpers
+[`test_volume_recovery.py`](../../tests/import-and-recovery/test_volume_recovery.py) and its
+[fictional upgrade fixture](../../tests/fixtures/upgrade_inventory.py). These test helpers
 are outside the Function Index's documented runtime scope; no runtime function
 or declaration location changes in this verification batch. The
 [rehearsal guide](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) explains the comparison method.

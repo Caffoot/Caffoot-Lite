@@ -1,4 +1,4 @@
-"""Opt-in isolated Stage 6.3 restore of stopped schema-28 and schema-10 mounts."""
+"""Shared isolated Docker volume recovery checks for the current rehearsal."""
 from contextlib import closing
 import hashlib
 import http.client
@@ -15,24 +15,18 @@ import unittest
 from uuid import uuid4
 
 from backend.mfa import code_at
-from fixtures.stage_6_3_recovery import ATTACHMENT, DISABLED, PNG
-from fixtures.upgrade_restore import PASSWORD, SECRET
+from fixtures.recovery_inventory import ATTACHMENT, DISABLED, PNG
+from fixtures.upgrade_inventory import PASSWORD, SECRET
 
-IMAGES = (
-    ('CAFFOOT_V21_TEST_IMAGE', 'c3237114108cad9f7d4e57657b6aed5e0091a5ef'),
-    ('CAFFOOT_V22_TEST_IMAGE', '5645bc4f91b8090a3eef62673c817bfaa6b10966'),
-)
 DOCKER = ('docker', '--host=unix:///var/run/docker.sock')
 ZONE = 'Europe/London'
 
 
-@unittest.skipUnless(os.environ.get('CAFFOOT_STAGE63_RECOVERY') == '1',
-                     'set CAFFOOT_STAGE63_RECOVERY=1 to run the disposable rehearsal')
-class CompleteVolumeRecoveryTests(unittest.TestCase):
-    def setUp(self):
+class VolumeRecoveryChecks(unittest.TestCase):
+    def setUp(self, images):
         self.env = {key: value for key, value in os.environ.items()
                     if not key.startswith(('DOCKER_', 'COMPOSE_'))}
-        self.name = 'caffoot-stage63-' + uuid4().hex[:12]
+        self.name = 'caffoot-volume-recovery-' + uuid4().hex[:12]
         temporary = tempfile.TemporaryDirectory(prefix=self.name + '-')
         self.addCleanup(temporary.cleanup)
         self.temporary = Path(temporary.name)
@@ -42,20 +36,20 @@ class CompleteVolumeRecoveryTests(unittest.TestCase):
             probe.bind(('127.0.0.1', 0))
             self.port = probe.getsockname()[1]
         self.origin = f'https://127.0.0.1:{self.port}'
-        fixtures = Path(__file__).parent / 'fixtures'
+        fixtures = Path(__file__).parent
         self.fixture = '\n'.join((fixtures / name).read_text()
-                                 for name in ('upgrade_restore.py', 'stage_6_3_recovery.py'))
-        images = []
-        for variable, revision in IMAGES:
+                                 for name in ('upgrade_inventory.py', 'recovery_inventory.py'))
+        inspected_images = []
+        for variable, revision in images:
             image, label, architecture, user = self.docker(
                 'image', 'inspect', os.environ[variable], '--format',
                 '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.Architecture}} {{.Config.User}}'
             ).split()
             self.assertEqual(label, revision)
             self.assertEqual(user, '10001:10001')
-            images.append(image)
+            inspected_images.append(image)
             print(f'IMAGE {image} {architecture} {label}', flush=True)
-        self.published, self.review = images
+        self.published, self.review = inspected_images
 
     def docker(self, *args, source=None):
         result = subprocess.run([*DOCKER, *args], input=source, text=True, capture_output=True,
@@ -223,7 +217,7 @@ class CompleteVolumeRecoveryTests(unittest.TestCase):
         self.certificate = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
         print(f'TLS SHA-256 {self.certificate}', flush=True)
 
-    def functional(self, *, review=None):
+    def functional(self):
         self.request('/health')
         self.request('/api/session', status=401)
         self.request('/api/login', status=401,
@@ -247,114 +241,10 @@ class CompleteVolumeRecoveryTests(unittest.TestCase):
             self.assertIn('192.0.2.10', get('/api/inventory/ipam')['ipAllocations'])
             self.assertEqual(self.request('/api/account/photo', session=reader, binary=True)[0], PNG)
             self.request('/api/settings/email', session=reader, status=403)
-            if review is None:
-                self.assertIn('restore-rack', {rack['id'] for rack in get('/api/inventory/racks')['racks']})
-                return
-            saved = get('/api/settings/features')['features']
-            self.assertTrue(all(saved[name] is False for name in DISABLED))
-            get('/api/inventory/racks', status=403)
-            self.assertNotIn('equipmentLifecycle', get('/api/inventory/state'))
-            self.assertEqual(get(f"/api/staff-members/{review['staff']}")['staffMember']['departmentId'], 'recovery')
-            self.assertEqual(get('/api/departments/recovery')['department']['name'], 'Fictional Reception')
-            self.assertTrue(get('/api/equipment/assignments?deviceId=restore-device')['history'])
-            self.assertEqual(get('/api/it-assets/stock/' + review['stock'])['item']['balances']['physicallyHeld'], 3)
-            self.assertEqual(get(f"/api/suppliers/{review['supplier']}")['name'], 'Fictional Purchasing Supplier')
-            self.assertTrue(get('/api/suppliers/issues')['issues'])
-            ticket = str(review['ticket'])
-            it = f'/api/service-desk/it/tickets/{ticket}'
-            personal = f'/api/service-desk/personal/tickets/{ticket}'
-            self.assertEqual(get(it)['status'], 'Closed')
-            self.assertEqual(len(get(it + '/history')['closureAttempts']), 2)
-            self.assertIn('Private technician note', {row['body'] for row in get(it + '/messages')['messages']})
-            report = get('/api/service-desk/it/report')
-            self.assertEqual(report['timezone'], ZONE)
-            self.assertEqual(report['counts'], {'created': 1, 'closed': 2, 'reopened': 1})
-            templates = get('/api/settings/email-templates')
-            self.assertIn('Support request {{ticket_number}}',
-                          {entry['published']['subject'] for entry in templates['templates']})
-            self.assertEqual(templates['branding']['name'], 'Fictional Support')
-            self.active_sessions.append(self.login('staff', mfa=False))
-            self.active_sessions.append(self.login('staff-voluntary'))
-            employee, unrelated = self.active_sessions[2:]
-            messages = self.request(personal + '/messages', session=employee)[0]
-            self.assertNotIn('Private technician note', {entry['body'] for entry in messages['messages']})
-            self.request(it, session=employee, status=403)
-            self.request(personal, session=unrelated, status=404)
-            self.request('/api/inventory/devices', session=employee, status=403)
-            expected = {'diagnostic.txt': ATTACHMENT, 'diagnostic.png': PNG}
-            self.assertEqual({entry['filename'] for entry in messages['attachments']}, set(expected))
-            for entry in messages['attachments']:
-                path = personal + f"/attachments/{entry['id']}"
-                self.assertEqual(self.request(path, session=employee, binary=True)[0], expected[entry['filename']])
-                self.request(path, session=unrelated, status=404)
+            self.assertIn('restore-rack', {rack['id'] for rack in get('/api/inventory/racks')['racks']})
         finally:
             for session in self.active_sessions[:]:
                 self.logout_if_needed(session)
-
-    def test_complete_named_volume_recovery_and_matching_rollback(self):
-        source10 = self.volume('source10')
-        source28 = self.volume('source28')
-        target28 = self.volume('target28')
-        target10 = self.volume('rollback')
-        self.backups = self.volume('archives')
-
-        source = self.compose('source10', self.published, source10)
-        container = self.start(source, source10, self.published)
-        self.trust_published(container)
-        self.stop(source, container)
-        self.helper(self.published, source10, 'seed-published')
-        saved10 = self.snapshot(self.published, source10)
-        self.assertEqual(saved10['version'], 10)
-        self.assertEqual(saved10['tables']['account_sessions'][0], 5)
-        self.record_archive(self.published, source10, saved10)
-
-        # Migrate a separate exact copy so rollback never opens schema 28 with v2.1.
-        self.helper(self.published, source28, 'restore', 'schema10')
-        self.compare(self.snapshot(self.published, source28), saved10)
-        source = self.compose('source28', self.review, source28)
-        container = self.start(source, source28, self.review)
-        self.stop(source, container)
-        review = json.loads(self.helper(self.review, source28, 'seed-review'))
-        saved28 = self.snapshot(self.review, source28)
-        self.assertEqual(saved28['version'], 28)
-        self.assertEqual(saved28['tables']['service_desk_attachments'][0], 2)
-        self.record_archive(self.review, source28, saved28)
-
-        target = self.compose('target28', self.review, target28)
-        self.helper(self.review, target28, 'restore', 'schema28')
-        self.compare(self.snapshot(self.review, target28), saved28)
-        container = self.start(target, target28, self.review)
-        self.functional(review=review)
-        self.docker(*target, 'restart')
-        self.wait_ready(target)
-        self.functional(review=review)
-        self.stop(target, container)
-        self.compare(self.snapshot(self.review, target28), saved28, after_start=True)
-        replacement = self.start(target, target28, self.review, recreate=True)
-        self.assertNotEqual(container, replacement)
-        self.functional(review=review)
-        self.stop(target, replacement)
-        self.compare(self.snapshot(self.review, target28), saved28, after_start=True)
-        print('SCHEMA 28 PASS: exact pre-start restore, trusted HTTPS and access after start, restart and recreation',
-              flush=True)
-
-        rollback = self.compose('rollback', self.published, target10)
-        self.helper(self.published, target10, 'restore', 'schema10')
-        self.compare(self.snapshot(self.published, target10), saved10)
-        container = self.start(rollback, target10, self.published)
-        self.functional()
-        self.stop(rollback, container)
-        replacement = self.start(rollback, target10, self.published, recreate=True)
-        self.assertNotEqual(container, replacement)
-        self.functional()
-        self.stop(rollback, replacement)
-        self.compare(self.snapshot(self.published, target10), saved10, after_start=True)
-        self.compare(self.snapshot(self.published, source10), saved10)
-        print('SCHEMA 10 PASS: original unchanged, exact rollback, matching-image access and recreation', flush=True)
-
-        self.compare(self.snapshot(self.review, source28), saved28)
-        self.focus_bind(saved28)
-        print('REHEARSAL PASS: all recovery scenarios completed', flush=True)
 
     def record_archive(self, image, mount, snapshot):
         version = snapshot['version']

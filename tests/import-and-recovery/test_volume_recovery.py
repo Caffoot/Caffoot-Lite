@@ -1,7 +1,7 @@
 """Opt-in final 10→32 upgrade and complete stopped-volume recovery verification.
 
-Reuses Stage 6.3's transport, archive and fictional data helpers; historic
-schema-28 pins and assertions remain unchanged. No production resources.
+Uses shared transport, archive and fictional data helpers.
+No production resources.
 """
 import hashlib
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-import test_stage_6_3_recovery as recovery
+from fixtures import volume_recovery as recovery
 
 PUBLISHED = 'c3237114108cad9f7d4e57657b6aed5e0091a5ef'
 FINAL = '4c72ffcc6b0799098b3119c0bf577082783f50e2'
@@ -18,22 +18,21 @@ FINAL = '4c72ffcc6b0799098b3119c0bf577082783f50e2'
 
 @unittest.skipUnless(os.environ.get('CAFFOOT_FINAL_RECOVERY') == '1',
                      'set CAFFOOT_FINAL_RECOVERY=1 for the isolated final rehearsal')
-class FinalRecoveryTests(recovery.CompleteVolumeRecoveryTests):
+class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
     __unittest_skip__ = os.environ.get('CAFFOOT_FINAL_RECOVERY') != '1'
 
     def setUp(self):
-        with patch.object(recovery, 'IMAGES', (
+        super().setUp((
             ('CAFFOOT_V21_TEST_IMAGE', PUBLISHED), ('CAFFOOT_V22_TEST_IMAGE', FINAL),
-        )):
-            super().setUp()
-        fixtures = Path(__file__).parent / 'fixtures'
-        historical = (fixtures / 'stage_6_3_recovery.py').read_text().split("if __name__ == '__main__':")[0]
+        ))
+        fixtures = Path(__file__).parent.parent / 'fixtures'
+        historical = (fixtures / 'recovery_inventory.py').read_text().split("if __name__ == '__main__':")[0]
         precondition = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
         self.assertEqual(historical.count(precondition), 1)
         historical = historical.replace(precondition, precondition.replace('(28,)', '(32,)'))
         self.fixture = '\n'.join([
-            (fixtures / 'upgrade_restore.py').read_text(), historical,
-            (fixtures / 'final_schema32_recovery.py').read_text(),
+            (fixtures / 'upgrade_inventory.py').read_text(), historical,
+            (fixtures / 'schema32_recovery.py').read_text(),
         ])
         self.evidence = Path(os.environ['CAFFOOT_FINAL_EVIDENCE']) if os.environ.get('CAFFOOT_FINAL_EVIDENCE') else None
         if self.evidence:
