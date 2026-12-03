@@ -12,9 +12,9 @@ on:
       - "tests/settings/email-templates.cjs"
       - "tests/service-desk/service-desk-reporting.cjs"
       - "tests/fixtures/service_desk_reporting.py"
-      - "tests/session-expiry-interface.cjs"
-      - "tests/stage-6-6-sign-in-interface.cjs"
-      - "tests/stage-6-6-account-security-interface.cjs"
+      - "tests/authentication/sign-in.cjs"
+      - "tests/authentication/account-security.cjs"
+      - "tests/settings/optional-features.cjs"
       - "tests/departments/department-details.cjs"
       - "tests/stock/stock-intake.cjs"
       - "tests/stock/stock-circulation.cjs"
@@ -50,9 +50,9 @@ on:
       - "tests/settings/email-templates.cjs"
       - "tests/service-desk/service-desk-reporting.cjs"
       - "tests/fixtures/service_desk_reporting.py"
-      - "tests/session-expiry-interface.cjs"
-      - "tests/stage-6-6-sign-in-interface.cjs"
-      - "tests/stage-6-6-account-security-interface.cjs"
+      - "tests/authentication/sign-in.cjs"
+      - "tests/authentication/account-security.cjs"
+      - "tests/settings/optional-features.cjs"
       - "tests/departments/department-details.cjs"
       - "tests/stock/stock-intake.cjs"
       - "tests/stock/stock-circulation.cjs"
@@ -194,30 +194,21 @@ jobs:
           path: ${{ runner.temp }}/staff-directory-evidence
           if-no-files-found: ignore
           retention-days: 14
-      - name: Check session-expiry sign-in navigation and capture approved views
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_SESSION_OUTPUT: ${{ runner.temp }}/session-expiry-evidence
-        run: node tests/session-expiry-interface.cjs
-      - name: Save session-expiry sign-in screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: session-expiry-sign-in-${{ github.sha }}
-          path: ${{ runner.temp }}/session-expiry-evidence
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Exercise approved first-run MFA and inventory UI
         working-directory: .
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
         run: node tests/browser-compat.cjs
-      - name: Verify Stage 6.6 sign-in and account security over HTTPS
+      - name: Check sign-in, session expiry and account security over HTTPS
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
         run: |
-          node tests/stage-6-6-sign-in-interface.cjs
-          node tests/stage-6-6-account-security-interface.cjs
+          node tests/authentication/sign-in.cjs
+          node tests/authentication/account-security.cjs
+      - name: Check Optional Features and cross-feature access
+        env:
+          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
+        run: node tests/settings/optional-features.cjs
       - name: Check approved Device editor forms and capture full scroll comparisons
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules

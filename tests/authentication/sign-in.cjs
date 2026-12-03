@@ -1,3 +1,191 @@
+// Sign-in, first-run and session expiry using isolated databases.
+async function verifySessionExpiry(){
+// Issue #400: real HTTPS/SQLite/Chromium session-expiry navigation and sign-in evidence.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {spawn, spawnSync} = require('node:child_process');
+const {chromium} = require('playwright');
+
+const root = path.resolve(__dirname,'..','..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-session-ended-'));
+const db = path.join(tmp, 'inventory.sqlite3');
+const address = 'https://127.0.0.1:8080';
+const password = 'Fictional-Session-Test-2026!';
+
+function python(script, args = []) {
+  const result = spawnSync('python3', ['-c', script, ...args], {
+    cwd: root, encoding: 'utf8'
+  });
+  assert.equal(result.status, 0, result.stderr || 'Python fixture failed');
+  return result.stdout.trim();
+}
+const secret = python([
+  'import sqlite3,sys,time',
+  'from backend.schema import initialise_database',
+  'from backend.accounts import bootstrap_first_admin,confirm_admin_mfa',
+  'from backend.mfa import code_at',
+  'with sqlite3.connect(sys.argv[1]) as connection:',
+  ' connection.execute("PRAGMA foreign_keys=ON")',
+  ' initialise_database(connection)',
+  ' admin,secret=bootstrap_first_admin(connection,"owner",sys.argv[2])',
+  ' now=time.time()',
+  ' confirm_admin_mfa(connection,admin,code_at(secret,now),timestamp=now)',
+  ' print(secret)',
+].join('\n'), [db, password]);
+
+function mfaCode() {
+  return python('import sys,time;from backend.mfa import code_at;print(code_at(sys.argv[1],time.time()))', [secret]);
+}
+function revokeSessions() {
+  python([
+    'import sqlite3,sys',
+    'with sqlite3.connect(sys.argv[1]) as db:',
+    ' db.execute("DELETE FROM account_sessions")',
+    ' db.commit()',
+  ].join('\n'), [db]);
+}
+
+let server;
+let browser;
+let log;
+async function run() {
+  log = fs.openSync(path.join(tmp, 'backend.log'), 'w');
+  server = spawn('python3', ['-m', 'backend.server'], {
+    cwd: root, stdio: ['ignore', log, log],
+    env: {...process.env, CAFFOOT_DB_PATH: db, CAFFOOT_TLS_DIR: path.join(tmp, 'tls'),
+      CAFFOOT_WEB_ADDRESS: address, CAFFOOT_SERVER_ADDRESS: '127.0.0.1',
+      CAFFOOT_PORT: '8080', CAFFOOT_HOST: '127.0.0.1'}
+  });
+  browser = await chromium.launch({headless: true, executablePath: process.env.CAFFOOT_CHROMIUM_PATH || undefined});
+  const context = await browser.newContext({ignoreHTTPSErrors: true, viewport: {width: 1440, height: 900}});
+  const page = await context.newPage();
+  page.setDefaultTimeout(16000);
+
+  let started = false;
+  for (let i = 0; i < 60; i++) {
+    assert.equal(server.exitCode, null, 'HTTPS service exited unexpectedly');
+    try {
+      const health = await context.request.get(address + '/health', {timeout: 1000});
+      if (health.ok()) { started = true; break; }
+    } catch (_) {}
+    await page.waitForTimeout(250);
+  }
+  assert.ok(started, 'HTTPS service did not start');
+
+  // Pages, the known Rack Print route and APIs have different navigation rules.
+  for (const route of ['/inventory', '/account', '/inventory?rack-print=same-tab']) {
+    const response = await context.request.get(address + route, {maxRedirects: 0});
+    assert.equal(response.status(), 303, route);
+    assert.equal(response.headers()['location'], '/setup#sign-in-required');
+    await page.goto(address + route);
+    await page.locator('#message').waitFor({state: 'visible'});
+    assert.equal(await page.locator('#message').textContent(),
+      'Please sign in to continue using Caffoot Lite.');
+    assert.equal(new URL(page.url()).pathname, '/setup');
+  }
+  const missing = await context.request.get(address + '/api/session');
+  assert.equal(missing.status(), 401);
+  assert.deepEqual(await missing.json(), {error: 'unauthorised'});
+  const unknown = await context.request.get(address + '/not-a-page', {maxRedirects: 0});
+  assert.equal(unknown.status(), 404);
+  const otherQuery = await context.request.get(address + '/inventory?unknown=1', {maxRedirects: 0});
+  assert.equal(otherQuery.status(), 404);
+
+  async function signIn() {
+    await page.goto(address + '/setup');
+    await page.locator('#form:not([hidden])').waitFor();
+    await page.locator('#username').fill('owner');
+    await page.locator('#password').fill(password);
+    await page.locator('#submit').click();
+    await page.locator('#code-field:not([hidden])').waitFor();
+    await page.locator('#code').fill(mfaCode());
+    await page.waitForURL('**/inventory');
+    await page.locator('#app[aria-busy="false"]').waitFor({timeout: 30000});
+  }
+  async function expectEnded() {
+    await page.locator('#message').getByText('Your Session Has Ended').waitFor();
+    assert.equal(new URL(page.url()).pathname, '/setup');
+    assert.ok((await page.locator('#message').innerText()).includes(
+      'Your session has ended. Please sign in again to continue using Caffoot Lite.'));
+    assert.equal(await page.locator('#password-recovery').isVisible(), true);
+    assert.equal(await page.locator('#submit').innerText(), 'Sign In');
+  }
+
+  await signIn();
+  // A genuine 403 does not prove expiry: validate the live session and remain here.
+  const denied = await page.evaluate(async () => {
+    const response = await fetch('/api/account/password', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': 'invalid'},
+      body: JSON.stringify({currentPassword: 'incorrect', newPassword: 'not-changed'}),
+    });
+    return response.status;
+  });
+  assert.equal(denied, 403);
+  assert.equal(new URL(page.url()).pathname, '/inventory');
+  assert.equal((await page.evaluate(async () => (await fetch('/api/session')).status)), 200);
+
+  // An already-open workspace detects an invalid session on a subsequent read.
+  revokeSessions();
+  await page.evaluate(() => { void fetch('/api/inventory/state', {cache: 'no-store'}).catch(() => {}); });
+  await expectEnded();
+
+  // The approved original sign-in UI must retain its layout in four real states.
+  for (const {name, width, height, dark} of [
+    {name: 'desktop-light', width: 1440, height: 900, dark: false},
+    {name: 'desktop-dark', width: 1440, height: 900, dark: true},
+    {name: 'mobile-light', width: 390, height: 844, dark: false},
+    {name: 'mobile-dark', width: 390, height: 844, dark: true},
+  ]) {
+    await page.setViewportSize({width, height});
+    await page.evaluate(preferDark => {
+      localStorage.setItem('caffoot_theme_preference', preferDark ? 'dark' : 'light');
+      applySignInTheme();
+    }, dark);
+    assert.equal(await page.locator('html').evaluate(element => element.classList.contains('dark')), dark);
+    assert.ok(await page.locator('main').evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.left >= -1 && bounds.right <= innerWidth + 1;
+    }), 'Approved sign-in panel overflows at ' + name);
+  }
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.evaluate(() => {localStorage.setItem('caffoot_theme_preference', 'light'); applySignInTheme();});
+
+  // Signing in again remains possible, including the existing MFA journey.
+  await signIn();
+  const csrf = await page.evaluate(async () => (await (await fetch('/api/session')).json()).csrf_token);
+  revokeSessions();
+  // Expired write requests are 403 APIs, but the workspace confirms the
+  // session has ended before navigating. The failed mutation is never retried.
+  await page.evaluate(csrfToken => {
+    void fetch('/api/account/password', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+      body: JSON.stringify({currentPassword: 'incorrect', newPassword: 'should-not-save'}),
+    }).catch(() => {});
+  }, csrf);
+  await expectEnded();
+  assert.equal(python([
+    'import sqlite3,sys',
+    'from backend.accounts import verify_password',
+    'with sqlite3.connect(sys.argv[1]) as db:',
+    ' stored=db.execute("SELECT password_hash FROM accounts WHERE username=?", ("owner",)).fetchone()[0]',
+    ' print("unchanged" if verify_password(sys.argv[2],stored) else "changed")',
+  ].join('\n'), [db, password]), 'unchanged');
+  await signIn();
+  console.log('Issue #400: direct HTML routes, 401/403 distinctions, expired reads and writes, re-sign-in/MFA and four theme/viewport checks passed.');
+  await context.close();
+}
+
+await run().finally(async () => {
+  if (browser) await browser.close();
+  if(server&&server.exitCode===null)await new Promise(resolve=>{server.once('exit',resolve);server.kill();});
+  if(log!==undefined)fs.closeSync(log);
+  fs.rmSync(tmp, {recursive: true, force: true});
+});
+}
+
+async function verifySignIn(){
 // Exercise the actual sign-in and navigation over HTTPS with isolated fictional accounts.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,14 +194,12 @@ const path = require('node:path');
 const {spawn, spawnSync} = require('node:child_process');
 const {chromium} = require('playwright');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname,'..','..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-stage-6-6-sign-in-'));
 const port = process.env.CAFFOOT_STAGE_6_6_SIGN_IN_PORT || '8486';
 const origin = 'https://127.0.0.1:' + port;
 const database = path.join(temporary, 'inventory.sqlite3');
 const password = 'Fictional-Batch-One-Password!';
-const screenshots = process.env.CAFFOOT_STAGE_6_6_SIGN_IN_SCREENSHOTS;
-const throttleScreenshots = process.env.CAFFOOT_THROTTLE_SCREENSHOTS;
 let server, browser;
 
 function python(source, ...args) {
@@ -106,11 +292,6 @@ async function throttlingFeedback(context, page) {
     assert.ok(await page.locator('#password').evaluate(element => document.activeElement === element));
     await page.keyboard.press('Tab');
     assert.ok(await page.getByRole('button', {name: 'Show', exact: true}).first().evaluate(element => document.activeElement === element));
-    if (throttleScreenshots) {
-      fs.mkdirSync(throttleScreenshots, {recursive: true});
-      const capture = path.join(throttleScreenshots, `sign-in-restricted-${theme}-${width}.png`);
-      if (!fs.existsSync(capture)) await page.screenshot({path: capture, fullPage: true});
-    }
     await page.evaluate(() => {
       window.throttleFontSizes = [...document.querySelectorAll('.form-side *')].map(element =>
         [element, element.style.fontSize, parseFloat(getComputedStyle(element).fontSize)]);
@@ -261,8 +442,7 @@ print(secret)
   await page.getByRole('heading', {name: 'Verify Your Identity'}).waitFor();
   assert.equal(await page.locator('#password').inputValue(), '');
   assert.equal((await context.request.get(origin + '/api/session')).status(), 401);
-  if (screenshots) {
-    fs.mkdirSync(screenshots, {recursive: true});
+  {
     for (const [theme, width, height] of [['light', 1440, 960], ['dark', 1440, 960], ['light', 390, 844], ['dark', 390, 844]]) {
       await page.setViewportSize({width, height});
       await page.emulateMedia({colorScheme: theme});
@@ -272,12 +452,10 @@ print(secret)
       assert.ok(await page.locator('#code-field').isHidden());
       assert.equal(await page.locator('html').evaluate(el => el.classList.contains('dark')), theme === 'dark');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await page.screenshot({path: path.join(screenshots, `sign-in-${theme}-${width}.png`)});
       await submitCredentials(page, 'local-admin');
       await page.getByRole('heading', {name: 'Verify Your Identity'}).waitFor();
       assert.ok(await page.locator('#code').isVisible());
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await page.screenshot({path: path.join(screenshots, `authenticator-${theme}-${width}.png`)});
     }
   }
   const inventory = await holdResponse(context, '**/api/inventory/state');
@@ -313,12 +491,77 @@ print(secret)
   console.log(`Sign-in and fail-closed navigation passed over HTTPS (Chromium ${browser.version()}).`);
 }
 
-run().catch(error => {
+await run().catch(error => {
   const log = path.join(temporary, 'server.log');
   console.error(error, fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : 'Server not started');
-  process.exitCode = 1;
+  throw error;
 }).finally(async () => {
   if (browser) await browser.close();
-  if (server) server.kill();
+  if(server&&server.exitCode===null)await new Promise(resolve=>{server.once('exit',resolve);server.kill();});
   fs.rmSync(temporary, {recursive: true, force: true});
 });
+}
+
+async function verifyFirstRun(theme){
+// Check real first-run and conditional MFA screens.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {spawn,spawnSync}=require('node:child_process');
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..','..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-auth-visual-'));
+const address='https://127.0.0.1:8080';
+const server=spawn('python3',['-m','backend.server'],{cwd:root,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',CAFFOOT_DB_PATH:path.join(tmp,'inventory.sqlite3'),CAFFOOT_TLS_DIR:path.join(tmp,'tls'),CAFFOOT_WEB_ADDRESS:address,CAFFOOT_SERVER_ADDRESS:'127.0.0.1',CAFFOOT_HOST:'127.0.0.1'},stdio:'ignore'});
+let browser;
+async function main(){
+ browser=await chromium.launch({headless:true,executablePath:process.env.CAFFOOT_CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ const context=await browser.newContext({ignoreHTTPSErrors:true});
+ await context.addInitScript(theme=>localStorage.setItem('caffoot_theme_preference',theme),theme);
+ await context.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//,r=>r.abort());
+ await context.route('https://raw.githubusercontent.com/**',r=>r.fulfill({contentType:'image/png',body:fs.readFileSync(path.join(root,'assets/caffoot-icon-1024.png'))}));
+ const page=await context.newPage();
+ for(let i=0;i<40;i++){
+  try{if((await context.request.get(address+'/health')).ok())break;}catch{}
+  await page.waitForTimeout(100);
+ }
+ await page.goto(address+'/setup');await page.locator('#welcome-flow:not([hidden])').waitFor();
+ async function checkLayout(){
+  for(const [width,height]of [[1440,950],[390,844]]){
+   await page.setViewportSize({width,height});
+   assert.equal(await page.locator('html').evaluate(e=>e.classList.contains('dark')),theme==='dark','Authentication theme preference');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Authentication has no page overflow');
+  }
+ }
+ await checkLayout();
+ await page.locator('#get-started').click();await checkLayout();
+ const password='Isolated-Visual-Administrator-2026!';
+ await page.locator('#username').fill('visual-owner');await page.locator('#password').fill(password);await page.locator('#confirm-password').fill(password);
+ await page.locator('#submit').click();await page.locator('#enrolment:not([hidden])').waitFor();
+ const secret=await page.locator('#secret').textContent();
+ await checkLayout();
+ await page.reload();await page.getByRole('heading',{name:'Finish Administrator Setup'}).waitFor();await checkLayout();
+ await page.locator('#username').fill('visual-owner');await page.locator('#password').fill(password);await page.locator('#submit').click();
+ await page.locator('#enrolment:not([hidden])').waitFor();assert.ok((await page.locator('#secret').textContent())===secret,'Resumed enrolment must keep the existing setup identity');
+ const code=spawnSync('python3',['-c','from backend.mfa import code_at;import sys,time;print(code_at(sys.argv[1],time.time()))',secret],{cwd:root,encoding:'utf8'}).stdout.trim();
+ await page.locator('#code').fill(code);await page.locator('#submit').click();await page.locator('#setup-complete:not([hidden])').waitFor();await checkLayout();
+ assert.ok((await page.locator('#code').inputValue())==='','Completion must clear the enrolment code');
+ assert.ok((await page.locator('#secret').textContent())==='','Completion must clear the setup seed');
+ assert.equal(await page.locator('#setup-qr *').count(),0,'Completion must remove the setup QR');
+ assert.ok((await page.locator('#confirm-password').inputValue())==='','Completion must clear enrolment-only confirmation');
+ await page.locator('#setup-continue-sign-in').click();
+ assert.ok((await page.locator('#code').inputValue())==='','Returned login must have an empty authenticator field');
+ await page.locator('#submit').click();await page.locator('#code-field:not([hidden])').waitFor();await checkLayout();
+ assert.ok((await page.locator('#code').inputValue())==='','Login must not prefill the previous enrolment code');
+ const loginCode=spawnSync('python3',['-c','from backend.mfa import code_at;import sys,time;print(code_at(sys.argv[1],time.time()))',secret],{cwd:root,encoding:'utf8'}).stdout.trim();
+ await page.locator('#code').fill(loginCode);await page.waitForURL('**/inventory');
+ console.log('PASS: first-run, cleared enrolment inputs and fresh MFA sign-in ('+theme+').');
+}
+await main().finally(async()=>{await browser?.close();if(server&&server.exitCode===null)await new Promise(resolve=>{server.once('exit',resolve);server.kill();});fs.rmSync(tmp,{recursive:true,force:true});});
+}
+
+async function main(){
+ await verifySessionExpiry();
+ await verifySignIn();
+ await verifyFirstRun('light');
+ await verifyFirstRun('dark');
+}
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
