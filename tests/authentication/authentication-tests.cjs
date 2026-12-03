@@ -15,6 +15,7 @@ async function checkAuthentication({page, context, address, python, tmp}) {
   assert.match(await page.locator('#message').innerText(), /passwords do not match/);
   await page.locator('#confirm-password').fill('Fictional setup password!');
   await page.locator('#submit').click();
+  await page.locator('#enrolment details.key > summary').click();
   await page.locator('#secret').filter({hasText: /[A-Z2-7]{32}/}).waitFor();
   const secret = await page.locator('#secret').innerText();
   assert.ok(await page.getByRole('img', {name: 'Authenticator setup QR code', exact: true}).isVisible());
@@ -80,6 +81,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#password').fill('Fictional replacement password');
   await page.locator('#submit').click();
   await page.locator('.required-mfa-enrolment').waitFor();
+  await page.locator('#enrolment details.key > summary').click();
+  await page.locator('#secret').filter({hasText: /[A-Z2-7]{32}/}).waitFor();
   const requiredSecret = await page.locator('#secret').innerText();
   await page.locator('#code').fill(mfaCode(requiredSecret));
   await page.locator('#submit').click();

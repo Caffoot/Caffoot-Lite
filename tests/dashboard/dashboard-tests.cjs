@@ -3,20 +3,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const {run, state} = require('../fixtures/browser-session.cjs');
 
+// Dashboard navigation refreshes inventory before selecting and focusing a tab.
+async function waitForDashboardTab(page, id) {
+  await page.waitForFunction(id => {
+    const tab = document.getElementById('dashboard-tab-' + id);
+    return tab?.getAttribute('aria-selected') === 'true' && tab === document.activeElement;
+  }, id);
+}
+
 async function checkNativeDashboard({page}) {
   await page.evaluate(() => switchTab('dashboard'));
   const overview = page.getByRole('tab', {name: 'Overview', exact: true});
   await overview.focus();
   await page.keyboard.press('ArrowRight');
+  await waitForDashboardTab(page, 'insights');
   assert.equal(await page.getByRole('tab', {name: 'Network Insights'}).getAttribute('aria-selected'), 'true');
   await page.keyboard.press('End');
+  await waitForDashboardTab(page, 'activity');
   assert.equal(await page.getByRole('tab', {name: 'Activity & Alerts'}).getAttribute('aria-selected'), 'true');
   const activity = page.locator('#activity-filter');
   await activity.selectOption('devices');
   assert.ok(await page.locator('#activity-filter').evaluate(control => control === document.activeElement));
   assert.equal(await page.locator('#activity-filter').inputValue(), 'devices');
+  await page.getByRole('tab', {name: 'Activity & Alerts'}).focus();
   await page.keyboard.press('Home');
-  await overview.click();
+  await waitForDashboardTab(page, 'overview');
 }
 
 async function checkDashboard(session) {
@@ -38,6 +49,7 @@ async function checkDashboard(session) {
     .map(value => escapeCsvCellAndNeutraliseSpreadsheetFormula(value)));
   assert.deepEqual(cells, ['"\'=SUM(A1)"', '"\' +1"', '"\'-1"', '"\'@command"', '"Quote "" and comma,"']);
   await page.getByRole('tab', {name: 'Activity & Alerts'}).click();
+  await waitForDashboardTab(page, 'activity');
   for (const [kind, heading] of [['devices', 'Hostname'], ['subnets', 'Name'], ['racks', 'Rack']]) {
     const pending = page.waitForEvent('download');
     await page.locator(`[data-action="export-selected-inventory-csv"][data-report="${kind}"]`).click();
@@ -96,6 +108,7 @@ async function checkDashboard(session) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('dashboard'));
   await page.getByRole('tab', {name: 'Lifecycle', exact: true}).click();
+  await waitForDashboardTab(page, 'lifecycle');
   await page.locator('#lifecycle-attention').selectOption('warranty-past');
   assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
   await page.locator('#lifecycle-search').fill('absent name');
