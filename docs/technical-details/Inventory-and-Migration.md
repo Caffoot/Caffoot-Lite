@@ -2,20 +2,15 @@
 
 ## In Simple Terms
 
-The Docker application should feel familiar to somebody who uses published **Caffoot Lite v1.3.3**. Devices, IPAM, Racks, their relationships and Change History are still the foundation. What changed is *where data is saved and who may change it*. The permitted import lets someone move their existing inventory into the shared database **once**, using a fresh backup exported by v1.3.3.
+The shared application stores Devices, IPAM, Racks, their relationships and Change History in SQLite. Its one-way migration accepts a fresh inventory backup exported by published **Caffoot Lite v1.3.3**. This import replaces the inventory collections after an explicit server-owned review; it is separate from a full persistent-volume restore.
 
 **This is not a new inventory design and not a general-purpose JSON restore system.**
 
-## The Published Baseline
+<a id="the-published-baseline"></a>
 
-Use the source from [published tag `v1.3.3`](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html), not simply the current `app/` file on a changing development branch. Important published identifiers include:
+## Supported Export Format
 
-- `createInventoryBackup` and `validateBackupVersion` for the v1.3.3 export contract.
-- `normaliseImportedBackupAndPlanLegacyMountRepairs` and `planLegacyComputerMountingCorrections` for existing import reviews.
-- `findAccessPointMountConflictsInBackup` for Access Point mounting choices.
-- `renderDevicesHTML` and `renderRackHubV13` for the established device and rack interface.
-
-The source of truth is the published v1.3.3 tag and the current Docker source/tests. The earlier v1.3.0 audits, workflow matrices and initial Next migration investigation are kept in [this exact Git history snapshot](https://github.com/Caffoot/Caffoot-Lite/tree/049262f196be494074f698a72f377153f202171b/docs/required-only), not as live requirements. Their findings and proposed changes must be checked against later published fixes before being treated as outstanding.
+The current application supports only the inventory format exported by [Caffoot Lite v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html). The current importer validates and reviews that format using the backend modules described below. The older application's interface is not the current source reference.
 
 ## Data And Relationships
 
@@ -24,7 +19,9 @@ The source of truth is the published v1.3.3 tag and the current Docker source/te
 - **Racks:** rack definitions, placement, faces, capacity, rack accessories and vertical side-rail items, with collision/dependency rules.
 - **Change History:** retains event information in SQLite without the browser-era 200-event cap. Server-side permission rules protect the visible history.
 
-### Preserved Data Contracts — Carried Forward From Source Review
+<a id="preserved-data-contracts--carried-forward-from-source-review"></a>
+
+### Current Data Contracts
 
 The published v1.3.3 export and the current [SQLite projection](../../backend/inventory.py) use the inventory collections `devices`, `subnets`, `vlans`, `racks`, `rackAccessories` and `ipAllocations`. The backend's `SETTINGS` fields include `deviceTypes`, `deviceTypeGraphics`, `deviceLocations`, `serverFunctions`, `installedSoftware`, `managedOptionsCleared`, `stateVersion`, `hardwareCatalogue`, `hardwareSeedPreferences` and `softwareTypeExclusions`. These and unknown supported historical/custom values must not be silently dropped.
 
@@ -52,12 +49,16 @@ The server's `/api/import/*` routes are **live**. The protected import helper an
 
 There is **no application-managed ongoing backup/export and restore scheme** for the Docker version. Back up the deployed SQLite data and supporting persistent files with an existing external container/volume backup tool. Do not add pre-import snapshots, browser recovery keys or reverse-export machinery without express approval.
 
-## Acceptance Status
+## Draft Lifetime And Failure Behaviour
 
-Automated tests exercise the published exporter, import review, cancellation and confirmation, preserved fields and account retention. The product owner has completed the agreed **Stage 2 v1.3.3 inventory compatibility acceptance** on the Raspberry Pi, supported by the existing browser/backend evidence and recorded in [#218](https://github.com/Caffoot/Caffoot-Lite/issues/218). This is not an exhaustive retest of every historical workflow. Caffoot Lite v2.1 was subsequently approved and [published on 8 November 2026](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1).
+`ImportDrafts` defaults to a fifteen-minute monotonic expiry and at most sixteen pending drafts. Drafts retain original bytes, a hash of the session token, explicit choices and readiness; they are lost on process restart. Another session cannot access them. Cancellation rechecks current full-import access. Confirmation authenticates before consuming the draft, then consumes it even if replacement fails; retry requires a new preview and decisions. A protected-Device conflict during Access Point review also removes the draft. Browser-supplied candidate records, counts and approvals are never trusted as the replacement.
 
-The dated acceptance checkpoints above are historical evidence rather than an exhaustive account of the final v2.1 acceptance. Follow the [historical v2.1 handover](../historical/development-handovers/v2.1.md), published release and [Issue #306 dimension policy](https://github.com/Caffoot/Caffoot-Lite/issues/306) for the accepted rack-dimension and optional printing behaviour.
+The detached normalisation/review functions calculate candidates without database writes. HTTP authentication belongs to the live import service and transaction boundary, not to those pure helpers. This is distinct from an administrator's offline restoration of a whole stopped persistent volume.
 
-### Related Reading
+## Static Test References
 
-[Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [Testing](../standards/Testing-and-Maintenance.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)
+See [Import backend tests](../../tests/import-and-recovery/test_import_and_recovery.py), [Import browser tests](../../tests/import-and-recovery/import-and-recovery-tests.cjs), [schema tests](../../tests/release/test_schema.py) and [volume recovery tests](../../tests/release/test_volume_recovery.py). Their source contains import/recovery assertions; no current execution result is implied.
+
+## Related Reading
+
+[Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)

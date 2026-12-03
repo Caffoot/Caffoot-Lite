@@ -1,8 +1,8 @@
 # Staff Members And Departments Foundation
 
-> **Current release: v2.2.1.** The database remains at schema 32. Other schema numbers below describe earlier changes to the database. See [Development Status](../development-guide/Development-Status.md) for current work and the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday procedures.
+The published application uses schema 32. Staff identity is separate from login identity, security roles and equipment custody.
 
-Schema 14 introduced Staff Members and Departments. The [Staff APIs](Staff-Directory-APIs.md) add account and directory operations without rerunning that migration. Staff Members and Departments are core; IT Assets remains independently optional. See the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for current procedures.
+The [Staff APIs](Staff-Directory-APIs.md) provide account and directory operations using the existing records. Staff Members and Departments are core; IT Assets remains independently optional. See the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for current procedures.
 
 ## Records And Upgrade
 
@@ -34,7 +34,7 @@ After version 14 is recorded, startup does not repeat the backfill.
 
 The upgrade writes no original account, profile, security, session, role, grant,
 override, inventory or history rows. It creates no logins or equipment assignments.
-The foundation left account creation unchanged; published v2.2 also includes combined Staff/login creation and links for new accounts through the [Staff APIs](Staff-Directory-APIs.md). `assign_staff_member` assigns the protected security
+Current account creation and combined Staff/login creation reuse the transaction-aware writers described in [Staff APIs](Staff-Directory-APIs.md). `assign_staff_member` assigns the protected security
 role, not a Staff directory record.
 
 ## Login Separation
@@ -43,12 +43,12 @@ The existing account-delete operation still deletes the login under its existing
 administrator and last-administrator safeguards. The optional foreign key uses
 `ON DELETE SET NULL`: removing that login retains the Staff identity and profile,
 as [already required](https://github.com/Caffoot/Caffoot-Lite/issues/232#issuecomment-6771823411).
-Disabling a login does not mark Staff Inactive. The initial profile copy is a one-time schema-14 migration. Published v2.2 also shares linked first name, surname and email through the [linked-personal-details contract](Staff-Directory-APIs.md#linked-personal-details). Marking Staff Left Company disables the linked login; reactivation leaves it disabled until explicitly enabled by an administrator.
+Disabling a login does not mark Staff Inactive. The initial profile copy is a one-time schema-14 migration. The current application shares linked first name, surname and email through the [linked-personal-details contract](Staff-Directory-APIs.md#linked-personal-details). Marking Staff Left Company disables the linked login; reactivation leaves it disabled until explicitly enabled by an administrator.
 
 ## Permissions
 
 The existing section model now recognises `Staff Members`, `Departments` and
-`IT Assets`. No role, membership, grant or override is added. Ordinary users
+`IT Assets`. The schema-14 directory migration adds no role, membership, grant or override. Ordinary users
 start with No Access; the protected Staff Member security role remains grant-free.
 Highest enabled-role grant, explicit overrides, Inherit, independent administrator
 access, MFA and session revocation all use the existing services.
@@ -63,13 +63,6 @@ The inventory history filter also retains its original three-section boundary,
 so default-off IT Assets cannot hide existing administrator audit details. Directory
 permissions alone do not expose inventory or account-security history.
 
-## Verification
+## Static Test References
 
-The [original Staff migration tests](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/tests/test_staff_directory_migration.py)
-covered field mapping, data/security preservation, rollback and concurrent upgrades.
-Final evidence is recorded in the archived
-[handover](../historical/development-handovers/v2.2.md) and Batch 3.1 PR.
-The [original permission tests](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/tests/test_staff_section_permissions.py)
-preserve the earlier directory permission verification scope.
-Current checks are in [Staff](../../tests/staff/test_staff.py), [Departments](../../tests/departments/test_departments.py)
-and [Users and Permissions](../../tests/users-and-permissions/test_users_and_permissions.py).
+Current scenarios are in [Staff](../../tests/staff/test_staff.py), [Departments](../../tests/departments/test_departments.py), [Users and Permissions](../../tests/users-and-permissions/test_users_and_permissions.py) and [Schema](../../tests/release/test_schema.py). Source inspection does not establish execution or equivalence to all earlier migration, rollback and concurrent-upgrade tests. See [Function And Code Reference](Function-and-Code-Reference.md) for the test comparison boundary.

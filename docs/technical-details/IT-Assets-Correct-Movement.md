@@ -1,24 +1,10 @@
 # IT Assets: Correct Stock Movement
 
-Correct Movement is included in published v2.2. This technical contract explains its quantity and permanent-history safeguards. Use the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. The original implementation is recorded in [PR #392](https://github.com/Caffoot/Caffoot-Lite/pull/392).
+Correct Movement in Caffoot Lite v2.2.1 preserves quantity and permanent-history safeguards. Use the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
 
-## Authority And Presentation
+## Presentation And Shared Controls
 
-Implements [#368, Sections 5–7](https://github.com/Caffoot/Caffoot-Lite/issues/368),
-[#352](https://github.com/Caffoot/Caffoot-Lite/issues/352), its
-[functional approval](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6848396534)
-and the [Batch 3.11 allocation](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6897801454).
-The [archived interactive preview](https://github.com/Caffoot/Caffoot-Lite/blob/159424b56bb770ea6ab260764c4e9357d9c8667c/future-design/stage-3-previews/caffoot-it-assets-correct-movement-review.html)
-establishes interactions, not a replacement application shell.
-
-Movement History extends `interface/stock-intake.js` and `interface/styles/stock.css`.
-It reuses accepted stock cards, Staff form proportions, tables, shared inputs,
-Title Case and the Batch 3.10 orange primary action with secondary Cancel,
-together at the bottom right of the whole form. The pinned v2.1 sources remain
-indexed in [Approved HTML Integration](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/development-guide/Approved-HTML-Integration.md), particularly
-Device Details/Forms Batch 04 and the shared inventory table conventions.
-The shared application permission filter recognises the new form only with IT
-Assets Edit. Theme redraws retain draft fields and their original unsaved baseline.
+Movement History in [stock-intake.js](../../interface/stock-intake.js) opens the existing correction form with shared stock cards, Staff form proportions, inputs, tables and scoped [stock.css](../../interface/styles/stock.css). Permission filtering offers it only with IT Assets Edit; Device-linked operations require their independent rights. Theme redraws preserve the draft and original unsaved baseline.
 
 ## Correct An Original Issue From Return Equipment
 
@@ -48,7 +34,7 @@ Published v2.2 also includes the final Issue Equipment confirmation required by 
 
 ## Permanent Journal Contract
 
-**The correction workflow adds no migration or schema change.** It was introduced against schema 19; published v2.2 uses schema 32. The existing
+The published application uses schema 32. The existing
 `it_asset_stock_movements` and `it_asset_stock_entries` tables retain their
 reserved `corrected`, `corrects_entry_id`, `previous_quantity` and
 `corrected_quantity` contract and all immutable-history triggers.
@@ -121,10 +107,6 @@ include its registered held Devices exactly once. Current stock and assignment
 views continue to sum real journal entries; history exposes original and effective
 quantities separately and correction records show previous → corrected values.
 
-## Verification And Review
+## Static Test References
 
-The current backend checks are in `tests/stock/test_stock.py`.
-The authenticated browser journey is in `tests/stock/stock-tests.cjs`;
-it uses existing fictional fixtures, TLS server and Chromium, and is included in
-the existing browser Actions workflow. See [the evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-corrections/Report.md)
-for the original commands, results, source hashes, screenshots and then-outstanding gates. Later release acceptance is recorded separately in the v2.2 release acceptance record.
+Current consolidated scenarios are in [test_stock.py](../../tests/stock/test_stock.py) and [stock-tests.cjs](../../tests/stock/stock-tests.cjs). Earlier individual tests remain at the published main revision. Source inspection does not establish a passing result or complete equivalence after consolidation. See [Function And Code Reference](Function-and-Code-Reference.md) for the static comparison boundary.

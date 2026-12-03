@@ -1,10 +1,10 @@
 # Authentication, MFA And Permissions
 
-**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
+**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
 
 ## In Simple Terms
 
-The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. In v2.2, any wider Read or Edit access requires MFA, including preserved legacy Read grants. v2.2 account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
+The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. Any wider Read or Edit access requires MFA, including preserved legacy Read grants. Account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
 
 MFA (multi-factor authentication) adds an authenticator code to the password check. The authenticator uses TOTP, a time-based one-time password. HTTPS encrypts the browser connection using TLS (Transport Layer Security). An origin is the exact scheme, hostname and port of the browser address; cross-site request forgery (CSRF) checks help stop another website from submitting changes through a signed-in browser.
 
@@ -52,13 +52,66 @@ The shared source of truth for role decisions is [`role_policy.py`](../../backen
 
 Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the right for the **specific operation**, including cross-section dependencies. Ordinary device properties require Devices Edit; changing a primary IP or its reservation requires IPAM Edit; changing rack/U placement or rack mounting requires Racks Edit. Adding an address-free or eligible basic-IP Device requires Devices Edit; managed IP changes additionally require IPAM Edit, and rack placement requires Racks Edit. A Racks-only editor may move a device but not change its unrelated properties, and an IPAM-only editor cannot bypass Devices permissions through the shared save API. The mixed-permission Device form shows IP/rack fields read-only when the respective rights are absent; the backend independently enforces these boundaries.
 
-Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. Independent Administrator appointment requires the recipient's confirmed MFA, verified saved email, active linked employment/login and no pending mandatory password change. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
+Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. `permissions.set_administrator` requires the recipient's enrolled MFA and verified saved email and rejects promotion with a pending mandatory password change. Account activation separately calls `require_active_staff_login` to prevent enabling the login of someone marked Left Company. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
 
 Administrator role lifecycle, membership and individual override requests now use [`roles.py`](../../backend/roles.py). A server-computed before/after preview is required; confirmation repeats authorisation and checks dependencies under the SQLite write lock before atomically applying values, audit and affected revocation. Membership assignment/removal always revokes that account's sessions; other role/override changes revoke only where effective rights or MFA requirements change. Staff Member and separate Administrator safeguards remain protected. Notification work happens after commit and cannot undo access changes. See the [endpoint and security contract](Role-Permissions.md#administrator-role-operations). The old direct-permission HTTP write is retired.
 
 ## My Account, Users And Settings
 
-The published v2.1 interface presents **Users** only to administrators and keeps system **Settings & Data** administrator-only. **My Account** contains personal security, appearance and Help/About controls. In v2.2, individual account controls are in Staff Details → Manage Permissions; shared role controls are under Staff → Permissions. Sign-in enrolment and My Account MFA use the shared account policy. The shared policy blocks wider access until mandatory enrolment is complete. See the [route contract and security rules](Role-Permissions.md#existing-account-mfa-operations) and [user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md) for the implemented version.
+Individual account controls are in Staff Details → Manage Permissions; shared
+role controls are under Staff → Permissions. Settings and other-account
+administration require an active, MFA-confirmed administrator. My Account holds
+the signed-in person's profile, photo, security, appearance and Help/About
+controls. Sign-in, live sessions and MFA operations reuse the shared policy.
+See the [route contract](Role-Permissions.md#existing-account-mfa-operations) and
+[user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md).
+
+### Browser Sign-In And Temporary Passwords
+
+[`sign-in.js`](../../interface/sign-in.js) owns a form state machine: first-run
+welcome, administrator creation, initial enrolment/resume, ordinary credentials,
+authenticator challenge, required enrolment, temporary-password change and setup
+completion. Its form-submit callback selects the matching endpoint. Pending
+password proof is held in browser memory for the MFA step; Back and `pagehide`
+handlers clear pending credentials, codes, displayed keys and password-change
+proofs. Appearance preferences use localStorage; passwords and inventory do not
+become durable browser records through this flow.
+
+`sessions.login_session` verifies credentials and creates a session within one
+write transaction. For a non-administrator with `must_change_password`, it instead
+issues a five-minute, hashed proof bound to current credentials and policy, then
+raises `PasswordChangeRequired`. `/api/login/change-password` calls
+`complete_password_change`, which checks that proof/state, matching new passwords
+and a password different from the temporary one. It changes the hash, clears the
+mandatory-change flag, revokes existing proofs/sessions and records the change
+atomically. It does not sign the user in. The browser clears the proof and asks
+for a fresh sign-in.
+
+### Email Proofs And Optional Delivery
+
+`issue_email_proof` creates an eight-digit code and opaque challenge for `verify`
+or `recover`. `_digest` binds the code to the challenge, account, purpose and saved
+email using the installation's private key. SQLite stores the digest, not the
+plain code. `confirm_email_proof` checks current account/email/policy and expiry
+under a write lock. Failed guesses consume a durable account/purpose budget across
+resends; replacing a challenge does not reset that budget. Recovery changes the
+password and revokes sessions/proofs while retaining MFA and requiring its proof
+when policy demands it.
+
+`queue_mail_task` shares a two-worker executor and a bounded capacity of sixteen.
+`queue_email` renders configured account wording with the existing plain-text
+fallback. Queue admission is not delivery confirmation. Security notices use
+active verified recipients and coalesce repeated messages; failures cannot roll
+back the already saved account operation. SMTP file settings and transport are
+owned by [`smtp_settings.py`](../../backend/smtp_settings.py).
+
+The local-host-only [`recover_admin.py`](../../backend/recover_admin.py) is a
+separate recovery command. It has no HTTP endpoint and requires the exact sole
+active administrator identity and the matching schema build. Its transaction
+retains identity/data, replaces credentials, revokes sessions/reservations/email
+proofs and requires fresh authenticator enrolment. Follow the existing
+[recovery instructions](../development-guide/Account-Recovery.md); this source
+description is not a verified recovery rehearsal.
 
 ## Administrator Audit History
 

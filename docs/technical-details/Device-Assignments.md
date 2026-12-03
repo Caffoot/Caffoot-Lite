@@ -1,78 +1,98 @@
 # Device Assignments
 
-The original assignment implementation merged via PR #382 at
-`05b162aa10a74994c970d0b6dbf111dc59b47513`; its manual acceptance was deferred at that checkpoint. See [Development Status](../development-guide/Development-Status.md) for later acceptance and limitations, and the [v2.2 user guide](../how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md).
-The sections below retain the historical initial-allocation contract. Current schema-29-and-later shared Devices support several equal Departments in one physical custody period; see [Shared Devices](../../backend/shared_devices.py) and the [current assignment guide](../how-tos/features-and-instructions/v2.2/Device-Assignments-and-My-Equipment.md). [Batch 3.8 circulation](IT-Assets-Issue-Return-and-Write-Off.md) adds protected stock projections and Schema 17 one-way closure; no original assignment field becomes editable.
-Scope: [Batch 3.4](https://github.com/Caffoot/Caffoot-Lite/issues/368#issuecomment-6881744109).
+## Custody And Identity
 
-Schema 15 introduces `device_assignments`. Each dated record references the
-original Device and exactly one Staff Member or Department. It retains the
-recipient label, responsible account ID and username at allocation time.
-Current-holder labels follow later Staff/Department renames; the history keeps
-the original recorded labels. The
-partial unique index permits only one open allocation per Device. No inventory
-JSON assignment list, Device copy or separate handover system is created.
+[`device_assignments.py`](../../backend/device_assignments.py) owns initial
+allocation and protected equipment projections. One `device_assignments` row is
+one physical custody period. A partial unique index permits one open period per
+Device. A period belongs to one Staff Member or to one or more equal Departments;
+[`shared_devices.py`](../../backend/shared_devices.py) retains the Department
+relationships and their attributed addition/removal history. No Device copy or
+second JSON assignment list is created.
 
-Initial allocation records an eligible existing Device's holder. It does not
-assert physical possession by a storeroom or mark equipment Ready. Inactive
-Staff, archived Departments, inactive/retired Devices, virtual machines, stale
-revisions, edit reservations and Devices with assignment history are rejected.
-Only Desktop, Laptop and Printer are eligible for initial allocation, as
-[confirmed by the product owner](https://github.com/Caffoot/Caffoot-Lite/issues/368#issuecomment-6883527160).
-Other Device types remain blocked unless separately approved.
-The whole multi-Device request either commits with attributable audit events or
-rolls back. After waiting for the SQLite write lock, the operation rechecks its
-session, MFA-dependent effective rights, current recipients and Device state.
+Initial allocation records an eligible existing Device's holder; it does not
+assert a stock receipt or Ready state. It accepts only active physical Desktop,
+Laptop or Printer records without earlier custody or published stock provenance.
+Virtual machines, inactive/retired records, stale revisions and active edit
+reservations are rejected. `assign_devices` rechecks the live session and Devices
+Edit after acquiring its write lock and validates every selected Device before
+committing any custody or audit event. A request contains 1–100 distinct Devices.
 
-Ordinary equipment operations retain assignment history. Device and recipient
-foreign keys protect referenced records from deletion and legacy inventory replacement.
-The administrator’s separate Clean Start operation clears operational records together.
-Department archive,
-reactivation and Staff inactivation retain outstanding allocations. Account
-removal retains its attribution snapshot and clears only the existing Staff
-login link. The general Device audit records recipient IDs rather than names
-or contact information.
+Original recipient/actor snapshots remain in history; current labels follow saved
+Staff/Department names. Ordinary deletion and import protect durable Device and
+recipient references. Clean Start is a separate operation that clears operational
+dependencies together. Archiving a Department, marking Staff Left Company or
+removing a login does not erase equipment history.
 
 ## Protecting Device Type And Identity
 
-An ordinary Device edit retains the current Device Type and physical/virtual
-identity whenever the Device has any recorded assignment (including ended
-assignments) or a linked stock unit. `device_saves._validate_device_identity_change`
-checks those persisted relationships inside the existing write transaction,
-including related Device changes submitted with a host edit. IT Assets visibility
-and permissions do not remove this protection. Associated equipment remains linked
-through the original assignment; stock balances, movements and history remain intact.
-
-An incompatible ordinary Device edit returns HTTP 400 with a fixed explanation
-containing no hidden equipment details. IPAM-only and Racks-only edits retain their
-existing HTTP 403 field-permission safeguards before the identity check. Rejection leaves the Device, revisions, edit reservations,
-IPAM, assignments, stock and audit records unchanged. Names, hardware details,
-notes, locations and other permitted fields retain their established validation.
-Devices without these relationships can still receive legitimate type/identity
-corrections. The separate Device Type Manager keeps its existing rename/delete
-workflow, including propagation of the managed label to affected Devices; it does
-not rewrite the original stock or assignment history. No schema or interface change
-is required. This correction follows the canonical identity contracts in
-[#232](https://github.com/Caffoot/Caffoot-Lite/issues/232),
-[#352](https://github.com/Caffoot/Caffoot-Lite/issues/352) and
-[#368](https://github.com/Caffoot/Caffoot-Lite/issues/368).
+`device_saves._validate_device_identity_change` checks all recorded assignments
+and stock-unit links, even with IT Assets disabled. Ordinary reserved edits cannot
+replace the Device's type or physical/virtual identity when those relationships
+exist. Related guest edits use the same check. Rejection leaves the transaction
+unchanged and uses a fixed explanation without hidden relationship details.
+Other permitted fields retain their own validation. The managed Device Type
+catalogue has a separate rename/delete operation and must not be confused with
+changing one Device's identity.
 
 ## API
 
-All responses are authenticated and non-cacheable. Mutation requires the
-existing same-origin, session-bound CSRF proof and an active verified session.
+Responses use the authenticated Equipment handler and `no-store`. Modifying
+requests require configured origin, session-bound CSRF proof and current session;
+the domain writer rechecks the relevant rights under its write lock.
 
-| Endpoint | Access And Response |
+| Endpoint | Responsibility and access |
 | --- | --- |
-| `GET /api/equipment/recipients?kind=staff&query=…` | Devices Edit; active Staff names/IDs only. `kind=department` offers non-archived Departments. No contact, account or security fields. |
-| `GET /api/equipment/available-devices?query=…&limit=100&offset=0` | Devices Edit; eligible canonical Device IDs, names, types and revisions. LIMIT/OFFSET count eligible matching Devices in name/ID order, after the existing eligibility checks. |
-| `GET /api/equipment/assignments?deviceId=…` | Devices Read; current holder and dated history. Exactly one of `deviceId`, `staffId`, `departmentId` is required. |
-| `POST /api/equipment/assignments` | Devices Edit; `{recipientKind: "staff" or "department", recipientId, devices: [{id, revision}]}`; 1–100 distinct Devices. |
-| `GET /api/my-equipment` | Own authenticated account; no inventory grant required. Accepts no identity parameters. Returns `assignedToMe` and `sharedWithMyDepartment`. |
+| `GET /api/equipment/recipients` | Devices Edit; bounded eligible Staff/Department names and IDs, not contact/account details. |
+| `GET /api/equipment/available-devices` | Devices Edit; eligible canonical IDs, names, types and revisions. Pagination counts eligible matches after dependency checks. |
+| `GET /api/equipment/assignments` | Exactly one of `deviceId`, `staffId`, `departmentId`. A Device subject requires Devices Read; Staff/Department equipment projections can expose independently authorised IT Asset facts without Device details. |
+| `POST /api/equipment/assignments` | Devices Edit; `recipientKind`, either `recipientId` or `departmentIds`, and `devices: [{id, revision}]`. |
+| `POST /api/equipment/manage-departments` | Devices Edit; exact `deviceId`, `assignmentId`, `revision`, `departmentIds`. Changes current eligible Department custody, records added/removed relationships and advances Device revision. |
+| `POST /api/equipment/reassign` | Checked direct handover with its own version/preparation contract; recorded stock additionally requires IT Assets Edit. |
+| `GET /api/my-equipment` | The signed-in account's current active Staff link and Department; no client-selected identity or general inventory grant. |
 
-Personal equipment contains only ID, name, type, manufacturer, model and
-allocation date. It contains no network configuration, notes, contacts, other
-holders, history or administration actions. Membership changes take effect on
-the next request, without changing any equipment holder. My Equipment now also includes safe outstanding Asset quantities. Each feature independently hides its equipment; disabling both returns two empty sections. No stock or directory grant is conferred.
+`read_assignments` returns current custody and history, plus editing context only
+where permitted. Stock closures and movement details require the corresponding
+IT Assets rights; Device-linked facts stay hidden without Devices access.
+Reissue eligibility also checks unresolved accessories across historical custody.
 
-[Stock intake](IT-Assets-Stock-Intake.md) and [circulation](IT-Assets-Issue-Return-and-Write-Off.md) document the implemented development workflows. Schema 17 closes outstanding assignments only with a matching stock operation and audit. With both Read permissions, assignment history also includes the real closure kind, date and historical actor; IT Assets feature-off omits that stock fact. Published v2.2 also includes [Get From Stock and Device reissue](Device-Stock-Registration-and-Reissue.md), [associated accessories and direct handovers](Associated-Equipment.md), [quantity corrections](IT-Assets-Correct-Movement.md) and [Service Desk](Service-Desk-Foundation.md). Direct handover uses its separate schema-19 closure safeguards.
+`manage_departments` requires an eligible physical Desktop/Laptop/Printer already
+in Department custody, the current revision/assignment and no edit reservation.
+It keeps at least one Department, permits retained archived links but rejects new
+archived selections, and records additions before removals under one transaction.
+It changes relationships within the existing period, rather than creating another
+physical issue.
+
+## My Equipment
+
+`my_equipment` derives its subject from the authenticated account's active Staff
+record. Device fields are limited to identity/name/type, manufacturer/model,
+assignment date, equipment kind, serial number, operating-system label and the
+employee software catalogue projection. They omit IP/rack configuration, private
+notes, other holders, history and administration controls. IT Assets supplies safe
+outstanding accessory quantities using original specifications. Each feature
+independently gates its equipment; with both off the two result arrays are empty.
+Current membership changes apply on the next request without moving equipment.
+
+[`interface/equipment.js`](../../interface/equipment.js) provides
+`loadDeviceEquipment`, `showAssignmentDialog`/`saveAssignment`,
+`renderMyEquipment`/`loadMyEquipment` and the shared Department picker. The host
+application configures CSRF, permissions, dialogue, notification and navigation
+callbacks. Staff/Department screens reuse the equipment module rather than
+keeping separate custody records.
+
+## Connected Journeys And Existing Checks
+
+[Stock circulation](IT-Assets-Issue-Return-and-Write-Off.md),
+[registration/reissue](Device-Stock-Registration-and-Reissue.md),
+[associated accessories](Associated-Equipment.md),
+[direct handover](Direct-Handover-Decision.md) and
+[Service Desk](Service-Desk-Foundation.md) all refer to canonical Device custody.
+They retain independent access and transaction boundaries.
+
+[Device backend tests](../../tests/devices/test_devices.py),
+[Department tests](../../tests/departments/test_departments.py) and the
+[Device browser journey](../../tests/devices/devices-tests.cjs) contain selected
+custody/privacy checks. This source map does not establish passing results or
+complete coverage. The [code reference](Function-and-Code-Reference.md) compares
+retained checks with published-main tests.

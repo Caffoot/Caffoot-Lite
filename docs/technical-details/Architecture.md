@@ -2,13 +2,15 @@
 
 ## In Simple Terms
 
-**Database versions:** Caffoot Lite v2.2.1 and v2.2 use database schema 32. v2.1 uses schema 10. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for the current release and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and its limitations.
+**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
 
 Shared role tables, permission policy and MFA govern account access. Optional features have independent rules. Staff and Department equipment assignments, IT Assets, Suppliers, purchasing and Equipment Lifecycle share the same application. Service Desk adds technician/employee ticket workflows, reporting, email templates and notifications on the same server and database. Refer to [Role Permissions](Role-Permissions.md), [Optional Features](Optional-Features.md) and [Staff Directory Foundation](Staff-Directory-Foundation.md) for their established contracts.
 
 The Docker version of Caffoot Lite is a small web application, not a collection of separate services. A browser opens the application's HTTPS page; the Python server serves that page and processes its requests; SQLite stores the shared inventory and account details. A Portainer stack or Docker Compose configuration starts the same application.
 
 ## The Implemented Pieces
+
+This describes the published v2.2.1 application on [main](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390). The draft Lifecycle Dashboard reset correction is not yet runtime verified; see [Development Status](../development-guide/Development-Status.md).
 
 | Part | Source | Responsibility |
 | --- | --- | --- |
@@ -19,6 +21,34 @@ The Docker version of Caffoot Lite is a small web application, not a collection 
 | Pages | [`setup.html`](../../setup.html) and [`inventory.html`](../../inventory.html) | Account setup/sign-in and familiar inventory screens |
 | Backend domain modules | [`backend/`](../../backend/) | Authentication, authorisation, inventory operations, validation and import |
 | Durable storage | [`backend/schema.py`](../../backend/schema.py) | SQLite tables under the persistent mount |
+
+### Browser Composition And Shared Services
+
+[`inventory.html`](../../inventory.html) contains the application root, shared
+dialogue and toast containers, licence notices and stylesheet references. It loads
+the local QR-code library and [`loader.js`](../../interface/loader.js).
+`initialiseInterface` reads the software catalogue and fourteen screen-template
+files, builds the template map, combines screen styles and inserts
+[`navigation.html`](../../interface/screens/navigation.html). It then loads Staff,
+Equipment, Stock, Suppliers, Lifecycle, UK date controls, Service Desk and Email
+Templates in sequence before loading [`application.js`](../../interface/application.js).
+This ordering makes their exported browser bindings available to the application.
+
+`application.js` coordinates navigation, infrastructure screens, account controls
+and the shared dialogue. Its authenticated initialisation configures the feature
+modules with callbacks for permissions, notifications, navigation and refresh.
+For example, Equipment and Stock both notify Staff Directory through
+`equipmentChanged`; their dialogue callbacks reuse the application's `openModal`
+and `closeModal`. These modules share services while retaining their own forms,
+requests and state. The [frontend guide](Frontend-and-Backend.md) explains loading
+and requests; the [code reference](Function-and-Code-Reference.md) traces domain
+journeys.
+
+The loader also wraps `window.fetch`. After an API or interface request returns
+401 or 403, it probes `/api/session` before redirecting to sign-in. A permission
+denial alone does not prove that the session has ended. A pending probe is shared
+between concurrent requests, and the original fetch binding prevents the probe
+from calling the wrapper recursively.
 
 The server listens on **HTTPS on internal port 8080**. `CAFFOOT_PORT` controls the **host-published port** in the Compose/Portainer deployment. They are different settings.
 
@@ -37,6 +67,9 @@ The browser still maintains temporary display/form state and personal appearance
 ## Persistence And Deployment
 
 - The database normally lives at `/data/caffoot.sqlite3` (`CAFFOOT_DB_PATH` in the image); generated TLS material is persisted under `/data/tls`.
+- SMTP configuration is a separate file beside the database, managed by
+  [`smtp_settings.py`](../../backend/smtp_settings.py); it is not an inventory
+  setting or a second database.
 - The local Compose file uses `CAFFOOT_DATA_PATH` to select either a host folder or the default Docker volume. The versioned Portainer example uses a Docker-managed named volume by default; existing installations must retain their actual `/data` mapping.
 - `CAFFOOT_WEB_ADDRESS` is the exact external **HTTPS origin** used in the browser, including an unusual port when applicable.
 - `CAFFOOT_SERVER_ADDRESS` is the hostname or IP identity used for the application's TLS certificate. A proxy's public name and the backend server identity may differ.
@@ -47,7 +80,7 @@ See [installation and certificate instructions](../../INSTALLATION.md). That doc
 
 ## Boundaries Worth Preserving
 
-The architecture is deliberately modest. There is one central SQLite inventory, not a browser authoritative copy or an extra recovery database. Existing Devices/IPAM/Racks outcomes come from the published v1.3.3 baseline. The released v2.1 application also includes modular HTML/CSS/JavaScript presentation, personal profiles/photos, administrator SMTP configuration, verified-email recovery and protected Audit Trail views. These use the same server and SQLite data, not a second application. The v1.3.3 backup import is a migration workflow, not an ongoing app backup service.
+There is one central SQLite inventory, not an authoritative browser copy or a separate recovery database. Modular screens, account profiles, SMTP configuration, verified-email recovery and protected Audit Trail views use the same application server. The supported v1.3.3 inventory import is a migration workflow, not an ongoing backup service.
 
 ### Related Reading
 

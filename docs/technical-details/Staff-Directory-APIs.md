@@ -1,6 +1,6 @@
 # Staff Members And Departments Backend APIs
 
-These APIs support Staff Members and Departments in published v2.2. The directory foundation was introduced at schema 14; later changes below include linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. Original backend scope is recorded in the [Batch 3.2 authorisation](https://github.com/Caffoot/Caffoot-Lite/issues/368#issuecomment-6877568738).
+These APIs support Staff Members and Departments in Caffoot Lite v2.2.1, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
 
 ## HTTP Contract
 
@@ -126,10 +126,9 @@ keeps the form intact. Quick status conflicts offer the same refresh route on St
 Details. Original layouts, controls and button placements are retained; the refresh
 button appears only with conflict feedback.
 
-## Batch 3.3 Directory Presentation Extensions — Merged
+## Directory Presentation Projections
 
-The Stage 3.3 integration retains the Stage 3.2 API contracts and adds the following
-small, permission-scoped outputs to support the approved forms:
+The following permission-scoped outputs support the directory forms:
 
 - `GET /api/staff-members/department-choices`: requires **Staff Members Read**.
   Returns `{ "departments": [{ "id", "name", "archived" }] }` for linked
@@ -150,12 +149,6 @@ small, permission-scoped outputs to support the approved forms:
   Optional account creation still requires a verified administrator; Staff
   editing employment status and login status uses the linked-login safeguards described below. The approved two-column
   layout uses the owner's accepted Cancel / Save Staff Member controls.
-
-Batches 3.2 and 3.3 merged via PRs #378 and #381. Batch 3.4 subsequently
-merged via PR #382 at `05b162aa10a74994c970d0b6dbf111dc59b47513` (schema 15);
-manual acceptance was deferred at that checkpoint. Later acceptance and limits are recorded in the v2.2 release acceptance record. The section access restrictions
-remain. See [Device Assignments](Device-Assignments.md) and the
-[v2.2 user guides](../how-tos/features-and-instructions/v2.2/README.md).
 
 ## Transaction And Lifecycle Rules
 
@@ -183,15 +176,9 @@ Department deletion checks current Staff references and historical Staff Departm
 IDs recorded in the existing audit history, including the former Department when
 membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
 
-## Checks
+## Static Test References
 
-Current checks use [Staff backend tests](../../tests/staff/test_staff.py),
-[Staff browser tests](../../tests/staff/staff-tests.cjs) and the related Department and account tests.
-The original [service tests](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/tests/test_staff_directory.py)
-and [HTTP tests](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/tests/test_staff_directory_http.py)
-preserve the earlier validation, privacy, concurrency and session-revocation verification scope.
-HTTP and wider regression evidence is recorded in the historical
-[Milestone 01 release acceptance record](../historical/development-handovers/v2.2.md) and Batch 3.2 PR.
+See [Staff backend tests](../../tests/staff/test_staff.py), [Staff browser tests](../../tests/staff/staff-tests.cjs), [Department tests](../../tests/departments/test_departments.py) and [Users and Permissions tests](../../tests/users-and-permissions/test_users_and_permissions.py). Earlier individual service/HTTP tests remain at the published main revision. Their source assertions and consolidated scenarios should be compared before inferring equivalence; no execution result is implied.
 
 ## Department Details
 
@@ -200,8 +187,10 @@ HTTP and wider regression evidence is recorded in the historical
 The four-tab screen reuses the existing contracts; no endpoint, schema, permission or
 feature is added. Department Read allows its own record only. Staff membership is
 filtered from fully paginated Staff responses, requiring Staff Members Read. Equipment
-comes from `GET /api/equipment/assignments?departmentId=…` plus the protected Devices
-projection; Devices must be enabled and readable. Personal Staff assignments are excluded.
+comes from `GET /api/equipment/assignments?departmentId=…` and its independently
+permitted Device and stock projections. Each feature and section is checked separately.
+Personal Staff assignments are excluded; shared Department Device relationships use
+the current links within one physical custody period. See [Device Assignments](Device-Assignments.md).
 
 The existing Audit Trail response may provide Department changes to authorised viewers.
 Its established filtering is preserved: many limited accounts receive no Department events.

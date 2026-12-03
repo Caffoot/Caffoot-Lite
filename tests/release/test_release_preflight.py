@@ -574,28 +574,16 @@ class RepositoryStandardsTests(unittest.TestCase):
             self.assertTrue((root / folder).is_dir(), folder)
         for group in (root / 'tests').iterdir():
             if group.is_dir() and not group.name.startswith('.') and group.name != '__pycache__':
-                self.assertRegex(group.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*
-    unittest.main()
-)
+                self.assertRegex(group.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$')
                 for file in group.glob('*.py'):
-                    pattern = r'^[a-z][a-z0-9_]*\.py
-    unittest.main()
- if group.name == 'fixtures' else r'^test_[a-z][a-z0-9_]*\.py
-    unittest.main()
-
+                    pattern = r'^[a-z][a-z0-9_]*\.py$' if group.name == 'fixtures' else r'^test_[a-z][a-z0-9_]*\.py$'
                     self.assertRegex(file.name, pattern)
                 for file in group.glob('*.cjs'):
-                    self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.cjs
-    unittest.main()
-)
+                    self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.cjs$')
         for file in (root / 'backend').glob('*.py'):
-            self.assertRegex(file.name, r'^[a-z][a-z0-9_]*\.py
-    unittest.main()
-)
+            self.assertRegex(file.name, r'^[a-z][a-z0-9_]*\.py$')
         for file in (root / 'interface').glob('*.js'):
-            self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.js
-    unittest.main()
-)
+            self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.js$')
 
     def test_application_section_selection(self):
         from select_test_groups import APPLICATION_GROUPS, native_test_files, select_test_groups

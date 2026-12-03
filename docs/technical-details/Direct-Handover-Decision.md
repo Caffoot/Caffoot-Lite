@@ -1,57 +1,68 @@
-# Direct Workstation Handover — Approved Sequence
+# Direct Device Handover
 
-The published v2.2 implementation follows the owner-approved sequence below. This technical contract explains why a direct handover must not invent a stock receipt. Future changes require an agreed issue and the existing compatibility, permission and transactional checks. Historical approval and implementation results remain in Git history.
+## Purpose
 
-## The Exact Source Constraint
-
-Before direct handover support, `retain_device_assignment_update` permitted closing an
-assignment only against a new, audited physical return or write-off fact. The
-existing **Reissue Existing Device** form offers only genuinely held, prepared
-Ready registered Devices. **Return Equipment** records a real physical receipt;
-its preparation controls operate on held stock. Those paths do not confirm
-preparation of an assigned workstation that never enters stock.
-
-Using those contracts unchanged for direct transfer would invent a receipt or
-misstate stock. Weakening initial allocation, editing immutable history or
-silently changing Schema 18 is not an acceptable alternative.
-
-The [direct preparation approval](https://github.com/Caffoot/Caffoot-Lite/issues/232#issuecomment-6849806400)
-expressly leaves exact confirmation placement and sequencing for review. The
-[missing-quantity approval](https://github.com/Caffoot/Caffoot-Lite/issues/352#issuecomment-6913302245)
-settles accessory resolution but retains that direct-handover boundary. The original task required a product-owner decision before changing the approved behaviour. [AGENTS.md](../../AGENTS.md) retains that requirement for material scope, behaviour and security changes.
+A direct handover changes the holder of an assigned physical Device after
+explicit preparation. It does not claim that the Device returned to a storeroom
+or became held stock. The implementation is
+[`device_handovers.reassign_device`](../../backend/device_handovers.py), reached
+through the existing Equipment HTTP handler and Reassign Device controls.
 
 ## Approved Placement And Sequence
 
-The owner approved this one source-faithful extension; no new preparation screen:
-
-| Step | Existing Interface And Proposed Addition |
+| Step | Current interaction and effect |
 | --- | --- |
-| Resolve accessories | Use Associated Equipment → Return Equipment for actual returns, or Write Off for genuinely missing/broken issued quantities. Each real action keeps its own permanent record. |
-| Start direct transfer | Add **Reassign Device** beside the existing actions in Device Details → Assigned To. Keep the current holder until the final save succeeds. |
-| Choose recipient | Reuse the current Reissue Existing Device form and its eligible Staff/Department lookup, date and optional note. Fix the selected Device to the current canonical workstation rather than offering held stock. |
-| Confirm preparation | On that same form, reuse the applicable **Checked Working** and **Data Wiped / Reset** controls from existing preparation, with unchecked defaults. Use **Confirm Ready And Reassign** as the explicit final Ready confirmation and save action. |
-| Save or fail | Reject any outstanding linked accessory, incomplete applicable check, stale selection or lost authorisation. Commit preparation evidence, old/new canonical holder history and any necessary registered-stock holder facts together. On failure, retain the old holder and add no partial handover. |
+| Resolve accessories | Associated Equipment uses Return Equipment for real returns or Write Off for missing/broken issued quantities. Each completed action remains a permanent fact. |
+| Open reassignment | Reassign Device in Device Details → Assigned To reuses the reissue form, fixed to the selected canonical Device. The old holder remains until save succeeds. |
+| Choose recipient | Select an eligible Staff Member or Department selection, date and optional note. Eligible Desktop/Laptop/Printer custody may use several equal Departments. |
+| Confirm preparation | Applicable working/data-preparation checks start unchecked. Confirm Ready And Reassign supplies explicit preparation confirmation and saves. |
+| Save | The server checks current authority, version, reservation, custody, recipient and accessories, then commits history and any stock custody transfer together. Failure retains the old holder. |
 
-Actual accessory returns/write-offs completed earlier remain accurate historical
-facts if the later workstation save fails. They are not undone or fabricated.
-Accessories never follow automatically. The direct workstation does not enter
-Physically Held or Ready stock; no stock receipt is recorded. Existing genuine
-storeroom return → preparation → reissue remains available and unchanged.
+Earlier completed accessory returns/write-offs remain true if the later Device
+save fails. Accessories are not transferred automatically. Genuine physical
+return → preparation → reissue remains a separate available journey.
 
 ## Implemented Technical Contract
 
-Schema 19 implements a narrowly migrated, audited non-return closure path while preserving
-the existing canonical assignment table, immutable history and Schema 18 links.
-For an already stock-linked issued Device, its stock ledger must also change
-holder consistently without any held/Ready balance increase. A Device without
-stock provenance remains outside stock. Focused migration, concurrency,
-rollback, stale-check and permission/feature-off tests passed; the original
-physical-return and write-off guards remain intact.
+`POST /api/equipment/reassign` requires `operationId`, `deviceId`, `version`,
+`recipientKind`, `handedOverOn`, `checks`, `readyConfirmed` and `note`, plus either
+`recipientId` or `departmentIds` as required by `shared_devices.device_recipient`.
+Department lists require `recipientKind: department` and cannot also supply a
+single recipient ID. Unknown fields and query parameters are rejected.
+`read_assignments` supplies `handoverContext` only where eligible; it includes
+preparation and version information without hidden stock details.
 
-The approved controls now use `device_handovers.reassign_device`. Devices-only
-work creates no stock; registered custody uses one audited pair of issued-state
-entries, with no receipt or held/Ready increase. Both canonical holder records,
-preparation evidence and any stock custody commit together. The original
-physical-return path remains separately guarded. See [the API and checks](Associated-Equipment.md#direct-handover-checkpoint-d).
+The HTTP boundary checks session, origin, CSRF proof, bounded JSON and permitted
+route. Within `BEGIN IMMEDIATE`, the writer checks the live session, Devices Edit
+and feature, reservation, current physical custody and opaque version. Published
+stock provenance additionally requires IT Assets Edit. All associated outstanding
+issues, including earlier custody periods, must be resolved.
 
-For current acceptance and verification limits, see [Development Status](../development-guide/Development-Status.md). Changes to these controls or rules require a new owner decision.
+The new recipient must be eligible and different from the current Staff/Department
+selection. The outgoing Staff Member may be inactive. The handover date cannot
+precede the custody's issue date or lie in the future. Explicit Ready confirmation
+and every applicable preparation check are required. Shared Department selection
+is limited to eligible physical Desktop, Laptop and Printer records.
+
+The attributed Device audit retains old/new assignment IDs, recipient selection,
+dates, checks, confirmation and note. The old assignment's one-way closure
+references that immutable audit and its successor. If the Device has no stock
+history, no stock entry is created. Otherwise, the existing ledger discharges the
+original issue and issues the same unit to the successor custody, preserving an
+issued balance of one. The movement projection presents Reassigned, Issued →
+Issued. Device properties, IPAM and rack placement do not change through this
+operation.
+
+All assignment, audit and stock facts commit together. Identical completed retries
+return the original result; conflicting operation values or stale versions are
+rejected. Ordinary return/write-off guards remain separate. Their database
+relationships are documented in [Database](Database.md); explicit accessory links
+are documented in [Associated Equipment](Associated-Equipment.md).
+
+## Existing Checks
+
+The [Device tests](../../tests/devices/test_devices.py) cover a selected shared
+custody/handover journey, and [Stock tests](../../tests/stock/test_stock.py) cover
+related movement rules. Their source is not proof of concurrent execution,
+rollback injection, browser acceptance or passing results. See the
+[code reference](Function-and-Code-Reference.md) for the static test comparison.

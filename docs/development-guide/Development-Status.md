@@ -10,6 +10,10 @@ Read the [release notes](../historical/release-notes/Release-Notes-v2.2.1.md) fo
 
 The installed application's Help links continue to use the fixed guide revision `75054e76f078192d7ed93723c34d5b5ead203be6`. Issue #516 remains open. [Issue #521](https://github.com/Caffoot/Caffoot-Lite/issues/521) is the current owner-approved repository standards and dependency transparency task. The website source consolidation is complete; the source consent reconciliation and agreed website wording/link corrections remain part of #521. Issues #525 and #526 and Milestone 02 remain deferred. Keep existing backups and test volumes. Do not repeat completed tests without a reason.
 
+## Repository Standards — 3 December 2026
+
+Draft [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) consolidates the existing test and documentation structure, includes a shared workflow section selector and restores distinct concurrency, migration and ticket acknowledgement safeguards. The technical reference describes published v2.2.1, with the draft Lifecycle reset correction identified separately. Earlier accepted backend, release, Docker and native-browser results remain evidence for their unchanged paths; the restored safeguards, standards checks and outstanding Chromium journeys require verification. No merge, release or deployment has been approved. See [issue #521](https://github.com/Caffoot/Caffoot-Lite/issues/521) for the verification checkpoint and separate follow-ups.
+
 <a id="v221-stage-5--combined-integration-unreleased"></a>
 
 Completed integration checkpoints are preserved in the [historical Stage 5 record](https://github.com/Caffoot/Caffoot-Lite/blob/927e9963885b8f18e9b5110ca067bc2ee0762a5d/docs/development-guide/Development-Status.md#v221-stage-5--combined-integration-unreleased), not repeated as current instructions.
