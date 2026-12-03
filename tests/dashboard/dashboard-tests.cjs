@@ -20,7 +20,7 @@ async function checkNativeDashboard({page}) {
 }
 
 async function checkDashboard(session) {
-  const {page} = session;
+  const {page, context, address} = session;
   const before = await state(page);
   await checkNativeDashboard(session);
   for (const [name, count] of [['Devices', 6], ['Subnets', 3], ['Racks', 3]]) {
@@ -60,6 +60,30 @@ async function checkDashboard(session) {
   assert.ok(!restricted.actions.includes('tab-devices'));
   assert.ok(!restricted.actions.includes('tab-racks'));
   assert.ok(!restricted.text.includes('Reception-PC'));
+  // Lifecycle has its own rendered filter controls once the organisation enables it.
+  const identity = await (await context.request.get(address + '/api/session')).json();
+  const headers = {Origin: address, 'X-CSRF-Token': identity.csrf_token};
+  const enabled = await context.request.post(address + '/api/settings/features', {headers,
+    data: {feature: 'equipment_lifecycle', enabled: true}});
+  assert.equal(enabled.status(), 200, await enabled.text());
+  const reservation = await context.request.post(address + '/api/devices/edit/start', {headers,
+    data: {deviceId: 'visual-device-4'}});
+  assert.equal(reservation.status(), 200, await reservation.text());
+  const revision = (await reservation.json()).revision;
+  const saved = await context.request.post(address + '/api/devices/edit/save', {headers,
+    data: {deviceId: 'visual-device-4', revision, record: before.devices.find(item => item.id === 'visual-device-4'),
+      lifecycle: {warrantyExpiry: '2020-01-01'}}});
+  assert.equal(saved.status(), 200, await saved.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => switchTab('dashboard'));
+  await page.getByRole('tab', {name: 'Lifecycle', exact: true}).click();
+  await page.locator('#lifecycle-attention').selectOption('warranty-past');
+  assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
+  await page.locator('#lifecycle-search').fill('absent name');
+  assert.match(await page.locator('[data-lifecycle-results]').innerText(), /No Devices match/);
+  await page.getByRole('button', {name: 'Clear Filters', exact: true}).click();
+  assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
   for (const width of [390, 1440]) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(() => switchTab('dashboard'));
