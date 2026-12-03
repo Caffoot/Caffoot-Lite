@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.device_assignments import assign_devices
+from backend.device_handovers import device_handover_context, reassign_device
 from backend.device_saves import create_device
 from backend.mfa import code_at
 from backend.schema import initialise_database
@@ -18,7 +19,8 @@ from backend.service_desk_calendar import DEFAULT_WORKING_HOURS, activate_deploy
 from backend.service_desk_reads import acknowledge_conversation, conversation_read_proof, read_unread_counts
 from backend.service_desk_reporting import read_service_desk_report, save_report_period
 from backend.sessions import login_session
-from backend.staff_directory import save_staff_member
+from backend.staff_directory import save_department, save_staff_member
+from uuid import uuid4
 from enabled_inventory import enable_inventory_features
 
 
@@ -30,13 +32,13 @@ class ServiceDeskTests(unittest.TestCase):
         enable_inventory_features(self.database)
         self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
         confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
-        token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
-        person = save_staff_member(self.database, self.owner, token,
+        self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
+        person = save_staff_member(self.database, self.owner, self.token,
             dict(firstName='Morgan', lastName='Reed', login=dict(username='morgan', password='Fictional staff password')))
         self.employee = person['accountId']
         create_device(self.database, self.owner, dict(id='laptop', name='Fictional Laptop', type='Laptop',
             mountType='Desktop', primaryIp='', location='Office', notes='Private inventory note'))
-        assign_devices(self.database, self.owner, token,
+        assign_devices(self.database, self.owner, self.token,
                        dict(recipientKind='staff', recipientId=person['id'], devices=[dict(id='laptop', revision=0)]))
         self.category = read_ticket_categories(self.database, self.employee, 'personal')['categories'][0]['id']
         self.payload = dict(equipmentKind='device', equipmentId='laptop', categoryId=self.category,
@@ -105,8 +107,12 @@ class ServiceDeskTests(unittest.TestCase):
         self.assertEqual(read_ticket_list(self.database, self.owner, 'it', status='Closed')['filteredTotal'], 1)
         self.assertEqual(read_ticket_list(self.database, self.owner, 'it', search='%')['filteredTotal'], 0)
         # Removing custody immediately removes the former holder's access to the conversation.
-        self.database.execute("UPDATE device_assignments SET ended_at='2026-12-03T12:00:00Z' WHERE device_id='laptop'")
-        self.database.commit()
+        department = save_department(self.database, self.owner, self.token, {'name': 'New holder'})
+        context = device_handover_context(self.database, self.owner, 'laptop')
+        reassign_device(self.database, self.owner, self.token, dict(operationId=uuid4().hex, deviceId='laptop',
+            version=context['version'], recipientKind='department', recipientId=department['id'],
+            handedOverOn=datetime.now(timezone.utc).date().isoformat(), readyConfirmed=True,
+            checks=dict(cleanedWorking=True, dataPreparationConfirmed=True), note='Prepared for new holder'))
         with self.assertRaises(LookupError):
             read_ticket(self.database, self.employee, 'personal', ticket)
         self.assertEqual(read_ticket_list(self.database, self.employee, 'personal')['tickets'], [])
@@ -138,6 +144,13 @@ class ServiceDeskTests(unittest.TestCase):
         end = datetime(2026, 12, 4, 18, tzinfo=timezone.utc)
         self.assertEqual(eligible_working_time(start, end, zone, DEFAULT_WORKING_HOURS, {}), timedelta(hours=16))
         self.assertEqual(eligible_working_time(start, end, zone, DEFAULT_WORKING_HOURS, {'2026-12-04': 'Closed'}), timedelta(hours=8))
+        # Clock changes count real elapsed support time rather than assuming every local hour exists once.
+        sunday_hours = [dict(enabled=True, start='00:00', end='04:00') for _ in range(7)]
+        for start, end, expected in [
+            (datetime(2026, 3, 29, 0, tzinfo=timezone.utc), datetime(2026, 3, 29, 3, tzinfo=timezone.utc), 3),
+            (datetime(2026, 10, 24, 23, tzinfo=timezone.utc), datetime(2026, 10, 25, 4, tzinfo=timezone.utc), 5)]:
+            with self.subTest(start=start):
+                self.assertEqual(eligible_working_time(start, end, zone, sunday_hours, {}), timedelta(hours=expected))
         activate_deployment_timezone(self.database, 'Europe/London', at='2026-01-01T00:00:00.000000Z')
         with patch('backend.service_desk.utc_timestamp', return_value='2026-12-03T10:00:00.000000Z'):
             ticket = self.write(self.employee, 'personal', self.payload)['id']
