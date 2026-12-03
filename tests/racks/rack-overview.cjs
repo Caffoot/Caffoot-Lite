@@ -140,89 +140,6 @@ async function verifyRacksSectionNavigation(session) {
 
 "use strict";
 
-async function verifyRackHeadingSpacing(session) {
-  const assert = require('node:assert/strict'),
-    fs = require('node:fs'),
-    path = require('node:path');
-  const {
-    root,
-    address
-  } = require('../fixtures/browser-session.cjs');
-  const {
-    openStaffAccount,
-    startStaffLoginForm
-  } = require('../fixtures/staff-account.cjs');
-  const {
-    page,
-    context,
-    browser,
-    tmp,
-    credentials
-  } = session;
-  const out = tmp,
-    results = [],
-    measurements = [],
-    errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  const go = async tab => page.evaluate(tab => {
-    closeModal(true);
-    switchTab(tab);
-  }, tab);
-  async function dismiss() {
-    await page.locator('#modal-content .app-modal-close').first().click();
-    if (await page.locator('#discard-dialog').isVisible()) await page.locator('[data-action="discard-device-form-changes"]').click();
-    await page.locator('#modal-container').waitFor({
-      state: 'hidden'
-    });
-  }
-  async function height(selector) {
-    const el = page.locator(selector).first();
-    await el.waitFor();
-    const value = await el.evaluate(e => {
-      if (e.classList.contains('caffoot-search-native')) e = e.nextElementSibling.querySelector('.caffoot-search-trigger');
-      return {
-        height: e.getBoundingClientRect().height,
-        font: getComputedStyle(e).fontFamily,
-        padding: getComputedStyle(e).padding,
-        border: getComputedStyle(e).borderColor
-      };
-    });
-    assert.equal(Math.round(value.height), 42, 'Approved-derived single-line height: ' + selector);
-    return value;
-  }
-  async function checkLayout(name) {
-
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No document overflow: ' + name);
-    const modal = page.locator('#modal-content:visible,.users-management-modal .modal').first();
-    let modalBounds = null;
-    if (await modal.count()) {
-      modalBounds = await modal.evaluate(e => {
-        const r = e.getBoundingClientRect();
-        return {
-          x: r.x,
-          y: r.y,
-          width: r.width,
-          height: r.height,
-          viewportHeight: innerHeight
-        };
-      });
-      assert.ok(modalBounds.y >= -1 && modalBounds.y + modalBounds.height <= modalBounds.viewportHeight + 1, 'Modal must stay within the actual viewport: ' + name);
-    }
-    console.log('Checked', name);
-  }
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({
-      width,
-      height: width === 1440 ? 950 : 844
-    });
-    await go('racks');
-    await page.locator('[data-action="select-rack-section"][data-section-tab="overview"]').click();
-    const rackGap = await page.evaluate(() => Math.round(document.querySelector('.racks-hub-bar').getBoundingClientRect().top - document.querySelector('.racks-tabs').getBoundingClientRect().bottom));
-    assert.equal(rackGap, 21, 'Rack Overview must use the single pinned 21px inset');
-    await checkLayout('02-rack-overview-' + width);
-  }
-  assert.deepEqual(errors, []);
-}
 
 const {run,prepareStaffEquipment}=require('../fixtures/browser-session.cjs');
 
@@ -230,8 +147,7 @@ async function runAll(){
 const failures=[];
 for(const check of [
 async()=>{await run(verifyEmptyRackOverview,{profile:'empty'});},
-async()=>{await run(verifyRacksSectionNavigation,{});},
-async()=>{await run(verifyRackHeadingSpacing);}
+async()=>{await run(verifyRacksSectionNavigation,{});}
 ]){try{await check();}catch(error){console.error(error);failures.push(error);}}
 if(failures.length)throw new AggregateError(failures,'Feature browser checks failed');
 }

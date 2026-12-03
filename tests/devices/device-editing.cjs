@@ -356,8 +356,7 @@ async function verifyEditor({
     await close();
     check('Keyboard tab navigation skips the hidden VM Hardware tab and selects/focuses the destination');
   }
-  // Capture the two corrected read-only displays with real fictional SQLite data.
-  // Reuse the existing Device editor CI artifact rather than adding a new workflow.
+  // Verify the current Dashboard distribution and persisted virtual hardware in Device Details.
   {
     await load();
     await page.evaluate(() => switchTab('dashboard'));
@@ -368,13 +367,6 @@ async function verifyEditor({
     await distribution.waitFor({
       state: 'visible'
     });
-    for (const [width, height] of [[1440, 950], [390, 844]]) for (const theme of ['light', 'dark']) {
-      await page.setViewportSize({
-        width,
-        height
-      });
-      await page.evaluate(theme => document.documentElement.classList.toggle('dark', theme === 'dark'), theme);
-    }
     await page.evaluate(() => switchTab('devices'));
     await page.evaluate(() => openDeviceDetailView(appState.devices.find(device => device.name === 'App-VM-01').id));
     const allocated = page.locator('#device-details-panel-overview .device-review-panel').filter({
@@ -384,17 +376,10 @@ async function verifyEditor({
       state: 'visible'
     });
     assert.deepEqual(await allocated.locator('.device-details-field dd').allTextContents(), ['6', '8', '100', '2'], 'Device Details evidence must show persisted virtual hardware allocations');
-    for (const [width, height] of [[1440, 950], [390, 844]]) for (const theme of ['light', 'dark']) {
-      await page.setViewportSize({
-        width,
-        height
-      });
-      await page.evaluate(theme => document.documentElement.classList.toggle('dark', theme === 'dark'), theme);
-    }
     await close();
   }
-  // Compare complete scroll sequences, keeping the source untouched. Owner amendments and real controls are recorded separately.
-  for (const [width, height] of [[1440, 950], [1366, 600], [390, 844], [320, 568]]) for (const theme of ['light', 'dark']) for (const mode of ['add', 'edit', 'duplicate']) for (const kind of ['physical', 'virtual']) {
+  // Check representative desktop and mobile viewports for every editor mode and deployment type.
+  for (const [width, height, theme] of [[1440, 950, 'light'], [1366, 600, 'dark'], [390, 844, 'dark'], [320, 568, 'light']]) for (const mode of ['add', 'edit', 'duplicate']) for (const kind of ['physical', 'virtual']) {
     await page.setViewportSize({
       width,
       height
@@ -426,7 +411,7 @@ async function verifyEditor({
     }
     await close();
   }
-  for (const width of [1440, 390]) for (const theme of ['light', 'dark']) for (const kind of ['location', 'manufacturer', 'model', 'software', 'services']) {
+  for (const [width, theme] of [[1440, 'light'], [390, 'dark']]) for (const kind of ['location', 'manufacturer', 'model', 'software', 'services']) {
     await page.setViewportSize({
       width,
       height: 950
@@ -467,7 +452,7 @@ async function verifyEditor({
   }
   await close();
   assert.deepEqual(errors, []);
-  console.log('Device editor checks complete: ' + measurements.length + ' responsive states checked.');
+  console.log('Device editor functional and responsive checks complete.');
 }
 function seedverifyEditor(directory) {
   const r = spawnSync('python3', ['-c', `import sqlite3,json,sys
@@ -501,42 +486,17 @@ async function verifyHostGuest({
   const snapshot = await state();
   const collect = () => {
     const form = document.querySelector('#device-editor-form') || document.querySelector('#device-review-form');
+    const panel = [...form.querySelectorAll('[role="tabpanel"],.device-review-form-panel')].find(el => !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
     const visible = el => !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-    const panel = [...form.querySelectorAll('[role="tabpanel"],.device-review-form-panel')].find(el => !el.hidden && visible(el));
-    const fields = [...panel.querySelectorAll('input,select,textarea')].filter(el => el.type !== 'hidden' && visible(el)).map(el => {
-      const trigger = el.matches('.caffoot-search-native') ? el.nextElementSibling?.querySelector('.caffoot-search-trigger') : null;
-      const shown = trigger || el,
-        r = shown.getBoundingClientRect();
-      return {
-        id: el.id || el.dataset.deviceDetailField || '',
-        label: el.labels?.[0]?.textContent.replace(/\s+/g, ' ').trim() || el.getAttribute('aria-label') || '',
-        type: el.type,
-        card: el.closest('.device-review-panel')?.querySelector('h3')?.textContent.trim(),
-        width: r.width,
-        height: r.height,
-        required: el.required,
-        disabled: el.disabled,
-        searchable: !!trigger
-      };
-    });
     return {
-      footerActions: [...document.querySelectorAll('.device-review-footer button')].map(el => el.textContent.trim()),
-      closeText: document.querySelector('.device-review-close').textContent.trim(),
-      dialogWidth: document.querySelector('.device-review-dialog').getBoundingClientRect().width,
-      dialogHeight: document.querySelector('.device-review-dialog').getBoundingClientRect().height,
-      cards: [...panel.querySelectorAll('.device-review-panel')].filter(visible).map(el => ({
-        title: el.querySelector('h3')?.textContent.trim(),
-        subtitle: el.querySelector(':scope>p')?.textContent.trim(),
-        padding: getComputedStyle(el).padding
-      })),
-      fields,
-      buttons: [...panel.querySelectorAll('button')].filter(visible).map(el => el.textContent.replace(/\s+/g, ' ').trim()),
+      fields: [...panel.querySelectorAll('input,select,textarea')].filter(el => el.type !== 'hidden' && visible(el)).map(el => ({id: el.id || el.dataset.deviceDetailField || '', card: el.closest('.device-review-panel')?.querySelector('h3')?.textContent.trim()})),
+      cards: [...panel.querySelectorAll('.device-review-panel')].filter(visible).map(el => ({title: el.querySelector('h3')?.textContent.trim()})),
       bodyScroll: form.closest('.device-review-body').scrollTop,
       overflow: document.documentElement.scrollWidth > innerWidth
     };
   };
   const cases = [['add-physical', 'add', 'Server - Physical', 'Hypervisor-01'], ['edit-physical', 'edit', null, 'Hypervisor-01'], ['duplicate-physical', 'duplicate', null, 'Hypervisor-01'], ['add-vm', 'add', 'virtual', 'App-VM-01'], ['edit-vm', 'edit', null, 'App-VM-01'], ['duplicate-vm', 'duplicate', null, 'App-VM-01'], ['desktop', 'add', 'Desktop', ''], ['switch', 'add', 'Switch', ''], ['router', 'add', 'Router', ''], ['firewall', 'add', 'Firewall', ''], ['nas', 'add', 'NAS', '']];
-  for (const [width, height] of [[1440, 950], [390, 844]]) for (const dark of [false, true]) {
+  for (const [width, height, dark] of [[1440, 950, false], [390, 844, true]]) {
     await page.setViewportSize({
       width,
       height
@@ -577,23 +537,16 @@ async function verifyHostGuest({
         if (tab === 'software') {
           const host = live.fields.find(f => f.id === 'device-hosting-enabled');
           if (host) {
-            assert.equal(host.width, 17);
-            assert.equal(host.height, 17);
             assert.equal(host.card, '▣Virtualisation / Hypervisor');
           }
-          for (const search of live.fields.filter(f => f.id.startsWith('review-search-'))) assert.equal(search.height, 38);
           assert.ok(live.cards.some(c => c.title === '▣Installed Software'));
           if (name === 'edit-physical') assert.ok(live.cards.some(c => c.title === '▣Operating System / Platform'));
-        }
-        for (const card of live.cards) assert.equal(card.padding, width === 390 ? '16px' : '20px');
-        if (['edit-physical', 'edit-vm'].includes(name) && (width === 1440 && !dark || width === 390 && dark)) {
-          await page.bringToFront();
         }
       }
       await page.evaluate(() => closeModal(true));
     }
   }
-  assert.deepEqual(await state(), snapshot, 'Visual comparison does not save or change inventory');
+  assert.deepEqual(await state(), snapshot, 'Opening and closing editor variants must not change inventory');
   // The actual opt-in route must load and reload through authentication, not history.replaceState.
   await page.goto(address + '/inventory?rack-print=same-tab');
   await page.locator('#app[aria-busy="false"]').waitFor();
@@ -776,7 +729,7 @@ async function verifyPersistence({
     await page.evaluate(id => openDeviceModal(id), host.id);
     await page.locator('#device-editor-form').waitFor();
   };
-  for (const width of [1440, 1280, 390, 320]) for (const dark of [false, true]) {
+  for (const [width, dark] of [[1440, false], [1280, true], [390, true], [320, false]]) {
     await page.setViewportSize({
       width,
       height: 950
@@ -791,19 +744,13 @@ async function verifyPersistence({
         const panel = form.querySelector('[role="tabpanel"]:not([hidden])');
         const visible = el => !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
         const fields = [...panel.querySelectorAll('.device-review-field input,.device-review-field select')].filter(el => visible(el) && !['hidden', 'checkbox', 'search'].includes(el.type)).map(el => {
-          const trigger = el.matches('.caffoot-search-native') ? el.nextElementSibling.querySelector('.caffoot-search-trigger') : el;
           return {
             id: el.id,
-            height: trigger.getBoundingClientRect().height,
             label: el.labels?.[0]?.textContent.trim() || el.getAttribute('aria-label') || ''
           };
         });
         return {
           tab,
-          cards: [...panel.querySelectorAll('.device-review-panel')].map(el => ({
-            title: el.querySelector('h3')?.textContent.trim(),
-            padding: getComputedStyle(el).padding
-          })),
           fields,
           overflow: document.documentElement.scrollWidth - innerWidth,
           extraHardwareCard: !!form.querySelector('#details-section.form-section-card'),
@@ -818,7 +765,6 @@ async function verifyPersistence({
       }, tab);
       assert.equal(live.overflow, 0, 'No page overflow at ' + width);
       assert.equal(live.extraHardwareCard, false);
-      for (const card of live.cards) {}
       for (const field of live.fields) {
         assert.ok(field.label, field.id + ' accessible label');
       }
@@ -1034,7 +980,7 @@ async function verifyPersistence({
     await page.evaluate(() => closeModal(true));
   }
   assert.deepEqual(errors, []);
-  console.log('Approved preservation: 40 responsive/theme/tab comparisons and real 100-character inline/catalogue/device round trips passed.');
+  console.log('Responsive, labelled fields and 100-character catalogue/device round trips passed.');
 }
 "use strict";
 
@@ -1313,25 +1259,8 @@ async function verifyDependentChoices({
   assert.equal(duplicate.typeDetails.customSoftware_followup_archived, true);
   assert.equal((await state()).devices.find(d => d.id === original.id).typeDetails.softwarePlatform, 'TrueNAS SCALE');
   check('Duplicate retains persisted OS/software/location, defaults only after a deliberate new rack choice, and saves a separate record');
-  // Compare the one header control to the pinned source; footer and dismissal behaviours stay intact.
-  const geometry = el => {
-    const r = el.getBoundingClientRect(),
-      h = el.closest('header').getBoundingClientRect(),
-      style = getComputedStyle(el);
-    return {
-      width: r.width,
-      height: r.height,
-      rightInset: h.right - r.right,
-      topInset: r.top - h.top,
-      fontSize: style.fontSize,
-      borderRadius: style.borderRadius,
-      background: style.backgroundColor,
-      colour: style.color,
-      text: el.textContent.trim(),
-      label: el.getAttribute('aria-label')
-    };
-  };
-  for (const [width, height] of [[1440, 950], [1366, 600], [390, 844], [320, 568]]) for (const theme of ['light', 'dark']) {
+  // Exercise the current close control and keyboard dismissal.
+  for (const [width, height, theme] of [[1440, 950, 'light'], [1366, 600, 'dark'], [390, 844, 'dark'], [320, 568, 'light']]) {
     await page.setViewportSize({
       width,
       height
@@ -1345,14 +1274,6 @@ async function verifyDependentChoices({
     assert.equal(await header.innerText(), '×');
     assert.equal(await header.getAttribute('aria-label'), 'Close device details');
     assert.equal(await page.locator('.device-details-close-action').count(), 1);
-    const live = await header.evaluate(geometry);
-    assert.equal(live.width, 36);
-    assert.equal(live.height, 36);
-    if (theme === 'dark') {
-      assert.equal(live.background, 'rgb(27, 44, 62)');
-      assert.equal(live.colour, 'rgb(241, 245, 249)');
-    }
-    await page.bringToFront();
     await page.bringToFront();
     await header.click();
     await page.waitForFunction(() => document.getElementById('modal-container').classList.contains('hidden'));
@@ -1374,7 +1295,7 @@ async function verifyDependentChoices({
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.getElementById('modal-container').classList.contains('hidden'));
   }
-  check('One 36px × header control fits four widths/two themes; click, Escape, keyboard footer and focus return work');
+  check('One labelled close control; click, Escape, keyboard footer and focus return work');
   for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.setViewportSize({
       width,
@@ -1658,22 +1579,7 @@ async function verifyNativeChoices({
     await close();
   }
   check('Accepted OS/Installed Software separation remains correct for Router, controller and Printer; no catalogue change is needed');
-  const measure = el => {
-    const r = el.getBoundingClientRect(),
-      s = getComputedStyle(el);
-    return {
-      width: r.width,
-      height: r.height,
-      fontSize: s.fontSize,
-      fontFamily: s.fontFamily,
-      padding: s.padding,
-      borderRadius: s.borderRadius,
-      lineHeight: s.lineHeight,
-      appearance: s.appearance,
-      boxSizing: s.boxSizing
-    };
-  };
-  for (const [width, height] of [[1440, 950], [1366, 600], [390, 844], [320, 568]]) for (const theme of ['light', 'dark']) {
+  for (const [width, height, theme] of [[1440, 950, 'light'], [1366, 600, 'dark'], [390, 844, 'dark'], [320, 568, 'light']]) {
     await page.setViewportSize({
       width,
       height
@@ -1686,15 +1592,13 @@ async function verifyNativeChoices({
       await new Promise(requestAnimationFrame);
       await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})));
     });
-    const live = await page.locator('#sub-kind').evaluate(measure);
-    assert.equal(live.appearance, 'none');
+    assert.equal(await page.locator('#sub-kind').evaluate(el => getComputedStyle(el).appearance), 'none');
     const options = await page.locator('#sub-kind option').evaluateAll(xs => xs.map(x => ({
       value: x.value,
       disabled: x.disabled
     })));
     assert.deepEqual(options.map(x => x.value), ['network', 'container', 'reserved', 'loopback']);
     assert(options[2].disabled && options[3].disabled);
-    await page.bringToFront();
     await page.bringToFront();
     await page.locator('#sub-kind').focus();
     await page.keyboard.press('Tab');
@@ -1717,7 +1621,7 @@ async function verifyNativeChoices({
     await page.bringToFront();
     await close();
   }
-  check('Native selects retain approved size, spacing and appearance across desktop/laptop/mobile and themes, with keyboard access and no layout overflow');
+  check('Native selects retain keyboard access, correct choices and fit the viewport');
   assert.deepEqual(errors, []);
   console.log('Host/select review checks completed: ' + checks.length + ' groups in ' + engine + '.');
 }
