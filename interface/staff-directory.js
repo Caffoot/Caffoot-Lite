@@ -412,7 +412,18 @@ function renderDepartments() {
     }
     if(action==='department-add'&&canEditDepartments()){openDepartmentDialog(null,control);return;}
     const department=managedDepartments.find(item=>item.id===id);
-    if(action==='department-edit'&&department&&canEditDepartments()){openDepartmentDialog(department,control);return;}
+    if(action==='department-edit'&&department&&canEditDepartments()){
+      // Equipment changes can make the directory's cached deletion hint stale.
+      control.disabled=true;
+      void request('/api/departments/'+encodeURIComponent(id)).then(({department:current})=>{
+        if(!control.isConnected||!canEditDepartments())return;
+        const latest=managedDepartments.find(item=>item.id===id);
+        if(!latest)return;
+        Object.assign(latest,current);
+        openDepartmentDialog(latest,control);
+      }).catch(error=>config.notify(error.message,'error')).finally(()=>{if(control.isConnected)control.disabled=false;});
+      return;
+    }
     if(action==='department-close'){closeDepartmentDialog(true);return;}
     if(action==='department-toggle'&&department&&canEditDepartments()){
       const archived=!department.archived;

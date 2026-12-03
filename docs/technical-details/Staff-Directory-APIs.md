@@ -174,7 +174,7 @@ Reactivation permits new membership again.
 
 Department deletion checks current Staff references and historical Staff Department
 IDs recorded in the existing audit history, including the former Department when
-membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
+membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The draft correction retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point; the delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
 
 ## Static Test References
 

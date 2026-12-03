@@ -60,7 +60,7 @@ The picker uses UTC arithmetic for date-only movement, but its Today default use
 
 Search/filter/sort controls, unsaved form values, catalogue suggestions, tab scroll positions, navigation and print views can operate entirely in the browser over authorised data. They do not write SQLite simply because the screen redraws. Settings, inventory and domain writes require their explicit API operation.
 
-Main's Lifecycle Clear Filters listener defers its refresh with `queueMicrotask`. The development checkpoint changes only this callback to `setTimeout(..., 0)`. That correction is unverified and must not be described as published, accepted or successfully tested.
+Main's Lifecycle Clear Filters listener defers its refresh with `queueMicrotask`. The development checkpoint changes only this callback to `setTimeout(..., 0)`. The correction passed the Chromium Dashboard journey in [Browser #860](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47194847145); it is not published or owner-accepted.
 
 ## Device And Rack Compatibility Controls
 

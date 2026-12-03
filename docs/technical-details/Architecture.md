@@ -10,7 +10,7 @@ The Docker version of Caffoot Lite is a small web application, not a collection 
 
 ## The Implemented Pieces
 
-This describes the published v2.2.1 application on [main](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390). The draft Lifecycle Dashboard reset correction is not yet runtime verified; see [Development Status](../development-guide/Development-Status.md).
+This describes the published v2.2.1 application on [main](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390). The draft Lifecycle Dashboard reset correction passed Chromium; the draft Department management correction remains unverified. See [Development Status](../development-guide/Development-Status.md).
 
 | Part | Source | Responsibility |
 | --- | --- | --- |

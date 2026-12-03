@@ -26,6 +26,11 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('departments'));
+  // An unused Department still offers deletion in its management dialogue.
+  await page.locator('[data-staff-action="department-edit"][data-id="' + other.id + '"]').click();
+  await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
+  assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 1);
+  await page.keyboard.press('Escape');
   await page.locator(`[data-staff-action="department-details"][data-id="${department.id}"]`).click();
   await page.getByRole('tab', {name: 'Overview', exact: true}).waitFor();
   await page.getByRole('tab', {name: 'Staff Members', exact: true}).click();
@@ -37,6 +42,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.keyboard.press('End');
   assert.equal(await page.getByRole('tab', {name: 'History', exact: true}).getAttribute('aria-selected'), 'true');
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
+  await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
   await page.getByLabel('Department Name *', {exact: true}).fill('Unsaved name');
   await page.keyboard.press('Escape');
@@ -106,6 +112,13 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.locator('#department-tab-history').click();
   await page.locator('#department-panel-history').getByText('Device Returned', {exact: true}).first().waitFor();
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
+  await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
+  assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
+  await page.keyboard.press('Escape');
+  // The list's Manage action must also respect the newly recorded history.
+  await page.locator('[data-staff-action="department-back"]').click();
+  await page.locator('[data-staff-action="department-edit"][data-id="' + other.id + '"]').click();
+  await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
   await page.keyboard.press('Escape');
   await page.reload();
@@ -126,7 +139,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await response;
   await page.unroute(routePattern);
   assert.equal(await page.locator('.department-details').count(), 0);
-  assert.ok(await page.getByRole('button', {name: 'Add Department', exact: true}).isVisible());
+  assert.ok(await page.getByRole('button', {name: '+ Add Department', exact: true}).isVisible());
 }
 
 if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).catch(error => {console.error(error); process.exitCode = 1;});
