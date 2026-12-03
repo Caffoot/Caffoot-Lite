@@ -6,8 +6,8 @@ services:
       context: ../../../..
       dockerfile: Dockerfile
     environment:
-      # Set your organisation's IANA time zone. "Europe/London" is a UK example only.
-      TZ: "${TZ:?Set TZ to your organisation's IANA time zone}"
+      # Change this to your local time zone. Europe/London is a UK example.
+      TZ: "Europe/London"
       CAFFOOT_WEB_ADDRESS: "${CAFFOOT_WEB_ADDRESS:?Set the HTTPS browser address in CAFFOOT_WEB_ADDRESS}"
       CAFFOOT_SERVER_ADDRESS: "${CAFFOOT_SERVER_ADDRESS:?Set the server IP or hostname in CAFFOOT_SERVER_ADDRESS}"
       CAFFOOT_PORT: "${CAFFOOT_PORT:-8080}"

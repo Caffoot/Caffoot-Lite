@@ -557,6 +557,9 @@ class MaintenancePreflightTests(unittest.TestCase):
             self.write(str(name).replace("v2.2", "v2.2.1"),
                        content.replace("v2.2", "v2.2.1"))
         (self.root / "portainer-v2.2.yaml").unlink()
+        for name in ("portainer-v2.2.1.yaml",
+                     "docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml"):
+            self.change(name, "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London")
         self.write("docs/historical/portainer/portainer-v2.2.yaml",
                    "image: ghcr.io/caffoot/caffoot-lite:v2.2\n")
 
@@ -664,13 +667,15 @@ class MaintenancePreflightTests(unittest.TestCase):
             ("docs/historical/development-handovers/v2.2.1.md", "Release acceptance: complete", "Pending"),
             ("portainer-v2.2.1.yaml", "ghcr.io/caffoot/caffoot-lite:v2.2.1", "private:review"),
             ("docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml", "services:", "ports: [9999:8080]\nservices:"),
-            ("portainer-v2.2.1.yaml", "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London"),
+            ("portainer-v2.2.1.yaml", 'TZ: "Europe/London"', 'TZ: "Invalid/Zone"'),
         )
         for name, before, after in mutations:
             with self.subTest(name=name):
                 self.prepare_final_maintenance_release()
                 self.assertIn(before, (self.root / name).read_text())
                 self.change(name, before, after)
+                if before == 'TZ: "Europe/London"':
+                    self.change("docs/how-tos/features-and-instructions/v2.2.1/portainer-v2.2.1.yaml", before, after)
                 with self.assertRaises(ReleasePreflightError):
                     check_release_files(self.root, "v2.2.1")
 

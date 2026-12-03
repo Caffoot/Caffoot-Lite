@@ -15,8 +15,8 @@ services:
     container_name: caffoot-lite
     restart: unless-stopped
     environment:
-      # Set your organisation's IANA time zone. "Europe/London" is a UK example only.
-      TZ: "${TZ:?Set TZ to your organisation's IANA time zone}"
+      # Change this to your local time zone. Europe/London is a UK example.
+      TZ: "Europe/London"
       CAFFOOT_WEB_ADDRESS: "https://192.168.1.100:8443"
       CAFFOOT_SERVER_ADDRESS: "192.168.1.100"
       CAFFOOT_PORT: "8443"
