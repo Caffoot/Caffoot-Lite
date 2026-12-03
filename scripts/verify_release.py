@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import unquote
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 GUIDE_NAMES = {
@@ -203,10 +204,20 @@ def _heading_anchors(text):
     return anchors
 
 
-def _check_required_time_zone(stack):
-    """Require the operator to supply their organisation's IANA time zone."""
-    if not re.search(r'^\s*TZ:\s*"\$\{TZ:\?[^}]*IANA[^}]+\}"\s*$', stack, re.M):
-        raise ReleasePreflightError("Portainer stack must require a configurable IANA TZ")
+def _check_required_time_zone(stack, *, allow_literal=False):
+    """Preserve the older expression; allow a valid explicit zone for v2.2.1."""
+    if re.search(r'^\s*TZ:\s*"\$\{TZ:\?[^}]*IANA[^}]+\}"\s*$', stack, re.M):
+        return
+    if allow_literal:
+        match = re.search(r'^\s*TZ:\s*"([^"\n]+)"\s*$', stack, re.M)
+        if match:
+            try:
+                ZoneInfo(match.group(1))
+            except (ZoneInfoNotFoundError, ValueError):
+                pass
+            else:
+                return
+    raise ReleasePreflightError("Portainer stack must require a configurable IANA TZ")
 
 
 def _current_section(text, heading, name):
@@ -606,7 +617,7 @@ def _check_release_files(root, version, *, allow_unreleased_readme=False, mainte
             )
 
     if tuple(map(int, version[1:].split("."))) >= (2, 2):
-        _check_required_time_zone(stack)
+        _check_required_time_zone(stack, allow_literal=version == "v2.2.1")
         if maintenance:
             scope = publication_notice_scope(root, version)
             for name, before, after in (
