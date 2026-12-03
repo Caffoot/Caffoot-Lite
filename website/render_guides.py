@@ -160,6 +160,8 @@ def render(repo, output):
                     t.attrSet(attr, '/#install')
                     continue
                 revision = '2f92aaf0993bc2a61690ae0a54000314c8b6ac37'  # Reviewed source for non-guide links.
+                if target == BASE + 'v2.2.1/compose-v2.2.1.yaml':
+                    revision = 'a0ed9e45053ff92eeb2bde7880cf47792bf57ad0'  # Updated published Compose example.
                 t.attrSet(attr, GITHUB + 'blob/' + revision + '/' + target + ('#' + u.fragment if fragment else ''))
                 continue
             t.attrSet(attr, relative(page, destination))
