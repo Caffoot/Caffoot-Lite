@@ -126,6 +126,10 @@ async function checkDashboard(session) {
   await page.locator('#lifecycle-search').fill('absent name');
   assert.match(await page.locator('[data-lifecycle-results]').innerText(), /No Devices match/);
   await page.getByRole('button', {name: 'Clear Filters', exact: true}).click();
+  // Wait for the results to update after the filters reset.
+  await page.locator('[data-lifecycle-results]').getByText('Reception-PC', {exact: true}).waitFor();
+  assert.equal(await page.locator('#lifecycle-search').inputValue(), '');
+  assert.equal(await page.locator('#lifecycle-attention').inputValue(), 'all');
   assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
   for (const width of [390, 1440]) {
     await page.setViewportSize({width, height: 900});
