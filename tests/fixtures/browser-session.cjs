@@ -29,15 +29,7 @@ async function persisted(page, test, label) {
   }
   throw Error(label + ' not saved centrally; toast: ' + await page.locator('#toast-message').textContent());
 }
-async function modal(page, name) {
-  await page.locator('#app[aria-busy="false"]').waitFor();
-  await page.waitForFunction(() => document.querySelector('#modal-container')?.classList.contains('hidden'));
-  await page.evaluate(name => {
-    if (typeof window[name] !== 'function') throw Error('Missing application modal ' + name);
-    window[name]();
-  }, name);
-}
-async function run(check, {seed, fresh = false, prepare, profile = 'browser'} = {}) {
+async function run(check, {fresh = false, prepare, profile = 'browser'} = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-browser-'));
   const logfile = path.join(tmp, 'server.log');
   let server, browser;
@@ -45,7 +37,6 @@ async function run(check, {seed, fresh = false, prepare, profile = 'browser'} = 
     if (!fresh) {
       const result = spawnSync('python3', ['tests/fixtures/browser_inventory.py', tmp, profile], {cwd: root, encoding: 'utf8'});
       assert.equal(result.status, 0, result.stderr);
-      if (seed) await seed(tmp);
     }
     const log = fs.openSync(logfile, 'w');
     server = spawn('python3', ['-m', 'backend.server'], {cwd: root, stdio: ['ignore', log, log], env: {
@@ -96,7 +87,7 @@ async function run(check, {seed, fresh = false, prepare, profile = 'browser'} = 
       identity.owner = (await context.cookies(address)).find(cookie => cookie.name === identity.cookie).value;
       fs.writeFileSync(identityPath, JSON.stringify(identity));
     }
-    const session = {page, context, browser, credentials, out: tmp, folder: tmp, fixtureDirectory: tmp, tmp, root, address, errors, python, mfaCode};
+    const session = {page, context, browser, credentials, tmp, address, errors, python, mfaCode};
 
     if (prepare) {
       await prepare(session);
@@ -118,20 +109,4 @@ async function run(check, {seed, fresh = false, prepare, profile = 'browser'} = 
     fs.rmSync(tmp, {recursive: true, force: true});
   }
 }
-module.exports = {run, root, address, python, mfaCode, state, persisted, modal};
-
-async function prepareStaffEquipment(session) {
- const {context,address}=session;
- const current=await(await context.request.get(address+'/api/session')).json();
- const headers={Origin:address,'X-CSRF-Token':current.csrf_token};
- const save=async(route,data)=>{const r=await context.request.post(address+route,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
- const department=(await save('/api/departments',{name:'Fictional Operations'})).department;
- const other=(await save('/api/departments',{name:'Fictional Facilities'})).department;
- const person=(await save('/api/staff-members',{firstName:'Morgan',lastName:'Reed',email:'morgan@example.test',departmentId:department.id,login:{username:'morgan.reed',password:'Fictional-Password-2026!'}})).staffMember;
- const deviceId='correction-printer';await save('/api/devices/create',{record:{id:deviceId,name:'Fictional Shared Printer',type:'Printer',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
- await save('/api/devices/create',{record:{id:'correction-laptop',name:'Fictional Personal Laptop',type:'Laptop',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
- await save('/api/equipment/assignments',{recipientKind:'staff',recipientId:person.id,devices:[{id:'correction-laptop',revision:0}]});
-
-Object.assign(session,{department,other,person,deviceId});
-}
-module.exports.prepareStaffEquipment=prepareStaffEquipment;
+module.exports = {run, mfaCode, state, persisted};

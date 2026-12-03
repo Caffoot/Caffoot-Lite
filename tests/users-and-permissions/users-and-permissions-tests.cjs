@@ -1,7 +1,28 @@
 // Check native role choices and the separate preview/confirmation interface.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
-const {openStaffAccount} = require('../fixtures/staff-account.cjs');
+
+// Open the linked Staff account through the existing directory controls.
+async function openStaffAccount(page,username,tab='personal') {
+ await page.locator('#app[aria-busy="false"]').waitFor();
+ const close=page.locator('[data-staff-account-modal] [data-action="users-close-editor"]').first();
+ if(await close.isVisible())await close.click();
+ const list=page.locator('.preview-staff-directory');
+ await page.evaluate(async()=>{
+  switchTab('staff');
+  await window.caffootStaffDirectory.refresh();
+ });
+ if(!await list.isVisible())await page.locator('[data-staff-action="staff-back"]').first().click();
+ await list.waitFor();
+ await page.locator('#staff-directory-search').fill(username);
+ await page.locator('[data-staff-id]').filter({has:page.getByText('Username: '+username,{exact:true})})
+  .getByRole('button',{name:'View Details'}).click();
+ const button=page.getByRole('button',{name:'Manage Permissions'});
+ await button.click();
+ await page.locator('[data-staff-account-modal] [role="dialog"]').waitFor();
+ await page.locator('[data-account-tab="'+tab+'"]').click();
+ return button;
+}
 
 async function checkNativePermissions({page}) {
   await page.evaluate(() => switchTab('users'));
