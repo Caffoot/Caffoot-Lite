@@ -2,12 +2,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
-const {createHash}=require('node:crypto');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),base='ff7a088bbe8e24322c84106e417ab1b03f3dfe70';
+const root=path.resolve(__dirname,'..','..');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-department-details-'));
-const output=process.env.CAFFOOT_DEPARTMENT_OUTPUT||path.join(tmp,'screenshots');
-fs.mkdirSync(output,{recursive:true});
 const address='https://127.0.0.1:8080';
 let browser,server;
 function py(code,args=[]){
@@ -115,9 +112,7 @@ async function main(){
  assert.deepEqual(await page.locator('.department-metrics .statnum').allTextContents(),['3','1','Active']);
  assert.ok(requests.some(url=>url.includes('/api/staff-members?limit=100&offset=100')));
  assert.equal(await page.locator('[data-staff-action="department-edit"]').count(),1);
- const sourceHashes=Object.fromEntries(['interface/application.js','interface/staff-directory.js','interface/styles/staff.css','interface/styles/shared.css','interface/styles/users.css','interface/styles/device-details.css'].map(file=>[file,createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')]));
- const report={base,sourceHashes,browser:await browser.version(),sourceRevision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),captures:{}};
- async function capture(target,name){
+ async function checkResponsiveLayout(target,name){
   await target.evaluate(()=>window.scrollTo(0,0));await target.waitForTimeout(250);
   const geometry=await target.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));
   assert.ok(geometry.width<=geometry.viewport,JSON.stringify({name,...geometry}));
@@ -128,12 +123,11 @@ async function main(){
    }).length);
    assert.equal(overlaps,0,'Department names must fit beside the existing action column');
   }
-  await target.screenshot({path:path.join(output,name+'.png'),fullPage:true});report.captures[name]=geometry;
  }
  await page.locator('[data-staff-action="department-back"]').click();
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:width===390?844:1050});
-  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await capture(page,`directory-${width}-${theme}`);}
+  for(const theme of ['light','dark']){await page.evaluate(theme=>caffootSetTheme(theme),theme);await checkResponsiveLayout(page,`directory-${width}-${theme}`);}
  }
  await open();
  for(const width of [1440,390]){
@@ -144,7 +138,7 @@ async function main(){
     await page.getByRole('tab',{name:label,exact:true}).click();
     assert.equal(await page.getByRole('tab',{name:label,exact:true}).getAttribute('aria-selected'),'true');
     assert.ok(await page.locator('#department-panel-'+tab).isVisible());
-    await capture(page,`${tab}-${width}-${theme}`);
+    await checkResponsiveLayout(page,`${tab}-${width}-${theme}`);
    }
   }
  }
@@ -177,7 +171,7 @@ async function main(){
  for(const [tab,label] of [['staff','Staff Members'],['equipment','Equipment'],['history','History']]){
   await page.getByRole('tab',{name:label,exact:true}).click();
   assert.equal(await page.locator('#department-panel-'+tab+' tbody tr').count(),0);
-  await capture(page,'empty-'+tab);
+  await checkResponsiveLayout(page,'empty-'+tab);
  }
  for(const [name,info] of Object.entries(readerInfo)){
   const limited=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:390,height:844}});
@@ -193,7 +187,7 @@ async function main(){
   if(name!=='department-staff')assert.ok(!calls.some(url=>url.includes('/api/staff-members')));
   if(name!=='department-devices')assert.ok(!calls.some(url=>url.includes('/api/equipment/assignments')||url.includes('/api/inventory/devices')));
   assert.ok(!(await reader.locator('.department-details').innerText()).includes('Morgan Reed')||name==='department-staff');
-  await reader.evaluate(()=>caffootSetTheme('dark'));await capture(reader,name+'-390-dark');
+  await reader.evaluate(()=>caffootSetTheme('dark'));await checkResponsiveLayout(reader,name+'-390-dark');
   if(name==='department-only'){
    await reader.getByRole('tab',{name:'History',exact:true}).click();
    assert.ok((await reader.locator('#department-panel-history').innerText()).includes('No Recorded Activity Available'));
@@ -218,7 +212,7 @@ async function main(){
  await page.locator('.department-status .badge').filter({hasText:'Archived'}).waitFor();
  await page.getByRole('tab',{name:'Equipment',exact:true}).click();
  assert.ok((await page.locator('#department-panel-equipment').innerText()).includes('Accounts Printer'));
- await page.setViewportSize({width:390,height:844});await capture(page,'archived-equipment-390-dark');
+ await page.setViewportSize({width:390,height:844});await checkResponsiveLayout(page,'archived-equipment-390-dark');
  await page.locator('[data-staff-action="department-edit"]').click();
  assert.equal(await page.locator('[data-staff-action="department-toggle"]').textContent(),'Reactivate');
  page.once('dialog',dialog=>dialog.accept());await page.locator('[data-staff-action="department-toggle"]').click();
@@ -231,10 +225,8 @@ async function main(){
  assert.deepEqual(await page.locator('.department-metrics .statnum').allTextContents(),['3','Not Available','Active']);
  await page.getByRole('tab',{name:'Equipment',exact:true}).click();
  assert.equal(await page.locator('#department-panel-equipment tbody tr').count(),0);
- await capture(page,'devices-disabled-390-dark');
+ await checkResponsiveLayout(page,'devices-disabled-390-dark');
  assert.deepEqual(errors,[]);
- report.checks=['Four tabs and keyboard navigation','Add and Manage dismissal restores focus without saving','Paginated Staff counts and existing Staff Details','Canonical Department-only equipment and genuine history','Independent read-only access and private states','Desktop/mobile light/dark with no document overflow','Read-only data preservation','Existing manage/archive/reactivate controls','Devices feature-off'];
- fs.writeFileSync(path.join(output,'checks.json'),JSON.stringify(report,null,2)+'\n');
- console.log('Department Details browser checks passed; '+Object.keys(report.captures).length+' genuine captures; no page errors.');
+ console.log('PASS: Department Details navigation, focus, permissions, data preservation and responsive layout; no page errors.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server)server.kill('SIGTERM');});

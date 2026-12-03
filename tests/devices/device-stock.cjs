@@ -2,9 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-device-stock-'));
-const output=process.env.CAFFOOT_DEVICE_STOCK_OUTPUT||path.join(temporary,'evidence');
-fs.mkdirSync(output,{recursive:true});
+const root=path.resolve(__dirname,'..','..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-device-stock-'));
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8101';
 let browser,server,log,page;
 function python(code,args=[]){
@@ -60,19 +58,15 @@ async function main(){
   return (await context.request.get(address+'/api/session')).json();
  }
  const session=await login(owner,'owner','Fictional-Owner-Password-2026!');
- page=await owner.newPage();const errors=[],screens=[];page.setDefaultTimeout(10000);
+ page=await owner.newPage();const errors=[];page.setDefaultTimeout(10000);
  page.on('pageerror',failure=>errors.push(String(failure)));
- async function captureChangedScreen(name,selector){
-  if(process.env.CAFFOOT_DEVICE_CAPTURE!=='1')return;
+ async function checkResponsiveLayout(name,selector){
   for(const width of [1440,390])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height:1050});
    await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),theme==='dark');
    await page.locator(selector).scrollIntoViewIfNeeded();
-   const file=name+'-'+(width===1440?'desktop':'mobile')+'-'+theme+'.png';
-   await page.screenshot({path:path.join(output,file),fullPage:true});
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+file);
-   screens.push(file);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+name+' '+width+' '+theme);
   }
   await page.setViewportSize({width:1440,height:1050});await page.evaluate(()=>{localStorage.setItem('caffoot_theme_preference','light');caffootApplyTheme();});
  }
@@ -94,14 +88,14 @@ async function main(){
  assert.equal(await page.locator('#dev-model').inputValue(),'OptiPlex');
  assert.equal(await page.locator('#dev-ip').inputValue(),'');
  assert.equal((await item()).quantityStateBalances.ready,10);
- await captureChangedScreen('get-from-stock','#device-stock-controls');
+ await checkResponsiveLayout('get-from-stock','#device-stock-controls');
  await page.locator('#dev-name').fill('Fictional Stock Computer');
  await page.locator('#dev-location').selectOption('Unknown');
  await page.locator('#device-form-tab-hardware').click();
  assert.equal(await page.locator('[data-device-detail-field="memory"]').inputValue(),'16');
  assert.equal(await page.locator('[data-device-detail-field="processor"]').inputValue(),'Fictional CPU');
  assert.equal(await page.locator('[data-device-detail-field="storageType"]').inputValue(),'NVMe SSD');
- await captureChangedScreen('desktop-storage-type','[data-device-detail-field="storageType"]');
+ await checkResponsiveLayout('desktop-storage-type','[data-device-detail-field="storageType"]');
  await page.locator('#device-form-tab-general').click();
  const responsePromise=page.waitForResponse(r=>r.url().endsWith('/api/it-assets/register-device')&&r.request().method()==='POST');
  await page.locator('.device-review-footer [type="submit"]').click();
@@ -118,7 +112,7 @@ async function main(){
  assert.equal(await readiness.evaluate(control=>control.validity.rangeUnderflow),true);
  assert.match(await page.locator('#stock-readiness-summary').textContent(),/Registered Ready Devices cannot be changed here/);
  await readiness.fill('10');
- await captureChangedScreen('stock-registration-action','#stock-item-details');
+ await checkResponsiveLayout('stock-registration-action','#stock-item-details');
  await page.locator('[data-stock-action="register-device"]').click();
  await page.locator('#device-stock-feedback').filter({hasText:'From Stock:'}).waitFor();
  assert.equal(await page.locator('#dev-name').inputValue(),'');
@@ -131,7 +125,7 @@ async function main(){
  await page.locator('#stock-reissue-form').waitFor();
  await page.locator('#stock-recipientId option[value="retained-person"]').waitFor({state:'attached'});
  await page.locator('#stock-recipientId').selectOption('retained-person');
- await captureChangedScreen('reissue-existing-device','#stock-reissue-form');
+ await checkResponsiveLayout('reissue-existing-device','#stock-reissue-form');
  const reissued=page.waitForResponse(r=>r.url().endsWith('/api/it-assets/reissue-device')&&r.request().method()==='POST');
  await page.locator('#stock-reissue-form [type="submit"]').click();
  const reissueResponse=await reissued;assert.equal(reissueResponse.status(),200,await reissueResponse.text());
@@ -154,11 +148,8 @@ async function main(){
  const savedDevices=await (await owner.request.get(address+'/api/inventory/state')).json();
  assert.ok(savedDevices.devices.some(device=>device.name==='Fictional Stock Computer'));
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify({checks:['Existing Add Device Form','Shared Prefill Only','Atomic Accounting','Stock Entry Point','Cancellation Has No Writes','Separate Reissue Route','Canonical Staff Assignment'],pageErrors:errors,screenshots:screens,source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim()},null,2));
  console.log('PASS: existing Add Device and stock entry routes, shared prefill, atomic registration, cancellation and canonical reissue.');
 }
 main().catch(async failure=>{
- fs.writeFileSync(path.join(output,'failure.txt'),String(failure)+'\n'+(fs.existsSync(path.join(temporary,'server.log'))?fs.readFileSync(path.join(temporary,'server.log'),'utf8'):''));
- if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});
  console.error(failure);process.exitCode=1;
 }).finally(async()=>{if(browser)await browser.close();if(server)server.kill();if(log!==undefined)fs.closeSync(log);fs.rmSync(temporary,{recursive:true,force:true});});

@@ -2,9 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-device-storage-'));
-const output=process.env.CAFFOOT_STORAGE_OUTPUT||path.join(temporary,'evidence');
-fs.mkdirSync(output,{recursive:true});
+const root=path.resolve(__dirname,'..','..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-device-storage-'));
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8102';
 let browser,server,log,page;
 function python(code,args=[]){
@@ -60,19 +58,15 @@ async function main(){
   return (await context.request.get(address+'/api/session')).json();
  }
  const session=await login(owner,'owner','Fictional-Owner-Password-2026!');
- page=await owner.newPage();const errors=[],screens=[];page.setDefaultTimeout(10000);
+ page=await owner.newPage();const errors=[];page.setDefaultTimeout(10000);
  page.on('pageerror',failure=>errors.push(String(failure)));
- async function captureChangedScreen(name,selector){
-  if(process.env.CAFFOOT_DEVICE_CAPTURE!=='1')return;
+ async function checkResponsiveLayout(name,selector){
   for(const width of [1440,390])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height:1050});
    await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),theme==='dark');
    await page.locator(selector).scrollIntoViewIfNeeded();
-   const file=name+'-'+(width===1440?'desktop':'mobile')+'-'+theme+'.png';
-   await page.screenshot({path:path.join(output,file),fullPage:true});
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+file);
-   screens.push(file);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow at '+name+' '+width+' '+theme);
   }
   await page.setViewportSize({width:1440,height:1050});await page.evaluate(()=>{localStorage.setItem('caffoot_theme_preference','light');caffootApplyTheme();});
  }
@@ -106,7 +100,7 @@ async function main(){
  await page.locator('[data-server-storage-field="boot-capacity"]').fill('500');
  await page.locator('[data-server-storage-field="boot-unit"]').selectOption('GB');
  await page.locator('[data-server-storage-field="boot-configuration"]').selectOption('Mirror');
- await captureChangedScreen('server-independent-boot','#server-storage-controls');
+ await checkResponsiveLayout('server-independent-boot','#server-storage-controls');
  await save();
  let device=await record();assert.equal(device.typeDetails.bootStorage.source,'independent');assert.equal(device.typeDetails.raid,'Legacy RAID Choice');assert.equal(device.typeDetails.storage,'12');assert.equal(device.status,'Maintenance');
  await open('fictional-server');await page.locator('#device-form-tab-hardware').click();
@@ -136,8 +130,8 @@ async function main(){
  assert.ok(bounds.vdevPanel.top-bounds.removePool.bottom>=16,'VDEV section has room after Remove Pool');
  assert.ok(bounds.removeVdev.top-bounds.driveType.bottom>=12,'Remove VDEV is separated from the drive fields');
  assert.ok(bounds.addVdev.top-bounds.vdevPanel.bottom>=14,'Add VDEV is separated from the VDEV section');
- await captureChangedScreen('server-zfs-boot-pool','[data-server-storage-field="boot-poolId"]');
- await captureChangedScreen('server-zfs-vdev','[data-server-storage-field$="-layout"]');
+ await checkResponsiveLayout('server-zfs-boot-pool','[data-server-storage-field="boot-poolId"]');
+ await checkResponsiveLayout('server-zfs-vdev','[data-server-storage-field$="-layout"]');
  await save();device=await record();
  assert.deepEqual(Object.keys(device.typeDetails.bootStorage).sort(),['poolId','source']);
  assert.equal(device.typeDetails.zfsPools.length,1);assert.equal(device.typeDetails.zfsPools[0].vdevs.length,1);
@@ -146,10 +140,10 @@ async function main(){
  assert.match(await page.locator('.device-details-dialog').textContent(),/Fictional Boot Pool/);
  await page.locator('#device-details-tab-hardware').click();
  await page.getByText('Existing ZFS Pool: Fictional Boot Pool',{exact:true}).waitFor({state:'visible'});
- await captureChangedScreen('server-storage-details','text=Existing ZFS Pool: Fictional Boot Pool');
+ await checkResponsiveLayout('server-storage-details','text=Existing ZFS Pool: Fictional Boot Pool');
  await page.evaluate(()=>closeModal(true));
  await open(null);await page.locator('#dev-type').selectOption('Laptop');await page.locator('#device-form-tab-hardware').click();
- assert.equal(await page.locator('[data-device-detail-field="storageType"]').count(),1);assert.equal(await page.locator('#server-storage-controls').count(),0);await captureChangedScreen('laptop-storage-type','[data-device-detail-field="storageType"]');await close();
+ assert.equal(await page.locator('[data-device-detail-field="storageType"]').count(),1);assert.equal(await page.locator('#server-storage-controls').count(),0);await checkResponsiveLayout('laptop-storage-type','[data-device-detail-field="storageType"]');await close();
  const expected={UPS:['APC (Schneider Electric)','Eaton','Vertiv','CyberPower','Riello UPS','Socomec','Ubiquiti'],PDU:['APC (Schneider Electric)','Eaton','Vertiv','CyberPower','Raritan','Server Technology','ATEN','Ubiquiti']};
  for(const type of ['UPS','PDU']){
   await open(null);await page.locator('#dev-type').selectOption(type);
@@ -169,11 +163,8 @@ async function main(){
  const preserved=await (await owner.request.get(address+'/api/inventory/state')).json();
  assert.deepEqual(preserved.settings.hardwareCatalogue,custom);assert.deepEqual(preserved.settings.hardwareSeedPreferences,preferences);
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify({checks:['Legacy Storage Type','Conventional RAID Preserved','Ordinary Boot Storage Without ZFS','Pool VDEV Persistence','Existing Boot Pool Link Without Duplicate Drives','Laptop Applicability','UPS/PDU Ubiquiti Suggestions'],pageErrors:errors,screenshots:screens,source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim()},null,2));
  console.log('PASS: Storage Type, ordinary boot, ZFS/VDEV link, legacy fields and UPS/PDU suggestions.');
 }
 main().catch(async failure=>{
- fs.writeFileSync(path.join(output,'failure.txt'),String(failure)+'\n'+(fs.existsSync(path.join(temporary,'server.log'))?fs.readFileSync(path.join(temporary,'server.log'),'utf8'):''));
- if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});
  console.error(failure);process.exitCode=1;
 }).finally(async()=>{if(browser)await browser.close();if(server)server.kill();if(log!==undefined)fs.closeSync(log);fs.rmSync(temporary,{recursive:true,force:true});});

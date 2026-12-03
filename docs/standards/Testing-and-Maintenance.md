@@ -19,10 +19,9 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 
 Focused backend commands and source/transaction boundaries are recorded in
 [Device Stock Registration And Reissue](../technical-details/Device-Stock-Registration-and-Reissue.md).
-The existing browser workflow also runs `tests/device-stock-interface.cjs` and
-`tests/device-storage-interface.cjs` against real isolated HTTPS/SQLite. Set
-`CAFFOOT_DEVICE_CAPTURE=1` for changed-screen desktop/mobile light/dark captures,
-with `CAFFOOT_DEVICE_STOCK_OUTPUT` and `CAFFOOT_STORAGE_OUTPUT` as destinations.
+The existing browser workflow also runs `tests/devices/device-stock.cjs` and
+`tests/devices/device-storage.cjs` against isolated HTTPS/SQLite, including
+responsive layout checks in desktop/mobile light and dark themes.
 See [actual results and gallery](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/device-stock-registration/Report.md).
 
 ## Stock Circulation Checks

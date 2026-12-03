@@ -15,14 +15,14 @@ on:
       - "tests/session-expiry-interface.cjs"
       - "tests/stage-6-6-sign-in-interface.cjs"
       - "tests/stage-6-6-account-security-interface.cjs"
-      - "tests/department-details-interface.cjs"
+      - "tests/departments/department-details.cjs"
       - "tests/stock-intake-interface.cjs"
       - "tests/stock-circulation-interface.cjs"
       - "tests/stock-issue-confirmation.cjs"
-      - "tests/device-stock-interface.cjs"
+      - "tests/devices/device-stock.cjs"
       - "tests/associated-equipment-interface.cjs"
       - "tests/device-handover-interface.cjs"
-      - "tests/device-storage-interface.cjs"
+      - "tests/devices/device-storage.cjs"
       - "tests/unassigned-device-return-interface.cjs"
       - "tests/pi-acceptance-corrections.cjs"
       - "tests/users-roles-interface.cjs"
@@ -56,14 +56,14 @@ on:
       - "tests/session-expiry-interface.cjs"
       - "tests/stage-6-6-sign-in-interface.cjs"
       - "tests/stage-6-6-account-security-interface.cjs"
-      - "tests/department-details-interface.cjs"
+      - "tests/departments/department-details.cjs"
       - "tests/stock-intake-interface.cjs"
       - "tests/stock-circulation-interface.cjs"
       - "tests/stock-issue-confirmation.cjs"
-      - "tests/device-stock-interface.cjs"
+      - "tests/devices/device-stock.cjs"
       - "tests/associated-equipment-interface.cjs"
       - "tests/device-handover-interface.cjs"
-      - "tests/device-storage-interface.cjs"
+      - "tests/devices/device-storage.cjs"
       - "tests/unassigned-device-return-interface.cjs"
       - "tests/pi-acceptance-corrections.cjs"
       - "tests/users-roles-interface.cjs"
@@ -173,21 +173,9 @@ jobs:
       - name: Check canonical Device registration, reissue and optional storage
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_DEVICE_STOCK_OUTPUT: ${{ runner.temp }}/device-stock-evidence
-          CAFFOOT_STORAGE_OUTPUT: ${{ runner.temp }}/device-storage-evidence
         run: |
-          node tests/device-stock-interface.cjs
-          node tests/device-storage-interface.cjs
-      - name: Save Device stock and storage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: device-stock-storage-chromium-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/device-stock-evidence
-            ${{ runner.temp }}/device-storage-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+          node tests/devices/device-stock.cjs
+          node tests/devices/device-storage.cjs
       - name: Check associated equipment and missing issued quantities
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
@@ -261,16 +249,7 @@ jobs:
       - name: Check Department Details navigation, privacy and visual states
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_DEPARTMENT_OUTPUT: ${{ runner.temp }}/department-details-evidence
-        run: node tests/department-details-interface.cjs
-      - name: Save Department Details evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: department-details-${{ github.sha }}
-          path: ${{ runner.temp }}/department-details-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/departments/department-details.cjs
       - name: Save Device assignment interface evidence
         if: always()
         uses: actions/upload-artifact@v4
