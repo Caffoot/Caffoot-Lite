@@ -127,7 +127,7 @@ jobs:
           for section in $APPLICATION_SECTIONS; do
               case "$section" in
                   dashboard) test=dashboard/dashboard-tests.cjs ;;
-                  devices) test=devices/device-editing.cjs ;;
+                  devices) test=devices/devices-tests.cjs ;;
                   ipam) test=ipam/subnet-management.cjs ;;
                   racks) test=racks/rack-tests.cjs ;;
                   settings) test=settings/navigation.cjs ;;
@@ -191,7 +191,7 @@ jobs:
           for section in $APPLICATION_SECTIONS; do
               case "$section" in
                   dashboard) test=dashboard/dashboard-tests.cjs ;;
-                  devices) test=devices/device-editing.cjs ;;
+                  devices) test=devices/devices-tests.cjs ;;
                   ipam) test=ipam/subnet-management.cjs ;;
                   racks) test=racks/rack-tests.cjs ;;
                   settings) test=settings/navigation.cjs ;;
