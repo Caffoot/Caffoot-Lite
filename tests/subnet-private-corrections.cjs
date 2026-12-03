@@ -1,4 +1,4 @@
-const {startStaffLoginForm}=require('./staff-account-workflow.cjs');
+const {startStaffLoginForm}=require('./fixtures/staff-account.cjs');
 // Exercise the owner's new refinements without repeating the original implementation.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

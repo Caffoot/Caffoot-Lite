@@ -1,4 +1,4 @@
-const {openStaffAccount,startStaffLoginForm}=require('./staff-account-workflow.cjs');
+const {openStaffAccount,startStaffLoginForm}=require('./fixtures/staff-account.cjs');
 // Owner-approved exceptions and live actions, using the existing isolated visual runner.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports=async function verifyOwnerAcceptanceBatch({page,reference,sourceBase,context,out}){

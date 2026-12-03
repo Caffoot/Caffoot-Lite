@@ -1,4 +1,4 @@
-const {startStaffLoginForm}=require('./staff-account-workflow.cjs');
+const {startStaffLoginForm}=require('./fixtures/staff-account.cjs');
 // Exercise the approved acceptance corrections against real HTTPS and fictional SQLite data.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');

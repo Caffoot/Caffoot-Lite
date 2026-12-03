@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const filename = path.join(__dirname, '..', 'interface', 'uk-date-controls.js');
+const filename = path.join(__dirname, '..', '..', 'interface', 'uk-date-controls.js');
 const source = fs.readFileSync(filename, 'utf8');
 const document = {
   documentElement: {

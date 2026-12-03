@@ -1,7 +1,7 @@
 // Capture the pinned originals and live screens using only isolated demonstration data.
 const fs=require('fs'),path=require('path'),http=require('http'),{spawn,spawnSync}=require('child_process');
 const {chromium,firefox,webkit}=require('playwright');
-const {openStaffAccount}=require('./staff-account-workflow.cjs');
+const {openStaffAccount}=require('./fixtures/staff-account.cjs');
 const root=path.resolve(__dirname,'..'),out=process.env.CAFFOOT_VISUAL_OUTPUT||path.join(root,'work','acceptance');
 const tmp=fs.mkdtempSync(path.join(require('os').tmpdir(),'caffoot-visual-'));
 const approved=path.join(tmp,'approved');fs.mkdirSync(approved);

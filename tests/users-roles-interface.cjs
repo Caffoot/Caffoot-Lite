@@ -1,6 +1,6 @@
 // Exercise the additive Users interface against disposable HTTPS/SQLite data.
 const assert=require('node:assert/strict');
-const {openStaffAccount,startStaffLoginForm}=require('./staff-account-workflow.cjs');
+const {openStaffAccount,startStaffLoginForm}=require('./fixtures/staff-account.cjs');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawn,spawnSync}=require('node:child_process');
 const browserEngine=process.env.CAFFOOT_ROLES_ENGINE||'chromium';

@@ -1,4 +1,4 @@
-const {openStaffAccount}=require('./staff-account-workflow.cjs');
+const {openStaffAccount}=require('./fixtures/staff-account.cjs');
 // Focused rendered actions for the approved Batch 02; uses isolated visual fixtures.
 const assert=require('node:assert/strict'),path=require('node:path');
 module.exports=async({page,measure,results,out,width,theme})=>{

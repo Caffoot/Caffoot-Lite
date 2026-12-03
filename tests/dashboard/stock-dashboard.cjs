@@ -1,8 +1,7 @@
-// Check the integrated dashboard against persisted stock and capture only its four review views.
+// Check the stock dashboard against persisted stock, including access and responsive layout.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process'),{chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-dashboard-'));
-const output=process.env.CAFFOOT_DASHBOARD_OUTPUT||path.join(temporary,'evidence');
+const root=path.resolve(__dirname,'..','..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-dashboard-'));
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8120';
 let browser,server;
 function python(code,args=[]){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:['tests', ...fs.readdirSync(path.join(root,'tests'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>path.join('tests',entry.name)), '.'].join(path.delimiter)}});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
@@ -102,18 +101,14 @@ with sqlite3.connect(sys.argv[1]) as db:
  await page.locator('#stock-report-days').selectOption('30');
  await page.waitForFunction(()=>document.querySelector('#stock-overview').textContent.includes('Last 30 days'));
  assert.deepEqual(errors,[]);
- fs.mkdirSync(output,{recursive:true});const screens=[];
- if(process.env.CAFFOOT_DASHBOARD_CAPTURE==='1'){
-  for(const [width,height] of [[1440,1050],[390,844]])for(const theme of ['light','dark']){
+ for(const [width,height] of [[1440,1050],[390,844]])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height});await page.evaluate(theme=>caffootSetTheme(theme),theme);
    await page.mouse.move(1,1);await page.evaluate(()=>scrollTo(0,0));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Dashboard page overflow');
-   const filename='dashboard-'+theme+'-'+width+'.png';await page.screenshot({path:path.join(output,filename),fullPage:true});screens.push(filename);
-  }
  }
  const denied=await restricted.request.post(address+'/api/it-assets/receive',{headers:{Origin:address,'X-CSRF-Token':(await (await restricted.request.get(address+'/api/session')).json()).csrf_token},data:{}});assert.equal(denied.status(),403);
  await post('/api/settings/features',{feature:'it_assets',enabled:false,confirmDisable:true});
  assert.equal((await restricted.request.get(address+'/api/it-assets/report')).status(),403);
- console.log(JSON.stringify({checks:'Dashboard periods, category and KPI drill-downs, item details, assignment view, keyboard tables, read-only and restricted viewers, API denial, responsive overflow',screens,errors},null,2));
+ console.log(JSON.stringify({checks:'Dashboard periods, category and KPI drill-downs, item details, assignment view, keyboard tables, read-only and restricted viewers, API denial, responsive overflow',errors},null,2));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server)server.kill();});

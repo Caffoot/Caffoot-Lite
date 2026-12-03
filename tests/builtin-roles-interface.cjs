@@ -1,6 +1,6 @@
 // Exercise configurable IT Staff through the existing approved role dialogs.
 const assert=require('node:assert/strict');
-const {openStaffAccount}=require('./staff-account-workflow.cjs');
+const {openStaffAccount}=require('./fixtures/staff-account.cjs');
 module.exports=async({page,context,address,catalogue,confirmedAction,confirm,screenshot,checked})=>{
  const session=await (await context.request.get(address+'/api/session')).json();
  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};

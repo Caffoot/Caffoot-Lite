@@ -1,7 +1,7 @@
 // Focused checks of the five approved corrections against disposable HTTPS/SQLite data.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process'),{createHash}=require('node:crypto');
-const {openStaffAccount}=require('./staff-account-workflow.cjs');
+const {openStaffAccount}=require('./fixtures/staff-account.cjs');
 const engine=process.env.CAFFOOT_CORRECTIONS_ENGINE||'chromium';
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-corrections-'));
 const output=process.env.CAFFOOT_CORRECTIONS_OUTPUT||path.join(tmp,'evidence');fs.mkdirSync(output,{recursive:true});

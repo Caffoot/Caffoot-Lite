@@ -1,6 +1,6 @@
 // Caffoot Lite Next: published browser controls exercised against HTTPS/SQLite.
 const assert=require('node:assert/strict');
-const {openStaffAccount,startStaffLoginForm}=require('./staff-account-workflow.cjs');
+const {openStaffAccount,startStaffLoginForm}=require('./fixtures/staff-account.cjs');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');

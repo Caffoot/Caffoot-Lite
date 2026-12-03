@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {spawn, spawnSync} = require('node:child_process');
 const {chromium} = require('playwright');
-const {openStaffAccount, startStaffLoginForm} = require('./staff-account-workflow.cjs');
+const {openStaffAccount, startStaffLoginForm} = require('./fixtures/staff-account.cjs');
 
 const root = path.resolve(__dirname, '..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-stage-6-6-account-security-'));
