@@ -30,12 +30,12 @@ See [actual results and gallery](https://github.com/Caffoot/Caffoot-Lite/blob/15
 
 The stock circulation checks include [assignment-closure tests](../../tests/devices/test_assignment_closure.py),
 [circulation and privacy tests](../../tests/stock/test_stock_circulation.py) and the real
-[HTTPS browser flow](../../tests/stock-circulation-interface.cjs). The latter captures
-52 fictional desktop/mobile light/dark views when `CAFFOOT_CIRCULATION_CAPTURE=1`.
+[HTTPS browser flow](../../tests/stock/stock-circulation.cjs), including
+Issue Equipment confirmation and desktop/mobile light and dark layout checks.
 See [the version-pinned report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-circulation/Report.md)
 for actual commands, passes, skips, source hashes and separate owner visual review.
 The [unassigned-Device return tests](../../tests/devices/test_unassigned_device_returns.py) and
-[real browser flow](../../tests/unassigned-device-return-interface.cjs) cover the separately
+[real browser flow](../../tests/devices/device-handover.cjs) cover the separately
 approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
 These tests complement, rather than replace, native acceptance and release verification.
 

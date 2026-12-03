@@ -9,12 +9,11 @@ const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..', '..');
 const legacyRevision = '65d9e016c6ddefcd43f236cacdf78fa168e7472f';
 const publishedHtml = execFileSync('git', ['show', legacyRevision + ':app/caffoot-lite.html'], {cwd: root});
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-stage62-browser-'));
 const database = path.join(temporary, 'inventory.sqlite3');
-const screenshotFolder = process.env.CAFFOOT_STAGE62_SCREENSHOTS;
 const token = 'a'.repeat(64);
 const owner = 'stage62-owner';
 
@@ -112,12 +111,6 @@ async function continueMountReview(dialog) {
     await dialog.getByRole('button', {name:'Continue', exact:true}).click();
 }
 
-async function capture(page, file) {
-    if (!screenshotFolder) return;
-    fs.mkdirSync(screenshotFolder, {recursive:true});
-    await page.screenshot({path:path.join(screenshotFolder, file), animations:'disabled'});
-}
-
 async function inventory(page) {
     const result = await page.request.get(new URL('/api/inventory/state', page.url()).href);
     assert.equal(result.status(), 200);
@@ -204,10 +197,8 @@ with sqlite3.connect(sys.argv[1]) as db:
 
         const empty = snapshot();
         let dialog = await chooseBackup(page, original);
-        await capture(page, '01-access-point-review.png');
         await continueMountReview(dialog);
         await dialog.getByText('Review legacy computer mounting corrections', {exact:true}).waitFor();
-        await capture(page, '02-replacement-review.png');
         const cancelled = page.waitForResponse(response => response.url().endsWith('/api/import/cancel'));
         await dialog.getByRole('button', {name:'Cancel', exact:true}).click();
         assert.equal((await cancelled).status(), 200);
@@ -221,7 +212,6 @@ with sqlite3.connect(sys.argv[1]) as db:
         await dialog.getByRole('button', {name:'Confirm Import', exact:true}).click();
         assert.equal((await confirmed).status(), 200);
         await page.getByText('Inventory imported.', {exact:true}).waitFor();
-        await capture(page, '03-import-success.png');
 
         await page.reload();
         await page.locator('#app[aria-busy="false"]').waitFor();
@@ -255,11 +245,11 @@ with sqlite3.connect(sys.argv[1]) as db:
         const protectedState = snapshot();
         const protectedBefore = protectedRows();
         await openData(page);
-        for (const {width, height, theme, padding, file} of [
-            {width:1440, height:960, theme:'light', padding:'28px', file:'04-protected-import-rejection.png'},
-            {width:1440, height:960, theme:'dark', padding:'28px', file:'04-protected-import-rejection-desktop-dark.png'},
-            {width:390, height:844, theme:'light', padding:'24px', file:'04-protected-import-rejection-mobile-light.png'},
-            {width:390, height:844, theme:'dark', padding:'24px', file:'04-protected-import-rejection-mobile-dark.png'},
+        for (const {width, height, theme, padding} of [
+            {width:1440, height:960, theme:'light', padding:'28px'},
+            {width:1440, height:960, theme:'dark', padding:'28px'},
+            {width:390, height:844, theme:'light', padding:'24px'},
+            {width:390, height:844, theme:'dark', padding:'24px'},
         ]) {
             await page.setViewportSize({width, height});
             await page.evaluate(theme => caffootSetTheme(theme), theme);
@@ -280,7 +270,6 @@ with sqlite3.connect(sys.argv[1]) as db:
             const bounds = await close.boundingBox();
             assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 &&
                 bounds.x + bounds.width <= width && bounds.y + bounds.height <= height);
-            await capture(page, file);
             assert.equal(snapshot(), protectedState);
             await close.click();
             await dialog.waitFor({state:'hidden'});

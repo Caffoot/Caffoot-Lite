@@ -4,18 +4,16 @@ const {spawn, spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {createHash} = require('node:crypto');
 const {chromium, firefox, webkit} = require('playwright');
 const engine = process.env.CAFFOOT_LIFECYCLE_ENGINE || 'chromium';
 assert.ok(['chromium','firefox','webkit'].includes(engine));
 const locale = process.env.CAFFOOT_LIFECYCLE_LOCALE || 'en-GB';
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..', '..');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'caffoot-lifecycle-'));
 const database = path.join(temporary, 'inventory.sqlite3');
 const origin = 'https://127.0.0.1:8103';
 const password = 'Fictional-Lifecycle-Equipment-Review!';
-const target = process.env.CAFFOOT_LIFECYCLE_OUTPUT;
 let browser, server;
 let completed = false;
 
@@ -313,15 +311,9 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(Object.hasOwn(await restricted.json(), 'equipmentLifecycle'), false);
   await staff.context.close();
 
-  if(target){
-    fs.mkdirSync(target,{recursive:true});
-    const captures=[];
-    async function take(name, theme, fullPage=false){
+  {
+    async function checkTheme(theme){
       assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('dark')), theme==='dark');
-      const viewport=page.viewportSize();
-      const file=`${name}-${theme}-${viewport.width}.png`;
-      const bytes = await page.screenshot({path:path.join(target,file),fullPage,animations:'disabled'});
-      captures.push({file,viewport,theme,fullPage,sha256:createHash('sha256').update(bytes).digest('hex')});
     }
     for(const viewport of [{width:1440,height:1050},{width:390,height:844}]){
       await page.setViewportSize(viewport);
@@ -331,10 +323,10 @@ with sqlite3.connect(sys.argv[1]) as db:
         await page.getByText('Include Retired Devices', {exact: true}).click();
         assert.equal(await page.locator('.lifecycle-table table').evaluate(element =>
           element.scrollWidth <= element.closest('.lifecycle-table').clientWidth), true);
-        await take('dashboard',theme,true);
+        await checkTheme(theme);
         await details(page,'Workshop Desktop');
         await page.locator('#device-lifecycle-heading').scrollIntoViewIfNeeded();
-        await take('device-details',theme);
+        await checkTheme(theme);
         await edit(page);
         // Prove UK ordering and invalid-date accessibility under a US browser locale,
         // including at the 390px mobile viewport, in each real browser engine.
@@ -356,24 +348,20 @@ with sqlite3.connect(sys.argv[1]) as db:
           const body=section.closest('.device-review-body');
           body.scrollTop+=section.getBoundingClientRect().top-body.getBoundingClientRect().top-8;
         });
-        await take('device-edit',theme);
+        await checkTheme(theme);
         await fields.getByRole('button', {name:'Choose Purchase Date from calendar'}).click();
         const calendar = page.getByRole('dialog', {name:'Choose Purchase Date (DD/MM/YYYY)'});
         await calendar.waitFor();
-        await take('device-edit-calendar',theme);
+        await checkTheme(theme);
         await page.keyboard.press('Escape');
         await calendar.waitFor({state:'hidden'});
         await settings(page);
-        await take('settings',theme,true);
+        await checkTheme(theme);
         await manager(page);
         await page.getByRole('button', {name:'Unarchive Legacy Server',exact:true}).scrollIntoViewIfNeeded();
-        await take('device-types',theme);
+        await checkTheme(theme);
       }
     }
-    fs.writeFileSync(path.join(target,'captures.json'),JSON.stringify({
-      revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),
-      browser:browser.version(), capturedAt:new Date().toISOString(), captures,
-    },null,2)+'\n');
   }
   await optionalFeatures(page);
   page.once('dialog', dialog => dialog.accept());

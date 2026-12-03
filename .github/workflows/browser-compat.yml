@@ -16,14 +16,12 @@ on:
       - "tests/stage-6-6-sign-in-interface.cjs"
       - "tests/stage-6-6-account-security-interface.cjs"
       - "tests/departments/department-details.cjs"
-      - "tests/stock-intake-interface.cjs"
-      - "tests/stock-circulation-interface.cjs"
-      - "tests/stock-issue-confirmation.cjs"
+      - "tests/stock/stock-intake.cjs"
+      - "tests/stock/stock-circulation.cjs"
       - "tests/devices/device-stock.cjs"
       - "tests/devices/associated-equipment.cjs"
-      - "tests/device-handover-interface.cjs"
+      - "tests/devices/device-handover.cjs"
       - "tests/devices/device-storage.cjs"
-      - "tests/unassigned-device-return-interface.cjs"
       - "tests/pi-acceptance-corrections.cjs"
       - "tests/users-roles-interface.cjs"
       - "tests/device-editor-approved.cjs"
@@ -57,14 +55,12 @@ on:
       - "tests/stage-6-6-sign-in-interface.cjs"
       - "tests/stage-6-6-account-security-interface.cjs"
       - "tests/departments/department-details.cjs"
-      - "tests/stock-intake-interface.cjs"
-      - "tests/stock-circulation-interface.cjs"
-      - "tests/stock-issue-confirmation.cjs"
+      - "tests/stock/stock-intake.cjs"
+      - "tests/stock/stock-circulation.cjs"
       - "tests/devices/device-stock.cjs"
       - "tests/devices/associated-equipment.cjs"
-      - "tests/device-handover-interface.cjs"
+      - "tests/devices/device-handover.cjs"
       - "tests/devices/device-storage.cjs"
-      - "tests/unassigned-device-return-interface.cjs"
       - "tests/pi-acceptance-corrections.cjs"
       - "tests/users-roles-interface.cjs"
       - "tests/device-editor-approved.cjs"
@@ -158,16 +154,7 @@ jobs:
       - name: Check stock receipts, inventory, readiness and feature privacy
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_STOCK_OUTPUT: ${{ runner.temp }}/stock-intake-evidence
-        run: node tests/stock-intake-interface.cjs
-      - name: Save stock intake evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stock-intake-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/stock-intake-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/stock/stock-intake.cjs
       - name: Check canonical Device registration, reissue and optional storage
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
@@ -178,62 +165,18 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
         run: node tests/devices/associated-equipment.cjs
-      - name: Check approved direct handover and Devices-only preparation
+      - name: Check direct handover and unassigned Device returns
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_HANDOVER_OUTPUT: ${{ runner.temp }}/device-handover-evidence
-          CAFFOOT_HANDOVER_CAPTURE: "1"
-        run: node tests/device-handover-interface.cjs
-      - name: Save direct Device handover evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: device-handover-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/device-handover-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/devices/device-handover.cjs
       - name: Check attributed stock corrections and chronological balance safeguards
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_CORRECTION_OUTPUT: ${{ runner.temp }}/stock-correction-evidence
-          CAFFOOT_CORRECTION_CAPTURE: "1"
-        run: node tests/stock-correction-interface.cjs
-      - name: Save stock correction evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stock-corrections-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/stock-correction-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/stock/stock-corrections.cjs
       - name: Check stock issue, returns, preparation, write-off and safe equipment views
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_CIRCULATION_OUTPUT: ${{ runner.temp }}/stock-circulation-evidence
-          CAFFOOT_CIRCULATION_CAPTURE: "1"
-        run: node tests/stock-circulation-interface.cjs
-      - name: Save stock circulation evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stock-circulation-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/stock-circulation-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Check explicitly confirmed returns of unassigned physical Devices
-        env:
-          NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
-          CAFFOOT_UNASSIGNED_RETURN_OUTPUT: ${{ runner.temp }}/unassigned-device-return-evidence
-          CAFFOOT_UNASSIGNED_RETURN_CAPTURE: "1"
-        run: node tests/unassigned-device-return-interface.cjs
-      - name: Save unassigned Device return evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unassigned-device-return-chromium-${{ github.sha }}
-          path: ${{ runner.temp }}/unassigned-device-return-evidence
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node tests/stock/stock-circulation.cjs
       - name: Check Department Details navigation, privacy and visual states
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules

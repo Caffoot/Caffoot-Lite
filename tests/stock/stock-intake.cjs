@@ -2,9 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-stock-intake-'));
-const output=process.env.CAFFOOT_STOCK_OUTPUT||path.join(temporary,'evidence');
-fs.mkdirSync(output,{recursive:true});
+const root=path.resolve(__dirname,'..', '..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-stock-intake-'));
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8097';
 let browser,server,log,page;
 function python(code,args=[]){
@@ -59,7 +57,7 @@ async function main(){
   return (await context.request.get(address+'/api/session')).json();
  }
  const session=await login(owner,'owner','Fictional-Owner-Password-2026!');
- page=await owner.newPage();const errors=[],screens=[];
+ page=await owner.newPage();const errors=[];
  page.on('pageerror',failure=>errors.push(String(failure)));
  async function settings(){
   if(page.url()==='about:blank')await page.goto(address+'/inventory');
@@ -312,23 +310,15 @@ async function main(){
     await page.waitForFunction(()=>!document.getElementById('toast')||Number(getComputedStyle(document.getElementById('toast')).opacity)===0);
     await page.evaluate(()=>window.scrollTo(0,0));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
-    const filename='stock-'+view+'-'+theme+'-'+width+'.png';
-    await page.screenshot({path:path.join(output,filename),fullPage:true});screens.push(filename);
    }
   }
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify({baseline:'774dee3ecaaf1d50ba94dbf55891aa4b79b853c5',
-  source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),screenshots:screens,pageErrors:errors,
-  checks:['Partial Readiness At Receipt','Multiple Suppliers And Dates','Separate Specifications','Optional Individual Identifiers',
-   'Later Checks And Reasoned Reversal','Nullable Minimum And Zero','Retry Idempotence','Independent Read/Edit',
-   'Feature Off Preserves And Hides Stock','Existing Data And Security Preserved','Responsive Light/Dark']},null,2)+'\n');
  console.log('PASS: complete receipt/inventory/readiness/history flows, independent access, retry and feature-off preservation.');
- console.log('PASS: '+screens.length+' real desktop/mobile light/dark captures; zero page errors and checked page overflow.');
+ console.log('PASS: responsive layout and no page errors.');
  await reader.close();await editor.close();
 }
 main().catch(async failure=>{
- fs.writeFileSync(path.join(output,'failure.txt'),String(failure)+'\n'+(fs.existsSync(path.join(temporary,'server.log'))?fs.readFileSync(path.join(temporary,'server.log'),'utf8'):''));
- if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});
- console.error(failure);process.exitCode=1;
+ if(fs.existsSync(path.join(temporary,'server.log')))console.error(fs.readFileSync(path.join(temporary,'server.log'),'utf8'));
+  console.error(failure);process.exitCode=1;
 }).finally(async()=>{if(browser)await browser.close();if(server)server.kill();if(log!==undefined)fs.closeSync(log);fs.rmSync(temporary,{recursive:true,force:true});});

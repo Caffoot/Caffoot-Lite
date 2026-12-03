@@ -1,10 +1,7 @@
 // Exercise real historical corrections in the real authenticated application.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {spawn,spawnSync}=require('node:child_process'),{chromium}=require('playwright'),{createHash}=require('node:crypto');
-const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-corrections-'));
-const output=process.env.CAFFOOT_CORRECTION_OUTPUT||path.join(temporary,'evidence'),capture=process.env.CAFFOOT_CORRECTION_CAPTURE==='1';
-const returnCapture=capture||process.env.CAFFOOT_RETURN_CORRECTION_CAPTURE==='1';
-fs.mkdirSync(output,{recursive:true});
+const {spawn,spawnSync}=require('node:child_process'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..', '..'),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'caffoot-corrections-'));
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8116';
 let browser,server,page;
 function python(code,args=[]){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:['tests', ...fs.readdirSync(path.join(root,'tests'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>path.join('tests',entry.name)), '.'].join(path.delimiter)}});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
@@ -50,7 +47,7 @@ async function main(){
  const original=data.movements.find(movement=>movement.id===receipt.receiptId),originalIssue=data.movements.find(movement=>movement.id===issued.movementId);
  const retained=fingerprint();
  const originalFacts=python('import sqlite3,sys,json;db=sqlite3.connect(sys.argv[1]);print(json.dumps({t:db.execute("SELECT * FROM "+t+" ORDER BY 1").fetchall() for t in ["it_asset_stock_movements","it_asset_stock_entries"]},sort_keys=True))',[database]);
- const errors=[],screens=[];
+ const errors=[];
  page=await owner.newPage();page.on('pageerror',failure=>errors.push(String(failure)));
  await page.goto(address+'/inventory#it-assets');await page.locator('#stock-tab-movements').waitFor();
  async function movementTab(target=page){await target.locator('[data-stock-action="tab"][data-tab="movements"]').click();await target.locator('[data-movement-entry="'+original.entryId+'"]').waitFor();}
@@ -59,8 +56,7 @@ async function main(){
   await page.locator('#stock-correctedQuantity').fill(String(quantity));await page.locator('#stock-correctionReason').fill(reason);
   await page.waitForFunction(()=>{const form=document.getElementById('stock-correction-form');if(!form?.dataset.previewCompleted)return false;const body=JSON.parse(form.dataset.previewCompleted);return body.correctedQuantity===Number(form.elements.correctedQuantity.value)&&body.reason===form.elements.correctionReason.value;});
  }
- async function captureState(name,target=page,selector=null,enabled=capture){
-  if(!enabled)return;
+ async function checkResponsiveLayout(name,target=page,selector=null){
   for(const [width,height] of [[1440,1050],[390,844]])for(const theme of ['light','dark']){
    await target.setViewportSize({width,height});await target.evaluate(theme=>caffootSetTheme(theme),theme);
    await target.mouse.move(1,1);
@@ -68,16 +64,14 @@ async function main(){
    await target.evaluate(()=>scrollTo(0,0));
    if(width===390&&['movement-history','read-only-history'].includes(name))await target.locator('#stock-panel .table-scroll').last().evaluate(node=>node.scrollLeft=node.scrollWidth);
    assert.ok(await target.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow in '+name);
-   const filename=name+'-'+theme+'-'+width+'.png';
-   if(selector)await target.locator(selector).screenshot({path:path.join(output,filename)});else await target.screenshot({path:path.join(output,filename),fullPage:true});
-   screens.push(filename);
+   if(selector)await target.locator(selector).scrollIntoViewIfNeeded();
   }
   await target.setViewportSize({width:1440,height:1050});await target.evaluate(()=>caffootSetTheme('light'));
  }
- await movementTab();await captureState('movement-history');await select();
+ await movementTab();await checkResponsiveLayout('movement-history');await select();
  assert.match(await page.locator('#stock-correction-details').innerText(),/Original Recorded Quantity/);
  assert.match(await page.locator('#stock-correction-details').innerText(),/Fictional Purchasing Supplier/);
- await captureState('selected-original-details',page,'#stock-correction-details');
+ await checkResponsiveLayout('selected-original-details',page,'#stock-correction-details');
  const form=page.locator('#stock-correction-form');
  assert.equal(await form.locator('[type="submit"]').isDisabled(),true);
  assert.deepEqual((await form.locator('.stock-form-actions button').allTextContents()).map(value=>value.trim()),['Cancel','Save Correction']);
@@ -86,11 +80,11 @@ async function main(){
  assert.equal(await form.locator('.stock-form-actions').evaluate(node=>getComputedStyle(node).justifyContent),'flex-end');
  await propose(18,'');assert.equal(await form.locator('[type="submit"]').isDisabled(),true);assert.match(await page.locator('#stock-correction-validation').innerText(),/Reason For Correction/);
  await propose(8);assert.equal(await form.locator('[type="submit"]').isDisabled(),true);assert.match(await page.locator('#stock-correction-validation').innerText(),/impossible stock balance/);
- await captureState('blocked-correction',page,'#stock-correction-details');
+ await checkResponsiveLayout('blocked-correction',page,'#stock-correction-details');
  await propose(18);assert.equal(await form.locator('[type="submit"]').isEnabled(),true);
  assert.match(await page.locator('#stock-correction-impact').innerText(),/Physically Held\s+16\s+14/);
  assert.match(await page.locator('#stock-correction-impact').innerText(),/Ready To Issue\s+5\s+5/);
- await captureState('complete-correction-form',page,'#stock-correction-form');await captureState('valid-stock-impact',page,'#stock-correction-details');
+ await checkResponsiveLayout('complete-correction-form',page,'#stock-correction-form');await checkResponsiveLayout('valid-stock-impact',page,'#stock-correction-details');
  assert.equal(python('import sqlite3,sys,json;db=sqlite3.connect(sys.argv[1]);print(json.dumps({t:db.execute("SELECT * FROM "+t+" ORDER BY 1").fetchall() for t in ["it_asset_stock_movements","it_asset_stock_entries"]},sort_keys=True))',[database]),originalFacts,'Preview must not persist stock changes');
  await form.locator('[data-stock-action="cancel-correction"]').click();await page.locator('#discard-dialog').waitFor();
  await page.locator('#discard-dialog [data-action="keep-editing"]').click();assert.equal(await page.locator('#stock-correctedQuantity').inputValue(),'18');
@@ -101,7 +95,7 @@ async function main(){
  const saving=page.waitForResponse(response=>response.url()===address+'/api/it-assets/corrections'&&response.request().method()==='POST');
  await form.locator('[type="submit"]').click();const response=await saving;assert.equal(response.status(),200,await response.text());
  await page.waitForFunction(()=>document.getElementById('stock-correction-details')?.textContent.includes('20 → 18'));
- await captureState('saved-correction-history',page,'#stock-correction-details');
+ await checkResponsiveLayout('saved-correction-history',page,'#stock-correction-details');
  data=await stock();assert.equal(data.items.find(row=>row.id===item.id).balances.physicallyHeld,14);
  assert.equal(data.movements.find(row=>row.entryId===original.entryId).quantity,20);assert.equal(data.movements.find(row=>row.entryId===original.entryId).effectiveQuantity,18);
  await form.locator('[data-stock-action="cancel-correction"]').click();assert.equal(await form.count(),0);
@@ -125,7 +119,7 @@ async function main(){
  await returnForm.locator('[name="returnNote"]').fill('Keep these entered return details.');
  const returnValues=await returnForm.evaluate(form=>Object.fromEntries(new FormData(form)));
  const staleIssue=(await stock()).issues.find(row=>row.id===originalIssue.entryId);
- await captureState('return-original-issue',page,null,returnCapture);
+ await checkResponsiveLayout('return-original-issue',page,null);
  // A failed context request leaves the live return form and its entries intact.
  await page.route('**/api/it-assets/corrections/'+originalIssue.entryId,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Correction context temporarily unavailable.'})}),{times:1});
  await returnAction.click();await returnForm.locator('[data-stock-feedback]').getByText(/temporarily unavailable/).waitFor();
@@ -150,7 +144,7 @@ async function main(){
  await page.locator('#stock-tab-inventory').click();await page.locator('#discard-dialog [data-action="discard-device-form-changes"]').click();
  await page.locator('#discard-dialog [data-action="keep-editing"]').click();await form.waitFor();
  assert.equal(await page.locator('#stock-correctedQuantity').inputValue(),'7');
- await captureState('return-correction-impact',page,'#stock-correction-details',returnCapture);
+ await checkResponsiveLayout('return-correction-impact',page,'#stock-correction-details');
  // A concurrent correction invalidates the save without losing either form's entries.
  const concurrent=await (await owner.request.get(address+'/api/it-assets/corrections/'+original.entryId)).json();
  await post(owner,session,'/api/it-assets/corrections',{operationId:crypto.randomUUID(),entryId:original.entryId,version:concurrent.version,correctedQuantity:20,reason:'Final receipt count verified.'});
@@ -178,7 +172,7 @@ async function main(){
  assert.deepEqual(await returnForm.evaluate(form=>Object.fromEntries(new FormData(form))),returnValues);
  assert.equal(await returnForm.locator('[name="quantityReturned"]').getAttribute('max'),'2');
  assert.equal(await returnForm.locator('[type="submit"]').isDisabled(),true);
- await captureState('return-refreshed-quantity',page,null,returnCapture);
+ await checkResponsiveLayout('return-refreshed-quantity',page,null);
  assert.deepEqual(await returnForm.evaluate(form=>Object.fromEntries(new FormData(form))),returnValues);
  await returnForm.locator('[name="quantityReturned"]').fill('2');
  const returning=page.waitForResponse(response=>response.url()===address+'/api/it-assets/return'&&response.request().method()==='POST');
@@ -208,7 +202,7 @@ async function main(){
  assert.equal(await returnForm.locator('[name="quantityReturned"]').inputValue(),'3');
  assert.equal(await returnForm.locator('[name="returnNote"]').inputValue(),'Keep this note when eligibility changes.');
  assert.equal(await returnForm.locator('[type="submit"]').isDisabled(),true);
- await captureState('return-original-ineligible',page,null,returnCapture);
+ await checkResponsiveLayout('return-original-ineligible',page,null);
  await returnForm.locator('[name="returnSource"]').selectOption('stock:'+otherEligible);
  assert.equal(await returnForm.locator('[name="quantityReturned"]').inputValue(),'1');
  assert.equal(await returnForm.locator('[type="submit"]').isEnabled(),true);
@@ -222,7 +216,7 @@ async function main(){
  assert.equal(await readerPage.locator('[data-stock-action="correct-movement"]').count(),0);assert.equal(await readerPage.locator('[data-stock-action="correct-return-movement"]').count(),0);assert.match(await readerPage.locator('#stock-panel').innerText(),/20\s+Effective: 20/);
  assert.equal((await reader.request.get(address+'/api/it-assets/corrections/'+original.entryId)).status(),403);
  assert.equal((await reader.request.post(address+'/api/it-assets/corrections/preview',{headers:{Origin:address,'X-CSRF-Token':readerSession.csrf_token},data:{entryId:original.entryId,version:openContext.version,correctedQuantity:17,reason:'Read only'}})).status(),403);
- await captureState('read-only-history',readerPage);
+ await checkResponsiveLayout('read-only-history',readerPage);
  const employeeContext=await browser.newContext({ignoreHTTPSErrors:true});await login(employeeContext,'circulation-employee','Fictional-Account-Password-2026!');assert.equal((await employeeContext.request.get(address+'/api/it-assets/history')).status(),403);assert.equal((await employeeContext.request.get(address+'/api/it-assets/corrections/'+originalIssue.entryId)).status(),403);
  const technician=await browser.newContext({ignoreHTTPSErrors:true});await login(technician,'circulation-technician','Fictional-Account-Password-2026!');
  const technicianPage=await technician.newPage();technicianPage.on('pageerror',failure=>errors.push(String(failure)));await technicianPage.goto(address+'/inventory#it-assets');await technicianPage.locator('#stock-tab-return').waitFor();await technicianPage.locator('#stock-tab-return').click();
@@ -231,9 +225,6 @@ async function main(){
  await post(owner,session,'/api/settings/features',{feature:'it_assets',enabled:false,confirmDisable:true});assert.equal((await owner.request.get(address+'/api/it-assets/corrections/'+original.entryId)).status(),403);
  await post(owner,session,'/api/settings/features',{feature:'it_assets',enabled:true});
  assert.equal(fingerprint(),retained);assert.deepEqual(errors,[]);
- const sourceFiles=['backend/stock_corrections.py','backend/server.py','backend/stock_circulation.py','interface/stock-intake.js','interface/application.js','interface/styles/stock.css'];
- const sourceHashes=Object.fromEntries(sourceFiles.map(name=>[name,createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')]));
- fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify({baseline:'53b04328c4f895bfc1f72f0416c43a519b2e8b42',source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),sourceHashes,screenshots:screens,pageErrors:errors,checks:['Original And Effective Quantity','Server Preview Has No Writes','Blocked Chronological Replay','Mandatory Reason','Bottom Orange Save And Secondary Cancel','Cancel Keep Editing','Escape And Discard','Tab Unsaved Changes','Saved Before And After History','Partial Issue Balance','Stale Submission','Read Only History','No Access And Feature Off']},null,2)+'\n');
- console.log('PASS: correction preview, immutable save, history, partial issues, stale forms, Cancel/Escape, permissions and feature gates.');console.log('PASS: Return Equipment targets its original issue, retains drafts, refreshes versions, blocks failed refreshes and invalid quantities, requires fresh eligible selection, protects navigation and permits stock-only editors.');console.log('PASS: '+screens.length+' genuine application captures; no page errors or checked page overflow.');
+ console.log('PASS: correction preview, immutable save, history, partial issues, stale forms, Cancel/Escape, permissions and feature gates.');console.log('PASS: Return Equipment targets its original issue, retains drafts, refreshes versions, blocks failed refreshes and invalid quantities, requires fresh eligible selection, protects navigation and permits stock-only editors.');console.log('PASS: responsive layout and no page errors.');
 }
-main().catch(async failure=>{fs.writeFileSync(path.join(output,'failure.txt'),String(failure)+'\n'+(fs.existsSync(path.join(temporary,'server.log'))?fs.readFileSync(path.join(temporary,'server.log'),'utf8'):''));if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});console.error(failure);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server){server.kill('SIGTERM');await new Promise(resolve=>server.once('exit',resolve));}});
+main().catch(async failure=>{if(fs.existsSync(path.join(temporary,'server.log')))console.error(fs.readFileSync(path.join(temporary,'server.log'),'utf8'));console.error(failure);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();if(server){server.kill('SIGTERM');await new Promise(resolve=>server.once('exit',resolve));}});
