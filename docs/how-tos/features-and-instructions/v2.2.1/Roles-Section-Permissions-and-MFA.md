@@ -245,7 +245,7 @@ Use an existing administrator session protected by MFA. The proposed administrat
 
 If **Make admin** stays disabled, check the guidance beside it. If an email address was just changed, the user must verify the new address. The server checks eligibility again when it receives the promotion request.
 
-On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](../../../development-guide/Account-Recovery.md#last-resort-sole-administrator-recovery) remains available to the system operator when its conditions are met.
+On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](#recover-administrator-access) remains available to the system operator when its conditions are met.
 
 **v2.2 illustration.**
 
@@ -407,7 +407,57 @@ If no email arrives, check the junk folder and ask your administrator to check y
 
 Use long, unique passwords and communicate initial or temporary values privately. Caffoot Lite rejects an empty password; it does not display or enforce a documented minimum length, complexity score or mandatory expiry period. Password and confirmation must match exactly. A mandatory replacement must differ from the temporary password. Initial account creation does not itself set the assisted-reset mandatory-change flag; ask the new user to change their initial password in My Account.
 
-An emailed eight-digit recovery code is a password-recovery proof, not a backup authenticator code. There is no user-facing set of downloadable MFA recovery codes or administrator MFA-reset button in these account controls. A lost required authenticator prevents email recovery as well as normal sign-in. Contact the system operator privately; the [host-only recovery reference](../../../development-guide/Account-Recovery.md#last-resort-sole-administrator-recovery) has limited eligibility and is not a general account bypass. Do not delete an account, create duplicate Staff or remove permissions as an improvised recovery procedure.
+An emailed eight-digit recovery code is a password-recovery proof, not a backup authenticator code. There is no user-facing set of downloadable MFA recovery codes or administrator MFA-reset button in these account controls. A lost required authenticator prevents email recovery as well as normal sign-in. Contact the system operator privately; the [host-only recovery reference](#recover-administrator-access) has limited eligibility and is not a general account bypass. Do not delete an account, create duplicate Staff or remove permissions as an improvised recovery procedure.
+
+## Recover Administrator Access
+
+Use this last-resort procedure only if you are the authorised Docker host operator and the installation has exactly one Administrator account, which is active. If normal [email recovery](#recover-your-password-from-sign-in) works, use that instead. This is not a way to recover an ordinary Staff account or bypass MFA. The procedure keeps the existing administrator identity, accounts, permissions and inventory, but replaces that administrator's password and authenticator, ends their sessions and records a protected security event.
+
+### 1. Back Up And Stop
+
+Follow [Back Up A Complete Installation](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) first. Confirm the complete backup is readable and matches the stopped data. Keep the original container and its storage mapping. If you restarted after taking the backup, stop it again before recovery; if anything has changed since the backup, take a fresh stopped backup.
+
+```sh
+sudo docker stop caffoot-lite
+sudo docker inspect --format '{{.State.Running}}' caffoot-lite
+sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Name}} {{.Source}}{{end}}{{end}}' caffoot-lite
+IMAGE=$(sudo docker inspect --format '{{.Image}}' caffoot-lite)
+printf '%s\n' "$IMAGE"
+```
+
+Continue only if the normal container is stopped (`false`), no other process is writing to its data, and the mount and image match your actual installation. Use the actual container name if you changed it. The following commands use its exact local image, not a potentially different image pulled by tag. This example assumes the standard `/data/caffoot.sqlite3` database and rootful Linux Docker.
+
+### 2. Run The Existing Recovery Command
+
+Choose the command matching the mount you just inspected. For a Docker named volume, replace `ACTUAL_VOLUME_NAME` with its actual name (including the Portainer stack prefix if present):
+
+```sh
+sudo docker run --rm -it --network none \
+  --mount type=volume,src=ACTUAL_VOLUME_NAME,dst=/data \
+  --entrypoint python "$IMAGE" -m backend.recover_admin
+```
+
+For your own host directory, replace `/absolute/existing/data` with the existing directory shown by Docker:
+
+```sh
+sudo docker run --rm -it --network none \
+  --mount type=bind,src=/absolute/existing/data,dst=/data \
+  --entrypoint python "$IMAGE" -m backend.recover_admin
+```
+
+Enter your exact sole administrator username, type `RECOVER` when prompted and enter your new password twice. To cancel, do not type `RECOVER`. The recovery command refuses an absent database, wrong schema, incorrect administrator identity or more than one administrator account. It does not create a replacement account or database. If any check fails, stop and investigate without editing SQLite, changing the storage or disabling MFA.
+
+### 3. Restart And Enrol Your New Authenticator
+
+After the command reports that credentials were restored, start the original container with its unchanged settings:
+
+```sh
+sudo docker start caffoot-lite
+```
+
+Open your existing trusted HTTPS address. Resume administrator setup with your replacement credentials, scan the new authenticator QR code and confirm its six-digit code. Sign in again with your new password and authenticator. The old authenticator no longer works. Check your existing accounts, permissions and inventory and review the protected Audit Trail. Keep the backup until recovery is verified.
+
+This is the existing local recovery mechanism, not a new feature. It is restricted to the sole active Administrator and requires new MFA enrolment. No public recovery endpoint or MFA bypass is provided. These examples have been checked against the published recovery command; this particular command sequence has not been executed in this review.
 
 ## Sessions, Sign-Out And Unsaved Work
 

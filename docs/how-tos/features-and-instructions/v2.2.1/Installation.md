@@ -162,6 +162,16 @@ A fresh database has no fixed/default administrator password and no public regis
 3. As part of separately authorised installation verification, recreate/restart using the **same** mount and settings, then check sign-in, HTTPS fingerprint and records remain. Recreating is not a backup. Do not run deletion or recovery rehearsals merely because this guide lists verification steps.
 4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
 
+## Back Up And Maintain Your Installation
+
+Once Caffoot Lite is working, use the following examples with the same Portainer stack, image and data storage that you just configured:
+
+- [Back Up Caffoot Lite](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) — protect the complete installation, whether you use a named volume or your own folder.
+- [Restore Caffoot Lite](Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation) — restore the complete archive into a new empty storage location using the matching image and saved settings.
+- [Recover Administrator Access](Roles-Section-Permissions-and-MFA.md#recover-administrator-access) — use the existing host-only recovery command if the sole administrator cannot sign in.
+
+Keep a protected copy of your backup and stack settings outside the Docker host, and verify recovery in a separate installation before relying on it.
+
 ## Troubleshoot Without Discarding Data
 
 | Symptom | Checks And Safe Response |
