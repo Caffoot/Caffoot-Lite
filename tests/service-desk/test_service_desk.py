@@ -293,3 +293,29 @@ class ServiceDeskTests(unittest.TestCase):
         self.assertEqual(request(path+'/read', payload={'proof': latest}), (200, {'unreadCount': 0}))
         self.assertEqual(unread(), {})
         self.assertEqual(unread(self.token), {str(ticket): 1})
+        status, result = request(path+'/hold', token=self.token, payload={'reason': 'Waiting for Parts'})
+        self.assertEqual(status, 200, result)
+        self.assertEqual(unread(), {})  # Status alone adds nothing.
+
+        # An attachment included in the original submission must not count as a reply.
+        status, result = request('/api/service-desk/it/tickets', token=self.token,
+            payload=dict(self.payload, subject='Technician submission',
+                         attachments=[{'filename': 'original.txt',
+                                       'contents': base64.b64encode(b'original').decode()}]))
+        self.assertEqual(status, 201, result)
+        attached = result['id']
+        self.assertEqual(unread(), {str(attached): 1})
+        self.assertNotIn(str(attached), unread(self.token))
+        attached_path = f'/api/service-desk/it/tickets/{attached}'
+        status, snapshot = request(attached_path+'/messages')
+        self.assertEqual(status, 200, snapshot)
+        self.assertEqual(len(snapshot['attachments']), 1)
+        self.assertEqual(len(snapshot['messages']), 1)
+        with closing(sqlite3.connect(filename)) as db:
+            before = db.execute('SELECT * FROM service_desk_message_reads ORDER BY account_id,message_id').fetchall()
+        self.assertEqual(request(attached_path+'/read', payload={'proof': snapshot['readProof']}),
+                         (200, {'unreadCount': 0}))
+        self.assertEqual(receipts(), [(reader, ticket), (reader, attached)])
+        with closing(sqlite3.connect(filename)) as db:
+            self.assertEqual(db.execute('SELECT * FROM service_desk_message_reads ORDER BY account_id,message_id').fetchall(), before)
+        self.assertEqual(unread(), {})
