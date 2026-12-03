@@ -90,9 +90,12 @@ class DeviceTests(unittest.TestCase):
         guest = self.device('guest', type='Server - Virtual', isVirtual=True, virtualHostId='host',
                             virtualPlatform='KVM', mountType='Not Applicable')
         revision = self.reserve('host')
-        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner, 'host', revision)
         # Host and guest changes must either succeed together or both remain unchanged.
-        related = [dict(deviceId='guest', revision=99, record=dict(guest, status='Retired', virtualHostId=''))]
+        history = [dict(hostId='host', action='retire')]
+        related = [dict(deviceId='guest', revision=99,
+                        record=dict(guest, status='Retired', virtualHostId='', previousVirtualHosts=history))]
+        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                              'host', revision, related_devices=related)
         self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
                               'host', revision, dict(host, name='Renamed host'), related_devices=related)
         related[0]['revision'] = 0
@@ -100,6 +103,20 @@ class DeviceTests(unittest.TestCase):
         records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
         self.assertEqual(records['host']['name'], 'Renamed host')
         self.assertEqual(records['guest']['status'], 'Retired')
+        self.assertEqual(records['guest']['virtualHostId'], '')
+        self.assertEqual(records['guest']['previousVirtualHosts'], history)
+
+        # A confirmed deletion resolves the remaining guest without deleting its record.
+        remaining = self.device('remaining-guest', type='Server - Virtual', isVirtual=True,
+                                virtualHostId='host', virtualPlatform='KVM', mountType='Not Applicable')
+        self.assertEqual(remaining['virtualHostId'], 'host')
+        decision = dict(remaining, virtualHostId='',
+                        previousVirtualHosts=[dict(hostId='host', action='unassign')])
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', self.reserve('host'),
+                        related_devices=[dict(deviceId='remaining-guest', revision=0, record=decision)]))
+        records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
+        self.assertEqual(records, {'guest': dict(guest, status='Retired', virtualHostId='',
+                         previousVirtualHosts=history), 'remaining-guest': decision})
 
     def test_catalogues_and_dependent_records(self):
         self.device(location='Office')
