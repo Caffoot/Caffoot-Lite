@@ -39,4 +39,11 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q backend tests
       - name: Run isolated backend tests
-        run: python -m unittest discover -s tests -v
+        shell: bash
+        run: |
+          export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          for directory in tests tests/*/; do
+              if compgen -G "$directory/test_*.py" > /dev/null; then
+                  python -m unittest discover -s "$directory" -v || exit 1
+              fi
+          done

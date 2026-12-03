@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 from verify_release import (  # noqa: E402
     ReleasePreflightError,
@@ -140,7 +140,7 @@ class CandidatePreflightTests(unittest.TestCase):
         self.version = "v2.0.3"
         self.write_files()
         self.version = "v2.2"
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         archive = "docs/historical/features-and-instructions/v2.1"
         for name in GUIDE_NAMES:
             self.write(f"{archive}/{name}", (repository / archive / name).read_text())

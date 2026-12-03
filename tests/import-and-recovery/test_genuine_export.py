@@ -1,7 +1,7 @@
 """Run source-shaped SQLite round-trip against a genuine v1.3.3 export.
 
 Usage (from next/):
-    python -m unittest discover -s tests -v
+    PYTHONPATH=.:tests:$(printf '%s:' tests/*/) python -m unittest discover -s tests/import-and-recovery -p test_genuine_export.py -v
 
 To exercise a private genuine backup locally, set CAFFOOT_V133_FIXTURE to
 its absolute path. Never commit the backup or its contents to the repository.

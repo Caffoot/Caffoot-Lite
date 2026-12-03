@@ -185,9 +185,9 @@ membership is removed. Such Departments must be archived instead. Device assignm
 
 ## Checks
 
-`test_staff_directory.py` covers service validation, lifecycle, privacy, independent
+`tests/staff/test_staff_directory.py` covers service validation, lifecycle, privacy, independent
 status, linked profiles, shared account creation, atomic failure and concurrent login creation.
-`test_staff_directory_http.py` exercises the real HTTP handler, session/CSRF/origin
+`tests/staff/test_staff_directory_http.py` exercises the real HTTP handler, session/CSRF/origin
 guards, duplicate fields, statuses, search, record privacy and administrator-only
 login creation. Queued writes test session/MFA/permission revocation and archived
 Departments after waiting for the database lock. HTTP and wider regression evidence is recorded in the historical

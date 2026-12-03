@@ -19,7 +19,9 @@ async function main(){
  port=await new Promise(resolve=>{const socket=net.createServer().listen(0,'127.0.0.1',()=>{const p=socket.address().port;socket.close(()=>resolve(p));});});base='https://127.0.0.1:'+port;
  py('import runpy;runpy.run_path("tests/fixtures/service_desk_reporting.py",run_name="__main__")',database,'Europe/London');
  const asset=py(`import sqlite3,sys
+from pathlib import Path
 sys.path.insert(0,'tests')
+sys.path.extend(str(folder) for folder in Path('tests').iterdir() if folder.is_dir())
 from backend.stock_intake import receive_stock
 from test_stock_intake import receipt_payload
 with sqlite3.connect(sys.argv[1]) as db:

@@ -65,11 +65,11 @@ permissions alone do not expose inventory or account-security history.
 
 ## Verification
 
-Focused tests in `test_staff_directory_migration.py` cover field mapping and blanks,
+Focused tests in `tests/staff/test_staff_directory_migration.py` cover field mapping and blanks,
 all-table and security preservation, constraints, existing links, retries/reopen,
 rollback after table creation and backfill, conflicts, concurrent upgrades and
 existing profile/status/deletion behaviour. Final evidence is recorded in the archived
 [handover](../historical/development-handovers/v2.2.md) and Batch 3.1 PR.
-`test_staff_section_permissions.py` exercises the existing role preview/confirmation
+`tests/staff/test_staff_section_permissions.py` exercises the existing role preview/confirmation
 service, inheritance and overrides, MFA, session/proof revocation, administrator
 protection, directory privacy and preservation of import/history access.

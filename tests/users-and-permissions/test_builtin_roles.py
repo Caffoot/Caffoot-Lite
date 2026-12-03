@@ -122,7 +122,7 @@ class BuiltinRoleMigrationTests(unittest.TestCase):
         self.db.close()
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys=ON")
-        self.db.executescript((Path(__file__).parent / "fixtures/schema-v10.sql").read_text())
+        self.db.executescript((Path(__file__).parent.parent / "fixtures/schema-v10.sql").read_text())
         for account, active in ((1, 1), (2, 0), (3, 1)):
             self.db.execute("INSERT INTO accounts(id,username,password_hash,active) VALUES(?,?,?,?)",
                             (account, str(account), "preserved-hash", active))

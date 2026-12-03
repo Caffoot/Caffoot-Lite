@@ -49,7 +49,7 @@ The service owns a write transaction, rechecks session validity and administrato
 
 The [Stage 2 final verification report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-2-batch-5/Report.md) records the Batch 5 focused migration, persistence, security, Device/IPAM/Rack and browser evidence. It preserves the then-current checks and acceptance limits. At that checkpoint, Stage 6 integration and complete-volume restore verification were pending. See the current summary above for later acceptance.
 
-Focused tests are in `tests/test_feature_settings.py`, `tests/test_feature_settings_http.py`, `tests/test_feature_access.py` and `tests/feature-access.cjs`. They use temporary fictional data. The archived [milestone handover](../historical/development-handovers/v2.2.md) records subsequent acceptance and verification limits.
+Focused tests are in `tests/settings/test_feature_settings.py`, `tests/settings/test_feature_settings_http.py`, `tests/settings/test_feature_access.py` and `tests/feature-access.cjs`. They use temporary fictional data. The archived [milestone handover](../historical/development-handovers/v2.2.md) records subsequent acceptance and verification limits.
 
 ## Effective Access And Response Filtering
 

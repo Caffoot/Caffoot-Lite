@@ -13,7 +13,7 @@ on:
       - ".github/workflows/release-documentation.yml"
       - ".github/workflows/git-history-secrets.yml"
       - "scripts/verify_release.py"
-      - "tests/test_release_preflight.py"
+      - "tests/release/test_release_preflight.py"
       - "README.md"
       - "INSTALLATION.md"
       - "inventory.html"
@@ -65,7 +65,7 @@ jobs:
           fi
 
       - name: Test the release consistency checker
-        run: python3 -m unittest discover -s tests -p 'test_release_preflight.py' -v
+        run: python3 -m unittest discover -s tests/release -p 'test_release_preflight.py' -v
 
       - name: Validate version, About page, documents and root Portainer stack
         id: version

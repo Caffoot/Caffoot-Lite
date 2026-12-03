@@ -45,7 +45,7 @@ See [Account Recovery](../development-guide/Account-Recovery.md) for the strictl
 
 ## Checks And Private Acceptance
 
-The existing Python and Chromium tests cover presentation-resource access, template dependencies, email proof expiry, replay and account binding, MFA-preserving recovery, notification recipient selection and host recovery. The retained `tests/test_modular_interface.py` checks template resolution and packaging, not historical stylesheet equality.
+The existing Python and Chromium tests cover presentation-resource access, template dependencies, email proof expiry, replay and account binding, MFA-preserving recovery, notification recipient selection and host recovery. The retained `tests/release/test_template_integrity.py` checks template resolution and packaging, not historical stylesheet equality.
 
 `tests/approved-visual.cjs` serves the original pinned HTML over loopback HTTP and captures it alongside the live application using isolated demonstration data at 1440px and 390px. It also captures major tabs, catalogues and device-editor tabs. It does not read an existing installation's data. Different demonstration values are expected; screenshots and geometry alone do not establish pixel equality or owner acceptance. Set `CAFFOOT_VISUAL_OUTPUT` to choose a private output directory.
 

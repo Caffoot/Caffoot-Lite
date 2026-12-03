@@ -8,7 +8,7 @@ fs.mkdirSync(output,{recursive:true});
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8105';
 let browser,server,log,page;
 function python(code,args=[]){
- const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:'tests:.'}});
+ const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:['tests', ...fs.readdirSync(path.join(root,'tests'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>path.join('tests',entry.name)), '.'].join(path.delimiter)}});
  assert.equal(result.status,0,result.stderr);return result.stdout.trim();
 }
 async function main(){

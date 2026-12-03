@@ -20,7 +20,7 @@ class RoleMigrationTests(unittest.TestCase):
         self.addCleanup(version.stop)
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys=ON")
-        self.db.executescript((Path(__file__).parent / "fixtures/schema-v10.sql").read_text())
+        self.db.executescript((Path(__file__).parent.parent / "fixtures/schema-v10.sql").read_text())
 
     def tearDown(self):
         self.db.close()

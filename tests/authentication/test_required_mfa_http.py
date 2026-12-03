@@ -110,7 +110,7 @@ class RequiredMfaHttpTests(unittest.TestCase):
 
     def test_upgraded_legacy_reader_enrols_without_losing_existing_access(self):
         with sqlite3.connect(":memory:") as legacy, sqlite3.connect(self.path) as destination:
-            legacy.executescript((Path(__file__).parent / "fixtures/schema-v10.sql").read_text())
+            legacy.executescript((Path(__file__).parent.parent / "fixtures/schema-v10.sql").read_text())
             legacy.execute("INSERT INTO accounts(id,username,password_hash) VALUES(?, 'worker', ?)",
                            (self.user, hash_password("password")))
             legacy.execute("INSERT INTO account_permissions VALUES(?, 'Devices', 'read')", (self.user,))

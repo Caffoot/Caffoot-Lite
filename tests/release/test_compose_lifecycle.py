@@ -1,6 +1,6 @@
 """Opt-in real Docker Compose lifecycle verification.
 
-Run from repository root: CAFFOOT_DOCKER_SMOKE=1 python -m unittest tests.test_compose_lifecycle -v
+Run from repository root: CAFFOOT_DOCKER_SMOKE=1 python -m unittest discover -s tests/release -p test_compose_lifecycle.py -v
 Requires Docker Compose and permission to access the Docker daemon.
 Uses a uniquely named temporary Compose project and removes its volume afterward.
 """
@@ -21,7 +21,7 @@ class ComposeLifecycleTests(unittest.TestCase):
     def test_configurable_port_and_persistent_data_after_restart(self):
         if not shutil.which("docker"):
             self.skipTest("Docker unavailable")
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         project = "caffoot-smoke-" + uuid.uuid4().hex[:12]
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))

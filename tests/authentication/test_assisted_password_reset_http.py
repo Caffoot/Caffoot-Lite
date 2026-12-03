@@ -370,7 +370,7 @@ class PasswordChangeMigrationTests(unittest.TestCase):
     def test_published_schema_10_upgrades_to_32_with_existing_administrator_access(self):
         with sqlite3.connect(':memory:') as db:
             db.execute('PRAGMA foreign_keys=ON')
-            db.executescript((Path(__file__).parent / 'fixtures/schema-v10.sql').read_text())
+            db.executescript((Path(__file__).parent.parent / 'fixtures/schema-v10.sql').read_text())
             secret = new_secret()
             owner = db.execute(
                 'INSERT INTO accounts(username,password_hash,is_admin,mfa_confirmed,mfa_secret) VALUES(?,?,1,1,?)',

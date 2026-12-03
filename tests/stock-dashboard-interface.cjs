@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..'),temporary=fs.mkdtempSync(path.join(os.tm
 const output=process.env.CAFFOOT_DASHBOARD_OUTPUT||path.join(temporary,'evidence');
 const database=path.join(temporary,'inventory.sqlite3'),address='https://127.0.0.1:8120';
 let browser,server;
-function python(code,args=[]){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:'tests:.'}});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
+function python(code,args=[]){const result=spawnSync('python3',['-c',code,...args],{cwd:root,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONPATH:['tests', ...fs.readdirSync(path.join(root,'tests'),{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>path.join('tests',entry.name)), '.'].join(path.delimiter)}});assert.equal(result.status,0,result.stderr);return result.stdout.trim();}
 async function main(){
  const seeded=spawnSync('python3',['tests/visual_fixtures.py',temporary],{cwd:root,encoding:'utf8'});assert.equal(seeded.status,0,seeded.stderr);
  const credentials=JSON.parse(fs.readFileSync(path.join(temporary,'test-credentials.json')));

@@ -8,7 +8,7 @@ on:
       - "backend/**"
       - "Dockerfile"
       - "compose.yaml"
-      - "tests/test_compose_lifecycle.py"
+      - "tests/release/test_compose_lifecycle.py"
       - ".github/workflows/compose-lifecycle.yml"
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
@@ -17,7 +17,7 @@ on:
       - "backend/**"
       - "Dockerfile"
       - "compose.yaml"
-      - "tests/test_compose_lifecycle.py"
+      - "tests/release/test_compose_lifecycle.py"
       - ".github/workflows/compose-lifecycle.yml"
   workflow_dispatch:
   workflow_call:
@@ -38,4 +38,4 @@ jobs:
         working-directory: .
         env:
           CAFFOOT_DOCKER_SMOKE: "1"
-        run: python3 -m unittest discover -s tests -p 'test_compose_lifecycle.py' -v
+        run: python3 -m unittest discover -s tests/release -p 'test_compose_lifecycle.py' -v

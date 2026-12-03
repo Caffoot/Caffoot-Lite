@@ -10,7 +10,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | --- | --- |
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | [`tests/browser-compat.cjs`](../../tests/browser-compat.cjs) | Chromium/Playwright checks of approved browser workflows |
-| [`tests/test_compose_lifecycle.py`](../../tests/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
+| [`tests/release/test_compose_lifecycle.py`](../../tests/release/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
 | [`tests/test_upgrade_restore.py`](../../tests/test_upgrade_restore.py) | Opt-in two-image upgrade and matching v2.1 restore helper. The [original rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
@@ -29,13 +29,13 @@ See [actual results and gallery](https://github.com/Caffoot/Caffoot-Lite/blob/15
 
 <a id="unreleased-stock-circulation-checks"></a>
 
-The stock circulation checks include [assignment-closure tests](../../tests/test_assignment_closure.py),
-[circulation and privacy tests](../../tests/test_stock_circulation.py) and the real
+The stock circulation checks include [assignment-closure tests](../../tests/devices/test_assignment_closure.py),
+[circulation and privacy tests](../../tests/stock/test_stock_circulation.py) and the real
 [HTTPS browser flow](../../tests/stock-circulation-interface.cjs). The latter captures
 52 fictional desktop/mobile light/dark views when `CAFFOOT_CIRCULATION_CAPTURE=1`.
 See [the version-pinned report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-circulation/Report.md)
 for actual commands, passes, skips, source hashes and separate owner visual review.
-The [unassigned-Device return tests](../../tests/test_unassigned_device_returns.py) and
+The [unassigned-Device return tests](../../tests/devices/test_unassigned_device_returns.py) and
 [real browser flow](../../tests/unassigned-device-return-interface.cjs) cover the separately
 approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
 These tests complement, rather than replace, native acceptance and release verification.
@@ -52,7 +52,7 @@ The 25 earlier audit, workflow, test-matrix and draft migration documents are ac
 - [Release Documentation](../../.github/workflows/release-documentation.yml) — required `release-documentation` pull-request status check; its check identifier must remain stable.
 - [Security Checks](../../.github/workflows/git-history-secrets.yml) — full-history secret scan on pull requests and main.
 - [Publish Release](../../.github/workflows/publish-release.yml) — owner-started release workflow with read-only pull-request preflight and shared release checks; publication requires a separate explicit owner decision.
-- [Release preflight verifier](../../scripts/verify_release.py) and [focused tests](../../tests/test_release_preflight.py) — verify that the version shown in About matches release notes, Portainer and current installation guidance, without publishing anything. A read-only PR check permits an explicitly unreleased README target with draft notes while checking the published installation files. An explicit publication version must match every release file; the read-only allowance grants no publication rights.
+- [Release preflight verifier](../../scripts/verify_release.py) and [focused tests](../../tests/release/test_release_preflight.py) — verify that the version shown in About matches release notes, Portainer and current installation guidance, without publishing anything. A read-only PR check permits an explicitly unreleased README target with draft notes while checking the published installation files. An explicit publication version must match every release file; the read-only allowance grants no publication rights.
 
 Workflows have path filters to conserve CI minutes. A documentation-only PR may not trigger backend or browser checks; don't claim it did. The manual publishing workflow calls the existing test workflows at the release gate, regardless of PR path filters, and publishes nothing unless each required job succeeds.
 
@@ -69,10 +69,15 @@ Workflows have path filters to conserve CI minutes. A documentation-only PR may 
 
 ## Existing Commands
 
-From the repository root, run the existing backend unit tests:
+From the repository root, run the existing backend unit tests in Bash:
 
 ```sh
-python -m unittest discover -s tests -v
+export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+for directory in tests tests/*/; do
+    if compgen -G "$directory/test_*.py" > /dev/null; then
+        python -m unittest discover -s "$directory" -v || exit 1
+    fi
+done
 ```
 
 Check changed Markdown links manually against the current repository tree. The historical `scripts/check-documentation-links.cjs` command is no longer present in this repository; do not use it. Chromium tests use the dependencies in their workflow, and Compose lifecycle verification requires Docker and is opt-in.
@@ -85,7 +90,7 @@ The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, includi
 
 ## Device Assignment Checks
 
-Run `PYTHONPATH=tests:. python -m unittest test_device_assignments test_device_assignments_http -v`
+Run `PYTHONPATH=.:tests:$(printf '%s:' tests/*/) python -m unittest test_device_assignments test_device_assignments_http -v`
 for allocation atomicity, identity/history preservation, permissions and private
 employee views. `node tests/device-assignments-interface.cjs` exercises both
 entry points and the two My Equipment sections against real HTTPS/SQLite.

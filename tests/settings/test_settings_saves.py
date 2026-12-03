@@ -116,7 +116,7 @@ class InventorySettingsTests(unittest.TestCase):
     def test_frontend_name_limits_share_backend_value_and_other_limits_stay(self):
         from pathlib import Path
         from backend.settings_saves import SOFTWARE_SERVICE_NAME_MAX_LENGTH
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         self.assertEqual(SOFTWARE_SERVICE_NAME_MAX_LENGTH, 100)
         self.assertIn("const SOFTWARE_SERVICE_NAME_MAX_LENGTH = 100;",
                       (root / "interface/application.js").read_text())
