@@ -14,7 +14,11 @@ async function checkAudit({page}) {
       {kind: 'Account', action: 'Updated', label: 'Reader', fields: ['Active'],
         recordSubject: {kind: 'Account', id: '2', name: 'Recorded reader'}, before: {active: true}, after: {active: false}}]}
   ];
-  await page.route('**/api/inventory/history', route => route.fulfill({json: {changeHistory: events}}));
+  await page.route('**/api/inventory/state', async route => {
+    const response = await route.fetch();
+    const inventory = await response.json();
+    await route.fulfill({response, json: {...inventory, changeHistory: events}});
+  });
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('audit'));
