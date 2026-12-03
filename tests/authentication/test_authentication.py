@@ -12,7 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from backend.account_email import TOKEN_SECONDS, confirm_email_proof, email_proof_secret, issue_email_proof
-from backend.account_security import change_own_password, confirm_required_mfa_enrolment, start_required_mfa_enrolment
+from backend.account_security import (begin_mfa_enrolment, change_own_password, complete_mfa_enrolment,
+                                      confirm_required_mfa_enrolment, remove_own_mfa, start_required_mfa_enrolment)
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, hash_password, verify_password
 from backend.authentication import MFACodeRequired, MFAEnrolmentRequired, authenticate
 from backend.http_security import COOKIE_NAME, read_session_cookie, session_cookie
@@ -214,3 +215,44 @@ class AuthenticationTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join()
+
+    def test_voluntary_mfa_and_required_account_cannot_remove_it(self):
+        self.database.execute('INSERT INTO accounts(id,username,password_hash) VALUES(2,?,?)',
+                              ('staff', hash_password(self.password)))
+        self.database.commit()
+        secret = begin_mfa_enrolment(self.database, 2, self.password)
+        self.assertEqual(self.database.execute('SELECT mfa_confirmed FROM accounts WHERE id=2').fetchone()[0], 0)
+        with self.assertRaises(ValueError):
+            complete_mfa_enrolment(self.database, 2, 'invalid', timestamp=self.now)
+        complete_mfa_enrolment(self.database, 2, code_at(secret, self.now), timestamp=self.now)
+        token = login_session(self.database, 'staff', self.password, mfa_code=code_at(secret, self.now), now=self.now)
+        with self.assertRaises(PermissionError):
+            remove_own_mfa(self.database, 2, 'wrong', code_at(secret, self.now), session_token=token, timestamp=self.now)
+        remove_own_mfa(self.database, 2, self.password, code_at(secret, self.now), session_token=token, timestamp=self.now)
+        self.assertIsNone(session_account(self.database, token, now=self.now))
+        self.assertIsNotNone(login_session(self.database, 'staff', self.password, now=self.now))
+        self.enrol_owner()
+        owner_token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, self.now), now=self.now)
+        with self.assertRaises(PermissionError):
+            remove_own_mfa(self.database, self.owner, self.password, code_at(self.secret, self.now),
+                           session_token=owner_token, timestamp=self.now)
+        self.assertEqual(session_account(self.database, owner_token, now=self.now), self.owner)
+
+    def test_email_codes_expire_and_remain_bound_to_the_saved_address(self):
+        self.enrol_owner()
+        self.database.execute("INSERT INTO account_profiles(account_id,email,email_verified) VALUES(?,?,1) "
+                              "ON CONFLICT(account_id) DO UPDATE SET email=excluded.email,email_verified=1",
+                              (self.owner, 'owner@example.test'))
+        self.database.commit()
+        code, _, challenge = issue_email_proof(self.database, self.owner, 'recover', now=self.now)
+        with self.assertRaises(ValueError):
+            confirm_email_proof(self.database, code, 'recover', challenge_id=challenge,
+                                password='Rejected password', mfa_code=code_at(self.secret, self.now),
+                                now=self.now + TOKEN_SECONDS)
+        self.database.execute('UPDATE account_profiles SET email=? WHERE account_id=?', ('changed@example.test', self.owner))
+        self.database.commit()
+        with self.assertRaises(ValueError):
+            confirm_email_proof(self.database, code, 'recover', challenge_id=challenge,
+                                password='Rejected password', mfa_code=code_at(self.secret, self.now), now=self.now)
+        saved_hash = self.database.execute('SELECT password_hash FROM accounts WHERE id=?', (self.owner,)).fetchone()[0]
+        self.assertTrue(verify_password(self.password, saved_hash))
