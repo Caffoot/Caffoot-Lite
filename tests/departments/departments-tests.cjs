@@ -2,7 +2,13 @@
 const assert = require('node:assert/strict');
 const {run, prepareStaffEquipment} = require('../fixtures/browser-session.cjs');
 
-async function checkDepartments({page, context, address, department, other}) {
+async function checkDepartments({page, context, address, department, other, deviceId}) {
+  const session = await (await context.request.get(address + '/api/session')).json();
+  const enabled = await context.request.post(address + '/api/settings/features', {
+    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token}, data: {feature: 'it_assets', enabled: true}});
+  assert.equal(enabled.status(), 200, await enabled.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('departments'));
   await page.locator(`[data-staff-action="department-details"][data-id="${department.id}"]`).click();
   await page.getByRole('tab', {name: 'Overview', exact: true}).waitFor();
@@ -15,6 +21,7 @@ async function checkDepartments({page, context, address, department, other}) {
   await page.keyboard.press('End');
   assert.equal(await page.getByRole('tab', {name: 'History', exact: true}).getAttribute('aria-selected'), 'true');
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
+  assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
   await page.getByLabel('Department Name *', {exact: true}).fill('Unsaved name');
   await page.keyboard.press('Escape');
   assert.equal((await (await context.request.get(`${address}/api/departments/${department.id}`)).json()).department.name, department.name);
@@ -22,6 +29,69 @@ async function checkDepartments({page, context, address, department, other}) {
   await page.getByLabel('Department Name *', {exact: true}).fill('Fictional Renamed Operations');
   await page.getByRole('button', {name: 'Save Department', exact: true}).click();
   await page.getByRole('heading', {name: 'Fictional Renamed Operations', exact: true}).waitFor();
+  // A late equipment response cannot replace a newer assignment; reassignment and return retain history.
+  await page.locator('#department-tab-equipment').click();
+  await page.getByText('No Current Shared Equipment', {exact: true}).waitFor();
+  let releaseOld, oldReady;
+  const oldHeld = new Promise(resolve => {releaseOld = resolve;});
+  const oldStarted = new Promise(resolve => {oldReady = resolve;});
+  let held = false;
+  const assignmentRoute = '**/api/equipment/assignments?departmentId=' + department.id;
+  await page.route(assignmentRoute, async route => {
+    if (held) return route.continue();
+    held = true;
+    const response = await route.fetch();
+    oldReady();
+    await oldHeld;
+    await route.fulfill({response});
+  });
+  const oldLoad = page.evaluate(() => window.caffootStaffDirectory.equipmentChanged());
+  oldLoad.catch(() => {});
+  await oldStarted;
+  await page.evaluate(id => openDeviceDetailView(id), deviceId);
+  await page.locator('#device-details-tab-assigned').click();
+  await page.locator('[data-equipment-action="assign-device"]').click();
+  await page.locator('#equipment-recipient-kind').selectOption('department');
+  await page.locator('[data-department-choice][value="' + department.id + '"]').check();
+  await page.locator('#equipment-assignment-form [type="submit"]').click();
+  await page.locator('#equipment-assignment-form').waitFor({state: 'detached'});
+  await page.evaluate(() => closeModal(true));
+  await page.locator('#department-tab-equipment').click();
+  const printer = page.locator('#department-panel-equipment').getByText('Fictional Shared Printer', {exact: true}).first();
+  await printer.waitFor();
+  releaseOld();
+  await oldLoad;
+  await page.unroute(assignmentRoute);
+  assert.ok(await printer.isVisible());
+  await page.locator('#department-tab-history').click();
+  await page.locator('#department-panel-history').getByText('Device Assigned', {exact: true}).waitFor();
+  await page.evaluate(id => openDeviceDetailView(id), deviceId);
+  await page.locator('#device-details-tab-assigned').click();
+  await page.locator('[data-equipment-action="manage-departments"]').click();
+  await page.locator('[data-department-choice][value="' + other.id + '"]').check();
+  await page.locator('[data-department-choice][value="' + department.id + '"]').uncheck();
+  await page.locator('#equipment-assignment-form [type="submit"]').click();
+  await page.locator('#equipment-assignment-form').waitFor({state: 'detached'});
+  await page.evaluate(() => closeModal(true));
+  await page.locator('#department-tab-equipment').click();
+  await page.getByText('No Current Shared Equipment', {exact: true}).waitFor();
+  await page.locator('[data-staff-action="department-back"]').click();
+  await page.locator('[data-staff-action="department-details"][data-id="' + other.id + '"]').click();
+  await page.locator('#department-tab-equipment').click();
+  await printer.waitFor();
+  await page.evaluate(id => openDeviceDetailView(id), deviceId);
+  await page.locator('#device-details-tab-assigned').click();
+  await page.locator('[data-equipment-action="return-device-stock"]').click();
+  await page.locator('#stock-return-form [type="submit"]').click();
+  await page.locator('#stock-return-form').waitFor({state: 'detached'});
+  await page.evaluate(() => {closeModal(true); switchTab('departments');});
+  await page.locator('#department-tab-equipment').click();
+  await page.getByText('No Current Shared Equipment', {exact: true}).waitFor();
+  await page.locator('#department-tab-history').click();
+  await page.locator('#department-panel-history').getByText('Device Returned', {exact: true}).first().waitFor();
+  await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
+  assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
+  await page.keyboard.press('Escape');
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('departments'));

@@ -59,7 +59,7 @@ retry, rejects a changed payload using the same reference and prevents duplicate
 receipts. Readiness requests include all fields, including `minimumStockLevel`
 (null when absent), checks and reason. Individual requests also include distinct
 `readyUnitIds` matching the requested total. The actual request shapes and negative
-cases are exercised in [backend tests](../../tests/stock/test_stock_intake.py).
+cases are exercised in [backend tests](../../tests/stock/test_stock.py).
 
 Whole quantities and each item's accumulated held total stay within the exact
 JavaScript integer range, 0–9,007,199,254,740,991. Receipts must be positive.

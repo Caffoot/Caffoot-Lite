@@ -11,7 +11,7 @@ async function checkAudit({page}) {
         recordSubject: {kind: 'Device', id: 'reusable-id', name: '<img src=x onerror=alert(1)>'},
         before: {name: 'Old name', status: 'Active'}, after: {name: 'New name', status: 'Active'}}]},
     {at: '2026-12-02T10:00:00Z', reason: 'Account changed', changes: [
-      {kind: 'Account', action: 'Updated', label: 'Reader', fields: ['Active'],
+      {kind: 'Account', action: 'Disabled', label: 'Reader', fields: ['Active'],
         recordSubject: {kind: 'Account', id: '2', name: 'Recorded reader'}, before: {active: true}, after: {active: false}}]}
   ];
   await page.route('**/api/inventory/state', async route => {
@@ -38,6 +38,10 @@ async function checkAudit({page}) {
   assert.ok(await page.getByRole('button', {name: 'Close event details'}).evaluate(button => button === document.activeElement));
   await page.keyboard.press('Escape');
   assert.ok(await details.evaluate(button => button === document.activeElement));
+  await page.locator('[data-action="audit-reset-filters"]').click();
+  await page.getByLabel('Action', {exact: true}).selectOption('Disabled');
+  assert.equal(await rows.filter({visible: true}).count(), 1);
+  assert.match(await rows.filter({visible: true}).innerText(), /Recorded reader/);
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Performed by').selectOption('unknown');
   assert.equal(await rows.filter({visible: true}).count(), 1);

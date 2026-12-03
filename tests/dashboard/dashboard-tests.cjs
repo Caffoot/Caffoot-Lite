@@ -60,6 +60,24 @@ async function checkDashboard(session) {
   assert.ok(!restricted.actions.includes('tab-devices'));
   assert.ok(!restricted.actions.includes('tab-racks'));
   assert.ok(!restricted.text.includes('Reception-PC'));
+  // An orphaned allocation produces a critical warning and opens its address editor.
+  // Inject a display-only inconsistent snapshot, never an invalid database write.
+  await page.evaluate(() => {
+    appState.ipAllocations['10.0.10.99'] = {status: 'Assigned', deviceId: 'missing-device'};
+    renderContent();
+  });
+  await page.locator('#alert-filter').selectOption('critical');
+  const alert = page.locator('[data-action="open-alert"][data-ip="10.0.10.99"]');
+  assert.match(await alert.innerText(), /references a missing device/);
+  await page.locator('#alert-filter').selectOption('warning');
+  assert.equal(await alert.count(), 0);
+  await page.locator('#alert-filter').selectOption('critical');
+  await alert.click();
+  await page.locator('form[data-form-action="ip"]').waitFor();
+  assert.ok(await page.locator('#ip-status').isDisabled());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual(await state(page), before);
   // Lifecycle has its own rendered filter controls once the organisation enables it.
   const identity = await (await context.request.get(address + '/api/session')).json();
   const headers = {Origin: address, 'X-CSRF-Token': identity.csrf_token};

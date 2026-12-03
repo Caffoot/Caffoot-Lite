@@ -89,4 +89,4 @@ Software and server-service names allow up to 100 characters across inline creat
 
 ## Device Follow-Up Regression
 
-The dependent-choice, rack-location default/manual override and Device Details dismissal journeys are retained in `tests/devices/device-editing.cjs` and `tests/racks/rack-placement.cjs`. They use fictional records and temporary SQLite, including real saves, history and native keyboard checks. Native Safari remains owner acceptance; Chromium results do not certify it.
+The current Device and Rack browser checks are in `tests/devices/devices-tests.cjs` and `tests/racks/rack-tests.cjs`. They use fictional records and temporary SQLite, including real saves and native keyboard checks. Native Safari remains owner acceptance; Chromium results do not certify it.

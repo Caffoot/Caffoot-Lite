@@ -11,7 +11,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 | [`tests/`](../../tests/) | Python unit and HTTP checks for schema, accounts/MFA, permissions, import, infrastructure, Staff/Departments, custody, stock, Suppliers/Lifecycle, tickets, reporting and email |
 | Feature folders under [`tests/`](../../tests/) | Playwright journeys against disposable HTTPS/SQLite inventory, including browser actions, persistence, permissions, keyboard access and responsive layouts |
 | [`tests/release/test_compose_lifecycle.py`](../../tests/release/test_compose_lifecycle.py) | Optional Docker lifecycle test for port and persistent database/certificate |
-| [`tests/import-and-recovery/test_volume_recovery.py`](../../tests/import-and-recovery/test_volume_recovery.py) | Opt-in stopped-volume upgrade from schema 10 to 32, restore and matching v2.1 rollback using pinned isolated images. The superseded intermediate rehearsal tests remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/tree/68dacf123811b41d9ec62179a15ce07a89eadbfc/tests). The [original rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
+| [`tests/release/test_volume_recovery.py`](../../tests/release/test_volume_recovery.py) | Opt-in stopped-volume upgrade from schema 10 to 32, restore and matching v2.1 rollback using pinned isolated images. The superseded intermediate rehearsal tests remain in [Git history](https://github.com/Caffoot/Caffoot-Lite/tree/68dacf123811b41d9ec62179a15ce07a89eadbfc/tests). The [original rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md) records Stage 1 schema 10→12; later [Stage 6 evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-6-3/README.md) has its own pinned scope. Neither establishes schema-32 recovery; see the [accepted schema-32 recovery evidence](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-handovers/evidence/final-schema32-recovery/README.md) for the later checks and their limits |
 | [`app/` at the published v1.3.3 tag](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Original HTML application's historical source and tests, excluded from the current Docker source |
 | [Published v1.3.3 source and tests](https://github.com/Caffoot/Caffoot-Lite/tree/v1.3.3/app) | Authoritative published inventory compatibility baseline; check later fixes before using older audit findings |
 
@@ -19,24 +19,21 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 
 Focused backend commands and source/transaction boundaries are recorded in
 [Device Stock Registration And Reissue](../technical-details/Device-Stock-Registration-and-Reissue.md).
-The existing browser workflow also runs `tests/devices/device-stock.cjs` and
-`tests/devices/device-storage.cjs` against isolated HTTPS/SQLite, including
-responsive layout checks in desktop/mobile light and dark themes.
+The existing browser workflow runs [Device browser tests](../../tests/devices/devices-tests.cjs)
+against isolated HTTPS/SQLite, including Device inventory, duplication and storage controls.
 See [actual results and gallery](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/device-stock-registration/Report.md).
 
 ## Stock Circulation Checks
 
 <a id="unreleased-stock-circulation-checks"></a>
 
-The stock circulation checks include [assignment-closure tests](../../tests/devices/test_assignment_closure.py),
-[circulation and privacy tests](../../tests/stock/test_stock_circulation.py) and the real
-[HTTPS browser flow](../../tests/stock/stock-circulation.cjs), including
-Issue Equipment confirmation and desktop/mobile light and dark layout checks.
+The stock circulation checks are grouped in [Device backend tests](../../tests/devices/test_devices.py),
+[Stock backend tests](../../tests/stock/test_stock.py) and the
+[Stock browser journey](../../tests/stock/stock-tests.cjs), including Issue Equipment confirmation.
 See [the version-pinned report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-circulation/Report.md)
 for actual commands, passes, skips, source hashes and separate owner visual review.
-The [unassigned-Device return tests](../../tests/devices/test_unassigned_device_returns.py) and
-[real browser flow](../../tests/devices/device-handover.cjs) cover the separately
-approved 16 November correction, with [16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
+The separately approved 16 November unassigned-Device return correction has
+[16 affected-screen captures and evidence](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/unassigned-device-return/Report.md).
 These tests complement, rather than replace, native acceptance and release verification.
 
 ## Archived Audit And Migration Evidence
@@ -77,8 +74,7 @@ From the repository root, set the existing helper import paths and choose the af
 ```sh
 export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
 python -m unittest discover -s tests/racks -v
-node tests/racks/rack-placement.cjs
-node tests/racks/rack-overview.cjs
+node tests/racks/rack-tests.cjs
 ```
 
 Use the same commands with another selected folder or browser file. A full backend verification iterates over every feature folder containing `test_*.py`. Browser verification executes every `.cjs` file in the selected feature folders; `tests/fixtures/` contains shared setup and is not a test group. This includes Equipment Lifecycle, Inventory Import, Supplier Management, Stock Dashboard, date controls and the formerly opt-in functional journeys.
@@ -97,10 +93,9 @@ The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, includi
 
 ## Device Assignment Checks
 
-Run `PYTHONPATH=.:tests:$(printf '%s:' tests/*/) python -m unittest test_device_assignments test_device_assignments_http -v`
-for allocation atomicity, identity/history preservation, permissions and private
-employee views. `node tests/devices/device-assignments.cjs` exercises both
-entry points and the two My Equipment sections against real HTTPS/SQLite.
+Run `PYTHONPATH=.:tests:$(printf '%s:' tests/*/) python -m unittest discover -s tests/devices -v`
+for Device backend checks, including assignment integrity and permissions.
+The related browser checks are grouped under Devices, Departments and Stock.
 Use `CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
 The [Batch 3.4 report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Report.md)
 records the original results, source-preservation checks and then-outstanding owner decisions. Use the v2.2 release acceptance record for subsequent acceptance.

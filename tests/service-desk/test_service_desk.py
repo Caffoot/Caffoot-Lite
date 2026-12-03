@@ -14,6 +14,7 @@ from backend.device_saves import create_device
 from backend.mfa import code_at
 from backend.schema import initialise_database
 from backend.service_desk import read_ticket, read_ticket_attachment, read_ticket_categories, read_ticket_list, save_ticket_request
+from backend.service_desk_email import authorised_mailbox
 from backend.service_desk_attachments import validate_ticket_attachments
 from backend.service_desk_calendar import DEFAULT_WORKING_HOURS, activate_deployment_timezone, eligible_working_time
 from backend.service_desk_reads import acknowledge_conversation, conversation_read_proof, read_unread_counts
@@ -53,6 +54,14 @@ class ServiceDeskTests(unittest.TestCase):
     def test_conversation_privacy_original_request_and_unread_receipts(self):
         ticket = self.write(self.employee, 'personal', self.payload)['id']
         self.assertEqual(read_unread_counts(self.database, self.owner, 'it')['it'], 1)
+        # Email delivery rechecks the live audience and verified mailbox, not just a recorded recipient.
+        self.database.execute("UPDATE account_profiles SET email='morgan@example.test',email_verified=0 WHERE account_id=?", (self.employee,))
+        self.database.commit()
+        self.assertIsNone(authorised_mailbox(self.database, 'personal', ticket, self.employee))
+        self.database.execute('UPDATE account_profiles SET email_verified=1 WHERE account_id=?', (self.employee,))
+        self.database.commit()
+        self.assertEqual(authorised_mailbox(self.database, 'personal', ticket, self.employee), ('morgan@example.test', 'Morgan Reed'))
+        self.assertIsNone(authorised_mailbox(self.database, 'it', ticket, self.owner, require_current_assignee=True))
         private = self.write(self.owner, 'it', {'body': 'Private technician note'}, ticket_id=ticket, action='messages')['id']
         public = self.write(self.owner, 'it', {'body': 'Visible update', 'employeeVisible': True}, ticket_id=ticket, action='messages')['id']
         conversation = read_ticket(self.database, self.employee, 'personal', ticket, 'messages')
@@ -116,6 +125,7 @@ class ServiceDeskTests(unittest.TestCase):
         with self.assertRaises(LookupError):
             read_ticket(self.database, self.employee, 'personal', ticket)
         self.assertEqual(read_ticket_list(self.database, self.employee, 'personal')['tickets'], [])
+        self.assertIsNone(authorised_mailbox(self.database, 'personal', ticket, self.employee))
 
     def test_attachment_validation_audience_removal_and_retained_limit(self):
         encoded = base64.b64encode(b'Fictional diagnostic text\n').decode()

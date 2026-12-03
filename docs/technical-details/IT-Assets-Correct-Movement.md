@@ -123,8 +123,8 @@ quantities separately and correction records show previous → corrected values.
 
 ## Verification And Review
 
-The focused backend/HTTP/database tests are `tests/stock/test_stock_corrections.py`.
-The real authenticated browser journey is `tests/stock/stock-corrections.cjs`;
+The current backend checks are in `tests/stock/test_stock.py`.
+The authenticated browser journey is in `tests/stock/stock-tests.cjs`;
 it uses existing fictional fixtures, TLS server and Chromium, and is included in
 the existing browser Actions workflow. See [the evidence report](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-handovers/evidence/stock-corrections/Report.md)
 for the original commands, results, source hashes, screenshots and then-outstanding gates. Later release acceptance is recorded separately in the v2.2 release acceptance record.

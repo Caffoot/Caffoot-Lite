@@ -45,6 +45,42 @@ async function checkIpam(session) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.equal((await state(page)).ipAllocations['10.80.0.2'].status, 'Reserved');
+  await page.evaluate(id => {switchTab('ipam'); deleteSubnet(id);}, subnet.id);
+  assert.equal(await page.locator('[data-action="confirm-delete-subnet"]').count(), 0);
+  assert.match(await page.locator('#modal-content').innerText(), /10\.80\.0\.2/);
+  await page.evaluate(() => closeModal(true));
+  // Individual address editing keeps the notes and protects the gateway.
+  await page.evaluate(() => openIpModal('10.80.0.2'));
+  await page.locator('#ip-notes').fill('Fictional address note');
+  await page.locator('form[data-form-action="ip"]').evaluate(form => form.requestSubmit());
+  await persisted(page, value => value.ipAllocations['10.80.0.2']?.notes === 'Fictional address note', 'Address notes');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(() => openIpModal('10.80.0.1'));
+  assert.equal(await page.locator('form[data-form-action="ip"]').count(), 0);
+  // Multiple-subnet preview creates neither networks nor VLANs until all rows are valid.
+  const beforeBatch = await state(page);
+  await page.evaluate(() => openMultipleSubnets());
+  await page.locator('#subnet-batch-start').fill('10.81.0.0');
+  await page.locator('#subnet-batch-count').fill('2');
+  await page.locator('#subnet-batch-convention').selectOption('First usable IP');
+  await page.locator('#subnet-batch-generator').evaluate(form => form.requestSubmit());
+  const rows = page.locator('#subnet-batch-preview [data-subnet-row]');
+  await rows.last().waitFor();
+  assert.equal(await rows.count(), 2);
+  assert.deepEqual(await rows.locator('[data-subnet-field="gateway"]').evaluateAll(inputs => inputs.map(input => input.value)), ['10.81.0.1', '10.81.1.1']);
+  await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
+  assert.deepEqual(await state(page), beforeBatch);
+  for (let index = 0; index < 2; index++) {
+    await rows.nth(index).locator('[data-subnet-field="name"]').fill('Fictional Batch ' + index);
+    await rows.nth(index).locator('[data-subnet-field="purpose"]').selectOption('LAN');
+  }
+  await rows.first().locator('[data-subnet-field="vlan"]').fill('81');
+  await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
+  const batch = await persisted(page, value => value.subnets.some(item => item.cidr === '10.81.1.0/24'), 'Subnet batch');
+  assert.ok(batch.vlans.some(item => item.vlanId === 81 && item.name === 'Fictional Batch 0'));
+  const vlan = batch.vlans.find(item => item.vlanId === 81);
+  await page.evaluate(id => deleteVlan(id), vlan.id);
+  assert.ok((await state(page)).vlans.some(item => item.id === vlan.id));
 }
 
 module.exports.runNative = () => run(checkNativeIpam);

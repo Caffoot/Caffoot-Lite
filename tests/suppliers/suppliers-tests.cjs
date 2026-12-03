@@ -24,6 +24,69 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('suppliers'));
   assert.ok(await page.getByText('Fictional <img src=x> Supplier', {exact: true}).first().isVisible());
+  const name = 'Fictional <img src=x> Supplier';
+  await page.locator('#supplier-directory-rows tr').filter({hasText: name}).getByRole('button', {name: 'View', exact: true}).click();
+  const supplier = (await (await context.request.get(address + '/api/suppliers')).json()).suppliers.find(item => item.name === name);
+  // Archive and reactivate the same record, rather than creating another supplier.
+  const dialog = page.locator('[data-supplier-dialog]');
+  await page.getByRole('button', {name: 'Archive', exact: true}).click();
+  await dialog.getByRole('button', {name: 'Archive Supplier', exact: true}).click();
+  await page.getByRole('button', {name: 'Reactivate', exact: true}).waitFor();
+  await page.getByRole('button', {name: 'Reactivate', exact: true}).click();
+  await dialog.getByRole('button', {name: 'Reactivate Supplier', exact: true}).click();
+  await page.getByRole('button', {name: 'Archive', exact: true}).waitFor();
+  // Supplier issue status drives the live purchasing dashboard and its filtered list.
+  await page.getByRole('tab', {name: 'Notes & Issues', exact: true}).click();
+  await page.getByRole('button', {name: 'Issues', exact: true}).click();
+  await page.getByRole('button', {name: 'Add Issue', exact: true}).click();
+  await dialog.getByLabel('Issue Title').fill('Fictional delivery problem');
+  await dialog.getByLabel('Main Description').fill('Delivery was incomplete.');
+  await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
+  const issue = page.getByRole('button', {name: 'Fictional delivery problem', exact: true});
+  await issue.waitFor();
+  await issue.click();
+  await dialog.getByLabel('Issue Status').selectOption('In Progress');
+  await dialog.getByLabel('New Dated Update').fill('Supplier is arranging the remaining equipment.');
+  await dialog.getByRole('button', {name: 'Save Issue Changes', exact: true}).click();
+  const row = page.locator('#supplier-issue-rows tr').filter({hasText: 'Fictional delivery problem'});
+  await row.getByText('In Progress', {exact: true}).waitFor();
+  await page.evaluate(() => switchTab('purchasing'));
+  const dashboard = page.locator('.purchasing-dashboard');
+  await dashboard.waitFor();
+  assert.deepEqual(await dashboard.locator('.db-metric strong').allTextContents(), ['1', '1', '0', '1']);
+  await dashboard.getByRole('button', {name: /Issues In Progress/}).click();
+  await page.getByLabel('Filter Issues By Status').waitFor();
+  assert.equal(await page.getByLabel('Filter Issues By Status').inputValue(), 'In Progress');
+  await issue.click();
+  await dialog.getByText('Supplier is arranging the remaining equipment.', {exact: true}).waitFor();
+  await dialog.getByLabel('Issue Status').selectOption('Closed');
+  await dialog.getByRole('button', {name: 'Save Issue Changes', exact: true}).click();
+  await page.getByText('No Issues Match These Filters', {exact: true}).waitFor();
+  await page.getByRole('button', {name: 'Back To Purchasing Dashboard', exact: true}).click();
+  await dashboard.waitFor();
+  assert.deepEqual(await dashboard.locator('.db-metric strong').allTextContents(), ['1', '1', '0', '0']);
+  // Assign an existing Device through the current inventory selection controls.
+  const deviceId = 'supplier-browser-device';
+  const savedDevice = await context.request.post(address + '/api/devices/create', {
+    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token},
+    data: {record: {id: deviceId, name: 'Fictional Purchasing Laptop', type: 'Laptop', status: 'Active',
+      primaryIp: '', typeDetails: {}, mountType: 'Desktop'}}});
+  assert.equal(savedDevice.status(), 200, await savedDevice.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {activeDeviceDetailsTab = 'inventory'; switchTab('devices');});
+  const selected = page.getByRole('checkbox', {name: 'Select Fictional Purchasing Laptop', exact: true});
+  await selected.check();
+  await page.getByRole('button', {name: 'Assign Supplier', exact: true}).click();
+  await dialog.getByRole('combobox', {name: 'Supplier'}).fill('Fictional');
+  await dialog.getByRole('option', {name, exact: true}).click();
+  const assigned = page.waitForResponse(r => r.url() === address + '/api/suppliers/assign/devices' && r.request().method() === 'POST');
+  await dialog.getByRole('button', {name: 'Confirm Assignment', exact: true}).click();
+  const result = await assigned;
+  assert.equal(result.status(), 200, await result.text());
+  assert.equal((await result.json()).updated, 1);
+  const inventory = await (await context.request.get(address + '/api/inventory/state')).json();
+  assert.equal(inventory.deviceSuppliers[deviceId].id, supplier.id);
 }
 
 if (require.main === module) run(checkSuppliers).catch(error => {console.error(error); process.exitCode = 1;});

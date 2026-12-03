@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
-async function checkStaff({page, context, address}) {
+async function checkStaff({page, context, address, python, tmp}) {
   await page.evaluate(() => switchTab('staff'));
   await page.locator('[data-staff-action="staff-add"]').click();
   const form = page.locator('#staff-record-form');
@@ -24,13 +24,68 @@ async function checkStaff({page, context, address}) {
   assert.ok(saved.accountId);
   await page.locator('[data-staff-action="staff-edit"]').click();
   await page.locator('#preview-jobTitle').fill('Unsaved engineer');
-  await page.route(`**/api/staff-members/${saved.id}`, async route => {
-    if (route.request().method() === 'POST') await route.fulfill({status: 409, json: {error: 'Fictional stale Staff edit', code: 'stale_staff_edit'}});
-    else await route.continue();
-  });
+  // A genuine concurrent change must keep the unsaved form and offer an explicit refresh.
+  const session = await (await context.request.get(address + '/api/session')).json();
+  const staffPath = address + '/api/staff-members/' + saved.id;
+  const updated = await context.request.post(staffPath, {
+    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token},
+    data: {revision: saved.revision, jobTitle: 'Current engineer'}});
+  assert.equal(updated.status(), 200, await updated.text());
+  const conflict = page.waitForResponse(r => r.url() === staffPath && r.request().method() === 'POST');
   await page.locator('#staff-record-form button[type="submit"]').click();
-  await page.waitForFunction(() => document.body.textContent.includes('Fictional stale Staff edit'));
+  assert.equal((await conflict).status(), 409);
+  const refresh = page.locator('[data-staff-action="staff-refresh"]');
+  await refresh.waitFor();
   assert.equal(await page.locator('#preview-jobTitle').inputValue(), 'Unsaved engineer');
+  page.once('dialog', dialog => dialog.dismiss());
+  await refresh.click();
+  assert.equal(await page.locator('#preview-jobTitle').inputValue(), 'Unsaved engineer');
+  page.once('dialog', dialog => dialog.accept());
+  await refresh.click();
+  await page.waitForFunction(() => document.querySelector('#preview-jobTitle')?.value === 'Current engineer');
+  await page.locator('#staff-record-form button[type="submit"]').click();
+  await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
+  // Employment changes require confirmation; reactivation never silently enables the linked login.
+  const status = page.locator('[data-staff-action="staff-status"]');
+  page.once('dialog', dialog => dialog.dismiss());
+  await status.click();
+  assert.equal(await status.innerText(), 'Mark As Left Company');
+  page.once('dialog', async dialog => {
+    assert.match(dialog.message(), /Equipment, tickets and history are retained/);
+    await dialog.accept();
+  });
+  await status.click();
+  await page.getByRole('button', {name: 'Reactivate', exact: true}).waitFor();
+  page.once('dialog', async dialog => {
+    assert.match(dialog.message(), /login stays disabled/);
+    await dialog.accept();
+  });
+  await status.click();
+  await page.getByRole('button', {name: 'Mark As Left Company', exact: true}).waitFor();
+  const users = await (await context.request.get(address + '/api/users')).json();
+  assert.equal(users.users.find(user => user.id === saved.accountId).active, false);
+  // Model an existing disagreement between the Staff record and linked account.
+  python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE account_profiles SET first_name=? WHERE account_id=?", ('Morg', int(sys.argv[2])))
+`, [require('node:path').join(tmp, 'inventory.sqlite3'), String(saved.accountId)]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => switchTab('staff'));
+  await page.locator('[data-staff-action="staff-details"][data-id="' + saved.id + '"]').click();
+  await page.getByRole('button', {name: 'Edit Staff Member', exact: true}).click();
+  const resolution = page.locator('#staff-resolve-firstName');
+  await resolution.waitFor();
+  assert.match(await page.locator('#staff-saved-firstName').innerText(), /Staff: Morgan\s+Account: Morg/);
+  assert.equal(await resolution.inputValue(), '');
+  await resolution.selectOption('account');
+  page.once('dialog', dialog => dialog.dismiss());
+  await form.locator('[type="submit"]').click();
+  assert.equal(await resolution.inputValue(), 'account');
+  page.once('dialog', dialog => dialog.accept());
+  await form.locator('[type="submit"]').click();
+  await page.getByRole('heading', {name: 'Morg Reed', exact: true}).waitFor();
+  assert.equal((await (await context.request.get(staffPath)).json()).staffMember.firstName, 'Morg');
 }
 
 if (require.main === module) run(checkStaff).catch(error => {console.error(error); process.exitCode = 1;});

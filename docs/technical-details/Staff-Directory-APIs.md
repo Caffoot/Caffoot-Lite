@@ -185,12 +185,12 @@ membership is removed. Such Departments must be archived instead. Device assignm
 
 ## Checks
 
-`tests/staff/test_staff_directory.py` covers service validation, lifecycle, privacy, independent
-status, linked profiles, shared account creation, atomic failure and concurrent login creation.
-`tests/staff/test_staff_directory_http.py` exercises the real HTTP handler, session/CSRF/origin
-guards, duplicate fields, statuses, search, record privacy and administrator-only
-login creation. Queued writes test session/MFA/permission revocation and archived
-Departments after waiting for the database lock. HTTP and wider regression evidence is recorded in the historical
+Current checks use [Staff backend tests](../../tests/staff/test_staff.py),
+[Staff browser tests](../../tests/staff/staff-tests.cjs) and the related Department and account tests.
+The original [service tests](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/tests/test_staff_directory.py)
+and [HTTP tests](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/tests/test_staff_directory_http.py)
+preserve the earlier validation, privacy, concurrency and session-revocation verification scope.
+HTTP and wider regression evidence is recorded in the historical
 [Milestone 01 release acceptance record](../historical/development-handovers/v2.2.md) and Batch 3.2 PR.
 
 ## Department Details

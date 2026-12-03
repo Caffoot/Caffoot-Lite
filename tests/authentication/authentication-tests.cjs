@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {run, mfaCode} = require('../fixtures/browser-session.cjs');
 
-async function checkAuthentication({page, context, address}) {
+async function checkAuthentication({page, context, address, python, tmp}) {
   await page.goto(address + '/setup');
   await page.locator('#get-started').click();
   assert.ok(await page.locator('#username').evaluate(input => input === document.activeElement));
@@ -52,6 +52,44 @@ async function checkAuthentication({page, context, address}) {
   await page.locator('#recovery-back').click();
   assert.ok(await page.locator('#recovery-confirm-form').isHidden());
   assert.equal(await page.locator('#recovery-confirm-form [name="token"]').inputValue(), '');
+  // A temporary password must be changed before the first session; wider access then requires MFA.
+  const database = require('node:path').join(tmp, 'inventory.sqlite3');
+  python(`import sqlite3, sys
+from backend.accounts import hash_password
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("INSERT INTO accounts(id,username,password_hash,must_change_password) VALUES(2,?,?,1)", ('staff', hash_password('Fictional temporary password')))
+`, [database]);
+  await page.locator('#username').fill('staff');
+  await page.locator('#password').fill('Fictional temporary password');
+  await page.locator('#submit').click();
+  await page.locator('#change-password-fields').waitFor();
+  assert.equal(await page.locator('#password').inputValue(), '');
+  await page.locator('#new-password').fill('Fictional replacement password');
+  await page.locator('#confirm-new-password').fill('Mismatch');
+  await page.locator('#submit').click();
+  assert.match(await page.locator('#message').innerText(), /passwords do not match/);
+  await page.locator('#confirm-new-password').fill('Fictional replacement password');
+  await page.locator('#submit').click();
+  await page.waitForFunction(() => document.getElementById('message').textContent.includes('Password changed successfully'));
+  assert.equal(await page.locator('#new-password').inputValue(), '');
+  python(`import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE organisation_features SET enabled=1 WHERE feature='devices'")
+    db.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','read')")
+`, [database]);
+  await page.locator('#password').fill('Fictional replacement password');
+  await page.locator('#submit').click();
+  await page.locator('.required-mfa-enrolment').waitFor();
+  const requiredSecret = await page.locator('#secret').innerText();
+  await page.locator('#code').fill(mfaCode(requiredSecret));
+  await page.locator('#submit').click();
+  await page.waitForFunction(() => document.getElementById('message').textContent.includes('MFA enrolled'));
+  assert.equal(await page.locator('#secret').innerText(), '');
+  await page.locator('#password').fill('Fictional replacement password');
+  await page.locator('#submit').click();
+  await page.locator('#code-field').waitFor();
+  await page.locator('#code').fill(mfaCode(requiredSecret));
+  await page.waitForURL('**/inventory');
 }
 
 if (require.main === module) run(checkAuthentication, {fresh: true}).catch(error => {console.error(error); process.exitCode = 1;});

@@ -57,6 +57,21 @@ async function checkSettings(session) {
   await page.locator('[data-action="select-settings-tab"][data-tab="email-templates"]').click();
   await page.locator('#email-subject').waitFor();
   assert.ok(await page.locator('#preview-email').isVisible());
+  // Publishing is separate from editing and saving a draft; preview is not a save.
+  const subject = page.locator('#email-subject');
+  await subject.fill('Fictional notification subject');
+  assert.equal(await page.locator('#template-status').innerText(), 'Unsaved Changes');
+  assert.ok(await page.locator('#publish').isDisabled());
+  await page.waitForFunction(() => document.getElementById('preview-subject').textContent === 'Fictional notification subject');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  assert.equal(await subject.inputValue(), 'Fictional notification subject');
+  await page.locator('#save-draft').click();
+  await page.waitForFunction(() => document.getElementById('template-status').textContent === 'Saved Draft Ready');
+  assert.ok(await page.locator('#publish').isEnabled());
+  await page.locator('#publish').click();
+  await page.waitForFunction(() => document.getElementById('editor-feedback').textContent.includes('Template published'));
+  assert.ok(await page.locator('#publish').isDisabled());
   // Date fields keep ISO values for saving while displaying British calendar dates.
   const conversions = await page.evaluate(() => [
     caffootUkDates.toIso('29/02/2024'), caffootUkDates.toIso('29/02/2025'),

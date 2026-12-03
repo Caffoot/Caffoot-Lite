@@ -11,6 +11,7 @@ async function checkServiceDesk({page}) {
   await form.locator('[name="categoryId"]').selectOption({index: 1});
   await form.locator('[name="subject"]').fill('Fictional <img src=x> fault');
   await form.locator('[name="description"]').fill('Original fault description');
+  await form.locator('[name="attachments"]').setInputFiles({name: 'original.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional original file')});
   await page.locator('button[form="service-desk-create-form"]').click();
   await page.locator('[data-ticket-tabs]').waitFor();
   assert.equal(await page.locator('[data-ticket-window] img[src="x"]').count(), 0);
@@ -20,6 +21,33 @@ async function checkServiceDesk({page}) {
   assert.equal(await tabs.last().getAttribute('aria-selected'), 'true');
   await page.keyboard.press('Home');
   assert.equal(await tabs.first().getAttribute('aria-selected'), 'true');
+  // The assignment form requires an eligible technician and changes the ticket status.
+  await page.locator('[data-ticket-start="assign"]').click();
+  const assign = page.locator('[data-ticket-form="assign"]');
+  await assign.waitFor();
+  assert.ok(await assign.locator('[type="submit"]').isDisabled());
+  await assign.locator('[name="technicianId"]').selectOption({index: 1});
+  await assign.locator('[type="submit"]').click();
+  await page.getByRole('button', {name: 'Reassign Ticket', exact: true}).waitFor();
+  assert.match(await page.locator('[data-ticket-subtitle]').innerText(), /In Progress/);
+  // Updates are internal by default; original and new attachments are accessible.
+  await page.locator('[data-ticket-tab="Updates"]').click();
+  const original = page.getByRole('link', {name: 'original.txt', exact: true});
+  await original.waitFor();
+  const downloadPromise = page.waitForEvent('download');
+  await original.click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), 'original.txt');
+  assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8'), 'Fictional original file');
+  const update = page.locator('[data-ticket-form="messages"]');
+  assert.equal(await update.locator('[name="employeeVisible"]').isChecked(), false);
+  await update.locator('[name="body"]').fill('Fictional progress update');
+  await update.locator('[name="employeeVisible"]').check();
+  await update.locator('[name="attachments"]').setInputFiles({name: 'steps.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional steps')});
+  await update.locator('[type="submit"]').click();
+  await page.getByText('Fictional progress update', {exact: true}).waitFor();
+  await page.getByRole('link', {name: 'steps.txt', exact: true}).waitFor();
+  await page.locator('[data-ticket-tab="Overview"]').click();
   await page.locator('[data-ticket-start="close"]').click();
   await page.locator('[data-ticket-form="close"] [name="resolutionNote"]').fill('Fictional resolution');
   await page.locator('[data-ticket-form="close"] button[type="submit"]').click();

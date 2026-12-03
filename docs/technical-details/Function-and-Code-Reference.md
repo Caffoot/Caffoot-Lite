@@ -205,7 +205,7 @@ accessory and empty-U representations as non-interactive content for readers
 and removes drag affordances without changing stored records or data visibility.
 
 For independent schema-upgrade and complete-directory restoration checks, see
-[`test_volume_recovery.py`](../../tests/import-and-recovery/test_volume_recovery.py) and its
+[`test_volume_recovery.py`](../../tests/release/test_volume_recovery.py) and its
 [fictional upgrade fixture](../../tests/fixtures/upgrade_inventory.py). These test helpers
 are outside the Function Index's documented runtime scope; no runtime function
 or declaration location changes in this verification batch. The
@@ -268,4 +268,4 @@ The release verifier and tests are outside the retained application [Function In
 
 ## v2.2.1 Account Dialogue
 
-In [`interface/application.js`](../../interface/application.js), `userProfileChanged` detects editable personal drafts, `requestUserWorkspaceClose` confirms discarding, and `saveUserWorkspace` validates and commits through the existing profile route before closing. `updateUserWorkspace` retains draft values, original revision and comparison values across independent account operations. `closeUserWorkspace` is the unconditional internal closure path. `tests/users-and-permissions/user-roles.cjs` exercises the real HTTPS/SQLite save, concurrency, session-protection and independent account/role journeys.
+In [`interface/application.js`](../../interface/application.js), `userProfileChanged` detects editable personal drafts, `requestUserWorkspaceClose` confirms discarding, and `saveUserWorkspace` validates and commits through the existing profile route before closing. `updateUserWorkspace` retains draft values, original revision and comparison values across independent account operations. `closeUserWorkspace` is the unconditional internal closure path. `tests/users-and-permissions/users-and-permissions-tests.cjs` contains the current account and role browser checks.
