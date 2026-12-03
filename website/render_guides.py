@@ -156,6 +156,9 @@ def render(repo, output):
                 allowed = {BASE+f'v{v}/'+name for name in (f'portainer-v{v}.yaml', f'compose-v{v}.yaml', 'screenshots/README.md')} | {'docs/development-guide/Account-Recovery.md', 'docs/Release-Notes-v2.2.1.md', 'docs/historical/release-notes/Release-Notes-v2.2.1.md', 'docs/historical/development-handovers/v2.2.1.md'}
                 if t.type == 'image' or target not in allowed or not source_file(target).is_file():
                     raise ValueError(f'Missing local source: {target}')
+                if target == BASE + 'v2.2.1/portainer-v2.2.1.yaml' and not fragment:
+                    t.attrSet(attr, '/#install')
+                    continue
                 revision = '2f92aaf0993bc2a61690ae0a54000314c8b6ac37'  # Reviewed source for non-guide links.
                 t.attrSet(attr, GITHUB + 'blob/' + revision + '/' + target + ('#' + u.fragment if fragment else ''))
                 continue
