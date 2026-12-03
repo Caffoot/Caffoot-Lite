@@ -11,9 +11,14 @@ async function checkNativeSettings({page}) {
   assert.ok(await page.locator('#smtp-insecure-warning').isVisible());
   await form.locator('[name="security"]').selectOption('starttls');
   assert.ok(await page.locator('#smtp-insecure-warning').isHidden());
-  await form.locator('[name="authenticate"]').uncheck();
+  const authenticate = form.locator('#smtp-auth');
+  const toggle = form.locator('label.toggle').filter({has: authenticate});
+  assert.ok(await authenticate.isChecked());
+  await toggle.locator('.toggle-slider').click();
+  assert.ok(!await authenticate.isChecked());
   assert.ok(await form.locator('[name="password"]').isDisabled());
-  await form.locator('[name="authenticate"]').check();
+  await toggle.locator('.toggle-slider').click();
+  assert.ok(await authenticate.isChecked());
   assert.ok(await form.locator('[name="password"]').isEnabled());
   await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
   const excluded = page.locator('[data-support-form="add-date"]');

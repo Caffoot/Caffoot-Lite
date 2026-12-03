@@ -49,7 +49,7 @@ with sqlite3.connect(sys.argv[1]) as db:
     db.execute("DELETE FROM account_sessions")
 `, [database]);
   await page.evaluate(() => { void fetch('/api/inventory/state', {cache: 'no-store'}).catch(() => {}); });
-  await page.waitForFunction(() => document.getElementById('message').textContent.includes('Your Session Has Ended'));
+  await page.locator('#message').getByText('Your Session Has Ended').waitFor();
   assert.equal(new URL(page.url()).pathname, '/setup');
   assert.equal(new URL(page.url()).hash, '');
   await page.locator('#password-recovery > summary').click();
