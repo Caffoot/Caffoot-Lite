@@ -1,4 +1,5 @@
 """Check sign-in, account recovery and the proofs protecting each request."""
+import base64
 import hashlib
 import http.client
 import json
@@ -60,7 +61,7 @@ class AuthenticationTests(unittest.TestCase):
             with self.subTest(username=username, code=code):
                 self.assertIsNone(authenticate(self.database, username, password, mfa_code=code, timestamp=self.now))
         # A published authenticator example verifies interoperability without copying the algorithm.
-        secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+        secret = base64.b32encode(b'12345678901234567890').decode().rstrip('=')
         self.assertEqual(code_at(secret, 59), '287082')
         self.assertTrue(verify_code(secret, '287082', timestamp=59))
         self.assertFalse(verify_code(secret, '287082', timestamp=150))
