@@ -1,0 +1,131 @@
+"""Check the stock journal from receipt through issue, return and correction."""
+import sqlite3
+import time
+import unittest
+from datetime import date
+from uuid import uuid4
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.mfa import code_at
+from backend.schema import initialise_database
+from backend.sessions import login_session
+from backend.staff_directory import save_department
+from backend.stock_circulation import issue_stock, prepare_stock, return_stock, stock_issue_records, write_off_stock
+from backend.stock_corrections import preview_stock_correction, save_stock_correction, stock_correction_context
+from backend.stock_intake import receive_stock, stock_item, update_stock_readiness
+from backend.stock_reporting import read_stock_report
+from enabled_inventory import enable_inventory_features
+
+
+class StockTests(unittest.TestCase):
+    def setUp(self):
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
+        self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
+        self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='it_assets'")
+        self.database.commit()
+        self.department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
+        self.today = date.today().isoformat()
+        self.checks = dict(cleanedWorking=True, dataPreparationConfirmed=True)
+
+    def receipt_payload(self, *, tracking='quantity', quantity=5, ready=4):
+        return dict(operationId=uuid4().hex, item=dict(category='Mouse', trackingMode=tracking,
+            manufacturer='Fictional', model='Fictional Mouse', sharedSpecifications={}),
+            quantity=quantity, readyQuantity=ready, receivedOn=self.today,
+            checks=dict(itemsChecked=True, conditionChecked=True))
+
+    def reject_unchanged(self, exception, operation, payload):
+        before = list(self.database.iterdump())
+        with self.assertRaises(exception):
+            operation(self.database, self.owner, self.token, payload)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_quantity_circulation_dispositions_corrections_and_reports(self):
+        payload = self.receipt_payload()
+        receipt = receive_stock(self.database, self.owner, self.token, payload)
+        self.assertEqual(receive_stock(self.database, self.owner, self.token, payload), receipt)
+        self.reject_unchanged(FileExistsError, receive_stock, dict(payload, quantity=6))
+        item = stock_item(self.database, receipt['stockItemId'])
+        issue_payload = dict(operationId=uuid4().hex, stockItemId=item['id'], version=item['version'], quantity=3,
+                             recipientKind='department', recipientId=self.department['id'], issuedOn=self.today, note='Issued')
+        issue_stock(self.database, self.owner, self.token, issue_payload)
+        source = stock_issue_records(self.database)[0]
+        returned = dict(operationId=uuid4().hex, issueEntryId=source['id'], version=source['version'], quantityReturned=3,
+            readyQuantity=1, writeOffQuantity=1, returnedOn=self.today, checks=self.checks, writeOffReason='Damaged', note='Returned')
+        self.reject_unchanged(ValueError, return_stock, dict(returned, quantityReturned=4))
+        result = return_stock(self.database, self.owner, self.token, returned)
+        self.assertEqual((result['readyQuantity'], result['writtenOffQuantity'], result['awaitingQuantity']), (1, 1, 1))
+        self.assertEqual(stock_issue_records(self.database)[0]['outstanding'], 0)
+        item = stock_item(self.database, item['id'])
+        self.assertEqual(item['balances'], dict(physicallyHeld=4, readyToIssue=2, awaitingChecks=2))
+        prepare_stock(self.database, self.owner, self.token, dict(operationId=uuid4().hex, stockItemId=item['id'],
+            version=item['version'], quantity=1, checkedOn=self.today, checks=self.checks, note='Prepared'))
+        item = stock_item(self.database, item['id'])
+        write_off_stock(self.database, self.owner, self.token, dict(operationId=uuid4().hex, stockItemId=item['id'],
+            version=item['version'], quantity=1, fromState='ready', writtenOffOn=self.today, reason='Broken', note='Recorded'))
+        entry = self.database.execute('SELECT id FROM it_asset_stock_entries WHERE movement_id=?', (receipt['receiptId'],)).fetchone()[0]
+        context = stock_correction_context(self.database, self.owner, entry)
+        correction = dict(entryId=entry, version=context['version'], correctedQuantity=6, reason='Count corrected')
+        before = list(self.database.iterdump())
+        self.assertTrue(preview_stock_correction(self.database, self.owner, self.token, correction)['allowed'])
+        self.assertEqual(list(self.database.iterdump()), before)
+        blocked = preview_stock_correction(self.database, self.owner, self.token, dict(correction, correctedQuantity=1))
+        self.assertFalse(blocked['allowed'])
+        original = self.database.execute('SELECT * FROM it_asset_stock_entries WHERE id=?', (entry,)).fetchone()
+        save_stock_correction(self.database, self.owner, self.token, dict(correction, operationId=uuid4().hex))
+        self.assertEqual(self.database.execute('SELECT * FROM it_asset_stock_entries WHERE id=?', (entry,)).fetchone(), original)
+        self.assertEqual(stock_correction_context(self.database, self.owner, entry)['effectiveQuantity'], 6)
+        report = read_stock_report(self.database, self.owner)
+        self.assertEqual(report['totals']['physicallyHeld'], '4')
+        self.assertEqual(report['totals']['readyToIssue'], '2')
+        self.assertEqual(report['totals']['writtenOff'], '2')
+        self.assertEqual(report['totals']['currentlyIssued'], '0')
+        self.assertEqual(sum(int(bucket['counts']['received']) for bucket in report['movements']), 6)
+        self.assertEqual(self.database.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_individual_identity_readiness_and_protected_journal(self):
+        receipt = receive_stock(self.database, self.owner, self.token,
+                               dict(self.receipt_payload(tracking='individual', quantity=1, ready=0), serialNumber='SERIAL-1'))
+        item = stock_item(self.database, receipt['stockItemId'])
+        unit = item['units'][0]
+        readiness = dict(operationId=uuid4().hex, stockItemId=item['id'], version=item['version'],
+            readyQuantity=1, readyUnitIds=[unit['id']], minimumStockLevel=None,
+            checks=dict(itemsChecked=True, conditionChecked=True), reason='Checked')
+        update_stock_readiness(self.database, self.owner, self.token, readiness)
+        item = stock_item(self.database, item['id'])
+        self.assertEqual(item['units'][0]['serialNumber'], 'SERIAL-1')
+        self.assertTrue(item['units'][0]['ready'])
+        issue = dict(operationId=uuid4().hex, stockItemId=item['id'], version=item['version'], quantity=1,
+            stockUnitIds=[unit['id']], recipientKind='department', recipientId=self.department['id'], issuedOn=self.today, note='Issued')
+        self.reject_unchanged(ValueError, issue_stock, dict(issue, stockUnitIds=[]))
+        issue_stock(self.database, self.owner, self.token, issue)
+        entry = self.database.execute('SELECT id FROM it_asset_stock_entries WHERE movement_id=?', (receipt['receiptId'],)).fetchone()[0]
+        context = stock_correction_context(self.database, self.owner, entry)
+        self.assertFalse(preview_stock_correction(self.database, self.owner, self.token,
+            dict(entryId=entry, version=context['version'], correctedQuantity=2, reason='Forbidden duplicate identity'))['allowed'])
+        # Historical movements are permanent; ordinary SQL cannot rewrite or erase them.
+        for statement in ['DELETE FROM it_asset_stock_movements', 'UPDATE it_asset_stock_entries SET quantity=99']:
+            with self.assertRaises(sqlite3.DatabaseError), self.database:
+                self.database.execute(statement)
+
+    def test_validation_permissions_and_exact_large_totals(self):
+        for changes in [dict(quantity=True), dict(quantity=-1), dict(readyQuantity=6),
+                        dict(checks=dict(itemsChecked=False, conditionChecked=True)), dict(quantity=2**53)]:
+            with self.subTest(changes=changes):
+                self.reject_unchanged(ValueError, receive_stock, dict(self.receipt_payload(), **changes))
+        with self.assertRaises(PermissionError):
+            receive_stock(self.database, self.owner, '0' * 64, self.receipt_payload())
+        large = self.receipt_payload(quantity=2**53-1, ready=0)
+        receive_stock(self.database, self.owner, self.token, large)
+        self.assertEqual(read_stock_report(self.database, self.owner)['totals']['physicallyHeld'], str(2**53-1))
+        self.database.execute("INSERT INTO accounts(id,username,password_hash,mfa_secret,mfa_confirmed) VALUES(2,'stock-reader','unused','unused',1)")
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'IT Assets','read')")
+        self.database.commit()
+        report = read_stock_report(self.database, 2)
+        self.assertIsNone(report['classification'])
+        self.assertFalse(report['canDrillAggregates'])
+        self.assertEqual(report['totals']['physicallyHeld'], str(2**53-1))
