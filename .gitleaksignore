@@ -9,3 +9,7 @@
 # Stage 6.4 screenshot provenance. SHA-256 of the committed backend/service_desk_access.py bytes.
 # Source revision e3676087588e1f5c9f96f1a1012ee8841ff918ea. Owner approval is recorded in PR #447.
 18e3a1ea2da7b15e2d26182db1abb8a24761c86a:docs/development-handovers/evidence/stage-6-4/capture-manifest.json:generic-api-key:272
+
+# Public RFC 6238 SHA-1 test vector (six-digit TOTP interoperability), not a live credential.
+# The original literal was replaced with the same published example encoded at runtime.
+1a419febd3fbffa92d15583e55193a430065941e:tests/authentication/test_authentication.py:generic-api-key:62
