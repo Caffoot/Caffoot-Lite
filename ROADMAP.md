@@ -2,7 +2,7 @@
 
 **v2.2.2 maintenance release (published 4 December 2026):** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
 
-**Everyday IT Management.** Caffoot Lite brings infrastructure, people, equipment and support work together for small businesses, IT teams and home labs. v2.2 brings together the connected workflows below.
+Caffoot Lite starts with everyday IT management. Our long-term aim is a complete, simple, self-hosted business management system that connects the work of several departments. Departmental features are optional, so organisations can use only the areas they need.
 
 This page helps visitors see what is available, what is being developed and which ideas are being considered. **An idea is not a promised feature or release date.** The product owner decides priorities and approves changes before development.
 
@@ -10,7 +10,7 @@ This page helps visitors see what is available, what is being developed and whic
 
 <a id="in-development--v22-not-published"></a>
 
-**Milestone 01 — Everyday IT Management** delivers v2.2. Its features include:
+**[Milestone 01 — Everyday IT Management](https://github.com/Caffoot/Caffoot-Lite/milestone/20)** is complete and delivered v2.2. Its features include:
 
 - Device inventory with improved physical-server and virtual-machine forms.
 - Subnet-first IP address management (IPAM), optional VLANs and guided bulk subnet planning.
@@ -28,20 +28,42 @@ See the release notes for accepted verification and recovery limits. Verify the 
 
 Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) organise longer-term proposals; proposals require their own agreed scope before development.
 
+## What Comes Next
+
+We plan to build useful pieces across departments rather than finish one department before starting another. Each milestone can span several smaller releases, so useful improvements can ship without waiting for the entire milestone. The [approved milestone redistribution](https://github.com/Caffoot/Caffoot-Lite/issues/353#issuecomment-7425520616) explains how the issues are grouped.
+
+- [02 — Connected Infrastructure & Customers](https://github.com/Caffoot/Caffoot-Lite/milestone/21)
+- [03 — Connected Departments](https://github.com/Caffoot/Caffoot-Lite/milestone/22)
+- [04 — Business Operations](https://github.com/Caffoot/Caffoot-Lite/milestone/23)
+- [05 — Business Intelligence & People](https://github.com/Caffoot/Caffoot-Lite/milestone/24)
+- [06 — Advanced Infrastructure & Larger Organisations](https://github.com/Caffoot/Caffoot-Lite/milestone/25)
+- [07 — Identity & Access](https://github.com/Caffoot/Caffoot-Lite/milestone/26)
+- [08 — Advanced IT Operations](https://github.com/Caffoot/Caffoot-Lite/milestone/27)
+
+The former [Milestone 09](https://github.com/Caffoot/Caffoot-Lite/milestone/28) and [Milestone 10](https://github.com/Caffoot/Caffoot-Lite/milestone/29) are superseded. Both are closed on GitHub with no issues assigned. Their records remain available.
+
+### Provisional Milestone 02 Release Plan
+
+| Version | Release focus | GitHub issues |
+| --- | --- | --- |
+| v2.3.0 | Infrastructure & Technical Improvements | [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521), [#312](https://github.com/Caffoot/Caffoot-Lite/issues/312) |
+| v2.3.1 | Sales & Customer Foundations | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432), [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307), [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339) |
+| v2.3.2 | Advanced Networking | [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231), [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319), [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291) |
+| v2.3.3 | General Improvements | [#473](https://github.com/Caffoot/Caffoot-Lite/issues/473), [#502](https://github.com/Caffoot/Caffoot-Lite/issues/502), [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487), [#474](https://github.com/Caffoot/Caffoot-Lite/issues/474) |
+| v2.3.4 | Everyday Productivity | [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289), [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) |
+| v2.3.5 | Connected Infrastructure | [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235), [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315), [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314), [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313) |
+
+The version numbers and groupings are provisional, not delivery commitments. Bug fixes, security updates or changes in customer priorities may change which version includes a piece of work and shift subsequent version numbers. We’ll keep the existing three-part version numbering.
+
+### Customer and Departmental Work
+
+The proposed first step for [Sales CRM and external customers](https://github.com/Caffoot/Caffoot-Lite/issues/432) is to record customer organisations and contacts. The full CRM proposal extends beyond v2.3.1. A later customer workspace could let external account holders raise sales enquiries, quality complaints and product technical support requests. Requests would go to the appropriate department, with external customers kept separate from internal business information.
+
+[Broader departmental work](https://github.com/Caffoot/Caffoot-Lite/issues/353) and [Technical & Quality](https://github.com/Caffoot/Caffoot-Lite/issues/434) are examples of how the system could grow across departments. These are planning directions only; the detailed designs, access safeguards and implementation require separate approval.
+
 ## Ideas Under Consideration — Not Yet Scheduled
 
-The community is welcome to suggest and discuss improvements. Current individual proposals include:
-
-- [Multiple network interfaces, addresses per device and IPv6 (#231)](https://github.com/Caffoot/Caffoot-Lite/issues/231)
-- [MSP customers and overlapping private IP ranges (#234)](https://github.com/Caffoot/Caffoot-Lite/issues/234)
-- [Switch ports, connections and topology (#235)](https://github.com/Caffoot/Caffoot-Lite/issues/235)
-- [Monitoring, alerts and live status (#236)](https://github.com/Caffoot/Caffoot-Lite/issues/236)
-- [In-app documentation and revision history (#237)](https://github.com/Caffoot/Caffoot-Lite/issues/237)
-- [LDAP/LLDAP/Active Directory sign-in (#240)](https://github.com/Caffoot/Caffoot-Lite/issues/240)
-- [Saved filters and inventory views (#241)](https://github.com/Caffoot/Caffoot-Lite/issues/241)
-- [Long-term departmental asset management (#353)](https://github.com/Caffoot/Caffoot-Lite/issues/353) — future direction only, outside the immediate IT scope.
-
-Explore [all future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) for more ideas and their discussions. These are proposals, not commitments to implement them.
+Explore [future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) for other ideas. Placement in a milestone is not approval to build a feature or a promise to deliver it.
 
 Earlier release chronology and instructions remain in [version history](https://github.com/Caffoot/Caffoot-Lite/releases) and the [documentation archive](docs/historical/README.md).
 
@@ -57,4 +79,4 @@ Please [report security vulnerabilities privately](SECURITY.md), not in public i
 
 ---
 
-*Updated: 2 December 2026.*
+*Updated: 4 December 2026.*
