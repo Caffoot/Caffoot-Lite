@@ -354,13 +354,33 @@ async function checkRackNavigation(page, rackId) {
 }
 
 // Check the full Rack page, not the intentionally scrollable elevation or table.
-async function checkRackLayout(page, rackId) {
+async function checkRackLayout({page, context, address}) {
+  // Reproduce #526 with the original 42U demonstration inventory and accessory contents.
+  const rackId = 'rack-0';
+  for (const face of ['front', 'rear']) for (const accessory of [
+    {id: 'horizontal-', name: 'Fictional Panel', type: 'blank', heightU: 2, startU: 30},
+    {id: 'vertical-', name: 'Fictional 0U', type: 'pdu_vertical', heightU: 8, startU: 10, side: 'left'},
+    {id: 'right-', name: 'Fictional Right PDU', type: 'pdu_vertical', heightU: 4, startU: 26, side: 'right'},
+    {id: 'blocker-', name: 'Fictional Rail Blocker', type: 'cable_vertical', heightU: 8, startU: 30, side: 'left'}
+  ]) {
+    const record = {...accessory, id: accessory.id + face, rackId, face};
+    await post(context, address, '/api/inventory/record/save', {collection: 'rackAccessories', id: record.id, record});
+  }
+  const inventory = await state(page);
+  assert.equal(inventory.racks.find(rack => rack.id === rackId).heightU, 42);
+  assert.equal(inventory.rackAccessories.filter(accessory => accessory.rackId === rackId).length, 8);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
   const overflowing = [];
-  for (const width of [320, 390, 1440]) for (const theme of ['light', 'dark']) {
-    await page.setViewportSize({width, height: 950});
+  for (const [width, height] of [[1440, 950], [1280, 800], [390, 844], [320, 700]]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({width, height});
     await page.evaluate(theme => caffootSetTheme(theme), theme);
     for (const face of ['front', 'rear']) {
-      await openRack(page, 'rack', face);
+      await openRack(page, rackId, face);
+      for (const side of ['left', 'right']) {
+        await page.locator(`.rack-side-rail[data-side="${side}"] .rail-add`).hover({position: {x: 10, y: 5}});
+      }
       const result = await page.evaluate(() => {
         const width = innerWidth, scrollWidth = document.documentElement.scrollWidth;
         const outside = scrollWidth > width ? [...document.body.querySelectorAll('*')].filter(element => {
@@ -378,7 +398,7 @@ async function checkRackLayout(page, rackId) {
         }).sort((a, b) => b.right - a.right).slice(0, 15) : [];
         return {width, scrollWidth, outside};
       });
-      console.log('Rack layout:', JSON.stringify({theme, face, ...result}));
+      console.log('Rack layout:', JSON.stringify({rackId, height, theme, face, ...result}));
       if (result.scrollWidth > result.width) overflowing.push({width, theme, face, scrollWidth: result.scrollWidth});
     }
   }
@@ -558,7 +578,6 @@ async function checkRacks(session) {
   await checkPlacement(session, rackId);
   const accessories = await checkAccessories(session.page, rackId);
   await checkRackNavigation(session.page, rackId);
-  await checkRackLayout(session.page, rackId);
   await checkPrinting(session.page, session.context, rackId);
   await checkShelfEditor(session.page);
   await checkAccessAndReservations(session, rackId);
@@ -569,5 +588,7 @@ async function checkRacks(session) {
 // Chromium also checks the remaining Rack interface, including print output.
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'});
 if (require.main === module) {
-  run(checkRacks, {profile: 'placement'}).catch(error => {console.error(error); process.exitCode = 1;});
+  run(checkRacks, {profile: 'placement'})
+    .then(() => run(checkRackLayout))
+    .catch(error => {console.error(error); process.exitCode = 1;});
 }
