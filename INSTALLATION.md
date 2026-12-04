@@ -1,6 +1,6 @@
 # Caffoot Lite v2.2.2 — Docker / SQLite Installation
 
-Use the version-specific instructions below. Confirm the v2.2.2 image is available for your architecture before deployment.
+The published Docker image is `ghcr.io/caffoot/caffoot-lite:v2.2.2` for AMD64 and ARM64. Check your Docker host’s architecture and verify the image against the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) before deployment.
 
 - **New installation:** follow the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md), which covers the Portainer image, approved source-build Compose, trusted HTTPS and first-administrator setup.
 - **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.

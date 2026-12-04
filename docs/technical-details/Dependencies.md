@@ -4,9 +4,27 @@ Caffoot Lite is released under the [MIT licence](../../LICENSE). This page expla
 
 ## Application Runtime
 
-The [v2.2.2 development checkpoint](https://github.com/Caffoot/Caffoot-Lite/commit/25eb4780ad7162659d832915146984fb0bb49443) does not change dependency declarations. The Docker base tag and build-tool pins below describe source settings. The exact installed versions in the table were verified on both AMD64 and ARM64 for the published v2.2.1 image. They do not establish the versions that will ship in v2.2.2.
+The published Caffoot Lite v2.2.2 image was built from [`c5ee2656fdccd849033e2f9be1a07ad2d90cabcd`](https://github.com/Caffoot/Caffoot-Lite/commit/c5ee2656fdccd849033e2f9be1a07ad2d90cabcd) in [Publish Release #561](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47376259070). Its [image index](https://github.com/Caffoot/Caffoot-Lite/pkgs/container/caffoot-lite) is `sha256:09f764f532fedc0e276b944b26c62384bb62a2068ded7dae9b63a13440774130`. Both AMD64 and ARM64 were published, and unauthenticated registry manifest access was verified.
 
 The [Dockerfile](../../Dockerfile) starts from the official `python:3.12-alpine` image and adds OpenSSL and time-zone data. The application runs as a non-root user and stores its data separately in `/data`. It does not install Python packages with pip or require a Node.js server. A review of explicit imports in all 89 backend Python files at the v2.2.1 source baseline found only standard-library and project-local modules. This is a source dependency review, not a complete inventory of every package in the image.
+
+### Published v2.2.2
+
+The owner inspected the exact published ARM64 image on a Raspberry Pi on 4 December 2026. Alan reviewed the inspection output.
+
+| Component | Verified in the published ARM64 image |
+| --- | --- |
+| Python | 3.12.16 |
+| Alpine Linux | 3.24.4 |
+| SQLite | 3.53.4 |
+| `sqlite-libs` | 3.53.4-r0 |
+| `openssl`, `libssl3` and `libcrypto3` | 3.5.10-r0 |
+| `tzdata` | 2026f-r0 |
+| Installed Alpine packages | 39 |
+
+These inspected versions match v2.2.1. The v2.2.2 publication logs report `openssl`, `libssl3` and `libcrypto3` at 3.5.10-r0 and 39 Alpine packages on both architectures. **Direct AMD64 runtime inspection remains outstanding.** The package count is not a full inventory or an SBOM. The source base tag and Alpine packages can resolve to different versions on a later build.
+
+### Published v2.2.1 (historical)
 
 | Component | Verified in published v2.2.1 (AMD64 and ARM64) | Purpose | Licence and source |
 | --- | --- | --- | --- |
@@ -35,7 +53,7 @@ The Font Awesome and Inter requests go to external browser resource providers. T
 
 ## Installation And Optional Services
 
-Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For production, follow the [published v2.2.1 installation guide](../historical/installation/INSTALLATION-v2.2.1.md). The [root installation page](../../INSTALLATION.md) is for unreleased v2.2.2 review. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
+Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For production, follow the [v2.2.2 installation guide](../how-tos/features-and-instructions/v2.2.2/Installation.md). The published Docker image is `ghcr.io/caffoot/caffoot-lite:v2.2.2`. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
 
 An administrator may configure an external SMTP mail service for verification, account security messages and Service Desk notifications. The application uses Python's standard-library SMTP and TLS support, not an installed third-party mail package. The selected mail service has its own configuration, version and terms.
 
@@ -61,4 +79,4 @@ The existing [workflows](../../.github/workflows/) also use GitHub-hosted runner
 
 Keep the declared versions, upstream sources and licence notices accurate when an agreed change updates a dependency. Review upstream security advisories and release notes, assess the impact on Caffoot Lite, and use the existing review, testing and release procedures. Do not change dependencies or weaken safeguards merely to make an inventory easier to maintain. Report possible security weaknesses through [SECURITY.md](../../SECURITY.md).
 
-A release-specific software bill of materials (SBOM) would list the contents of each actual published image, including inherited and transitive packages. The existing Docker Buildx release tooling can support SBOM attestations in principle, but completeness and attachment to both published platforms have not been verified here. No new SBOM tooling is introduced. The Alpine inventories for both platforms are not complete SBOMs. Complete SBOM verification remains unverified and formal SBOM work is deferred by the owner. Record future results against the exact image digests, not current upstream tags.
+A release-specific software bill of materials (SBOM) would list the contents of each actual published image, including inherited and transitive packages. The existing Docker Buildx release tooling can support SBOM attestations in principle, but completeness and attachment to both published platforms have not been verified here. No new SBOM tooling is introduced. The v2.2.1 Alpine inventories for both platforms are not complete SBOMs. Complete SBOM verification remains unverified and formal SBOM work is deferred by the owner. Record future results against the exact image digests, not current upstream tags.

@@ -39,7 +39,7 @@ The [Compose example](compose-v2.2.2.yaml) builds from the authorised source che
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
-Before pulling the v2.2.2 image, check the [GitHub Release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) and confirm anonymous access, architecture and exact release revision. Alternatively, build from the approved source using Docker Compose. When rehearsing an upgrade, retain the isolated stack and its `/data` mount. Do not paste a new-install example over the existing configuration.
+The v2.2.2 image is published for AMD64 and ARM64, with unauthenticated registry manifest access verified. Before pulling it, check that your host uses a supported architecture and verify the image revision against the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2). Alternatively, build from the approved source using Docker Compose. When rehearsing an upgrade, retain the isolated stack and its `/data` mount. Do not paste a new-install example over the existing configuration.
 
 ### Environment And Ports
 
