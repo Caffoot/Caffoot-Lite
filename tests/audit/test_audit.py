@@ -1,11 +1,23 @@
 """Check who can read saved history and which details it may contain."""
+import http.client
 import json
 import sqlite3
+import tempfile
+import threading
 import unittest
+from contextlib import closing
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+
+from backend.http_security import session_cookie
 
 from backend.audit_events import audit_subject, record_actor_event, safe_device_differences, safe_inventory_differences
 from backend.history_permissions import visible_change_history
+from backend.roles import confirm_role_change, preview_role_change
 from backend.schema import initialise_database
+from backend.server import Handler
+from backend.sessions import _digest
 from enabled_inventory import enable_inventory_features
 
 
@@ -88,3 +100,45 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]['changes'][0]['kind'], 'Security')
         self.assertEqual(visible_change_history(self.database, 2), [])
+
+    def test_both_http_history_routes_deny_revoked_permissions(self):
+        owner_token, reader_token, renewed_token = '1' * 64, '2' * 64, '3' * 64
+        with self.database:
+            self.database.executemany('INSERT INTO account_sessions VALUES(?,?,9999999999,1)',
+                                      [(_digest(owner_token), 1), (_digest(reader_token), 2)])
+            record_actor_event(self.database, 1, kind='Device', action='Updated', label='Workstation',
+                               reason='Inventory saved', fields=['name'], subject=('Device', 'desktop', 'Workstation'))
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        path = Path(directory) / 'audit.sqlite3'
+        with closing(sqlite3.connect(path)) as db:
+            self.database.backup(db)
+        self.enterContext(patch('backend.server.DB_PATH', path))
+        server = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), Handler))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(server.shutdown)
+
+        def history(endpoint, token):
+            with closing(http.client.HTTPConnection(*server.server_address, timeout=5)) as client:
+                client.request('GET', '/api/inventory/' + endpoint, headers={'Cookie': session_cookie(token)})
+                response = client.getresponse()
+                return response.status, json.loads(response.read())
+
+        endpoints = ('state', 'history')
+        for endpoint in endpoints:
+            status, body = history(endpoint, reader_token)
+            self.assertEqual(status, 200, body)
+            self.assertEqual(body['changeHistory'][0]['changes'][0]['label'], 'Workstation')
+        with closing(sqlite3.connect(path)) as db:
+            action = dict(type='override.set', userId=2, section='Devices', level='deny')
+            preview = preview_role_change(db, 1, owner_token, action)
+            self.assertEqual(confirm_role_change(db, 1, owner_token, action, preview['proof'])['status'], 'updated')
+            with db:
+                db.execute('INSERT INTO account_sessions VALUES(?,?,9999999999,1)', (_digest(renewed_token), 2))
+        for endpoint in endpoints:
+            for token, expected in ((reader_token, 401), (renewed_token, 403)):
+                with self.subTest(endpoint=endpoint, status=expected):
+                    status, body = history(endpoint, token)
+                    self.assertEqual(status, expected, body)
+                    self.assertNotIn('changeHistory', body)

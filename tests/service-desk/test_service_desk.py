@@ -21,6 +21,7 @@ from backend.device_saves import create_device
 from backend.http_security import COOKIE_NAME
 from backend.mfa import code_at
 from backend.request_auth import csrf_for_session
+from backend.roles import confirm_role_change, preview_role_change
 from backend.schema import initialise_database
 from backend.service_desk import read_ticket, read_ticket_attachment, read_ticket_categories, read_ticket_list, save_ticket_request
 from backend.service_desk_email import authorised_mailbox
@@ -60,6 +61,53 @@ class ServiceDeskTests(unittest.TestCase):
         with self.database:
             self.database.execute('BEGIN IMMEDIATE')
             return save_ticket_request(self.database, actor, scope, payload, **options)
+
+    def start_http(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        path = Path(directory) / 'service-desk.sqlite3'
+        with closing(sqlite3.connect(path)) as db:
+            self.database.backup(db)
+        self.origin = 'https://caffoot.example'
+        self.enterContext(patch.multiple('backend.server', DB_PATH=path, PUBLIC_ORIGIN=self.origin))
+        server = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), Handler))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(server.shutdown)
+        self.address = server.server_address
+        return path
+
+    def request(self, route, token, *, payload=None, headers=None):
+        supplied = {'Origin': self.origin, 'Cookie': COOKIE_NAME + '=' + token,
+                    'X-CSRF-Token': csrf_for_session(token)}
+        if payload is not None:
+            supplied['Content-Type'] = 'application/json'
+        supplied.update(headers or {})
+        with closing(http.client.HTTPConnection(*self.address, timeout=10)) as client:
+            client.request('GET' if payload is None else 'POST', route,
+                           None if payload is None else json.dumps(payload), supplied)
+            response = client.getresponse()
+            return response.status, response.read(), response.headers
+
+    def create_it_reader(self):
+        reader = self.database.execute(
+            "INSERT INTO accounts(username,password_hash,mfa_secret,mfa_confirmed) "
+            "VALUES('receipt-reader','fixture hash','fixture secret',1)"
+        ).lastrowid
+        self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',
+                                  [(reader, section, 'read') for section in ('Devices', 'Service Desk')])
+        token = uuid4().hex * 2
+        self.database.execute('INSERT INTO account_sessions VALUES(?,?,9999999999,1)', (_digest(token), reader))
+        self.database.commit()
+        return reader, token
+
+    def transfer_laptop(self, connection):
+        department = save_department(connection, self.owner, self.token, {'name': 'New holder'})
+        context = device_handover_context(connection, self.owner, 'laptop')
+        reassign_device(connection, self.owner, self.token, dict(operationId=uuid4().hex, deviceId='laptop',
+            version=context['version'], recipientKind='department', recipientId=department['id'],
+            handedOverOn=datetime.now(timezone.utc).date().isoformat(), readyConfirmed=True,
+            checks=dict(cleanedWorking=True, dataPreparationConfirmed=True), note='Prepared for new holder'))
 
     def test_conversation_privacy_original_request_and_unread_receipts(self):
         ticket = self.write(self.employee, 'personal', self.payload)['id']
@@ -126,12 +174,7 @@ class ServiceDeskTests(unittest.TestCase):
         self.assertEqual(read_ticket_list(self.database, self.owner, 'it', status='Closed')['filteredTotal'], 1)
         self.assertEqual(read_ticket_list(self.database, self.owner, 'it', search='%')['filteredTotal'], 0)
         # Removing custody immediately removes the former holder's access to the conversation.
-        department = save_department(self.database, self.owner, self.token, {'name': 'New holder'})
-        context = device_handover_context(self.database, self.owner, 'laptop')
-        reassign_device(self.database, self.owner, self.token, dict(operationId=uuid4().hex, deviceId='laptop',
-            version=context['version'], recipientKind='department', recipientId=department['id'],
-            handedOverOn=datetime.now(timezone.utc).date().isoformat(), readyConfirmed=True,
-            checks=dict(cleanedWorking=True, dataPreparationConfirmed=True), note='Prepared for new holder'))
+        self.transfer_laptop(self.database)
         with self.assertRaises(LookupError):
             read_ticket(self.database, self.employee, 'personal', ticket)
         self.assertEqual(read_ticket_list(self.database, self.employee, 'personal')['tickets'], [])
@@ -188,50 +231,18 @@ class ServiceDeskTests(unittest.TestCase):
         # Reuse the existing custody and ticket setup. Two real sessions and a
         # separate account must not be able to reuse another reader's proof.
         ticket = self.write(self.employee, 'personal', self.payload)['id']
-        reader = self.database.execute(
-            "INSERT INTO accounts(username,password_hash,mfa_secret,mfa_confirmed) "
-            "VALUES('receipt-reader','fixture hash','fixture secret',1)"
-        ).lastrowid
-        self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',
-                                  [(reader, section, 'read') for section in ('Devices', 'Service Desk')])
-        reader_token, alternate_token = uuid4().hex * 2, uuid4().hex * 2
-        self.database.executemany('INSERT INTO account_sessions VALUES(?,?,9999999999,1)',
-                                  [(_digest(token), reader) for token in (reader_token, alternate_token)])
-        self.database.commit()
+        reader, reader_token = self.create_it_reader()
+        alternate_token = uuid4().hex * 2
+        with self.database:
+            self.database.execute('INSERT INTO account_sessions VALUES(?,?,9999999999,1)',
+                                  (_digest(alternate_token), reader))
         self.assertIsNone(conversation_read_proof(self.database, reader, 'it', ticket, reader_token, []))
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        filename = Path(directory.name) / 'receipts.sqlite3'
-        with closing(sqlite3.connect(filename)) as target:
-            self.database.backup(target)
-        origin = 'https://caffoot.example'
-        for target, value in (('backend.server.DB_PATH', filename), ('backend.server.PUBLIC_ORIGIN', origin)):
-            setting = patch(target, value)
-            setting.start()
-            self.addCleanup(setting.stop)
-        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-
-        def stop_server():
-            server.shutdown()
-            server.server_close()
-            thread.join()
-
-        self.addCleanup(stop_server)
+        filename = self.start_http()
         path = f'/api/service-desk/it/tickets/{ticket}'
 
         def request(route, *, token=reader_token, payload=None, headers=None):
-            supplied = {'Origin': origin, 'Cookie': COOKIE_NAME + '=' + token,
-                        'X-CSRF-Token': csrf_for_session(token)}
-            if payload is not None:
-                supplied['Content-Type'] = 'application/json'
-            supplied.update(headers or {})
-            with closing(http.client.HTTPConnection(*server.server_address, timeout=10)) as client:
-                client.request('GET' if payload is None else 'POST', route,
-                               None if payload is None else json.dumps(payload), supplied)
-                response = client.getresponse()
-                return response.status, json.loads(response.read())
+            status, body, _ = self.request(route, token, payload=payload, headers=headers)
+            return status, json.loads(body)
 
         def receipts():
             with closing(sqlite3.connect(filename)) as db:
@@ -319,3 +330,32 @@ class ServiceDeskTests(unittest.TestCase):
         with closing(sqlite3.connect(filename)) as db:
             self.assertEqual(db.execute('SELECT * FROM service_desk_message_reads ORDER BY account_id,message_id').fetchall(), before)
         self.assertEqual(unread(), {})
+
+    def test_http_attachment_download_headers_and_current_audience(self):
+        employee_token = login_session(self.database, 'morgan', 'Fictional staff password')
+        reader, reader_token = self.create_it_reader()
+        ticket = self.write(self.employee, 'personal', self.payload,
+                            attachments=[('diagnostic-écran.txt', b'Fictional diagnostic')])['id']
+        self.write(self.owner, 'it', {'body': 'Internal update'}, ticket_id=ticket, action='messages',
+                   attachments=[('internal.txt', b'Internal analysis')])
+        original, internal = read_ticket(self.database, self.owner, 'it', ticket, 'messages')['attachments']
+        path = self.start_http()
+        employee_url = f"/api/service-desk/personal/tickets/{ticket}/attachments/{original['id']}"
+        internal_url = f"/api/service-desk/it/tickets/{ticket}/attachments/{internal['id']}"
+        status, body, headers = self.request(employee_url, employee_token)
+        self.assertEqual((status, body), (200, b'Fictional diagnostic'))
+        self.assertEqual(headers['Content-Type'], 'application/octet-stream')
+        self.assertEqual(headers['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(headers['Cache-Control'], 'no-store')
+        self.assertEqual(headers['Content-Disposition'], "attachment; filename*=UTF-8''diagnostic-%C3%A9cran.txt")
+        self.assertEqual(self.request(internal_url, reader_token)[:2], (200, b'Internal analysis'))
+        self.assertEqual(self.request(internal_url.replace('/it/', '/personal/'), employee_token)[0], 404)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('PRAGMA foreign_keys=ON')
+            self.transfer_laptop(db)
+            action = dict(type='override.set', userId=reader, section='Service Desk', level='deny')
+            preview = preview_role_change(db, self.owner, self.token, action)
+            self.assertEqual(confirm_role_change(db, self.owner, self.token, action, preview['proof'])['status'], 'updated')
+        self.assertEqual(self.request(employee_url, employee_token)[0], 404)
+        self.assertEqual(self.request(internal_url, reader_token)[0], 401)
+        self.assertEqual(self.request(internal_url, self.token)[:2], (200, b'Internal analysis'))

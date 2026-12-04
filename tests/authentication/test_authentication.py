@@ -8,6 +8,8 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
@@ -16,10 +18,12 @@ from backend.account_email import TOKEN_SECONDS, confirm_email_proof, email_proo
 from backend.account_security import (begin_mfa_enrolment, change_own_password, complete_mfa_enrolment,
                                       confirm_required_mfa_enrolment, remove_own_mfa, start_required_mfa_enrolment)
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, hash_password, verify_password
+from backend.audit_events import record_actor_event
 from backend.authentication import MFACodeRequired, MFAEnrolmentRequired, authenticate
 from backend.http_security import COOKIE_NAME, read_session_cookie, session_cookie
 from backend.login_throttle import LoginThrottle, MAX_FAILURES, WINDOW_SECONDS
-from backend.mfa import code_at, provisioning_uri, verify_code
+from backend.mfa import code_at, new_secret, provisioning_uri, verify_code
+from backend.permissions import reset_user_password
 from backend.request_auth import authorised_mutation, csrf_for_session, logout
 from backend.schema import initialise_database
 from backend.server import Handler, validate_public_origin
@@ -28,6 +32,8 @@ from backend.sessions import (PASSWORD_CHANGE_SECONDS, SESSION_SECONDS, Password
 
 
 class AuthenticationTests(unittest.TestCase):
+    origin = "https://example.test"
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
@@ -41,6 +47,72 @@ class AuthenticationTests(unittest.TestCase):
 
     def enrol_owner(self):
         confirm_admin_mfa(self.database, self.owner, code_at(self.secret, self.now), timestamp=self.now)
+
+    def create_staff_account(self, username='staff'):
+        with self.database:
+            return self.database.execute(
+                "INSERT INTO accounts(username,password_hash) VALUES(?,?)",
+                (username, hash_password(self.password)),
+            ).lastrowid
+
+    def start_http(self):
+        throttle = LoginThrottle()
+        self.enterContext(patch.multiple('backend.server', DB_PATH=self.path, PUBLIC_ORIGIN=self.origin,
+                                         THROTTLE=throttle))
+        self.enterContext(patch('backend.request_auth.THROTTLE', throttle))
+        server = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), Handler))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(server.shutdown)
+        self.address = server.server_address
+
+    def post(self, path, payload, *, token=None, origin=None, content_type='application/json'):
+        headers = {'Content-Type': content_type, 'Origin': origin or self.origin}
+        if token:
+            headers['Cookie'] = session_cookie(token)
+            headers['X-CSRF-Token'] = csrf_for_session(token)
+        with closing(http.client.HTTPConnection(*self.address, timeout=10)) as client:
+            client.request('POST', path, json.dumps(payload), headers)
+            response = client.getresponse()
+            return response.status, json.loads(response.read()), response.headers
+
+    def connect(self):
+        connection = sqlite3.connect(self.path, timeout=8)
+        connection.execute('PRAGMA foreign_keys=ON')
+        return connection
+
+    def while_writer_changes(self, change, operation, *, http=False):
+        """Run an account operation while a separate connection owns the write lock."""
+        waiting = threading.Event()
+
+        def traced_connection():
+            connection = self.connect()
+            connection.set_trace_callback(
+                lambda query: waiting.set() if query == 'BEGIN IMMEDIATE' else None)
+            return connection
+
+        def run():
+            if http:
+                return operation()
+            with closing(traced_connection()) as connection:
+                return operation(connection)
+
+        with ThreadPoolExecutor(max_workers=1) as pool, patch('backend.server.connect', side_effect=traced_connection):
+            self.database.execute('BEGIN IMMEDIATE')
+            try:
+                change(self.database)
+                result = pool.submit(run)
+                self.assertTrue(waiting.wait(5), 'The operation did not reach its write transaction')
+            finally:
+                self.database.commit()
+            return result.result(timeout=10)
+
+    def security_events(self, reason):
+        return self.database.execute(
+            "SELECT count(*) FROM inventory_change_history WHERE json_extract(record_json,'$.reason')=?",
+            (reason,),
+        ).fetchone()[0]
 
     def test_setup_and_authenticator_sign_in(self):
         # Setup cannot create a second administrator or admit the first before enrolment.
@@ -188,48 +260,42 @@ class AuthenticationTests(unittest.TestCase):
     def test_http_sign_in_boundary(self):
         # Exercise the actual request handler's origin, JSON, cookie and authentication responses.
         self.enrol_owner()
-        with patch('backend.server.DB_PATH', self.path), patch('backend.server.PUBLIC_ORIGIN', 'https://example.test'):
-            server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                for origin, content_type, payload, expected in [
-                    ('https://other.test', 'application/json', {}, 403),
-                    ('https://example.test', 'text/plain', {}, 415),
-                    ('https://example.test', 'application/json', [], 400),
-                    ('https://example.test', 'application/json', {'username': 'owner', 'password': 'wrong'}, 401),
-                    ('https://example.test', 'application/json', {'username': 'owner', 'password': self.password,
-                     'mfa_code': code_at(self.secret, time.time())}, 200)]:
-                    with self.subTest(expected=expected):
-                        client = http.client.HTTPConnection(*server.server_address)
-                        try:
-                            client.request('POST', '/api/login', json.dumps(payload),
-                                           {'Origin': origin, 'Content-Type': content_type})
-                            response = client.getresponse()
-                            self.assertEqual(response.status, expected, response.read())
-                            self.assertEqual(response.getheader('X-Frame-Options'), 'DENY')
-                            if expected == 200:
-                                self.assertIsNotNone(read_session_cookie(response.getheader('Set-Cookie')))
-                        finally:
-                            client.close()
-            finally:
-                server.shutdown()
-                server.server_close()
-                thread.join()
+        self.start_http()
+        for origin, content_type, payload, expected in [
+            ('https://other.test', 'application/json', {}, 403),
+            (self.origin, 'text/plain', {}, 415),
+            (self.origin, 'application/json', [], 400),
+            (self.origin, 'application/json', {'username': 'owner', 'password': 'wrong'}, 401),
+            (self.origin, 'application/json', {'username': 'owner', 'password': self.password,
+             'mfa_code': code_at(self.secret, time.time())}, 200),
+        ]:
+            with self.subTest(expected=expected):
+                status, body, headers = self.post('/api/login', payload, origin=origin, content_type=content_type)
+                self.assertEqual(status, expected, body)
+                self.assertEqual(headers['X-Frame-Options'], 'DENY')
+                if expected == 200:
+                    self.assertIsNotNone(read_session_cookie(headers['Set-Cookie']))
 
     def test_voluntary_mfa_and_required_account_cannot_remove_it(self):
-        self.database.execute('INSERT INTO accounts(id,username,password_hash) VALUES(2,?,?)',
-                              ('staff', hash_password(self.password)))
-        self.database.commit()
-        secret = begin_mfa_enrolment(self.database, 2, self.password)
-        self.assertEqual(self.database.execute('SELECT mfa_confirmed FROM accounts WHERE id=2').fetchone()[0], 0)
-        with self.assertRaises(ValueError):
-            complete_mfa_enrolment(self.database, 2, 'invalid', timestamp=self.now)
-        complete_mfa_enrolment(self.database, 2, code_at(secret, self.now), timestamp=self.now)
-        token = login_session(self.database, 'staff', self.password, mfa_code=code_at(secret, self.now), now=self.now)
+        self.start_http()
+        staff = self.create_staff_account()
+        pending_session = login_session(self.database, 'staff', self.password)
+
+        def post_enrolment(action, payload):
+            return self.post('/api/account/mfa/' + action, payload, token=pending_session)
+
+        status, pending, _ = post_enrolment('start', {'password': self.password})
+        self.assertEqual(status, 200, pending)
+        self.assertEqual(post_enrolment('start', {'password': self.password})[:2], (200, pending))
+        secret = pending['mfaSecret']
+        self.assertEqual(self.database.execute('SELECT mfa_confirmed FROM accounts WHERE id=?', (staff,)).fetchone(), (0,))
+        self.assertEqual(post_enrolment('confirm', {'code': 'invalid'})[0], 400)
+        self.assertEqual(post_enrolment('confirm', {'code': code_at(secret, time.time())})[0], 200)
+        self.assertIsNone(session_account(self.database, pending_session))
+        token = login_session(self.database, 'staff', self.password, mfa_code=code_at(secret, time.time()))
         with self.assertRaises(PermissionError):
-            remove_own_mfa(self.database, 2, 'wrong', code_at(secret, self.now), session_token=token, timestamp=self.now)
-        remove_own_mfa(self.database, 2, self.password, code_at(secret, self.now), session_token=token, timestamp=self.now)
+            remove_own_mfa(self.database, staff, 'wrong', code_at(secret, time.time()), session_token=token)
+        remove_own_mfa(self.database, staff, self.password, code_at(secret, time.time()), session_token=token)
         self.assertIsNone(session_account(self.database, token, now=self.now))
         self.assertIsNotNone(login_session(self.database, 'staff', self.password, now=self.now))
         self.enrol_owner()
@@ -257,3 +323,287 @@ class AuthenticationTests(unittest.TestCase):
                                 password='Rejected password', mfa_code=code_at(self.secret, self.now), now=self.now)
         saved_hash = self.database.execute('SELECT password_hash FROM accounts WHERE id=?', (self.owner,)).fetchone()[0]
         self.assertTrue(verify_password(self.password, saved_hash))
+
+    def test_voluntary_enrolment_start_rechecks_password_and_session(self):
+        self.start_http()
+        staff = self.create_staff_account()
+        token = login_session(self.database, 'staff', self.password)
+        replacement = hash_password('New fictional password')
+
+        def start():
+            return self.post('/api/account/mfa/start', {'password': self.password}, token=token)[0]
+
+        for sql, parameters, status in (
+            ('UPDATE accounts SET password_hash=? WHERE id=?', (replacement, staff), 400),
+            ('DELETE FROM account_sessions WHERE account_id=?', (staff,), 403),
+        ):
+            with self.subTest(status=status):
+                self.assertEqual(self.while_writer_changes(lambda db: db.execute(sql, parameters), start, http=True), status)
+                self.assertEqual(self.database.execute('SELECT mfa_secret,mfa_confirmed FROM accounts WHERE id=?',
+                                                       (staff,)).fetchone(), (None, 0))
+
+    def test_voluntary_confirmation_proves_latest_secret_and_records_once(self):
+        self.start_http()
+        staff = self.create_staff_account()
+        token = login_session(self.database, 'staff', self.password)
+        _, old_secret = begin_mfa_enrolment(self.database, staff, self.password, session_token=token)
+        old_code = code_at(old_secret, self.now)
+        replacement = new_secret()
+        while verify_code(replacement, old_code, timestamp=self.now):
+            replacement = new_secret()
+
+        def confirm(code, session=token):
+            return self.post('/api/account/mfa/confirm', {'code': code}, token=session)[0]
+
+        self.assertEqual(self.while_writer_changes(
+            lambda db: db.execute('UPDATE accounts SET mfa_secret=? WHERE id=?', (replacement, staff)),
+            lambda: confirm(old_code), http=True,
+        ), 400)
+        self.assertEqual(self.security_events('MFA enrolment confirmed'), 0)
+        self.assertEqual(self.database.execute('SELECT mfa_secret,mfa_confirmed FROM accounts WHERE id=?',
+                                               (staff,)).fetchone(), (replacement, 0))
+        revoked = login_session(self.database, 'staff', self.password)
+        current_code = code_at(replacement, time.time())
+        self.assertEqual(self.while_writer_changes(
+            lambda db: db.execute('DELETE FROM account_sessions WHERE token_hash=?',
+                                  (hashlib.sha256(revoked.encode('ascii')).hexdigest(),)),
+            lambda: confirm(current_code, revoked), http=True,
+        ), 403)
+        self.assertEqual(self.security_events('MFA enrolment confirmed'), 0)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            attempts = [pool.submit(confirm, current_code) for _ in range(2)]
+            self.assertEqual(sorted(request.result(timeout=10) for request in attempts), [200, 403])
+        self.assertEqual(self.security_events('MFA enrolment confirmed'), 1)
+        self.assertIsNone(session_account(self.database, token))
+
+    def test_waiting_required_confirmation_rechecks_mandate_and_pending_state(self):
+        changes = (
+            'DELETE FROM account_permission_overrides WHERE account_id=?',
+            'UPDATE accounts SET active=0 WHERE id=?',
+            'UPDATE accounts SET mfa_confirmed=1 WHERE id=?',
+            'UPDATE accounts SET mfa_secret=NULL WHERE id=?',
+            'UPDATE roles SET enabled=0 WHERE id=?',
+            'DELETE FROM account_roles WHERE role_id=?',
+        )
+        for index, sql in enumerate(changes):
+            with self.subTest(change=sql):
+                username = f'staff-{index}'
+                staff = self.create_staff_account(username)
+                with self.database:
+                    if index < 4:
+                        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')", (staff,))
+                        target = staff
+                    else:
+                        target = self.database.execute('INSERT INTO roles(role_key,name) VALUES(?,?)',
+                                                       (username, username)).lastrowid
+                        self.database.execute('INSERT INTO account_roles VALUES(?,?)', (staff, target))
+                _, secret = start_required_mfa_enrolment(self.database, username, self.password)
+                with self.assertRaises(PermissionError):
+                    self.while_writer_changes(
+                        lambda db: db.execute(sql, (target,)),
+                        lambda db: confirm_required_mfa_enrolment(db, username, self.password,
+                                                                  code_at(secret, self.now), timestamp=self.now),
+                    )
+                self.assertEqual(self.security_events('MFA enrolment confirmed'), 0)
+
+    def test_waiting_removal_rechecks_grants_account_and_session(self):
+        changes = (
+            "INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",
+            "INSERT INTO account_permission_overrides VALUES(?,'Devices','edit')",
+            'INSERT INTO account_roles VALUES(?,?)',
+            'UPDATE accounts SET active=0 WHERE id=?',
+            'UPDATE accounts SET mfa_confirmed=0 WHERE id=?',
+            'DELETE FROM account_sessions WHERE account_id=?',
+        )
+        for index, sql in enumerate(changes):
+            with self.subTest(change=sql):
+                username = f'staff-{index}'
+                staff = self.create_staff_account(username)
+                token = login_session(self.database, username, self.password)
+                _, secret = begin_mfa_enrolment(self.database, staff, self.password, session_token=token)
+                code = code_at(secret, self.now)
+                complete_mfa_enrolment(self.database, staff, code, session_token=token, timestamp=self.now)
+                token = login_session(self.database, username, self.password, mfa_code=code, now=self.now)
+                parameters = (staff,)
+                if index == 2:
+                    with self.database:
+                        role = self.database.execute("INSERT INTO roles(role_key,name) VALUES('other','Other')").lastrowid
+                    parameters = (staff, role)
+                with self.assertRaises(PermissionError):
+                    self.while_writer_changes(
+                        lambda db: db.execute(sql, parameters),
+                        lambda db: remove_own_mfa(db, staff, self.password, code, session_token=token, timestamp=self.now),
+                    )
+                self.assertEqual(self.database.execute('SELECT mfa_secret FROM accounts WHERE id=?',
+                                                       (staff,)).fetchone(), (secret,))
+                self.assertEqual(self.security_events('MFA removed by account owner'), 0)
+
+    def test_waiting_sign_in_does_not_create_session_after_new_mfa_mandate(self):
+        staff = self.create_staff_account()
+        with self.assertRaises(MFAEnrolmentRequired):
+            self.while_writer_changes(
+                lambda db: db.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')", (staff,)),
+                lambda db: login_session(db, 'staff', self.password, report_enrolment=True),
+            )
+        self.assertIsNone(self.database.execute('SELECT 1 FROM account_sessions WHERE account_id=?', (staff,)).fetchone())
+
+    def test_waiting_http_password_change_cannot_overwrite_or_use_revoked_session(self):
+        self.enrol_owner()
+        self.start_http()
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, time.time()))
+        replacement = hash_password('Password from the other transaction')
+
+        def change():
+            return self.post('/api/account/password', dict(currentPassword=self.password, newPassword='New password'),
+                             token=token)[0]
+
+        for sql, parameters, status in (
+            ('UPDATE accounts SET password_hash=? WHERE id=?', (replacement, self.owner), 400),
+            ('DELETE FROM account_sessions WHERE account_id=?', (self.owner,), 403),
+        ):
+            with self.subTest(status=status):
+                self.assertEqual(self.while_writer_changes(lambda db: db.execute(sql, parameters), change, http=True), status)
+                self.assertEqual(self.database.execute('SELECT password_hash FROM accounts WHERE id=?',
+                                                       (self.owner,)).fetchone(), (replacement,))
+                self.assertEqual(self.security_events('Account password changed'), 0)
+
+    def test_http_password_change_revokes_recovery_proof_in_the_same_commit(self):
+        self.enrol_owner()
+        self.start_http()
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, time.time()))
+        with self.database:
+            self.database.execute("INSERT INTO account_profiles(account_id,email,email_verified) "
+                                  "VALUES(?,'owner@example.test',1) ON CONFLICT(account_id) DO UPDATE SET "
+                                  "email=excluded.email,email_verified=1", (self.owner,))
+        code, _, challenge = issue_email_proof(self.database, self.owner, 'recover')
+        observed = []
+
+        class ObserveCommit(sqlite3.Connection):
+            def commit(connection):
+                super().commit()
+                with closing(sqlite3.connect(self.path)) as observer:
+                    observed.append(observer.execute(
+                        'SELECT 1 FROM account_email_proofs WHERE challenge_id=?', (challenge,),
+                    ).fetchone())
+
+        with patch('backend.server.connect', side_effect=lambda: sqlite3.connect(self.path, factory=ObserveCommit)):
+            status, body, _ = self.post('/api/account/password', dict(currentPassword=self.password,
+                                        newPassword='New fictional password'), token=token)
+        self.assertEqual(status, 200, body)
+        self.assertEqual(observed, [None])
+        self.assertEqual(self.security_events('Account password changed'), 1)
+        self.assertIsNone(session_account(self.database, token))
+        with self.assertRaises(ValueError):
+            confirm_email_proof(self.database, code, 'recover', challenge_id=challenge,
+                                password='Another password', mfa_code=code_at(self.secret, time.time()))
+
+    def test_new_assisted_reset_supersedes_waiting_temporary_proof(self):
+        self.enrol_owner()
+        staff = self.create_staff_account()
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, time.time()))
+        reset_user_password(self.database, self.owner, token, staff, 'First temporary', 'First temporary')
+        with self.assertRaises(PasswordChangeRequired) as issued:
+            login_session(self.database, 'staff', 'First temporary', report_password_change=True)
+        waiting = threading.Event()
+
+        def complete():
+            with closing(self.connect()) as db:
+                db.set_trace_callback(lambda query: waiting.set() if query == 'BEGIN IMMEDIATE' else None)
+                complete_password_change(db, issued.exception.proof, 'New personal', 'New personal')
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            completion = []
+
+            def record_and_wait(*args, **kwargs):
+                record_actor_event(*args, **kwargs)
+                completion.append(pool.submit(complete))
+                self.assertTrue(waiting.wait(5))
+
+            with patch('backend.permissions.record_actor_event', side_effect=record_and_wait):
+                reset_user_password(self.database, self.owner, token, staff, 'Second temporary', 'Second temporary')
+            with self.assertRaises(PermissionError):
+                completion[0].result(timeout=10)
+        with self.assertRaises(PasswordChangeRequired):
+            login_session(self.database, 'staff', 'Second temporary', report_password_change=True)
+        self.assertIsNone(login_session(self.database, 'staff', 'New personal'))
+
+    def test_http_password_and_enrolment_steps_do_not_reset_attempt_limits(self):
+        self.enrol_owner()
+        self.start_http()
+        owner = dict(username='owner', password=self.password)
+        staff = self.create_staff_account()
+        with self.database:
+            self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')", (staff,))
+        pending = dict(username='staff', password=self.password)
+        clock = [100]
+        with patch('backend.login_throttle.time.monotonic', side_effect=lambda: clock[0]):
+            saved_secret = self.post('/api/login/mfa/start', pending)[1]['mfaSecret']
+            for index in range(MAX_FAILURES):
+                self.assertEqual(self.post('/api/login', owner)[1]['code'], 'mfa_required')
+                self.assertEqual(self.post('/api/login/mfa/start', pending)[0], 200)
+                self.assertEqual(self.post('/api/login', pending)[1]['status'], 'mfa enrolment required')
+                for route, credentials in (('/api/login', owner), ('/api/login/mfa/confirm', pending)):
+                    status, body, headers = self.post(route, dict(credentials, mfa_code='invalid'))
+                    self.assertEqual(status, 401)
+                    self.assertIsNone(headers.get('Set-Cookie'))
+                    self.assertEqual(body.get('code') == 'login_throttled', index == MAX_FAILURES - 1)
+            valid = dict(owner, mfa_code=code_at(self.secret, time.time()))
+            self.assertEqual(self.post('/api/login', valid)[1]['code'], 'login_throttled')
+            for route in ('/api/login', '/api/login/mfa/start', '/api/login/mfa/confirm'):
+                payload = dict(pending, username=' STAFF ')
+                if route.endswith('confirm'):
+                    payload['mfa_code'] = code_at(saved_secret, time.time())
+                status, body, headers = self.post(route, payload)
+                self.assertEqual(status, 401)
+                self.assertEqual(body['retry_after_minutes'], 15)
+                self.assertIsNone(headers.get('Set-Cookie'))
+            clock[0] += WINDOW_SECONDS
+            self.assertEqual(self.post('/api/login', valid)[0], 200)
+            self.assertEqual(self.post('/api/login/mfa/start', pending)[1]['mfaSecret'], saved_secret)
+            valid_pending = dict(pending, mfa_code=code_at(saved_secret, time.time()))
+            status, body, headers = self.post('/api/login/mfa/confirm', valid_pending)
+            self.assertEqual((status, body['status'], headers.get('Set-Cookie')), (200, 'mfa enrolled', None))
+
+    def test_http_prelogin_routes_share_the_failed_password_budget(self):
+        self.start_http()
+        self.create_staff_account()
+        routes = ('/api/login', '/api/login/mfa/start', '/api/login/mfa/confirm')
+        for attempt in range(MAX_FAILURES):
+            route = routes[attempt % len(routes)]
+            payload = dict(username='staff', password='Wrong fictional password')
+            if route.endswith('confirm'):
+                payload['mfa_code'] = 'invalid'
+            status, body, headers = self.post(route, payload)
+            self.assertEqual(status, 401)
+            self.assertIsNone(headers.get('Set-Cookie'))
+            self.assertEqual(body.get('code') == 'login_throttled', attempt == MAX_FAILURES - 1)
+        self.assertEqual(self.post('/api/login', dict(username='Staff', password=self.password))[1]['code'],
+                         'login_throttled')
+
+    def test_concurrent_email_recovery_consumes_once_and_keeps_durable_budget(self):
+        self.enrol_owner()
+        with self.database:
+            self.database.execute("INSERT INTO account_profiles(account_id,email,email_verified) "
+                                  "VALUES(?,'owner@example.test',1) ON CONFLICT(account_id) DO UPDATE SET "
+                                  "email=excluded.email,email_verified=1", (self.owner,))
+        code, _, challenge = issue_email_proof(self.database, self.owner, 'recover', now=self.now)
+        mfa = code_at(self.secret, self.now)
+
+        def recover(guess, challenge_id):
+            with closing(self.connect()) as db:
+                try:
+                    confirm_email_proof(db, guess, 'recover', challenge_id=challenge_id,
+                                        password='Recovered password', mfa_code=mfa, now=self.now)
+                except ValueError:
+                    return False
+                return True
+
+        with ThreadPoolExecutor(max_workers=MAX_FAILURES + 1) as pool:
+            outcomes = list(pool.map(lambda _: recover(code, challenge), range(2)))
+            self.assertCountEqual(outcomes, [True, False])
+            _, _, challenge = issue_email_proof(self.database, self.owner, 'recover', now=self.now)
+            self.assertFalse(any(pool.map(lambda _: recover('invalid', challenge), range(MAX_FAILURES + 1))))
+        with closing(self.connect()) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM account_email_attempts WHERE account_id=? AND purpose='recover'",
+                                        (self.owner,)).fetchone(), (MAX_FAILURES,))
+            self.assertIsNone(issue_email_proof(db, self.owner, 'recover', now=self.now))

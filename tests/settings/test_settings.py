@@ -2,8 +2,11 @@
 import copy
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -69,8 +72,8 @@ class SettingsTests(unittest.TestCase):
         history = self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()
         guards = self.database.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").fetchall()
         with self.assertRaises(PermissionError):
-            reset_inventory(self.database, 999)
-        reset_inventory(self.database, self.owner)
+            reset_inventory(self.database, 999, session_token=self.token)
+        reset_inventory(self.database, self.owner, session_token=self.token)
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
         self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
@@ -78,6 +81,43 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()[:len(history)], history)
         self.assertEqual(self.database.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").fetchall(), guards)
         self.assertEqual(self.database.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_clean_start_rechecks_authorisation_after_waiting_for_writer(self):
+        create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop',
+                      mountType='Desktop', primaryIp=''))
+        # Keep full section grants after losing administrator status.
+        with self.database:
+            self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',
+                                      [(self.owner, section, 'edit') for section in ('Devices', 'IPAM', 'Racks')])
+        changes = (
+            ('DELETE FROM account_sessions WHERE account_id=?', (self.owner,)),
+            ('UPDATE accounts SET is_admin=0 WHERE id=?', (self.owner,)),
+            ("UPDATE organisation_features SET enabled=0 WHERE feature='racks'", ()),
+        )
+        with tempfile.TemporaryDirectory() as directory, ThreadPoolExecutor(max_workers=1) as pool:
+            for index, (sql, parameters) in enumerate(changes):
+                path = Path(directory) / f'clean-start-{index}.sqlite3'
+                waiting = threading.Event()
+
+                def reset():
+                    with closing(sqlite3.connect(path, timeout=8)) as connection:
+                        connection.set_trace_callback(
+                            lambda statement: waiting.set() if statement == 'BEGIN IMMEDIATE' else None)
+                        reset_inventory(connection, self.owner, session_token=self.token)
+
+                with self.subTest(change=sql), closing(sqlite3.connect(path)) as writer:
+                    self.database.backup(writer)
+                    writer.execute('BEGIN IMMEDIATE')
+                    writer.execute(sql, parameters)
+                    expected = list(writer.iterdump())
+                    request = pool.submit(reset)
+                    try:
+                        self.assertTrue(waiting.wait(5))
+                    finally:
+                        writer.commit()
+                    with self.assertRaises(PermissionError):
+                        request.result(timeout=10)
+                    self.assertEqual(list(writer.iterdump()), expected)
 
     def test_template_drafts_publication_and_safe_sample(self):
         identity = 'ticket-closed'

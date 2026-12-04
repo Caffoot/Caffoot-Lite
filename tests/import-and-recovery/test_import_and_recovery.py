@@ -1,9 +1,15 @@
 """Check original-backup review, atomic replacement and local administrator recovery."""
 import copy
+import http.client
 import json
 import sqlite3
+import tempfile
+import threading
 import time
 import unittest
+from contextlib import closing
+from http.server import ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password
@@ -18,6 +24,7 @@ from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
 from backend.recover_admin import recover_sole_administrator
 from backend.request_auth import csrf_for_session
 from backend.schema import initialise_database
+from backend.server import Handler
 from backend.sessions import login_session, session_account
 from backend.staff_directory import save_department
 from enabled_inventory import enable_inventory_features
@@ -137,6 +144,45 @@ class ImportAndRecoveryTests(unittest.TestCase):
         with self.assertRaises(ProtectedDeviceConflict):
             drafts.begin(self.database, self.raw(dict(self.backup, devices=[])), **self.proofs)
         self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_http_import_rechecks_new_protected_dependency_after_preview(self):
+        create_device(self.database, self.owner, self.backup['devices'][0])
+        department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        path = Path(directory) / 'import.sqlite3'
+        with closing(sqlite3.connect(path)) as db:
+            self.database.backup(db)
+        self.enterContext(patch.multiple('backend.server', DB_PATH=path, PUBLIC_ORIGIN=self.proofs['origin'],
+                                         IMPORT_DRAFTS=ImportDrafts()))
+        server = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), Handler))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(server.shutdown)
+
+        def post(stage, content, mime):
+            headers = {'Origin': self.proofs['origin'], 'Cookie': self.proofs['cookie_header'],
+                       'X-CSRF-Token': self.proofs['csrf_header'], 'Content-Type': mime}
+            with closing(http.client.HTTPConnection(*server.server_address, timeout=5)) as client:
+                client.request('POST', '/api/import/' + stage, content, headers)
+                response = client.getresponse()
+                return response.status, json.loads(response.read())
+
+        status, preview = post('preview', self.raw(dict(self.backup, devices=[])), 'application/octet-stream')
+        self.assertEqual(status, 200, preview)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('PRAGMA foreign_keys=ON')
+            assign_devices(db, self.owner, self.token, dict(recipientKind='department', recipientId=department['id'],
+                                                           devices=[dict(id='imported', revision=0)]))
+            before = list(db.iterdump())
+            request = json.dumps(dict(draftId=preview['draftId'], replacementConfirmed=True))
+            status, body = post('confirm', request, 'application/json')
+            self.assertEqual(status, 400, body)
+            self.assertEqual(body['code'], 'protected_devices')
+            status, body = post('confirm', request, 'application/json')
+            self.assertEqual(status, 400, body)
+            self.assertIn('Unknown or expired', body['error'])
+            self.assertEqual(list(db.iterdump()), before)
 
     def test_local_sole_administrator_recovery(self):
         create_device(self.database, self.owner, self.backup['devices'][0])

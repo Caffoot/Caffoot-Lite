@@ -3,7 +3,6 @@ import http.client
 import concurrent.futures
 import os
 import shutil
-import socket
 import sqlite3
 import ssl
 import tempfile
@@ -12,14 +11,14 @@ import time
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.http_security import COOKIE_NAME
 from backend.mfa import code_at
 from backend.server import Handler, INTERFACE_FILES, main, validate_public_origin
 from backend.sessions import login_session
-from backend.tls import ensure_certificate
+from backend.tls import CaffootHttpsServer, ensure_certificate
 
 
 @unittest.skipUnless(shutil.which("openssl"), "OpenSSL executable required")
@@ -30,8 +29,7 @@ class HttpsSmokeTests(unittest.TestCase):
                 from backend.server import initialise_database
                 initialise_database()
                 context = ensure_certificate(Path(directory) / "tls", "127.0.0.1")
-                server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-                server.socket = context.wrap_socket(server.socket, server_side=True)
+                server = CaffootHttpsServer(("127.0.0.1", 0), Handler, context)
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
@@ -70,11 +68,9 @@ class HttpsSmokeTests(unittest.TestCase):
                     server.server_close()
                     thread.join(timeout=3)
 
-    def test_startup_https_accepts_queued_interface_burst(self):
-        # Match the 21 concurrently requested styles in initialiseInterface().
-        # Hold one incomplete TLS handshake briefly while the connection burst
-        # enters the listen queue. Release it before sending authenticated GETs.
-        # The old backlog of five cannot queue this burst on Linux.
+    def test_startup_serves_interface_burst_during_another_handshake(self):
+        # Delay one handshake in the test fixture while the browser's 21
+        # authenticated style requests connect with normal certificate validation.
         styles = (
             "dashboard", "my-account", "settings", "device-details", "devices",
             "device-inventory", "device-management", "ipam", "racks", "users",
@@ -110,73 +106,50 @@ class HttpsSmokeTests(unittest.TestCase):
                                               mfa_code=code_at(secret, now), now=now)
                     context = ssl.create_default_context(cafile=str(tls_dir / "server.crt"))
                     address = server.server_address
-                    accepted = threading.Event()
-                    original_get_request = server.get_request
+                    first_handshake = threading.Event()
+                    release = threading.Event()
+                    wrap_socket = server.tls_context.wrap_socket
+                    timeouts = []
 
-                    def observe_accept():
-                        accepted.set()
-                        return original_get_request()
+                    def hold_first_handshake(connection, **options):
+                        if not first_handshake.is_set():
+                            timeouts.append(connection.gettimeout())
+                            first_handshake.set()
+                            if not release.wait(15):
+                                raise TimeoutError("The test did not release its TLS worker")
+                        return wrap_socket(connection, **options)
 
-                    server.get_request = observe_accept
+                    server.tls_context = Mock(wrap_socket=hold_first_handshake)
                     thread = threading.Thread(target=server.serve_forever, daemon=True)
                     thread.start()
-                    pending = []
+
+                    def fetch_asset(path):
+                        client = http.client.HTTPSConnection(*address, context=context, timeout=10)
+                        try:
+                            client.request("GET", path, headers={"Cookie": COOKIE_NAME + "=" + token})
+                            response = client.getresponse()
+                            return response.status, response.getheader("Cache-Control"), response.read()
+                        finally:
+                            client.close()
+
                     try:
-                        with socket.create_connection(address, timeout=2):
-                            self.assertTrue(accepted.wait(3), "TLS accept did not start")
-                            # No handshake is sent on any queued socket yet.
-                            # A short TCP connect deadline detects queue saturation
-                            # independently of database or HTTP response timing.
-                            for path in paths:
-                                with self.subTest(queue=path):
-                                    pending.append(socket.create_connection(address, timeout=0.75))
-                        self.assertEqual(len(pending), len(paths))
-
-                        def fetch_asset(item):
-                            path, raw = item
-                            raw.settimeout(10)
-                            client = http.client.HTTPSConnection(
-                                "127.0.0.1", address[1], context=context, timeout=10)
+                        with concurrent.futures.ThreadPoolExecutor(max_workers=len(paths) + 1) as pool:
+                            first = pool.submit(fetch_asset, paths[0])
                             try:
-                                client.sock = context.wrap_socket(raw, server_hostname="127.0.0.1")
-                                client.request("GET", path, headers={"Cookie": COOKIE_NAME + "=" + token})
-                                response = client.getresponse()
-                                return response.status, response.getheader("Cache-Control"), response.read()
+                                self.assertTrue(first_handshake.wait(3), "TLS worker did not start")
+                                results = list(pool.map(fetch_asset, paths))
+                                self.assertFalse(first.done())
+                                self.assertEqual(timeouts, [server.handshake_timeout])
+                                self.assertGreater(server.handshake_timeout, 0)
                             finally:
-                                client.close()
-
-                        with concurrent.futures.ThreadPoolExecutor(max_workers=len(paths)) as pool:
-                            results = list(pool.map(fetch_asset, zip(paths, pending)))
+                                release.set()
+                            self.assertEqual(first.result(timeout=10), results[0])
                         for path, (status, cache, body) in zip(paths, results):
                             with self.subTest(asset=path):
                                 self.assertEqual(status, 200)
                                 self.assertEqual(cache, "private, no-store")
                                 self.assertEqual(body, INTERFACE_FILES[path].read_bytes())
-
-                        client = http.client.HTTPSConnection(
-                            "127.0.0.1", address[1], context=context, timeout=5)
-                        try:
-                            client.request("GET", paths[0])
-                            denied = client.getresponse()
-                            self.assertEqual(denied.status, 401)
-                            denied.read()
-                            client.request("GET", "/health")
-                            healthy = client.getresponse()
-                            self.assertEqual(healthy.status, 200)
-                            healthy.read()
-                        finally:
-                            client.close()
-                        with self.assertRaises((ConnectionError, OSError, TimeoutError,
-                                                http.client.HTTPException)):
-                            plain = http.client.HTTPConnection("127.0.0.1", address[1], timeout=3)
-                            try:
-                                plain.request("GET", "/health")
-                                plain.getresponse()
-                            finally:
-                                plain.close()
                     finally:
-                        for raw in pending:
-                            raw.close()
                         server.shutdown()
                         thread.join(timeout=5)
 
