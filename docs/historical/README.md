@@ -13,6 +13,6 @@ This directory preserves version-specific release material and completed website
 
 When a newer version is prepared for release, keep its Portainer YAML in the repository root and move the superseded version's YAML into this historical folder. Do not remove existing users' referenced files or alter their data volume mappings. Moving a file in `main` does not change previously published Git tags, releases or Docker images.
 
-The [root README](../../README.md) and [root installation page](../../INSTALLATION.md) distinguish the unreleased v2.2.2 candidate from the published releases. For earlier installations, see the [v2.2.1 installation archive](installation/INSTALLATION-v2.2.1.md), [v2.2.1 Portainer stack](portainer/portainer-v2.2.1.yaml) and [v2.2 installation archive](installation/INSTALLATION-v2.2.md).
+The [root README](../../README.md) and [root installation page](../../INSTALLATION.md) identify the v2.2.2 maintenance version and preserve earlier version records. For earlier installations, see the [v2.2.1 installation archive](installation/INSTALLATION-v2.2.1.md), [v2.2.1 Portainer stack](portainer/portainer-v2.2.1.yaml) and [v2.2 installation archive](installation/INSTALLATION-v2.2.md).
 
 Earlier standalone and Docker releases remain accessible through [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases).

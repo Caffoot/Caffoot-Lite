@@ -1,0 +1,500 @@
+{
+  "schemaVersion": 1,
+  "version": "2.2.2",
+  "landing": {
+    "audiences": [
+      {
+        "anchor": "user-guides",
+        "indexHeading": "User Guides",
+        "topics": [
+          {
+            "label": "Devices & Network Infrastructure",
+            "guideIds": [
+              "devices",
+              "ipam",
+              "network-racks",
+              "optional-features-and-link-to-ipam"
+            ]
+          },
+          {
+            "label": "IT Assets & Stock",
+            "guideIds": [
+              "it-assets-stock-intake",
+              "it-assets-issue-return-and-write-off",
+              "device-stock-registration-and-reissue",
+              "associated-equipment",
+              "it-assets-correct-movement",
+              "it-assets-dashboard"
+            ]
+          },
+          {
+            "label": "Staff & Departments",
+            "guideIds": [
+              "staff-members",
+              "departments-and-shared-equipment",
+              "device-assignments-and-my-equipment"
+            ]
+          },
+          {
+            "label": "IT Service Desk",
+            "guideIds": [
+              "service-desk-tickets",
+              "connected-service-desk-journey"
+            ]
+          },
+          {
+            "label": "Suppliers & Purchasing",
+            "guideIds": [
+              "supplier-management",
+              "supplier-issues-and-purchasing",
+              "equipment-supplier-integration"
+            ]
+          },
+          {
+            "label": "Equipment Lifecycle",
+            "guideIds": [
+              "equipment-lifecycle",
+              "connected-equipment-journey"
+            ]
+          }
+        ]
+      },
+      {
+        "anchor": "administrator-guides",
+        "indexHeading": "Administrator Guides",
+        "topics": [
+          {
+            "label": "Installation & Configuration",
+            "guideIds": [
+              "installation",
+              "optional-features-and-link-to-ipam",
+              "service-desk-administration",
+              "service-desk-time-zone"
+            ]
+          },
+          {
+            "label": "Users, Roles & Permissions",
+            "guideIds": [
+              "roles-section-permissions-and-mfa"
+            ]
+          },
+          {
+            "label": "Multi-Factor Authentication",
+            "guideIds": [
+              "roles-section-permissions-and-mfa"
+            ]
+          },
+          {
+            "label": "Email & Company Branding",
+            "guideIds": [
+              "email-templates-and-company-branding"
+            ]
+          },
+          {
+            "label": "Audit Trail",
+            "guideIds": [
+              "audit-trail"
+            ]
+          },
+          {
+            "label": "Backup, Upgrade & Recovery",
+            "guideIds": [
+              "legacy-import-and-docker-upgrade"
+            ]
+          }
+        ]
+      }
+    ],
+    "shortcutLabel": "v2.2.2 Guide Shortcut"
+  },
+  "categories": [
+    {
+      "id": "getting-started",
+      "title": "Getting Started",
+      "description": "Read the version index for navigation, date entry and setup order.",
+      "guideIds": []
+    },
+    {
+      "id": "installation",
+      "title": "Installation & Configuration",
+      "description": "Prepare storage, HTTPS and an administrator account.",
+      "guideIds": [
+        "installation"
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "title": "Infrastructure",
+      "description": "Document equipment, networks and racks.",
+      "guideIds": [
+        "devices",
+        "ipam",
+        "network-racks",
+        "optional-features-and-link-to-ipam"
+      ]
+    },
+    {
+      "id": "people",
+      "title": "People & Equipment",
+      "description": "Manage Staff Members, Departments and equipment access.",
+      "guideIds": [
+        "staff-members",
+        "departments-and-shared-equipment",
+        "device-assignments-and-my-equipment"
+      ]
+    },
+    {
+      "id": "stock",
+      "title": "IT Assets & Stock",
+      "description": "Receive, prepare, issue and return equipment.",
+      "guideIds": [
+        "it-assets-stock-intake",
+        "it-assets-issue-return-and-write-off",
+        "device-stock-registration-and-reissue",
+        "associated-equipment",
+        "it-assets-correct-movement",
+        "it-assets-dashboard"
+      ]
+    },
+    {
+      "id": "suppliers",
+      "title": "Suppliers & Purchasing",
+      "description": "Maintain supplier records, issues and equipment associations.",
+      "guideIds": [
+        "supplier-management",
+        "supplier-issues-and-purchasing",
+        "equipment-supplier-integration"
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "title": "Equipment Lifecycle",
+      "description": "Plan replacement and review warranty dates.",
+      "guideIds": [
+        "equipment-lifecycle"
+      ]
+    },
+    {
+      "id": "service-desk",
+      "title": "IT Service Desk",
+      "description": "Handle employee requests and technician work.",
+      "guideIds": [
+        "service-desk-tickets",
+        "service-desk-administration",
+        "service-desk-time-zone"
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Security & Permissions",
+      "description": "Manage accounts, access and MFA.",
+      "guideIds": [
+        "roles-section-permissions-and-mfa",
+        "personal-details",
+        "sign-in-throttling"
+      ]
+    },
+    {
+      "id": "email",
+      "title": "Email & Company Branding",
+      "description": "Configure outgoing email and shared company presentation.",
+      "guideIds": [
+        "email-templates-and-company-branding"
+      ]
+    },
+    {
+      "id": "audit",
+      "title": "Audit Trail",
+      "description": "Understand recorded changes and authorised history.",
+      "guideIds": [
+        "audit-trail"
+      ]
+    },
+    {
+      "id": "recovery",
+      "title": "Backup, Upgrade & Recovery",
+      "description": "Protect existing data and distinguish migration from backup.",
+      "guideIds": [
+        "legacy-import-and-docker-upgrade"
+      ]
+    },
+    {
+      "id": "examples",
+      "title": "Practical Examples",
+      "description": "Follow connected fictional workflows.",
+      "guideIds": [
+        "connected-equipment-journey",
+        "connected-service-desk-journey"
+      ]
+    },
+    {
+      "id": "previous-versions",
+      "title": "Previous Versions",
+      "description": "Use the guidance for the version you have installed.",
+      "guideIds": []
+    }
+  ],
+  "guides": [
+    {
+      "id": "installation",
+      "slug": "installation",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Installation.md",
+      "title": "Installation",
+      "seoTitle": "Installation | Caffoot Lite",
+      "description": "Understand isolated Docker installation, persistent storage, time zone and initial setup.",
+      "categoryId": "installation"
+    },
+    {
+      "id": "devices",
+      "slug": "devices",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Devices.md",
+      "title": "Devices: Creating, Editing And Managing Equipment",
+      "seoTitle": "Devices: Creating, Editing And Managing Equipment | Caffoot Lite",
+      "description": "Record physical Devices and virtual machines, including guest decisions before host deletion.",
+      "categoryId": "infrastructure"
+    },
+    {
+      "id": "ipam",
+      "slug": "ipam",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/IPAM.md",
+      "title": "IPAM: Subnets, VLANs And Individual Addresses",
+      "seoTitle": "IPAM: Subnets, VLANs And Individual Addresses | Caffoot Lite",
+      "description": "Manage subnets, address blocks, reservations and allocations.",
+      "categoryId": "infrastructure"
+    },
+    {
+      "id": "network-racks",
+      "slug": "network-racks",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Racks.md",
+      "title": "Network Racks",
+      "seoTitle": "Network Racks | Caffoot Lite",
+      "description": "Document rack elevations, equipment placement, shelves, capacity and accessory removal.",
+      "categoryId": "infrastructure"
+    },
+    {
+      "id": "optional-features-and-link-to-ipam",
+      "slug": "optional-features-and-link-to-ipam",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Optional-Features-and-Link-To-IPAM.md",
+      "title": "Optional Features, Basic IPv4 And Link To IPAM",
+      "seoTitle": "Optional Features, Basic IPv4 And Link To IPAM | Caffoot Lite",
+      "description": "Enable optional sections and explicitly link basic IPv4 addresses to IPAM.",
+      "categoryId": "infrastructure"
+    },
+    {
+      "id": "staff-members",
+      "slug": "staff-members",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Staff-Members.md",
+      "title": "Staff Members",
+      "seoTitle": "Staff Members | Caffoot Lite",
+      "description": "Maintain staff records, status and linked accounts.",
+      "categoryId": "people"
+    },
+    {
+      "id": "departments-and-shared-equipment",
+      "slug": "departments-and-shared-equipment",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Departments-and-Shared-Equipment.md",
+      "title": "Departments And Shared Equipment",
+      "seoTitle": "Departments And Shared Equipment | Caffoot Lite",
+      "description": "Manage Department membership and shared equipment.",
+      "categoryId": "people"
+    },
+    {
+      "id": "device-assignments-and-my-equipment",
+      "slug": "device-assignments-and-my-equipment",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Device-Assignments-and-My-Equipment.md",
+      "title": "Device Assignments And My Equipment",
+      "seoTitle": "Device Assignments And My Equipment | Caffoot Lite",
+      "description": "Understand custody and employee equipment visibility.",
+      "categoryId": "people"
+    },
+    {
+      "id": "it-assets-stock-intake",
+      "slug": "it-assets-stock-intake",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/IT-Assets-Stock-Intake.md",
+      "title": "Receive Stock And Stock Inventory",
+      "seoTitle": "Receive Stock And Stock Inventory | Caffoot Lite",
+      "description": "Receive deliveries and inspect stock readiness.",
+      "categoryId": "stock"
+    },
+    {
+      "id": "it-assets-issue-return-and-write-off",
+      "slug": "it-assets-issue-return-and-write-off",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/IT-Assets-Issue-Return-and-Write-Off.md",
+      "title": "Issue, Return And Write Off",
+      "seoTitle": "Issue, Return And Write Off | Caffoot Lite",
+      "description": "Record issues, returns, preparation and write-offs.",
+      "categoryId": "stock"
+    },
+    {
+      "id": "device-stock-registration-and-reissue",
+      "slug": "device-stock-registration-and-reissue",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Device-Stock-Registration-and-Reissue.md",
+      "title": "Device Stock Registration And Reissue",
+      "seoTitle": "Device Stock Registration And Reissue | Caffoot Lite",
+      "description": "Register computers from stock and retain Device identity.",
+      "categoryId": "stock"
+    },
+    {
+      "id": "associated-equipment",
+      "slug": "associated-equipment",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Associated-Equipment.md",
+      "title": "Associated Equipment And Direct Handovers",
+      "seoTitle": "Associated Equipment And Direct Handovers | Caffoot Lite",
+      "description": "Associate accessories and record checked handovers.",
+      "categoryId": "stock"
+    },
+    {
+      "id": "it-assets-correct-movement",
+      "slug": "it-assets-correct-movement",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/IT-Assets-Correct-Movement.md",
+      "title": "Correct Movement",
+      "seoTitle": "Correct Movement | Caffoot Lite",
+      "description": "Correct eligible movement errors while retaining history.",
+      "categoryId": "stock"
+    },
+    {
+      "id": "it-assets-dashboard",
+      "slug": "it-assets-dashboard",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/IT-Assets-Dashboard.md",
+      "title": "IT Assets Overview And Reporting",
+      "seoTitle": "IT Assets Overview And Reporting | Caffoot Lite",
+      "description": "Read held and ready stock, movement reporting and low-stock warnings.",
+      "categoryId": "stock"
+    },
+    {
+      "id": "supplier-management",
+      "slug": "supplier-management",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Supplier-Management.md",
+      "title": "Supplier Management",
+      "seoTitle": "Supplier Management | Caffoot Lite",
+      "description": "Manage companies, contacts, categories and notes.",
+      "categoryId": "suppliers"
+    },
+    {
+      "id": "supplier-issues-and-purchasing",
+      "slug": "supplier-issues-and-purchasing",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Supplier-Issues-and-Purchasing.md",
+      "title": "Supplier Issues And Purchasing",
+      "seoTitle": "Supplier Issues And Purchasing | Caffoot Lite",
+      "description": "Record supplier issues and contact handovers.",
+      "categoryId": "suppliers"
+    },
+    {
+      "id": "equipment-supplier-integration",
+      "slug": "equipment-supplier-integration",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Equipment-Supplier-Integration.md",
+      "title": "Equipment Supplier Integration",
+      "seoTitle": "Equipment Supplier Integration | Caffoot Lite",
+      "description": "Link suppliers to Devices and original stock receipts.",
+      "categoryId": "suppliers"
+    },
+    {
+      "id": "equipment-lifecycle",
+      "slug": "equipment-lifecycle",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Equipment-Lifecycle.md",
+      "title": "Equipment Lifecycle",
+      "seoTitle": "Equipment Lifecycle | Caffoot Lite",
+      "description": "Review warranty, service dates and replacement warnings.",
+      "categoryId": "lifecycle"
+    },
+    {
+      "id": "service-desk-tickets",
+      "slug": "service-desk-tickets",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Tickets.md",
+      "title": "Service Desk Tickets",
+      "seoTitle": "Service Desk Tickets | Caffoot Lite",
+      "description": "Raise, manage and follow support requests, including IT Close Window and employee Send Reply.",
+      "categoryId": "service-desk"
+    },
+    {
+      "id": "service-desk-administration",
+      "slug": "service-desk-administration",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Administration.md",
+      "title": "Administer The Service Desk",
+      "seoTitle": "Administer The Service Desk | Caffoot Lite",
+      "description": "Configure access, working hours, categories and email settings.",
+      "categoryId": "service-desk"
+    },
+    {
+      "id": "service-desk-time-zone",
+      "slug": "service-desk-time-zone",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Time-Zone.md",
+      "title": "Set The Service Desk Time Zone",
+      "seoTitle": "Set The Service Desk Time Zone | Caffoot Lite",
+      "description": "Set or correct the installation time zone.",
+      "categoryId": "service-desk"
+    },
+    {
+      "id": "roles-section-permissions-and-mfa",
+      "slug": "roles-section-permissions-and-mfa",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Roles-Section-Permissions-and-MFA.md",
+      "title": "Roles, Section Permissions And MFA",
+      "seoTitle": "Roles, Section Permissions And MFA | Caffoot Lite",
+      "description": "Understand roles, overrides, MFA and account recovery.",
+      "categoryId": "security"
+    },
+    {
+      "id": "email-templates-and-company-branding",
+      "slug": "email-templates-and-company-branding",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Email-Templates-and-Company-Branding.md",
+      "title": "Email Templates And Company Branding",
+      "seoTitle": "Email Templates And Company Branding | Caffoot Lite",
+      "description": "Preview, test and publish email templates and configure branding.",
+      "categoryId": "email"
+    },
+    {
+      "id": "audit-trail",
+      "slug": "audit-trail",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Audit-Trail.md",
+      "title": "Read The Audit Trail",
+      "seoTitle": "Read The Audit Trail | Caffoot Lite",
+      "description": "Search event history, inspect readable changes and export authorised records.",
+      "categoryId": "audit"
+    },
+    {
+      "id": "legacy-import-and-docker-upgrade",
+      "slug": "legacy-import-and-docker-upgrade",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md",
+      "title": "Import Legacy Inventory Or Upgrade Docker",
+      "seoTitle": "Import Legacy Inventory Or Upgrade Docker | Caffoot Lite",
+      "description": "Understand legacy import, upgrade rehearsals and complete-installation recovery.",
+      "categoryId": "recovery"
+    },
+    {
+      "id": "connected-equipment-journey",
+      "slug": "connected-equipment-journey",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Connected-Equipment-Journey.md",
+      "title": "Connected Equipment Journey",
+      "seoTitle": "Connected Equipment Journey | Caffoot Lite",
+      "description": "Follow equipment from receipt through custody, return and reuse.",
+      "categoryId": "examples"
+    },
+    {
+      "id": "connected-service-desk-journey",
+      "slug": "connected-service-desk-journey",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Connected-Service-Desk-Journey.md",
+      "title": "Connected Service Desk Journey",
+      "seoTitle": "Connected Service Desk Journey | Caffoot Lite",
+      "description": "Follow a fictional employee request and technician response.",
+      "categoryId": "examples"
+    },
+    {
+      "id": "personal-details",
+      "slug": "personal-details",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Personal-Details.md",
+      "title": "Personal Details In Manage Permissions",
+      "seoTitle": "Personal Details In Manage Permissions | Caffoot Lite",
+      "description": "Save or discard Personal Details edits in Manage Permissions.",
+      "categoryId": "security"
+    },
+    {
+      "id": "sign-in-throttling",
+      "slug": "sign-in-throttling",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.2.2/Sign-In-Throttling.md",
+      "title": "Temporary Sign-In Restrictions",
+      "seoTitle": "Temporary Sign-In Restrictions | Caffoot Lite",
+      "description": "Understand temporary sign-in restrictions, remaining wait and safe troubleshooting.",
+      "categoryId": "security"
+    }
+  ]
+}

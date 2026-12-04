@@ -4,7 +4,7 @@ Thank you for helping improve Caffoot Lite. Whether you report a problem, sugges
 
 ## Start With An Agreed Scope
 
-The published release is Caffoot Lite v2.2.1. v2.2.2 is unreleased; its candidate documentation distinguishes work in development from released behaviour. If you would like to contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what has been completed and what is planned.
+The target for release preparation is Caffoot Lite v2.2.2. Keep the verification and publication boundaries accurate. If you would like to contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what has been completed and what is planned.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 

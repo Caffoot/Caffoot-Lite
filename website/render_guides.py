@@ -11,14 +11,24 @@ from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
-VERSIONS = ('2.2', '2.2.1')
+CURRENT = '2.2.2'
+VERSIONS = ('2.2', '2.2.1', CURRENT)
+# Review hold: set only to a verified, approved public documentation revision.
+PUBLISHED_GUIDE_REVISION = ''
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
-ARCHIVED_V22 = GITHUB + 'blob/4197126a4cde4e48c0b9333087fd9bc585e3c3b1/'
+ARCHIVE_REVISIONS = {
+    '2.2': '4197126a4cde4e48c0b9333087fd9bc585e3c3b1',
+    '2.2.1': '0fa4335b368d6e0ffa6489380f7db8d101295294',
+}
+
+def archived_guide(version, source=None):
+    source = source or BASE + f'v{version}/README.md'
+    return GITHUB + 'blob/' + ARCHIVE_REVISIONS[version] + '/' + source
 
 
 def route(version, slug=''):
-    if version == '2.2.1':
+    if version == CURRENT:
         return '/documentation/' + (slug or 'guides') + '/'
     return f'/documentation/v{version}/' + (slug + '/' if slug else '')
 
@@ -34,7 +44,10 @@ def walk(tokens):
         yield from walk(token.children or [])
 
 
-def render(repo, output):
+def render(repo, output, *, private_preview=False):
+    guide_revision = "89824cba8898a7f30a5e9697d46ff6b6251491ac" if private_preview else PUBLISHED_GUIDE_REVISION
+    if not private_preview and not re.fullmatch(r'[0-9a-f]{40}', PUBLISHED_GUIDE_REVISION):
+        raise ValueError('Set the approved, published guide revision before rendering')
     def source_file(name):
         path = repo / name
         if not path.is_file() or path.resolve() != path.absolute() or not path.resolve().is_relative_to(repo):
@@ -61,6 +74,10 @@ def render(repo, output):
         raise ValueError('Duplicate guide URL')
     for source in routes:
         raw = source_file(source).read_text(encoding='utf-8')
+        if not private_preview and source.startswith(BASE + f'v{CURRENT}/') and re.search(
+                rf'\bv{re.escape(CURRENT)} is unreleased\b|\bCAFFOOT_V222_PREVIEW_IMAGE\b',
+                raw, flags=re.IGNORECASE):
+            raise ValueError(f'Unreleased guide cannot be published: {source}')
         tokens = md.parse(raw)
         ids, seen, hs = set(), set(), []
         for i, token in enumerate(tokens):
@@ -105,8 +122,13 @@ def render(repo, output):
             raise ValueError(f'Output collision: {name}')
         target.write_bytes(content)
 
+    public_links = {'https://www.iana.org/time-zones'} | {
+        GITHUB+'releases/tag/v'+version for version in ('1.3.3', '2.2', '2.2.1', CURRENT)
+    } | {GITHUB+'issues/'+issue for issue in ('525', '526', '532', '534', '538')} | {GITHUB+'commit/b20a323984372f98e732a8ef1a2895dfc246adc5'}
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
+        if v != CURRENT:
+            continue
         data = metadata[v]
         guides = {g['id']: g for g in data['guides']}
         selected = next((g for g in guides.values() if g['sourcePath'] == source), None)
@@ -122,7 +144,7 @@ def render(repo, output):
                 raise ValueError(f'Unsafe URL: {source}')
             u = urlsplit(value)
             if u.scheme or u.netloc:
-                if t.type == 'image' or value not in ('https://www.iana.org/time-zones', GITHUB+'releases/tag/v1.3.3', GITHUB+'releases/tag/v2.2.1'):
+                if t.type == 'image' or value not in public_links:
                     raise ValueError(f'Unsafe remote link: {source}: {value}')
                 continue
             target = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(u.path))) if u.path else source
@@ -132,8 +154,9 @@ def render(repo, output):
             if target in routes:
                 if fragment and fragment not in anchors[target]:
                     raise ValueError(f'Missing anchor: {target}#{fragment}')
-                if v == '2.2.1' and target.startswith(BASE + 'v2.2/'):
-                    t.attrSet(attr, ARCHIVED_V22 + target + ('#' + u.fragment if fragment else ''))
+                target_version = target[len(BASE):].split('/')[0][1:]
+                if target_version in ARCHIVE_REVISIONS:
+                    t.attrSet(attr, archived_guide(target_version, target) + ('#' + u.fragment if fragment else ''))
                     continue
                 linked.add(routes[target])
                 destination = ('' if target == source and fragment else routes[target]) + ('#' + u.fragment if fragment else '')
@@ -144,37 +167,51 @@ def render(repo, output):
                 raw = source_file(target).read_bytes()
                 if not raw.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') or (t.type == 'image' and not t.content.strip()):
                     raise ValueError(f'Invalid PNG or missing alt text: {target}')
-                image_version = '2.2.1' if target.startswith(prefixes[1]) else '2.2'
-                key = raw if target.startswith((prefixes[1], prefixes[0]+'stage-6-7-approved/')) else target.encode()
+                image_version = next((version for version, prefix in zip(VERSIONS, prefixes)
+                                      if target.startswith(prefix)), '2.2')
+                key = raw if (image_version != '2.2' or target.startswith(prefixes[0]+'stage-6-7-approved/')) else target.encode()
                 destination = f'/assets/v{image_version}/guides/{hashlib.sha256(key).hexdigest()[:12]}-{Path(target).name}'
                 write(destination, raw)
             else:
-                allowed = {BASE+f'v{v}/'+name for name in (f'portainer-v{v}.yaml', f'compose-v{v}.yaml', 'screenshots/README.md')} | {'docs/development-guide/Account-Recovery.md', 'docs/Release-Notes-v2.2.1.md', 'docs/historical/release-notes/Release-Notes-v2.2.1.md', 'docs/historical/development-handovers/v2.2.1.md'}
+                current_notes = f'docs/historical/release-notes/Release-Notes-v{v}.md'
+                allowed = {BASE+f'v{v}/'+name for name in (f'portainer-v{v}.yaml', f'compose-v{v}.yaml', 'screenshots/README.md')} | {'docs/development-guide/Account-Recovery.md', 'docs/Release-Notes-v2.2.1.md', 'docs/historical/release-notes/Release-Notes-v2.2.1.md', 'docs/historical/development-handovers/v2.2.1.md', current_notes}
+                allowed.add("docs/development-guide/Development-Status.md")
+                archived_assets = {BASE + f'v{version}/' + name: rev for version, rev in ARCHIVE_REVISIONS.items() for name in (f'portainer-v{version}.yaml', f'compose-v{version}.yaml', 'screenshots/README.md')}
+                if t.type != 'image' and target in archived_assets and not fragment:
+                    source_file(target)
+                    t.attrSet(attr, GITHUB + 'blob/' + archived_assets[target] + '/' + target)
+                    continue
                 if t.type == 'image' or target not in allowed or not source_file(target).is_file():
                     raise ValueError(f'Missing local source: {target}')
-                if target == BASE + 'v2.2.1/portainer-v2.2.1.yaml' and not fragment:
+                if target == BASE + f'v{v}/portainer-v{v}.yaml' and not fragment:
                     t.attrSet(attr, '/#install')
                     continue
                 revision = '2f92aaf0993bc2a61690ae0a54000314c8b6ac37'  # Reviewed source for non-guide links.
-                if target == BASE + 'v2.2.1/compose-v2.2.1.yaml':
-                    revision = 'a0ed9e45053ff92eeb2bde7880cf47792bf57ad0'  # Updated published Compose example.
+                if target.startswith(BASE + f'v{v}/') or target == current_notes or target == 'docs/development-guide/Development-Status.md':
+                    revision = guide_revision
                 t.attrSet(attr, GITHUB + 'blob/' + revision + '/' + target + ('#' + u.fragment if fragment else ''))
                 continue
             t.attrSet(attr, destination)
         title = selected['seoTitle'] if selected else f'v{v} User And Administrator Guides | Caffoot Lite'
         intro = selected['description'] if selected else f'Choose a task and follow the complete guide for Caffoot Lite v{v}.'
-        if v == '2.2.1':
-            title = title.removesuffix(' | Caffoot Lite') + ' — v2.2.1 | Caffoot Lite'
+        if selected:
+            title = title.removesuffix(' | Caffoot Lite') + f' — v{v} | Caffoot Lite'
         html = md.renderer.render(tokens, md.options, {})
         h1 = re.search(r'<h1\b[^>]*>.*?</h1>', html, re.S)
         if not h1:
             raise ValueError(f'Missing guide heading: {source}')
-        body = html[:h1.start()] + html[h1.end():]
+        top_anchors = html[:h1.start()]
+        body = html[h1.end():]
         def a(dest, label, current=False):
             return link(dest, label, current)
         def listing(ids):
             return '<ul>' + ''.join('<li>'+a(route(v, guides[i]['slug']), guides[i]['title'], selected is guides[i])+'</li>' for i in ids) + '</ul>'
-        versions = '<nav class="version-links" aria-label="Documentation Versions">' + a(route('2.2.1'), 'v2.2.1', v=='2.2.1') + a(ARCHIVED_V22+BASE+'v2.2/README.md', 'v2.2') + a(GITHUB+'blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md', 'v2.1') + a(GITHUB+'releases/tag/v1.3.3', 'Standalone v1.3.3') + '</nav>'
+        versions = ('<nav class="version-links" aria-label="Documentation Versions">'
+                    + a(route(CURRENT), f'v{CURRENT}')
+                    + a(archived_guide('2.2.1'), 'v2.2.1')
+                    + a(archived_guide('2.2'), 'v2.2')
+                    + a(GITHUB+'blob/4c72ffcc6b0799098b3119c0bf577082783f50e2/docs/historical/features-and-instructions/v2.1/README.md', 'v2.1')
+                    + a(GITHUB+'releases/tag/v1.3.3', 'Standalone v1.3.3') + '</nav>')
         ordered = [i for c in data['categories'] for i in c['guideIds']]
         if len(ordered) != len(guides) or set(ordered) != set(guides):
             raise ValueError('Incomplete guide navigation')
@@ -203,23 +240,20 @@ def render(repo, output):
         browse = '<p>'+a('/documentation/', 'Choose Your Version')+'</p><p>'+a(root, f'v{v} Guide Index', not selected)+'</p>' + ''.join('<h3>'+escape(c['title'])+'</h3>'+listing(c['guideIds']) for c in data['categories'] if c['guideIds']) + '<p>'+a('/faq/', 'Frequently Asked Questions')+'</p>'
         toc = '<ul>' + ('' if selected else '<li>'+a('#browse-guides-by-task', 'Browse Guides By Task')+'</li>') + ''.join('<li'+(' class="toc-sub"' if tag=='h3' else '')+'>'+a('#'+ident, label)+'</li>' for tag, ident, label in headings[source] if tag in ('h2','h3')) + '</ul>'
         sidebar = f'<aside class="feature-sidebar" aria-label="Documentation Navigation"><nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>{toc}</details><details open><summary>Browse v{v} Guides</summary>{browse}</details></nav></aside>'
-        hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),a(root,'v'+v),'<span>'+escape(selected['title'] if selected else 'Guide Index')+'</span>'])+'</nav>'+h1[0]+'<p>'+escape(intro)+'</p>'
-        values = dict(title=escape(title), description=escape(title.removesuffix(' | Caffoot Lite') + '. ' + intro if v == '2.2.1' else intro), route=page, root='/', robots='index,follow' if v == '2.2.1' else 'noindex,follow', hero=hero, content=content, sidebar=sidebar)
+        hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),a(root,'v'+v),'<span>'+escape(selected['title'] if selected else 'Guide Index')+'</span>'])+'</nav>'+top_anchors+h1[0]+'<p>'+escape(intro)+'</p>'
+        values = dict(title=escape(title), description=escape(title.removesuffix(' | Caffoot Lite') + '. ' + intro if selected else intro), route=page, root='/', robots='noindex,nofollow' if private_preview else 'index,follow', hero=hero, content=content, sidebar=sidebar)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
         write(page+'index.html', result.encode())
-        if v == '2.2.1':
-            # Keep previously published addresses working; the canonical points to the clean URL.
-            old_page = '/documentation/v2.2.1/' + (selected['slug'] + '/' if selected else '')
-            write(old_page+'index.html', result.encode())
-    print(f'Rendered {len(routes)} guide pages.')
+    print(f'Rendered {len(metadata[CURRENT]["guides"]) + 1} current guide pages.')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--private-preview', action='store_true', help='Unreleased local review only; never deploy')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     output = args.output.resolve()
     if output.is_relative_to(repo) or not output.is_dir():
         parser.error('Choose an existing public output directory outside the repository')
-    render(repo, output)
+    render(repo, output, private_preview=args.private_preview)

@@ -1,8 +1,6 @@
 # Caffoot Lite — Public Roadmap
 
-**Next maintenance release: v2.2.2 (unreleased).** See [Development Status](docs/development-guide/Development-Status.md) for the Rack work and its verification status.
-
-**Current release — v2.2.1:** This update improves saving personal details, explains how long temporary sign-in restrictions last and makes network rack controls clearer. It retains the features introduced in v2.2. Read the [v2.2.1 guides](docs/how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.1.md) for details. New work requires separate approval.
+**v2.2.2 maintenance release preparation:** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
 
 **Everyday IT Management.** Caffoot Lite brings infrastructure, people, equipment and support work together for small businesses, IT teams and home labs. v2.2 brings together the connected workflows below.
 

@@ -1,6 +1,6 @@
 # Caffoot Lite — Development Guide
 
-> **Published release: v2.2.1.** **Development target: v2.2.2 (unreleased).** See [Development Status](Development-Status.md#current-boundary--2-december-2026) for current work, the [v2.2.2 review guides](../how-tos/features-and-instructions/v2.2.2/README.md) for candidate documentation, the [v2.2.1 user guides](../how-tos/features-and-instructions/v2.2.1/README.md) for everyday use and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier testing and recovery information.
+> **v2.2.2 release preparation.** See [Development Status](Development-Status.md#current-boundary--2-december-2026) and the [v2.2.2 user guides](../how-tos/features-and-instructions/v2.2.2/README.md).
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
@@ -8,7 +8,7 @@ Welcome. This guide explains **how Caffoot Lite actually works**, from the every
 
 ## In Simple Terms
 
-**Published v2.2.1.** Caffoot Lite brings equipment, staff, stock, suppliers and IT support together. Administrators manage access and choose which optional features to enable. Read the [v2.2.1 release notes](../historical/release-notes/Release-Notes-v2.2.1.md) for the latest changes and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier work and testing. Agree any new work with the maintainer before starting.
+**Caffoot Lite v2.2.2.** Caffoot Lite brings equipment, staff, stock, suppliers and IT support together. Administrators manage access and choose which optional features to enable. Read the [v2.2.2 release notes](../historical/release-notes/Release-Notes-v2.2.2.md) for the latest changes and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier work and testing. Agree any new work with the maintainer before starting.
 
 Caffoot Lite helps small IT teams manage infrastructure, people, equipment custody and support work. Devices, IPAM and Network Racks share identities and access checks with the Staff directory, stock, Suppliers, Lifecycle and Service Desk. The earlier HTML release saves its inventory in one browser. The Docker application keeps a **shared inventory** in a central SQLite database so authorised users see the same information.
 
@@ -72,10 +72,10 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 - [`backend/schema.py`](../../backend/schema.py): SQLite tables and schema upgrades.
 - [`backend/`](../../backend/): permissions, saves, import and validation modules.
 - [`tests/`](../../tests/): backend and browser compatibility checks.
-- [`compose.yaml`](../../compose.yaml), [`portainer-v2.2.2.yaml`](../../portainer-v2.2.2.yaml) (unreleased) and [`Dockerfile`](../../Dockerfile): deployment configuration.
+- [`compose.yaml`](../../compose.yaml), [`portainer-v2.2.2.yaml`](../../portainer-v2.2.2.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
 - [`app/caffoot-lite.html` at v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html): **published** inventory behaviour to preserve.
 
-For production, use the [published v2.2.1 installation guide](../historical/installation/INSTALLATION-v2.2.1.md). The [root installation page](../../INSTALLATION.md) is the v2.2.2 candidate entry point for isolated review.
+Use the [root installation page](../../INSTALLATION.md) for version-specific installation and recovery guidance; confirm publication before deploying v2.2.2.
 
 ## Before Making A Change
 

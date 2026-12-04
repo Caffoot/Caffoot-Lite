@@ -1,12 +1,12 @@
 # Caffoot Lite v2.2.2 — Docker / SQLite Installation
 
-**v2.2.2 is unreleased.** This page points to isolated review instructions. It is not a production installation or upgrade guide.
+Use the version-specific instructions below. Confirm the v2.2.2 image is available for your architecture before deployment.
 
-- **New isolated review installation:** follow the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md), which covers the private Portainer image, approved source-build Compose, trusted HTTPS and first-administrator setup.
-- **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md) for planning only. Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
-- **Time zone:** change `TZ: "Europe/London"` directly in your private stack or Compose file if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Time-Zone.md).
+- **New installation:** follow the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md), which covers the Portainer image, approved source-build Compose, trusted HTTPS and first-administrator setup.
+- **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
+- **Time zone:** change `TZ: "Europe/London"` directly in your stack or Compose file if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Time-Zone.md).
 
-## Published Installation Guides
+## Earlier Installation Guides
 
 - [Published v2.2.1 installation](docs/historical/installation/INSTALLATION-v2.2.1.md)
 - [Published v2.2 installation](docs/historical/installation/INSTALLATION-v2.2.md)
@@ -38,4 +38,4 @@ These links retain the section addresses from the previous root guide.
 <a id="confirm-startup-and-persistence"></a>
 <a id="troubleshoot-without-discarding-data"></a>
 
-For the original instructions, use the [archived v2.2.1 guide](docs/historical/installation/INSTALLATION-v2.2.1.md). For the candidate procedure, use the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md).
+For the original instructions, use the [archived v2.2.1 guide](docs/historical/installation/INSTALLATION-v2.2.1.md). For the current procedure, use the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md).

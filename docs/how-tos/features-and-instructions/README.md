@@ -1,12 +1,12 @@
 # Caffoot Lite — Versioned Guides
 
-## v2.2.2 — Unreleased
+## v2.2.2 — Maintenance
 
-**v2.2.2 is unreleased.** Read the [v2.2.2 review guides](../../how-tos/features-and-instructions/v2.2.2/README.md) and [draft notes](../../historical/release-notes/Release-Notes-v2.2.2.md). Use v2.2.1 for production.
+Read the [v2.2.2 guides](../../how-tos/features-and-instructions/v2.2.2/README.md) and [release notes](../../historical/release-notes/Release-Notes-v2.2.2.md).
 
 ## v2.2.1 — Maintenance
 
-**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** These instructions are for the current release. See the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for what has changed.
+**[Read the v2.2.1 guides](../../how-tos/features-and-instructions/v2.2.1/README.md).** These instructions are for v2.2.1. See the [release notes](../../historical/release-notes/Release-Notes-v2.2.1.md) for what has changed.
 
 ## v2.2 — Everyday IT Management
 
