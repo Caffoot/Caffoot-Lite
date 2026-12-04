@@ -1,7 +1,5 @@
 # Roles, Section Permissions And MFA
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 [← v2.2.2 Guides](README.md)
 
 Caffoot Lite links a person’s sign-in account to their Staff directory record. The account controls sign-in and access. The Staff record holds their Department, Staff status and equipment relationships. A receptionist may need only their own equipment list; a technician may edit Devices; an administrator manages accounts and organisation settings. Roles let an administrator reuse a set of permissions, while individual overrides provide deliberate exceptions for one person.

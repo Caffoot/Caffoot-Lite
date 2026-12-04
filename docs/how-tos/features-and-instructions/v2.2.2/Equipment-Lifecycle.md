@@ -1,7 +1,5 @@
 # Equipment Lifecycle
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 Equipment Lifecycle helps IT staff review warranty cover and plan replacements for physical equipment already recorded in Caffoot Lite. Dates stay with the same Device through moves, returns and reissues. The dates and Dashboard warnings are informational. Device status, rack placement and IP allocations continue to use their existing controls.
 
 ## Who Can Use Equipment Lifecycle

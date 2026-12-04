@@ -1,7 +1,5 @@
 # Staff Members
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 Staff Members is the directory of people who may hold equipment. Use it to record a person’s contact details, Department and Staff status, review their assigned equipment and, with administrator access, manage their optional login and individual permissions. A person can hold equipment without a Caffoot login.
 
 | Record | Purpose |

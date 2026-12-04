@@ -1,7 +1,5 @@
 # Set The Service Desk Time Zone
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 The Service Desk uses one installation time zone for working hours, excluded dates and reporting dates. A named time zone follows local clock changes automatically. Ticket creation, updates and the live queue remain available while the time zone needs attention.
 
 ## Before You Start
@@ -24,7 +22,7 @@ The Service Desk uses one installation time zone for working hours, excluded dat
 4. Keep the verified current image; a time-zone correction does not need a new public image or a fresh volume. Use **Update the stack** to apply the edited configuration. For a Git-managed stack, make the equivalent edit in its actual source and apply it using the stack’s existing update method. The service may be briefly unavailable while the container is recreated.
 5. Use [Check The Result](#check-the-result) after Caffoot Lite comes back.
 
-The [Portainer example](portainer-v2.2.2.yaml) shows where `TZ` goes. The example uses `TZ: "Europe/London"` for the UK. Edit that line directly in your private stack if your organisation uses a different time zone; no separate time-zone variable is needed. The candidate stack needs the exact approved private review image; it does not refer to a public v2.2.2 image. See [installation](Installation.md) before any authorised deployment.
+The [Portainer example](portainer-v2.2.2.yaml) shows where `TZ` goes. The example uses `TZ: "Europe/London"` for the UK. Edit that line directly in your stack if your organisation uses a different time zone; no separate time-zone variable is needed. The stack uses `ghcr.io/caffoot/caffoot-lite:v2.2.2`. Confirm its availability and architecture against the GitHub Release before deployment. See [installation](Installation.md) before any authorised deployment.
 
 ## Update A Docker Compose Installation
 

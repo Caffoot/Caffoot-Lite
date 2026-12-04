@@ -1,7 +1,5 @@
 # IT Assets: Issue, Return And Write Off
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 Use IT Assets to record who has equipment, what has physically returned and which items can safely be issued again. An issue reduces available stock; a genuine return records what came back; preparation confirms which returned items are ready; a write-off records equipment that must leave usable inventory. Each action keeps the original equipment identity and a permanent movement record.
 
 This guide follows equipment after [receipt and checking](IT-Assets-Stock-Intake.md). For managed computers, also read [Device Registration And Reissue](Device-Stock-Registration-and-Reissue.md): a computer's Device record, physical possession, assignment and readiness describe different things.

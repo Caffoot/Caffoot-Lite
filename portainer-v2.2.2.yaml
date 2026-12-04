@@ -5,14 +5,13 @@
 # Match CAFFOOT_PORT to the host side of ports. For direct access, also
 # match the browser URL port. For a proxy, use its public HTTPS origin.
 
-# Caffoot Lite v2.2.2 is unreleased. Isolated, authorised review only.
-# Set the review image to the exact approved image for your host. Do not use live data.
+# Caffoot Lite v2.2.2. Verify public image availability and architecture before deploying.
 # Change the example server IP address and port to suit your installation.
 # New installations use a Docker-managed named volume for persistent data.
 # IMPORTANT: Existing installations must keep their current /data mount.
 services:
   caffoot-lite:
-    image: ${CAFFOOT_V222_PREVIEW_IMAGE:?Set CAFFOOT_V222_PREVIEW_IMAGE to your private review image}
+    image: ghcr.io/caffoot/caffoot-lite:v2.2.2
     container_name: caffoot-lite
     restart: unless-stopped
     environment:

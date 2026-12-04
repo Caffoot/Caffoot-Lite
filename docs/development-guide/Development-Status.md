@@ -6,9 +6,9 @@
 
 <a id="v222-candidate"></a>
 
-## Current Boundary — v2.2.2 Unreleased
+## Current Boundary — v2.2.2 Release Preparation
 
-The `V2.2.2` branch is preparing v2.2.2 in [draft PR #536](https://github.com/Caffoot/Caffoot-Lite/pull/536). The application checkpoint below is [`b20a323`](https://github.com/Caffoot/Caffoot-Lite/commit/b20a323984372f98e732a8ef1a2895dfc246adc5). Earlier checks remain tied to their original revisions. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at `f5696f0`; those changes are in the development baseline, not the published v2.2.1 image. See the [draft release notes](../historical/release-notes/Release-Notes-v2.2.2.md).
+The `V2.2.2` branch is preparing v2.2.2 in [draft PR #536](https://github.com/Caffoot/Caffoot-Lite/pull/536). The application checkpoint below is [`b20a323`](https://github.com/Caffoot/Caffoot-Lite/commit/b20a323984372f98e732a8ef1a2895dfc246adc5). Earlier checks remain tied to their original revisions. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at `f5696f0`; those changes are in the development baseline, not the published v2.2.1 image. See the [release notes](../historical/release-notes/Release-Notes-v2.2.2.md).
 
 | Issue | Development status and evidence |
 | --- | --- |
@@ -29,7 +29,7 @@ The [native Safari acceptance](https://github.com/Caffoot/Caffoot-Lite/issues/53
 
 The [private ARM64 acceptance and recovery record](https://github.com/Caffoot/Caffoot-Lite/pull/536#issuecomment-7413442029) records a complete stopped-volume restore into separate storage using the matching v2.2.1 image, then return to the candidate and its original private volume. The archive comparison and final private/production isolation were captured. Schema 32 and database integrity were reported by the owner, as were rollback configuration and behaviour, MFA sign-in, record persistence after restart and session rejection when switching databases. Intermediate rollback container inspection, TLS fingerprint comparison, off-host backup and outgoing-email isolation were not separately evidenced. Backups and recovery storage were retained; production was unchanged. The customer’s direct-HTTPS Edge check and full mandatory release verification remain outstanding. The [owner's release-preparation decision](https://github.com/Caffoot/Caffoot-Lite/pull/536#issuecomment-7414321691) accepts this private rehearsal with its recorded limitations, leaves #534 open for customer confirmation and defers formal SBOM work. This is not final release acceptance.
 
-### Published Baseline
+### Previous Maintenance Release
 
 Caffoot Lite **v2.2.1** was released on 2 December 2026. The database structure is unchanged from v2.2 (schema 32). The [release record](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7350692732) confirms that the Docker image is publicly available for AMD64 and ARM64, from revision `b4eca7245ed958d8b59d42ad5efdddee8a18c4dc` (workflow 46912977148). Firefox checks passed during release testing, but a separate Firefox check after merging (job 143572624507) timed out when saving an IPAM subnet. The cause is not known. The development checks below are dated checkpoints, not release verification.
 

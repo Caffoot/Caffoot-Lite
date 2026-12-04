@@ -1,21 +1,23 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 Choose the procedure for the installation you already have.
 
 | Starting Point | Procedure |
 | --- | --- |
 | The standalone v1.3.3 HTML application | Export its inventory with **Download Backup**, then use [Import legacy inventory](#import-legacy-inventory). This is a one-way transfer of inventory into Docker. |
-| An existing Caffoot Lite v2.2.1 Docker installation | Follow [Rehearse An Upgrade From v2.2.1](#rehearse-an-upgrade-from-v221) on isolated test storage. No v2.2.2 production upgrade is approved. |
-| An existing Caffoot Lite v2.2 Docker installation | Start with the [published v2.2 to v2.2.1 guide](../v2.2.1/Legacy-Import-and-Docker-Upgrade.md#upgrade-v22-to-the-v221-candidate). This draft does not claim a direct v2.2 to v2.2.2 upgrade. |
+| An existing Caffoot Lite v2.2.1 Docker installation | Follow [Rehearse An Upgrade From v2.2.1](#rehearse-an-upgrade-from-v221) on isolated test storage. Verify your isolated upgrade and matching-image recovery before changing a live installation. |
+| An existing Caffoot Lite v2.2 Docker installation | Start with the [published v2.2 to v2.2.1 guide](../v2.2.1/Legacy-Import-and-Docker-Upgrade.md#upgrade-v22-to-the-v221-candidate). This guide does not claim a direct v2.2 to v2.2.2 upgrade. |
 | An existing v2.1 Docker installation | Read the retained [v2.1 → v2.2 migration reference](#upgrade-a-v21-docker-installation) and published v2.2 guidance; no direct v2.1 to v2.2.2 rehearsal is claimed. |
 | A working Docker installation that needs a backup | Follow [Back Up A Complete Installation](#back-up-a-complete-installation). |
 | A Docker installation that needs recovery | Follow [Restore A Complete Installation](#restore-a-complete-installation) using its matching image. A standalone inventory JSON file cannot recover a Docker installation. |
 
+<a id="upgrade-v22-to-v221"></a>
+
 ## Version And Recovery Limits
 
-The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) describes the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal and its limitations. A private ARM64 upgrade and stopped-volume recovery rehearsal was recorded for the v2.2.2 candidate. The evidence does not cover restoring a backup containing ticket attachments, and final release verification remains outstanding. See [Development Status](../../../development-guide/Development-Status.md#v222-candidate) for the revision and limitations.
+For the earlier release, read the [original v2.2-to-v2.2.1 upgrade steps](../v2.2.1/Legacy-Import-and-Docker-Upgrade.md#upgrade-v22-to-v221).
+
+The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) describes the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal and its limitations. A private ARM64 upgrade and stopped-volume recovery rehearsal was recorded for v2.2.2. The evidence does not cover restoring a backup containing ticket attachments. See [Development Status](../../../development-guide/Development-Status.md#v222-candidate) for the revision and limitations.
 
 Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do not prove that every installation can be recovered, or that backups taken while the application is writing data are safe. Recovery after a server failure or crash, recovery using tools on another host, SQLite journal and related database files, graceful shutdown, complete record comparisons and real production legacy exports were not fully verified. Keep a complete backup and its matching Docker image. With authorisation, practise upgrading and restoring your own installation in a separate test environment before changing the live system. Confirm access to the exact matching source image before rehearsing.
 
@@ -79,17 +81,17 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ## Rehearse An Upgrade From v2.2.1
 
-Use this procedure for a separately authorised v2.2.2 rehearsal only. The recorded private result does not make it a production upgrade procedure or verify another installation. Obtain approval for the exact source and candidate images, revisions and architecture before starting.
+Use this procedure to rehearse the v2.2.1-to-v2.2.2 upgrade before changing a live installation. The recorded private result does not verify another installation. Confirm the target image is available, its exact release revision and architecture, and the matching source image before starting.
 
 1. Record the v2.2.1 image digest, actual `/data` mapping, stack settings, trusted HTTPS identity and organisation time zone. Retain the matching image and follow [Back Up A Complete Installation](#back-up-a-complete-installation).
 2. [Restore the complete stopped backup](#restore-a-complete-installation) into separate test storage. Confirm that the review stack cannot reach live storage or send live email. Check that the copy runs with the original image before changing it.
-3. Change only the image in the isolated stack to the exact authorised private candidate. Retain the test mount, environment and HTTPS settings. Do not replace the stack with an empty-storage example.
+3. Change only the image in the isolated stack to the verified v2.2.2 image. Retain the test mount, environment and HTTPS settings. Do not replace the stack with an empty-storage example.
 4. Check the expected schema against the approved revision, database integrity, trusted HTTPS, sign-in and MFA, representative records, permissions and attachments. Restart or recreate with the same test mount and verify that records and files persist. Record what was actually checked.
-5. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.2.1 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by the candidate.
+5. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.2.1 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by v2.2.2.
 
 ## Upgrade A v2.1 Docker Installation
 
-This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish a direct upgrade path to v2.2.2. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition. Keep this historical route separate from the proposed v2.2.2 rehearsal.
+This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish a direct upgrade path to v2.2.2. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition. Keep this historical route separate from the v2.2.2 rehearsal.
 
 v2.2 uses **schema 32**; published v2.1 uses **schema 10**. The application applies pending numbered migrations on startup and rejects a database newer than the image understands.
 
@@ -105,7 +107,7 @@ During upgrade checks, sign in as a representative Staff Member and confirm that
 
 ### Make A Complete Pre-Upgrade Backup
 
-Follow [Back up a complete installation](#back-up-a-complete-installation) while the source is on its original matching image: the exact published v2.2.1 image that wrote the pre-upgrade data for the v2.2.2 rehearsal. For the separate historical v2.1 → v2.2 migration, use the image that wrote that earlier source data. Test restoring the backup with that matching image before proceeding. Keep the verified snapshot and image for rollback, including when both review builds use the same schema number: schema 32 alone does not identify the full application behaviour or deployment.
+Follow [Back up a complete installation](#back-up-a-complete-installation) while the source is on its original matching image: the exact published v2.2.1 image that wrote the pre-upgrade data for the v2.2.2 rehearsal. For the separate historical v2.1 → v2.2 migration, use the image that wrote that earlier source data. Test restoring the backup with that matching image before proceeding. Keep the verified snapshot and image for rollback, including when both versions use the same schema number: schema 32 alone does not identify the full application behaviour or deployment.
 
 ### Start The v2.2 Image And Check The Result
 

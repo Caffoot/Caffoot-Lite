@@ -1,7 +1,5 @@
 # Register Computers From Stock And Reissue Devices
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 ## What Registration And Reissue Do
 
 Select the **Brand New** button marked **Get From Stock** to register one checked, unregistered computer from stock as an individually managed Device. A Device is the permanent record for a particular machine. That record remains the same even when the machine is returned, prepared and given to a different holder.

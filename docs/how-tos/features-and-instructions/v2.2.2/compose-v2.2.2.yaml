@@ -1,5 +1,5 @@
-# Caffoot Lite v2.2.2 is unreleased. Isolated, authorised source-build review only.
-# Build only the exact approved source revision. Do not use live data.
+# Caffoot Lite v2.2.2 source build. Use the verified release source revision.
+# For isolated testing, do not use live data.
 services:
   caffoot-lite:
     build:

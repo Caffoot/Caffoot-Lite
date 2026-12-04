@@ -1,12 +1,14 @@
+<a id="v22-user-and-administrator-guides"></a>
+
+<a id="v221-user-and-administrator-guides"></a>
+
 # v2.2.2 User And Administrator Guides
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
-The illustrations are inherited from earlier releases. Their original captions, alt text and source files are preserved. See the [v2.2.1 screenshot sources](../v2.2.1/screenshots/README.md).
+Most illustrations are inherited from earlier releases. Their original captions, alt text and source files are preserved. See the [v2.2.1 screenshot sources](../v2.2.1/screenshots/README.md).
 
 <a id="draft-v22-user-and-administrator-guides"></a>
 
-These guides use the published v2.2.1 documentation as their baseline. Unchanged workflows are carried forward. See [Maintenance Status](#maintenance-status) for changes in development and outstanding verification.
+These guides use the published v2.2.1 documentation as their baseline. Unchanged workflows are carried forward. See [Maintenance Status](#maintenance-status) for the maintenance changes and verification limits.
 
 Start with the task you need to complete. Each feature guide explains its permissions, controls, numbered procedures, examples and recovery steps. A missing section may mean the feature is switched off or your account lacks permission; ask an administrator to check before creating duplicate records.
 
@@ -28,7 +30,7 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 ## Import, Upgrade And Recovery
 
-Use [Installation](Installation.md) for the isolated v2.2.2 Docker, Portainer and Compose setup, storage, HTTPS and first-administrator steps.
+Use [Installation](Installation.md) for the v2.2.2 Docker, Portainer and Compose setup, storage, HTTPS and first-administrator steps.
 
 Use [Import Legacy Inventory Or Upgrade Docker](Legacy-Import-and-Docker-Upgrade.md) to review a standalone v1.3.3 export, understand protected Device conflicts, rehearse an authorised Docker upgrade on an isolated copy, or recover a complete Docker installation with its matching image.
 
@@ -149,6 +151,8 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 
 <a id="planned-v222-maintenance"></a>
 
+<a id="v221-maintenance-changes"></a>
+
 ## Maintenance Status
 
 - [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525): keeping keyboard focus inside the Rack accessory confirmation was corrected in draft #536 and verified in the affected Chromium journey.
@@ -157,4 +161,4 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 
 - [#538](https://github.com/Caffoot/Caffoot-Lite/issues/538): changed forms are protected when leaving affected editors. Read [Service Desk Tickets](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files) for the IT **Close Window** and employee **Send Reply** distinction.
 
-Read the [Rack guide](Racks.md) for candidate behaviour and the [draft release notes](../../../historical/release-notes/Release-Notes-v2.2.2.md) for candidate scope and outstanding verification. Updates to installed Help are pending separate approval.
+Read the [Rack guide](Racks.md) for the maintenance changes and the [release notes](../../../historical/release-notes/Release-Notes-v2.2.2.md) for the scope and verification limits.

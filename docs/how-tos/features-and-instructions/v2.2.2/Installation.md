@@ -1,6 +1,8 @@
-# Install Caffoot Lite v2.2.2 In An Isolated Environment
+<a id="install-caffoot-lite-v221"></a>
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
+<a id="install-caffoot-lite-v222-in-an-isolated-environment"></a>
+
+# Install Caffoot Lite v2.2.2
 
 <a id="install-an-isolated-v22-review-instance"></a>
 
@@ -10,11 +12,11 @@ This guide explains the Docker and Portainer examples for a new installation. A 
 
 | Your Situation | Start Here |
 | --- | --- |
-| New v2.2.2 review installation | Use an isolated stack or project, a distinct endpoint and empty test storage. |
+| New v2.2.2 installation | Use a separate stack or project, a distinct endpoint and new empty storage. |
 | Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
 | Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
 
-The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) covers the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal. It does not verify a v2.2.2 installation, upgrade or restore.
+The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) covers the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal. The private v2.2.1-to-v2.2.2 ARM64 upgrade and stopped-volume recovery rehearsal is described in [Version And Recovery Limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
 
 Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do not prove that every installation can be recovered, or that backups taken while the application is writing data are safe. Recovery after a server failure or crash, recovery using tools on another host, SQLite journal and related database files, graceful shutdown, complete record comparisons and real production legacy exports were not fully verified. Keep a complete backup and its matching Docker image. With authorisation, practise upgrading and restoring your own installation in a separate test environment before changing the live system. Keep the matching source image available before any rehearsal.
 
@@ -31,13 +33,13 @@ Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do no
 
 <a id="understand-the-draft-examples"></a>
 
-The [Portainer example](portainer-v2.2.2.yaml) requires `CAFFOOT_V222_PREVIEW_IMAGE`, the approved private review image for your host. The example uses `192.168.1.100`, port `8443`, the `caffoot-lite` container name and `caffoot_data` storage. Change these examples as needed to keep the review installation separate from any live installation.
+The [Portainer example](portainer-v2.2.2.yaml) uses `ghcr.io/caffoot/caffoot-lite:v2.2.2`. The example uses `192.168.1.100`, port `8443`, the `caffoot-lite` container name and `caffoot_data` storage. Change these examples as needed to keep the new installation separate from any live installation.
 
 The [Compose example](compose-v2.2.2.yaml) builds from the authorised source checkout. Its `build.context: ../../../..` resolves from the guide directory to the repository root, using the root Dockerfile. It requires web/server environment values, defaults the published port to 8080 and uses `${CAFFOOT_DATA_PATH:-caffoot_data}:/data`. Do not move this file to another directory and assume its relative build context still resolves correctly. Use the explicit file path from the repository root as shown below, or deliberately correct a private copy's context to the verified source root.
 
 The root `compose.yaml` is also a source-build configuration. It passes the operator's `TZ` through without a default; if unset, the application retains its missing-zone warning and incomplete Service Desk metrics. Set it explicitly for a usable support calendar.
 
-No public v2.2.2 image is available. Verify the private image, its architecture and its exact approved revision before use. Alternatively, build from the approved source using Docker Compose. When reviewing an upgrade, retain the isolated stack and its `/data` mount. Do not paste a new-install example over the existing configuration.
+Before pulling the v2.2.2 image, check the [GitHub Release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) and confirm anonymous access, architecture and exact release revision. Alternatively, build from the approved source using Docker Compose. When rehearsing an upgrade, retain the isolated stack and its `/data` mount. Do not paste a new-install example over the existing configuration.
 
 ### Environment And Ports
 
@@ -79,11 +81,11 @@ Proceed only after approval for the intended installation. Preparing or validati
 
 <a id="method-1--portainer-stack-editor"></a>
 
-1. Check that the review environment cannot reach live storage or send live email. Confirm the privately supplied image, architecture and `org.opencontainers.image.revision` against the approved revision. A tag alone is not proof of identity.
-2. In Portainer choose **Stacks → Add Stack**, use a distinct name, then open **Web Editor**. Paste a private copy of the [Portainer example](portainer-v2.2.2.yaml). In the stack environment settings, set `CAFFOOT_V222_PREVIEW_IMAGE` to the approved private image reference. Do not put credentials in the stack text.
+1. For a rehearsal, check that the test environment cannot reach live storage or send live email. Confirm the v2.2.2 image, architecture and `org.opencontainers.image.revision` against the verified release revision. A tag alone is not proof of identity.
+2. In Portainer choose **Stacks → Add Stack**, use a distinct name, then open **Web Editor**. Paste a private copy of the [Portainer example](portainer-v2.2.2.yaml). Do not put credentials in the stack text.
 3. Check the `TZ: "Europe/London"` line in the stack. Change it to your organisation's local time zone if needed. No separate Portainer time-zone environment variable is required. Never insert a token into a shared stack definition.
 4. Review/change the example addresses, the host-port setting and mapping (and the browser-origin port for direct access), `TZ`, container name and storage for this isolated instance. Keep the service name `caffoot-lite`. For an existing instance, stop here and follow its preserved upgrade/configuration procedure instead of changing its mount.
-5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. If image access fails, stop and check private image access, revision and architecture rather than substituting an unverified image.
+5. Select **Deploy the stack**. Check the container's actual image, mount, running status and health in Portainer. If image access fails, stop and check publication, image access, revision and architecture rather than substituting an unverified image.
 6. Continue with HTTPS verification and initial setup below. Deployment/healthy status alone does not prove browser trust, authentication or data preservation.
 
 Portainer labels can vary by installed version. The established flow uses **Web editor** for creation and the existing stack's **Editor → Update the stack** for updates. Use the update procedure and storage mapping established for your existing installation.
@@ -175,7 +177,7 @@ Keep a protected copy of your backup and stack settings outside the Docker host,
 
 | Symptom | Checks And Safe Response |
 | --- | --- |
-| Image missing, pull denied or wrong architecture | Confirm the selected Docker host, private image access, exact revision and architecture. Stop rather than substitute an unverified image. |
+| Image missing, pull denied or wrong architecture | Confirm the selected Docker host, publication, image access, exact revision and architecture. Stop rather than substitute an unverified image. |
 | Build cannot verify package-server TLS | Check the approved trusted CA/BuildKit-secret configuration with the environment administrator. Keep TLS verification enabled; no build was performed here. |
 | Container does not start | Read the targeted logs and validate actual web origin, numeric host port, server identity, mount permissions and database compatibility. Startup initialises/migrates the database before serving HTTPS; a later configuration failure does not prove no migration occurred. Preserve that copy and use matching-image recovery if needed. |
 | Address unreachable or host port occupied | Check reachable host/DNS, matching URL and left port mapping, firewall and another container using that port. Keep internal 8080; do not stop unrelated services or change an existing mount to fix networking. |

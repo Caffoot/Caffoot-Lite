@@ -1,7 +1,5 @@
 # Network Racks: Enclosures, Elevations And Equipment Placement
 
-> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
-
 <a id="network-racks--enclosures-elevations-and-equipment-placement"></a>
 
 [← v2.2.2 Guides](README.md)
@@ -221,9 +219,11 @@ With Network Racks off, existing mounted/shelf-linked Devices protect their moun
 
 Related: [Devices](Devices.md), [IPAM](IPAM.md), [Optional Features](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
 
+<a id="v221-appearance-and-accessory-removal"></a>
+
 ## Appearance And Accessory Removal
 
-The changes below apply to the unreleased v2.2.2 candidate. The illustrations are from v2.2.1:
+The changes below apply to v2.2.2. The illustrations are from v2.2.1:
 
 - [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525): draft #536 keeps keyboard focus inside the removal confirmation, including when opened from the accessory editor. The affected Chromium journey passed; see [Development Status](../../../development-guide/Development-Status.md#v222-candidate) for scope.
 - [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the Rack header wraps at viewport widths of 360 px or less so the action button stays in view. Rack placement, geometry and collision rules are unchanged. The coordinated Chromium checks covered 16 combinations of width, theme and rack face, and the 360/361 px breakpoint.
