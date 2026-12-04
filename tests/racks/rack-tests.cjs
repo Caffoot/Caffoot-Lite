@@ -323,6 +323,9 @@ async function checkAccessories(page, rackId) {
   await page.locator('.vertical-rack-accessory-rail[data-side="left"] [data-action="add-vertical-rack-accessory"]').click();
   const form = '#rack-accessory-form';
   await page.locator(`${form} [name="name"]`).fill('Test Vertical PDU');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await page.locator(`${form} [name="name"]`).inputValue(), 'Test Vertical PDU');
   await page.locator(`${form} [name="heightU"]`).fill('3');
   await page.locator(`${form} [name="heightU"]`).dispatchEvent('change');
   await page.locator(`${form} [name="startU"]`).selectOption('1');
@@ -449,7 +452,9 @@ async function checkShelfEditor(page) {
   const reservations = (await state(page)).deviceEditors;
   await page.locator('[data-action="create-rack-shelf-from-device"]').click();
   await page.locator('#rack-accessory-form').waitFor();
+  await page.locator('#rack-accessory-form [name="name"]').fill('Unsaved Shelf');
   await page.locator('#rack-accessory-form [data-action="close-modal"]').click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#device-editor-form').waitFor();
   assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved printer name');
   assert.deepEqual((await state(page)).deviceEditors, reservations);

@@ -253,9 +253,12 @@
     const deviceField=context.deviceId?'':`<div class="assignment-field"><label for="equipment-device-search">Find Existing Devices</label><input class="input" type="search" id="equipment-device-search" maxlength="100"></div><fieldset class="assignment-field"><legend>Devices</legend><div id="equipment-device-choices" role="status">Loading eligible Devices…</div><p class="sub" id="equipment-selection-count">0 Devices Selected</p></fieldset>`;
     const subtitle=context.manage?'Add or remove Departments that share this Device. The current custody period continues.'
       :'Record an initial allocation of existing, unassigned Devices. This does not mark equipment as physically held stock or Ready.';
-    config.openModal(`<div class="equipment-dialog"><div class="assignment-modal-head"><h2>${context.manage?'Manage Departments':'Assign Equipment'}</h2><p>${subtitle}</p></div><form id="equipment-assignment-form"><div class="assignment-modal-body">${recipientField}${context.staffId?'':departmentPickerMarkup()}${deviceField}<p class="sub">${context.manage?'At least one Department must remain. Use the existing equipment workflow to end this custody period.':'Use Return Equipment to record a physical return. This form records initial Device allocation only.'}</p><p role="alert" id="equipment-assignment-feedback"></p></div><div class="assignment-modal-actions">${button('Cancel','cancel-assignment')}<button type="submit" class="btn btn-primary">${context.manage?'Save Changes':'Confirm Assignment'}</button></div></form></div>`);
-    const picker=document.querySelector('#equipment-assignment-form [data-department-picker]');
+    config.openModal(`<div class="equipment-dialog"><div class="assignment-modal-head"><h2>${context.manage?'Manage Departments':'Assign Equipment'}</h2><p>${subtitle}</p></div><form id="equipment-assignment-form"><div class="assignment-modal-body">${recipientField}${context.staffId?'':departmentPickerMarkup()}${deviceField}<input type="hidden" data-equipment-selection><p class="sub">${context.manage?'At least one Department must remain. Use the existing equipment workflow to end this custody period.':'Use Return Equipment to record a physical return. This form records initial Device allocation only.'}</p><p role="alert" id="equipment-assignment-feedback"></p></div><div class="assignment-modal-actions">${button('Cancel','cancel-assignment')}<button type="submit" class="btn btn-primary">${context.manage?'Save Changes':'Confirm Assignment'}</button></div></form></div>`);
+    const form=document.getElementById('equipment-assignment-form');
+    const picker=form.querySelector('[data-department-picker]');
     if(context.manage&&picker){picker.hidden=false;departmentPicker(picker,{initial:context.departments});}
+    form.querySelector('[data-equipment-selection]').value=JSON.stringify([...selectedDevices.keys()]);
+    config.remember(form);
     document.querySelector(context.manage?'[data-department-search]':'#equipment-recipient-kind,#equipment-device-search')?.focus();
     try{if(!context.staffId&&!context.manage)await searchRecipients();if(!context.deviceId)await searchDevices();}
     catch(error){const feedback=document.getElementById('equipment-assignment-feedback');if(feedback)feedback.textContent=error.message;}
@@ -282,9 +285,12 @@
     if(!host.isConnected||search.value!==query)return;
     host.innerHTML=result.devices.map(item=>`<label class="device-review-check-item"><input type="checkbox" data-equipment-device="${escapeHtml(item.id)}" data-revision="${item.revision}" ${selectedDevices.has(item.id)?'checked':''}><span>${escapeHtml(item.name)} · ${escapeHtml(displayDeviceType(item.type))}</span></label>`).join('')||'<p>No eligible, unassigned Devices found.</p>';
   }
-  function leaveAssignmentDialog(){
+  function closeAssignmentDialog(restore){
     const previous=dialogContext;dialogContext=null;
-    config.closeModal();
+    selectedDevices.clear();
+    if(restore)restoreAssignmentSource(previous);
+  }
+  function restoreAssignmentSource(previous){
     if(previous?.deviceId){config.viewDevice(previous.deviceId);config.selectAssignedTab();}
     else config.redraw();
   }
@@ -302,9 +308,10 @@
     const controls=[...form.querySelectorAll('button:enabled,input:enabled,select:enabled')];controls.forEach(item=>item.disabled=true);
     try{
       await request('/api/equipment/'+(context.manage?'manage-departments':'assignments'),payload);
-      await config.equipmentChanged();
       delete form.dataset.saving;
-      leaveAssignmentDialog();config.notify(context.manage?'Departments saved.':'Equipment assignment saved.');
+      config.closeModal(true,()=>restoreAssignmentSource(context));
+      await config.equipmentChanged();
+      config.notify(context.manage?'Departments saved.':'Equipment assignment saved.');
     }finally{delete form.dataset.saving;controls.forEach(item=>item.disabled=false);}
   }
   document.addEventListener('click',event=>{
@@ -337,7 +344,7 @@
     if(action==='reissue-device-stock'){window.caffootStockIntake.openWorkflow('reissue',{deviceId:id});return;}
     if(action==='return-device-stock'){window.caffootStockIntake.openWorkflow('return',{returnSource:id});return;}
     if(action==='writeoff-device-stock'){window.caffootStockIntake.openWorkflow('writeoff',{deviceId:id});return;}
-    if(action==='cancel-assignment'){if(!document.querySelector('#equipment-assignment-form[data-saving]'))leaveAssignmentDialog();return;}
+    if(action==='cancel-assignment'){config.closeModal();return;}
     if(action==='assign-staff')void showAssignmentDialog({staffId:id});
     if(action==='assign-device')void showAssignmentDialog({deviceId:id,revision:Number(document.getElementById('device-details-panel-assigned').dataset.revision)});
   });
@@ -346,6 +353,7 @@
     if(control.matches('[data-equipment-device]')){
       if(control.checked)selectedDevices.set(control.dataset.equipmentDevice,{id:control.dataset.equipmentDevice,revision:Number(control.dataset.revision)});
       else selectedDevices.delete(control.dataset.equipmentDevice);
+      control.form.querySelector('[data-equipment-selection]').value=JSON.stringify([...selectedDevices.keys()].sort());
       document.getElementById('equipment-selection-count').textContent=selectedDevices.size+' Devices Selected';
     }
     if(control.id==='equipment-recipient-kind')void searchRecipients().catch(error=>config.notify(error.message,'error'));
@@ -364,5 +372,5 @@
       config.notify(error.message,'error');
     });
   });
-  window.caffootEquipment={configure(settings){config=settings;},staffPlaceholder,hydrate,loadDeviceEquipment,loadAssociatedEquipment,canReadAssociations,renderMyEquipment,departmentPickerMarkup,departmentPicker};
+  window.caffootEquipment={configure(settings){config=settings;},staffPlaceholder,hydrate,loadDeviceEquipment,loadAssociatedEquipment,canReadAssociations,renderMyEquipment,departmentPickerMarkup,departmentPicker,closed:closeAssignmentDialog};
 })();

@@ -133,10 +133,11 @@ window.caffootEmailTemplates = (() => {
                 Object.entries(readBrandingFields()).some(([key, value]) => value !== savedBranding[key]);
         }
 
+        const busy = () => templateBusy || brandingBusy || sending || loadingLogo;
+        const edited = () => templateEdited() || brandingEdited();
         function canLeaveEmailEditor() {
             if (!panel.isConnected) return true;
-            if (templateBusy || brandingBusy || sending || loadingLogo) return false;
-            return !(templateEdited() || brandingEdited()) || window.confirm('Discard unsaved Email Templates changes?');
+            return !busy() && (!edited() || window.confirm('Discard unsaved Email Templates changes?'));
         }
 
         function syncTemplateStatus() {
@@ -594,7 +595,7 @@ window.caffootEmailTemplates = (() => {
         applySavedBranding();
         chooseEmailTemplate(selected);
         byId('email-template-workspace').hidden = false;
-        return {panel, canLeave: canLeaveEmailEditor};
+        return {panel, canLeave: canLeaveEmailEditor, hasChanges: () => panel.isConnected && (busy() || edited())};
     }
 
     async function hydrateEmailTemplates(root) {
@@ -624,6 +625,7 @@ window.caffootEmailTemplates = (() => {
     return {
         configure: token => { settingsCsrf = token; },
         hydrate: hydrateEmailTemplates,
-        canLeave: () => currentEditor?.canLeave() ?? true
+        canLeave: () => currentEditor?.canLeave() ?? true,
+        hasChanges: () => currentEditor?.hasChanges() ?? false
     };
 })();

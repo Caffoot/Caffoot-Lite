@@ -1577,8 +1577,16 @@ function hierarchyValidateTypes(subnets) {
             }
         });
 
-        function renderContent() {
+        function renderContent(discardSettings = false) {
             const container = document.getElementById('main-content');
+            const samePage = container.dataset.renderedTab === currentTab;
+            if (samePage && currentTab === 'settings' && !discardSettings &&
+                (settingsDraftForms().some(formHasChanges) || settingsFormSaving() ||
+                    (activeSettingsTab === 'email-templates' && window.caffootEmailTemplates.hasChanges()))) return;
+            const personalDraft = samePage && currentTab === 'account' ? container.querySelector('#personal-details-form') : null;
+            const staffDraft = samePage && currentTab === 'staff' ? container.querySelector('#staff-record-form') : null;
+            const departmentLayer = samePage && currentTab === 'departments' && container.querySelector('[data-staff-dialog]');
+            if (staffDraft?.dataset.saving === 'true' || personalDraft?.dataset.saving === 'true') return;
             // Clear confirmation secrets before replacing an account view, including while a request is pending.
             container.querySelector('#account-email-verification-form')?.reset();
             document.body.style.overflow='';
@@ -1618,6 +1626,12 @@ function hierarchyValidateTypes(subnets) {
             const accountLayer=currentTab==='staff'?container.querySelector(':scope > [data-staff-account-modal]'):null;
             const accountFocus=accountLayer?.contains(document.activeElement)?document.activeElement:null;
             container.innerHTML = html;
+            if (departmentLayer) {
+                container.append(departmentLayer);
+                departmentLayer.querySelector('input')?.focus({preventScroll:true});
+            }
+            const staffForm=container.querySelector('#staff-record-form');
+            if(staffForm)modalFormSnapshots.set(staffForm,modalFormSnapshots.get(staffDraft)??modalFormSnapshot(staffForm));
             if(accountLayer){
                 [...container.children].forEach(element=>element.inert=true);
                 container.append(accountLayer);
@@ -1636,7 +1650,7 @@ function hierarchyValidateTypes(subnets) {
                     selectDeviceDetailsTab('hardware');
                 });
             window.caffootEquipment.hydrate(container);
-            if (currentTab === 'account') hydrateAccount(container);
+            if (currentTab === 'account') hydrateAccount(container,personalDraft);
             if (currentTab === 'audit') hydrateAudit(container);
             if (currentTab === 'settings') hydrateSettings(container);
             container.dataset.renderedTab=currentTab;
@@ -3065,7 +3079,8 @@ function hierarchyValidateTypes(subnets) {
             const manager=document.querySelector('.device-catalogue-manager');
             if(!manager)return;
             const label=kind==='type'?'Device Type':'Location';
-            manager._deviceCatalogueSavedContent=manager.innerHTML;
+            manager._deviceCatalogueSavedContent=document.createDocumentFragment();
+            manager._deviceCatalogueSavedContent.append(...manager.childNodes);
             manager._deviceCatalogueReturnFocusName=n;
             manager._deviceCataloguePreviousHeading=document.getElementById('catalog-modal-title')?.textContent||'';
             manager._deviceCataloguePreviousSubtitle=document.getElementById('catalog-modal-sub')?.textContent||'';
@@ -3084,7 +3099,7 @@ function hierarchyValidateTypes(subnets) {
             }
             if(!manager)return;
             if(manager._deviceCatalogueSavedContent){
-              manager.innerHTML=manager._deviceCatalogueSavedContent;
+              manager.replaceChildren(manager._deviceCatalogueSavedContent);
               document.getElementById('catalog-modal-title').textContent=manager._deviceCataloguePreviousHeading||'Manage Catalogue';
               document.getElementById('catalog-modal-sub').textContent=manager._deviceCataloguePreviousSubtitle||'';
               delete manager._deviceCatalogueSavedContent;
@@ -4331,13 +4346,14 @@ function openIpModal(ip) {
         function modalFormSnapshot(form) {
             return JSON.stringify(Array.from(form.querySelectorAll('input,select,textarea'))
                 .filter(field => !field.classList.contains('caffoot-uk-date-text') &&
-                    !field.matches('[data-department-search],[data-department-choice]') &&
-                    (field.hasAttribute('data-department-selection') || field.hasAttribute('data-equipment-supplier-id') ||
-                    field.hasAttribute('data-lifecycle-replacement-mode') || !['button','submit','reset','hidden'].includes(field.type)))
+                    !field.matches('[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search') &&
+                    (field.matches('[data-department-selection],[data-equipment-selection],[data-equipment-supplier-id],[data-lifecycle-replacement-mode]') ||
+                    !['button','submit','reset','hidden'].includes(field.type)))
                 .map(field => {
                     // The visible UK field is a presentation adapter, not a second saved date.
                     // Track its original ISO field once; still treat an invalid typed date as unsaved.
                     let value = field.type === 'checkbox' || field.type === 'radio' ? field.checked : field.value;
+                    if (field.type === 'file') value = [...field.files].map(file => [file.name,file.size,file.lastModified]);
                     if (field.hasAttribute('data-department-selection') && field.closest('[data-department-picker]').hidden)
                         value = '[]';
                     if (field.type === 'date') {
@@ -4347,13 +4363,24 @@ function openIpModal(ip) {
                     return [field.id || field.name || '', field.type, value];
                 }));
         }
+        function rememberForm(form) {
+            if (form) modalFormSnapshots.set(form, modalFormSnapshot(form));
+        }
+        function formHasChanges(form) {
+            return !!form && modalFormSnapshots.has(form) && modalFormSnapshot(form) !== modalFormSnapshots.get(form);
+        }
+        function leaveDraftForms(forms, next, pageLevel = true) {
+            if (forms.some(form => form?.dataset.saving === 'true')) return;
+            if (forms.some(formHasChanges)) confirmDiscardDeviceFormChanges(next, pageLevel);
+            else next();
+        }
         function stockFormHasChanges(form) {
             const initial=modalFormSnapshots.get(form);
             return initial!==undefined&&(modalFormSnapshot(form)+'|'+(form.dataset.receiptMode||''))!==initial;
         }
+        const editableModalForm = '#stock-reissue-form[data-direct-handover="true"], form[data-device-form="true"], form[data-supplier-form], form[data-ipam-subnet-creation], form[data-form-action="subnet"], form[data-form-action="rack"], form[data-form-action="ip"], form[data-form-action="assign"], form[data-form-action="bulk-ip"], form[data-form-action="manufacturer"], form[data-form-action="model"], form[data-form-action="software"], form[data-form-action="server-service"], #equipment-assignment-form, #rack-accessory-form, .device-catalogue-manager';
         function rememberModalForm() {
-            const form = document.querySelector('#modal-content #stock-reissue-form[data-direct-handover="true"], #modal-content form[data-device-form="true"], #modal-content form[data-supplier-form], #modal-content form[data-ipam-subnet-creation], #modal-content form[data-form-action="subnet"], #modal-content form[data-form-action="rack"], #modal-content form[data-form-action="ip"], #modal-content form[data-form-action="assign"], #modal-content form[data-form-action="bulk-ip"], #modal-content form[data-form-action="manufacturer"], #modal-content form[data-form-action="model"], #modal-content form[data-form-action="software"], #modal-content form[data-form-action="server-service"]');
-            if (form) modalFormSnapshots.set(form, modalFormSnapshot(form));
+            rememberForm(document.getElementById('modal-content').querySelector(editableModalForm));
         }
         let pendingDeviceFormDiscardCallback=null;
         function confirmDiscardDeviceFormChanges(onDiscard, pageLevel=false){
@@ -4367,7 +4394,7 @@ function openIpModal(ip) {
             overlay.setAttribute('aria-describedby','discard-description');
             overlay.className=(pageLevel?'fixed':'absolute')+' inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 rounded-2xl';
             overlay.innerHTML=renderInterfaceTemplate("device-details/confirm-discard-device-form-changes-1",[]);
-            const content=pageLevel?document.body:document.getElementById('modal-content');
+            const content=pageLevel ? (document.querySelector('.service-desk-settings dialog[open]') || document.body) : document.getElementById('modal-content');
             if(!pageLevel&&getComputedStyle(content).position==='static')content.style.position='relative';
             overlay._returnFocus=document.activeElement;
             if(pageLevel)overlay.addEventListener('keydown',event=>{
@@ -4439,8 +4466,27 @@ function openIpModal(ip) {
             if(document.querySelector('#modal-container:not(.hidden) [data-supplier-form][data-saving="true"]'))return;
             const dismissedTicket = document.querySelector('#modal-container:not(.hidden) .service-desk-dialog');
             if (dismissedTicket?.dataset.saving === 'true') return;
+            if (dismissedTicket && !force) {
+                window.caffootServiceDesk.dismiss(() => closeModal(true,onClosed,true));
+                return;
+            }
             if(document.getElementById('subnet-batch-preview')?.dataset.saving==='true'||document.getElementById('equipment-assignment-form')?.dataset.saving==='true'||document.querySelector('#stock-reissue-form[data-direct-handover]')?.dataset.saving==='true')return;
-            if(rackShelfReturnContext){returnFromRackShelfCreation();return;}
+            const content = document.getElementById('modal-content');
+            const editableForm = content.querySelector(editableModalForm);
+            const catalogueRename = content.querySelector('.device-catalogue-manager[data-device-catalogue-editing="true"]');
+            const catalogueChanged = catalogueRename
+                ? catalogueRename.querySelector('#device-catalogue-rename-value')?.value !== catalogueRename._deviceCatalogueReturnFocusName
+                : formHasChanges(editableForm);
+            if(editableForm?.dataset.saving==='true')return;
+            if (!force && catalogueChanged) {
+                confirmDiscardDeviceFormChanges(() => closeModal(true,onClosed,true));
+                return;
+            }
+            if(rackShelfReturnContext){
+                returnFromRackShelfCreation();
+                if(onClosed)onClosed();
+                return;
+            }
             if (deviceOptionsReturnContent) {
                 captureInstalledSoftwareSelections();
                 captureServerServiceSelections();
@@ -4451,10 +4497,6 @@ function openIpModal(ip) {
                 content.querySelector('form[data-device-form="true"]')?.querySelector('input,select,textarea')?.focus();
                 return;
             }
-            const editableForm = document.querySelector('#modal-content #stock-reissue-form[data-direct-handover="true"], #modal-content form[data-device-form="true"], #modal-content form[data-supplier-form], #modal-content form[data-ipam-subnet-creation], #modal-content form[data-form-action="subnet"], #modal-content form[data-form-action="rack"], #modal-content form[data-form-action="ip"], #modal-content form[data-form-action="assign"], #modal-content form[data-form-action="bulk-ip"], #modal-content form[data-form-action="manufacturer"], #modal-content form[data-form-action="model"], #modal-content form[data-form-action="software"], #modal-content form[data-form-action="server-service"]');
-            if (!force && editableForm && modalFormSnapshots.has(editableForm) &&
-                modalFormSnapshot(editableForm) !== modalFormSnapshots.get(editableForm) &&
-                !confirmDiscardDeviceFormChanges(() => closeModal(true, onClosed, true))) return;
             const dismissedSupplier=!!document.querySelector('#modal-container:not(.hidden) [data-supplier-dialog]');
             if (dismissedSupplier && equipmentSupplierReturn) {
                 const {draft, scrollTop, className, containerClass, trigger} = equipmentSupplierReturn;
@@ -4486,6 +4528,10 @@ function openIpModal(ip) {
                 window.caffootSuppliers.closed((force && !discard) || typeof onClosed === 'function');
             }
             if (dismissedTicket) window.caffootServiceDesk.closed(!onClosed);
+            if (editableForm?.id === 'equipment-assignment-form') {
+                content.replaceChildren();
+                window.caffootEquipment.closed(!onClosed && (!force || discard));
+            }
             if (typeof onClosed === 'function') onClosed();
         }
 
@@ -8012,8 +8058,18 @@ function openIpModal(ip) {
           if(activeSettingsTab==='service-desk')void window.caffootServiceDesk.hydrateSettings(root);
           if(activeSettingsTab==='email'){
             syncSmtpForm(root);
+            rememberForm(root.querySelector('#smtp-settings-form'));
             if(!smtpLoaded&&!smtpLoading)void loadSmtpSettings();
           }
+        }
+        function settingsDraftForms(){
+          return [...document.querySelectorAll('#smtp-settings-form, [data-support-form], .service-desk-settings dialog[open] form')];
+        }
+        function settingsFormSaving(){
+          return !!document.querySelector('.service-desk-settings[aria-busy="true"]');
+        }
+        function leaveSettingsDraft(next){
+          if(!settingsFormSaving())leaveDraftForms(settingsDraftForms(),next);
         }
         // Manual release checks never read or send inventory, or change browser storage.
         function caffootCompareVersions(left, right) {
@@ -8752,8 +8808,10 @@ function openIpModal(ip) {
             heightInput.addEventListener('change',refreshAccessoryOptions);
             heightInput.addEventListener('blur',refreshAccessoryOptions);
             refreshAccessoryOptions();
-            modal.querySelector('#rack-accessory-form').addEventListener('submit',async event=>{
+            rememberForm(form);
+            form.addEventListener('submit',async event=>{
                 event.preventDefault();
+                if(form.dataset.saving==='true')return;
                 if(startSelect.disabled){modal.querySelector('#rack-accessory-form-error').textContent='No available rack position for this accessory.';showToast('No available rack position for this accessory.','error');return;}
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
@@ -8762,14 +8820,24 @@ function openIpModal(ip) {
                 const before=JSON.stringify(appState);
                 if(!Array.isArray(appState.rackAccessories))appState.rackAccessories=[];
                 if(existing)Object.assign(existing,candidate);else appState.rackAccessories.push(candidate);
-                if (!await nextRackBridge.saveAccessory(candidate.id,candidate)) {
+                form.dataset.saving='true';
+                const controls=[...form.querySelectorAll('input:enabled,select:enabled,button:enabled')];
+                controls.forEach(control=>control.disabled=true);
+                let saved;
+                try {
+                    saved=await nextRackBridge.saveAccessory(candidate.id,candidate);
+                } finally {
+                    delete form.dataset.saving;
+                    controls.forEach(control=>control.disabled=false);
+                }
+                if (!saved) {
                     appState=JSON.parse(before);
                     const feedback=modal.querySelector('#rack-accessory-form-error');
                     if(feedback){feedback.textContent='Accessory could not be saved. Your previous inventory is unchanged. Your entries are still here so you can try again.';showNotification(feedback.textContent,'error');}
                     return;
                 }
                 if(rackShelfReturnContext){returnFromRackShelfCreation(candidate);return;}
-                closeModal();activeRackFace=candidate.face;renderContent();
+                closeModal(true);activeRackFace=candidate.face;renderContent();
             });
         }
         function requestRackAccessoryDeletion(id){
@@ -9273,7 +9341,7 @@ function openIpModal(ip) {
                 case 'correct-rack-specifications': openRackModal(id, true); break;
                 case 'delete-rack': deleteRack(id); break;
                 case 'add-rack-accessory': openRackAccessoryEditor(selectedRackId,1); break;
-                case 'add-vertical-rack-accessory': selectedRackAccessoryType='pdu_vertical';openRackAccessoryEditor(target.dataset.rackId,1);selectedRackAccessoryType='blank'; {const f=document.querySelector('#rack-accessory-form [name="side"]');if(f){f.value=target.dataset.side;f.dispatchEvent(new Event('change'));}} break;
+                case 'add-vertical-rack-accessory': selectedRackAccessoryType='pdu_vertical';openRackAccessoryEditor(target.dataset.rackId,1);selectedRackAccessoryType='blank'; {const f=document.querySelector('#rack-accessory-form [name="side"]');if(f){f.value=target.dataset.side;f.dispatchEvent(new Event('change'));rememberForm(f.form);}} break;
                 case 'edit-rack-accessory': {const a=(appState.rackAccessories||[]).find(a=>a.id===id);if(a)openRackAccessoryEditor(a.rackId,a.startU,id);break;}
                 case 'delete-rack-accessory': requestRackAccessoryDeletion(id); break;
                 case 'select-rack-tab': if (['view','equipment','settings'].includes(target.dataset.tab)) { activeRackTab=target.dataset.tab; renderContent(); } break;
@@ -9390,7 +9458,16 @@ function openIpModal(ip) {
                 case 'tab-equipment': switchTab('equipment'); break;
                 case 'tab-my-tickets': switchTab('my-tickets'); break;
                 case 'tab-account': activeAccountSection='overview'; switchTab('account'); break;
-                case 'select-account-section': if (['overview','security','help','about'].includes(target.dataset.section)) { activeAccountSection=target.dataset.section; switchTab('account'); } break;
+                case 'select-account-section':
+                    if (['overview','security','help','about'].includes(target.dataset.section) && target.dataset.section !== activeAccountSection) {
+                        const form = document.getElementById('personal-details-form');
+                        leaveDraftForms([form], () => {
+                            if (formHasChanges(form)) modalFormSnapshots.delete(form);
+                            activeAccountSection=target.dataset.section;
+                            switchTab('account');
+                        });
+                    }
+                    break;
                 case 'choose-backup-import': document.getElementById('import-file')?.click(); break;
                 case 'toggle-settings-theme': toggleDarkMode(); renderContent(); break;
                 case 'change-appearance-theme': caffootSetTheme(target.dataset.theme); break;
@@ -10060,6 +10137,32 @@ void (async () => {
       return;
     }
     if (currentTab==='settings' && leaveLifecycleSettings && !leaveLifecycleSettings()) return;
+    const navigate = () => {
+      const modal = document.querySelector('#modal-container:not(.hidden) #modal-content');
+      if (modal?.querySelector('.service-desk-dialog, #equipment-assignment-form, #rack-accessory-form, .device-catalogue-manager, form[data-form-action="manufacturer"], form[data-form-action="model"], form[data-form-action="software"], form[data-form-action="server-service"]')) {
+        closeModal(false, () => {
+          if (document.querySelector('#modal-container:not(.hidden) form[data-device-form="true"]'))
+            closeModal(false, () => enterWorkspaceTab(tab, fromRoute));
+          else enterWorkspaceTab(tab, fromRoute);
+        });
+      } else enterWorkspaceTab(tab, fromRoute);
+    };
+    if (currentTab === tab && !fromRoute) {
+      if (tab !== 'it-assets') navigate();
+    } else if (currentTab === 'settings') {
+      if (activeSettingsTab === 'email-templates' && !window.caffootEmailTemplates.canLeave()) return;
+      leaveSettingsDraft(navigate);
+    } else if (currentTab === 'it-assets') {
+      window.caffootStockIntake.leave(navigate);
+    } else if (staffAccountEditor) {
+      if (staffAccountEditor.savingProfile || roleLayers.length) return;
+      if (userProfileChanged()) confirmDiscardDeviceFormChanges(navigate, true);
+      else navigate();
+    } else {
+      leaveDraftForms([...document.querySelectorAll('#staff-record-form,#staff-department-form,#personal-details-form')], navigate);
+    }
+  };
+  function enterWorkspaceTab(tab, fromRoute) {
     if (isSupplierPage(currentTab) && !isSupplierPage(tab)) {
       window.caffootSuppliers.leave();
       if (tab !== 'dashboard' && (supplierHash.test(location.hash) || purchasingHash.test(location.hash)))
@@ -10085,13 +10188,13 @@ void (async () => {
       const receipt = receiptHash.exec(location.hash);
       if (receipt) window.caffootStockIntake.prepareReceipt(receipt[1]);
     }
-    if(currentTab==='staff'&&tab!=='staff'&&staffAccountEditor)closeUserWorkspace(false);
+    if(staffAccountEditor && tab !== currentTab)closeUserWorkspace(false);
     originalSwitchTab(tab);
     if (tab === 'my-tickets') window.scrollTo({top:0, behavior:'instant'});
     if (isSupplierPage(tab)) window.caffootSuppliers.enter(tab, fromRoute);
     applyAllowedControls();
     void window.caffootServiceDesk.refreshUnread();
-  };
+  }
   window.addEventListener('popstate', () => {
     const tab = workspaceHashTab() || ((isSupplierPage(currentTab) || ['service-desk','my-tickets'].includes(currentTab)) ? landingTab() : '');
     if (!tab) return;
@@ -11060,7 +11163,7 @@ void (async () => {
       }
     });
   }
-  hydrateAccount=function hydrateAccount(container){
+  hydrateAccount=function hydrateAccount(container, draft){
     const root=container.querySelector('.account-screen');
     if(!root)return;
     root.querySelectorAll('.account-panel').forEach(panel=>{
@@ -11088,6 +11191,13 @@ void (async () => {
         image.removeAttribute('src');image.hidden=true;placeholder.hidden=false;
       }
       root.querySelector('#photo-remove').hidden=!accountPhotoUrl;
+      rememberForm(form);
+      if (formHasChanges(draft) || draft?.dataset.saving === 'true') {
+        modalFormSnapshots.set(form,modalFormSnapshots.get(draft));
+        form.dataset.revision=draft.dataset.revision;
+        for (const name of ['firstName','lastName','displayName','email'])
+          form.elements.namedItem(name).value=draft.elements.namedItem(name).value;
+      }
     }
     initialiseAccountEmailVerification(root);
     const preference=caffootThemePreference();
@@ -11693,11 +11803,12 @@ void (async () => {
     if(!['next-account-password-form','next-account-mfa-start','next-account-mfa-confirm','account-mfa-removal-form','personal-details-form'].includes(id))return;
     event.preventDefault();event.stopImmediatePropagation();
     const submit=Array.from(form.elements).find(control=>control.matches('button[type="submit"]'));
-    if(!submit)return;
+    if(!submit||submit.disabled)return;
     const data=new FormData(form);
     submit.disabled=true;
     void (async()=>{
       if(id==='personal-details-form'){
+        form.dataset.saving='true';
         const details={
           firstName:String(data.get('firstName')||''),
           lastName:String(data.get('lastName')||''),
@@ -11706,6 +11817,8 @@ void (async () => {
           revision:form.dataset.revision||''
         };
         accountProfile=await postInventory('/api/account/profile',details);
+        delete form.dataset.saving;
+        modalFormSnapshots.delete(form);
         if(sessionDirectoryPermissions.staffMembers?.read)await window.caffootStaffDirectory.refresh(false);
         updateAccountHeaderPhoto();
         if(currentTab==='account')renderContent();
@@ -11737,7 +11850,7 @@ void (async () => {
       const feedback=form.querySelector('[data-mfa-removal-feedback]');
       if(feedback){feedback.textContent=error.message;feedback.setAttribute('tabindex','-1');feedback.focus();showToast(error.message,'error');}
       else showToast(error.message,'error');
-    }).finally(()=>{submit.disabled=false;});
+    }).finally(()=>{delete form.dataset.saving;submit.disabled=false;});
   },true);
   document.addEventListener('change',event=>{
     if(event.target.id!=='account-photo-input')return;
@@ -11897,8 +12010,10 @@ void (async () => {
       if(leaveLifecycleSettings&&!leaveLifecycleSettings())return;
       if(target.dataset.tab===activeSettingsTab)return;
       if(activeSettingsTab==='email-templates'&&!window.caffootEmailTemplates.canLeave())return;
-      activeSettingsTab=target.dataset.tab;
-      renderContent();
+      leaveSettingsDraft(()=>{
+        activeSettingsTab=target.dataset.tab;
+        renderContent(true);
+      });
     }else if(action==='settings-screen-copy'){
       const value=document.getElementById(target.dataset.copyId)?.textContent;
       if(value)void navigator.clipboard.writeText(value)
@@ -11907,7 +12022,8 @@ void (async () => {
     }else if(action==='settings-screen-guidance'){
       window.open('https://github.com/Caffoot/Caffoot-Lite/blob/main/docs/How%20To%27s/Features%20and%20Instructions/Migration-Backup-and-Restore.md','_blank','noopener,noreferrer');
     }else if(action==='reset-smtp-settings'){
-      renderContent();
+      if(document.querySelector('#smtp-settings-form[data-saving="true"]'))return;
+      renderContent(true);
       showToast('Unsaved email settings discarded.');
     }
   });
@@ -11923,9 +12039,11 @@ void (async () => {
     event.preventDefault();event.stopImmediatePropagation();
     if(!sessionIsAdmin)return;
     const form=event.target,button=form.querySelector('button[type="submit"]');
+    if(button?.disabled)return;
     if(button)button.disabled=true;
     void (async()=>{
       if(form.id==='smtp-settings-form'){
+        form.dataset.saving='true';
         const data=new FormData(form);
         const result=await postInventory('/api/settings/email',{
           host:String(data.get('host')||''),
@@ -11941,7 +12059,7 @@ void (async () => {
         });
         smtpSettings=result;
         smtpLoaded=true;
-        if(currentTab==='settings')renderContent();
+        if(currentTab==='settings')renderContent(true);
         showToast('Outgoing email settings saved.');
       }else{
         await postInventory('/api/settings/email/test',{
@@ -11953,7 +12071,7 @@ void (async () => {
     })().catch(error=>{
       showToast(error.message,'error');
       if(button)button.disabled=false;
-    });
+    }).finally(()=>{delete form.dataset.saving;});
   },true);
   document.addEventListener('click', event => {
     const element = event.target.closest('button,[data-action]');
@@ -12018,7 +12136,9 @@ void (async () => {
     window.caffootServiceDesk.configure({
       csrf:csrfToken,canRead:()=>!!permissions['Service Desk'],canEdit:()=>!!editPermissions['Service Desk'],
       canUseEmployee:()=>sessionCanUseMyTickets,
-      openModal:openDeviceReviewModal,closeModal:()=>closeModal(true),
+      openModal:openDeviceReviewModal,closeModal,
+      remember:rememberForm,hasChanges:formHasChanges,
+      discard:(next,pageLevel)=>confirmDiscardDeviceFormChanges(next,pageLevel),
       notify:(message,type)=>showToast(message,type),
       restoreDevice:(id,offset)=>{
         openDeviceDetailView(id);
@@ -12034,7 +12154,7 @@ void (async () => {
       csrf:csrfToken,canRead:()=>!!permissions.Devices||!!permissions['IT Assets'],canEdit:()=>!!editPermissions.Devices,
       canReadAssociations:()=>!!permissions.Devices&&!!permissions['IT Assets'],
       canIssueStock:()=>!!editPermissions['IT Assets'],
-      openModal:html=>openModal(html),closeModal:()=>closeModal(true),
+      openModal:html=>openModal(html),closeModal,remember:rememberForm,
       viewDevice:id=>openDeviceDetailView(id),selectAssignedTab:()=>selectDeviceDetailsTab('assigned'),
       redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type)
     });
@@ -12043,6 +12163,7 @@ void (async () => {
       canReadDevices:()=>!!permissions.Devices,canReadAssets:()=>!!permissions['IT Assets'],canEditAssets:()=>!!editPermissions['IT Assets'],
       canReadHistory:()=>inventorySectionAccess(),openStaff:()=>switchTab('staff'),
       accountList:()=>users||[],accountMfaLabel,reloadAccounts:async()=>{if(sessionIsAdmin)await loadCentralUsers();},
+      remember:rememberForm,hasChanges:formHasChanges,leave:leaveDraftForms,
       redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type),
       manageLogin:(accountId,trigger)=>{
         if(!sessionIsAdmin)return;
@@ -12060,7 +12181,7 @@ void (async () => {
     window.caffootStockIntake.configure({equipmentChanged:()=>window.caffootStaffDirectory.equipmentChanged(),csrf:csrfToken,canRead:()=>!!permissions['IT Assets'],
       canEdit:()=>!!editPermissions['IT Assets'],suppliersEnabled:()=>suppliersEnabled,canEditDevices:()=>!!editPermissions.Devices,refreshAccess:refreshStockAccess,
       navigate:()=>{closeModal(true);switchTab('it-assets');},viewDevice:id=>openDeviceDetailView(id),
-      viewAssociations:id=>{closeModal(true);switchTab('devices');openDeviceDetailView(id);selectDeviceDetailsTab('associated');},
+      viewAssociations:id=>{closeModal(true);enterWorkspaceTab('devices',false);openDeviceDetailView(id);selectDeviceDetailsTab('associated');},
       openModal:html=>openModal(html),viewAssigned:id=>{closeModal(true);switchTab('devices');openDeviceDetailView(id);selectDeviceDetailsTab('assigned');},
       cancelHandover:(id,onDiscard)=>closeModal(false,()=>{onDiscard();switchTab('devices');openDeviceDetailView(id);selectDeviceDetailsTab('assigned');}),
       rememberStockForm:(form,initialValues=null)=>{
@@ -12076,7 +12197,7 @@ void (async () => {
         else onDiscard();
       },
       hasStockFormChanges:stockFormHasChanges,
-      registerDevice:id=>{closeModal(true);switchTab('devices');openDeviceModal();void loadDeviceStockSources(id);},
+      registerDevice:id=>{closeModal(true);enterWorkspaceTab('devices',false);openDeviceModal();void loadDeviceStockSources(id);},
       redraw:()=>{if(currentTab==='it-assets')renderContent();},notify:(message,type)=>showToast(message,type)});
     await loadAccountProfile();
     window.nextMfaEnrolled=sessionMfaEnrolled;

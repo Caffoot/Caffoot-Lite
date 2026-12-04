@@ -46,6 +46,10 @@ async function checkDepartments({page, context, address, department, other, devi
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
   await page.getByLabel('Department Name *', {exact: true}).fill('Unsaved name');
   await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await page.getByLabel('Department Name *', {exact: true}).inputValue(), 'Unsaved name');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   assert.equal((await (await context.request.get(`${address}/api/departments/${department.id}`)).json()).department.name, department.name);
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
   await page.getByLabel('Department Name *', {exact: true}).fill('Fictional Renamed Operations');
@@ -91,6 +95,9 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.locator('#device-details-tab-assigned').click();
   await page.locator('[data-equipment-action="manage-departments"]').click();
   await page.locator('[data-department-choice][value="' + other.id + '"]').check();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.ok(await page.locator('[data-department-choice][value="' + other.id + '"]').isChecked());
   await page.locator('[data-department-choice][value="' + department.id + '"]').uncheck();
   await page.locator('#equipment-assignment-form [type="submit"]').click();
   await page.locator('#equipment-assignment-form').waitFor({state: 'detached'});

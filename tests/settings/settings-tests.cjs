@@ -20,6 +20,13 @@ async function checkNativeSettings({page}) {
   await toggle.locator('.toggle-slider').click();
   assert.ok(await authenticate.isChecked());
   assert.ok(await form.locator('[name="password"]').isEnabled());
+  const host = form.locator('[name="host"]');
+  const savedHost = await host.inputValue();
+  await host.fill('unsaved.example.test');
+  await page.evaluate(() => switchTab('account'));
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await host.inputValue(), 'unsaved.example.test');
+  await host.fill(savedHost);
   await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
   await page.locator('#support-dates-tab').click();
   const excluded = page.locator('[data-support-form="add-date"]');
@@ -42,8 +49,19 @@ async function checkNativeSettings({page}) {
 async function checkSettings(session) {
   const {page} = session;
   await checkNativeSettings(session);
+  await page.locator('#support-categories-tab').click();
+  await page.locator('[data-support-action="rename-category"]').first().click();
+  const rename = page.locator('.service-desk-settings dialog [name="name"]');
+  await rename.fill('Unsaved category name');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await rename.inputValue(), 'Unsaved category name');
+  await page.locator('[data-support-cancel]').click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
+  await rename.waitFor({state: 'hidden'});
   const before = await state(page);
   await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   const devices = page.locator('[data-optional-feature="devices"]');
   await devices.waitFor();
   page.once('dialog', dialog => dialog.dismiss());
@@ -74,6 +92,9 @@ async function checkSettings(session) {
   page.once('dialog', dialog => dialog.dismiss());
   await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
   assert.equal(await subject.inputValue(), 'Fictional notification subject');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.evaluate(() => switchTab('account'));
+  assert.equal(await subject.inputValue(), 'Fictional notification subject');
   await page.locator('#save-draft').click();
   await page.waitForFunction(() => document.getElementById('template-status').textContent === 'Saved Draft Ready');
   assert.ok(await page.locator('#publish').isEnabled());
@@ -93,6 +114,18 @@ async function checkSettings(session) {
   assert.ok(await page.locator('html').evaluate(root => root.classList.contains('dark')));
   await page.emulateMedia({colorScheme: 'light'});
   assert.ok(!await page.locator('html').evaluate(root => root.classList.contains('dark')));
+  await page.evaluate(() => switchTab('account'));
+  const personal = page.locator('#personal-details-form [name="displayName"]');
+  const savedName = await personal.inputValue();
+  await personal.fill('Unsaved personal details');
+  await page.evaluate(() => renderContent());
+  assert.equal(await personal.inputValue(), 'Unsaved personal details');
+  await page.getByRole('tab', {name: 'Security', exact: true}).click();
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  await page.getByRole('tab', {name: 'Security', exact: true}).click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
+  await page.getByRole('tab', {name: 'Overview', exact: true}).click();
+  assert.equal(await personal.inputValue(), savedName);
 }
 
 module.exports.runNative = () => run(checkNativeSettings);
