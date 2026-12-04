@@ -459,16 +459,44 @@ async function checkRemoval(page, rackId, accessories) {
   await page.evaluate(id => deleteRack(id), rackId);
   assert.match(await page.locator('#toast-message').innerText(), /remove mounted devices and accessories first/);
   assert.deepEqual(savedRecords(await state(page)), before);
-  // Escape and the confirmation buttons must leave unrelated records alone.
+  // Exercise the confirmation directly from the rack and from the vertical accessory editor.
   for (const accessory of [accessories.panel, accessories.rail]) {
-    await page.evaluate(id => requestRackAccessoryDeletion(id), accessory.id);
-    assert.ok(await page.locator('#remove-cancel').evaluate(button => button === document.activeElement));
+    await openRack(page, rackId, accessory.face);
+    const nested = accessory.id === accessories.rail.id;
+    if (nested) {
+      await page.locator(`[data-vertical-accessory="${accessory.id}"]`).press('Enter');
+      await page.locator('#rack-accessory-form').waitFor();
+    }
+    const trigger = nested ? page.locator('#rack-accessory-remove-button')
+      : page.locator(`[data-rack-accessory="${accessory.id}"] [data-action="delete-rack-accessory"]`);
+    const keep = page.locator('#remove-cancel');
+    const remove = page.locator('#remove-accept');
+    const unchanged = savedRecords(await state(page));
+    await trigger.press('Enter');
+    await keep.waitFor();
+    assert.ok(await keep.evaluate(button => button === document.activeElement));
+    for (const [key, target] of [
+      ['Tab', remove], ['Tab', keep], ['Shift+Tab', remove], ['Shift+Tab', keep]
+    ]) {
+      await page.keyboard.press(key);
+      assert.ok(await target.evaluate(button => button === document.activeElement));
+    }
+    await page.keyboard.press('Enter');
+    await page.locator('#remove-confirm').waitFor({state: 'detached'});
+    assert.ok(await trigger.evaluate(button => button === document.activeElement));
+    assert.deepEqual(savedRecords(await state(page)), unchanged);
+    await trigger.press('Enter');
     await page.keyboard.press('Escape');
-    assert.ok(accessoryById(await state(page), accessory.id));
-    await page.evaluate(id => requestRackAccessoryDeletion(id), accessory.id);
-    await page.locator('#remove-accept').click();
+    await page.locator('#remove-confirm').waitFor({state: 'detached'});
+    assert.ok(await trigger.evaluate(button => button === document.activeElement));
+    assert.deepEqual(savedRecords(await state(page)), unchanged);
+    await trigger.press('Enter');
+    await page.keyboard.press('Tab');
+    assert.ok(await remove.evaluate(button => button === document.activeElement));
+    await page.keyboard.press('Enter');
     await persisted(page, inventory => !accessoryById(inventory, accessory.id), 'Confirmed accessory removal');
     await page.waitForFunction(id => !appState.rackAccessories.some(item => item.id === id), accessory.id);
+    await page.locator('#modal-container').waitFor({state: 'hidden'});
   }
   for (const id of ['rack-test-moving', 'rack-test-fixed']) {
     const original = deviceById(await state(page), id);

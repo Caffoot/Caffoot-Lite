@@ -4541,7 +4541,8 @@ function openIpModal(ip) {
                 return;
             }
             const container = document.getElementById('modal-container');
-            if (!container || container.classList.contains('hidden')) return;
+            const removeConfirm = document.getElementById('remove-confirm');
+            if ((!container || container.classList.contains('hidden')) && !(removeConfirm && event.key === 'Tab')) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 if(document.getElementById('delete-dialog')){cancelDeviceCatalogueEntryDeletion();return;}
@@ -4560,7 +4561,7 @@ function openIpModal(ip) {
                 return;
             }
             if (event.key !== 'Tab') return;
-            const activeDialog=document.getElementById('hypervisor-selection-dialog')||document.getElementById('rack-correction-dialog')||document.getElementById('delete-dialog')||document.getElementById('discard-dialog');
+            const activeDialog=removeConfirm||document.getElementById('hypervisor-selection-dialog')||document.getElementById('rack-correction-dialog')||document.getElementById('delete-dialog')||document.getElementById('discard-dialog');
             const items = Array.from((activeDialog||container).querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(el => el.getClientRects().length);
             if (!items.length) { event.preventDefault(); document.getElementById('modal-content').focus(); return; }
             // Safari can omit buttons/selects from its native Tab order depending on
