@@ -21,7 +21,8 @@ NATIVE_TEST_FILES = {
 
 
 def select_test_groups(sections, *, release_verification=False, backend=False):
-    allowed = APPLICATION_GROUPS + (('release',) if backend else ())
+    # Dashboard has browser tests only.
+    allowed = tuple(group for group in APPLICATION_GROUPS if group != 'dashboard') + ('release',) if backend else APPLICATION_GROUPS
     if release_verification:
         return list(allowed)
     selected = [value.strip() for value in sections.split(',')]
