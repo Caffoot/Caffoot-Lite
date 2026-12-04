@@ -1,0 +1,146 @@
+# Read The Audit Trail
+
+> **v2.2.2 is unreleased.** This guide is for review and separately authorised isolated testing only. For an installed release, use the [v2.2.1 guides](../v2.2.1/README.md) or [v2.2 guides](../v2.2/README.md).
+
+The Audit Trail helps you establish what changed, who performed the recorded action and when. An affected-record name describes the record at the time of the saved event, not necessarily its current name. This is a read-only view: searching, opening details or viewing a timeline does not edit the original events.
+
+## Before You Start
+
+Sign in using an active account and complete any required MFA. An administrator with confirmed MFA retains essential administration/security history even with optional inventory features off. To open the Audit Trail screen from the current navigation, you need effective Read access to at least one enabled **Devices**, **IPAM** or **Network Racks** section. Independent IT Assets and Suppliers permissions determine which related events and details you may read; those grants alone do not expose the Audit Trail navigation. Staff directory or employee ticket eligibility alone does not grant the general Audit Trail. An administrator with all infrastructure features off retains essential history through the protected history service, but this does not make the Audit Trail screen available. Open **Audit Trail** from the sidebar when it is offered. Your administrator controls the section permissions and optional features that determine which events are available. Some details and complete events may be withheld, including Device-linked stock events when Devices access is unavailable. A missing event or area is not evidence that no change occurred.
+
+## Find An Event
+
+1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records.
+2. Enter a name, original reference, actor or event wording in **Search actor, record or event**.
+3. Select **Area**, **Action** or **Performed by** to narrow the results. The Area choices reflect visible saved history. Staff Member and Department changes appear under Staff; role changes under Users. The Service Desk area covers the existing Clean Start ticket-data summary if visible to you, not ticket conversations.
+4. Select **Clear filters** to return to the unfiltered list. If no events match, revise or clear the filters.
+
+For example, a Staff Member named Casey Reed may later be renamed Casey Morgan. The older saved event remains Casey Reed if that name was captured, while the subsequent event displays Casey Morgan. Searching for the original name can still find the earlier recorded change.
+
+**v2.2 illustration.**
+
+![All Activity with search and filter controls and saved Staff events for Alex Reed and Alex Morgan.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/audit-all-activity-desktop-light.png)
+
+*Search and filter saved events, then choose View Details on the relevant row.*
+
+## Understand The Affected Record
+
+Select **View Details** beside an event. The dialogue retains the original actor, UTC time, result, reason and available field changes, and shows:
+
+- **Displayed record:** the name or original reference used in the list.
+- **Recorded field changes:** understandable field labels and genuinely different recorded values. A missing value is **Not recorded**; an explicit null or empty value is identified separately, unless the event's known meaning establishes **Not assigned**. If a before-and-after pair is not available, the saved field names describe the event without claiming an exact difference. **No paired before-and-after values are available for this event** means the values are not available in your view; they may not have been recorded or may be withheld by your permissions.
+- **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original recorded label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
+
+**v2.2 illustration.**
+
+![Device Activity Details showing previous and new Primary IP Address and Asset Tag values.](../../../development-handovers/evidence/milestone-01-audit-details/audit-device-changes.png)
+
+*Recorded field changes lists the saved differences for this event.*
+
+### Supplier Association Changes
+
+For equipment Supplier association events, the **Supplier** row combines the recorded reference and name where supported. A Device with no linked Supplier and an explicitly empty recorded Supplier name is **Not assigned**. A recorded free-text name is shown as entered. A receipt's Supplier association concerns its linked Supplier, not the original receipt text.
+
+New association events record the linked company's bounded name at the time of that change, if available. The previous company's name describes the company at the time of this change, not necessarily its name when first assigned. Subsequent renaming or disabling does not rewrite an earlier event. Older events with only a numeric reference show **Historical name not recorded (Supplier reference …)**, not today's company name. A name unavailable to your account is shown as **Historical name not available**. Technical Details retains the original references and permitted recorded values. No new Supplier name is disclosed to accounts without Suppliers access; other existing permission and redaction rules remain unchanged.
+
+For example, a Device is linked to fictional supplier Northlight Ltd. The new event records that name. If the company later becomes Northlight Services, the first event still displays Northlight Ltd; a subsequent association change may record Northlight Services as the previous company at that later event. Older ID-only events cannot be reconstructed from the current directory.
+
+Older Staff records may contain only an internal identifier. That is not a fault in the current Staff directory. The Audit Trail cannot reconstruct an unrecorded name using today's record, and does not guess. Older Department names can be shown from trustworthy saved event values, including a deleted Department's recorded name. Use **Close** or Escape to return to the event list without changing history.
+
+**v2.2 illustration.**
+
+![Activity Details showing Supplier Northlight Ltd and the previous value Not assigned.](../../../development-handovers/evidence/milestone-01-audit-details/audit-supplier-name.png)
+
+*The Supplier row shows the company name recorded at the time of the association change.*
+
+Expand **Technical Details** to inspect recorded references and permitted values in readable rows.
+
+**v2.2 illustration.**
+
+![Firewall Activity Details with expanded Technical Details showing a historical Supplier reference whose name was not recorded.](../v2.2/screenshots/stage-6-7-approved/audit-legacy-technical-light.png)
+
+*The older event retains Supplier reference 1 and identifies its missing historical name without substituting the current directory name.*
+
+Unavailable values are not disclosed by expanding **Technical Details**.
+
+**v2.2 illustration.**
+
+![Restricted Firewall Activity Details showing no paired before-and-after values and expanded Technical Details without Supplier values.](../v2.2/screenshots/stage-6-7-approved/audit-values-unavailable-light.png)
+
+*Expanding Technical Details preserves the restricted view: the recorded field name is visible, but the Supplier values are unavailable.*
+
+## Read Role, Individual Permission And Department Changes
+
+In **All Activity**, find the account or role and select **View Details**. The existing **Field**, **Previous value** and **New value** columns show the recorded differences:
+
+- **Role membership** means a role was assigned to or removed from the account. **Role grant** describes a change to the role's configured Read or Edit permission; it does not mean that every account's effective access necessarily changed.
+- **Individual override** describes the account's own choice for that section. **Inherit from roles** removes the individual choice; **Denied** explicitly blocks access. **Effective access** is the resulting recorded access. An Edit override can change effective Read access to Edit; an override can also change while effective access stays the same. Only differing recorded values are shown.
+- **Inherited access**, **Inherited role grants**, section availability and effective read/edit flags appear when those recorded values differ. Unchanged role or account context is retained in **Technical Details**, rather than presented as a change.
+
+For example, fictional technician Morgan inherits Read access to Devices. An administrator confirms an individual Edit override. The event shows the override changing from **Inherit from roles** to **Edit**, and effective access changing from **Read** to **Edit**. It does not list the unchanged role as newly assigned. The event describes the saved decision at that time, not a live permission check.
+
+**v2.2 illustration.**
+
+![Activity Details showing an individual Devices override and effective access changing to Edit.](../../../development-handovers/evidence/milestone-01-final-native-corrections/audit/audit-final-permissions.png)
+
+*Individual choices and their recorded effective access appear separately.*
+
+For **Device Departments changed**, the comparison shows **Department added** and **Department removed**. **Not assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. When a recorded name is available, the ordinary comparison shows only that name; its internal reference remains available in **Technical Details**. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
+
+**v2.2 illustration.**
+
+![Test Shared Printer Activity Details showing Department added, from Not assigned to Test Shared Department 2.](../v2.2/screenshots/stage-6-7-approved/audit-department-name-light.png)
+
+*The ordinary comparison shows the Department name; its internal reference remains in Technical Details.*
+
+Older Department events may contain references without names. **Historical name not recorded (Department reference …)** identifies this limit explicitly; today's directory name is never substituted. Missing values remain **Not recorded**. Unsupported historical structures are labelled as having an unsupported format, rather than being interpreted as a permission decision. Expand **Technical Details** to inspect the original permitted recorded values, then select **Close** or press Escape. These actions do not save or change anything.
+
+If your access does not permit the original values, the existing **No paired before-and-after values are available for this event.** explanation applies. Technical Details does not reveal restricted data. Ask an authorised administrator to review the event if necessary; do not change database history to supply a name or reconstruct a permission decision. Search, filters, UTC timestamps, attribution and JSON export retain their existing behaviour.
+
+## Follow History By Record
+
+1. Open **Asset History**.
+2. Enter a saved name or permanent record reference in **Find a record**. Earlier recorded names can match the history.
+3. Select the record in the list. The timeline shows its saved changes and the name attached to each event; **View event details** opens the same detail dialogue.
+4. When the history can be reliably linked to the same record, the group uses the latest recorded name. Different people with the same name are not grouped together. When the link cannot be verified, the change is shown separately with **Identity not verified** and **No verified link to other events**. Reused inventory or movement identifiers, imported inventory and Clean Start are reasons to avoid treating an identical identifier as proof of the same historical record.
+
+**v2.2 illustration.**
+
+![Asset History showing Alex Reed and Alex Morgan as recorded names on one verified Staff timeline.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/audit-asset-history-desktop-light.png)
+
+*Select a record to follow its saved events; each event retains its recorded name.*
+
+## Optional Feature Names
+
+For optional-feature setting changes, the affected record displays **IT Assets**, **Equipment Lifecycle** or **Suppliers** for the saved identifiers `it_assets`, `equipment_lifecycle` and `suppliers`. A friendly name recorded with the event takes precedence. When a name is supplied only by this display mapping, **Record Name Source** in Technical Details explains that it is a friendly name for the recorded identifier.
+
+Open **View Details**, then expand **Technical Details** to inspect **Original recorded label**, any recorded Internal Record ID and the original before/after values. Searching still matches the original identifier. Unknown identifiers and unrelated events retain their existing presentation. The display does not rewrite historical records or change JSON export.
+
+## Check Recording Coverage
+
+1. Open **Recording Coverage**. Read its retention and permission explanation. History has no automatic expiry and the Audit Trail offers no delete/purge control.
+2. Use the following recording limits. The account and security rows in the panel are labelled **In development**. These labels do not list every type of change that is already recorded.
+
+   | Recorded Area | Scope And Limits |
+   | --- | --- |
+   | Inventory | Saved Device, IPAM, Rack/accessory and catalogue changes; supported imports, Clean Start and integrity repairs. Older events can lack actors or complete before/after values; large changes may retain a summary rather than every individual field. |
+   | People And Access | Staff and Department changes, account creation and status changes, role and permission changes, and changes to employment and sign-in accounts. Access to private administration events is restricted. |
+   | Equipment And Suppliers | Changes to equipment assignments and Department relationships, stock movements and corrections, Suppliers and equipment lifecycle records, subject to feature and equipment permissions. Some older records cannot be reliably linked to the same item throughout its history. |
+   | Settings And Security | Changes to calendars and categories, email template drafts, publication and restoration of defaults, company branding, and outgoing email (SMTP) settings and tests. Also recorded are password changes, MFA enrolment and removal, account recovery and blocked sign-in events. Passwords, authenticator secrets and verification/recovery codes are not recorded as event contents. |
+
+3. Use **All Activity → View Details** to inspect what the individual event actually retained. A saved label or summary does not establish that every action was recorded. Do not assume every successful/failed sign-in, page view, download or JSON export has a matching event; the interface does not promise comprehensive access logging.
+4. For a ticket's conversation, use its authorised **Overview**, **Updates** and **History** in the Service Desk. Ticket messages, internal notes, attachments, assignment/status changes and resolution attempts have their own ticket records. They are not copied wholesale into application Audit Trail. Central calendar/template administration and the retained Clean Start summary are separate recorded events.
+
+## Export And Recording Coverage
+
+1. Review the scope above, then select **Export History (JSON)**. It downloads the loaded authorised history, not just rows matching your current search/filter.
+2. Store it in an approved restricted location and share it only with authorised recipients. It can contain historical names, equipment references and other permitted private information.
+3. Keep a separate complete installation backup for recovery.
+
+The JSON retains original recorded fields, labels and references, and additional limited details about the affected record, where recorded and authorised. It is not a complete database backup and does not grant access to redacted fields. Store the downloaded file securely; it may contain authorised historical information. Do not use it as an inventory restore file.
+
+If you cannot find a change, clear filters, check the date in UTC and verify permissions with your administrator. If an original name or reference is missing, preserve the event as recorded. Do not edit database rows to repair an audit label. The existing retention and permission rules remain unchanged. Service Desk conversation text and authentication secrets are not added by this feature.
+
+Related: [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Staff Members](Staff-Members.md), [Legacy Import And Docker Upgrade](Legacy-Import-and-Docker-Upgrade.md).
+
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.2.2 Guides](README.md)

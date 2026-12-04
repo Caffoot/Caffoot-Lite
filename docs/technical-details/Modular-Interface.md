@@ -1,5 +1,7 @@
 # Modular Interface
 
+> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
+
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Presentation-resource access does not grant API access. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
 ## Source And Rendering
@@ -56,7 +58,7 @@ Existing modal open/close helpers are configured into feature modules. Domain fo
 
 [uk-date-controls.js](../../interface/uk-date-controls.js) enhances native date inputs using a MutationObserver. Visible text uses DD/MM/YYYY while the original input's ID, name, type and ISO value remain available to existing form and server code. It validates real calendar dates and min/max, retains invalid typed values, mirrors disabled/read-only state, and provides keyboard calendar navigation and focus restoration. Its `window.caffootUkDates` interface exposes conversion, sync, validation and focus helpers.
 
-The picker uses UTC arithmetic for date-only movement, but its Today default uses the browser's local calendar date. Lifecycle server calculations use UTC dates; Service Desk reporting uses persisted installation timezone rules. These have different responsibilities. Audit Trail timestamp display remains ISO-style UTC.
+The picker uses UTC arithmetic for date-only movement, but its Today default uses the browser's local calendar date. Lifecycle server calculations use UTC dates; Service Desk reporting uses persisted installation time zone rules. These have different responsibilities. Audit Trail timestamp display remains ISO-style UTC.
 
 Search/filter/sort controls, unsaved form values, catalogue suggestions, tab scroll positions, navigation and print views can operate entirely in the browser over authorised data. They do not write SQLite simply because the screen redraws. Settings, inventory and domain writes require their explicit API operation.
 

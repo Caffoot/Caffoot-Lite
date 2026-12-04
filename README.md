@@ -1,4 +1,4 @@
-# Caffoot Lite v2.2.1
+# Caffoot Lite v2.2.2
 
 <a id="caffoot-lite-v22"></a>
 
@@ -12,13 +12,15 @@ Caffoot Lite is free, self-hosted IT asset management and ticketing software tha
 
 *Simplicity in everything.*
 
+> **v2.2.2 is unreleased.** See the [candidate guides](docs/how-tos/features-and-instructions/v2.2.2/README.md) and [draft release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) for changes and verification status.
+
 > **Latest release: [v2.2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1)** — released on 2 December 2026. If you use an earlier version, [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) remains available.
 
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 
 It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration.
 
-**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.2.1](INSTALLATION.md)** · **[Explore The v2.2.1 Guides](docs/how-tos/features-and-instructions/v2.2.1/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.2.1.md)** · **[See The Roadmap](ROADMAP.md)**
+**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.2.1](docs/historical/installation/INSTALLATION-v2.2.1.md)** · **[Explore The v2.2.1 Guides](docs/how-tos/features-and-instructions/v2.2.1/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.2.1.md)** · **[See The Roadmap](ROADMAP.md)**
 
 **v2.2.1 maintenance changes:** [Personal Details saving](docs/how-tos/features-and-instructions/v2.2.1/Personal-Details.md), [temporary sign-in restrictions](docs/how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md) and [rack confirmation buttons and rail boundaries](docs/how-tos/features-and-instructions/v2.2.1/Racks.md). See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.1.md) and [development status](docs/development-guide/Development-Status.md).
 
@@ -102,7 +104,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-The [v2.2.1 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.1.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The published image is `ghcr.io/caffoot/caffoot-lite:v2.2.1`; verify the image and architecture for your installation. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
+The [v2.2.1 installation guide](docs/historical/installation/INSTALLATION-v2.2.1.md) explains the version-specific [Portainer example](docs/historical/portainer/portainer-v2.2.1.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.1/compose-v2.2.1.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The published image is `ghcr.io/caffoot/caffoot-lite:v2.2.1`; verify the image and architecture for your installation. Check that your Docker host uses a supported architecture. GitHub source ZIPs are not Docker installation packages.
 
 **Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.1/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 
@@ -131,13 +133,13 @@ For legacy inventory migration, export a fresh JSON backup using **published Caf
 
 **Existing installations:** Keep your original `/data` mapping when updating, whether it is a named volume or custom host directory. Switching to a different, empty volume does **not** migrate your existing database and can make the application appear empty.
 
-**Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container's non-root UID/GID `10001:10001` access to the directory. See the [v2.2.1 installation guide](INSTALLATION.md).
+**Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container's non-root UID/GID `10001:10001` access to the directory. See the [v2.2.1 installation guide](docs/historical/installation/INSTALLATION-v2.2.1.md).
 
 ## Backups And HTTPS
 
 The authoritative database and HTTPS certificate material live under the persistent Docker `/data` mount (`caffoot.sqlite3`, `tls/`, `account-email-secret.key` when present, and all other installation files). Keep this directory when restarting or recreating the container. Back it up with trusted **external** Docker/volume/file backup tools; for a manual consistent copy, stop the container first. Keep securely protected backups away from the host and verify that they can be restored. No in-app ongoing Docker JSON backup/restore is provided. Inventory or Audit Trail JSON cannot recover accounts, MFA, tickets, attachments, branding, TLS or private email settings.
 
-For direct HTTPS, verify and trust the application certificate before entering credentials. Configure reverse proxies for HTTPS upstream connections, trusted certificates and restricted exposure of the published Docker port. See [INSTALLATION.md](INSTALLATION.md).
+For direct HTTPS, verify and trust the application certificate before entering credentials. Configure reverse proxies for HTTPS upstream connections, trusted certificates and restricted exposure of the published Docker port. See the [published v2.2.1 installation guide](docs/historical/installation/INSTALLATION-v2.2.1.md).
 
 ## Documentation
 

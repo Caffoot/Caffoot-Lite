@@ -1,5 +1,7 @@
 # Development Handover
 
+For **v2.2.2 (unreleased)**, use the [active handover](milestone-v2.2.2.md). Earlier acceptance records remain unchanged.
+
 The [v2.2.1 historical acceptance record](../historical/development-handovers/v2.2.1.md) preserves the completed checkpoints and their historical gates. v2.2.1 is now published; see [current status](../development-guide/Development-Status.md) and the [approved publication record](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7350692732).
 
 Use issues for decisions, pull requests for changes, Actions for automated results and Git history for completed development records. Do not create duplicate handovers, planning registers or evidence packages.

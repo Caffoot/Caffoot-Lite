@@ -1,0 +1,7 @@
+# Caffoot Lite v2.2.2 — Active Handover
+
+**v2.2.2 is unreleased.** Development branch: `V2.2.2`. This is the documentation preparation record, not release acceptance.
+
+- **Scope and evidence:** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for the merged baseline, the Rack and Devices corrections and outstanding checks. Keep detailed decisions and results in their source issues and Actions runs.
+- **Documentation:** [candidate guides](../how-tos/features-and-instructions/v2.2.2/README.md) and [draft release notes](../historical/release-notes/Release-Notes-v2.2.2.md). Preserve approved earlier versions and screenshots. The candidate configuration retains an editable `Europe/London` example.
+- **Pending:** complete-volume recovery, applicable manual checks and final release verification. The core runtime versions in the published v2.2.1 image are verified on AMD64 and ARM64. The AMD64 Alpine package inventory was obtained; the full ARM64 package inventory and SBOM completeness remain unverified. See the [dependency record](../technical-details/Dependencies.md) for the exact published image digest. This does not verify the future v2.2.2 image. About, Help & Guides and publication verifier work is separate. The affected Devices development checks are recorded in [Development Status](../development-guide/Development-Status.md#v222-candidate); they are not final release acceptance.

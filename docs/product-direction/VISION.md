@@ -101,6 +101,8 @@ Features should earn their place by making the product more useful, not by makin
 
 Caffoot Lite v2.2.1 builds on v2.2 with improvements to saving personal details, temporary sign-in messages and network rack controls. Read the [v2.2.1 guides](../how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](../historical/release-notes/Release-Notes-v2.2.1.md).
 
+See the [roadmap](../../ROADMAP.md) for maintenance scope. Broader product proposals are not part of the maintenance release.
+
 <a id="current-development-target--unreleased-v22"></a>
 
 Caffoot Lite provides self-hosted device inventory, subnet-first IPv4 IPAM, rack documentation, Audit Trail, a refreshed interface, a central SQLite database, permissions, multi-user access and multi-factor authentication.
