@@ -609,8 +609,11 @@ class RepositoryStandardsTests(unittest.TestCase):
         self.assertEqual(select_test_groups(' racks, devices, racks '), ['racks', 'devices'])
         self.assertEqual(select_test_groups('', release_verification=True), list(APPLICATION_GROUPS))
         self.assertEqual(select_test_groups('', release_verification=True, backend=True),
-                         [*APPLICATION_GROUPS, 'release'])
+                         [group for group in APPLICATION_GROUPS if group != 'dashboard'] + ['release'])
         self.assertEqual(select_test_groups('release', backend=True), ['release'])
+        self.assertEqual(select_test_groups('dashboard'), ['dashboard'])
+        with self.assertRaises(ValueError):
+            select_test_groups('dashboard', backend=True)
         for sections in ('', 'racks,', 'unknown', 'release'):
             with self.subTest(sections=sections), self.assertRaises(ValueError):
                 select_test_groups(sections)
@@ -619,6 +622,8 @@ class RepositoryStandardsTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         for group in APPLICATION_GROUPS:
             self.assertTrue(list((root / 'tests' / group).glob('*.cjs')), group)
+        for group in select_test_groups('', release_verification=True, backend=True):
+            self.assertTrue(list((root / 'tests' / group).glob('test_*.py')), group)
         for file in native_test_files(APPLICATION_GROUPS):
             self.assertTrue((root / 'tests' / file).is_file(), file)
 
