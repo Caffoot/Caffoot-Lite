@@ -395,7 +395,7 @@ class AuthenticationTests(unittest.TestCase):
                         target = staff
                     else:
                         target = self.database.execute('INSERT INTO roles(role_key,name) VALUES(?,?)',
-                                                       (username, username)).lastrowid
+                                                       (username.replace('-', '_'), username)).lastrowid
                         self.database.execute('INSERT INTO account_roles VALUES(?,?)', (staff, target))
                 _, secret = start_required_mfa_enrolment(self.database, username, self.password)
                 with self.assertRaises(PermissionError):
