@@ -12,9 +12,15 @@ async function checkServiceDesk({page}) {
   await form.locator('[name="subject"]').fill('Fictional <img src=x> fault');
   await form.locator('[name="description"]').fill('Original fault description');
   await form.locator('[name="attachments"]').setInputFiles({name: 'original.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional original file')});
+  const created = page.waitForResponse(r => r.url().endsWith('/api/service-desk/it/tickets') && r.request().method() === 'POST');
   await page.locator('button[form="service-desk-create-form"]').click();
+  const response = await created;
+  assert.equal(response.status(), 201, await response.text());
+  const ticket = await response.json();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.locator('[data-ticket-rows] [data-ticket-open="' + ticket.id + '"]').first().click();
   await page.locator('[data-ticket-tabs]').waitFor();
-  assert.equal(await page.locator('[data-ticket-window] img[src="x"]').count(), 0);
+  assert.equal(await page.locator('.service-desk-dialog img[src="x"]').count(), 0);
   const tabs = page.locator('[data-ticket-tabs] [role="tab"]');
   await tabs.first().focus();
   await page.keyboard.press('End');

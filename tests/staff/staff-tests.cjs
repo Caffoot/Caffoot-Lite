@@ -19,9 +19,10 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.locator('#preview-confirmPassword').fill('Fictional staff password');
   await form.locator('button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
-  const response = await context.request.get(address + '/api/staff-members?q=Morgan');
-  const saved = (await response.json()).staffMembers.find(item => item.firstName === 'Morgan');
-  assert.ok(saved.accountId);
+  const response = await context.request.get(address + '/api/staff-members?query=Morgan');
+  assert.equal(response.status(), 200, await response.text());
+  const saved = (await response.json()).staffMembers.find(item => item.firstName === 'Morgan' && item.lastName === 'Reed');
+  assert.ok(saved?.accountId);
   await page.locator('[data-staff-action="staff-edit"]').click();
   await page.locator('#preview-jobTitle').fill('Unsaved engineer');
   // A genuine concurrent change must keep the unsaved form and offer an explicit refresh.

@@ -47,7 +47,7 @@ async function checkSettings(session) {
   const devices = page.locator('[data-optional-feature="devices"]');
   await devices.waitFor();
   page.once('dialog', dialog => dialog.dismiss());
-  await devices.uncheck();
+  await devices.click();
   assert.ok(await devices.isChecked());
   assert.deepEqual(await state(page), before);
   // A rejected feature save restores the saved switch value and explains the failure.
@@ -56,8 +56,10 @@ async function checkSettings(session) {
     else await route.continue();
   });
   page.once('dialog', dialog => dialog.accept());
-  await devices.uncheck();
-  await page.waitForFunction(() => document.querySelector('[data-optional-feature="devices"]')?.checked);
+  const rejected = page.waitForResponse(r => r.url().endsWith('/api/settings/features') && r.request().method() === 'POST');
+  await devices.click();
+  assert.equal((await rejected).status(), 503);
+  await page.locator('[data-optional-feature="devices"]:checked:enabled').waitFor();
   assert.deepEqual(await state(page), before);
   await page.unroute('**/api/settings/features');
   await page.locator('[data-action="select-settings-tab"][data-tab="email-templates"]').click();

@@ -154,7 +154,9 @@ with sqlite3.connect(sys.argv[1]) as db:
     assert.ok(await done.isDisabled());
     assert.ok(await close.isDisabled());
     await page.keyboard.press('Escape');
-    assert.ok(await modal.isVisible());
+    // The outer workspace wrapper has no visible box of its own.
+    await modal.getByRole('dialog').waitFor({state: 'visible'});
+    assert.equal(await modal.count(), 1);
     await done.dispatchEvent('click');
     assert.equal(requests, 1);
     session.python(`import sqlite3,sys

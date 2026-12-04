@@ -13,6 +13,8 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   await page.locator('#supplier-name').fill('Cancelled supplier');
   await page.locator('[data-supplier-form] [data-action="close-modal"]').click();
+  await page.locator('#discard-dialog [data-action="discard-device-form-changes"]').click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
   assert.equal((await (await context.request.get(address + '/api/suppliers')).json()).suppliers.length, 0);
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   await page.locator('#supplier-name').fill('Fictional <img src=x> Supplier');
@@ -23,7 +25,7 @@ async function checkSuppliers({page, context, address}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('suppliers'));
-  assert.ok(await page.getByText('Fictional <img src=x> Supplier', {exact: true}).first().isVisible());
+  await page.locator('#supplier-directory-rows').getByText('Fictional <img src=x> Supplier', {exact: true}).waitFor();
   const name = 'Fictional <img src=x> Supplier';
   await page.locator('#supplier-directory-rows tr').filter({hasText: name}).getByRole('button', {name: 'View', exact: true}).click();
   const supplier = (await (await context.request.get(address + '/api/suppliers')).json()).suppliers.find(item => item.name === name);
