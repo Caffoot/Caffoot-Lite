@@ -109,17 +109,42 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(records['guest']['virtualHostId'], '')
         self.assertEqual(records['guest']['previousVirtualHosts'], history)
 
-        # A confirmed deletion resolves the remaining guest without deleting its record.
-        remaining = self.device('remaining-guest', type='Server - Virtual', isVirtual=True,
-                                virtualHostId='host', virtualPlatform='KVM', mountType='Not Applicable')
-        self.assertEqual(remaining['virtualHostId'], 'host')
-        decision = dict(remaining, virtualHostId='',
-                        previousVirtualHosts=[dict(hostId='host', action='unassign')])
-        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', self.reserve('host'),
-                        related_devices=[dict(deviceId='remaining-guest', revision=0, record=decision)]))
+        # Resolve all current guests together, preserving existing history and unrelated legacy references.
+        destination = self.device('destination', type='Server - Physical',
+                                  typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='Proxmox VE'))
+        legacy = self.device('legacy-guest', type='Server - Virtual', isVirtual=True,
+                             virtualHostId='historical-host', virtualPlatform='KVM', mountType='Not Applicable')
+        guests = [self.device(identity, type='Server - Virtual', isVirtual=True, virtualHostId='host',
+                              virtualPlatform='KVM', mountType='Not Applicable',
+                              previousVirtualHosts=[dict(hostId='older-host', action='unassign')])
+                  for identity in ('unassigned', 'reassigned', 'retired')]
+        decisions = [dict(item, virtualHostId='', previousVirtualHosts=item['previousVirtualHosts'] +
+                          [dict(hostId='host', action=action)])
+                     for item, action in zip(guests, ('unassign', 'host:destination', 'retire'))]
+        decisions[1].update(virtualHostId='destination', virtualPlatform='Proxmox VE',
+                            previousVirtualPlatforms=[dict(hostId='host', platform='KVM')])
+        decisions[2]['status'] = 'Retired'
+        changes = [dict(deviceId=item['id'], revision=0, record=item) for item in decisions]
+        revision = self.reserve('host')
+        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                              'host', revision, related_devices=changes[:-1])
+        # A supplied change is not necessarily a valid resolution.
+        for invalid in (dict(decisions[0], virtualHostId='host'),
+                        dict(decisions[0], previousVirtualHosts=[]),
+                        dict(decisions[0], status='Retired'),
+                        dict(decisions[1], virtualHostId='historical-host',
+                             previousVirtualHosts=guests[1]['previousVirtualHosts'] +
+                             [dict(hostId='host', action='host:historical-host')]),
+                        dict(decisions[1], virtualPlatform='KVM')):
+            rejected = [dict(change, record=invalid) if change['deviceId'] == invalid['id'] else change
+                        for change in changes]
+            self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                                  'host', revision, related_devices=rejected)
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', revision, related_devices=changes))
         records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
-        self.assertEqual(records, {'guest': dict(guest, status='Retired', virtualHostId='',
-                         previousVirtualHosts=history), 'remaining-guest': decision})
+        expected = [dict(guest, status='Retired', virtualHostId='', previousVirtualHosts=history),
+                    destination, legacy, *decisions]
+        self.assertEqual(records, {item['id']: item for item in expected})
 
     def test_catalogues_and_dependent_records(self):
         self.device(location='Office')
