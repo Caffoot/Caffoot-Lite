@@ -352,6 +352,41 @@ async function checkRackNavigation(page, rackId) {
   assert.deepEqual(savedRecords(await state(page)), before);
 }
 
+// Check the full Rack page, not the intentionally scrollable elevation or table.
+async function checkRackLayout(page, rackId) {
+  const overflowing = [];
+  for (const width of [320, 390, 1440]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({width, height: 950});
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+    for (const face of ['front', 'rear']) {
+      await openRack(page, 'rack', face);
+      const result = await page.evaluate(() => {
+        const width = innerWidth, scrollWidth = document.documentElement.scrollWidth;
+        const outside = scrollWidth > width ? [...document.body.querySelectorAll('*')].filter(element => {
+          const bounds = element.getBoundingClientRect();
+          if (!bounds.width || bounds.right <= width) return false;
+          for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowX !== 'visible' && parent.getBoundingClientRect().right <= width) return false;
+          }
+          return true;
+        }).map(element => {
+          const bounds = element.getBoundingClientRect(), style = getComputedStyle(element);
+          return {element: element.tagName, id: element.id, classes: element.getAttribute('class'),
+            right: bounds.right, width: bounds.width, minWidth: style.minWidth,
+            display: style.display, columns: style.gridTemplateColumns, overflowX: style.overflowX};
+        }).sort((a, b) => b.right - a.right).slice(0, 15) : [];
+        return {width, scrollWidth, outside};
+      });
+      console.log('Rack layout:', JSON.stringify({theme, face, ...result}));
+      if (result.scrollWidth > result.width) overflowing.push({width, theme, face, scrollWidth: result.scrollWidth});
+    }
+  }
+  await page.setViewportSize({width: 1440, height: 950});
+  await page.evaluate(() => caffootSetTheme('light'));
+  await openRack(page, rackId);
+  assert.deepEqual(overflowing, [], 'Full Rack page must fit the viewport');
+}
+
 async function checkPrinting(page, context, rackId) {
   const before = savedRecords(await state(page));
   // Capture only the print output; the application's print function builds the whole document.
@@ -522,6 +557,7 @@ async function checkRacks(session) {
   await checkPlacement(session, rackId);
   const accessories = await checkAccessories(session.page, rackId);
   await checkRackNavigation(session.page, rackId);
+  await checkRackLayout(session.page, rackId);
   await checkPrinting(session.page, session.context, rackId);
   await checkShelfEditor(session.page);
   await checkAccessAndReservations(session, rackId);
