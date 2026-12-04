@@ -342,7 +342,9 @@ async function checkRackNavigation(page, rackId) {
   assert.match(await directory.innerText(), /2 accessories · 1 vertical 0U rails/);
   await directory.click();
   await page.waitForFunction(() => activeRackTab === 'equipment');
-  assert.ok(await page.getByText('Test Patch Panel', {exact: true}).first().isVisible());
+  // The hidden rack elevation also contains this name; check the Equipment tab.
+  const panel = page.locator('section[aria-label="Mounted equipment"]');
+  await panel.getByRole('cell', {name: 'Test Patch Panel', exact: true}).waitFor({state: 'visible'});
   await page.locator('[data-action="select-rack-tab"][data-tab="settings"]').click();
   await page.waitForFunction(() => activeRackTab === 'settings');
   await page.locator('[data-action="select-rack-tab"][data-tab="view"]').click();
