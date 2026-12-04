@@ -386,6 +386,9 @@ async function checkRackLayout({page, context, address}) {
       }
       const result = await page.evaluate(() => {
         const width = innerWidth, scrollWidth = document.documentElement.scrollWidth;
+        const button = document.querySelector('.racks-header-actions button');
+        const header = button.closest('.header');
+        const contained = button.getBoundingClientRect().right <= header.getBoundingClientRect().right;
         const outside = scrollWidth > width ? [...document.body.querySelectorAll('*')].filter(element => {
           const bounds = element.getBoundingClientRect();
           if (!bounds.width || bounds.right <= width) return false;
@@ -399,11 +402,18 @@ async function checkRackLayout({page, context, address}) {
             right: bounds.right, width: bounds.width, minWidth: style.minWidth,
             display: style.display, columns: style.gridTemplateColumns, overflowX: style.overflowX};
         }).sort((a, b) => b.right - a.right).slice(0, 15) : [];
-        return {width, scrollWidth, outside};
+        return {width, scrollWidth, outside, headerWrap: getComputedStyle(header).flexWrap, contained};
       });
       console.log('Rack layout:', JSON.stringify({rackId, height, theme, face, ...result}));
+      assert.equal(result.headerWrap, width <= 360 ? 'wrap' : 'nowrap', 'Rack header wrapping breakpoint');
+      if (width <= 360) assert.ok(result.contained, 'Add Rack must fit inside the Rack header');
       if (result.scrollWidth > result.width) overflowing.push({width, theme, face, scrollWidth: result.scrollWidth});
     }
+  }
+  const header = page.locator('.section-page-header > .header').filter({has: page.locator('.racks-header-actions')});
+  for (const [width, wrap] of [[360, 'wrap'], [361, 'nowrap']]) {
+    await page.setViewportSize({width, height: 700});
+    assert.equal(await header.evaluate(element => getComputedStyle(element).flexWrap), wrap, `Rack header at ${width}px`);
   }
   await page.setViewportSize({width: 1440, height: 950});
   await page.evaluate(() => caffootSetTheme('light'));
