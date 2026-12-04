@@ -2,9 +2,9 @@
 
 ## Scope And How To Read This Reference
 
-This reference describes the current Caffoot Lite v2.2.1 application (database schema 32), at published main [15a8fe8](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390), using the saved analysis at development checkpoint [30d1122](https://github.com/Caffoot/Caffoot-Lite/tree/30d1122a378c22fbfa11207ca1e13e9754bd7dd5). The draft differs from main in the Lifecycle Dashboard reset scheduling correction (Chromium verified) and the Department management correction in `interface/staff-directory.js` (Chromium verified). Relative source links identify the draft locations; the Department entries include the four added callbacks. Earlier versions are mentioned only where the current application retains a compatibility requirement, or where an existing source identifier must be reproduced accurately.
+This reference describes the current Caffoot Lite v2.2.1 application (database schema 32), at published main [15a8fe8](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390), using the saved analysis at development checkpoint [30d1122](https://github.com/Caffoot/Caffoot-Lite/tree/30d1122a378c22fbfa11207ca1e13e9754bd7dd5). Draft #531 additionally contains the verified Lifecycle Dashboard and Department corrections, the Service Desk attachment download correction, and the owner-approved security maintenance. The affected backend source locations and TLS worker methods are updated against [ff1808a](https://github.com/Caffoot/Caffoot-Lite/tree/ff1808ae859838d4a71f359d8d712bd738255652). Relative links identify draft locations; this does not establish exhaustive caller resolution. Earlier versions are mentioned only where the current application retains a compatibility requirement, or where an existing source identifier must be reproduced accurately.
 
-The inventory covers **600 Python and 3,077 JavaScript definitions in 100 runtime files**, including nested functions and callbacks. HTML event entry points are separate. Third-party QRCode.js, generated CSS, tests, website/build tooling and historical applications are excluded.
+The inventory covers **603 Python and 3,077 JavaScript definitions in 100 runtime files**, including nested functions and callbacks. HTML event entry points are separate. Third-party QRCode.js, generated CSS, tests, website/build tooling and historical applications are excluded.
 
 Each entry links to its definition (line:column). Purpose is retained where the saved analysis gives a specific description; a missing description is not a claim about behaviour. “Called from” gives recorded direct caller locations; L means the same module. “Supplied to” identifies callback registration; “Other refs” are references that may be indirect. Multiple locations are comma-separated. These are static observations, not runtime coverage. A source location may contain more than one callback; the column distinguishes definitions. Follow the linked source for exact signatures, return values and dependencies.
 
@@ -102,7 +102,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 | [backend/supplier_schema.py](../../backend/supplier_schema.py) | 1 |
 | [backend/suppliers.py](../../backend/suppliers.py) | 40 |
 | [backend/ticket_software.py](../../backend/ticket_software.py) | 4 |
-| [backend/tls.py](../../backend/tls.py) | 2 |
+| [backend/tls.py](../../backend/tls.py) | 5 |
 | [interface/application.js](../../interface/application.js) | 2047 |
 | [interface/email-templates.js](../../interface/email-templates.js) | 71 |
 | [interface/equipment.js](../../interface/equipment.js) | 96 |
@@ -124,39 +124,39 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 - [queue_mail_task · 40:1](../../backend/account_email.py#L40) — Use the shared bounded queue without logging recipients or message content. · Called from L77; backend/service_desk_email.py:17
 - [deliver · 45:5](../../backend/account_email.py#L45) · Owner: queue_mail_task@40 · No resolved direct caller · Other refs L55
-- [queue_email · 62:1](../../backend/account_email.py#L62) — Queue an account message with the established plain-text security fallback. · Called from L263; backend/server.py:1924
+- [queue_email · 62:1](../../backend/account_email.py#L62) — Queue an account message with the established plain-text security fallback. · Called from L263; backend/server.py:1898
 - [send · 64:5](../../backend/account_email.py#L64) · Owner: queue_email@62 · No resolved direct caller · Other refs L77; interface/screens/navigation.html:4; interface/screens/settings.html:108,186
 - [email_proof_secret · 80:1](../../backend/account_email.py#L80) — Keep the short-code signing key beside the database, outside SQLite. A private backup must include this file. Never replace a missing key while usable challenges remain: the operator must restore the matching backup. · Called from L140,189
 - [_digest · 117:1](../../backend/account_email.py#L117) · Called from L189,157
 - [email_attempts_remaining · 126:1](../../backend/account_email.py#L126) — Keep the five-failure budget across resends, peers and server restarts. · Called from L149,184,204
-- [issue_email_proof · 135:1](../../backend/account_email.py#L135) — Replace one challenge without resetting its account's failed-attempt budget. · Called from backend/server.py:1915
-- [confirm_email_proof · 166:1](../../backend/account_email.py#L166) — Consume one account-bound code atomically; failed guesses are durable. · Called from backend/server.py:1929
-- [security_recipients · 233:1](../../backend/account_email.py#L233) — Only verified addresses receive account-security notices. · Called from L283,286; backend/server.py:166,1932,1933,711,712,791
-- [notify_security_change · 248:1](../../backend/account_email.py#L248) — Report queue admission only; delivery remains optional and untracked. · Called from L290; backend/server.py:720,791,1860,1934,1293
+- [issue_email_proof · 135:1](../../backend/account_email.py#L135) — Replace one challenge without resetting its account's failed-attempt budget. · Called from backend/server.py:1889
+- [confirm_email_proof · 166:1](../../backend/account_email.py#L166) — Consume one account-bound code atomically; failed guesses are durable. · Called from backend/server.py:1903
+- [security_recipients · 233:1](../../backend/account_email.py#L233) — Only verified addresses receive account-security notices. · Called from L283,286; backend/server.py:166,1906,1907,711,712,791
+- [notify_security_change · 248:1](../../backend/account_email.py#L248) — Report queue admission only; delivery remains optional and untracked. · Called from L290; backend/server.py:720,791,1834,1908,1293
 - [role_change_notifications · 272:1](../../backend/account_email.py#L272) — Attempt existing notices after commit without affecting the saved change. · Called from backend/server.py:1447
 - [record_blocked_sign_in · 302:1](../../backend/account_email.py#L302) — Record one blocked-attempt alert per peer/account window, without secrets. · Called from backend/server.py:790
 
 ## backend/account_security.py
 
 - [change_own_password · 13:1](../../backend/account_security.py#L13) — Require the current password; update the hash in one transaction. · No resolved direct caller
-- [begin_mfa_enrolment · 35:1](../../backend/account_security.py#L35) — Generate a pending secret, never mark MFA confirmed before proof. · No resolved direct caller
-- [complete_mfa_enrolment · 59:1](../../backend/account_security.py#L59) — Confirm a pending authenticator secret only after valid TOTP proof. · No resolved direct caller
-- [_pending_mandatory_mfa_account · 80:1](../../backend/account_security.py#L80) — Recheck the password and current setup requirement while writes are locked. · Called from L97,133
-- [start_required_mfa_enrolment · 93:1](../../backend/account_security.py#L93) — Return a pending authenticator only after fresh, eligible password proof. · Called from backend/server.py:701
-- [_record_mfa_change · 112:1](../../backend/account_security.py#L112) — Record only the enrolment status, then revoke sessions and email proofs. · Called from L137,162
-- [confirm_required_mfa_enrolment · 129:1](../../backend/account_security.py#L129) — Confirm password and authenticator together; require a fresh normal sign-in. · Called from backend/server.py:708
-- [remove_own_mfa · 145:1](../../backend/account_security.py#L145) — Allow an eligible account owner to remove MFA with both current proofs. · Called from backend/server.py:1666
+- [begin_mfa_enrolment · 35:1](../../backend/account_security.py#L35) — Return the current pending secret after checking the signed-in account and password under the write lock. · Called from backend/server.py:1679
+- [complete_mfa_enrolment · 59:1](../../backend/account_security.py#L59) — Confirm the pending authenticator once after checking the live session and current code under the write lock. · Called from backend/server.py:1687
+- [_pending_mandatory_mfa_account · 78:1](../../backend/account_security.py#L78) — Recheck the password and current setup requirement while writes are locked. · Called from L95,131
+- [start_required_mfa_enrolment · 91:1](../../backend/account_security.py#L91) — Return a pending authenticator only after fresh, eligible password proof. · Called from backend/server.py:701
+- [_record_mfa_change · 110:1](../../backend/account_security.py#L110) — Record only the enrolment status, then revoke sessions and email proofs. · Called from L71,135,160
+- [confirm_required_mfa_enrolment · 127:1](../../backend/account_security.py#L127) — Confirm password and authenticator together; require a fresh normal sign-in. · Called from backend/server.py:708
+- [remove_own_mfa · 143:1](../../backend/account_security.py#L143) — Allow an eligible account owner to remove MFA with both current proofs. · Called from backend/server.py:1667
 
 ## backend/accounts.py
 
-- [hash_password · 16:1](../../backend/accounts.py#L16) · Called from backend/account_email.py:218; backend/account_security.py:22; L57; backend/permissions.py:250,62; backend/recover_admin.py:19; backend/server.py:1737; backend/sessions.py:147
-- [verify_password · 24:1](../../backend/accounts.py#L24) · Called from backend/account_email.py:215; backend/account_security.py:20,43,156; backend/authentication.py:32; backend/server.py:1907,748,1682,1735; backend/sessions.py:144
+- [hash_password · 16:1](../../backend/accounts.py#L16) · Called from backend/account_email.py:218; backend/account_security.py:22; L57; backend/permissions.py:250,62; backend/recover_admin.py:19; backend/server.py:1710; backend/sessions.py:147
+- [verify_password · 24:1](../../backend/accounts.py#L24) · Called from backend/account_email.py:215; backend/account_security.py:20,45,154; backend/authentication.py:32; backend/server.py:1881,748,1708; backend/sessions.py:144
 - [bootstrap_first_admin · 43:1](../../backend/accounts.py#L43) — Create only the first administrator; enrolment remains mandatory. · Called from backend/server.py:737
 - [confirm_admin_mfa · 68:1](../../backend/accounts.py#L68) — Activate first-admin MFA only after an authenticator code verifies. · Called from backend/server.py:760
 
 ## backend/application_integrity.py
 
-- [validate_detached_application_state · 15:1](../../backend/application_integrity.py#L15) — Keep legacy diagnostics strict; only explicit live callers allow basic IPs. · Called from L120; backend/import_review.py:29,102; backend/reset_inventory.py:101
+- [validate_detached_application_state · 15:1](../../backend/application_integrity.py#L15) — Keep legacy diagnostics strict; only explicit live callers allow basic IPs. · Called from L120; backend/import_review.py:29,102; backend/reset_inventory.py:99
 - [validate_live_application_state · 118:1](../../backend/application_integrity.py#L118) — Validate saved application data while retaining strict legacy import rules. · Called from backend/collection_saves.py:53,197,340,459; backend/device_catalogue.py:139; backend/device_saves.py:332,230,439; backend/ipam_linking.py:68; backend/ipam_repair.py:94; backend/ipam_saves.py:36,100
 
 ## backend/assignment_closure.py
@@ -171,26 +171,26 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [_safe_audit_value · 34:1](../../backend/audit_events.py#L34) · Called from L90,91,56,68,129,132
 - [safe_device_differences · 46:1](../../backend/audit_events.py#L46) — Bounded, non-sensitive before/after data for updated device fields. · Called from backend/collection_saves.py:455; backend/device_saves.py:132,257
 - [safe_inventory_differences · 75:1](../../backend/audit_events.py#L75) — Safe structural before/after details for approved IPAM and Rack changes. Omit fields with unsafe, complex or excessively long values. A record's private notes and arbitrary extra properties are never captured, even for full administrators. · Called from backend/collection_saves.py:476,230,103; backend/ipam_saves.py:112,56
-- [attribute_event · 99:1](../../backend/audit_events.py#L99) · Called from L166; backend/collection_saves.py:378,107,252,482; backend/device_catalogue.py:198; backend/device_saves.py:362,466,279; backend/ipam_repair.py:116; backend/ipam_saves.py:60,119; backend/reset_inventory.py:156; backend/settings_saves.py:59
-- [audit_subject · 114:1](../../backend/audit_events.py#L114) — Capture only a caller's explicit, bounded event-time subject fields. Identity is not proof that a record survived deletion, import or reset. The original audit label remains unchanged. · Called from L151; backend/collection_saves.py:360,366,363,371,474,454,228,102; backend/device_catalogue.py:181; backend/device_saves.py:354,357,131,453,456,461,256,272; backend/history_permissions.py:182; backend/ipam_repair.py:91; backend/ipam_saves.py:111,55; backend/reset_inventory.py:128,122; backend/settings_saves.py:49; backend/staff_employment.py:41
-- [record_actor_event · 137:1](../../backend/audit_events.py#L137) — Append one sanitised, attributable security/account event. Call only inside an already-authorised mutation transaction. Passing safe, explicit field/value details is the caller's responsibility. Never pass passwords, MFA values, tokens or secret-bearing objects. · Called from backend/account_email.py:223; backend/account_security.py:117; backend/device_assignments.py:219; backend/device_catalogue.py:108; backend/device_handovers.py:106; backend/device_stock.py:97,156; backend/email_templates.py:125,100,163; backend/equipment_associations.py:231; backend/equipment_lifecycle.py:240,294,184,193; backend/equipment_suppliers.py:80,124,163; backend/feature_settings.py:62; backend/ipam_linking.py:77,81; backend/permissions.py:72,172,178,257,139,224; backend/profiles.py:123,277,313,181; backend/recover_admin.py:35; backend/roles.py:304; backend/server.py:1705,1745,1768,1778; backend/service_desk_settings.py:125,88; backend/sessions.py:151; backend/shared_devices.py:152; backend/staff_directory.py:327,249,281; backend/staff_employment.py:36; backend/stock_circulation.py:87,93; backend/stock_corrections.py:207; backend/stock_intake.py:453; backend/suppliers.py:228
+- [attribute_event · 99:1](../../backend/audit_events.py#L99) · Called from L166; backend/collection_saves.py:378,107,252,482; backend/device_catalogue.py:198; backend/device_saves.py:362,466,279; backend/ipam_repair.py:116; backend/ipam_saves.py:60,119; backend/reset_inventory.py:157; backend/settings_saves.py:59
+- [audit_subject · 114:1](../../backend/audit_events.py#L114) — Capture only a caller's explicit, bounded event-time subject fields. Identity is not proof that a record survived deletion, import or reset. The original audit label remains unchanged. · Called from L151; backend/collection_saves.py:360,366,363,371,474,454,228,102; backend/device_catalogue.py:181; backend/device_saves.py:354,357,131,453,456,461,256,272; backend/history_permissions.py:182; backend/ipam_repair.py:91; backend/ipam_saves.py:111,55; backend/reset_inventory.py:129,123; backend/settings_saves.py:49; backend/staff_employment.py:41
+- [record_actor_event · 137:1](../../backend/audit_events.py#L137) — Append one sanitised, attributable security/account event. Call only inside an already-authorised mutation transaction. Passing safe, explicit field/value details is the caller's responsibility. Never pass passwords, MFA values, tokens or secret-bearing objects. · Called from backend/account_email.py:223; backend/account_security.py:115; backend/device_assignments.py:219; backend/device_catalogue.py:108; backend/device_handovers.py:106; backend/device_stock.py:97,156; backend/email_templates.py:125,100,163; backend/equipment_associations.py:231; backend/equipment_lifecycle.py:240,294,184,193; backend/equipment_suppliers.py:80,124,163; backend/feature_settings.py:62; backend/ipam_linking.py:77,81; backend/permissions.py:72,172,178,257,139,224; backend/profiles.py:123,277,313,181; backend/recover_admin.py:35; backend/roles.py:304; backend/server.py:1718,1742,1752; backend/service_desk_settings.py:125,88; backend/sessions.py:151; backend/shared_devices.py:152; backend/staff_directory.py:327,249,281; backend/staff_employment.py:36; backend/stock_circulation.py:87,93; backend/stock_corrections.py:207; backend/stock_intake.py:453; backend/suppliers.py:228
 
 ## backend/authentication.py
 
-- [verify_active_password · 22:1](../../backend/authentication.py#L22) — Check a password without revealing whether an unknown account exists. · Called from backend/account_security.py:82; L43
+- [verify_active_password · 22:1](../../backend/authentication.py#L22) — Check a password without revealing whether an unknown account exists. · Called from backend/account_security.py:80; L43
 - [authenticate · 36:1](../../backend/authentication.py#L36) — Return an active account ID only after required credential proofs. Wider Read or Edit access, additional enabled roles and administrators require MFA. Staff Member alone may use a password unless already enrolled. · Called from backend/sessions.py:65 · Other refs interface/screens/settings.html:84
 
 ## backend/collection_saves.py
 
-- [change_inventory_record · 20:1](../../backend/collection_saves.py#L20) — Create, update or delete one source-shaped record without replacing other inventory. · Called from backend/server.py:1542
-- [change_ipam_subnet_and_vlan_records · 115:1](../../backend/collection_saves.py#L115) — Save the published subnet form's linked subnet/VLAN edits as one transaction. · Called from backend/server.py:1567
+- [change_inventory_record · 20:1](../../backend/collection_saves.py#L20) — Create, update or delete one source-shaped record without replacing other inventory. · Called from backend/server.py:1543
+- [change_ipam_subnet_and_vlan_records · 115:1](../../backend/collection_saves.py#L115) — Save the published subnet form's linked subnet/VLAN edits as one transaction. · Called from backend/server.py:1568
 - [lambda@235 · 235:56](../../backend/collection_saves.py#L235) · Owner: change_ipam_subnet_and_vlan_records@115 · No resolved direct caller
-- [delete_subnet_with_dependencies · 260:1](../../backend/collection_saves.py#L260) — Published reviewed subnet deletion, including device detachment, in one save. · Called from backend/server.py:1559
-- [remove_linked_rack_shelf · 386:1](../../backend/collection_saves.py#L386) — Apply every reviewed device choice and shelf removal together, or none. Reuse device revisions and the existing five-minute reservations. The shelf preview is compared with its saved record; no extra locking table is needed. · Called from backend/server.py:1534
+- [delete_subnet_with_dependencies · 260:1](../../backend/collection_saves.py#L260) — Published reviewed subnet deletion, including device detachment, in one save. · Called from backend/server.py:1560
+- [remove_linked_rack_shelf · 386:1](../../backend/collection_saves.py#L386) — Apply every reviewed device choice and shelf removal together, or none. Reuse device revisions and the existing five-minute reservations. The shelf preview is compared with its saved record; no extra locking table is needed. · Called from backend/server.py:1535
 
 ## backend/deployment_settings.py
 
-- [validate_published_port · 5:1](../../backend/deployment_settings.py#L5) · Called from backend/server.py:2073
+- [validate_published_port · 5:1](../../backend/deployment_settings.py#L5) · Called from backend/server.py:2047
 
 ## backend/device_addresses.py
 
@@ -212,7 +212,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/device_catalogue.py
 
-- [change_device_catalogue · 16:1](../../backend/device_catalogue.py#L16) — Save Device type or location catalogue changes and affected Device records in one database transaction, with Devices Edit permission rechecked under the write lock. · Called from backend/server.py:1526
+- [change_device_catalogue · 16:1](../../backend/device_catalogue.py#L16) — Save Device type or location catalogue changes and affected Device records in one database transaction, with Devices Edit permission rechecked under the write lock. · Called from backend/server.py:1527
 
 ## backend/device_handovers.py
 
@@ -231,10 +231,10 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [_validate_device_identity_change · 57:1](../../backend/device_saves.py#L57) — Keep recorded equipment attached to the same type and physical identity. · Called from L104,199
 - [_prepare_related_guests · 77:1](../../backend/device_saves.py#L77) — Validate the published host/guest choices within the host transaction. · Called from L204,417
 - [_persist_related_guests · 123:1](../../backend/device_saves.py#L123) · Called from L251,445
-- [save_reserved_device · 136:1](../../backend/device_saves.py#L136) — Commit one reserved device change only if its original revision still matches. · Called from backend/server.py:1595
+- [save_reserved_device · 136:1](../../backend/device_saves.py#L136) — Commit one reserved device change only if its original revision still matches. · Called from backend/server.py:1596
 - [create_device_in_transaction · 290:1](../../backend/device_saves.py#L290) — Save the normal Device, allocation and audit within the caller’s transaction. · Called from L372; backend/device_stock.py:87
-- [create_device · 368:1](../../backend/device_saves.py#L368) — Create a normal Device and commit all of its related changes together. · Called from backend/server.py:1589
-- [delete_reserved_device · 383:1](../../backend/device_saves.py#L383) — Delete an exclusively reserved device and release its IPAM assignment. · Called from backend/server.py:1580
+- [create_device · 368:1](../../backend/device_saves.py#L368) — Create a normal Device and commit all of its related changes together. · Called from backend/server.py:1590
+- [delete_reserved_device · 383:1](../../backend/device_saves.py#L383) — Delete an exclusively reserved device and release its IPAM assignment. · Called from backend/server.py:1581
 
 ## backend/device_stock.py
 
@@ -276,7 +276,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/email_template_catalogue.py
 
-- [account_security_text · 209:1](../../backend/email_template_catalogue.py#L209) — Keep the working instructions and single-use code outside editable wording. · Called from backend/account_email.py:264; backend/email_templates.py:200; backend/server.py:1925
+- [account_security_text · 209:1](../../backend/email_template_catalogue.py#L209) — Keep the working instructions and single-use code outside editable wording. · Called from backend/account_email.py:264; backend/email_templates.py:200; backend/server.py:1899
 
 ## backend/email_templates.py
 
@@ -329,7 +329,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/equipment_lifecycle_schema.py
 
-- [seed_equipment_lifecycle_defaults · 6:1](../../backend/equipment_lifecycle_schema.py#L6) — Create the initial warning periods and equipment lifespan catalogue. · Called from L49; backend/reset_inventory.py:51
+- [seed_equipment_lifecycle_defaults · 6:1](../../backend/equipment_lifecycle_schema.py#L6) — Create the initial warning periods and equipment lifespan catalogue. · Called from L49; backend/reset_inventory.py:52
 - [migrate_equipment_lifecycle · 18:1](../../backend/equipment_lifecycle_schema.py#L18) · Called from backend/schema.py:297
 
 ## backend/equipment_supplier_schema.py
@@ -375,11 +375,11 @@ For functional journeys and security/transaction boundaries, see the [Function a
 ## backend/http_security.py
 
 - [session_cookie · 13:1](../../backend/http_security.py#L13) — Issue a host-only, HttpOnly, SameSite=Strict cookie. · Called from backend/server.py:797
-- [clear_session_cookie · 28:1](../../backend/http_security.py#L28) · Called from backend/server.py:647,1861
-- [read_session_cookie · 41:1](../../backend/http_security.py#L41) — Never accept a duplicate cookie name or malformed token. · Called from backend/import_drafts.py:25; backend/request_auth.py:64,73,89; backend/server.py:1440,863,1348,956,1398,1285,1289,1080,1095,1100,1202,1204,1206,1208,571,1585,1668,1822,1827
+- [clear_session_cookie · 28:1](../../backend/http_security.py#L28) · Called from backend/server.py:647,1835
+- [read_session_cookie · 41:1](../../backend/http_security.py#L41) — Never accept a duplicate cookie name or malformed token. · Called from backend/import_drafts.py:25; backend/request_auth.py:64,73,89; backend/server.py:1440,863,1348,956,1398,1285,1289,1080,1095,1100,1202,1204,1206,1208,571,1522,1586,1669,1681,1689,1796,1801
 - [new_csrf_token · 62:1](../../backend/http_security.py#L62) · No resolved direct caller
 - [check_csrf · 66:1](../../backend/http_security.py#L66) — Double-submit requests require a secret tied to the current session. · Called from backend/request_auth.py:76; backend/server.py:1080
-- [require_same_origin · 77:1](../../backend/http_security.py#L77) — Reject absent, malformed and cross-origin state-changing requests. · Called from backend/request_auth.py:74; backend/server.py:634,1415,1458,1866,1951,1982,822,897,898,997,1146,1147,1244,1245,1319,1321,1362
+- [require_same_origin · 77:1](../../backend/http_security.py#L77) — Reject absent, malformed and cross-origin state-changing requests. · Called from backend/request_auth.py:74; backend/server.py:634,1415,1458,1840,1925,1956,822,897,898,997,1146,1147,1244,1245,1319,1321,1362
 
 ## backend/import_commit.py
 
@@ -395,11 +395,11 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [ImportDrafts.__init__ · 18:5](../../backend/import_drafts.py#L18) · No resolved direct caller · Other refs backend/sessions.py:25,26; backend/login_throttle.py:15; backend/email_rendering.py:43,44
 - [ImportDrafts._identity · 24:5](../../backend/import_drafts.py#L24) · Called from L59,36
 - [ImportDrafts._get · 30:5](../../backend/import_drafts.py#L30) · Called from L70,98,117
-- [ImportDrafts.begin · 41:5](../../backend/import_drafts.py#L41) — Create a private draft only after authenticating and inspecting bytes. · No resolved direct caller · Other refs interface/application.js:3257; interface/screens/racks.html:90; interface/screens/ipam.html:59; backend/stock_reporting.py:88,89,90,92; backend/server.py:2019
-- [ImportDrafts.choose_access_point_mounts · 65:5](../../backend/import_drafts.py#L65) — Rebuild review from server-held original bytes and explicit choices. · No resolved direct caller · Other refs backend/server.py:2024
-- [ImportDrafts.confirm · 86:5](../../backend/import_drafts.py#L86) — Consume the draft once; require authentication and confirmation. · No resolved direct caller · Other refs interface/email-templates.js:139,272,349,556,590; interface/service-desk.js:281,282,382; interface/staff-directory.js:279,304,310,402,430,434; interface/application.js:219,521,522,2421,2599,2765,3439,4067,4145,4214,4369,4400,4690,5195,5382,5461,5600,7564,7594,7603,7830,7896,7902,8110,8470,8775,8778,9183,9193,9205,9213,9236,9254,9301,9540,9640,9645,9648,9650,9654,9661,9673,9679,9703,9777,10556,10670,11046,11149,11202,11206,11237,11240,11245,11342,11604,11616,11652,11660,11675,11691,11731,11801,11848,11963,11980; interface/sign-in.js:29,75,76,83,98,146,151,157,160,161,211,227,230,252,261,278,284,288; interface/screens/device-details.html:1,149,154,158,165,213; interface/screens/settings.html:219,296,298,300,302; interface/screens/device-management.html:112,114,200,211,213,226,228; interface/screens/racks.html:219; interface/screens/shared.html:136,138,140,152; interface/screens/ipam.html:353,355; interface/screens/users.html:13,71; interface/screens/my-account.html:9,64,72,78,96; backend/email_template_catalogue.py:161; backend/recover_admin.py:65; backend/stock_circulation.py:336; backend/suppliers.py:450; backend/import_commit.py:25; backend/server.py:128,599,603,604,614,629,686,688,1427,1472,1691,2037
-- [ImportDrafts.cancel · 115:5](../../backend/import_drafts.py#L115) · Called from L130 · Other refs interface/email-templates.js:555; interface/service-desk.js:392,393,1227,1262,1313,1427,1428; interface/suppliers.js:759,775,1024; interface/application.js:3025,4405,4548,5952,7563,7581,7602,7615,7641,8414,8786,8787,8788,8789,9226,9239,9244,9253,9258,9262,9476,10317,10331,10348,10600,10802,10871,10900,10974,11016,11576,11641; interface/equipment.js:241,256,340; interface/stock-intake.js:76,95,408,414,415,438,497,498,611,633; interface/screens/device-details.html:113,153,164,194,217,224; interface/screens/settings.html:1,218,301; interface/screens/migration.html:19,27; interface/screens/device-management.html:114,199,213,228; interface/screens/devices.html:142,259; interface/screens/racks.html:223,249,303,305; interface/screens/ipam.html:372,417; interface/screens/my-account.html:111; backend/ipam_linking.py:47; backend/import_review.py:51; backend/server.py:128,615,1600,2028
-- [ImportDrafts.cancel_authenticated · 120:5](../../backend/import_drafts.py#L120) — Cancel only with current authenticated full-import permissions. · No resolved direct caller · Other refs backend/server.py:2029
+- [ImportDrafts.begin · 41:5](../../backend/import_drafts.py#L41) — Create a private draft only after authenticating and inspecting bytes. · No resolved direct caller · Other refs interface/application.js:3257; interface/screens/racks.html:90; interface/screens/ipam.html:59; backend/stock_reporting.py:88,89,90,92; backend/server.py:1993
+- [ImportDrafts.choose_access_point_mounts · 65:5](../../backend/import_drafts.py#L65) — Rebuild review from server-held original bytes and explicit choices. · No resolved direct caller · Other refs backend/server.py:1998
+- [ImportDrafts.confirm · 86:5](../../backend/import_drafts.py#L86) — Consume the draft once; require authentication and confirmation. · No resolved direct caller · Other refs interface/email-templates.js:139,272,349,556,590; interface/service-desk.js:281,282,382; interface/staff-directory.js:279,304,310,402,430,434; interface/application.js:219,521,522,2421,2599,2765,3439,4067,4145,4214,4369,4400,4690,5195,5382,5461,5600,7564,7594,7603,7830,7896,7902,8110,8470,8775,8778,9183,9193,9205,9213,9236,9254,9301,9540,9640,9645,9648,9650,9654,9661,9673,9679,9703,9777,10556,10670,11046,11149,11202,11206,11237,11240,11245,11342,11604,11616,11652,11660,11675,11691,11731,11801,11848,11963,11980; interface/sign-in.js:29,75,76,83,98,146,151,157,160,161,211,227,230,252,261,278,284,288; interface/screens/device-details.html:1,149,154,158,165,213; interface/screens/settings.html:219,296,298,300,302; interface/screens/device-management.html:112,114,200,211,213,226,228; interface/screens/racks.html:219; interface/screens/shared.html:136,138,140,152; interface/screens/ipam.html:353,355; interface/screens/users.html:13,71; interface/screens/my-account.html:9,64,72,78,96; backend/email_template_catalogue.py:161; backend/recover_admin.py:65; backend/stock_circulation.py:336; backend/suppliers.py:450; backend/import_commit.py:25; backend/server.py:128,599,603,604,614,629,686,688,1427,1472,1684,2011
+- [ImportDrafts.cancel · 115:5](../../backend/import_drafts.py#L115) · Called from L130 · Other refs interface/email-templates.js:555; interface/service-desk.js:392,393,1227,1262,1313,1427,1428; interface/suppliers.js:759,775,1024; interface/application.js:3025,4405,4548,5952,7563,7581,7602,7615,7641,8414,8786,8787,8788,8789,9226,9239,9244,9253,9258,9262,9476,10317,10331,10348,10600,10802,10871,10900,10974,11016,11576,11641; interface/equipment.js:241,256,340; interface/stock-intake.js:76,95,408,414,415,438,497,498,611,633; interface/screens/device-details.html:113,153,164,194,217,224; interface/screens/settings.html:1,218,301; interface/screens/migration.html:19,27; interface/screens/device-management.html:114,199,213,228; interface/screens/devices.html:142,259; interface/screens/racks.html:223,249,303,305; interface/screens/ipam.html:372,417; interface/screens/my-account.html:111; backend/ipam_linking.py:47; backend/import_review.py:51; backend/server.py:128,615,1601,2002
+- [ImportDrafts.cancel_authenticated · 120:5](../../backend/import_drafts.py#L120) — Cancel only with current authenticated full-import permissions. · No resolved direct caller · Other refs backend/server.py:2003
 
 ## backend/import_review.py
 
@@ -427,9 +427,9 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [preview_inventory_counts · 195:1](../../backend/inventory.py#L195) — Count validated replacement inventory for the current import review without saving or approving it. · Called from backend/import_commit.py:40; backend/import_service.py:78
 - [counts · 201:5](../../backend/inventory.py#L201) · Owner: preview_inventory_counts@195 · Called from L209,210 · Other refs interface/screens/device-management.html:267; interface/screens/racks.html:42
 - [retain_protected_devices · 217:1](../../backend/inventory.py#L217) — Check the reviewed candidate against durable Device relationships. · Called from backend/import_service.py:72; L285
-- [_write_detached · 283:1](../../backend/inventory.py#L283) — Replace validated inventory inside the caller's transaction. · Called from backend/import_commit.py:41; L352; backend/reset_inventory.py:145
+- [_write_detached · 283:1](../../backend/inventory.py#L283) — Replace validated inventory inside the caller's transaction. · Called from backend/import_commit.py:41; L352; backend/reset_inventory.py:146
 - [stage_inventory · 343:1](../../backend/inventory.py#L343) — Save already-reviewed inventory as one complete database transaction. The protected import service calls this after its permission and review checks. · Called from backend/import_service.py:45
-- [reconstruct_inventory · 359:1](../../backend/inventory.py#L359) — Rebuild source-shaped collections; retain optional top-level settings. · Called from backend/collection_saves.py:33,125,273,402; backend/device_catalogue.py:38; backend/device_saves.py:315,171,413; backend/import_commit.py:39,42; backend/import_service.py:79; backend/ipam_linking.py:39; backend/ipam_repair.py:63; backend/ipam_saves.py:21,78; backend/reset_inventory.py:110
+- [reconstruct_inventory · 359:1](../../backend/inventory.py#L359) — Rebuild source-shaped collections; retain optional top-level settings. · Called from backend/collection_saves.py:33,125,273,402; backend/device_catalogue.py:38; backend/device_saves.py:315,171,413; backend/import_commit.py:39,42; backend/import_service.py:79; backend/ipam_linking.py:39; backend/ipam_repair.py:63; backend/ipam_saves.py:21,78; backend/reset_inventory.py:111
 
 ## backend/inventory_projection.py
 
@@ -439,7 +439,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 ## backend/ipam_linking.py
 
 - [unique_link_fields · 16:1](../../backend/ipam_linking.py#L16) — Reject repeated JSON fields in an explicit linking request. · No resolved direct caller · Other refs backend/server.py:1476
-- [link_device_to_ipam · 26:1](../../backend/ipam_linking.py#L26) — Recheck current identity, ownership and revision within one write lock. · Called from backend/server.py:1584
+- [link_device_to_ipam · 26:1](../../backend/ipam_linking.py#L26) — Recheck current identity, ownership and revision within one write lock. · Called from backend/server.py:1585
 
 ## backend/ipam_reconciliation.py
 
@@ -452,8 +452,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/ipam_saves.py
 
-- [change_independent_allocation · 11:1](../../backend/ipam_saves.py#L11) — Save or delete an unassigned IP allocation without altering device-owned links. · Called from backend/server.py:1551
-- [change_bulk_allocations · 68:1](../../backend/ipam_saves.py#L68) — Commit the published bulk IP reservation/release preview atomically. · Called from backend/server.py:1574
+- [change_independent_allocation · 11:1](../../backend/ipam_saves.py#L11) — Save or delete an unassigned IP allocation without altering device-owned links. · Called from backend/server.py:1552
+- [change_bulk_allocations · 68:1](../../backend/ipam_saves.py#L68) — Commit the published bulk IP reservation/release preview atomically. · Called from backend/server.py:1575
 
 ## backend/ipam_validation.py
 
@@ -470,19 +470,19 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [LoginThrottle.__init__ · 15:5](../../backend/login_throttle.py#L15) · No resolved direct caller · Other refs backend/sessions.py:25,26; backend/import_drafts.py:18; backend/email_rendering.py:43,44
 - [LoginThrottle._prune · 19:5](../../backend/login_throttle.py#L19) · Called from L48
 - [lambda@25 · 25:46](../../backend/login_throttle.py#L25) · Owner: LoginThrottle._prune@19 · No resolved direct caller
-- [LoginThrottle.allowed · 28:5](../../backend/login_throttle.py#L28) · No resolved direct caller · Other refs interface/service-desk.js:98,99,103; interface/staff-directory.js:90; interface/application.js:2580,2582,2586,2624,2626,3211,3819,7533,7535,7537,8230,8238,10138,10143; interface/stock-intake.js:693,694,695,700,710,736,1018,1019,1020; interface/screens/ipam.html:141; backend/service_desk.py:89,105,110,114,118,122,129,135,141,144,147,159; backend/request_auth.py:35; backend/email_templates.py:187,188; backend/role_policy.py:12; backend/stock_corrections.py:137,147,181; backend/service_desk_reporting.py:60,78,94,111; backend/authentication.py:15; backend/service_desk_reads.py:45,48; backend/audit_events.py:82,83,86; backend/stock_intake.py:46,214,215,275,277,372,374; backend/server.py:729,1663,1898
+- [LoginThrottle.allowed · 28:5](../../backend/login_throttle.py#L28) · No resolved direct caller · Other refs interface/service-desk.js:98,99,103; interface/staff-directory.js:90; interface/application.js:2580,2582,2586,2624,2626,3211,3819,7533,7535,7537,8230,8238,10138,10143; interface/stock-intake.js:693,694,695,700,710,736,1018,1019,1020; interface/screens/ipam.html:141; backend/service_desk.py:89,105,110,114,118,122,129,135,141,144,147,159; backend/request_auth.py:35; backend/email_templates.py:187,188; backend/role_policy.py:12; backend/stock_corrections.py:137,147,181; backend/service_desk_reporting.py:60,78,94,111; backend/authentication.py:15; backend/service_desk_reads.py:45,48; backend/audit_events.py:82,83,86; backend/stock_intake.py:46,214,215,275,277,372,374; backend/server.py:729,1664,1872
 - [LoginThrottle.remaining_seconds · 31:5](../../backend/login_throttle.py#L31) — Wait until enough counted failures expire to allow another proof. · Called from L29 · Other refs backend/request_auth.py:22
-- [LoginThrottle.failed · 43:5](../../backend/login_throttle.py#L43) · No resolved direct caller · Other refs interface/service-desk.js:660; interface/loader.js:4; interface/application.js:530,665,1134,8473,8479,8485,8494,8498,8501,8509,8520,8521,11500; interface/sign-in.js:58; interface/screens/audit-trail.html:47; interface/screens/my-account.html:108; backend/request_auth.py:42; backend/equipment_supplier_schema.py:53; backend/schema.py:418; backend/service_desk_email.py:171; backend/assignment_closure.py:98; backend/staff_directory.py:227; backend/equipment_associations.py:81; backend/stock_schema.py:597; backend/supplier_schema.py:119; backend/import_review.py:105; backend/account_email.py:136,168; backend/supplier_issue_schema.py:92; backend/import_commit.py:46; backend/server.py:704,714,749,762,1671,1854,1904; backend/shared_device_schema.py:218,225
-- [LoginThrottle.succeeded · 54:5](../../backend/login_throttle.py#L54) · No resolved direct caller · Other refs backend/request_auth.py:44; backend/server.py:719,755,764,1673
+- [LoginThrottle.failed · 43:5](../../backend/login_throttle.py#L43) · No resolved direct caller · Other refs interface/service-desk.js:660; interface/loader.js:4; interface/application.js:530,665,1134,8473,8479,8485,8494,8498,8501,8509,8520,8521,11500; interface/sign-in.js:58; interface/screens/audit-trail.html:47; interface/screens/my-account.html:108; backend/request_auth.py:42; backend/equipment_supplier_schema.py:53; backend/schema.py:418; backend/service_desk_email.py:171; backend/assignment_closure.py:98; backend/staff_directory.py:227; backend/equipment_associations.py:81; backend/stock_schema.py:597; backend/supplier_schema.py:119; backend/import_review.py:105; backend/account_email.py:136,168; backend/supplier_issue_schema.py:92; backend/import_commit.py:46; backend/server.py:704,714,749,762,1672,1828,1878; backend/shared_device_schema.py:218,225
+- [LoginThrottle.succeeded · 54:5](../../backend/login_throttle.py#L54) · No resolved direct caller · Other refs backend/request_auth.py:44; backend/server.py:719,755,764,1674
 - [LoginThrottle._key · 60:5](../../backend/login_throttle.py#L60) · Called from L35,46,55
 
 ## backend/mfa.py
 
-- [new_secret · 18:1](../../backend/mfa.py#L18) — Generate a unique 160-bit authenticator secret. · Called from backend/account_security.py:47,101; backend/accounts.py:53; backend/recover_admin.py:30; backend/server.py:1686
+- [new_secret · 18:1](../../backend/mfa.py#L18) — Generate a unique 160-bit authenticator secret. · Called from backend/account_security.py:50,99; backend/accounts.py:53; backend/recover_admin.py:30
 - [_secret_bytes · 23:1](../../backend/mfa.py#L23) · Called from L40,56
-- [provisioning_uri · 36:1](../../backend/mfa.py#L36) — Standard otpauth URI; a QR renderer will encode this exact value. · Called from backend/server.py:706,741,757,1690
+- [provisioning_uri · 36:1](../../backend/mfa.py#L36) — Standard otpauth URI; a QR renderer will encode this exact value. · Called from backend/server.py:706,741,757,1683
 - [code_at · 50:1](../../backend/mfa.py#L50) — RFC 6238 SHA1 TOTP with six digits and a 30-second period. · Called from L73
-- [verify_code · 63:1](../../backend/mfa.py#L63) — Accept adjacent time steps for clock drift; reject malformed input. · Called from backend/account_email.py:196; backend/account_security.py:69,134,157; backend/accounts.py:80; backend/authentication.py:60; backend/server.py:1697
+- [verify_code · 63:1](../../backend/mfa.py#L63) — Accept adjacent time steps for clock drift; reject malformed input. · Called from backend/account_email.py:196; backend/account_security.py:68,132,155; backend/accounts.py:80; backend/authentication.py:60
 
 ## backend/normalisation.py
 
@@ -509,17 +509,17 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/permissions.py
 
-- [_admin · 14:1](../../backend/permissions.py#L14) · Called from backend/email_templates.py:76,186,223,175; backend/equipment_lifecycle.py:133,225; backend/equipment_suppliers.py:147; backend/feature_settings.py:22,38; L56,115,156,195,244; backend/roles.py:70; backend/server.py:1379; backend/service_desk_settings.py:29,138; backend/staff_directory.py:212,39,246,258,262,198; backend/suppliers.py:748,446
+- [_admin · 14:1](../../backend/permissions.py#L14) · Called from backend/email_templates.py:76,186,223,175; backend/equipment_lifecycle.py:133,225; backend/equipment_suppliers.py:147; backend/feature_settings.py:22,38; L56,115,156,195,244; backend/roles.py:70; backend/reset_inventory.py:107; backend/server.py:1379; backend/service_desk_settings.py:29,138; backend/staff_directory.py:212,39,246,258,262,198; backend/suppliers.py:748,446
 - [_target · 23:1](../../backend/permissions.py#L23) · Called from L116,121,157,163,196,245; backend/roles.py:118
-- [create_user · 32:1](../../backend/permissions.py#L32) · Called from backend/server.py:1787
+- [create_user · 32:1](../../backend/permissions.py#L32) · Called from backend/server.py:1761
 - [create_user_in_transaction · 48:1](../../backend/permissions.py#L48) — Reuse the account writer within a combined Staff and login save. Only a verified administrator may create a login. The caller owns the transaction, so this writer never commits part of a combined operation. · Called from L40; backend/staff_directory.py:223
 - [set_permission · 80:1](../../backend/permissions.py#L80) — Require the same reviewed confirmation for older internal callers too. · No resolved direct caller
-- [can_access · 91:1](../../backend/permissions.py#L91) · Called from backend/collection_saves.py:117,123,263,271,23,31,399; backend/device_addresses.py:32; backend/device_assignments.py:78,79,130,155,156,180,169,171,14,20; backend/device_catalogue.py:19,36; backend/device_handovers.py:18,25; backend/device_saves.py:294,304,300,310,312,385,391,139,150,178,202,188,196; backend/device_stock.py:21; backend/equipment_associations.py:157,97,116; backend/equipment_lifecycle.py:217; backend/equipment_suppliers.py:104,105,220,238,239,240,90,16,143; backend/history_permissions.py:75; backend/inventory_projection.py:16; backend/ipam_linking.py:36; backend/ipam_repair.py:48,49,60,61; backend/ipam_saves.py:13,19,70,76; L276; backend/reset_inventory.py:95,107; backend/server.py:280,386,387,402,439,452,502,517,561,562,563,564,554,566,567,568,569,546,550,555,1845,1606,1612; backend/service_desk.py:174,178,226,227,289; backend/service_desk_access.py:113; backend/service_desk_reporting.py:103; backend/settings_saves.py:15,20; backend/staff_directory.py:149,57; backend/stock_circulation.py:180,200,687,733,734,341,367,393,494; backend/stock_intake.py:202,27; backend/stock_reporting.py:30; backend/suppliers.py:15
-- [feature_enabled · 96:1](../../backend/permissions.py#L96) — Unknown or missing organisation choices deny access, including for admins. · Called from backend/collection_saves.py:284; backend/device_addresses.py:22; backend/device_assignments.py:264,252,266; backend/device_rack_fields.py:11; backend/device_saves.py:152,222,411,427; backend/equipment_lifecycle.py:134,217; backend/equipment_suppliers.py:25,38,102,17,144; backend/history_permissions.py:98,107,111; backend/inventory_projection.py:36,40; L92; backend/roles.py:103; backend/server.py:446,447,560,559,1614; backend/service_desk_access.py:81,94,71,185,194,196,113,146
-- [set_account_active · 110:1](../../backend/permissions.py#L110) · Called from backend/server.py:1816
-- [delete_user · 153:1](../../backend/permissions.py#L153) · Called from backend/server.py:1811
-- [set_administrator · 187:1](../../backend/permissions.py#L187) — Manage administrator status without self-demotion or last-admin removal. · Called from backend/server.py:1821
-- [reset_user_password · 238:1](../../backend/permissions.py#L238) — Replace an ordinary account's password and revoke all affected proofs together. · Called from backend/server.py:1827
+- [can_access · 91:1](../../backend/permissions.py#L91) · Called from backend/collection_saves.py:117,123,263,271,23,31,399; backend/device_addresses.py:32; backend/device_assignments.py:78,79,130,155,156,180,169,171,14,20; backend/device_catalogue.py:19,36; backend/device_handovers.py:18,25; backend/device_saves.py:294,304,300,310,312,385,391,139,150,178,202,188,196; backend/device_stock.py:21; backend/equipment_associations.py:157,97,116; backend/equipment_lifecycle.py:217; backend/equipment_suppliers.py:104,105,220,238,239,240,90,16,143; backend/history_permissions.py:75; backend/inventory_projection.py:16; backend/ipam_linking.py:36; backend/ipam_repair.py:48,49,60,61; backend/ipam_saves.py:13,19,70,76; L276; backend/reset_inventory.py:108; backend/server.py:280,386,387,402,439,452,502,517,561,562,563,564,554,566,567,568,569,546,550,555,1819,1607,1613; backend/service_desk.py:174,178,226,227,289; backend/service_desk_access.py:113; backend/service_desk_reporting.py:103; backend/settings_saves.py:15,20; backend/staff_directory.py:149,57; backend/stock_circulation.py:180,200,687,733,734,341,367,393,494; backend/stock_intake.py:202,27; backend/stock_reporting.py:30; backend/suppliers.py:15
+- [feature_enabled · 96:1](../../backend/permissions.py#L96) — Unknown or missing organisation choices deny access, including for admins. · Called from backend/collection_saves.py:284; backend/device_addresses.py:22; backend/device_assignments.py:264,252,266; backend/device_rack_fields.py:11; backend/device_saves.py:152,222,411,427; backend/equipment_lifecycle.py:134,217; backend/equipment_suppliers.py:25,38,102,17,144; backend/history_permissions.py:98,107,111; backend/inventory_projection.py:36,40; L92; backend/roles.py:103; backend/server.py:446,447,560,559,1615; backend/service_desk_access.py:81,94,71,185,194,196,113,146
+- [set_account_active · 110:1](../../backend/permissions.py#L110) · Called from backend/server.py:1790
+- [delete_user · 153:1](../../backend/permissions.py#L153) · Called from backend/server.py:1785
+- [set_administrator · 187:1](../../backend/permissions.py#L187) — Manage administrator status without self-demotion or last-admin removal. · Called from backend/server.py:1795
+- [reset_user_password · 238:1](../../backend/permissions.py#L238) — Replace an ordinary account's password and revoke all affected proofs together. · Called from backend/server.py:1801
 - [can_replace_inventory · 268:1](../../backend/permissions.py#L268) — Require Edit access to Devices, IPAM and Racks for full inventory replacement. Authentication, request verification and persistence remain the responsibility of the calling request handler. · Called from backend/request_auth.py:105
 
 ## backend/profiles.py
@@ -531,11 +531,11 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [validate_profile_details · 86:1](../../backend/profiles.py#L86) · Called from backend/permissions.py:37,59; L160; backend/staff_directory.py:175
 - [write_personal_details · 101:1](../../backend/profiles.py#L101) — Use the account email and proof rules inside either profile save. · Called from L186,146; backend/staff_directory.py:207
 - [reconcile_saved_staff_profiles · 128:1](../../backend/profiles.py#L128) — Fill safe blanks on start-up or restore, including databases already at schema 29. · Called from backend/server.py:162
-- [save_profile · 153:1](../../backend/profiles.py#L153) · Called from backend/server.py:1501,1802
+- [save_profile · 153:1](../../backend/profiles.py#L153) · Called from backend/server.py:1501,1776
 - [_check_dimensions · 196:1](../../backend/profiles.py#L196) · Called from L266
 - [_jpeg_dimensions · 200:1](../../backend/profiles.py#L200) · Called from backend/email_logo.py:66; L240
 - [_image_dimensions · 232:1](../../backend/profiles.py#L232) · Called from L265
-- [save_profile_photo · 260:1](../../backend/profiles.py#L260) · Called from backend/server.py:1973
+- [save_profile_photo · 260:1](../../backend/profiles.py#L260) · Called from backend/server.py:1947
 - [read_profile_photo · 289:1](../../backend/profiles.py#L289) · Called from backend/server.py:315
 - [remove_profile_photo · 298:1](../../backend/profiles.py#L298) · Called from backend/server.py:1506
 
@@ -557,21 +557,21 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [sign_in_throttle_feedback · 20:1](../../backend/request_auth.py#L20) — Return neutral feedback with a server-rounded wait, only while blocked. · Called from backend/server.py:694,787,715
 - [login · 31:1](../../backend/request_auth.py#L31) — Throttle invalid proofs; report valid-password setup without a session. · Called from backend/server.py:773 · Other refs interface/screens/my-account.html:74
 - [csrf_for_session · 48:1](../../backend/request_auth.py#L48) — Derive a per-session request proof without persisting another secret. A client can obtain this proof only from an authenticated same-origin response. Never expose it in a URL or log. · Called from L76; backend/server.py:1080,571
-- [authenticated_account · 63:1](../../backend/request_auth.py#L63) · Called from backend/server.py:219,266,308,330,350,379,398,435,498,513,526,2012,830,906,1045,1155,1254,1328,1370,1844
-- [authorised_mutation · 70:1](../../backend/request_auth.py#L70) — Require active session, matching origin and session-bound CSRF proof. · Called from L84,102; backend/server.py:1964,1334,1376,1390,1429,1483,1728,850,907,1009,1046,1156,1255,1888
+- [authenticated_account · 63:1](../../backend/request_auth.py#L63) · Called from backend/server.py:219,266,308,330,350,379,398,435,498,513,526,1986,830,906,1045,1155,1254,1328,1370,1818
+- [authorised_mutation · 70:1](../../backend/request_auth.py#L70) — Require active session, matching origin and session-bound CSRF proof. · Called from L84,102; backend/server.py:1938,1334,1376,1390,1429,1483,1701,850,907,1009,1046,1156,1255,1862
 - [logout · 81:1](../../backend/request_auth.py#L81) — Revoke only a session whose owner supplied the correct CSRF proof. · Called from backend/server.py:639
 - [authorised_inventory_import · 93:1](../../backend/request_auth.py#L93) — Require a verified session and edit access to every inventory section. Returns the authenticated account ID or None. This does not approve an import, validate its contents, or write to the database. · Called from backend/import_drafts.py:93,125; backend/import_service.py:25,58,39
 
 ## backend/reset_inventory.py
 
-- [_restore_operational_defaults · 38:1](../../backend/reset_inventory.py#L38) — Replace cleared catalogues with the defaults used for a new installation. · Called from L87
-- [_clear_operational_records · 54:1](../../backend/reset_inventory.py#L54) — Clear populated modules and restore their deletion guards before commit. · Called from L141
-- [reset_inventory · 93:1](../../backend/reset_inventory.py#L93) — Reset operational data and retain accounts and central Change History. · Called from backend/server.py:1521
+- [_restore_operational_defaults · 39:1](../../backend/reset_inventory.py#L39) — Replace cleared catalogues with the defaults used for a new installation. · Called from L88
+- [_clear_operational_records · 55:1](../../backend/reset_inventory.py#L55) — Clear populated modules and restore their deletion guards before commit. · Called from L142
+- [reset_inventory · 94:1](../../backend/reset_inventory.py#L94) — Reset operational data after rechecking current session, administrator status and section permissions under the write lock; retain accounts and central Change History. · Called from backend/server.py:1521
 
 ## backend/role_policy.py
 
 - [AccountRolePolicy.allows · 21:5](../../backend/role_policy.py#L21) — Check the account's section access, including its sign-in safeguards. · No resolved direct caller · Other refs backend/sessions.py:23; backend/service_desk_access.py:67,71; backend/roles.py:107,108; backend/schema.py:641; backend/permissions.py:93; backend/device_saves.py:182,185
-- [evaluate_role_policy · 33:1](../../backend/role_policy.py#L33) — Combine enabled roles, then apply each deliberate individual choice. Missing overrides inherit the highest role grant. An explicit No Access blocks it, while Read or Edit replaces it. Unknown sections never grant access. An enrolled authenticator remains required even if grants change. · Called from backend/account_email.py:195; backend/account_security.py:83,149; backend/authentication.py:52; backend/permissions.py:92,206; backend/roles.py:86; backend/schema.py:534,608,629,635,640,522; backend/server.py:280,365,441,502,517,543; backend/service_desk_access.py:63; backend/sessions.py:103,175
+- [evaluate_role_policy · 33:1](../../backend/role_policy.py#L33) — Combine enabled roles, then apply each deliberate individual choice. Missing overrides inherit the highest role grant. An explicit No Access blocks it, while Read or Edit replaces it. Unknown sections never grant access. An enrolled authenticator remains required even if grants change. · Called from backend/account_email.py:195; backend/account_security.py:81,147; backend/authentication.py:52; backend/permissions.py:92,206; backend/roles.py:86; backend/schema.py:534,608,629,635,640,522; backend/server.py:280,365,441,502,517,543; backend/service_desk_access.py:63; backend/sessions.py:103,175
 - [assign_staff_member · 75:1](../../backend/role_policy.py#L75) — Assign the protected baseline within the caller's account transaction. · Called from backend/accounts.py:59; backend/permissions.py:64
 
 ## backend/roles.py
@@ -605,11 +605,11 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/server.py
 
-- [validate_public_origin · 133:1](../../backend/server.py#L133) — Accept only an explicit canonical HTTPS browser origin. · Called from L2074
-- [connect · 151:1](../../backend/server.py#L151) · Called from L160,2086,1963,218,265,295,301,306,329,348,377,396,433,496,511,524,638,698,734,772,668,789,826,902,1043,1007,1151,1250,1325,1367,1428,1482,1857,1843,1885,2011
-- [initialise_database · 159:1](../../backend/server.py#L159) · Called from L2072
-- [profile_email_notice_recipients · 165:1](../../backend/server.py#L165) · Called from L1494,1502,1287,1804
-- [Handler.end_headers · 170:5](../../backend/server.py#L170) · Called from L2067,214,235,250,260,290,278,325,1136
+- [validate_public_origin · 133:1](../../backend/server.py#L133) — Accept only an explicit canonical HTTPS browser origin. · Called from L2048
+- [connect · 151:1](../../backend/server.py#L151) · Called from L160,2054,1937,218,265,295,301,306,329,348,377,396,433,496,511,524,638,698,734,772,668,789,826,902,1043,1007,1151,1250,1325,1367,1428,1482,1831,1817,1859,1985
+- [initialise_database · 159:1](../../backend/server.py#L159) · Called from L2046
+- [profile_email_notice_recipients · 165:1](../../backend/server.py#L165) · Called from L1494,1502,1287,1778
+- [Handler.end_headers · 170:5](../../backend/server.py#L170) · Called from L2041,214,235,250,260,290,278,325,1136
 - [Handler.do_GET · 177:5](../../backend/server.py#L177) · No resolved direct caller
 - [Handler.do_POST · 576:5](../../backend/server.py#L576) · No resolved direct caller
 - [Handler.handle_supplier_request · 799:5](../../backend/server.py#L799) — Use the authenticated request boundary for every Supplier operation. · Called from L187,582
@@ -623,12 +623,12 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [Handler.handle_role_change · 1413:5](../../backend/server.py#L1413) — Require the existing request safeguards before preview or confirmation. · Called from L601
 - [Handler.handle_user_mutation · 1455:5](../../backend/server.py#L1455) — Administrator-only account creation and section permission changes. · Called from L624
 - [lambda@1502 · 1502:41](../../backend/server.py#L1502) · Owner: Handler.handle_user_mutation@1455 · No resolved direct caller
-- [lambda@1804 · 1804:41](../../backend/server.py#L1804) · Owner: Handler.handle_user_mutation@1455 · No resolved direct caller
-- [Handler.handle_account_email · 1864:5](../../backend/server.py#L1864) — Keep email proofs separate from sessions, with same-origin and abuse checks. · Called from L605
-- [Handler.handle_profile_photo · 1948:5](../../backend/server.py#L1948) — Upload private user image bytes only after session and CSRF verification. · Called from L608
-- [Handler.handle_import · 1979:5](../../backend/server.py#L1979) — Authenticated server-owned import stages; never accept a candidate. · Called from L627
-- [Handler.respond · 2058:5](../../backend/server.py#L2058) · Called from L797,631,635,646,651,654,681,684,721,795,644,660,665,678,691,696,725,732,778,781,784,793,671,674,676,705,716,740,767,769,756,765,1861,1459,1465,1468,1834,1837,1850,1854,1488,1498,1977,1952,1957,1961,1969,1975,2056,1983,1988,1993,2045,2048,2051,2054,2016,817,823,868,870,872,874,876,878,832,836,860,893,899,957,959,961,963,965,967,910,946,974,992,998,1109,1111,1113,1115,1117,1119,1121,1139,1029,1048,1148,1213,1215,1217,1219,1221,1223,1158,1211,1198,1235,1240,1246,1294,1296,1298,1300,1302,1304,1306,1257,1281,1322,1349,1351,1353,1355,1332,1345,1330,1363,1403,1405,1407,1409,1411,1374,1384,1372,1416,1420,1423,1449,1451,1453,1435,1867,1871,1874,1935,1937,1939,1946,1927,1942,1944,1892,1900,1902,297,304,221,243,282,299,310,313,317,346,332,339,375,344,352,359,389,381,430,400,403,494,437,442,509,500,504,522,574,515,519,537,528,535
-- [main · 2071:1](../../backend/server.py#L2071) · Called from L2092 · Other refs interface/screens/navigation.html:52; interface/screens/settings.html:19,309; interface/screens/device-management.html:279; interface/screens/devices.html:56; interface/screens/audit-trail.html:1,56; interface/screens/my-account.html:11,86
+- [lambda@1778 · 1778:41](../../backend/server.py#L1778) · Owner: Handler.handle_user_mutation@1455 · No resolved direct caller
+- [Handler.handle_account_email · 1838:5](../../backend/server.py#L1838) — Keep email proofs separate from sessions, with same-origin and abuse checks. · Called from L605
+- [Handler.handle_profile_photo · 1922:5](../../backend/server.py#L1922) — Upload private user image bytes only after session and CSRF verification. · Called from L608
+- [Handler.handle_import · 1953:5](../../backend/server.py#L1953) — Authenticated server-owned import stages; never accept a candidate. · Called from L627
+- [Handler.respond · 2032:5](../../backend/server.py#L2032) · Called from L797,631,635,646,651,654,681,684,721,795,644,660,665,678,691,696,725,732,778,781,784,793,671,674,676,705,716,740,767,769,756,765,1835,1459,1465,1468,1808,1811,1824,1828,1488,1498,1951,1926,1931,1935,1943,1949,2030,1957,1962,1967,2019,2022,2025,2028,1990,817,823,868,870,872,874,876,878,832,836,860,893,899,957,959,961,963,965,967,910,946,974,992,998,1109,1111,1113,1115,1117,1119,1121,1139,1029,1048,1148,1213,1215,1217,1219,1221,1223,1158,1211,1198,1235,1240,1246,1294,1296,1298,1300,1302,1304,1306,1257,1281,1322,1349,1351,1353,1355,1332,1345,1330,1363,1403,1405,1407,1409,1411,1374,1384,1372,1416,1420,1423,1449,1451,1453,1435,1841,1845,1848,1909,1911,1913,1920,1901,1916,1918,1866,1874,1876,297,304,221,243,282,299,310,313,317,346,332,339,375,344,352,359,389,381,430,400,403,494,437,442,509,500,504,522,574,515,519,537,528,535
+- [main · 2045:1](../../backend/server.py#L2045) · Called from L2060 · Other refs interface/screens/navigation.html:52; interface/screens/settings.html:19,309; interface/screens/device-management.html:279; interface/screens/devices.html:56; interface/screens/audit-trail.html:1,56; interface/screens/my-account.html:11,86
 
 ## backend/service_desk.py
 
@@ -680,7 +680,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [read_deployment_timezone · 20:1](../../backend/service_desk_calendar.py#L20) — Read the installed IANA rules so upgrades can retain earlier rules. · Called from L58
 - [read_support_calendar · 38:1](../../backend/service_desk_calendar.py#L38) · Called from L61; backend/service_desk_reporting.py:96; backend/service_desk_settings.py:30,56
 - [append_support_calendar · 48:1](../../backend/service_desk_calendar.py#L48) · Called from L63; backend/service_desk_settings.py:87
-- [activate_deployment_timezone · 56:1](../../backend/service_desk_calendar.py#L56) — Apply the deployment rules under the same lock as ticket and calendar writes. · Called from backend/server.py:2087
+- [activate_deployment_timezone · 56:1](../../backend/service_desk_calendar.py#L56) — Apply the deployment rules under the same lock as ticket and calendar writes. · Called from backend/server.py:2055
 - [split_timezone_offsets · 66:1](../../backend/service_desk_calendar.py#L66) — Yield intervals with one UTC offset, cutting at the exact clock change. · Called from L96
 - [eligible_working_time · 91:1](../../backend/service_desk_calendar.py#L91) — Intersect actual elapsed time with enabled local hours and dates. · Called from L161
 - [measure_resolution_attempt · 110:1](../../backend/service_desk_calendar.py#L110) — Measure this attempt before it closes, leaving unknown time unmeasured. · Called from backend/service_desk.py:477
@@ -746,7 +746,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [_password_change_account · 96:1](../../backend/sessions.py#L96) · Called from L113,139
 - [_issue_password_change_proof · 112:1](../../backend/sessions.py#L112) · Called from L79
 - [complete_password_change · 125:1](../../backend/sessions.py#L125) · Called from backend/server.py:669
-- [session_account · 160:1](../../backend/sessions.py#L160) — Resolve a live session; re-check account and current MFA requirements. · Called from backend/account_security.py:155; backend/device_assignments.py:188; backend/device_handovers.py:73; backend/email_templates.py:173; backend/equipment_lifecycle.py:150; backend/equipment_suppliers.py:142; backend/feature_settings.py:36; backend/ipam_linking.py:35; backend/permissions.py:242,193; backend/request_auth.py:67,78; backend/roles.py:68; backend/service_desk_settings.py:136; backend/shared_devices.py:122; backend/staff_directory.py:239,301; backend/stock_intake.py:268; backend/suppliers.py:704
+- [session_account · 160:1](../../backend/sessions.py#L160) — Resolve a live session; re-check account and current MFA requirements. · Called from backend/account_security.py:39,63,153; backend/reset_inventory.py:105; backend/device_assignments.py:188; backend/device_handovers.py:73; backend/email_templates.py:173; backend/equipment_lifecycle.py:150; backend/equipment_suppliers.py:142; backend/feature_settings.py:36; backend/ipam_linking.py:35; backend/permissions.py:242,193; backend/request_auth.py:67,78; backend/roles.py:68; backend/service_desk_settings.py:136; backend/shared_devices.py:122; backend/staff_directory.py:239,301; backend/stock_intake.py:268; backend/suppliers.py:704
 - [logout_session · 181:1](../../backend/sessions.py#L181) — Revoke exactly one session; invalid or unknown tokens are harmless. · Called from backend/request_auth.py:89
 - [revoke_account_sessions · 190:1](../../backend/sessions.py#L190) — Invalidate all sessions after security-sensitive account changes. · No resolved direct caller
 
@@ -784,18 +784,18 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/smtp_settings.py
 
-- [config_path · 42:1](../../backend/smtp_settings.py#L42) · Called from backend/server.py:720,791,1860,1767,1777,1934,1914,1924,1293,1400,1448,342; backend/service_desk_email.py:108
+- [config_path · 42:1](../../backend/smtp_settings.py#L42) · Called from backend/server.py:720,791,1834,1741,1751,1908,1888,1898,1293,1400,1448,342; backend/service_desk_email.py:108
 - [_read_private · 46:1](../../backend/smtp_settings.py#L46) · Called from L75,173
-- [public_settings · 63:1](../../backend/smtp_settings.py#L63) · Called from backend/account_email.py:288; backend/server.py:1914,342; L193
+- [public_settings · 63:1](../../backend/smtp_settings.py#L63) · Called from backend/account_email.py:288; backend/server.py:1888,342; L193
 - [read_delivery_settings · 73:1](../../backend/smtp_settings.py#L73) · Called from backend/service_desk_email.py:108; L64,209,220
 - [_check_text · 78:1](../../backend/smtp_settings.py#L78) · Called from L89,104,136,137,152,154
 - [_validate_address · 88:1](../../backend/smtp_settings.py#L88) · Called from L96,153,219
 - [_single_address · 95:1](../../backend/smtp_settings.py#L95) · Called from L208,229,159
 - [_validate_host · 103:1](../../backend/smtp_settings.py#L103) · Called from L121
 - [_validate · 118:1](../../backend/smtp_settings.py#L118) · Called from L174
-- [save_settings · 169:1](../../backend/smtp_settings.py#L169) — Validate and atomically save mode-0600 credentials on the data volume. · Called from backend/server.py:1767
+- [save_settings · 169:1](../../backend/smtp_settings.py#L169) — Validate and atomically save mode-0600 credentials on the data volume. · Called from backend/server.py:1741
 - [_rate_limit_test · 196:1](../../backend/smtp_settings.py#L196) · Called from L212
-- [send_test_email · 205:1](../../backend/smtp_settings.py#L205) — Send an administrator's test with the existing SMTP timeout and cooldown. · Called from backend/server.py:1400,1777
+- [send_test_email · 205:1](../../backend/smtp_settings.py#L205) — Send an administrator's test with the existing SMTP timeout and cooldown. · Called from backend/server.py:1400,1751
 - [send_account_email · 217:1](../../backend/smtp_settings.py#L217) — Deliver an approved account message without exposing SMTP errors to users. · Called from backend/account_email.py:73,75
 - [deliver_email · 227:1](../../backend/smtp_settings.py#L227) — Use the configured sender and embed the logo inside the HTML alternative. · Called from backend/service_desk_email.py:167; L213,223
 
@@ -979,8 +979,11 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/tls.py
 
-- [subject_alternative_names · 12:1](../../backend/tls.py#L12) · Called from L41
-- [ensure_certificate · 33:1](../../backend/tls.py#L33) — Generate once; never silently replace an existing certificate or key. · Called from backend/server.py:2077
+- [subject_alternative_names · 14:1](../../backend/tls.py#L14) · Called from L43
+- [ensure_certificate · 35:1](../../backend/tls.py#L35) — Generate once; never silently replace an existing certificate or key. · Called from backend/server.py:2051
+- [CaffootHttpsServer.__init__ · 64:5](../../backend/tls.py#L64) — Initialise the HTTPS listener and bounded handshake admission. · Constructed from backend/server.py:2052
+- [CaffootHttpsServer.process_request · 69:5](../../backend/tls.py#L69) — Admit pending handshakes within capacity, then dispatch through the existing server. · Standard-library server callback
+- [CaffootHttpsServer.process_request_thread · 79:5](../../backend/tls.py#L79) — Complete the bounded TLS handshake in a worker and release the permit before handling the HTTP request. · Standard-library server callback
 
 ## interface/application.js
 

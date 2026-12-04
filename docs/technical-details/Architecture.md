@@ -10,7 +10,7 @@ The Docker version of Caffoot Lite is a small web application, not a collection 
 
 ## The Implemented Pieces
 
-This describes the published v2.2.1 application on [main](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390). The draft Lifecycle Dashboard reset correction passed Chromium; the draft Department management correction passed Chromium in [Browser #861](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47200506203). See [Development Status](../development-guide/Development-Status.md).
+This describes the published v2.2.1 application on [main](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390). The draft Lifecycle Dashboard reset correction passed Chromium; the draft Department management correction passed Chromium in [Browser #861](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47200506203). The draft Service Desk attachment correction also passed Chromium. The approved security maintenance strengthens account and reset transaction boundaries and moves TLS handshakes to bounded workers. It retains the existing architecture and database schema. See [Development Status](../development-guide/Development-Status.md).
 
 | Part | Source | Responsibility |
 | --- | --- | --- |
