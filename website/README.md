@@ -10,7 +10,7 @@ For maintainers using an environment with the existing [Markdown dependency](req
 
 ```sh
 mkdir ../caffoot-website-public
-cp -RL website/index.html website/features website/documentation website/faq website/privacy website/assets website/robots.txt website/sitemap.xml website/llms.txt ../caffoot-website-public/
+cp -RL website/index.html website/404.html website/features website/documentation website/faq website/privacy website/assets website/robots.txt website/sitemap.xml website/llms.txt ../caffoot-website-public/
 python -B website/render_guides.py --output ../caffoot-website-public
 ```
 
@@ -18,4 +18,4 @@ Set the renderer’s public guide revision only after confirming the approved gu
 
 ## Publishing Updates
 
-Obtain the owner's acceptance before merging or deploying. Publish only the prepared public files through the existing hosting arrangement. The source analytics configuration remains disabled; preserve the separately approved live consent configuration and privacy notice during the separate deployment step. Never commit live analytics settings.
+Obtain the owner's acceptance before merging or deploying. Publish only the prepared public files through the existing hosting arrangement. Ensure the public HTML and image files are readable by Nginx (0644). Retain the persistent Nginx `error_page 404 /404.html;` configuration and verify that an unknown URL returns HTTP 404 with the custom page. The source analytics configuration remains disabled; preserve the separately approved live consent configuration and privacy notice during the separate deployment step. Never commit live analytics settings.

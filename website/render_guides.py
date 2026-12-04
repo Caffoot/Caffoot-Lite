@@ -14,7 +14,7 @@ from markdown_it import MarkdownIt
 CURRENT = '2.2.2'
 VERSIONS = ('2.2', '2.2.1', CURRENT)
 # Review hold: set only to a verified, approved public documentation revision.
-PUBLISHED_GUIDE_REVISION = ''
+PUBLISHED_GUIDE_REVISION = '8b0447feb0a04f2a4fd5fed048df521f68fc488a'
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
 ARCHIVE_REVISIONS = {
