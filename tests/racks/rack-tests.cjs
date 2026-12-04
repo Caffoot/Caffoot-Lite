@@ -440,8 +440,13 @@ async function checkAccessAndReservations(session, rackId) {
     const route = '/api/devices/edit/start', deviceId = 'rack-test-fixed';
     await post(context, address, route, {deviceId, section: 'Racks'});
     try {
+      const reserved = await state(page);
       const rejected = await post(editor, address, route, {deviceId, section: 'Devices'}, false);
-      assert.match(JSON.stringify(rejected), /being edited/);
+      // The Devices-only editor must not receive details of restricted inventory conflicts.
+      assert.deepEqual(rejected, {error: 'Inventory operation could not be completed. Check your access and submitted values.'});
+      const after = await state(page);
+      assert.deepEqual(after.deviceEditors, reserved.deviceEditors);
+      assert.deepEqual(savedRecords(after), savedRecords(reserved));
     } finally { await post(context, address, '/api/devices/edit/cancel', {deviceId, section: 'Racks'}); }
     await post(editor, address, route, {deviceId, section: 'Devices'});
     await post(editor, address, '/api/devices/edit/cancel', {deviceId, section: 'Devices'});

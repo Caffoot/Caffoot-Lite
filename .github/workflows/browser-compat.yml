@@ -88,6 +88,7 @@ jobs:
       - name: Run retained native keyboard, placement, access and IPAM checks
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
+          HOME: /root
           CAFFOOT_BROWSER_ENGINE: ${{ matrix.engine }}
           CAFFOOT_ROLES_ENGINE: ${{ matrix.engine }}
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
