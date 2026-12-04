@@ -398,16 +398,20 @@ def _validate_deleted_host_guests(candidate, host_id, guest_ids, updates):
         expected_status = previous.get("status")
         expected_platform = previous.get("virtualPlatform")
         platform_history = previous.get("previousVirtualPlatforms")
+        if not isinstance(destination_id, str):
+            raise ValueError("Choose a valid guest host reference.")
         if destination_id:
-            destination = destinations.get(destination_id)
-            if (not destination or destination_id == host_id or destination_id == record["id"]
+            destination = destinations.get(destination_id, {})
+            details = destination.get("typeDetails")
+            details = details if isinstance(details, dict) else {}
+            if (destination_id == host_id or destination_id == record["id"]
                     or destination.get("type") != "Server - Physical"
                     or destination.get("status") == "Retired"
-                    or not ((destination.get("typeDetails") or {}).get("serverService_Hypervisor") is True
+                    or not (details.get("serverService_Hypervisor") is True
                             or destination.get("serverService_Hypervisor") is True)
                     or action != "host:" + destination_id):
                 raise ValueError("Choose an eligible destination Hypervisor.")
-            product = (destination.get("typeDetails") or {}).get("hypervisorProduct")
+            product = details.get("hypervisorProduct")
             if isinstance(product, str) and product.strip() and product.strip() != expected_platform:
                 expected_platform = product.strip()
                 history = platform_history if isinstance(platform_history, list) else []
