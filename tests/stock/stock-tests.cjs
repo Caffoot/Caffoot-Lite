@@ -108,7 +108,7 @@ async function checkStock({page, context, address}) {
   const prepared = page.waitForResponse(r => r.url() === address + '/api/it-assets/preparation' && r.request().method() === 'POST');
   await preparation.locator('[type="submit"]').click();
   assert.equal((await prepared).status(), 200);
-  await page.waitForFunction(() => document.getElementById('stock-tab-inventory')?.getAttribute('aria-selected') === 'true');
+  await preparation.waitFor({state: 'detached'});
   data = await stock();
   assert.equal(data.items.find(row => row.id === item.id).balances.readyToIssue, 2);
   assert.equal(data.items.find(row => row.id === item.id).balances.physicallyHeld, 4);
