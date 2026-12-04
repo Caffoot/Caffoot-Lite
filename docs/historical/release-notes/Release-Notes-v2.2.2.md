@@ -17,11 +17,15 @@ The repository also consolidates the existing documentation and test structure a
 ## Network Racks
 
 - [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525): keeps keyboard focus within the accessory removal confirmation, including when opened from the editor. The affected Chromium journey passed in draft #536.
-- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the reported narrow-page overflow was not reproduced in the recorded checks. No layout fix is claimed.
+- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the Rack header now wraps at 360 px or narrower, keeping the action button in view. The coordinated Chromium checks covered 16 layout combinations and the 360/361 px boundary.
 
 ## Devices
 
 - [#532](https://github.com/Caffoot/Caffoot-Lite/issues/532): when deleting a host that has virtual machines, Caffoot Lite now requires a valid choice for every current guest. Reassign it to an eligible host, unassign it or retire it. Incomplete or invalid choices leave the host and guest records unchanged. The affected Devices backend and browser checks passed; see [Development Status](../../development-guide/Development-Status.md#v222-candidate) for scope.
+
+## Protect Unsaved Work
+
+- [#538](https://github.com/Caffoot/Caffoot-Lite/issues/538): affected forms ask before discarding changed entries when you leave. In IT Ticket Details, **Close Window** saves an ordinary update, with its attachments and chosen visibility. Employees still choose **Send Reply** to send a reply. Closing a window does not resolve a ticket, record a stock movement or confirm a separate protected action.
 
 ## Installation, Backup And Recovery
 
@@ -33,6 +37,8 @@ Keep the actual `/data` mapping, a complete stopped backup, the exact image that
 
 ## Verification And Known Limits
 
-The checks recorded in [Development Status](../../development-guide/Development-Status.md) apply to their stated revisions and scope. The targeted backend, browser and Docker lifecycle checks are not final v2.2.2 release verification. The core runtime versions in the published v2.2.1 image are verified on AMD64 and ARM64. The AMD64 Alpine package inventory was obtained; the full ARM64 package inventory and SBOM completeness remain unverified. See the [dependency record](../../technical-details/Dependencies.md) for the exact published image digest. This does not verify the future v2.2.2 image. The full-volume recovery rehearsal and affected Edge confirmation remain outstanding. Automated browser checks do not establish native Safari or manual screen-reader acceptance.
+The checks recorded in [Development Status](../../development-guide/Development-Status.md) apply to their stated revisions and scope. The targeted backend, browser and Docker lifecycle checks are not final v2.2.2 release verification. The core runtime versions in the published v2.2.1 image are verified on AMD64 and ARM64. The AMD64 Alpine package inventory was obtained; the full ARM64 package inventory and SBOM completeness remain unverified. See the [dependency record](../../technical-details/Dependencies.md) for the exact published image digest. This does not verify the future v2.2.2 image. The [coordinated browser run](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47341218816) passed the eight affected Chromium groups and the retained Firefox and WebKit checks at `b20a323`. The [native Safari acceptance](https://github.com/Caffoot/Caffoot-Lite/issues/538#issuecomment-7412981472) demonstrated IT update saves, attachments, visibility, unread notifications and employee draft protection. Employee **Send Reply** persistence was verified by automation only. The affected customer’s direct-HTTPS Edge confirmation and full release verification remain outstanding. These results do not establish manual screen-reader acceptance.
 
-The earlier [#516 investigation](https://github.com/Caffoot/Caffoot-Lite/issues/516#issuecomment-7354027504) was closed after acceptance: the original failure was not reproduced and its cause was not established. No fix for that incident is claimed. [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535) remains planning-only.
+The [private ARM64 acceptance and recovery record](https://github.com/Caffoot/Caffoot-Lite/pull/536#issuecomment-7413442029) records a stopped-volume restore using the matching v2.2.1 image in separate storage, then return to the candidate. The archive comparison and final isolation were captured; intermediate rollback configuration and behaviour were owner-reported. An attachment-bearing backup, TLS fingerprint comparison, off-host backup and outgoing-email isolation were not separately demonstrated.
+
+The earlier [#516 investigation](https://github.com/Caffoot/Caffoot-Lite/issues/516#issuecomment-7354027504) was closed after acceptance: the original failure was not reproduced and its cause was not established. No fix for that incident is claimed. [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535) and [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537) remain planning only.

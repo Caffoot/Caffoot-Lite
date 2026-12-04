@@ -15,7 +15,7 @@ Choose the procedure for the installation you already have.
 
 ## Version And Recovery Limits
 
-The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) describes the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal and its limitations. The full-volume v2.2.2 rehearsal and final release verification are pending.
+The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) describes the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal and its limitations. A private ARM64 upgrade and stopped-volume recovery rehearsal was recorded for the v2.2.2 candidate. The evidence does not cover restoring a backup containing ticket attachments, and final release verification remains outstanding. See [Development Status](../../../development-guide/Development-Status.md#v222-candidate) for the revision and limitations.
 
 Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do not prove that every installation can be recovered, or that backups taken while the application is writing data are safe. Recovery after a server failure or crash, recovery using tools on another host, SQLite journal and related database files, graceful shutdown, complete record comparisons and real production legacy exports were not fully verified. Keep a complete backup and its matching Docker image. With authorisation, practise upgrading and restoring your own installation in a separate test environment before changing the live system. Confirm access to the exact matching source image before rehearsing.
 
@@ -79,7 +79,7 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ## Rehearse An Upgrade From v2.2.1
 
-This is a proposed v2.2.2 rehearsal, not a production upgrade procedure or a test result. Obtain approval for the exact source and candidate images, revisions and architecture before starting.
+Use this procedure for a separately authorised v2.2.2 rehearsal only. The recorded private result does not make it a production upgrade procedure or verify another installation. Obtain approval for the exact source and candidate images, revisions and architecture before starting.
 
 1. Record the v2.2.1 image digest, actual `/data` mapping, stack settings, trusted HTTPS identity and organisation time zone. Retain the matching image and follow [Back Up A Complete Installation](#back-up-a-complete-installation).
 2. [Restore the complete stopped backup](#restore-a-complete-installation) into separate test storage. Confirm that the review stack cannot reach live storage or send live email. Check that the copy runs with the original image before changing it.

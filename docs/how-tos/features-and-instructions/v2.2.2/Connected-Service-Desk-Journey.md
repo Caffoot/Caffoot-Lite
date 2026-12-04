@@ -26,7 +26,7 @@ Expected result: Alex sees permitted equipment information, without gaining gene
 
 1. On the AST-LAP-014 row select **Report A Problem**.
 2. In **Create Ticket**, check the preselected **Device / Asset**. The action uses the same form as **My Tickets → Create Ticket**.
-3. If equipment eligibility changed before the form loaded, reopen it after IT checks the assignment. **Cancel** or **Close Ticket Window** abandons the unsaved request.
+3. If equipment eligibility changed before the form loaded, reopen it after IT checks the assignment. **Cancel**, the header close button or Escape leaves without creating a ticket. If prompted, choose whether to keep editing or discard the draft.
 
 Expected result: the form identifies the intended laptop. For a Department Device or its explicitly associated outstanding accessory, the warning appears before entering report details and files. [Create form and shared warning](Service-Desk-Tickets.md#raise-a-support-request)
 
@@ -56,8 +56,8 @@ Expected result: the same ticket becomes **In Progress** and assigned to Sam. Se
 ## 6. Record The Support Update
 
 1. After performing an appropriate real diagnostic step, Sam opens **Updates → Add Ticket Update**.
-2. Enter a factual message such as `I checked the external display connection. Please tell me whether the built-in screen still flickers after the next wake.` Select **Make Update Visible To Employee** deliberately, then **Add Update**.
-3. Keep sensitive diagnostics in a separate note with that visibility box clear. Files inherit their parent update's visibility. An internal note is never an employee notification or employee unread reply; authorised IT accounts can count other technicians’ internal notes.
+2. Enter a factual message such as `I checked the external display connection. Please tell me whether the built-in screen still flickers after the next wake.` Select **Make Update Visible To Employee** deliberately, then select the orange **Close Window** button to save the update and close the window.
+3. Reopen the ticket to check the saved update. Keep sensitive diagnostics in a separate note with that visibility box clear. Files inherit their parent update's visibility. An internal note is never an employee notification or employee unread reply; authorised IT accounts can count other technicians’ internal notes.
 
 Expected result: Alex can read the visible update; an eligible verified Alex account may receive **Ticket Update** email. Sam's first new qualifying IT support update receives one **Work Started** attribution for this resolution attempt. Further updates in that attempt do not add another. [Updates and attachment safeguards](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
 

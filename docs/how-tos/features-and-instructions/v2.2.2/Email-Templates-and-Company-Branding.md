@@ -22,7 +22,7 @@ SMTP is the outgoing mail service. Obtain its server, port, transport and relay/
    | **IT Support Email Address** | One shared or individual IT destination, such as `it-support@example.invalid`, without a display name or address list. Blank skips employee-created new-ticket mail; other approved events retain their own recipient rules. |
 
 3. If considering **Unencrypted (Requires Review)**, obtain the mail administrator's assessment of the actual network. The form requires explicit acknowledgement that contents may be exposed and forbids SMTP authentication without TLS. Prefer the provider's encrypted transport. Do not send credentials through an unencrypted relay.
-4. Select **Save Email Settings**. Correct any rejected host, address, port or authentication value before saving again. **Discard Changes** reloads the saved settings. Passwords are kept in a private server-side file beside the database and are never returned to the browser; a blank field is not evidence that no password is stored. Protect host access and backups, and never put credentials in screenshots, ticket text or template wording.
+4. Select **Save Email Settings**. Correct any rejected host, address, port or authentication value before saving again. **Discard Changes** reloads the saved settings. If you navigate away from changed email settings, choose whether to keep editing or discard them; navigating does not save them. Passwords are kept in a private server-side file beside the database and are never returned to the browser; a blank field is not evidence that no password is stored. Protect host access and backups, and never put credentials in screenshots, ticket text or template wording.
 5. Under **Send A Test Email**, enter **Recipient Email Address** for a mailbox you control and choose **Send Test Email**. Save configuration first: this control uses saved SMTP settings. Wait at least 30 seconds between tests, including template tests. Check the real inbox, junk folder and relay delivery records.
 6. To change the appearance or wording, use the separate **Email Templates** area below. To investigate eligible ticket alerts, use [events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent).
 
@@ -100,7 +100,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 2. **Saved Draft Ready** means a draft is stored. You can reopen this template later to continue editing. A draft can be incomplete. Fill in both **Email Subject** and **Email Body**, and save again, to enable **Publish**.
 3. Review the sample and, if you can, send a test email. Choose **Publish** when you want Caffoot Lite to use this wording. It becomes the published version, and the saved draft is cleared.
 4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, the app rejects your stale save or publish. Reopen Email Templates, check their changes and apply yours again if needed.
-5. If you choose another template while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
+5. If you choose another template or leave Email Templates while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
 
 **v2.2 illustration.**
 

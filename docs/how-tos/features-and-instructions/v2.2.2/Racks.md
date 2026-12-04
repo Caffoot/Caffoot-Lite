@@ -119,7 +119,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 3. Enter an **Accessory Name** where useful, for example *Training Patch Panel*. Check **Rack Face**, **Start U** and **Height (U)**. Horizontal accessories support 1–12U, constrained by the actual rack height/free space.
 4. For a Patch panel choose **Patch Panel Ports**: 12, 24 or 48. This is a recorded port count; it does not create cable connections or live port monitoring.
 5. Select **Place Equipment**, then reopen the elevation and equipment list. Cancel saves nothing. Collisions, invalid height/ports or a failed save leave the previous inventory unchanged.
-6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save changes**. Use **Cancel** to retain its saved placement.
+6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
 
 **v2.2 illustration.**
@@ -134,7 +134,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 2. In **Add Vertical 0U Accessory**, choose **Vertical Accessory Type → Vertical PDU** or **Vertical Cable Manager**. Enter a useful **Name**.
 3. Choose **Face**, **0U Rail Side** (Left or Right), **Start U** and **Vertical Span (U)**. Left/right is as viewed from that face, not from the opposite face.
 4. Select **Place accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
-5. Open an existing rail item to edit and **Save changes**, or drag it to an available position on the intended rail using the preview. Invalid span/collision rejects the change. **Cancel** in the editor preserves its saved values.
+5. Open an existing rail item to edit and **Save changes**, or drag it to an available position on the intended rail using the preview. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
 
 For example, a fictional Rear Right PDU spanning U1–U12 uses that 0U rail, leaving central rear U available in the diagram. Check actual depth and power suitability separately.
 
@@ -223,10 +223,10 @@ Related: [Devices](Devices.md), [IPAM](IPAM.md), [Optional Features](Optional-Fe
 
 ## Appearance And Accessory Removal
 
-The instructions and illustrations below describe published v2.2.1 behaviour. v2.2.2 is unreleased:
+The changes below apply to the unreleased v2.2.2 candidate. The illustrations are from v2.2.1:
 
 - [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525): draft #536 keeps keyboard focus inside the removal confirmation, including when opened from the accessory editor. The affected Chromium journey passed; see [Development Status](../../../development-guide/Development-Status.md#v222-candidate) for scope.
-- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the reported overflow was not found in the recorded 320 px and wider Chromium checks. No layout change was made.
+- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the Rack header wraps at viewport widths of 360 px or less so the action button stays in view. Rack placement, geometry and collision rules are unchanged. The coordinated Chromium checks covered 16 combinations of width, theme and rack face, and the 360/361 px breakpoint.
 
 
 <a id="what-changes"></a>

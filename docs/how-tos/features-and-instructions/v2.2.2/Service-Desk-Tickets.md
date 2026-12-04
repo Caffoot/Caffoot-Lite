@@ -20,7 +20,7 @@ For examples of directly assigned and shared equipment, see [Device Assignments 
 3. If you choose **Software / Applications** for a Laptop or Desktop, **Affected Software (Optional)** appears. Select an application recorded on that Device, choose **Other / Not Listed** for an unlisted application, or leave it blank. You can name an unlisted application in the description. This selection is saved with the ticket.
 4. If a **Confidentiality Warning** headed **Department Ticket** appears, read it before entering details or selecting files. Enter a **Subject** of up to 120 characters, such as *Teams calls drop after waking*. In **Description**, use up to 3,000 characters to explain what you expected, what actually happened and which steps bring the problem back.
 5. Use **Attachment (Optional)** if a file will help IT. The form accepts PNG, JPG/JPEG, PDF, TXT, DOCX or XLSX. Each file can be up to **10 MB**, with **100 MB retained across the ticket**. Eligible current Department members can read the original report and download permitted attachments for the Device’s current custody period.
-6. Select **Create Ticket**. The confirmation gives you a ticket number such as `SD-0006`. The ticket starts **Open**, **Medium** priority and **Unassigned**. Look in **My Tickets** for personal equipment or **Department Tickets** for shared equipment. **Cancel** or **Close Ticket Window** discards the form.
+6. Select **Create Ticket**. The confirmation gives you a ticket number such as `SD-0006`. The ticket starts **Open**, **Medium** priority and **Unassigned**. Look in **My Tickets** for personal equipment or **Department Tickets** for shared equipment. **Cancel**, the header close button or Escape leaves the form without creating a ticket. If you have changed the form, choose **Keep Editing** to retain it or **Discard Changes** to leave without saving.
 
 If the form reports a problem, correct the highlighted or named field and submit again. If the file is rejected, use the correct file format or remove it. If a Device, assignment or software choice changed while you had the form open, reopen the form to load its current choices. A failed save leaves the ticket and its attachment unsaved.
 
@@ -140,6 +140,8 @@ A later IT reply creates a new unread state for Alex even though he previously a
 2. Enter your reply under **Reply To IT**. Write up to 3,000 characters. For example, *The printer still leaves a grey mark after replacing the toner*. Add a permitted file using **Attachment (Optional)** if it helps. Select **Send Reply** to add the message to the conversation.
 3. Choose an attachment’s filename in **Updates** to download it. A link can stop working if the file is removed, you leave the Department or the equipment changes hands.
 4. If the ticket is **Closed** and the issue returns, select **Reopen Ticket** in the details footer before replying or adding a file. Any employee who can currently access the ticket through the applicable personal or Department assignment can do this, including for a colleague’s or IT’s ticket. It returns to **Open** with the same ticket number and technician. Previous replies, resolution notes and closure history stay with it.
+
+Switching between the ticket tabs keeps your unsent reply and selected attachment while you still have access. **Close Window**, the header close button or Escape does not send a reply. If the draft changed, choose **Keep Editing** to return or **Discard Changes** to leave without sending. An unchanged or fully reverted draft needs no discard confirmation.
 
 For Department tickets, other authorised current members can read your replies and download their attachments. Employee replies are shared with the ticket’s audience. If **Send Reply** is rejected because the ticket has since closed, review its current details and reopen it before retrying. If a file is rejected, choose a valid file or send the reply without it.
 
@@ -297,7 +299,7 @@ You need **Service Desk Edit** and access to the Device or IT Asset you want to 
 3. Select one **Ticket Category**. The field starts empty. Use **Other / Not Listed** if none of the listed categories applies.
 4. Enter a **Subject** such as *Reception printer leaves streaks*. In **Description**, record what happened and how to reproduce it. The subject can contain up to 200 characters and the description up to 16,000.
 5. Optionally add supporting files using **Attachments (Optional)**. The original request and its files follow the equipment’s verified assignment. Check the files for information that the authorised employee audience should not see.
-6. Select **Create Ticket**. A successful ticket appears in the Open queue with **Medium** priority and an **Unassigned** technician. **Cancel** or **Close Ticket Window** discards the form without creating a ticket.
+6. Select **Create Ticket**. A successful ticket appears in the Open queue with **Medium** priority and an **Unassigned** technician. **Cancel**, the header close button or Escape leaves the form without creating a ticket. If the form changed, confirm whether to keep editing or discard it.
 
 If the equipment disappears or the category is unavailable, reopen the form and select a current option. Ask IT to correct an equipment assignment rather than choosing a different item. If the server rejects a file, change the selection and submit again. The form saves the ticket and its files together.
 
@@ -314,7 +316,7 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 1. Open a ticket. **Overview** shows its status, category, priority, technician, linked equipment, requester and original problem.
 2. With **Service Desk Edit**, choose the pencil **Edit** button to the right of **Ticket Category** or **Priority** in **Ticket Information**. The saved value appears below its heading. Select an available category or **Low**, **Medium** or **High**.
 3. Choose **Save** to record the correction in **History**. **Cancel** leaves the saved classification in place. Changing a software ticket to a category where its software selection does not apply clears the current **Affected Software** field. The original category and software label remain in the attributed history.
-4. Open **Updates** for the conversation and **History** for attributed changes. Use **Close Window** or Escape to dismiss the details window. The ticket keeps its saved status.
+4. Open **Updates** for the conversation and **History** for attributed changes. If you have an ordinary IT update in progress, **Close Window** saves it before closing. The header close button or Escape asks whether to keep or discard changed entries. None of these actions changes the ticket status.
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
@@ -351,17 +353,23 @@ Use **Cancel** to return to details before submitting. If a reason or resolution
 
 1. Open **Ticket Details → Updates**. The conversation shows the author and time of each update. **Employee Visible** and **Internal · IT Only** identify who can read it.
 2. Under **Add Ticket Update**, enter a message. Leave the visibility box clear for an internal note such as a technician’s troubleshooting observations. Select **Make Update Visible To Employee** deliberately for a response such as *We have ordered the replacement part*.
-3. Add optional supporting files and select **Add Update**. Files inherit the visibility of that update. A Closed ticket accepts an internal note. Reopen it to send an employee-visible update.
+3. Add optional files, then select the orange **Close Window** button to save the ordinary IT update and close. Files inherit the update’s visibility. With no changes, the button just closes the window. On a Closed ticket, use **Add Internal Note** and leave the update internal. Reopen the ticket separately if you need to share a new update with employees.
 4. To correct a note you wrote, choose **Edit**, revise the text and choose **Save Correction**. History retains the previous text for authorised IT. Resolution Notes remain with their original closure attempts.
 5. Select a file name to download the attachment. With Edit access, choose **Remove** next to a file, then **Remove Attachment**. The file stops downloading and **History** retains the attributed removal. **Cancel** leaves it attached.
 
+Changing ticket tabs keeps the update, visibility choice and selected files while your access allows it. The header close button or Escape offers **Keep Editing** or **Discard Changes** for a changed draft. **Close Window** does not confirm a separate ticket action such as reassignment, resolution or attachment removal.
+
+If a save is rejected, read the message and review the retained draft if you still have access. A permission change can remove the edit controls. If the connection drops or the latest view fails to load, reopen the ticket and check whether the update was already saved before submitting it again.
+
 Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
-**v2.2 illustration.**
+**v2.2.2 candidate illustration.**
 
-![IT Updates beneath the Reception Laptop equipment header, showing the original request, an employee-visible reply with fictional-support-steps.txt, and an Internal · IT Only note.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
+![Service Desk Ticket Details Updates tab showing the update text field, employee visibility checkbox, optional attachments and orange Close Window button.](screenshots/service-desk-ticket-updates.png)
 
-*Visibility labels identify which conversation and files an authorised employee can access.*
+*Select **Close Window** to save your update and any selected attachments. Updates remain internal to IT unless you explicitly make them visible to the employee.*
+
+Capture provenance: owner-supplied and approved, 4 December 2026; [v2.2.2 candidate `b20a323`](https://github.com/Caffoot/Caffoot-Lite/commit/b20a323984372f98e732a8ef1a2895dfc246adc5), private ARM64 Raspberry Pi, native macOS Safari, desktop light theme. Original PNG: 2047 × 1086; SHA-256 `2b202a6fa672fe50a62a59374305452db1beb97285562216e0a9f301c1a069e1`.
 
 ## Find A Ticket From Equipment
 

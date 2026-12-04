@@ -152,7 +152,9 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 ## Maintenance Status
 
 - [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525): keeping keyboard focus inside the Rack accessory confirmation was corrected in draft #536 and verified in the affected Chromium journey.
-- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): Rack page overflow was not reproduced under the recorded checks. No layout change was made.
+- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the Rack header now wraps at 360 px or narrower. The coordinated Chromium check found no overflow in the recorded cases.
 - [#532](https://github.com/Caffoot/Caffoot-Lite/issues/532): deleting a virtual-machine host requires a valid decision for every current guest. The affected Devices backend and browser checks passed. See [Devices](Devices.md#complete-a-host-and-guest-inventory) for the existing workflow.
 
-Read the [Rack guide](Racks.md) for the published baseline and the [draft release notes](../../../historical/release-notes/Release-Notes-v2.2.2.md) for candidate scope and outstanding verification. Updates to installed Help are pending separate approval.
+- [#538](https://github.com/Caffoot/Caffoot-Lite/issues/538): changed forms are protected when leaving affected editors. Read [Service Desk Tickets](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files) for the IT **Close Window** and employee **Send Reply** distinction.
+
+Read the [Rack guide](Racks.md) for candidate behaviour and the [draft release notes](../../../historical/release-notes/Release-Notes-v2.2.2.md) for candidate scope and outstanding verification. Updates to installed Help are pending separate approval.

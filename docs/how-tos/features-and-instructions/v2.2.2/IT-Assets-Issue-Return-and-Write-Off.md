@@ -208,12 +208,14 @@ The original receipt-readiness controls cannot bypass returned-equipment checks.
 
 *The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*
 
+If you leave a changed preparation form before saving, choose **Keep Editing** to retain the checks or **Discard Changes** to leave without recording preparation. Navigation does not make equipment Ready.
+
 ## Write Off Equipment
 
 1. Open **Write Off**, or choose **Write Off** beside the relevant stock item or registered Device. Confirm that this is unusable or missing equipment rather than a typing error in an earlier movement.
 2. Select **Equipment To Write Off** and the actual **Current State**. For quantity stock, enter the whole quantity from that state. For held individual stock, select each actual unit.
 3. Enter **Quantity To Write Off**, **Date Written Off**, a mandatory **Write-Off Reason** and any optional **Write-Off Note**. The quantity must fit the selected state; an individually identified unit or Device remains one unit.
-4. Review **Selected Equipment**, then choose **Record Write Off**. Check the resulting stock and movement history. **Cancel** or a rejected save does not write off equipment.
+4. Review **Selected Equipment**, then choose **Record Write Off**. Check the resulting stock and movement history. **Cancel** or a rejected save does not write off equipment. If you switch tabs or leave with a changed write-off draft, choose **Keep Editing** or **Discard Changes**. No stock leaves its saved state unless **Record Write Off** succeeds.
 
 Held equipment leaves its actual held state and cannot remain Ready. An issued individual Asset or assigned Device is written off directly: its outstanding issue/assignment closes without inventing a physical return. Damaged quantities physically received from a quantity issue use the mixed Return Equipment form.
 
@@ -284,7 +286,7 @@ All issue/return/preparation/write-off quantities are whole units: positive for 
 | An action disappears | Check independent feature switches, effective Edit permissions and session/MFA status. Read-only access permits viewing, not stock changes. |
 | The connection failed after a save | Review the success message, balances and movement references before starting a new operation. Reuse the same pending confirmation when retrying; do not deliberately create duplicate forms. |
 
-Cancelling affects the current unsaved form. It does not reverse a return, write-off or other action already saved separately. Notes and history remain subject to their access permissions; ordinary **My Equipment** viewers receive only their safe personal/shared equipment view, not this stock administration interface.
+Changing stock tabs or leaving a changed issue or return form asks whether to keep editing or discard it. It does not confirm a movement. Cancelling affects the current unsaved form. It does not reverse a return, write-off or other action already saved separately. Notes and history remain subject to their access permissions; ordinary **My Equipment** viewers receive only their safe personal/shared equipment view, not this stock administration interface.
 
 ## Related Guides
 

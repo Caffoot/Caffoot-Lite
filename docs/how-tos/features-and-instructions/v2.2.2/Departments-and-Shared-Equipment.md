@@ -47,7 +47,7 @@ Details can show **No Staff Members In This Department** or **No Recorded Activi
 5. Choose **Save Department**. The Department appears as **Active**, with **Available For New Membership**.
 6. If the save is rejected, read the message, correct the name or conflict and save again. Empty and duplicate names are not accepted.
 
-**Cancel**, **Close ×** or Escape closes the editor without saving the name. Creating a Department does not add members, assign equipment or grant anyone access.
+**Cancel**, **Close ×** or Escape leaves without saving. If you changed the form, choose **Keep Editing** or **Discard Changes**. Creating a Department does not add members, assign equipment or grant anyone access.
 
 ## Rename A Department
 
@@ -55,7 +55,7 @@ Details can show **No Staff Members In This Department** or **No Recorded Activi
 2. Change **Department Name** and choose **Save Department**.
 3. Check the saved name in the directory and Details view.
 
-The Department retains its identity and existing links. Current holder displays use its current name; original assignment history retains the label recorded at the time. Cancelling the editor leaves the saved name unchanged.
+The Department retains its identity and existing links. Current holder displays use its current name; original assignment history retains the label recorded at the time. If you leave the changed editor or switch to managing a different Department, confirm whether to keep editing or discard your changes. Discarding leaves the saved name unchanged.
 
 ## Add, Change Or Remove Staff Membership
 

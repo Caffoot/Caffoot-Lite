@@ -116,7 +116,7 @@ A blocked preview is not an instruction to invent compensating movements. Check 
 
 ## Cancel, Stale Data And Recovery
 
-**Cancel** or **Escape** leaves the correction safely. If fields changed, choose **Keep Editing** to retain them or confirm discarding unsaved changes. Changing theme retains your draft. Leaving the page also protects unsaved correction fields. None of these actions reverses a correction already saved.
+**Cancel** or **Escape** leaves the correction safely. If fields changed, choose **Keep Editing** to retain them or confirm discarding unsaved changes. Changing theme retains your draft. Changing stock tabs or leaving the page also protects unsaved correction fields. If you leave a correction nested inside a changed return, review the separate prompt for the return before leaving it. None of these actions reverses a correction already saved.
 
 If another technician changes stock, Device details, assignments or equipment links while the form is open, the save is rejected and requires a fresh preview. Cancel, reload **Movement History**, reopen the original entry and review current information before retrying. The failed operation does not partly change quantities or later records.
 

@@ -1,6 +1,6 @@
 # Function And Code Reference
 
-> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification. The linked Function Index identifies its source checkpoints; this guide does not re-index draft Rack changes.
+> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification. The linked Function Index identifies its earlier source checkpoints. It is not an index of the `b20a323` candidate.
 
 This guide connects user actions, browser components, API operations and SQLite writers in Caffoot Lite v2.2.1. The [Function Index](Function-Index.md) lists individual definitions, source locations, recorded callers and callback ownership. Follow its links for signatures and implementation details.
 
@@ -101,7 +101,7 @@ The older detached import validator and live basic-address validator have intent
 
 Rack templates, `renderRackHubV13` and `renderRacksHTML` display saved layouts. Drag/placement and form handlers use the existing Rack bridge and inventory APIs. [rack_validation.py](../../backend/rack_validation.py) checks collision/dependency rules; [shelf_associations.py](../../backend/shelf_associations.py) validates a stable shelf link without allocating its U range twice. Normal collection saves go through `change_inventory_record`.
 
-In draft #536, the [shared keyboard handler](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4544-L4565) gives the accessory removal confirmation priority for Tab and Shift+Tab. It reuses the existing modal handling rather than changing Rack placement or removal rules.
+In draft #536, the [shared keyboard handler](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4544-L4565) gives the accessory removal confirmation priority for Tab and Shift+Tab. It reuses the existing modal handling rather than changing Rack placement or removal rules. The candidate’s [Rack stylesheet](../../interface/styles/racks.css) wraps only the Rack header at 360 px or less; elevation geometry, movement and collision validation are unchanged.
 
 `openRackShelfRemovalReview` gathers explicit reassignment/retirement choices. `/api/inventory/rack-shelves/remove` calls `remove_linked_rack_shelf`, which compares the saved shelf and exact linked Device set, revisions and reservations and commits all chosen Device changes, shelf removal and audit together. This cross-section operation requires both Devices and Racks Edit.
 
@@ -138,6 +138,8 @@ A Supplier with supply history uses administrator Disable/Re-enable with confirm
 `write_device_lifecycle` runs inside the reserved Device save with Devices Edit and the enabled Lifecycle feature. Purchase/first-service dates cannot be future; manual replacement override additionally requires an administrator. `save_lifecycle_settings` rechecks session/administrator and feature, exact settings/type revision, warning-day bounds and nullable lifespans under the writer lock, then records audit. `capture_first_service_from_stock` can record a blank first-service date only for a known registration followed by its first physical issue, without earlier issue/return/custody. It does not guess historical dates for ordinary Devices. Dashboard search/filter/reset only redraws the browser projection; the development reset scheduling difference remains unverified.
 
 ## Service Desk And Employee Conversations
+
+At the `b20a323` candidate, `confirmTicketDeparture` checks relevant changed fields and `saveAndCloseTicket` submits an ordinary IT update only. Employee replies retain explicit submission. A confirmed write is handled separately from refreshing ticket details; an access or revision failure requires a current authorised view. Shared `rememberForm`, `formHasChanges` and `leaveDraftForms` protect affected forms; the stock leave path checks the active workflow, including a nested return/correction. These guards are not database transactions or new permissions.
 
 Service Desk templates plus [service-desk.js](../../interface/service-desk.js) provide IT queue, My Tickets, Department Tickets, equipment-linked lists, details, reply and classification/lifecycle actions. `Handler.handle_service_desk_request` keeps reads in a snapshot and locks/rechecks writes. [service_desk_access.py](../../backend/service_desk_access.py) supplies the same live audience filter to counts, list/search, equipment choices, details, history, message/attachment access and writes. IT requires Service Desk rights plus the relevant equipment Read/feature. Employees require their actual current active Staff/custody relationship.
 

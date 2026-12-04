@@ -72,7 +72,7 @@ This route allocates one or several eligible existing Devices to one person toge
 
 The server validates all selected Devices before saving any assignment. If one changed, is being edited or became ineligible, the entire selection is rejected; no subset is allocated. Refresh the saved information and review all selections before retrying.
 
-**Cancel** closes the form without allocation. Ticking a Device alone saves nothing. Successful initial allocation records the current date and responsible account; this form does not offer a backdated issue-date field.
+**Cancel** closes the form without allocation after any discard confirmation. **Keep Editing** retains the selection; **Discard Changes** abandons it without allocating any Device. Ticking a Device alone saves nothing. Successful initial allocation records the current date and responsible account; this form does not offer a backdated issue-date field.
 
 ### Example: Allocate Two Existing Devices
 
@@ -115,7 +115,7 @@ Departments share one custody period. Each selected Department has equal access 
 4. Review the list and choose **Save Changes**. For example, add Sales to the Main Office Printer currently used by Accounts while it stays in the same room and custody. Both groups can find the original printer, and existing Department tickets for its current custody period become available to eligible Sales members.
 5. Check **Current Assignment** and **Assignment History**. The history shows who added or removed each Department and when. Stock quantities and physical issue history stay as recorded.
 
-Choose **Cancel** to close the form and keep the saved selection. If a change is rejected because the Device or its assignment changed, reopen **Manage Departments** and check the current selections before saving again. New assignments to archived Departments are unavailable until reactivation. [Ticket confidentiality and access](Service-Desk-Tickets.md#shared-device-ticket-confidentiality)
+Choose **Cancel** to leave. If the selection changed, choose **Keep Editing** to return or **Discard Changes** to keep the saved Departments. If a change is rejected because the Device or its assignment changed, reopen **Manage Departments** and check the current selections before saving again. New assignments to archived Departments are unavailable until reactivation. [Ticket confidentiality and access](Service-Desk-Tickets.md#shared-device-ticket-confidentiality)
 
 **v2.2 illustration.**
 

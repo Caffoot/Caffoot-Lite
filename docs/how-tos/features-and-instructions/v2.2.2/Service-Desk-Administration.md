@@ -105,7 +105,7 @@ New installations start with **Monday to Friday 09:00–17:00**, **Saturday and 
 
 1. Open **Working Hours** and find the day in **Weekly Support Schedule**. Tick the day’s **Open** checkbox if it should contribute working time. Untick it to mark the day **Closed**.
 2. For each open day enter a **Start Time** and a later **End Time** on the same day. Each day has one continuous period. For example, change Wednesday to 08:30–16:30 while leaving the other days at their current times.
-3. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours** to save. A rejected time needs correcting before you can save. Choose **Cancel** to restore the last saved schedule. If another administrator has saved changes while the form was open, reopen **Service Desk** settings and review their schedule before trying again.
+3. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours** to save. A rejected time needs correcting before you can save. Choose **Cancel** to restore the last saved schedule. If you leave Settings with an unsaved Service Desk form, confirm whether to keep editing or discard the input; moving away does not save it. If another administrator has saved changes while the form was open, reopen **Service Desk** settings and review their schedule before trying again.
 4. Check the saved values by reopening the settings. Administrators can look in **Audit Trail** for the person and effective time of the save.
 
 **v2.2 illustration.**
@@ -133,7 +133,7 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 ## Manage Ticket Categories
 
 1. Open **Settings & Data → Service Desk → Ticket Categories**. In **Add Ticket Category**, enter a **Category Name** such as *Remote Access Support* and choose **Add Category**.
-2. Find the category under **Existing Ticket Categories**. Choose **Rename**, edit **Category Name** and choose **Save Category**. Choose **Cancel** to discard the edit. Names must be unique, ignoring case, including hidden categories.
+2. Find the category under **Existing Ticket Categories**. Choose **Rename**, edit **Category Name** and choose **Save Category**. Choose **Cancel**, the header close button or Escape to leave the editor. If the name changed, confirm whether to keep editing or discard it. Names must be unique, ignoring case, including hidden categories.
 3. Choose **Hide** and confirm **Hide Category** to withdraw a choice from ticket forms. To bring it back, choose **Restore** and confirm **Restore Category**. Cancelling leaves the category’s current visibility in place.
 4. Open **Create Ticket** to check the active choices. They are alphabetical with **Other / Not Listed** always available at the end. That fixed category cannot be renamed or hidden.
 
