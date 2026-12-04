@@ -349,6 +349,12 @@ Typing values without submitting does not change the password. Follow the result
 
 The [Security illustration above](#voluntary-enrolment-and-eligible-removal) also shows this empty Change Password form. Reusing it here does not imply a password change was submitted.
 
+### Save Your Personal Details In My Account
+
+Open **My Account → Overview → Personal Details**. After editing your details, select **Save Personal Details** to save them. Moving to another My Account tab or another section does not save your changes.
+
+If you try to leave with changes you haven’t saved, select **Keep Editing** to stay on the form with your entries intact, or **Discard Changes** to continue without saving. Discarding leaves your previously saved details unchanged. If you restore all edited fields to their original values, you can leave without a prompt.
+
 ### Prepare Verified Email Recovery
 
 1. Open **My Account → Overview → Personal Details** and save your optional email address with **Save Personal Details**.
