@@ -380,6 +380,52 @@ def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER
         raise
 
 
+def _validate_deleted_host_guests(candidate, host_id, guest_ids, updates):
+    """Require the existing explicit guest choices before deleting their host."""
+    if {record["id"] for _, record, _ in updates} != guest_ids:
+        raise ValueError("Resolve every hosted virtual machine before deleting this device.")
+    destinations = {device["id"]: device for device in candidate["devices"]}
+    for previous, record, _ in updates:
+        destination_id = record.get("virtualHostId")
+        history = previous.get("previousVirtualHosts")
+        history = history if isinstance(history, list) else []
+        decisions = record.get("previousVirtualHosts")
+        if (not isinstance(decisions, list) or len(decisions) != len(history) + 1
+                or decisions[:-1] != history or not isinstance(decisions[-1], dict)
+                or decisions[-1].get("hostId") != host_id):
+            raise ValueError("Preserve the previous host and record the guest decision.")
+        action = decisions[-1].get("action")
+        expected_status = previous.get("status")
+        expected_platform = previous.get("virtualPlatform")
+        platform_history = previous.get("previousVirtualPlatforms")
+        if destination_id:
+            destination = destinations.get(destination_id)
+            if (not destination or destination_id == host_id or destination_id == record["id"]
+                    or destination.get("type") != "Server - Physical"
+                    or destination.get("status") == "Retired"
+                    or not ((destination.get("typeDetails") or {}).get("serverService_Hypervisor") is True
+                            or destination.get("serverService_Hypervisor") is True)
+                    or action != "host:" + destination_id):
+                raise ValueError("Choose an eligible destination Hypervisor.")
+            product = (destination.get("typeDetails") or {}).get("hypervisorProduct")
+            if isinstance(product, str) and product.strip() and product.strip() != expected_platform:
+                expected_platform = product.strip()
+                history = platform_history if isinstance(platform_history, list) else []
+                platform_history = record.get("previousVirtualPlatforms")
+                if (not isinstance(platform_history, list) or len(platform_history) != len(history) + 1
+                        or platform_history[:-1] != history or not isinstance(platform_history[-1], dict)
+                        or platform_history[-1].get("hostId") != host_id
+                        or platform_history[-1].get("platform") != (previous.get("virtualPlatform") or "")):
+                    raise ValueError("Preserve the guest's previous virtualisation platform.")
+        elif action == "retire":
+            expected_status = "Retired"
+        elif action != "unassign":
+            raise ValueError("Choose reassignment, unassignment or retirement for each guest.")
+        if (record.get("status") != expected_status or record.get("virtualPlatform") != expected_platform
+                or record.get("previousVirtualPlatforms") != platform_history):
+            raise ValueError("Guest changes must match the selected resolution.")
+
+
 def delete_reserved_device(connection, account_id, device_id, revision, related_devices=None):
     """Delete an exclusively reserved device and release its IPAM assignment."""
     if not can_access(connection, account_id, "Devices", edit=True):
@@ -411,14 +457,15 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         if previous.get("rackId") and not feature_enabled(connection, "Racks"):
             raise PermissionError("Cannot delete a device with a hidden rack relationship")
         candidate = reconstruct_inventory(connection)
+        guest_ids = {device["id"] for device in candidate["devices"]
+                     if device["id"] != device_id and device.get("virtualHostId") == device_id}
         candidate["devices"] = [
             device for device in candidate["devices"] if device["id"] != device_id
         ]
         related_updates = _prepare_related_guests(
             connection, candidate, device_id, related_devices, account_id
         )
-        # The published inventory's relationships must remain valid after deletion.
-        # Do not silently delete dependent virtual machines or other records.
+        _validate_deleted_host_guests(candidate, device_id, guest_ids, related_updates)
         old_ip = previous.get("primaryIp")
         allocation_updates = {}
         for ip, allocation in candidate["ipAllocations"].items():
