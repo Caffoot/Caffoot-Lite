@@ -45,7 +45,7 @@ These tools are used by maintainers and GitHub Actions, not installed as Caffoot
 | --- | --- | --- | --- |
 | Python | 3.12 in application CI | Backend tests and release verification | [PSF licence](https://docs.python.org/3.12/license.html) |
 | Node.js | 24 series in browser CI | Runs JavaScript browser tests | [MIT and bundled notices](https://github.com/nodejs/node/blob/v24.0.0/LICENSE) |
-| Playwright | 1.56.1 and 1.62.1; also the 1.62.1 Noble browser-test image | Chromium, Firefox and WebKit testing | [Apache 2.0](https://github.com/microsoft/playwright) |
+| Playwright | 1.56.1 (Chromium) and 1.62.1 (Firefox and WebKit), with matching Noble browser-test images | Chromium, Firefox and WebKit testing | [Apache 2.0](https://github.com/microsoft/playwright) |
 | axe-core | 4.14.0 | Automated accessibility checks | [MPL 2.0](https://github.com/dequelabs/axe-core) |
 | Gitleaks | 8.24.3 container | Git history secret scanning | [MIT](https://github.com/gitleaks/gitleaks) |
 | markdown-it-py | 4.3.0 | Renders versioned Markdown guides for the static website | [MIT](https://pypi.org/project/markdown-it-py/) |

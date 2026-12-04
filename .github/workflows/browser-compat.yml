@@ -21,6 +21,8 @@ jobs:
   browser-compat:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +42,6 @@ jobs:
       - name: Install isolated Chromium test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/caffoot-browser-tests" --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1 axe-core@4.14.0
-          "$RUNNER_TEMP/caffoot-browser-tests/node_modules/.bin/playwright" install --with-deps chromium
       - name: Run selected application browser tests
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
@@ -59,6 +60,8 @@ jobs:
   native-select-engines:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +85,6 @@ jobs:
       - name: Install isolated native browser test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/caffoot-browser-tests" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1 axe-core@4.14.0
-          "$RUNNER_TEMP/caffoot-browser-tests/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
       - name: Run retained native keyboard, placement, access and IPAM checks
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
