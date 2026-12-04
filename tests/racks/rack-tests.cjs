@@ -100,7 +100,8 @@ async function checkNativeControls(session) {
   const feedback = page.locator('[data-device-editor-feedback]');
   assert.match(await feedback.innerText(), /Start U/i);
   assert.ok(await feedback.isVisible());
-  assert.ok(await page.locator('#device-editor-form').evaluate(form => form.contains(document.activeElement)));
+  // Error feedback moves focus on the next animation frame.
+  await page.waitForFunction(() => document.querySelector('#device-editor-form')?.contains(document.activeElement));
   const message = await feedback.innerText();
   for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.setViewportSize({width, height: 900});
