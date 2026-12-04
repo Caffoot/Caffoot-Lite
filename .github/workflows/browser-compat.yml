@@ -51,11 +51,21 @@ jobs:
         run: |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          failed=0
+          echo '### Chromium results' >> "$GITHUB_STEP_SUMMARY"
           for section in $APPLICATION_SECTIONS; do
+              result=Passed
+              echo "::group::$section"
               for test in "tests/$section/"*.cjs; do
-                  node "$test"
+                  if ! node "$test"; then
+                      result=Failed
+                      failed=1
+                  fi
               done
+              echo "::endgroup::"
+              echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          exit "$failed"
 
   native-select-engines:
     runs-on: ubuntu-24.04
@@ -97,9 +107,23 @@ jobs:
         run: |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          failed=0
+          echo "### $CAFFOOT_BROWSER_ENGINE results" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$NATIVE_TEST_FILES" ]]; then
+              echo 'No applicable native tests selected.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           for test in $NATIVE_TEST_FILES; do
-              TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'
+              section=${test%%/*}
+              result=Passed
+              echo "::group::$section"
+              if ! TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+                  result=Failed
+                  failed=1
+              fi
+              echo "::endgroup::"
+              echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          exit "$failed"
 
   native-select-webkit:
     name: native-select-engines (webkit)
@@ -137,6 +161,20 @@ jobs:
         run: |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
+          failed=0
+          echo "### $CAFFOOT_BROWSER_ENGINE results" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$NATIVE_TEST_FILES" ]]; then
+              echo 'No applicable native tests selected.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           for test in $NATIVE_TEST_FILES; do
-              TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'
+              section=${test%%/*}
+              result=Passed
+              echo "::group::$section"
+              if ! TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+                  result=Failed
+                  failed=1
+              fi
+              echo "::endgroup::"
+              echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          exit "$failed"
