@@ -417,7 +417,7 @@ def _check_common_release_files(root, version, documents, stack, *, candidate=Fa
     _check_installed_about(root, version, candidate=candidate)
     check_compatibility_files(root, version)
     if tuple(map(int, version[1:].split("."))) >= (2, 2):
-        _check_required_time_zone(stack, allow_literal=True)
+        _check_required_time_zone(stack, allow_literal=not candidate and version == "v2.2.1")
         _check_guide_links(root, version)
         guide_stack = _read_required(root, f"docs/how-tos/features-and-instructions/{version}/portainer-{version}.yaml")
         if guide_stack != stack:
@@ -461,7 +461,7 @@ def check_candidate_files(root, version):
             raise ReleasePreflightError(f"Candidate guide needs an unreleased notice: {name}")
         _check_publication_links(root, name, text)
         if path.name == f"compose-{version}.yaml":
-            _check_required_time_zone(text, allow_literal=True)
+            _check_required_time_zone(text)
     for directory in ("docs/how-tos/features-and-instructions", "docs/How To's/Features and Instructions"):
         index = _read_required(root, f"{directory}/README.md")
         if f"{version} is unreleased" not in index:

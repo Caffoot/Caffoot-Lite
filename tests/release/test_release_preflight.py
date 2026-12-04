@@ -265,11 +265,13 @@ class CandidatePreflightTests(unittest.TestCase):
     def test_candidate_requires_private_image_required_zone_and_stack_notice(self):
         for before, after in (("${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}",
                                "ghcr.io/caffoot/caffoot-lite:v2.2"),
+                              ("${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London"),
                               ("${TZ:?Set TZ to your organisation's IANA time zone}", "Invalid/Zone"),
                               ("UNRELEASED", "Published")):
             with self.subTest(before=before):
                 self.prepare_candidate()
-                self.change("portainer-v2.2.yaml", before, after)
+                for name in ("portainer-v2.2.yaml", "docs/how-tos/features-and-instructions/v2.2/portainer-v2.2.yaml"):
+                    self.change(name, before, after)
                 with self.assertRaises(ReleasePreflightError):
                     check_repository_files(self.root)
 
@@ -359,7 +361,7 @@ class CandidatePreflightTests(unittest.TestCase):
 
     def test_final_portainer_requires_supplied_iana_zone(self):
         valid = '      TZ: "${TZ:?Set TZ to your organisation\'s IANA time zone}"\n'
-        for replacement in ("", '      TZ: "Invalid/Zone"\n',
+        for replacement in ("", '      TZ: "Europe/London"\n', '      TZ: "Invalid/Zone"\n',
                             '      TZ: "${TZ:-Europe/London}"\n', '      TZ: "${TZ}"\n',
                             '      TZ: "${TZ:?Set a zone}"\n'):
             with self.subTest(replacement=replacement):
@@ -519,6 +521,21 @@ class CandidatePreflightTests(unittest.TestCase):
                     else:
                         with self.assertRaises(ReleasePreflightError):
                             check_release_files(self.root, version)
+                    # Only the published v2.2.1 example has approval for a literal zone.
+                    paths = (f"portainer-{version}.yaml",
+                             f"docs/how-tos/features-and-instructions/{version}/portainer-{version}.yaml")
+                    for name in paths:
+                        self.change(name, "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London")
+                    if published and version == "v2.2.1":
+                        self.assertEqual(check_release_files(self.root, version), version)
+                        self.assertEqual(check_repository_files(self.root), version)
+                    else:
+                        with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
+                            check_repository_files(self.root)
+                    for name in paths:
+                        self.change(name, "Europe/London", "Invalid/Zone")
+                    with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
+                        check_repository_files(self.root)
 
     def test_inconsistent_release_versions_are_rejected_in_both_modes(self):
         self.prepare_final_release()
@@ -526,17 +543,6 @@ class CandidatePreflightTests(unittest.TestCase):
         for check in (check_repository_files, lambda root: check_release_files(root, "v2.2")):
             with self.subTest(check=check), self.assertRaises(ReleasePreflightError):
                 check(self.root)
-
-    def test_valid_explicit_iana_example_and_invalid_zone(self):
-        self.prepare_final_release()
-        paths = ("portainer-v2.2.yaml", "docs/how-tos/features-and-instructions/v2.2/portainer-v2.2.yaml")
-        for name in paths:
-            self.change(name, "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London")
-        self.assertEqual(check_release_files(self.root, "v2.2"), "v2.2")
-        for name in paths:
-            self.change(name, "Europe/London", "Invalid/Zone")
-        with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
-            check_release_files(self.root, "v2.2")
 
     def test_candidate_retains_previous_guides_and_checks_notices_and_links(self):
         self.prepare_candidate()
