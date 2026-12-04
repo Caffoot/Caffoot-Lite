@@ -1065,7 +1065,7 @@ window.caffootServiceDesk = (() => {
               <p class="service-desk-message-text">${escapeHtml(message.body)}</p>
               ${employee ? '' : `<div class="service-desk-visibility" data-internal="${!message.employeeVisible}">${message.employeeVisible ? '◉ Employee Visible' : '▣ Internal · IT Only'}</div>`}
               ${files.length ? `<ul class="service-desk-files">${files.map(file => `<li>
-                <a href="${apiRoot}${scope}/tickets/${ticket.id}/attachments/${file.id}" download="${escapeHtml(file.filename)}">${escapeHtml(file.filename)}</a>
+                <a href="${apiRoot}${scope}/tickets/${ticket.id}/attachments/${file.id}">${escapeHtml(file.filename)}</a>
                 ${ticket.canEdit ? `<button type="button" class="device-review-smallbtn" data-ticket-remove-file="${file.id}" aria-label="Remove ${escapeHtml(file.filename)}">Remove</button>` : ''}
                 </li>`).join('')}</ul>` : ''}
             </article>`;
