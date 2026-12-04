@@ -1,0 +1,508 @@
+// Check the Rack interface using the application's own controls and saved inventory.
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+
+const deviceById = (inventory, id) => inventory.devices.find(device => device.id === id);
+const accessoryById = (inventory, id) => inventory.rackAccessories.find(accessory => accessory.id === id);
+const savedRecords = ({devices, racks, rackAccessories, ipAllocations, changeHistory}) =>
+  ({devices, racks, rackAccessories, ipAllocations, changeHistory});
+
+async function submit(page, form) {
+  await page.locator(`${form} [type="submit"]`).click();
+}
+
+async function closeEditor(page) {
+  await page.evaluate(() => closeModal(true));
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.waitForFunction(async () => {
+    const inventory = await (await fetch('/api/inventory/state')).json();
+    return !Object.keys(inventory.deviceEditors || {}).length;
+  });
+}
+
+async function openRack(page, rackId, face = 'front') {
+  await page.evaluate(({rackId, face}) => {
+    switchTab('racks');
+    v13RackSection = 'inventory';
+    v13RackDetailOpen = true;
+    selectedRackId = rackId;
+    activeRackTab = 'view';
+    activeRackFace = face;
+    renderContent();
+  }, {rackId, face});
+  await page.locator('.rack-elevation').waitFor();
+}
+
+async function selectOverview(page, tab) {
+  await page.evaluate(tab => {
+    switchTab('racks');
+    v13RackSection = 'overview';
+    v13RackOverviewTab = tab;
+    renderContent();
+  }, tab);
+  await page.locator('#rack-overview-stats').waitFor();
+}
+
+async function post(context, address, route, payload, expected = true) {
+  const session = await (await context.request.get(`${address}/api/session`)).json();
+  const response = await context.request.post(`${address}${route}`, {
+    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token}, data: payload
+  });
+  const body = await response.text();
+  assert.equal(response.ok(), expected, body);
+  return JSON.parse(body);
+}
+
+async function openAccountContext(session, name) {
+  // The shared fixture provides genuine signed-in accounts with different permissions.
+  const identities = JSON.parse(fs.readFileSync(path.join(session.tmp, 'placement-sessions.json')));
+  const context = await session.browser.newContext({ignoreHTTPSErrors: true});
+  await context.addCookies([{name: identities.cookie, value: identities[name], url: session.address}]);
+  return context;
+}
+
+async function checkNativeControls(session) {
+  const {page, context, address} = session;
+  const initial = savedRecords(await state(page));
+  // Selecting a rack suggests its room, but an existing room or a manual choice is respected.
+  for (const [deviceId, rackField, original] of [
+    ['mounted', 'dev-rack-id', 'Original Rack Name'],
+    ['shelf', 'dev-shelf-rack', 'Original Shelf Location']
+  ]) {
+    await page.evaluate(id => {switchTab('devices'); openDeviceModal(id);}, deviceId);
+    await page.locator('#device-editor-form').waitFor();
+    const location = page.locator('#dev-location');
+    assert.equal(await location.inputValue(), original);
+    await page.locator(`#${rackField}`).selectOption('rack-b');
+    assert.equal(await location.inputValue(), 'Second Rack Room');
+    await location.selectOption('Office');
+    await page.locator(`#${rackField}`).selectOption('rack');
+    assert.equal(await location.inputValue(), 'Office');
+    await closeEditor(page);
+  }
+  await page.evaluate(() => openDeviceModal());
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-type').selectOption('Switch');
+  await page.locator('#dev-mount-type').selectOption('Rack Mounted');
+  await page.locator('#dev-rack-id').selectOption('rack');
+  assert.equal(await page.locator('#dev-location').inputValue(), 'Rack Room');
+  await closeEditor(page);
+  // A missing U must prevent submission and show an error at the form, not behind it.
+  await page.evaluate(() => openDeviceModal('mounted'));
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-rack-u').selectOption('');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#dev-rack-u')?.getAttribute('aria-invalid') === 'true');
+  const feedback = page.locator('[data-device-editor-feedback]');
+  assert.match(await feedback.innerText(), /Start U/i);
+  assert.ok(await feedback.isVisible());
+  assert.ok(await page.locator('#device-editor-form').evaluate(form => form.contains(document.activeElement)));
+  const message = await feedback.innerText();
+  for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({width, height: 900});
+    await page.evaluate(({theme, message}) => {
+      caffootSetTheme(theme);
+      showDeviceEditorFeedback(message, 'dev-rack-u');
+    }, {theme, message});
+    await page.waitForFunction(() => {
+      const toast = document.getElementById('toast'), bounds = toast.getBoundingClientRect();
+      return toast.dataset.notificationType === 'error' && getComputedStyle(toast).opacity === '1' &&
+        bounds.top >= 0 && bounds.bottom <= innerHeight && Number(getComputedStyle(toast).zIndex) >= 10000;
+    });
+  }
+  await closeEditor(page);
+  assert.deepEqual(savedRecords(await state(page)), initial);
+  await page.setViewportSize({width: 1440, height: 950});
+  await page.evaluate(() => caffootSetTheme('light'));
+  // Turning Racks off hides shelf information without removing the stored association.
+  await post(context, address, '/api/settings/features', {feature: 'racks', enabled: false, confirmDisable: true});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); openDeviceDetailView('shelf');});
+  const detail = page.locator('#modal-content');
+  assert.match(await detail.innerText(), /Rack information is not available with your current access/);
+  assert.doesNotMatch(await detail.innerText(), /Printer Shelf|Network Rack|Shelf U4/);
+  await closeEditor(page);
+  await page.evaluate(() => openDeviceModal('shelf'));
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-location').inputValue(), 'Original Shelf Location');
+  assert.ok(await page.locator('#dev-location').isDisabled());
+  await closeEditor(page);
+  await post(context, address, '/api/settings/features', {feature: 'racks', enabled: true});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const restored = await state(page);
+  for (const field of ['devices', 'racks', 'rackAccessories', 'ipAllocations'])
+    assert.deepEqual(restored[field], initial[field]);
+}
+
+async function checkOverview(page) {
+  const original = savedRecords(await state(page));
+  // The fixture has two 12U racks, one mounted switch and two shelves. A device
+  // resting on a shelf does not use an extra U or count as a rack-mounted device.
+  for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({width, height: 900});
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+    for (const [tab, headings] of [
+      ['capacity', ['Combined face utilisation', 'Front vs rear occupancy', 'Largest contiguous free space']],
+      ['equipment', ['Mounted equipment by type', 'Devices and accessories by rack']],
+      ['locations', ['Racks by location', 'Mounted devices by location']]
+    ]) {
+      await selectOverview(page, tab);
+      assert.deepEqual(await page.locator('#rack-overview-stats strong').allTextContents(), ['2', '24U', '1', '2']);
+      const insights = page.locator('#rack-overview-insights');
+      for (const heading of headings) assert.ok(await insights.getByRole('heading', {name: heading, exact: true}).isVisible());
+      // Compare the displayed figures with the known inventory, not with a second calculation.
+      const charts = Object.fromEntries(await insights.locator('h3').evaluateAll(headings =>
+        headings.map(heading => [heading.textContent, [...heading.parentElement.parentElement.querySelectorAll('strong')]
+          .map(value => [value.previousElementSibling?.textContent, value.textContent])])));
+      if (tab === 'capacity') {
+        assert.ok(await insights.getByRole('img', {name: '3 of 48 rack units occupied', exact: true}).isVisible());
+        assert.deepEqual(charts['Front vs rear occupancy'], [['Front occupied', '2U'], ['Rear occupied', '1U']]);
+        assert.deepEqual(charts['Largest contiguous free space'], [['Second Rack', '12U'], ['Network Rack', '10U']]);
+      } else if (tab === 'equipment') {
+        assert.deepEqual(charts['Mounted equipment by type'], [['Switch', '1']]);
+        assert.deepEqual(charts['Devices and accessories by rack'],
+          [['Devices', '1'], ['Accessories', '1'], ['Devices', '0'], ['Accessories', '1']]);
+      } else {
+        assert.deepEqual(charts['Racks by location'], [['Rack Room', '1'], ['Second Rack Room', '1']]);
+        assert.deepEqual(charts['Mounted devices by location'], [['Rack Room', '1'], ['Second Rack Room', '0']]);
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    const capacity = page.locator('[data-action="v13-overview-tab"][data-tab="capacity"]');
+    await capacity.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => v13RackOverviewTab === 'capacity');
+  }
+  assert.deepEqual(savedRecords(await state(page)), original);
+  await page.setViewportSize({width: 1440, height: 950});
+  await page.evaluate(() => caffootSetTheme('light'));
+}
+
+async function checkRackEditor(page) {
+  await page.evaluate(() => openRackModal());
+  const form = 'form[data-form-action="rack"]';
+  assert.equal(await page.locator('#rack-width').inputValue(), '600');
+  assert.equal(await page.locator('#rack-depth').inputValue(), '600');
+  await page.locator('#rack-name').fill('Test Rack <&>');
+  await page.locator('#rack-location').fill('Test Room');
+  await page.locator('#rack-height').selectOption('custom');
+  await page.locator('#rack-height-custom').fill('12');
+  await page.locator('#rack-depth').fill('800');
+  await submit(page, form);
+  const created = await persisted(page, inventory => inventory.racks.some(rack => rack.name === 'Test Rack <&>'), 'Rack creation');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  const rack = created.racks.find(rack => rack.name === 'Test Rack <&>');
+  assert.equal(rack.heightU, 12);
+  assert.equal(rack.depthMm, 800);
+  await page.evaluate(id => openRackModal(id), rack.id);
+  for (const field of ['#rack-height', '#rack-width', '#rack-depth', '#rack-type'])
+    assert.ok(await page.locator(field).isDisabled());
+  await page.locator('#rack-location').fill('Updated Room');
+  await submit(page, form);
+  await persisted(page, inventory => inventory.racks.some(item => item.id === rack.id && item.location === 'Updated Room'), 'Rack edit');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  return rack.id;
+}
+
+async function dragEquipment(page, sourceSelector, targetSelector, invalid = false, vertical = false) {
+  // Dispatch the real drag events. The application chooses the U, paints the
+  // preview, checks the move and saves it; the test does not calculate a placement.
+  const preview = await page.evaluate(({sourceSelector, targetSelector, vertical}) => {
+    const source = document.querySelector(sourceSelector), target = document.querySelector(targetSelector);
+    if (!source?.draggable || !target) throw Error('Rack drag controls are missing');
+    const transfer = new DataTransfer(), from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
+    const point = {clientX: to.x + to.width / 2, clientY: vertical ? to.bottom - to.height / 4 : to.bottom - 5};
+    source.dispatchEvent(new DragEvent('dragstart', {bubbles: true, dataTransfer: transfer,
+      clientX: from.x + from.width / 2, clientY: from.bottom - 5}));
+    target.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: transfer, ...point}));
+    const preview = document.querySelector('.rack-drop-preview');
+    const result = {label: preview?.textContent, invalid: preview?.classList.contains('invalid')};
+    target.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: transfer, ...point}));
+    source.dispatchEvent(new DragEvent('dragend', {bubbles: true, dataTransfer: transfer, ...point}));
+    return result;
+  }, {sourceSelector, targetSelector, vertical});
+  assert.equal(preview.invalid, invalid);
+  assert.match(preview.label, invalid ? /Occupied \/ invalid/ : /Move to U/);
+}
+
+async function checkPlacement(session, rackId) {
+  const {page, context, address} = session;
+  // Prepare two pieces of equipment in the new rack using the live Device save operation.
+  for (const [id, start] of [['rack-test-moving', 1], ['rack-test-fixed', 5]]) {
+    await post(context, address, '/api/devices/create', {record: {
+      id, name: id, type: 'Switch', mountType: 'Rack Mounted', status: 'Active',
+      rackId, face: 'front', rackUStart: start, rackUEnd: start + 1, rackUHeight: 2,
+      location: 'Updated Room', primaryIp: '', typeDetails: {}
+    }});
+  }
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await openRack(page, rackId);
+  const moving = '[data-rack-device="rack-test-moving"]';
+  assert.equal(await page.locator(moving).getAttribute('data-rack-span'), '2');
+  await page.evaluate(id => openRackSlotPlacementDialog(id, 3), rackId);
+  await page.locator('#assign-device-id').selectOption('rack-test-moving');
+  assert.ok(await page.locator('#place-height').isDisabled());
+  const available = await page.locator('#assign-u-start option').evaluateAll(options => options.map(option => option.value));
+  assert.ok(available.includes('3'));
+  for (const unavailable of ['4', '5', '6', '12']) assert.ok(!available.includes(unavailable));
+  await page.locator('#assign-u-start').selectOption('3');
+  await submit(page, '#rack-placement-form');
+  await persisted(page, inventory => deviceById(inventory, 'rack-test-moving').rackUStart === 3, 'Place Here saves a two-U device');
+  await page.locator(`${moving}[data-rack-drop-u="4"]`).waitFor();
+  await dragEquipment(page, moving, '[data-rack-drop-u="9"]');
+  await persisted(page, inventory => deviceById(inventory, 'rack-test-moving').rackUStart === 9, 'Device drag');
+  await page.locator(`${moving}[data-rack-drop-u="10"]`).waitFor();
+  const before = savedRecords(await state(page));
+  await dragEquipment(page, moving, '[data-rack-device="rack-test-fixed"]', true);
+  await page.waitForFunction(() => /overlaps another device/.test(document.getElementById('toast-message').textContent));
+  assert.deepEqual(savedRecords(await state(page)), before);
+  await dragEquipment(page, moving, '[data-rack-drop-u="1"]');
+  await persisted(page, inventory => deviceById(inventory, 'rack-test-moving').rackUStart === 1, 'Move back after rejection');
+  await page.locator(`${moving}[data-rack-drop-u="2"]`).waitFor();
+  const beforeFailure = savedRecords(await state(page));
+  const saveRoute = '**/api/devices/edit/save';
+  await page.route(saveRoute, route => route.fulfill({status: 500, contentType: 'application/json',
+    body: JSON.stringify({error: 'Fictional save failure'})}));
+  try {
+    assert.equal(await page.evaluate(id => moveDeviceToRackPosition('rack-test-moving', id, 9), rackId), false);
+    assert.equal(await page.evaluate(() => appState.devices.find(item => item.id === 'rack-test-moving').rackUStart), 1);
+    assert.deepEqual(savedRecords(await state(page)), beforeFailure);
+  } finally { await page.unroute(saveRoute); }
+  // The other face is independent, even at the same numbered U.
+  await openRack(page, rackId, 'rear');
+  assert.equal(await page.locator(moving).count(), 0);
+  await page.evaluate(id => openRackSlotPlacementDialog(id, 5), rackId);
+  await page.locator('#assign-device-id').selectOption('rack-test-moving');
+  await page.locator('#assign-u-start').selectOption('5');
+  await submit(page, '#rack-placement-form');
+  await persisted(page, inventory => deviceById(inventory, 'rack-test-moving').face === 'rear', 'Independent rear placement');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await openRack(page, rackId);
+  assert.equal(await page.locator(moving).count(), 0);
+  // Rack correction must not shorten a rack through its existing equipment.
+  await page.evaluate(id => openRackModal(id, true), rackId);
+  await page.locator('#rack-height').selectOption('custom');
+  await page.locator('#rack-height-custom').fill('4');
+  await submit(page, 'form[data-form-action="rack"]');
+  await page.waitForFunction(() => /cannot be reduced/.test(document.getElementById('toast-message').textContent));
+  assert.equal((await state(page)).racks.find(rack => rack.id === rackId).heightU, 12);
+  await page.locator('#rack-height-custom').fill('14');
+  await submit(page, 'form[data-form-action="rack"]');
+  await page.locator('#rack-correction-dialog [data-action="rack-correction-cancel"]').click();
+  assert.equal((await state(page)).racks.find(rack => rack.id === rackId).heightU, 12);
+  await submit(page, 'form[data-form-action="rack"]');
+  await page.locator('#rack-correction-dialog [data-action="rack-correction-accept"]').click();
+  await persisted(page, inventory => inventory.racks.some(rack => rack.id === rackId && rack.heightU === 14), 'Approved rack correction');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+}
+
+async function checkAccessories(page, rackId) {
+  await openRack(page, rackId);
+  await page.evaluate(id => openRackSlotPlacementDialog(id, 3, 'accessory'), rackId);
+  await page.locator('#place-accessory-name-input').fill('Test Patch Panel');
+  await page.locator('#place-accessory-type').selectOption('patch');
+  await page.locator('#place-port-count').selectOption('48');
+  await page.locator('#assign-u-start').selectOption('3');
+  await submit(page, '#rack-placement-form');
+  const saved = await persisted(page, inventory => inventory.rackAccessories.some(item => item.name === 'Test Patch Panel'), 'Horizontal accessory');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  const panel = saved.rackAccessories.find(item => item.name === 'Test Patch Panel');
+  assert.equal(panel.portCount, 48);
+  const panelSelector = `[data-rack-accessory="${panel.id}"]`;
+  await dragEquipment(page, panelSelector, '[data-rack-drop-u="8"]');
+  await persisted(page, inventory => accessoryById(inventory, panel.id).startU === 8, 'Horizontal accessory movement');
+  await page.locator(`${panelSelector}[data-rack-drop-u="8"]`).waitFor();
+  await page.locator('.vertical-rack-accessory-rail[data-side="left"] [data-action="add-vertical-rack-accessory"]').click();
+  const form = '#rack-accessory-form';
+  await page.locator(`${form} [name="name"]`).fill('Test Vertical PDU');
+  await page.locator(`${form} [name="heightU"]`).fill('3');
+  await page.locator(`${form} [name="heightU"]`).dispatchEvent('change');
+  await page.locator(`${form} [name="startU"]`).selectOption('1');
+  await submit(page, form);
+  const withRail = await persisted(page, inventory => inventory.rackAccessories.some(item => item.name === 'Test Vertical PDU'), 'Vertical accessory');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  const rail = withRail.rackAccessories.find(item => item.name === 'Test Vertical PDU');
+  await dragEquipment(page, `[data-vertical-accessory="${rail.id}"]`, '.vertical-rack-accessory-rail[data-side="right"]', false, true);
+  await persisted(page, inventory => accessoryById(inventory, rail.id).side === 'right', 'Vertical rail movement');
+  await page.locator(`.vertical-rack-accessory-rail[data-side="right"] [data-vertical-accessory="${rail.id}"]`).waitFor();
+  return {panel, rail};
+}
+
+async function checkRackNavigation(page, rackId) {
+  const before = savedRecords(await state(page));
+  await page.locator('[data-action="select-rack-section"][data-section-tab="accessories"]').click();
+  const directory = page.locator(`[data-action="v13-open-rack-accessories"][data-id="${rackId}"]`);
+  assert.match(await directory.innerText(), /2 accessories · 1 vertical 0U rails/);
+  await directory.click();
+  await page.waitForFunction(() => activeRackTab === 'equipment');
+  // The hidden rack elevation also contains this name; check the Equipment tab.
+  const panel = page.locator('section[aria-label="Mounted equipment"]');
+  await panel.getByRole('cell', {name: 'Test Patch Panel', exact: true}).waitFor({state: 'visible'});
+  await page.locator('[data-action="select-rack-tab"][data-tab="settings"]').click();
+  await page.waitForFunction(() => activeRackTab === 'settings');
+  await page.locator('[data-action="select-rack-tab"][data-tab="view"]').click();
+  await page.locator('.rack-elevation').waitFor();
+  assert.deepEqual(savedRecords(await state(page)), before);
+}
+
+async function checkPrinting(page, context, rackId) {
+  const before = savedRecords(await state(page));
+  // Capture only the print output; the application's print function builds the whole document.
+  const output = await page.evaluate(id => {
+    const original = window.open;
+    let html = '', calls = 0;
+    window.open = () => ({document: {open() {}, write(value) {html = value;}, close() {}}, focus() {}, print() {calls++;}});
+    try { printRackElevation(id); } finally { window.open = original; }
+    return {html, calls};
+  }, rackId);
+  assert.equal(output.calls, 1);
+  const printPage = await context.newPage();
+  try {
+    await printPage.setContent(output.html);
+    assert.equal(await printPage.locator('h1').innerText(), 'Test Rack <&>');
+    assert.equal(await printPage.locator('tr').count(), 28);
+    for (const text of ['rack-test-fixed', 'rack-test-moving', 'Test Patch Panel', 'Test Vertical PDU'])
+      assert.ok((await printPage.locator('body').innerText()).includes(text));
+    await printPage.emulateMedia({media: 'print'});
+    assert.ok(await printPage.locator('.print-actions').isHidden());
+    for (const format of ['A4', 'Letter']) assert.ok((await printPage.pdf({format})).length > 100);
+  } finally { await printPage.close(); }
+  await context.addInitScript(() => {window.print = () => {window.printCalls = (window.printCalls || 0) + 1;};});
+  await page.evaluate(() => history.replaceState(null, '', '?rack-print=same-tab'));
+  await page.evaluate(id => printRackElevation(id), rackId);
+  await page.waitForFunction(() => document.getElementById('rack-print-frame')?.contentWindow.printCalls === 1);
+  const html = await page.locator('#rack-print-frame').getAttribute('srcdoc');
+  assert.equal(html.replace(/Printed [^<]+/, 'Printed DATE'), output.html.replace(/Printed [^<]+/, 'Printed DATE'));
+  await page.evaluate(() => {history.replaceState(null, '', '/inventory'); switchTab('devices');});
+  assert.equal(await page.locator('#rack-print-frame').count(), 0);
+  assert.deepEqual(savedRecords(await state(page)), before);
+}
+
+async function checkShelfEditor(page) {
+  // Creating a shelf from an open Device editor keeps the unsaved form and reservation.
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('shelf');});
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-name').fill('Unsaved printer name');
+  const reservations = (await state(page)).deviceEditors;
+  await page.locator('[data-action="create-rack-shelf-from-device"]').click();
+  await page.locator('#rack-accessory-form').waitFor();
+  await page.locator('#rack-accessory-form [data-action="close-modal"]').click();
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved printer name');
+  assert.deepEqual((await state(page)).deviceEditors, reservations);
+  await page.locator('[data-action="create-rack-shelf-from-device"]').click();
+  await page.locator('#rack-accessory-form [name="name"]').fill('Replacement Shelf');
+  await page.locator('#rack-accessory-form [name="startU"]').selectOption('8');
+  await submit(page, '#rack-accessory-form');
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved printer name');
+  const selected = await page.locator('#dev-rack-shelf').inputValue();
+  assert.equal(accessoryById(await state(page), selected).name, 'Replacement Shelf');
+  assert.deepEqual((await state(page)).deviceEditors, reservations);
+  await closeEditor(page);
+  const before = savedRecords(await state(page));
+  await page.evaluate(() => requestRackAccessoryDeletion('shelf-a'));
+  await page.locator('#rack-shelf-removal-form').waitFor();
+  await page.locator('[data-shelf-device-choice="shelf"]').selectOption(`shelf:${selected}`);
+  await closeEditor(page);
+  assert.deepEqual(savedRecords(await state(page)), before);
+  await page.evaluate(() => requestRackAccessoryDeletion('shelf-a'));
+  await page.locator('[data-shelf-device-choice="shelf"]').selectOption(`shelf:${selected}`);
+  await submit(page, '#rack-shelf-removal-form');
+  await persisted(page, inventory => !accessoryById(inventory, 'shelf-a') && deviceById(inventory, 'shelf').rackShelfAccessoryId === selected, 'Reviewed shelf removal');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  assert.equal(deviceById(await state(page), 'shelf').name, 'Shelf Printer');
+}
+
+async function checkAccessAndReservations(session, rackId) {
+  const {page, context, address} = session;
+  const reader = await openAccountContext(session, 'racks');
+  const editor = await openAccountContext(session, 'editor');
+  try {
+    const readerPage = await reader.newPage();
+    await readerPage.goto(`${address}/inventory`);
+    await readerPage.locator('#app[aria-busy="false"]').waitFor();
+    await openRack(readerPage, rackId);
+    assert.equal(await readerPage.locator('[data-action="place-rack-item"]:visible').count(), 0);
+    assert.equal(await readerPage.locator('[data-action="add-vertical-rack-accessory"]:visible').count(), 0);
+    assert.ok(!await readerPage.evaluate(() => nextRackBridge.canEdit()));
+    const visible = await state(readerPage);
+    assert.ok(!('devices' in visible));
+    assert.ok(!JSON.stringify(visible).includes('rack-test-fixed'));
+    // A second user cannot start editing the same device or overwrite its placement.
+    const route = '/api/devices/edit/start', deviceId = 'rack-test-fixed';
+    await post(context, address, route, {deviceId, section: 'Racks'});
+    try {
+      const reserved = await state(page);
+      const rejected = await post(editor, address, route, {deviceId, section: 'Devices'}, false);
+      // The Devices-only editor must not receive details of restricted inventory conflicts.
+      assert.deepEqual(rejected, {error: 'Inventory operation could not be completed. Check your access and submitted values.'});
+      const after = await state(page);
+      assert.deepEqual(after.deviceEditors, reserved.deviceEditors);
+      assert.deepEqual(savedRecords(after), savedRecords(reserved));
+    } finally { await post(context, address, '/api/devices/edit/cancel', {deviceId, section: 'Racks'}); }
+    await post(editor, address, route, {deviceId, section: 'Devices'});
+    await post(editor, address, '/api/devices/edit/cancel', {deviceId, section: 'Devices'});
+  } finally { await reader.close(); await editor.close(); }
+  await openRack(page, rackId);
+}
+
+async function checkRemoval(page, rackId, accessories) {
+  const before = savedRecords(await state(page));
+  await page.evaluate(id => deleteRack(id), rackId);
+  assert.match(await page.locator('#toast-message').innerText(), /remove mounted devices and accessories first/);
+  assert.deepEqual(savedRecords(await state(page)), before);
+  // Escape and the confirmation buttons must leave unrelated records alone.
+  for (const accessory of [accessories.panel, accessories.rail]) {
+    await page.evaluate(id => requestRackAccessoryDeletion(id), accessory.id);
+    assert.ok(await page.locator('#remove-cancel').evaluate(button => button === document.activeElement));
+    await page.keyboard.press('Escape');
+    assert.ok(accessoryById(await state(page), accessory.id));
+    await page.evaluate(id => requestRackAccessoryDeletion(id), accessory.id);
+    await page.locator('#remove-accept').click();
+    await persisted(page, inventory => !accessoryById(inventory, accessory.id), 'Confirmed accessory removal');
+    await page.waitForFunction(id => !appState.rackAccessories.some(item => item.id === id), accessory.id);
+  }
+  for (const id of ['rack-test-moving', 'rack-test-fixed']) {
+    const original = deviceById(await state(page), id);
+    await page.evaluate(id => unassignDevice(id), id);
+    const inventory = await persisted(page, inventory => deviceById(inventory, id).rackId === '', 'Unmounting keeps the device');
+    const device = deviceById(inventory, id);
+    assert.equal(device.location, original.location);
+    assert.equal(device.name, original.name);
+    assert.equal(device.mountType, 'Desktop');
+  }
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.evaluate(id => deleteRack(id), rackId);
+  assert.ok((await state(page)).racks.some(rack => rack.id === rackId));
+  page.once('dialog', dialog => dialog.accept());
+  await page.evaluate(id => deleteRack(id), rackId);
+  await persisted(page, inventory => !inventory.racks.some(rack => rack.id === rackId), 'Empty rack removal');
+}
+
+async function checkRacks(session) {
+  await checkNativeControls(session);
+  await checkOverview(session.page);
+  const rackId = await checkRackEditor(session.page);
+  await checkPlacement(session, rackId);
+  const accessories = await checkAccessories(session.page, rackId);
+  await checkRackNavigation(session.page, rackId);
+  await checkPrinting(session.page, session.context, rackId);
+  await checkShelfEditor(session.page);
+  await checkAccessAndReservations(session, rackId);
+  await checkRemoval(session.page, rackId, accessories);
+}
+
+// Firefox and WebKit run the checks that depend on their native form controls.
+// Chromium also checks the remaining Rack interface, including print output.
+module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'});
+if (require.main === module) {
+  run(checkRacks, {profile: 'placement'}).catch(error => {console.error(error); process.exitCode = 1;});
+}

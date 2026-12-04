@@ -115,6 +115,6 @@ Caffoot Lite provides self-hosted device inventory, subnet-first IPv4 IPAM, rack
 
 Milestone 01 delivers v2.2, with delivered functionality and accepted verification limits described in the [v2.2 release notes](../historical/release-notes/Release-Notes-v2.2.md). [Development Status](../development-guide/Development-Status.md) identifies the published baseline. This does not change the long-term vision or make future capabilities published features.
 
-The six [long-term planning milestones](PROPOSED-MILESTONES.md) are now recorded as GitHub Milestones #20–#25 and group possible future work into understandable outcomes. The groupings do not authorise development, assign release numbers or promise dates.
+[GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) group possible future work into understandable outcomes. The groupings do not authorise development, assign release numbers or promise dates. The [original feature brainstorm](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/FEATURE-BRAINSTORM.md) and [original milestone planning](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/PROPOSED-MILESTONES.md) remain available as historical context, not current requirements.
 
 Individual feature discussions and decisions belong in [GitHub Issues labelled `future request`](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request). The product owner approves scope before implementation.

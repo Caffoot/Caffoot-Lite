@@ -8,7 +8,8 @@ from .audit_events import attribute_event, audit_subject
 from .equipment_lifecycle_schema import seed_equipment_lifecycle_defaults
 from .inventory import _write_detached, reconstruct_inventory
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
-from .permissions import can_access
+from .permissions import _admin, can_access
+from .sessions import session_account
 from .service_desk_schema import DEFAULT_TICKET_CATEGORIES
 from .supplier_issue_schema import INITIAL_ISSUE_CATEGORIES
 from .supplier_schema import INITIAL_CATEGORIES
@@ -90,11 +91,8 @@ def _clear_operational_records(connection):
     return removed_tickets
 
 
-def reset_inventory(connection, account_id):
+def reset_inventory(connection, account_id, *, session_token):
     """Reset operational data and retain accounts and central Change History."""
-    if not all(can_access(connection, account_id, section, edit=True)
-               for section in ("Devices", "IPAM", "Racks")):
-        raise PermissionError("All inventory section edit permissions required")
     clean = copy.deepcopy(PUBLISHED_DEFAULTS)
     clean["managedOptionsCleared"] = True
     clean["stateVersion"] = 3
@@ -104,6 +102,9 @@ def reset_inventory(connection, account_id):
     connection.execute("PRAGMA foreign_keys=ON")
     connection.execute("BEGIN IMMEDIATE")
     try:
+        if session_account(connection, session_token) != account_id:
+            raise PermissionError("Session no longer valid")
+        _admin(connection, account_id)
         if not all(can_access(connection, account_id, section, edit=True)
                    for section in ("Devices", "IPAM", "Racks")):
             raise PermissionError("Inventory reset permission was revoked")

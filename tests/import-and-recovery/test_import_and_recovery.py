@@ -1,0 +1,199 @@
+"""Check original-backup review, atomic replacement and local administrator recovery."""
+import copy
+import http.client
+import json
+import sqlite3
+import tempfile
+import threading
+import time
+import unittest
+from contextlib import closing
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password
+from backend.device_assignments import assign_devices
+from backend.device_saves import create_device
+from backend.http_security import session_cookie
+from backend.import_drafts import ImportDrafts
+from backend.import_review import prepare_published_export_review
+from backend.inventory import ImportRejected, ProtectedDeviceConflict, inspect_export, reconstruct_inventory
+from backend.mfa import code_at
+from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
+from backend.recover_admin import recover_sole_administrator
+from backend.request_auth import csrf_for_session
+from backend.schema import initialise_database
+from backend.server import Handler
+from backend.sessions import login_session, session_account
+from backend.staff_directory import save_department
+from enabled_inventory import enable_inventory_features
+
+
+class ImportAndRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.owner, self.secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.database, self.owner, code_at(self.secret, time.time()))
+        self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(self.secret, time.time()))
+        self.proofs = dict(cookie_header=session_cookie(self.token), origin='https://example.test',
+                           allowed_origin='https://example.test', csrf_header=csrf_for_session(self.token))
+        self.backup = copy.deepcopy(PUBLISHED_DEFAULTS)
+        self.backup['caffootBackup'] = dict(format='caffoot-inventory', schemaVersion=1,
+            app='Caffoot Lite', appVersion='1.3.3', exportedAt='2026-12-03T10:00:00Z')
+        self.backup['devices'] = [dict(id='imported', name='Imported workstation', type='Desktop',
+                                      mountType='Desktop', location='Office', primaryIp='')]
+
+    def raw(self, value=None):
+        return json.dumps(self.backup if value is None else value).encode()
+
+    def test_import_format_and_integrity_gates(self):
+        # Untrusted JSON must be rejected before a draft or database write is possible.
+        malformed = [b'[]', b'{', b'{"devices":[],"devices":[]}', b'{"__proto__":{}}', b'{"x":NaN}']
+        for raw in malformed:
+            with self.subTest(raw=raw), self.assertRaises((ValueError, ImportRejected)):
+                inspect_export(raw)
+        for field, value in [('caffootBackup', {}), ('devices', [None]), ('vlans', None), ('ipAllocations', [])]:
+            with self.subTest(field=field), self.assertRaises((ValueError, ImportRejected)):
+                inspect_export(self.raw(dict(self.backup, **{field: value})))
+        for change in [dict(primaryIp='192.0.2.12'), dict(mountType='Unsupported'), dict(id='')]:
+            candidate = copy.deepcopy(self.backup)
+            candidate['devices'][0].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                prepare_published_export_review(self.raw(candidate))
+        candidate = copy.deepcopy(self.backup)
+        candidate['devices'].append(copy.deepcopy(candidate['devices'][0]))
+        with self.assertRaises(ValueError):
+            prepare_published_export_review(self.raw(candidate))
+
+    def test_server_owned_confirmation_and_atomic_replacement(self):
+        drafts = ImportDrafts()
+        before = list(self.database.iterdump())
+        identity, preview = drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertFalse(preview['approved'])
+        self.assertFalse(preview['persistenceAllowed'])
+        self.assertEqual(preview['counts']['backup']['devices'], 1)
+        self.assertEqual(list(self.database.iterdump()), before)
+        with self.assertRaises(ValueError):
+            drafts.confirm(self.database, identity, **self.proofs)
+        with self.assertRaises(PermissionError):
+            drafts.confirm(self.database, identity, replacement_confirmed=True,
+                           **dict(self.proofs, csrf_header='0' * 64))
+        accounts = self.database.execute('SELECT * FROM accounts').fetchall()
+        self.assertTrue(drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs))
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['name'], 'Imported workstation')
+        self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
+        self.assertEqual(session_account(self.database, self.token), self.owner)
+        with self.assertRaises(ValueError):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        # A failed write must roll back every replacement, including the original inventory.
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        before = list(self.database.iterdump())
+        with patch('backend.inventory._write_detached', side_effect=sqlite3.OperationalError('Fictional storage failure')):
+            with self.assertRaises(sqlite3.OperationalError):
+                drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_draft_session_expiry_capacity_and_cancellation(self):
+        drafts = ImportDrafts(ttl_seconds=10, max_drafts=1)
+        with patch('backend.import_drafts.time.monotonic', return_value=100):
+            identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+            with self.assertRaises(ValueError):
+                drafts.begin(self.database, self.raw(), **self.proofs)
+            with self.assertRaises(ValueError):
+                drafts.cancel(identity, cookie_header=session_cookie('0' * 64))
+        with patch('backend.import_drafts.time.monotonic', return_value=110):
+            with self.assertRaises(ValueError):
+                drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+            replacement, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+            drafts.cancel_authenticated(self.database, replacement, **self.proofs)
+            with self.assertRaises(ValueError):
+                drafts.confirm(self.database, replacement, replacement_confirmed=True, **self.proofs)
+
+    def test_mounting_reviews_and_protected_devices(self):
+        candidate = copy.deepcopy(self.backup)
+        candidate['devices'][0].update(type='Access Point', rackId='old-rack', mountType='Rack Mounted')
+        drafts = ImportDrafts()
+        identity, preview = drafts.begin(self.database, self.raw(candidate), **self.proofs)
+        self.assertTrue(preview['requiresAccessPointMountReview'])
+        with self.assertRaises(ValueError):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        preview = drafts.choose_access_point_mounts(self.database, identity, ['Wall Mounted'], **self.proofs)
+        self.assertFalse(preview['requiresAccessPointMountReview'])
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['mountType'], 'Wall Mounted')
+        legacy = copy.deepcopy(self.backup)
+        legacy['devices'][0].update(location='Racked', mountType='Rack Mounted')
+        identity, preview = drafts.begin(self.database, self.raw(legacy), **self.proofs)
+        self.assertTrue(preview['requiresLegacyMountReview'])
+        before = list(self.database.iterdump())
+        with self.assertRaises(ValueError):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+        identity, _ = drafts.begin(self.database, self.raw(legacy), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, legacy_mount_approved=True, **self.proofs)
+        department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
+        assign_devices(self.database, self.owner, self.token,
+            dict(recipientKind='department', recipientId=department['id'], devices=[dict(id='imported', revision=0)]))
+        self.database.execute('UPDATE organisation_features SET enabled=0 WHERE feature IN (\'it_assets\',\'equipment_lifecycle\',\'suppliers\')')
+        self.database.commit()
+        before = list(self.database.iterdump())
+        with self.assertRaises(ProtectedDeviceConflict):
+            drafts.begin(self.database, self.raw(dict(self.backup, devices=[])), **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_http_import_rechecks_new_protected_dependency_after_preview(self):
+        create_device(self.database, self.owner, self.backup['devices'][0])
+        department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        path = Path(directory) / 'import.sqlite3'
+        with closing(sqlite3.connect(path)) as db:
+            self.database.backup(db)
+        self.enterContext(patch.multiple('backend.server', DB_PATH=path, PUBLIC_ORIGIN=self.proofs['origin'],
+                                         IMPORT_DRAFTS=ImportDrafts()))
+        server = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), Handler))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(server.shutdown)
+
+        def post(stage, content, mime):
+            headers = {'Origin': self.proofs['origin'], 'Cookie': self.proofs['cookie_header'],
+                       'X-CSRF-Token': self.proofs['csrf_header'], 'Content-Type': mime}
+            with closing(http.client.HTTPConnection(*server.server_address, timeout=5)) as client:
+                client.request('POST', '/api/import/' + stage, content, headers)
+                response = client.getresponse()
+                return response.status, json.loads(response.read())
+
+        status, preview = post('preview', self.raw(dict(self.backup, devices=[])), 'application/octet-stream')
+        self.assertEqual(status, 200, preview)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('PRAGMA foreign_keys=ON')
+            assign_devices(db, self.owner, self.token, dict(recipientKind='department', recipientId=department['id'],
+                                                           devices=[dict(id='imported', revision=0)]))
+            before = list(db.iterdump())
+            request = json.dumps(dict(draftId=preview['draftId'], replacementConfirmed=True))
+            status, body = post('confirm', request, 'application/json')
+            self.assertEqual(status, 400, body)
+            self.assertEqual(body['code'], 'protected_devices')
+            status, body = post('confirm', request, 'application/json')
+            self.assertEqual(status, 400, body)
+            self.assertIn('Unknown or expired', body['error'])
+            self.assertEqual(list(db.iterdump()), before)
+
+    def test_local_sole_administrator_recovery(self):
+        create_device(self.database, self.owner, self.backup['devices'][0])
+        inventory = reconstruct_inventory(self.database)
+        with self.assertRaises(ValueError):
+            recover_sole_administrator(self.database, 'different username', 'New password')
+        recover_sole_administrator(self.database, 'owner', 'New password')
+        row = self.database.execute('SELECT id,password_hash,mfa_secret,mfa_confirmed FROM accounts').fetchone()
+        self.assertEqual(row[0], self.owner)
+        self.assertTrue(verify_password('New password', row[1]))
+        self.assertNotEqual(row[2], self.secret)
+        self.assertEqual(row[3], 0)
+        self.assertIsNone(session_account(self.database, self.token))
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], inventory['devices'])

@@ -1,0 +1,143 @@
+# Authentication, MFA And Permissions
+
+**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
+
+## In Simple Terms
+
+The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. Any wider Read or Edit access requires MFA, including preserved legacy Read grants. Account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
+
+MFA (multi-factor authentication) adds an authenticator code to the password check. The authenticator uses TOTP, a time-based one-time password. HTTPS encrypts the browser connection using TLS (Transport Layer Security). An origin is the exact scheme, hostname and port of the browser address; cross-site request forgery (CSRF) checks help stop another website from submitting changes through a signed-in browser.
+
+## Account And Sign-In Path
+
+- [`accounts.py`](../../backend/accounts.py): `bootstrap_first_admin` only works before an account exists; `confirm_admin_mfa` verifies the first authenticator code. Password hashes use PBKDF2-HMAC-SHA256 with a per-password salt and the current source-defined work factor.
+- [`mfa.py`](../../backend/mfa.py): new TOTP secret, authenticator provisioning URI, code generation and verification.
+- [`authentication.py`](../../backend/authentication.py): validates account credentials and any required authenticator code; reports mandatory enrolment only after valid password proof.
+- [`request_auth.py`](../../backend/request_auth.py): `login` applies login throttling; `authenticated_account` and `authorised_mutation` establish the session and mutation boundary.
+- [`sessions.py`](../../backend/sessions.py): issues random opaque session tokens, stores **only their hashes** in SQLite and checks expiry/account eligibility. Current `SESSION_SECONDS` is **12 hours**.
+- [`http_security.py`](../../backend/http_security.py): a host-only `caffoot_session` cookie with `Secure`, `HttpOnly` and `SameSite=Strict`; same-origin/CSRF checks for modifications.
+- [`account_security.py`](../../backend/account_security.py): password-verified pre-login enrolment and eligible voluntary MFA removal, with transactional policy checks, audit and session revocation.
+- [`server.py`](../../backend/server.py): the actual HTTPS routes, response handling and session checks. It does **not** accept arbitrary forwarded headers as the trusted external origin.
+
+The configured `CAFFOOT_WEB_ADDRESS` defines the permitted HTTPS origin; altering a frontend control cannot change backend access rights.
+
+<a id="unreleased-v221-sign-in-feedback"></a>
+
+### v2.2.1 Sign-In Feedback
+
+`LoginThrottle.remaining_seconds` reads counted failures under the existing lock, using monotonic time and the expiry that brings the total below five. `allowed` uses the same calculation. `request_auth.sign_in_throttle_feedback` rounds positive seconds up to whole minutes and supplies `code: login_throttled`, `retry_after_minutes` and the approved human-readable `error`. HTTP 401 remains unchanged. Normal `/api/login` and required enrolment `/api/login/mfa/start` and `/api/login/mfa/confirm` use this feedback on the threshold-reaching failure and blocked retries. Non-throttled errors and MFA challenge responses retain their existing contracts.
+
+Blocked retries add no failure timestamps; normal successful sign-in and enrolment confirmation retain their existing clearing. Password-only challenges and enrolment starts do not clear failed proofs. Peer/normalised username scope and account-existence privacy remain unchanged. The existing normal-login blocked audit/notification path remains in place; enrolment retains its existing notification behaviour. Setup and recovery are outside this change. The browser renders the approved heading and server message as text in the existing alert and theme styles, without a timer. See the [user instructions](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
+
+## Roles And Permissions
+
+Schema 12 adds the protected, configurable IT Staff role. Existing active
+accounts receive it with exact section-access preservation through ordinary
+overrides; disabled accounts do not. Sessions and email proofs of newly assigned
+accounts are revoked. Enabled IT Staff requires MFA even with three No Access
+overrides. The existing mandatory-enrolment flow handles unenrolled users without
+granting a session beforehand. New ordinary users remain Staff-only. See the
+[migration and built-in safeguards](Role-Permissions.md#configurable-built-in-roles--schema-12).
+
+The shared source of truth for role decisions is [`role_policy.py`](../../backend/role_policy.py), called by [`permissions.py`](../../backend/permissions.py), authentication, sessions, recovery and the Users response.
+
+| Account state | Effective inventory access |
+| --- | --- |
+| First administrator, after MFA | Administrator access to the approved inventory and Users/Settings areas |
+| New ordinary account | Staff Member, with **no inventory sections** until granted |
+| Ordinary account with `read` for a section | May view that section **only with enrolled MFA** |
+| Ordinary account with `edit` for a section | May view and edit that section **only with enrolled MFA** |
+| Administrator, wider reader/editor or enabled additional role without completed MFA | Cannot obtain an ordinary session or exercise inventory access until MFA requirements are met |
+| Inactive account | No inventory access |
+
+Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the right for the **specific operation**, including cross-section dependencies. Ordinary device properties require Devices Edit; changing a primary IP or its reservation requires IPAM Edit; changing rack/U placement or rack mounting requires Racks Edit. Adding an address-free or eligible basic-IP Device requires Devices Edit; managed IP changes additionally require IPAM Edit, and rack placement requires Racks Edit. A Racks-only editor may move a device but not change its unrelated properties, and an IPAM-only editor cannot bypass Devices permissions through the shared save API. The mixed-permission Device form shows IP/rack fields read-only when the respective rights are absent; the backend independently enforces these boundaries.
+
+Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. `permissions.set_administrator` requires the recipient's enrolled MFA and verified saved email and rejects promotion with a pending mandatory password change. Account activation separately calls `require_active_staff_login` to prevent enabling the login of someone marked Left Company. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
+
+Administrator role lifecycle, membership and individual override requests now use [`roles.py`](../../backend/roles.py). A server-computed before/after preview is required; confirmation repeats authorisation and checks dependencies under the SQLite write lock before atomically applying values, audit and affected revocation. Membership assignment/removal always revokes that account's sessions; other role/override changes revoke only where effective rights or MFA requirements change. Staff Member and separate Administrator safeguards remain protected. Notification work happens after commit and cannot undo access changes. See the [endpoint and security contract](Role-Permissions.md#administrator-role-operations). The old direct-permission HTTP write is retired.
+
+## My Account, Users And Settings
+
+Individual account controls are in Staff Details → Manage Permissions; shared
+role controls are under Staff → Permissions. Settings and other-account
+administration require an active, MFA-confirmed administrator. My Account holds
+the signed-in person's profile, photo, security, appearance and Help/About
+controls. Sign-in, live sessions and MFA operations reuse the shared policy.
+See the [route contract](Role-Permissions.md#existing-account-mfa-operations) and
+[user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md).
+
+### Browser Sign-In And Temporary Passwords
+
+[`sign-in.js`](../../interface/sign-in.js) owns a form state machine: first-run
+welcome, administrator creation, initial enrolment/resume, ordinary credentials,
+authenticator challenge, required enrolment, temporary-password change and setup
+completion. Its form-submit callback selects the matching endpoint. Pending
+password proof is held in browser memory for the MFA step; Back and `pagehide`
+handlers clear pending credentials, codes, displayed keys and password-change
+proofs. Appearance preferences use localStorage; passwords and inventory do not
+become durable browser records through this flow.
+
+`sessions.login_session` verifies credentials and creates a session within one
+write transaction. For a non-administrator with `must_change_password`, it instead
+issues a five-minute, hashed proof bound to current credentials and policy, then
+raises `PasswordChangeRequired`. `/api/login/change-password` calls
+`complete_password_change`, which checks that proof/state, matching new passwords
+and a password different from the temporary one. It changes the hash, clears the
+mandatory-change flag, revokes existing proofs/sessions and records the change
+atomically. It does not sign the user in. The browser clears the proof and asks
+for a fresh sign-in.
+
+### Email Proofs And Optional Delivery
+
+`issue_email_proof` creates an eight-digit code and opaque challenge for `verify`
+or `recover`. `_digest` binds the code to the challenge, account, purpose and saved
+email using the installation's private key. SQLite stores the digest, not the
+plain code. `confirm_email_proof` checks current account/email/policy and expiry
+under a write lock. Failed guesses consume a durable account/purpose budget across
+resends; replacing a challenge does not reset that budget. Recovery changes the
+password and revokes sessions/proofs while retaining MFA and requiring its proof
+when policy demands it.
+
+`queue_mail_task` shares a two-worker executor and a bounded capacity of sixteen.
+`queue_email` renders configured account wording with the existing plain-text
+fallback. Queue admission is not delivery confirmation. Security notices use
+active verified recipients and coalesce repeated messages; failures cannot roll
+back the already saved account operation. SMTP file settings and transport are
+owned by [`smtp_settings.py`](../../backend/smtp_settings.py).
+
+The local-host-only [`recover_admin.py`](../../backend/recover_admin.py) is a
+separate recovery command. It has no HTTP endpoint and requires the exact sole
+active administrator identity and the matching schema build. Its transaction
+retains identity/data, replaces credentials, revokes sessions/reservations/email
+proofs and requires fresh authenticator enrolment. Follow the existing
+[recovery instructions](../development-guide/Account-Recovery.md); this source
+description is not a verified recovery rehearsal.
+
+## Administrator Audit History
+
+In v2.2, an active, authenticated administrator with confirmed MFA can
+read essential **Account, Role and Security** events through both
+`GET /api/inventory/state` and `GET /api/inventory/history`, including when all
+optional inventory features are off. Settings and Users remain available under
+the existing [approved essential-access contract](https://github.com/Caffoot/Caffoot-Lite/issues/238#issuecomment-6821230015).
+
+When Devices, IPAM and Racks are readable, administrators receive the complete
+existing representation for events containing no IT Assets changes, even when
+IT Assets is disabled. Events containing IT Assets changes retain their complete
+representation only when that section is also readable. Other events use the
+restricted projection: approved summary fields for visible inventory changes and
+essential administrator events, excluding hidden/unknown categories, extra
+historical properties, before/after details, free-form reasons and unattributable
+omitted counts. Existing IT Assets/Device association redaction still applies. Ordinary
+users' inventory Read or Edit permissions never grant Account, Role or Security
+history access. Stored events and their order remain unchanged.
+
+## Boundaries For Future Maintenance
+
+Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
+
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. See [Account Recovery](../development-guide/Account-Recovery.md) for the current guided flow, short-code limits and private backup/upgrade requirements.
+
+### Related Reading
+
+[Frontend and API](Frontend-and-Backend.md) · [Database](Database.md) · [Tests](../standards/Testing-and-Maintenance.md)

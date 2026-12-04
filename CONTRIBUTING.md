@@ -12,7 +12,7 @@ Check [existing feature requests](https://github.com/Caffoot/Caffoot-Lite/labels
 
 ## How We Write For Our Community
 
-Use clear, friendly British English in issues, pull requests, guides, release notes and code comments. Explain unfamiliar terms, put the reader's needs first and link to existing evidence rather than copying it. Keep records concise. AI assistance is welcome, but the contributor remains responsible for accuracy and review. Write for people, not for an AI tool.
+Use clear, friendly British English in issues, pull requests, guides, release notes and code comments. Explain unfamiliar terms, put the reader's needs first and link to existing evidence rather than copying it. Keep records concise. Write for people, not for an AI tool.
 
 ### Before Posting An Issue Or Pull Request Update
 
@@ -22,9 +22,15 @@ Use clear, friendly British English in issues, pull requests, guides, release no
 
 Maintainers and reviewers check the writing as well as the code. People reporting problems or asking for help can write in their own words. Preserve completed historical records rather than rewriting them for tone.
 
+## AI-Assisted Development And Review
+
+Caffoot Lite is developed with AI-assisted coding and documentation tools. The project owner decides the features, design and scope, reviews and tests changes, and approves their acceptance, merge and release. Community contributions may also use AI assistance; the contributor remains responsible for understanding the changes, checking their accuracy and explaining how they were verified.
+
+Review changes against the agreed requirements and relevant test evidence. Where a review is AI-assisted, automated or carried out by the owner, describe it accurately. A separate AI-assisted review is not an independent professional human security audit, and passing automated checks does not establish that the application has no vulnerabilities. State any untested areas and limitations. Report suspected security weaknesses privately using [SECURITY.md](SECURITY.md).
+
 ## Mandatory Naming And UI Standards
 
-Choose names that explain what something is or does, not the development phase in which it was written. Follow the [coding and naming conventions](docs/development-guide/06-Coding-and-Naming-Conventions.md).
+Choose names that explain what something is or does, not the development phase in which it was written. Follow the [coding and naming conventions](docs/standards/Coding-and-Naming-Conventions.md).
 
 - JavaScript: descriptive `camelCase` functions and variables.
 - Python: descriptive `snake_case` functions, methods, modules and variables, `PascalCase` classes and `UPPER_SNAKE_CASE` constants.
@@ -49,7 +55,7 @@ For example:
 
 Update the affected guides, configuration, README, release notes and developer references alongside each change. Keep installation and recovery guidance accurate, existing links working and earlier version instructions intact.
 
-When functions are added, removed, moved or renamed, regenerate and review the [Function Index](docs/development-guide/Function-Index.md) and update the [Function And Code Reference](docs/development-guide/07-Function-and-Code-Reference.md) where affected. The index is a navigation aid, not proof of unused code. Document meaningful functions and component responsibilities rather than every line.
+When functions are added, removed, moved or renamed, regenerate and review the [Function Index](docs/technical-details/Function-Index.md) and update the [Function And Code Reference](docs/technical-details/Function-and-Code-Reference.md) where affected. The index is a navigation aid, not proof of unused code. Document meaningful functions and component responsibilities rather than every line.
 
 Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and pinned Git history for superseded development material. Don't duplicate evidence or introduce administrative machinery. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
 
@@ -71,7 +77,7 @@ Review instructions against the actual application and approved screens. Check l
 
 Keep `main` as the only permanent branch. Use a temporary task branch when required and delete it after an accepted merge. Agree the target version and scope with the maintainer. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
 
-Use the [release checklist](docs/development-guide/Security-Fixes-and-Releases.md) for the exact release procedure. Keep unreleased status truthful until authorised finalisation. Never imply that a future public image is already available.
+Use the [release checklist](docs/standards/Security-Fixes-and-Releases.md) for the exact release procedure. Keep unreleased status truthful until authorised finalisation. Never imply that a future public image is already available.
 
 ### Repository Lifecycle And Mandatory Release Finalisation
 
@@ -86,13 +92,13 @@ Preserve existing behaviour, data, permissions, security and self-hosted compati
 
 ## Security Fixes And Published Releases
 
-Report possible security weaknesses privately through [SECURITY.md](SECURITY.md), never a public issue. Follow the [security and release checklist](docs/development-guide/Security-Fixes-and-Releases.md). Agree the corrective scope and obtain separate approvals for merging, publishing and vulnerability disclosure.
+Report possible security weaknesses privately through [SECURITY.md](SECURITY.md), never a public issue. Follow the [security and release checklist](docs/standards/Security-Fixes-and-Releases.md). Agree the corrective scope and obtain separate approvals for merging, publishing and vulnerability disclosure.
 
 ## Focused Development Checks And Final Regression
 
-Use the [testing guide](docs/development-guide/08-Testing-and-Maintenance.md). Test affected functionality, permissions, security, persistence and accessibility as applicable. Reuse accepted evidence. Do not repeat passed tests or captures without a reason, poll CI during coding or invent results.
+Use the [testing guide](docs/standards/Testing-and-Maintenance.md). Test affected functionality, permissions, security, persistence and accessibility as applicable. Reuse accepted evidence. Do not repeat passed tests or captures without a reason, poll CI during coding or invent results.
 
-Keep development pull requests draft. Once the maintainer approves Ready For Review, use the existing full backend, Docker and browser checks and retain required documentation and secret-scanning checks. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
+Keep development pull requests draft. Select the affected application test groups manually during development and retain applicable results when the maintainer approves Ready For Review; that transition does not require another full application run. Keep required documentation and secret-scanning checks, and run Docker checks when deployment or persistence is affected. Full retained verification remains required at release. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
 
 ## Before Opening A Pull Request
 

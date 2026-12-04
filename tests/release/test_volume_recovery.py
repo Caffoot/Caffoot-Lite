@@ -1,0 +1,312 @@
+"""Opt-in final 10→32 upgrade and complete stopped-volume recovery verification.
+
+Uses shared transport, archive and fictional data helpers.
+No production resources.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import unittest
+
+from fixtures import volume_recovery as recovery
+
+PUBLISHED = 'c3237114108cad9f7d4e57657b6aed5e0091a5ef'
+FINAL = '4c72ffcc6b0799098b3119c0bf577082783f50e2'
+
+
+@unittest.skipUnless(os.environ.get('CAFFOOT_FINAL_RECOVERY') == '1',
+                     'set CAFFOOT_FINAL_RECOVERY=1 for the isolated final rehearsal')
+class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
+    __unittest_skip__ = os.environ.get('CAFFOOT_FINAL_RECOVERY') != '1'
+
+    def setUp(self):
+        super().setUp((
+            ('CAFFOOT_V21_TEST_IMAGE', PUBLISHED), ('CAFFOOT_V22_TEST_IMAGE', FINAL),
+        ))
+        fixtures = Path(__file__).parent.parent / 'fixtures'
+        historical = (fixtures / 'recovery_inventory.py').read_text().split("if __name__ == '__main__':")[0]
+        precondition = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
+        self.assertEqual(historical.count(precondition), 1)
+        historical = historical.replace(precondition, precondition.replace('(28,)', '(32,)'))
+        self.fixture = '\n'.join([
+            (fixtures / 'upgrade_inventory.py').read_text(), historical,
+            (fixtures / 'schema32_recovery.py').read_text(),
+        ])
+        self.evidence = Path(os.environ['CAFFOOT_FINAL_EVIDENCE']) if os.environ.get('CAFFOOT_FINAL_EVIDENCE') else None
+        if self.evidence:
+            self.evidence.mkdir(parents=True, exist_ok=True)
+        print('SESSION', self.name, 'Docker', self.docker('version', '--format', '{{.Server.Version}}'),
+              self.docker('compose', 'version', '--short'), flush=True)
+
+    def compose(self, *args, **options):
+        command = super().compose(*args, **options)
+        config = Path(command[-1])
+        saved = json.loads(config.read_text())
+        # Kept separately from /data and the data archive, as in real stacks.
+        self.assertEqual(saved['services']['caffoot-lite']['environment']['TZ'], recovery.ZONE)
+        checksum = hashlib.sha256(config.read_bytes()).hexdigest()
+        self.record_json(args[0] + '-configuration', saved)
+        print('SAVED CONFIG', command[4], 'sha256=' + checksum,
+              'TZ=' + recovery.ZONE, 'loopback HTTPS, one /data mount, pull=never', flush=True)
+        return command
+
+    def record_json(self, name, value):
+        if self.evidence:
+            (self.evidence / (name + '.json')).write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+
+    def record_archive(self, image, mount, snapshot):
+        super().record_archive(image, mount, snapshot)
+        self.record_json('schema' + str(snapshot['version']) + '-stopped', snapshot)
+
+    def verify_upgrade(self, before, after):
+        # Compare every original table. Only marker/sequence allocation and
+        # intentional session/email-proof revocations may differ.
+        facts = json.loads(self.helper(self.review, self.upgrade, 'upgrade-facts'))
+        exceptions = {'schema_migrations', 'sqlite_sequence', 'account_sessions', 'account_email_proofs'}
+        for name, value in self.legacy_facts.items():
+            if name not in exceptions:
+                self.assertEqual(facts[name], value, name)
+        self.assertEqual(after['version'], 32)
+        self.assertEqual(after['tables']['schema_migrations'][0], 32)
+        self.assertEqual(after['tables']['account_sessions'][0], 0)
+        self.assertEqual(after['tables']['account_email_proofs'][0], 0)
+        self.assertEqual(after['tables']['staff_members'][0], 8)
+        # All private and hidden files and permissions survive migration.
+        for name, value in before['files'].items():
+            if not name.startswith('caffoot.sqlite3'):
+                self.assertEqual(after['files'][name], value, name)
+        for field in ('mode', 'uid', 'gid'):
+            self.assertEqual(after['files']['caffoot.sqlite3'][field], before['files']['caffoot.sqlite3'][field])
+        print('UPGRADE PASS: 10→32, all original table projections, eight Staff links, '
+              'five sessions and one email proof revoked; private/hidden files retained', flush=True)
+
+    def functional_final(self, data):
+        self.active_sessions = []
+        self.request('/health')
+        self.request('/api/session', status=401)
+        # Missing MFA is denied without granting a session.
+        result, cookie = self.request('/api/login', payload={
+            'username': 'restore-owner', 'password': recovery.PASSWORD}, status=401)
+        self.assertEqual(result.get('code'), 'mfa_required')
+        self.assertIsNone(cookie)
+        self.request('/api/login', payload={'username': 'disabled', 'password': recovery.PASSWORD,
+                     'mfa_code': recovery.code_at(recovery.SECRET, recovery.time.time())}, status=401)
+        try:
+            for name, mfa in (('restore-owner', True), ('reader-enrolled', True), ('editor', True),
+                              ('staff', False), ('staff-voluntary', True)):
+                self.active_sessions.append(self.login(name, mfa=mfa))
+            owner, reader, editor, staff, other = self.active_sessions
+            def get(path, session=owner, **options):
+                return self.request(path, session=session, **options)[0]
+            self.assertFalse(get('/api/setup/status')['setupRequired'])
+            self.assertEqual(get('/api/settings/email')['host'], '127.0.0.1')
+            self.assertTrue(get('/api/settings/email')['passwordConfigured'])
+            self.assertIn('restore-device', {row['id'] for row in get('/api/inventory/devices', reader)['devices']})
+            self.assertIn('192.0.2.10', get('/api/inventory/ipam')['ipAllocations'])
+            self.assertEqual(get('/api/account/photo', reader, binary=True), recovery.PNG)
+            get('/api/settings/email', reader, status=403)
+            saved = get('/api/settings/features')['features']
+            self.assertTrue(all(saved[name] is False for name in recovery.DISABLED))
+            get('/api/inventory/racks', status=403)
+            self.assertNotIn('equipmentLifecycle', get('/api/inventory/state'))
+            self.assertEqual(get('/api/it-assets/stock/' + data['stock'])['item']['balances']['physicallyHeld'], 2)
+            self.assertEqual(get(f"/api/suppliers/{data['supplier']}")['name'], 'Fictional Purchasing Supplier')
+            self.assertTrue(get('/api/suppliers/issues')['issues'])
+            self.assertEqual(get(f"/api/staff-members/{data['staff']}")['staffMember']['departmentId'], 'recovery')
+            self.assertEqual(get('/api/departments/recovery')['department']['name'], 'Fictional Reception')
+            self.assertTrue(get('/api/equipment/assignments?deviceId=restore-device')['history'])
+            shared = get('/api/equipment/assignments?deviceId=shared-device')['current']
+            self.assertEqual([row['id'] for row in shared], [data['sharedAssignment']])
+            self.assertEqual({row['id'] for row in shared[0]['departments']}, {'recovery', 'other'})
+            associated, = get('/api/equipment/associations?deviceId=shared-device')['current']
+            self.assertEqual(associated['id'], data['sharedAssociation'])
+            self.assertEqual(associated['issue']['id'], data['sharedIssue'])
+            self.assertEqual(associated['issue']['custodyRecipientId'], data['sharedAssignment'])
+            self.assertEqual(associated['issue']['outstanding'], 1)
+            templates = get('/api/settings/email-templates')
+            self.assertIn('Support request {{ticket_number}}', {row['published']['subject'] for row in templates['templates']})
+            self.assertEqual(templates['branding']['name'], 'Fictional Support')
+            self.assertEqual(get('/api/service-desk/it/report')['timezone'], recovery.ZONE)
+            ticket = str(data['ticket'])
+            it = '/api/service-desk/it/tickets/' + ticket
+            personal = '/api/service-desk/personal/tickets/' + ticket
+            self.assertEqual(get(it)['status'], 'Closed')
+            self.assertEqual(len(get(it + '/history')['closureAttempts']), 2)
+            self.assertIn('Private technician note', {row['body'] for row in get(it + '/messages')['messages']})
+            messages = get(personal + '/messages', staff)
+            self.assertNotIn('Private technician note', {row['body'] for row in messages['messages']})
+            get(it, staff, status=403)
+            get(personal, other, status=404)
+            get('/api/inventory/devices', staff, status=403)
+            expected = {'diagnostic.txt': recovery.ATTACHMENT, 'diagnostic.png': recovery.PNG}
+            self.assertEqual({row['filename'] for row in messages['attachments']}, set(expected))
+            for attachment in messages['attachments']:
+                path = personal + f"/attachments/{attachment['id']}"
+                self.assertEqual(get(path, staff, binary=True), expected[attachment['filename']])
+                get(path, other, status=404)
+            department = f"/api/service-desk/department/tickets/{data['sharedTicket']}"
+            for member in (staff, other):
+                conversation = get(department + '/messages', member)
+                self.assertNotIn('Shared private IT note', {row['body'] for row in conversation['messages']})
+                attachment, = conversation['attachments']
+                self.assertEqual(get(department + f"/attachments/{attachment['id']}", member, binary=True),
+                                 b'Fictional shared attachment')
+                self.assertIn('shared-device', {row['id'] for row in get('/api/my-equipment', member)['sharedWithMyDepartment']})
+            # Existing acknowledgements are independent for each account and
+            # original attachments do not add a second original-request item.
+            key = str(data['sharedTicket'])
+            self.assertNotIn(key, get('/api/service-desk/it/unread')['tickets']['it'])
+            self.assertEqual(get('/api/service-desk/it/unread', reader)['tickets']['it'][key], 3)
+            self.assertEqual(get('/api/service-desk/it/unread', editor)['tickets']['it'][key], 3)
+            self.assertEqual(get('/api/service-desk/personal/unread', staff)['tickets']['department'][key], 1)
+            self.assertEqual(get('/api/service-desk/personal/unread', other)['tickets']['department'][key], 1)
+            get('/api/service-desk/it/unread', staff, status=403)
+        finally:
+            for session in self.active_sessions[:]:
+                self.logout_if_needed(session)
+
+    def acknowledge_one_member(self, data):
+        self.active_sessions = []
+        staff = self.login('staff', mfa=False)
+        self.active_sessions.append(staff)
+        technician = self.login('reader-enrolled')
+        self.active_sessions.append(technician)
+        try:
+            path = f"/api/service-desk/department/tickets/{data['sharedTicket']}"
+            conversation = self.request(path + '/messages', session=staff)[0]
+            self.assertEqual(self.request(path + '/read', session=staff,
+                                         payload={'proof': conversation['readProof']})[0], {'unreadCount': 0})
+            it = f"/api/service-desk/it/tickets/{data['sharedTicket']}"
+            conversation = self.request(it + '/messages', session=technician)[0]
+            self.assertEqual(self.request(it + '/read', session=technician,
+                                         payload={'proof': conversation['readProof']})[0], {'unreadCount': 0})
+        finally:
+            for session in self.active_sessions[:]:
+                self.logout_if_needed(session)
+
+    def verify_acknowledged_member(self, data):
+        self.active_sessions = []
+        try:
+            for name, mfa in (('staff', False), ('staff-voluntary', True)):
+                self.active_sessions.append(self.login(name, mfa=mfa))
+            key = str(data['sharedTicket'])
+            counts = [self.request('/api/service-desk/personal/unread', session=session)[0]['tickets']['department']
+                      for session in self.active_sessions]
+            self.assertNotIn(key, counts[0])
+            self.assertEqual(counts[1][key], 1)
+            for name in ('reader-enrolled', 'editor'):
+                self.active_sessions.append(self.login(name))
+            first, second = [self.request('/api/service-desk/it/unread', session=session)[0]['tickets']['it']
+                             for session in self.active_sessions[2:]]
+            self.assertNotIn(key, first)
+            self.assertEqual(second[key], 3)
+        finally:
+            for session in self.active_sessions[:]:
+                self.logout_if_needed(session)
+
+    def test_complete_named_volume_recovery_and_matching_rollback(self):
+        original = self.volume('source10')
+        restore10 = self.volume('restore10')
+        self.upgrade = self.volume('upgrade32')
+        restored = self.volume('restore32')
+        rollback = self.volume('rollback10')
+        self.backups = self.volume('archives')
+        source = self.compose('source10', self.published, original)
+        container = self.start(source, original, self.published)
+        self.trust_published(container)
+        self.stop(source, container)
+        self.helper(self.published, original, 'seed-published')
+        saved10 = self.snapshot(self.published, original)
+        self.assertEqual(saved10['version'], 10)
+        self.assertEqual(saved10['tables']['account_sessions'][0], 5)
+        self.assertEqual(saved10['tables']['account_email_proofs'][0], 1)
+        self.legacy_facts = json.loads(self.helper(self.published, original, 'upgrade-facts'))
+        self.record_archive(self.published, original, saved10)
+
+        self.helper(self.published, restore10, 'restore', 'schema10')
+        self.compare(self.snapshot(self.published, restore10), saved10)
+        preflight = self.compose('restore10', self.published, restore10)
+        container = self.start(preflight, restore10, self.published)
+        self.functional()
+        self.stop(preflight, container)
+        self.compare(self.snapshot(self.published, restore10), saved10, after_start=True)
+        print('PRE-UPGRADE RESTORE PASS: complete schema-10 archive with matching v2.1 image', flush=True)
+
+        self.helper(self.review, self.upgrade, 'restore', 'schema10')
+        self.compare(self.snapshot(self.review, self.upgrade), saved10)
+        upgrade = self.compose('upgrade32', self.review, self.upgrade)
+        container = self.start(upgrade, self.upgrade, self.review)
+        self.stop(upgrade, container)
+        upgraded = self.snapshot(self.review, self.upgrade)
+        self.record_json('upgraded-before-population', upgraded)
+        self.verify_upgrade(saved10, upgraded)
+        print(self.helper(self.review, self.upgrade, 'verify-upgrade-security'), flush=True)
+        self.compare(self.snapshot(self.published, original), saved10)
+        data = json.loads(self.helper(self.review, self.upgrade, 'seed-final'))
+        saved32 = self.snapshot(self.review, self.upgrade)
+        print(self.helper(self.review, self.upgrade, 'verify-final-security'), flush=True)
+        self.assertEqual(saved32['tables']['service_desk_attachments'][0], 3)
+        self.assertEqual(saved32['tables']['service_desk_ticket_reads'][0], 1)
+        self.assertGreater(saved32['tables']['service_desk_message_reads'][0], 0)
+        self.assertGreater(saved32['tables']['device_equipment_associations'][0], 0)
+        self.record_archive(self.review, self.upgrade, saved32)
+
+        self.helper(self.review, restored, 'restore', 'schema32')
+        self.compare(self.snapshot(self.review, restored), saved32)
+        target = self.compose('restore32', self.review, restored)
+        container = self.start(target, restored, self.review)
+        self.functional_final(data)
+        self.docker(*target, 'restart')
+        self.wait_ready(target)
+        self.functional_final(data)
+        self.stop(target, container)
+        self.compare(self.snapshot(self.review, restored), saved32, after_start=True)
+        print(self.helper(self.review, restored, 'verify-final-security'), flush=True)
+        self.record_json('restored32-after-restart', self.snapshot(self.review, restored))
+        replacement = self.start(target, restored, self.review, recreate=True)
+        self.assertNotEqual(container, replacement)
+        self.functional_final(data)
+        self.stop(target, replacement)
+        self.compare(self.snapshot(self.review, restored), saved32, after_start=True)
+        print('SCHEMA 32 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, '
+              'shared custody, private notes and independent ticket/message receipts after restart/recreation', flush=True)
+
+        # Change one employee receipt, then prove it survives recreation and
+        # another employee's state is still independent. Only receipts may change.
+        replacement = self.start(target, restored, self.review, recreate=True)
+        self.acknowledge_one_member(data)
+        self.docker(*target, 'restart')
+        self.wait_ready(target)
+        self.verify_acknowledged_member(data)
+        self.stop(target, replacement)
+        after = self.snapshot(self.review, restored)
+        self.record_json('restored32-after-receipt', after)
+        expected = dict(saved32['tables'], service_desk_message_reads=after['tables']['service_desk_message_reads'],
+                        service_desk_ticket_reads=after['tables']['service_desk_ticket_reads'])
+        self.assertEqual(after['tables']['service_desk_ticket_reads'][0], 2)
+        self.assertGreater(after['tables']['service_desk_message_reads'][0], saved32['tables']['service_desk_message_reads'][0])
+        self.compare(after, dict(saved32, tables=expected), after_start=True)
+        replacement = self.start(target, restored, self.review, recreate=True)
+        self.verify_acknowledged_member(data)
+        self.stop(target, replacement)
+        self.compare(self.snapshot(self.review, restored), after, after_start=True)
+        print('INDEPENDENT RECEIPT WRITE PASS: one employee and one IT reader acknowledged; '
+              'other employee/IT accounts unread after restart/recreation; only receipt tables changed', flush=True)
+
+        self.helper(self.published, rollback, 'restore', 'schema10')
+        self.compare(self.snapshot(self.published, rollback), saved10)
+        command = self.compose('rollback10', self.published, rollback)
+        container = self.start(command, rollback, self.published)
+        self.functional()
+        self.stop(command, container)
+        replacement = self.start(command, rollback, self.published, recreate=True)
+        self.assertNotEqual(container, replacement)
+        self.functional()
+        self.stop(command, replacement)
+        self.compare(self.snapshot(self.published, rollback), saved10, after_start=True)
+        self.compare(self.snapshot(self.published, original), saved10)
+        self.compare(self.snapshot(self.review, self.upgrade), saved32)
+        print('ROLLBACK PASS: complete schema-10 restore with v2.1 and recreation; original unchanged', flush=True)
+        self.focus_bind(saved32)
+        print('FINAL REHEARSAL PASS', flush=True)

@@ -1,0 +1,99 @@
+// Settings has its own controls and does not import another section's test implementation.
+const assert = require('node:assert/strict');
+const {run, state} = require('../fixtures/browser-session.cjs');
+
+async function checkNativeSettings({page}) {
+  await page.evaluate(() => switchTab('settings'));
+  await page.locator('[data-action="select-settings-tab"][data-tab="email"]').click();
+  const form = page.locator('#smtp-settings-form');
+  await form.locator('[name="security"]:enabled').waitFor();
+  await form.locator('[name="security"]').selectOption('none');
+  assert.ok(await page.locator('#smtp-insecure-warning').isVisible());
+  await form.locator('[name="security"]').selectOption('starttls');
+  assert.ok(await page.locator('#smtp-insecure-warning').isHidden());
+  const authenticate = form.locator('#smtp-auth');
+  const toggle = form.locator('label.toggle:has(#smtp-auth)');
+  assert.ok(await authenticate.isChecked());
+  await toggle.locator('.toggle-slider').click();
+  assert.ok(!await authenticate.isChecked());
+  assert.ok(await form.locator('[name="password"]').isDisabled());
+  await toggle.locator('.toggle-slider').click();
+  assert.ok(await authenticate.isChecked());
+  assert.ok(await form.locator('[name="password"]').isEnabled());
+  await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+  await page.locator('#support-dates-tab').click();
+  const excluded = page.locator('[data-support-form="add-date"]');
+  const dateText = excluded.locator('.caffoot-uk-date-text');
+  await dateText.waitFor();
+  await dateText.fill('29/02/2024');
+  await dateText.press('Tab');
+  assert.equal(await excluded.locator('input[type="date"]').inputValue(), '2024-02-29');
+  await excluded.locator('.caffoot-uk-date-trigger').click();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.equal(await dateText.inputValue(), '01/03/2024');
+  assert.ok(await dateText.evaluate(input => input === document.activeElement));
+  await dateText.fill('31/02/2024');
+  await dateText.press('Tab');
+  assert.equal(await dateText.getAttribute('aria-invalid'), 'true');
+  assert.equal(await excluded.locator('input[type="date"]').inputValue(), '');
+}
+
+async function checkSettings(session) {
+  const {page} = session;
+  await checkNativeSettings(session);
+  const before = await state(page);
+  await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  const devices = page.locator('[data-optional-feature="devices"]');
+  await devices.waitFor();
+  page.once('dialog', dialog => dialog.dismiss());
+  await devices.click();
+  assert.ok(await devices.isChecked());
+  assert.deepEqual(await state(page), before);
+  // A rejected feature save restores the saved switch value and explains the failure.
+  await page.route('**/api/settings/features', async route => {
+    if (route.request().method() === 'POST') await route.fulfill({status: 503, json: {error: 'Fictional storage failure'}});
+    else await route.continue();
+  });
+  page.once('dialog', dialog => dialog.accept());
+  const rejected = page.waitForResponse(r => r.url().endsWith('/api/settings/features') && r.request().method() === 'POST');
+  await devices.click();
+  assert.equal((await rejected).status(), 503);
+  await page.locator('[data-optional-feature="devices"]:checked:enabled').waitFor();
+  assert.deepEqual(await state(page), before);
+  await page.unroute('**/api/settings/features');
+  await page.locator('[data-action="select-settings-tab"][data-tab="email-templates"]').click();
+  await page.locator('#email-subject').waitFor();
+  assert.ok(await page.locator('#preview-email').isVisible());
+  // Publishing is separate from editing and saving a draft; preview is not a save.
+  const subject = page.locator('#email-subject');
+  await subject.fill('Fictional notification subject');
+  assert.equal(await page.locator('#template-status').innerText(), 'Unsaved Changes');
+  assert.ok(await page.locator('#publish').isDisabled());
+  await page.waitForFunction(() => document.getElementById('preview-subject').textContent === 'Fictional notification subject');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  assert.equal(await subject.inputValue(), 'Fictional notification subject');
+  await page.locator('#save-draft').click();
+  await page.waitForFunction(() => document.getElementById('template-status').textContent === 'Saved Draft Ready');
+  assert.ok(await page.locator('#publish').isEnabled());
+  await page.locator('#publish').click();
+  await page.waitForFunction(() => document.getElementById('editor-feedback').textContent.includes('Template published'));
+  assert.ok(await page.locator('#publish').isDisabled());
+  // Date fields keep ISO values for saving while displaying British calendar dates.
+  const conversions = await page.evaluate(() => [
+    caffootUkDates.toIso('29/02/2024'), caffootUkDates.toIso('29/02/2025'),
+    caffootUkDates.toUk('2026-12-03')]);
+  assert.deepEqual(conversions, ['2024-02-29', '', '03/12/2026']);
+  for (const theme of ['light', 'dark', 'system']) {
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+    assert.equal(await page.evaluate(() => localStorage.getItem('caffoot_theme_preference')), theme);
+  }
+  await page.emulateMedia({colorScheme: 'dark'});
+  assert.ok(await page.locator('html').evaluate(root => root.classList.contains('dark')));
+  await page.emulateMedia({colorScheme: 'light'});
+  assert.ok(!await page.locator('html').evaluate(root => root.classList.contains('dark')));
+}
+
+module.exports.runNative = () => run(checkNativeSettings);
+if (require.main === module) run(checkSettings).catch(error => {console.error(error); process.exitCode = 1;});

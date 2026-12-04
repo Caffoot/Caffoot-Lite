@@ -26,7 +26,7 @@ This page helps visitors see what is available, what is being developed and whic
 
 See the release notes for accepted verification and recovery limits. Verify the release image and your own installation before deployment.
 
-Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [six planning milestones](docs/product-direction/PROPOSED-MILESTONES.md) retain the longer-term context; proposals require their own agreed scope before development.
+Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) organise longer-term proposals; proposals require their own agreed scope before development.
 
 ## Ideas Under Consideration — Not Yet Scheduled
 

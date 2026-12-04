@@ -1,0 +1,218 @@
+"""Check organisation settings, private mail configuration and Clean Start safeguards."""
+import copy
+import sqlite3
+import tempfile
+import threading
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.device_saves import create_device
+from backend.email_templates import email_template_state, mutate_email_templates, read_email_branding, sample_email
+from backend.equipment_lifecycle import read_lifecycle_settings, save_lifecycle_settings
+from backend.feature_settings import read_feature_settings, save_feature_setting, unique_feature_fields
+from backend.inventory import reconstruct_inventory
+from backend.inventory_projection import project_inventory_response
+from backend.mfa import code_at
+from backend.reset_inventory import reset_inventory
+from backend.schema import initialise_database
+from backend.service_desk_settings import read_service_desk_settings, save_service_desk_settings
+from backend.sessions import login_session, session_account
+from backend.settings_saves import save_inventory_setting
+from backend.smtp_settings import public_settings, read_delivery_settings, save_settings, send_test_email
+from enabled_inventory import enable_inventory_features
+
+
+class SettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
+        self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
+
+    def test_feature_choices_hide_without_destroying_saved_data(self):
+        create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop',
+                      mountType='Desktop', primaryIp='', location='Office'))
+        before = reconstruct_inventory(self.database)
+        with self.assertRaises(ValueError):
+            save_feature_setting(self.database, self.owner, self.token, dict(feature='devices', enabled=False))
+        save_feature_setting(self.database, self.owner, self.token, dict(feature='devices', enabled=False, confirmDisable=True))
+        projected = project_inventory_response(self.database, self.owner, copy.deepcopy(before))
+        self.assertNotIn('devices', projected)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], before['devices'])
+        save_feature_setting(self.database, self.owner, self.token, dict(feature='devices', enabled=True))
+        self.assertTrue(read_feature_settings(self.database, self.owner)['devices'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], before['devices'])
+        for payload in [dict(feature='unknown', enabled=True), dict(feature='devices', enabled=1),
+                        dict(feature='devices', enabled=True, extra=True)]:
+            with self.assertRaises(ValueError):
+                save_feature_setting(self.database, self.owner, self.token, payload)
+        with self.assertRaises(PermissionError):
+            save_feature_setting(self.database, self.owner, '0' * 64, dict(feature='devices', enabled=True))
+        with self.assertRaises(ValueError):
+            unique_feature_fields([('enabled', True), ('enabled', False)])
+
+    def test_managed_settings_and_clean_start_preserve_security_and_history(self):
+        software = [dict(key='editor', label='Fictional Editor')]
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', software)
+        self.assertEqual(reconstruct_inventory(self.database)['installedSoftware'], software)
+        before = list(self.database.iterdump())
+        with self.assertRaises(ValueError):
+            save_inventory_setting(self.database, self.owner, 'installedSoftware', [dict(key='editor', label='x' * 101)])
+        self.assertEqual(list(self.database.iterdump()), before)
+        create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop', mountType='Desktop', primaryIp=''))
+        accounts = self.database.execute('SELECT * FROM accounts').fetchall()
+        history = self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()
+        guards = self.database.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").fetchall()
+        with self.assertRaises(PermissionError):
+            reset_inventory(self.database, 999, session_token=self.token)
+        reset_inventory(self.database, self.owner, session_token=self.token)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
+        self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
+        self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
+        self.assertEqual(session_account(self.database, self.token), self.owner)
+        self.assertEqual(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()[:len(history)], history)
+        self.assertEqual(self.database.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").fetchall(), guards)
+        self.assertEqual(self.database.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_clean_start_rechecks_authorisation_after_waiting_for_writer(self):
+        create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop',
+                      mountType='Desktop', primaryIp=''))
+        # Keep full section grants after losing administrator status.
+        with self.database:
+            self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',
+                                      [(self.owner, section, 'edit') for section in ('Devices', 'IPAM', 'Racks')])
+        changes = (
+            ('DELETE FROM account_sessions WHERE account_id=?', (self.owner,)),
+            ('UPDATE accounts SET is_admin=0 WHERE id=?', (self.owner,)),
+            ("UPDATE organisation_features SET enabled=0 WHERE feature='racks'", ()),
+        )
+        with tempfile.TemporaryDirectory() as directory, ThreadPoolExecutor(max_workers=1) as pool:
+            for index, (sql, parameters) in enumerate(changes):
+                path = Path(directory) / f'clean-start-{index}.sqlite3'
+                waiting = threading.Event()
+
+                def reset():
+                    with closing(sqlite3.connect(path, timeout=8)) as connection:
+                        connection.set_trace_callback(
+                            lambda statement: waiting.set() if statement == 'BEGIN IMMEDIATE' else None)
+                        reset_inventory(connection, self.owner, session_token=self.token)
+
+                with self.subTest(change=sql), closing(sqlite3.connect(path)) as writer:
+                    self.database.backup(writer)
+                    writer.execute('BEGIN IMMEDIATE')
+                    writer.execute(sql, parameters)
+                    expected = list(writer.iterdump())
+                    request = pool.submit(reset)
+                    try:
+                        self.assertTrue(waiting.wait(5))
+                    finally:
+                        writer.commit()
+                    with self.assertRaises(PermissionError):
+                        request.result(timeout=10)
+                    self.assertEqual(list(writer.iterdump()), expected)
+
+    def test_template_drafts_publication_and_safe_sample(self):
+        identity = 'ticket-closed'
+        original = email_template_state(self.database, identity)
+        wording = dict(subject='Fictional subject', body='<p>Hello {{employee_name}}</p><script>bad()</script>')
+        draft = mutate_email_templates(self.database, self.owner, self.token,
+                    dict(action='draft', id=identity, revision=original['revision'], **wording))
+        self.assertEqual(draft['published'], original['published'])
+        self.assertNotIn('<script', draft['draft']['body'])
+        with self.assertRaises(FileExistsError):
+            mutate_email_templates(self.database, self.owner, self.token, dict(action='publish', id=identity, revision=0))
+        published = mutate_email_templates(self.database, self.owner, self.token,
+                        dict(action='publish', id=identity, revision=draft['revision']))
+        self.assertEqual(published['published']['subject'], 'Fictional subject')
+        sample, _ = sample_email(self.database, self.owner, dict(action='preview', id=identity, **published['published']))
+        self.assertNotIn('bad()', sample['html'])
+        self.assertNotIn('Saved workstation', sample['text'])
+        for body in ['<a href="javascript:alert(1)">Link</a>', '{{unknown_token}}']:
+            with self.assertRaises(ValueError):
+                mutate_email_templates(self.database, self.owner, self.token,
+                    dict(action='draft', id=identity, revision=published['revision'], subject='Subject', body=body))
+        restored = mutate_email_templates(self.database, self.owner, self.token, dict(action='restore', id=identity))
+        self.assertEqual(restored, original['default'])
+        self.assertEqual(email_template_state(self.database, identity)['published'], published['published'])
+
+    def test_private_smtp_storage_password_retention_and_encrypted_delivery(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'smtp-settings.json'
+            payload = dict(host='mail.example.test', port=587, security='starttls', authenticate=True,
+                username='mailer', password='Private SMTP password', fromName='Fictional Organisation',
+                fromEmail='support@example.test', insecureConfirmed=False, itSupportEmail='help@example.test')
+            visible = save_settings(path, payload)
+            self.assertNotIn('password', visible)
+            self.assertTrue(visible['passwordConfigured'])
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            save_settings(path, dict(payload, password=''))
+            self.assertEqual(read_delivery_settings(path)['password'], payload['password'])
+            before = path.read_bytes()
+            for changed in [dict(security='none'), dict(port=True), dict(host='bad\nhost'),
+                            dict(password='', username='different user')]:
+                with self.assertRaises(ValueError):
+                    save_settings(path, dict(payload, **changed))
+                self.assertEqual(path.read_bytes(), before)
+            # Replace only the external mail transport; verify TLS precedes credential delivery.
+            with patch('backend.smtp_settings.smtplib.SMTP') as transport, patch('backend.smtp_settings._NEXT_TEST_AT', 0):
+                send_test_email(path, 'recipient@example.test')
+                calls = transport.return_value.method_calls
+                self.assertLess([item[0] for item in calls].index('starttls'), [item[0] for item in calls].index('login'))
+                with self.assertRaises(ValueError):
+                    send_test_email(path, 'recipient@example.test')
+            path.chmod(0o644)
+            with self.assertRaises(OSError):
+                public_settings(path)
+
+    def test_lifecycle_and_service_desk_configuration_conflicts(self):
+        save_feature_setting(self.database, self.owner, self.token, dict(feature='equipment_lifecycle', enabled=True))
+        current = read_lifecycle_settings(self.database, self.owner)
+        payload = dict(revision=current['revision'], warrantyDays=45, replacementDays=90,
+                       types=[dict(name=item['name'], years=item['years']) for item in current['types']])
+        updated = save_lifecycle_settings(self.database, self.owner, self.token, payload)
+        self.assertEqual(updated['warrantyDays'], 45)
+        with self.assertRaises(FileExistsError):
+            save_lifecycle_settings(self.database, self.owner, self.token, payload)
+        support = save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-category', name='Fictional category'))
+        category = next(item for item in support['categories'] if item['name'] == 'Fictional category')
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='hide-category', id=category['id']))
+        with self.assertRaises(ValueError):
+            save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-category', name='Fictional category'))
+
+    def test_branding_preview_and_calendar_edits_remain_separate_from_saved_values(self):
+        branding = read_email_branding(self.database)
+        payload = dict(action='branding', revision=branding['revision'], name='Fictional <Company>',
+                       primary='#123456', accent='#654321', footer='Fictional footer', logo=None)
+        saved = mutate_email_templates(self.database, self.owner, self.token, payload)
+        self.assertEqual(saved['name'], 'Fictional <Company>')
+        with self.assertRaises(FileExistsError):
+            mutate_email_templates(self.database, self.owner, self.token, payload)
+        before = list(self.database.iterdump())
+        invalid = dict(payload, revision=saved['revision'], primary='red; background:url(https://other.test)')
+        with self.assertRaises(ValueError):
+            mutate_email_templates(self.database, self.owner, self.token, invalid)
+        self.assertEqual(list(self.database.iterdump()), before)
+        template = email_template_state(self.database, 'ticket-closed')['published']
+        mail, _ = sample_email(self.database, self.owner, dict(action='preview', id='ticket-closed', **template))
+        self.assertIn('Fictional &lt;Company&gt;', mail['html'])
+        self.assertEqual(list(self.database.iterdump()), before)
+        calendar = read_service_desk_settings(self.database, self.owner)
+        hours = copy.deepcopy(calendar['workingHours'])
+        hours[0]['end'] = '16:00'
+        request = dict(action='working-hours', calendarRevision=calendar['calendarRevision'], workingHours=hours)
+        saved_calendar = save_service_desk_settings(self.database, self.owner, self.token, request)
+        self.assertEqual(saved_calendar['workingHours'][0]['end'], '16:00')
+        with self.assertRaises(FileExistsError):
+            save_service_desk_settings(self.database, self.owner, self.token, request)
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-date', date='2027-01-01', reason='Closed'))
+        self.assertIn({'date': '2027-01-01', 'reason': 'Closed'}, read_service_desk_settings(self.database, self.owner)['excludedDates'])
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='remove-date', date='2027-01-01'))
+        self.assertNotIn({'date': '2027-01-01', 'reason': 'Closed'}, read_service_desk_settings(self.database, self.owner)['excludedDates'])

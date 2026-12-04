@@ -1,0 +1,224 @@
+"""Check the saved Rack data and the rules that protect it."""
+
+import sqlite3
+import time
+import unittest
+
+from backend.collection_saves import change_inventory_record, remove_linked_rack_shelf
+from backend.device_saves import create_device, save_reserved_device
+from backend.inventory import reconstruct_inventory
+from backend.inventory_projection import project_inventory_response
+from backend.schema import initialise_database
+from enabled_inventory import enable_inventory_features
+
+
+class RackTests(unittest.TestCase):
+    def setUp(self):
+        # Each test has its own temporary database, never a user's inventory.
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.database.executemany(
+            'INSERT INTO accounts(id,username,password_hash,is_admin,mfa_secret,mfa_confirmed) '
+            'VALUES(?,?,?,?,?,1)',
+            [(1, 'owner', 'test', 1, 'test'), (2, 'reader', 'test', 0, 'test'),
+             (3, 'editor', 'test', 0, 'test')],
+        )
+        self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',
+                                  [(2, 'Racks', 'read'), (3, 'Racks', 'edit')])
+        self.database.commit()
+        self.rack = dict(id='rack', name='Network Rack', heightU=12,
+                         widthMm=600, depthMm=800, location='Room', type='Free Standing')
+        self.save('racks', self.rack)
+
+    def inventory(self):
+        return reconstruct_inventory(self.database)
+
+    def record(self, collection, identifier):
+        return next(item for item in self.inventory()[collection] if item['id'] == identifier)
+
+    def save(self, collection, record, account=1):
+        change_inventory_record(self.database, account, collection, record['id'], record)
+
+    def remove(self, collection, identifier):
+        change_inventory_record(self.database, 1, collection, identifier, None)
+
+    def mounted_device(self, identifier, start, height=1, face='front'):
+        device = dict(id=identifier, name=identifier, type='Switch', status='Active',
+                      mountType='Rack Mounted', rackId='rack', face=face,
+                      rackUStart=start, rackUEnd=start + height - 1, rackUHeight=height,
+                      location='Room', primaryIp='', notes='Private device notes')
+        create_device(self.database, 1, device)
+        return self.record('devices', identifier)
+
+    def accessory(self, identifier, kind, start, height=1, face='front', side=None, rack='rack'):
+        return dict(id=identifier, name=identifier, type=kind, startU=start,
+                    heightU=height, face=face, side=side, rackId=rack,
+                    portCount=24 if kind == 'patch' else None)
+
+    def reserve(self, identifier, account=1, expiry=None, revision=None):
+        # Set up an existing edit reservation. The application checks its owner,
+        # expiry and original record revision when saving a placement.
+        current = self.database.execute('SELECT revision FROM inventory_devices WHERE id=?',
+                                        (identifier,)).fetchone()[0]
+        self.database.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
+                              (identifier, account, int(time.time()) + 300 if expiry is None else expiry,
+                               current if revision is None else revision))
+        self.database.commit()
+        return current
+
+    def rejected(self, exception, message, operation, *arguments, **keywords):
+        # A rejected change must leave every saved record, reservation and history entry alone.
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(exception, message):
+            operation(*arguments, **keywords)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_rack_placement_and_dependencies(self):
+        device = self.mounted_device('moving', 1, 2)
+        self.mounted_device('fixed', 5, 2)
+        self.save('rackAccessories', self.accessory('panel', 'patch', 9))
+        # Use the real save operation to check both valid moves and rejected positions.
+        for start, face, error in [(3, 'front', None), (1, 'front', None),
+                                   (4, 'front', 'overlaps'), (5, 'front', 'overlaps'),
+                                   (8, 'front', 'overlaps'), (5, 'rear', None),
+                                   (11, 'rear', None), (12, 'rear', 'capacity'),
+                                   (0, 'rear', 'position'), (1.5, 'rear', 'position'),
+                                   (1, 'side', 'face')]:
+            with self.subTest(start=start, face=face):
+                revision = self.reserve('moving')
+                candidate = dict(device, rackUStart=start, rackUEnd=start + 1, face=face)
+                arguments = (self.database, 1, 'moving', revision, candidate)
+                if error:
+                    self.rejected(ValueError, error, save_reserved_device, *arguments, section='Racks')
+                else:
+                    self.assertEqual(save_reserved_device(*arguments, section='Racks'), revision + 1)
+                    device = self.record('devices', 'moving')
+                    self.assertEqual((device['rackUStart'], device['rackUEnd'], device['face']),
+                                     (start, start + 1, face))
+                    self.assertEqual(device['location'], 'Room')
+        self.rejected(ValueError, 'capacity', self.save, 'racks', dict(self.rack, heightU=8))
+        self.rejected(ValueError, 'missing rack', self.remove, 'racks', 'rack')
+
+    def test_accessory_positions(self):
+        self.mounted_device('switch', 5, 2)
+        self.save('rackAccessories', self.accessory('panel', 'patch', 3, 2))
+        self.save('rackAccessories', self.accessory('left', 'pdu_vertical', 1, 12, side='left'))
+        # Rails on the other side or face do not consume the numbered equipment positions.
+        self.save('rackAccessories', self.accessory('right', 'cable_vertical', 1, 12, side='right'))
+        self.save('rackAccessories', self.accessory('rear', 'pdu_vertical', 1, 12, 'rear', 'left'))
+        for candidate, error in [
+            (self.accessory('over-panel', 'blank', 4), 'overlaps'),
+            (self.accessory('over-device', 'blank', 5), 'overlaps'),
+            (self.accessory('over-rail', 'pdu_vertical', 2, side='left'), 'overlaps'),
+            (self.accessory('past-end', 'shelf', 12, 2), 'invalid rack U'),
+            (self.accessory('bad-side', 'pdu_vertical', 1, side='centre'), 'invalid side rail'),
+            (self.accessory('bad-type', 'unknown', 1), 'unsupported accessory type'),
+            (self.accessory('bad-face', 'blank', 1, face='side'), 'invalid rack face'),
+        ]:
+            with self.subTest(accessory=candidate['id']):
+                self.rejected(ValueError, error, self.save, 'rackAccessories', candidate)
+        panel = dict(self.record('rackAccessories', 'panel'), startU=8, name='Moved panel')
+        self.save('rackAccessories', panel)
+        self.assertEqual(self.record('rackAccessories', 'panel'), panel)
+        self.remove('rackAccessories', 'panel')
+        self.assertNotIn('panel', [item['id'] for item in self.inventory()['rackAccessories']])
+
+    def test_shelves_and_linked_devices(self):
+        self.save('racks', dict(self.rack, id='other-rack', name='Other Rack'))
+        shelf = self.accessory('shelf', 'shelf', 4)
+        destination = self.accessory('destination', 'shelf', 7, rack='other-rack')
+        for item in (shelf, destination):
+            self.save('rackAccessories', item)
+        printer = dict(id='printer', name='Printer', type='Printer', status='Active',
+                       mountType='Tabletop / Shelf Mounted', rackId='rack',
+                       rackShelfAccessoryId='shelf', face=None, rackUStart=None,
+                       rackUEnd=None, rackUHeight=None, location='Room', primaryIp='',
+                       notes='Private printer notes')
+        for identifier in ('printer', 'spare'):
+            create_device(self.database, 1, dict(printer, id=identifier, name=identifier))
+        for change, error in [({'rackShelfAccessoryId': ''}, 'existing rack shelf'),
+                              ({'rackShelfAccessoryId': 'destination'}, 'another rack'),
+                              ({'rackShelfAccessoryId': 'missing'}, 'missing'),
+                              ({'face': 'front'}, 'must not have its own'),
+                              ({'mountType': 'Rack Mounted'}, 'Only physical')]:
+            candidate = dict(printer, id="invalid")
+            candidate.update(change)
+            self.rejected(ValueError, error, create_device, self.database, 1, candidate)
+        # Moving a shelf must not move or change the individual device records.
+        devices = self.inventory()['devices']
+        shelf = dict(shelf, startU=6)
+        self.save('rackAccessories', shelf)
+        self.assertEqual(self.inventory()['devices'], devices)
+        self.rejected(ValueError, 'linked devices', self.remove, 'rackAccessories', 'shelf')
+        choices = [dict(deviceId='printer', revision=0, action='reassign',
+                        rackId='other-rack', shelfId='destination'),
+                   dict(deviceId='spare', revision=0, action='retire')]
+        arguments = (self.database, 1, 'shelf', shelf)
+        self.rejected(ValueError, 'every linked device', remove_linked_rack_shelf, *arguments, choices[:1])
+        self.rejected(ValueError, 'changed after review', remove_linked_rack_shelf,
+                      self.database, 1, 'shelf', dict(shelf, startU=4), choices)
+        self.rejected(ValueError, 'changed after review', remove_linked_rack_shelf,
+                      *arguments, [dict(choices[0], revision=1), choices[1]])
+        self.reserve('spare', account=3)
+        self.rejected(ValueError, 'being edited', remove_linked_rack_shelf, *arguments, choices)
+        self.database.execute('DELETE FROM device_edit_reservations')
+        self.database.commit()
+        # A failure while recording the change must undo the whole shelf removal.
+        self.database.execute("CREATE TRIGGER reject_history BEFORE INSERT ON inventory_change_history "
+                              "BEGIN SELECT RAISE(ABORT, 'history unavailable'); END")
+        self.rejected(sqlite3.IntegrityError, 'history unavailable', remove_linked_rack_shelf, *arguments, choices)
+        self.database.execute('DROP TRIGGER reject_history')
+        self.database.commit()
+        self.assertEqual(remove_linked_rack_shelf(*arguments, choices), 2)
+        self.assertEqual(self.record('devices', 'printer')['rackShelfAccessoryId'], 'destination')
+        self.assertEqual(self.record('devices', 'printer')['rackId'], 'other-rack')
+        spare = self.record('devices', 'spare')
+        self.assertEqual((spare['status'], spare['rackId'], spare['rackShelfAccessoryId']), ('Retired', '', ''))
+        self.assertEqual(spare['notes'], 'Private printer notes')
+        self.assertNotIn('shelf', [item['id'] for item in self.inventory()['rackAccessories']])
+        history = ' '.join(row[0] for row in self.database.execute('SELECT record_json FROM inventory_change_history'))
+        self.assertNotIn('Private printer notes', history)
+
+    def test_permissions_and_edit_reservations(self):
+        device = self.mounted_device('switch', 2)
+        self.rejected(PermissionError, 'edit permission', self.save, 'racks', dict(self.rack, name='Changed'), 2)
+        visible = project_inventory_response(self.database, 2, self.inventory())
+        self.assertIn('racks', visible)
+        self.assertNotIn('devices', visible)
+        self.assertNotIn('ipAllocations', visible)
+        self.assertNotIn('racks', project_inventory_response(self.database, 99, self.inventory()))
+        candidate = dict(device, rackUStart=3, rackUEnd=3)
+        for account, expiry, base, error in [(1, None, None, 'no longer valid'),
+                                             (3, 0, None, 'no longer valid'),
+                                             (3, None, 9, 'changed since')]:
+            self.reserve('switch', account=account, expiry=expiry, revision=base)
+            self.rejected(ValueError, error, save_reserved_device,
+                          self.database, 3, 'switch', 0, candidate, section='Racks')
+        revision = self.reserve('switch', account=3)
+        self.rejected(PermissionError, 'rack placement', save_reserved_device,
+                      self.database, 3, 'switch', revision, dict(candidate, name='Forbidden'), section='Racks')
+        self.assertEqual(save_reserved_device(self.database, 3, 'switch', revision, candidate, section='Racks'), 1)
+        self.assertEqual(self.record('devices', 'switch')['rackUStart'], 3)
+        self.rejected(ValueError, 'no longer valid', save_reserved_device,
+                      self.database, 3, 'switch', revision, candidate, section='Racks')
+
+    def test_disabled_racks_preserve_saved_placement(self):
+        device = self.mounted_device('switch', 2)
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+        self.database.commit()
+        revision = self.reserve('switch')
+        self.rejected(PermissionError, 'Hidden Rack placement', save_reserved_device,
+                      self.database, 1, 'switch', revision, dict(device, rackUStart=3, rackUEnd=3))
+        # A normal Device edit may omit Rack fields when the feature is disabled.
+        save_reserved_device(self.database, 1, 'switch', revision,
+                             dict(id='switch', name='Renamed', type='Switch', primaryIp='', notes=device['notes'], status='Active'))
+        self.assertEqual(self.record('devices', 'switch'), dict(device, name='Renamed'))
+        self.assertEqual(self.record('racks', 'rack'), self.rack)
+        self.assertNotIn('racks', project_inventory_response(self.database, 1, self.inventory()))
+        self.rejected(PermissionError, 'edit permission', self.save, 'racks', self.rack)
+
+
+if __name__ == '__main__':
+    unittest.main()

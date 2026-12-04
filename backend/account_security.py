@@ -32,45 +32,43 @@ def change_own_password(connection, account_id, current_password, new_password):
         raise
 
 
-def begin_mfa_enrolment(connection, account_id, password):
-    """Generate a pending secret, never mark MFA confirmed before proof."""
+def begin_mfa_enrolment(connection, account_id, password, *, session_token):
+    """Return the current pending secret after checking the signed-in account."""
     connection.execute("BEGIN IMMEDIATE")
     try:
-        row = connection.execute(
-            "SELECT password_hash,active,mfa_confirmed FROM accounts WHERE id=?",
+        if session_account(connection, session_token) != account_id:
+            raise PermissionError("Session no longer valid")
+        username, password_hash, secret, confirmed = connection.execute(
+            "SELECT username,password_hash,mfa_secret,mfa_confirmed FROM accounts WHERE id=?",
             (account_id,),
         ).fetchone()
-        if row is None or not row[1] or not verify_password(password, row[0]):
-            raise PermissionError("Current credentials are invalid")
-        if row[2]:
-            raise ValueError("MFA is already enrolled")
-        secret = new_secret()
-        connection.execute(
-            "UPDATE accounts SET mfa_secret=?,mfa_confirmed=0 WHERE id=?",
-            (secret, account_id),
-        )
+        if not verify_password(password, password_hash):
+            raise ValueError("Invalid password")
+        if confirmed:
+            raise ValueError("MFA already enrolled")
+        if not secret:
+            secret = new_secret()
+            connection.execute("UPDATE accounts SET mfa_secret=? WHERE id=?", (secret, account_id))
         connection.commit()
-        return secret
+        return username, secret
     except BaseException:
         connection.rollback()
         raise
 
 
-def complete_mfa_enrolment(connection, account_id, code, *, timestamp=None):
-    """Confirm a pending authenticator secret only after valid TOTP proof."""
+def complete_mfa_enrolment(connection, account_id, code, *, session_token, timestamp=None):
+    """Confirm the pending secret once, with a live session and a current code."""
     connection.execute("BEGIN IMMEDIATE")
     try:
-        row = connection.execute(
-            "SELECT mfa_secret,mfa_confirmed,active FROM accounts WHERE id=?",
-            (account_id,),
+        if session_account(connection, session_token, now=timestamp) != account_id:
+            raise PermissionError("Session no longer valid")
+        secret, confirmed = connection.execute(
+            "SELECT mfa_secret,mfa_confirmed FROM accounts WHERE id=?", (account_id,),
         ).fetchone()
-        if row is None or not row[2] or row[1] or not row[0]:
-            raise ValueError("No pending MFA enrolment")
-        if not verify_code(row[0], code, timestamp=timestamp):
+        if confirmed or not secret or not verify_code(secret, code, timestamp=timestamp):
             raise ValueError("Invalid authenticator code")
-        connection.execute(
-            "UPDATE accounts SET mfa_confirmed=1 WHERE id=?", (account_id,)
-        )
+        connection.execute("UPDATE accounts SET mfa_confirmed=1 WHERE id=?", (account_id,))
+        _record_mfa_change(connection, account_id, enrolled=True)
         connection.commit()
     except BaseException:
         connection.rollback()

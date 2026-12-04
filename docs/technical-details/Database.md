@@ -1,0 +1,198 @@
+# SQLite Database
+
+## In Simple Terms
+
+SQLite stores the application's shared data in one file, normally
+`/data/caffoot.sqlite3`. A database transaction groups changes so that they are
+accepted together or rolled back together. The database survives container
+replacement only when the installation retains its persistent `/data` mount.
+
+Caffoot Lite v2.2.1 uses schema 32. The schema number describes the database structure. The backend is identical on published main and draft PR #531; the source description is not evidence of a successful upgrade or recovery.
+
+## Current Tables And Responsibilities
+
+[`schema.py`](../../backend/schema.py) coordinates numbered migrations. Several
+domain modules define their own tables within that same migration transaction.
+The following map includes supporting security and reporting storage as well as
+inventory records. JSON means structured text representing an object or list;
+BLOB means stored bytes, such as an image or attachment.
+
+| Tables | Identity, contents and relationships | Defining source |
+| --- | --- | --- |
+| `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
+| `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
+| `inventory_subnets`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
+| `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
+| `inventory_ip_allocations` | IP address primary key and JSON allocation record. | [schema.py](../../backend/schema.py) |
+| `inventory_settings` | Setting `key` and JSON `value_json`; includes managed lists and compatible optional inventory fields. | [schema.py](../../backend/schema.py) |
+| `inventory_change_history` | Increasing numeric `id` and JSON event record; shared infrastructure, account and domain audit history. | [schema.py](../../backend/schema.py) |
+| `accounts` | Increasing `id`, case-insensitive unique username, password hash, administrator/active flags, MFA secret/confirmation and `must_change_password`. | [schema.py](../../backend/schema.py) |
+| `account_permissions` | Original account/section primary key and read/edit level. Retained compatibility storage; current access is evaluated from roles and overrides. | [schema.py](../../backend/schema.py) |
+| `roles`, `role_grants` | Stable role identity/key/name, enabled/built-in flags; one read/edit grant per role/section. Triggers protect role keys and built-in identities. Staff Member cannot receive inventory grants. | [schema.py](../../backend/schema.py) |
+| `account_roles`, `account_permission_overrides` | Account/role membership and account/section deny/read/edit choices. Account deletion cascades these rows. | [schema.py](../../backend/schema.py) |
+| `account_sessions` | Hashed token primary key, account, expiry and creation time; account deletion cascades. | [schema.py](../../backend/schema.py) |
+| `account_password_change_proofs` | One proof per account, unique token hash, bound account state and expiry; grants password change rather than an application session. | [schema.py](../../backend/schema.py) |
+| `device_edit_reservations` | One reservation per Device, account owner, expiry and base revision. Device/account deletion cascades. | [schema.py](../../backend/schema.py) |
+| `account_profiles` | Account primary key, personal fields, verified-email flag and bounded PNG/JPEG/WebP photo bytes. | [schema.py](../../backend/schema.py) |
+| `account_email_proofs`, `account_email_attempts` | Hashed verify/recover proofs with account, email, expiry, opaque challenge and attempts; separate durable failed-attempt timestamps. | [schema.py](../../backend/schema.py) |
+| `organisation_features` | One Boolean choice for each of Devices, IPAM, Racks, IT Assets, Suppliers and Equipment Lifecycle. | [stock_schema.py](../../backend/stock_schema.py), [equipment_lifecycle_schema.py](../../backend/equipment_lifecycle_schema.py) |
+| `departments` | Independent text identity, case-insensitive unique non-empty name and archived flag. | [schema.py](../../backend/schema.py) |
+| `staff_members` | Independent text identity, personal/employment fields, optional Department and optional unique account link. Deleting an account clears the link rather than deleting the person. | [schema.py](../../backend/schema.py) |
+| `device_assignments` | One physical Device custody period, dated recipient/actor snapshots, optional Staff/Department, end time, closure movement, handover audit and successor references. A partial unique index permits only one open period per Device. | [schema.py](../../backend/schema.py), [assignment_closure.py](../../backend/assignment_closure.py), [handover_schema.py](../../backend/handover_schema.py), [shared_device_schema.py](../../backend/shared_device_schema.py) |
+| `device_assignment_departments` | Equal Department relationships within one custody period, with attributed addition/removal history and at most one open relationship per Department/period. | [shared_device_schema.py](../../backend/shared_device_schema.py) |
+| `it_asset_stock_items` | Permanent stock catalogue identity, individual/quantity tracking, optional Device type, specifications and optional quantity-stock minimum. | [stock_schema.py](../../backend/stock_schema.py) |
+| `it_asset_stock_units` | Permanent individual identity, source item and optional unique canonical Device link. A Device-linked unit uses the Device's identifiers. | [stock_schema.py](../../backend/stock_schema.py) |
+| `it_asset_stock_movements` | Permanent operation key, kind, business date, recording time, actor, reason, checks, correction and specification references. | [stock_schema.py](../../backend/stock_schema.py) |
+| `it_asset_stock_entries` | Movement/item-or-unit, whole quantity, from/to state, original issue, assignment, custody recipient and snapshot. Deferred references allow the complete guarded operation to commit together. | [stock_schema.py](../../backend/stock_schema.py), [shared_device_schema.py](../../backend/shared_device_schema.py) |
+| `device_equipment_associations` | Explicit unique accessory issue/Device-assignment link, unique operation key/hash and attributed date. Matching holders alone do not create links. | [equipment_associations.py](../../backend/equipment_associations.py) |
+| `suppliers`, `supplier_locations`, `supplier_contacts` | Company identity/status/revision; company-owned locations and contacts, including retained history flags. One main office per company; contact communication lists use JSON arrays. | [supplier_schema.py](../../backend/supplier_schema.py), [supplier_issue_schema.py](../../backend/supplier_issue_schema.py) |
+| `supplier_contact_locations` | Composite company/contact/location references prevent linking a contact to another company's location. | [supplier_schema.py](../../backend/supplier_schema.py) |
+| `supplier_categories`, `supplier_category_assignments` | Named category catalogue and company/category links. | [supplier_schema.py](../../backend/supplier_schema.py) |
+| `supplier_notes` | Company/contact note text with original and editing attribution; company-scoped contact reference. | [supplier_schema.py](../../backend/supplier_schema.py) |
+| `supplier_supply_history` | Retained company/Devices-or-IT-Assets relationship; update/delete triggers protect the fact that supply occurred. | [supplier_schema.py](../../backend/supplier_schema.py) |
+| `supplier_issue_categories`, `supplier_issues` | Separate Issue category catalogue; company, subject/description, category, status, original actor and timestamps. | [supplier_issue_schema.py](../../backend/supplier_issue_schema.py) |
+| `supplier_issue_contacts`, `supplier_issue_updates` | Company-scoped Issue/contact links and retained attributed updates. | [supplier_issue_schema.py](../../backend/supplier_issue_schema.py) |
+| `device_suppliers`, `receipt_suppliers` | Explicit canonical company links outside original Device/receipt facts. Device links may instead retain non-empty free text; receipt links carry a revision. Triggers retain supply history. | [equipment_supplier_schema.py](../../backend/equipment_supplier_schema.py) |
+| `equipment_lifecycle_settings`, `equipment_lifecycle_types`, `device_lifecycle` | Singleton warning periods/revision; lifespan catalogue; optional per-Device purchase, original service, warranty and replacement-override dates. | [equipment_lifecycle_schema.py](../../backend/equipment_lifecycle_schema.py) |
+| `service_desk_categories`, `service_desk_tickets` | Category catalogue and ticket identity. Each ticket references exactly one canonical Device, individual unit or quantity item, retaining its original custody/issue context. Includes status/hold state, priority, actors, technician, timestamps and optional affected-software label. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `service_desk_events`, `service_desk_messages` | Attributed ticket events and Reply/IT Update/Resolution Note messages; employee visibility is explicit. Public/private event detail objects are separate. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `service_desk_attachments` | Filename and bounded bytes tied to the same ticket/message through a composite foreign key. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `service_desk_closures` | Original close event, resolution message, optional reopen event and retained working-time measurement. A partial unique index permits one current closure. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `service_desk_calendars`, `service_desk_report_preferences` | Effective working-hours/excluded-date calendars with stored time-zone rules; per-account report period and dates. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `service_desk_message_reads`, `service_desk_ticket_reads` | Private account/message and account/ticket composite primary keys, cascading references and lookup indexes. Both tables use `WITHOUT ROWID`. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `email_templates`, `email_branding` | Versioned template drafts/publications and singleton company branding, including logo bytes and dimensions. | [email_templates.py](../../backend/email_templates.py) |
+
+The tables contain identity and relationship constraints, JSON-validity checks,
+unique indexes and triggers. Some additional rules are deliberately checked in
+Python: subnet hierarchy, IPAM consistency, host/guest relationships, rack
+occupancy, current permissions and stale revisions. A missing SQL foreign key
+does not make the corresponding application check optional.
+
+## Connections, Transactions And Migrations
+
+`server.connect` opens the configured file with a ten-second connection timeout,
+`PRAGMA foreign_keys=ON` and `PRAGMA busy_timeout=10000`. Read handlers may begin a
+transaction to obtain a consistent view. Write services generally acquire
+`BEGIN IMMEDIATE`, recheck authority and state under that lock, then commit or
+roll back. Helpers whose names end in `_in_transaction` participate in their
+caller's operation; they must not commit an incomplete outer operation.
+
+`schema.initialise_database` delegates to `_initialise_database`. The latter
+starts a write transaction, rejects a migration version newer than 32, applies
+missing numbered changes and validates retained domain safeguards. It commits
+only when all required work succeeds and rolls back on any `BaseException`.
+Existing schema markers are not proof that every table, index and trigger is
+correct: stock, assignment, association, handover, shared-custody and read-receipt
+validators inspect their actual definitions and relationships.
+
+The schema-29 table rebuild is a special case. The outer initialiser temporarily
+disables foreign-key enforcement before starting the transaction when that
+rebuild is required, and restores it afterwards. `replace_table` copies original
+columns, compares both directions with `EXCEPT`, preserves the AUTOINCREMENT
+high-water mark and recreates dependent objects. Relationship validation remains
+part of the upgrade. Ordinary request connections enable foreign keys.
+
+| Migration numbers | Continuing compatibility responsibility |
+| --- | --- |
+| 1–7 | Migration markers, infrastructure collections, accounts, original grants, sessions and Device reservations/revisions. |
+| 8–10 | Profiles/photos and email proofs. Migration 10 invalidates old proof formats before adding challenges and attempt tracking. |
+| 11–12 | Shared roles and configurable built-ins. Existing effective access is compared before/after; compatibility overrides preserve earlier grants and affected sessions/proofs are revoked. |
+| 13–15 | Organisation features, independent Staff/Departments and Device custody. Existing accounts receive Staff links; existing inventory does not imply stock or custody. |
+| 16–19 | Empty stock journal, guarded closure, explicit accessory associations and checked direct handover. |
+| 20 | IT Staff's IT Assets default, with individual compatibility choices preserving existing account access. |
+| 21–24 | Suppliers/Issues, explicit supply links and lifecycle settings/dates; prior feature choices are retained. |
+| 25–28 | Service Desk, software labels, reporting calendars/preferences and email wording/branding. |
+| 29 | Equal Department relationships and compatible assignment/stock guard rebuilds. |
+| 30 | Temporary-password flag and limited password-change proofs. |
+| 31–32 | Message and original-request receipts; startup reconciles inactive Staff with linked logins. |
+
+`staff_employment.reconcile_employment_logins` disables linked logins for inactive
+Staff and revokes their sessions/proofs. An unsafe last-administrator outcome
+aborts the transaction. `server.initialise_database` also calls
+`profiles.reconcile_saved_staff_profiles` after migration. These are application
+startup responsibilities, not evidence that a particular deployed upgrade has
+been exercised.
+
+## Inventory Reconstruction And Replacement
+
+[`inventory.reconstruct_inventory`](../../backend/inventory.py) returns the five
+ordered infrastructure collections, IP allocations and saved top-level settings.
+It does not make a second database. Domain records, accounts and security state
+remain in their own tables.
+
+`stage_inventory` owns a complete replacement transaction and accepts an optional
+`pre_write_check`. `_write_detached` writes already reviewed inventory.
+`retain_protected_devices` consults durable custody, stock, association, Supplier,
+lifecycle and ticket relationships even when the relevant feature is switched
+off. A protected Device must occur once with identical saved values. Such rows
+retain identity and revision while their list positions may change. Changed or
+missing protected Devices reject the complete replacement. Import does not
+replace accounts, permissions, profiles or security records. See
+[Inventory And Migration](Inventory-and-Migration.md).
+
+## Permanent Stock And Custody History
+
+Stock quantities are derived from movement entries, rather than an editable
+balance field. An entry is prepared against a new movement identity and the
+movement is published after its complete entries exist. Triggers check whole
+quantities, canonical Device references, recipients, original issues, valid state
+transitions and non-negative balances. Corrections append a compensating entry
+and replay the effective history to reject conflicts with later movements.
+Specification corrections are separately attributed and do not move stock.
+
+Assignment closure is one-way and requires its matching movement/audit evidence.
+Direct handover has its own guarded successor assignment and preparation audit;
+registered stock custody transfers through a matching pair of entries. A Device
+outside stock does not gain a receipt or held-stock balance merely because it
+changes holder. Shared Department links retain their own attributed history
+without creating additional physical Devices. See
+[Stock Circulation](IT-Assets-Issue-Return-and-Write-Off.md),
+[Correct Movement](IT-Assets-Correct-Movement.md) and
+[Associated Equipment](Associated-Equipment.md).
+
+## Clean Start
+
+[`reset_inventory.py`](../../backend/reset_inventory.py) requires Edit access to
+Devices, IPAM and Racks, then rechecks those grants under its write lock. It
+clears operational dependencies in order, restores catalogue defaults and
+retains accounts and central Change History. Linked Staff identities remain,
+with directory fields rebuilt from account profiles; unlinked Staff and
+Departments are cleared. Ticket dependants and read receipts cascade from ticket
+deletion. Service Desk calendars/report preferences, organisation feature choices
+and account/email configuration are outside its operational deletion list.
+
+The operation temporarily removes only its explicitly named operational deletion
+guards, defers foreign-key checking for the cyclic ledger, restores those guards
+before commit, checks remaining relationships and appends an attributed reset
+event. An exception rolls back the complete operation. These permissions and
+transaction boundaries distinguish Clean Start from ordinary record deletion or
+legacy inventory import.
+
+## Supporting Files And Backup Boundary
+
+Photos, ticket attachments and email-branding logos are database bytes. Private
+SMTP settings are in `smtp-settings.json` beside the database; the email-proof
+key is `account-email-secret.key`. TLS certificate/key material is normally in
+`/data/tls`. A complete installation backup must preserve the persistent directory
+and its supporting files, using the installation's external stopped-volume or
+container backup process. An inventory JSON export cannot restore accounts,
+tickets, photos, stock history or these private files.
+
+See [installation instructions](../../INSTALLATION.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+Do not delete persistent storage to reset certificates or repair a database.
+
+## Existing Checks
+
+The consolidated [schema tests](../../tests/release/test_schema.py),
+[stock tests](../../tests/stock/test_stock.py),
+[Device tests](../../tests/devices/test_devices.py),
+[authentication tests](../../tests/authentication/test_authentication.py) and
+[Service Desk tests](../../tests/service-desk/test_service_desk.py) inspect or
+exercise different parts of these contracts when run. The opt-in
+[volume-recovery tests](../../tests/release/test_volume_recovery.py) and
+[Compose lifecycle tests](../../tests/release/test_compose_lifecycle.py) have
+separate deployment prerequisites. Their source is not a passing result or proof
+of current production recovery. See the [testing standard](../standards/Testing-and-Maintenance.md).
+
+[Architecture](Architecture.md) · [Code Reference](Function-and-Code-Reference.md)

@@ -4,7 +4,7 @@
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
-**Status:** v2.2.1 retains the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](Modular-Interface.md), [Account Recovery](Account-Recovery.md) and the [historical v2.1 release acceptance record](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
+**Status:** v2.2.1 retains the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](../technical-details/Modular-Interface.md), [Account Recovery](Account-Recovery.md) and the [historical v2.1 release acceptance record](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
 
 ## In Simple Terms
 
@@ -24,21 +24,44 @@ For example, when somebody edits a device, the browser requests an exclusive, te
 
 ## Find What You Need
 
+Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-request checklist. Use the guides below according to the task; they do not need to be read in chapter order.
+
+### Standards
+
 | Guide | What it answers |
 | --- | --- |
-| [01 — Architecture](01-Architecture.md) | What runs where, and how the components fit together |
-| [02 — Database](02-Database.md) | Which SQLite tables exist, and how changes are saved |
-| [03 — Frontend and backend](03-Frontend-and-Backend.md) | How browser actions reach backend functions and APIs |
-| [04 — Authentication and permissions](04-Authentication-and-Permissions.md) | Sign-in, MFA, user accounts and access rules |
-| [05 — Inventory and migration](05-Inventory-and-Migration.md) | Data relationships, v1.3.3 compatibility and importing |
-| [06 — Coding and naming conventions](06-Coding-and-Naming-Conventions.md) | Mandatory standards for naming, UI labels, refactoring and documentation |
-| [07 — Function and code reference](07-Function-and-Code-Reference.md) | Where to find an implementation before changing it |
-| [Full Function Index](Function-Index.md) | Existing named runtime definitions and bridge methods linked to the approved application source; use the code reference for later additions |
-| [08 — Testing and maintenance](08-Testing-and-Maintenance.md) | How to check a change and protect the published baseline |
-| [Security fixes and releases — owner checklist](Security-Fixes-and-Releases.md) | The short, safe path from private report or approved change to a verified release |
-| [v2.0.3 development handover (historical)](../historical/development-handovers/v2.0.3.md) | Completed v2.0.3 decisions and work, kept as a dated record |
+| [Coding and naming conventions](../standards/Coding-and-Naming-Conventions.md) | Mandatory standards for naming, UI labels, refactoring and documentation |
+| [Testing and maintenance](../standards/Testing-and-Maintenance.md) | How to check a change and protect the published baseline |
+| [Security fixes and releases](../standards/Security-Fixes-and-Releases.md) | The safe path from a private report or approved change to a verified release |
 
-All contributors should first read [CONTRIBUTING.md](../../CONTRIBUTING.md) and complete the repository pull-request checklist. Each technical chapter starts with **In Simple Terms**, then adds details for developers. Follow links rather than reading all eight chapters in order.
+### Technical Details
+
+| Guide | What it answers |
+| --- | --- |
+| [Architecture](../technical-details/Architecture.md) | What runs where, and how the components fit together |
+| [Database](../technical-details/Database.md) | Which SQLite tables exist, and how changes are saved |
+| [Frontend and backend](../technical-details/Frontend-and-Backend.md) | How browser actions reach backend functions and APIs |
+| [Authentication and permissions](../technical-details/Authentication-and-Permissions.md) | Sign-in, MFA, user accounts and access rules |
+| [Inventory and migration](../technical-details/Inventory-and-Migration.md) | Data relationships, v1.3.3 compatibility and importing |
+| [Function and code reference](../technical-details/Function-and-Code-Reference.md) | Where to find an implementation before changing it |
+| [Function Index](../technical-details/Function-Index.md) | Source-pinned named runtime definitions and bridge methods |
+| [Dependencies and licences](../technical-details/Dependencies.md) | Runtime, browser, development and website dependencies, with release evidence and known limits |
+| [Modular Interface](../technical-details/Modular-Interface.md) | Approved modular frontend structure |
+| [Optional Features](../technical-details/Optional-Features.md) · [Role Permissions](../technical-details/Role-Permissions.md) | Feature availability and access boundaries |
+| [Staff Directory](../technical-details/Staff-Directory-Foundation.md) · [Staff APIs](../technical-details/Staff-Directory-APIs.md) · [Device Assignments](../technical-details/Device-Assignments.md) | Staff identity, APIs and equipment custody |
+| [Associated Equipment](../technical-details/Associated-Equipment.md) · [Direct Handover](../technical-details/Direct-Handover-Decision.md) | Equipment relationships and handover rules |
+| [Device Stock Registration and Reissue](../technical-details/Device-Stock-Registration-and-Reissue.md) | Stock registration and reuse of permanent Device records |
+| [IT Assets Foundation](../technical-details/IT-Assets-Foundation.md) · [Stock Intake](../technical-details/IT-Assets-Stock-Intake.md) · [Issue, Return and Write Off](../technical-details/IT-Assets-Issue-Return-and-Write-Off.md) · [Correct Movement](../technical-details/IT-Assets-Correct-Movement.md) · [Dashboard](../technical-details/IT-Assets-Dashboard.md) | Stock data, movements, corrections and reporting |
+| [Service Desk Foundation](../technical-details/Service-Desk-Foundation.md) | Ticket and employee support boundaries |
+
+### Practical Development And Maintenance
+
+- [Development Status](Development-Status.md): current release and approved work.
+- [Account Recovery](Account-Recovery.md): recovery procedures and eligibility.
+- [Private Raspberry Pi Acceptance](Private-Raspberry-Pi-Acceptance.md): isolated owner testing.
+- [Approved HTML Integration](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/development-guide/Approved-HTML-Integration.md): historical design source and acceptance record.
+- [Upgrade and Restore Rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md): historical Stage 1 procedure and its limits.
+- [Historical development handover](../historical/development-handovers/v2.0.3.md): earlier decisions and completed work.
 
 ## Quick Source Map
 

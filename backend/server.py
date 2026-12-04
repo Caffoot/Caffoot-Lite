@@ -7,7 +7,7 @@ import sqlite3
 import time
 import smtplib
 import ssl
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote
 
@@ -61,9 +61,9 @@ from .profiles import (read_profile, save_profile, read_profile_photo,
 from .schema import initialise_database as migrate_database
 from .accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
 from .authentication import MFACodeRequired, MFAEnrolmentRequired
-from .account_security import (start_required_mfa_enrolment,
-                               confirm_required_mfa_enrolment, remove_own_mfa)
-from .mfa import new_secret, provisioning_uri, verify_code
+from .account_security import (begin_mfa_enrolment, complete_mfa_enrolment,
+                               start_required_mfa_enrolment, confirm_required_mfa_enrolment, remove_own_mfa)
+from .mfa import provisioning_uri
 from .import_drafts import ImportDrafts
 from .request_auth import authenticated_account, csrf_for_session
 from .http_security import read_session_cookie, session_cookie, clear_session_cookie
@@ -81,7 +81,7 @@ from .suppliers import (read_directory as read_supplier_directory, read_supplier
                         save_supplier_operation, supplier_access)
 from .request_auth import authorised_mutation
 from .http_security import check_csrf, require_same_origin
-from .tls import ensure_certificate
+from .tls import CaffootHttpsServer, ensure_certificate
 from .deployment_settings import validate_published_port
 from .shared_devices import manage_departments
 from .device_assignments import (assignment_recipients, assignment_device_choices,
@@ -1518,7 +1518,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/api/inventory/reset":
                     if payload != {"confirmed": True}:
                         raise ValueError("Clean Start confirmation required")
-                    reset_inventory(connection, actor)
+                    reset_inventory(connection, actor,
+                                    session_token=read_session_cookie(self.headers.get("Cookie")))
                     result = {"status": "reset"}
                 elif self.path == "/api/inventory/device-catalogue/change":
                     if set(payload) != {"kind", "operation", "oldName", "newName", "expectedDevices"}:
@@ -1675,46 +1676,18 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/api/account/mfa/start":
                     if set(payload) != {"password"}:
                         raise ValueError("Password required")
-                    row = connection.execute(
-                        "SELECT username,password_hash,mfa_secret,mfa_confirmed FROM accounts WHERE id=?",
-                        (actor,),
-                    ).fetchone()
-                    if row is None or not verify_password(payload["password"], row[1]):
-                        raise ValueError("Invalid password")
-                    if row[3]:
-                        raise ValueError("MFA already enrolled")
-                    secret = row[2] or new_secret()
-                    if not row[2]:
-                        connection.execute("UPDATE accounts SET mfa_secret=? WHERE id=?", (secret, actor))
-                        connection.commit()
-                    result = {"mfaSecret": secret, "mfaUri": provisioning_uri(row[0], secret)}
+                    username, secret = begin_mfa_enrolment(
+                        connection, actor, payload["password"],
+                        session_token=read_session_cookie(self.headers.get("Cookie")),
+                    )
+                    result = {"mfaSecret": secret, "mfaUri": provisioning_uri(username, secret)}
                 elif self.path == "/api/account/mfa/confirm":
                     if set(payload) != {"code"}:
                         raise ValueError("Authenticator code required")
-                    row = connection.execute(
-                        "SELECT mfa_secret,mfa_confirmed FROM accounts WHERE id=?", (actor,)
-                    ).fetchone()
-                    if row is None or row[1] or not row[0] or not verify_code(row[0], payload["code"]):
-                        raise ValueError("Invalid authenticator code")
-                    connection.execute("BEGIN IMMEDIATE")
-                    try:
-                        connection.execute("UPDATE accounts SET mfa_confirmed=1 WHERE id=?", (actor,))
-                        username = connection.execute(
-                            "SELECT username FROM accounts WHERE id=?", (actor,)
-                        ).fetchone()[0]
-                        record_actor_event(
-                            connection, actor, kind="Security", action="Updated",
-                            label=username, reason="MFA enrolment confirmed",
-                            subject=("Account", actor, username),
-                            fields=["Multi-factor authentication"],
-                            before={"MFA status": "Not enrolled"},
-                            after={"MFA status": "Enabled"},
-                        )
-                        connection.execute("DELETE FROM account_sessions WHERE account_id=?", (actor,))
-                        connection.commit()
-                    except BaseException:
-                        connection.rollback()
-                        raise
+                    complete_mfa_enrolment(
+                        connection, actor, payload["code"],
+                        session_token=read_session_cookie(self.headers.get("Cookie")),
+                    )
                     result = {"status": "mfa enrolled"}
                 elif self.path == "/api/account/password":
                     if set(payload) != {"currentPassword", "newPassword"}:
@@ -1751,6 +1724,7 @@ class Handler(BaseHTTPRequestHandler):
                         connection.execute(
                             "DELETE FROM account_sessions WHERE account_id=?", (actor,)
                         )
+                        connection.execute("DELETE FROM account_email_proofs WHERE account_id=?", (actor,))
                         connection.commit()
                     except BaseException:
                         connection.rollback()
@@ -1853,7 +1827,7 @@ class Handler(BaseHTTPRequestHandler):
             # Do not reflect mail-server diagnostics or credential details to clients.
             self.respond(502, {"error": "SMTP operation failed. Check server configuration and connectivity."})
             return
-        if security_change:
+        if security_change and self.path not in ("/api/account/password", "/api/account/mfa/confirm"):
             with connect() as connection:
                 connection.execute("DELETE FROM account_email_proofs WHERE account_id=?", (payload.get("userId", actor),))
         if security_change or notice_recipients:
@@ -2075,13 +2049,7 @@ def main():
     if not TLS_NAMES:
         raise RuntimeError("CAFFOOT_SERVER_ADDRESS must identify the TLS hostname or IP")
     context = ensure_certificate(TLS_DIR, TLS_NAMES)
-    # One browser load requests up to 21 styles concurrently. Allow a bounded
-    # burst of pending connections while the existing TLS accept path runs.
-    class CaffootHttpsServer(ThreadingHTTPServer):
-        request_queue_size = 64
-
-    server = CaffootHttpsServer((HOST, PORT), Handler)
-    server.socket = context.wrap_socket(server.socket, server_side=True)
+    server = CaffootHttpsServer((HOST, PORT), Handler, context)
     # Apply the installed timezone immediately before the server accepts requests.
     with connect() as connection:
         activate_deployment_timezone(connection, os.environ.get('TZ'))

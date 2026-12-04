@@ -3,7 +3,9 @@ import ipaddress
 import os
 import ssl
 import subprocess
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from threading import BoundedSemaphore
 
 CERT_NAME = "server.crt"
 KEY_NAME = "server.key"
@@ -51,3 +53,39 @@ def ensure_certificate(directory, names):
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(str(cert), str(key))
     return context
+
+
+class CaffootHttpsServer(ThreadingHTTPServer):
+    """Complete TLS off the accept loop and bound pending handshakes."""
+
+    request_queue_size = 64
+    handshake_timeout = 5
+
+    def __init__(self, address, handler, context):
+        self.tls_context = context
+        self.pending_handshakes = BoundedSemaphore(self.request_queue_size)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        if not self.pending_handshakes.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.pending_handshakes.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        connection = request
+        try:
+            previous_timeout = request.gettimeout()
+            request.settimeout(self.handshake_timeout)
+            connection = self.tls_context.wrap_socket(request, server_side=True)
+            connection.settimeout(previous_timeout)
+        except OSError:
+            self.shutdown_request(connection)
+            return
+        finally:
+            self.pending_handshakes.release()
+        super().process_request_thread(connection, client_address)

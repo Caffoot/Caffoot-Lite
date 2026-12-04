@@ -1,23 +1,43 @@
-name: Caffoot Lite Docker Compose lifecycle
+name: Docker Tests
 
 on:
   push:
     branches: [main]
     paths:
-      - "interface/**"
-      - "backend/**"
+      - "backend/server.py"
+      - "backend/deployment_settings.py"
+      - "backend/tls.py"
+      - "backend/*schema.py"
+      - "backend/inventory.py"
+      - "backend/accounts.py"
+      - "backend/account_security.py"
+      - "backend/sessions.py"
+      - "backend/profiles.py"
+      - "backend/reset_inventory.py"
+      - "backend/migrations/**"
       - "Dockerfile"
+      - ".dockerignore"
       - "compose.yaml"
-      - "tests/test_compose_lifecycle.py"
+      - "tests/release/test_compose_lifecycle.py"
       - ".github/workflows/compose-lifecycle.yml"
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
     paths:
-      - "interface/**"
-      - "backend/**"
+      - "backend/server.py"
+      - "backend/deployment_settings.py"
+      - "backend/tls.py"
+      - "backend/*schema.py"
+      - "backend/inventory.py"
+      - "backend/accounts.py"
+      - "backend/account_security.py"
+      - "backend/sessions.py"
+      - "backend/profiles.py"
+      - "backend/reset_inventory.py"
+      - "backend/migrations/**"
       - "Dockerfile"
+      - ".dockerignore"
       - "compose.yaml"
-      - "tests/test_compose_lifecycle.py"
+      - "tests/release/test_compose_lifecycle.py"
       - ".github/workflows/compose-lifecycle.yml"
   workflow_dispatch:
   workflow_call:
@@ -38,4 +58,4 @@ jobs:
         working-directory: .
         env:
           CAFFOOT_DOCKER_SMOKE: "1"
-        run: python3 -m unittest discover -s tests -p 'test_compose_lifecycle.py' -v
+        run: python3 -m unittest discover -s tests/release -p 'test_compose_lifecycle.py' -v

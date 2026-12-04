@@ -1,0 +1,230 @@
+"""Check Device editing, physical identity, custody and optional recorded details."""
+import sqlite3
+import time
+import unittest
+from datetime import date
+from unittest.mock import patch
+from uuid import uuid4
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.device_assignments import assign_devices, my_equipment, read_assignments
+from backend.device_catalogue import change_device_catalogue
+from backend.device_handovers import device_handover_context, reassign_device
+from backend.device_saves import DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
+from backend.device_stock import device_stock_sources, register_stock_device, reissue_stock_device
+from backend.equipment_associations import add_associated_equipment, read_equipment_associations
+from backend.equipment_lifecycle import project_device_lifecycle
+from backend.inventory import reconstruct_inventory
+from backend.mfa import code_at
+from backend.schema import initialise_database
+from backend.sessions import login_session
+from backend.shared_devices import manage_departments
+from backend.staff_directory import save_department, save_staff_member
+from backend.stock_circulation import canonical_device_choice, return_stock, stock_issue_records
+from backend.stock_intake import receive_stock, stock_item
+from enabled_inventory import enable_inventory_features
+
+
+class DeviceTests(unittest.TestCase):
+    def setUp(self):
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
+        self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
+        self.database.execute('UPDATE organisation_features SET enabled=1')
+        self.database.execute("INSERT INTO accounts(id,username,password_hash,mfa_secret,mfa_confirmed) VALUES(2,'reader','unused','unused',1)")
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','read')")
+        self.database.commit()
+
+    def device(self, identity='desktop', **values):
+        record = dict(id=identity, name=identity, type='Desktop', status='Active', mountType='Desktop',
+                      location='Office', primaryIp='', notes='Private device note', typeDetails={})
+        record.update(values)
+        create_device(self.database, self.owner, record)
+        return next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
+
+    def reserve(self, identity, *, account=None, expiry=None, base_revision=None):
+        revision = self.database.execute('SELECT revision FROM inventory_devices WHERE id=?', (identity,)).fetchone()[0]
+        self.database.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
+            (identity, self.owner if account is None else account, int(time.time()) + 300 if expiry is None else expiry,
+             revision if base_revision is None else base_revision))
+        self.database.commit()
+        return revision
+
+    def reject_unchanged(self, exception, operation, *arguments, **keywords):
+        before = list(self.database.iterdump())
+        with self.assertRaises(exception):
+            operation(*arguments, **keywords)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def receipt(self, category, model, quantity=2):
+        return receive_stock(self.database, self.owner, self.token,
+            dict(operationId=uuid4().hex, item=dict(category=category, trackingMode='quantity', manufacturer='Fictional',
+                 model=model, sharedSpecifications={}), quantity=quantity, readyQuantity=quantity,
+                 receivedOn=date.today().isoformat(), checks=dict(itemsChecked=True, conditionChecked=True)))
+
+    def test_reserved_edit_and_deletion(self):
+        record = self.device()
+        # Wrong owners, expired forms and stale revisions cannot replace a saved Device.
+        for options in [dict(account=2), dict(expiry=0), dict(base_revision=99)]:
+            revision = self.reserve('desktop', **options)
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'desktop', revision, dict(record, name='Rejected'))
+        revision = self.reserve('desktop')
+        self.reject_unchanged(PermissionError, save_reserved_device, self.database, 2, 'desktop', revision, record)
+        self.assertEqual(save_reserved_device(self.database, self.owner, 'desktop', revision,
+                         dict(record, name='Renamed desktop', notes='Changed note')), revision + 1)
+        saved = reconstruct_inventory(self.database)['devices'][0]
+        self.assertEqual((saved['name'], saved['notes']), ('Renamed desktop', 'Changed note'))
+        self.assertIsNone(self.database.execute('SELECT 1 FROM device_edit_reservations').fetchone())
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner, saved)
+        revision = self.reserve('desktop')
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'desktop', revision))
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
+
+    def test_host_guest_relationships(self):
+        host = self.device('host', type='Server - Physical', typeDetails=dict(serverService_Hypervisor=True))
+        guest = self.device('guest', type='Server - Virtual', isVirtual=True, virtualHostId='host',
+                            virtualPlatform='KVM', mountType='Not Applicable')
+        revision = self.reserve('host')
+        # Host and guest changes must either succeed together or both remain unchanged.
+        history = [dict(hostId='host', action='retire')]
+        related = [dict(deviceId='guest', revision=99,
+                        record=dict(guest, status='Retired', virtualHostId='', previousVirtualHosts=history))]
+        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                              'host', revision, related_devices=related)
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'host', revision, dict(host, name='Renamed host'), related_devices=related)
+        related[0]['revision'] = 0
+        save_reserved_device(self.database, self.owner, 'host', revision, dict(host, name='Renamed host'), related_devices=related)
+        records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
+        self.assertEqual(records['host']['name'], 'Renamed host')
+        self.assertEqual(records['guest']['status'], 'Retired')
+        self.assertEqual(records['guest']['virtualHostId'], '')
+        self.assertEqual(records['guest']['previousVirtualHosts'], history)
+
+        # A confirmed deletion resolves the remaining guest without deleting its record.
+        remaining = self.device('remaining-guest', type='Server - Virtual', isVirtual=True,
+                                virtualHostId='host', virtualPlatform='KVM', mountType='Not Applicable')
+        self.assertEqual(remaining['virtualHostId'], 'host')
+        decision = dict(remaining, virtualHostId='',
+                        previousVirtualHosts=[dict(hostId='host', action='unassign')])
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', self.reserve('host'),
+                        related_devices=[dict(deviceId='remaining-guest', revision=0, record=decision)]))
+        records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
+        self.assertEqual(records, {'guest': dict(guest, status='Retired', virtualHostId='',
+                         previousVirtualHosts=history), 'remaining-guest': decision})
+
+    def test_catalogues_and_dependent_records(self):
+        self.device(location='Office')
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'location', 'rename', 'Office', 'Workshop', [])
+        self.assertEqual(change_device_catalogue(self.database, self.owner, 'location', 'rename',
+                         'Office', 'Workshop', ['desktop']), 1)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['location'], 'Workshop')
+        change_device_catalogue(self.database, self.owner, 'location', 'delete', 'Workshop', '', ['desktop'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['location'], 'Unknown')
+        change_device_catalogue(self.database, self.owner, 'type', 'archive', 'Desktop', '', ['desktop'])
+        self.reject_unchanged(ValueError, self.device, 'new')
+        record = reconstruct_inventory(self.database)['devices'][0]
+        save_reserved_device(self.database, self.owner, 'desktop', self.reserve('desktop'), dict(record, notes='Allowed existing type'))
+        change_device_catalogue(self.database, self.owner, 'type', 'unarchive', 'Desktop', '', ['desktop'])
+        for kind, name in [('type', 'Unknown'), ('location', 'Racked')]:
+            self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner, kind, 'add', '', name, [])
+
+    def test_storage_and_lifecycle_saved_in_device_transaction(self):
+        server = self.device('server', type='Server - Physical')
+        pool = dict(id='pool', name='Data', vdevs=[dict(id='vdev', layout='Mirror', driveCount=2,
+                    capacity=1, unit='TB', driveType='SSD')])
+        details = dict(zfsPools=[pool], bootStorage=dict(source='pool', poolId='pool'))
+        revision = self.reserve('server')
+        for change in [dict(zfsPools=[dict(pool, vdevs=[dict(pool['vdevs'][0], driveCount=1)])]),
+                       dict(zfsPools=[pool, pool]), dict(bootStorage=dict(source='pool', poolId='missing'))]:
+            candidate = dict(server, typeDetails=dict(details, **change))
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner, 'server', revision, candidate)
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner, 'server', revision,
+                              dict(server, typeDetails=details), lifecycle={'purchaseDate': '2999-01-01'})
+        save_reserved_device(self.database, self.owner, 'server', revision, dict(server, typeDetails=details),
+                             lifecycle=dict(purchaseDate='2020-02-29', warrantyExpiry='2024-02-29'))
+        with patch('backend.equipment_lifecycle.utc_today', return_value=date(2024, 2, 29)):
+            projected = project_device_lifecycle(self.database, reconstruct_inventory(self.database)['devices'])['devices'][0]
+        self.assertEqual(projected['plannedReplacementDate'], '2025-02-28')
+        self.assertEqual(projected['warrantyWarning'], 'upcoming')
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails'], details)
+
+    def test_shared_custody_personal_privacy_and_handover(self):
+        first = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
+        second = save_department(self.database, self.owner, self.token, {'name': 'Facilities'})
+        staff = save_staff_member(self.database, self.owner, self.token,
+            dict(firstName='Morgan', lastName='Reed', departmentId=first['id'], login={'username': 'morgan', 'password': 'Fictional staff password'}))
+        shared = self.device('printer', type='Printer')
+        self.device('personal', type='Laptop')
+        assign_devices(self.database, self.owner, self.token,
+            dict(recipientKind='staff', recipientId=staff['id'], devices=[dict(id='personal', revision=0)]))
+        assign_devices(self.database, self.owner, self.token,
+            dict(recipientKind='department', departmentIds=[first['id'], second['id']], devices=[dict(id='printer', revision=0)]))
+        equipment = my_equipment(self.database, staff['accountId'])
+        self.assertEqual([item['id'] for item in equipment['assignedToMe']], ['personal'])
+        self.assertEqual([item['id'] for item in equipment['sharedWithMyDepartment']], ['printer'])
+        self.assertNotIn('notes', equipment['assignedToMe'][0])
+        directory = read_assignments(self.database, self.owner, department_id=first['id'])
+        self.assertEqual([item['deviceId'] for item in directory['current']], ['printer'])
+        identity = directory['current'][0]['id']
+        manage_departments(self.database, self.owner, self.token, dict(deviceId='printer', assignmentId=identity,
+                            revision=0, departmentIds=[second['id']]))
+        self.assertEqual(my_equipment(self.database, staff['accountId'])['sharedWithMyDepartment'], [])
+        self.assertEqual(len(read_assignments(self.database, self.owner, department_id=first['id'])['history']), 1)
+        self.reject_unchanged(DeviceIdentityConflict, save_reserved_device, self.database, self.owner,
+                              'printer', self.reserve('printer'), dict(shared, type='Desktop'))
+        self.database.execute('DELETE FROM device_edit_reservations')
+        self.database.commit()
+        context = device_handover_context(self.database, self.owner, 'printer')
+        payload = dict(operationId=uuid4().hex, deviceId='printer', version=context['version'],
+            recipientKind='staff', recipientId=staff['id'], handedOverOn=date.today().isoformat(),
+            readyConfirmed=True, checks=dict(cleanedWorking=True, dataPreparationConfirmed=True), note='Prepared')
+        self.reject_unchanged(ValueError, reassign_device, self.database, self.owner, self.token,
+                              dict(payload, readyConfirmed=False))
+        result = reassign_device(self.database, self.owner, self.token, payload)
+        self.assertEqual(reassign_device(self.database, self.owner, self.token, payload), result)
+        self.assertEqual(len(read_assignments(self.database, self.owner, device_id='printer')['history']), 2)
+
+    def test_registration_reissue_and_associated_equipment(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'], version=source['version'],
+            record=dict(id='registered', name='Registered Laptop', type='Laptop', status='Active',
+                        mountType='Desktop', primaryIp='', location='Office', typeDetails={}))
+        registered = register_stock_device(self.database, self.owner, self.token, payload)
+        self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload), registered)
+        self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)
+        person = save_staff_member(self.database, self.owner, self.token, dict(firstName='Morgan', lastName='Reed'))
+        choice = canonical_device_choice(self.database, 'registered')
+        issued = reissue_stock_device(self.database, self.owner, self.token,
+            dict(operationId=uuid4().hex, deviceId='registered', version=choice['version'], recipientKind='staff',
+                 recipientId=person['id'], issuedOn=date.today().isoformat(), note='First issue'))
+        accessory = self.receipt('Mouse', 'Fictional Mouse')
+        item = stock_item(self.database, accessory['stockItemId'])
+        association = dict(operationId=uuid4().hex, deviceId='registered', deviceRevision=0,
+            deviceAssignmentId=issued['assignmentId'], stockItemId=item['id'], version=item['version'],
+            quantity=1, issuedOn=date.today().isoformat(), note='Associated accessory')
+        linked = add_associated_equipment(self.database, self.owner, self.token, association, issue_new=True)
+        self.assertEqual(add_associated_equipment(self.database, self.owner, self.token, association, issue_new=True), linked)
+        self.assertEqual(len(read_equipment_associations(self.database, self.owner, 'registered')['current']), 1)
+        self.assertIsNone(device_handover_context(self.database, self.owner, 'registered'))
+        self.reject_unchanged(PermissionError, read_equipment_associations, self.database, 2, 'registered')
+        self.assertEqual(project_device_lifecycle(self.database, reconstruct_inventory(self.database)['devices'])['devices'][0]
+                         ['originalInServiceDate'], date.today().isoformat())
+
+        # Resolve the original accessory issue before offering another physical handover.
+        issue = next(item for item in stock_issue_records(self.database) if item['id'] == linked['issueEntryIds'][0])
+        return_stock(self.database, self.owner, self.token, dict(operationId=uuid4().hex,
+            issueEntryId=issue['id'], version=issue['version'], quantityReturned=1, readyQuantity=1,
+            writeOffQuantity=0, returnedOn=date.today().isoformat(),
+            checks=dict(cleanedWorking=True, dataPreparationConfirmed=True), writeOffReason='', note='Accessory returned'))
+        associations = read_equipment_associations(self.database, self.owner, 'registered')
+        self.assertEqual(associations['current'], [])
+        self.assertEqual(len(associations['history']), 1)
+        self.assertIsNotNone(device_handover_context(self.database, self.owner, 'registered'))

@@ -1,0 +1,143 @@
+// Dashboard figures and reports are generated in the browser from authorised inventory.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const {run, state} = require('../fixtures/browser-session.cjs');
+
+// Dashboard navigation refreshes inventory before selecting and focusing a tab.
+async function waitForDashboardTab(page, id) {
+  await page.waitForFunction(id => {
+    const tab = document.getElementById('dashboard-tab-' + id);
+    return tab?.getAttribute('aria-selected') === 'true' && tab === document.activeElement;
+  }, id);
+}
+
+async function checkNativeDashboard({page}) {
+  await page.evaluate(() => switchTab('dashboard'));
+  const overview = page.getByRole('tab', {name: 'Overview', exact: true});
+  await overview.focus();
+  await page.keyboard.press('ArrowRight');
+  await waitForDashboardTab(page, 'insights');
+  assert.equal(await page.getByRole('tab', {name: 'Network Insights'}).getAttribute('aria-selected'), 'true');
+  await page.keyboard.press('End');
+  await waitForDashboardTab(page, 'activity');
+  assert.equal(await page.getByRole('tab', {name: 'Activity & Alerts'}).getAttribute('aria-selected'), 'true');
+  const activity = page.locator('#activity-filter');
+  await activity.selectOption('devices');
+  assert.ok(await page.locator('#activity-filter').evaluate(control => control === document.activeElement));
+  assert.equal(await page.locator('#activity-filter').inputValue(), 'devices');
+  await page.getByRole('tab', {name: 'Activity & Alerts'}).focus();
+  await page.keyboard.press('Home');
+  await waitForDashboardTab(page, 'overview');
+}
+
+async function checkDashboard(session) {
+  const {page, context, address} = session;
+  const before = await state(page);
+  await checkNativeDashboard(session);
+  for (const [name, count] of [['Devices', 6], ['Subnets', 3], ['Racks', 3]]) {
+    assert.ok(await page.getByRole('button', {name: `${name}: ${count}. Open section`, exact: true}).isVisible());
+  }
+  const reports = await page.evaluate(() => buildInventoryReportData());
+  assert.equal(reports.devices.length, 6);
+  assert.equal(reports.racks[0].front, 3);
+  assert.equal(reports.racks[0].rear, 0);
+  assert.equal(reports.subnets[0].capacity, 254);
+  assert.equal(reports.subnets[0].assigned, 4);
+  // The gateway address is reserved even without a separate allocation record.
+  assert.equal(reports.subnets[0].reserved, 1);
+  assert.equal(reports.subnets[0].available, 249);
+  // The report writer must protect spreadsheets from executable formula cells.
+  const cells = await page.evaluate(() => ['=SUM(A1)', ' +1', '-1', '@command', 'Quote " and comma,']
+    .map(value => escapeCsvCellAndNeutraliseSpreadsheetFormula(value)));
+  assert.deepEqual(cells, ['"\'=SUM(A1)"', '"\' +1"', '"\'-1"', '"\'@command"', '"Quote "" and comma,"']);
+  await page.getByRole('tab', {name: 'Activity & Alerts'}).click();
+  await waitForDashboardTab(page, 'activity');
+  for (const [kind, heading] of [['devices', 'Hostname'], ['subnets', 'Name'], ['racks', 'Rack']]) {
+    const pending = page.waitForEvent('download');
+    await page.locator(`[data-action="export-selected-inventory-csv"][data-report="${kind}"]`).click();
+    const download = await pending;
+    assert.match(download.suggestedFilename(), new RegExp(`^caffoot_lite_${kind}_.*\\.csv$`));
+    const csv = await fs.readFile(await download.path(), 'utf8');
+    assert.ok(csv.includes(`"${heading}"`));
+    assert.equal(csv.split('\r\n').length, kind === 'devices' ? 7 : 4);
+  }
+  await page.getByRole('button', {name: 'Network Reports', exact: true}).click();
+  assert.match(await page.locator('#modal-container').innerText(), /Network Reports/);
+  await page.locator('#modal-container [data-action="close-modal"]').click();
+  // These are display-only checks: switching tabs and exporting cannot alter saved data.
+  assert.deepEqual(await state(page), before);
+  const restricted = await page.evaluate(() => {
+    const root = document.createElement('div');
+    root.innerHTML = filterDashboardReadAccess(renderDashboardHTML(), {Devices: false, IPAM: true, Racks: false});
+    return {text: root.textContent, actions: [...root.querySelectorAll('[data-action]')].map(item => item.dataset.action)};
+  });
+  assert.ok(!restricted.actions.includes('tab-devices'));
+  assert.ok(!restricted.actions.includes('tab-racks'));
+  assert.ok(!restricted.text.includes('Reception-PC'));
+  // An orphaned allocation produces a critical warning and opens its address editor.
+  // Inject a display-only inconsistent snapshot, never an invalid database write.
+  await page.evaluate(() => {
+    appState.ipAllocations['10.0.10.99'] = {status: 'Assigned', deviceId: 'missing-device'};
+    renderContent();
+  });
+  await page.locator('#alert-filter').selectOption('critical');
+  const alert = page.locator('[data-action="open-alert"][data-ip="10.0.10.99"]');
+  assert.match(await alert.innerText(), /references a missing device/);
+  await page.locator('#alert-filter').selectOption('warning');
+  assert.equal(await alert.count(), 0);
+  await page.locator('#alert-filter').selectOption('critical');
+  await alert.click();
+  const editor = page.locator('form[data-form-action="ip"]');
+  await editor.waitFor();
+  assert.match(await page.locator('#modal-content').innerText(), /10\.0\.10\.99/);
+  // Navigation refreshes the saved inventory, removing the fictional allocation.
+  assert.equal(await page.locator('#ip-status').inputValue(), 'Available');
+  await page.evaluate(() => {closeModal(true); openIpModal('10.0.10.20');});
+  await editor.waitFor();
+  // A real Device-owned address must retain its assignment; only notes are editable.
+  assert.match(await editor.innerText(), /Hypervisor-01/);
+  assert.equal(await page.locator('#ip-status').inputValue(), 'Assigned');
+  assert.ok(await page.locator('#ip-status').isDisabled());
+  assert.ok(await page.locator('#ip-hostname').isDisabled());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual(await state(page), before);
+  // Lifecycle has its own rendered filter controls once the organisation enables it.
+  const identity = await (await context.request.get(address + '/api/session')).json();
+  const headers = {Origin: address, 'X-CSRF-Token': identity.csrf_token};
+  const enabled = await context.request.post(address + '/api/settings/features', {headers,
+    data: {feature: 'equipment_lifecycle', enabled: true}});
+  assert.equal(enabled.status(), 200, await enabled.text());
+  const reservation = await context.request.post(address + '/api/devices/edit/start', {headers,
+    data: {deviceId: 'visual-device-4'}});
+  assert.equal(reservation.status(), 200, await reservation.text());
+  const revision = (await reservation.json()).revision;
+  const saved = await context.request.post(address + '/api/devices/edit/save', {headers,
+    data: {deviceId: 'visual-device-4', revision, record: before.devices.find(item => item.id === 'visual-device-4'),
+      lifecycle: {warrantyExpiry: '2020-01-01'}}});
+  assert.equal(saved.status(), 200, await saved.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => switchTab('dashboard'));
+  await page.getByRole('tab', {name: 'Lifecycle', exact: true}).click();
+  await waitForDashboardTab(page, 'lifecycle');
+  await page.locator('#lifecycle-attention').selectOption('warranty-past');
+  assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
+  await page.locator('#lifecycle-search').fill('absent name');
+  assert.match(await page.locator('[data-lifecycle-results]').innerText(), /No Devices match/);
+  await page.getByRole('button', {name: 'Clear Filters', exact: true}).click();
+  // Wait for the results to update after the filters reset.
+  await page.locator('[data-lifecycle-results]').getByText('Reception-PC', {exact: true}).waitFor();
+  assert.equal(await page.locator('#lifecycle-search').inputValue(), '');
+  assert.equal(await page.locator('#lifecycle-attention').inputValue(), 'all');
+  assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({width, height: 900});
+    await page.evaluate(() => switchTab('dashboard'));
+    assert.ok(await page.getByRole('tab', {name: 'Overview', exact: true}).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
+}
+
+module.exports.runNative = () => run(checkNativeDashboard);
+if (require.main === module) run(checkDashboard).catch(error => {console.error(error); process.exitCode = 1;});

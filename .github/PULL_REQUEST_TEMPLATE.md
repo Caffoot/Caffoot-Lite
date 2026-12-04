@@ -24,11 +24,11 @@ Tick the checks relevant to your change. If one doesn't apply, say so rather tha
 
 - [ ] The pull request description **and our linked issue/PR progress comments** are written in friendly, clear British English for community readers. They explain what changed, why it matters, what was checked and what happens next. See [Before Posting An Issue Or Pull Request Update](../CONTRIBUTING.md#before-posting-an-issue-or-pull-request-update). **This applies to every PR, including maintainer and AI-assisted work.**
 - [ ] This change follows the agreed scope and links the relevant issue or decision.
-- [ ] New code names, folder paths and interface labels follow our [naming conventions](../docs/development-guide/06-Coding-and-Naming-Conventions.md).
+- [ ] New code names, folder paths and interface labels follow our [naming conventions](../docs/standards/Coding-and-Naming-Conventions.md).
 - [ ] New or changed code comments are accurate, understandable and written in plain British English.
 - [ ] Callers, imports, selectors, tests and documentation affected by a rename or refactor have been updated.
 - [ ] Relevant user and developer guides, plus the active handover when one exists, have been updated where needed. Published historical records retain their original scope.
-- [ ] If functions were added, removed or renamed, the [Function Index](../docs/development-guide/Function-Index.md) is accurate, or the reason no update is needed is explained.
+- [ ] If functions were added, removed or renamed, the [Function Index](../docs/technical-details/Function-Index.md) is accurate, or the reason no update is needed is explained.
 - [ ] Existing functionality, permissions, security and installation compatibility have been checked as appropriate.
 - [ ] Tests run, results and any remaining limitations are described above.
 

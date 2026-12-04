@@ -1,0 +1,64 @@
+# Inventory Behaviour And v1.3.3 Migration
+
+## In Simple Terms
+
+The shared application stores Devices, IPAM, Racks, their relationships and Change History in SQLite. Its one-way migration accepts a fresh inventory backup exported by published **Caffoot Lite v1.3.3**. This import replaces the inventory collections after an explicit server-owned review; it is separate from a full persistent-volume restore.
+
+**This is not a new inventory design and not a general-purpose JSON restore system.**
+
+<a id="the-published-baseline"></a>
+
+## Supported Export Format
+
+The current application supports only the inventory format exported by [Caffoot Lite v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html). The current importer validates and reviews that format using the backend modules described below. The older application's interface is not the current source reference.
+
+## Data And Relationships
+
+- **Devices:** names, types, locations, hardware/software details, host/guest relationships, optional and historical fields, and device identity.
+- **IPAM:** blocks/subnets, VLANs, primary device IPs, independent allocations/reservations, gateway restrictions, notes, dependent and bulk operations.
+- **Racks:** rack definitions, placement, faces, capacity, rack accessories and vertical side-rail items, with collision/dependency rules.
+- **Change History:** retains event information in SQLite without the browser-era 200-event cap. Server-side permission rules protect the visible history.
+
+<a id="preserved-data-contracts--carried-forward-from-source-review"></a>
+
+### Current Data Contracts
+
+The published v1.3.3 export and the current [SQLite projection](../../backend/inventory.py) use the inventory collections `devices`, `subnets`, `vlans`, `racks`, `rackAccessories` and `ipAllocations`. The backend's `SETTINGS` fields include `deviceTypes`, `deviceTypeGraphics`, `deviceLocations`, `serverFunctions`, `installedSoftware`, `managedOptionsCleared`, `stateVersion`, `hardwareCatalogue`, `hardwareSeedPreferences` and `softwareTypeExclusions`. These and unknown supported historical/custom values must not be silently dropped.
+
+Device records may carry `typeDetails`, `virtualHostId`, `primaryIp`, mounting/location fields and other optional historical properties. The exact available fields and relationships come from the published application and its current validators, not a fixed list in this guide. Importing retains the existing Access Point and legacy mounting reviews when triggered by the supplied v1.3.3 export, without adding support for older direct imports.
+
+Source-shaped records are reconstructed by [`inventory.reconstruct_inventory`](../../backend/inventory.py) for compatibility checks and display. Core authoritative data remains divided across SQLite tables; save modules must keep linked IP/rack outcomes consistent. See [database ownership](Database.md).
+
+## Supported One-Way Import
+
+The **only supported source** is a fresh JSON inventory export from the published v1.3.3 application. Someone on an older HTML version must first upgrade their HTML application to v1.3.3, verify the inventory and export from there. There is no direct older-format import promise and no reverse migration.
+
+The implemented route chain is:
+
+1. `server.Handler.handle_import` receives `/api/import/preview`, checks a logged-in administrator and forwards to [`ImportDrafts.begin`](../../backend/import_drafts.py).
+2. [`inventory.inspect_export`](../../backend/inventory.py) checks the JSON and published-export metadata. Metadata is a **format gate**, not cryptographic proof of where a file originated.
+3. [`import_review.prepare_published_export_review`](../../backend/import_review.py) preserves the existing Access Point mounting review *before* the remaining detached normalisation, legacy mounting review and integrity checks.
+4. [`import_service.preview_published_export`](../../backend/import_service.py) checks protected Device conflicts when the reviewed candidate is available. A clear review returns replacement counts. The server retains original file bytes in a **short-lived in-memory draft** tied to the session. Confirmation rebuilds the candidate from those bytes.
+5. `/api/import/access-point-choices` collects any required Access Point corrections. `/api/import/cancel` discards the draft without replacing inventory.
+6. `/api/import/confirm` requires the documented reviews and explicit replacement confirmation. [`import_service.replace_from_published_export`](../../backend/import_service.py) re-derives and validates the candidate, checks permission again inside the database write transaction, and calls [`inventory.stage_inventory`](../../backend/inventory.py).
+7. The transaction rechecks durable Device dependencies under the write lock. It keeps identical protected Device rows, including their revisions and linked records, and rejects the whole import if a protected Device is changed or missing. The check reads storage directly and includes links for disabled features. The rejection names Devices and relationship types while keeping associated record details private. Accounts, passwords, MFA, permissions, sessions and the audit trail are outside the replacement scope.
+
+The server's `/api/import/*` routes are **live**. The protected import helper and staging transaction are called from the running HTTP service after review and confirmation. Their docstrings describe that current behaviour; the live permission checks and transaction handling remain authoritative.
+
+## What The Import Is Not
+
+There is **no application-managed ongoing backup/export and restore scheme** for the Docker version. Back up the deployed SQLite data and supporting persistent files with an existing external container/volume backup tool. Do not add pre-import snapshots, browser recovery keys or reverse-export machinery without express approval.
+
+## Draft Lifetime And Failure Behaviour
+
+`ImportDrafts` defaults to a fifteen-minute monotonic expiry and at most sixteen pending drafts. Drafts retain original bytes, a hash of the session token, explicit choices and readiness; they are lost on process restart. Another session cannot access them. Cancellation rechecks current full-import access. Confirmation authenticates before consuming the draft, then consumes it even if replacement fails; retry requires a new preview and decisions. A protected-Device conflict during Access Point review also removes the draft. Browser-supplied candidate records, counts and approvals are never trusted as the replacement.
+
+The detached normalisation/review functions calculate candidates without database writes. HTTP authentication belongs to the live import service and transaction boundary, not to those pure helpers. This is distinct from an administrator's offline restoration of a whole stopped persistent volume.
+
+## Static Test References
+
+See [Import backend tests](../../tests/import-and-recovery/test_import_and_recovery.py), [Import browser tests](../../tests/import-and-recovery/import-and-recovery-tests.cjs), [schema tests](../../tests/release/test_schema.py) and [volume recovery tests](../../tests/release/test_volume_recovery.py). Their source contains import/recovery assertions; no current execution result is implied.
+
+## Related Reading
+
+[Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)

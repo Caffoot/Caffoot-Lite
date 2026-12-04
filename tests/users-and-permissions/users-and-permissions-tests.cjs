@@ -1,0 +1,174 @@
+// Check native role choices and the separate preview/confirmation interface.
+const assert = require('node:assert/strict');
+const {run} = require('../fixtures/browser-session.cjs');
+
+// Open the linked Staff account through the existing directory controls.
+async function openStaffAccount(page,username,tab='personal') {
+ await page.locator('#app[aria-busy="false"]').waitFor();
+ const close=page.locator('[data-staff-account-modal] [data-action="users-close-editor"]').first();
+ if(await close.isVisible())await close.click();
+ const list=page.locator('.preview-staff-directory');
+ await page.evaluate(async()=>{
+  switchTab('staff');
+  await window.caffootStaffDirectory.refresh();
+ });
+ if(!await list.isVisible())await page.locator('[data-staff-action="staff-back"]').first().click();
+ await list.waitFor();
+ await page.locator('#staff-directory-search').fill(username);
+ await page.locator('[data-staff-id]').filter({has:page.getByText('Username: '+username,{exact:true})})
+  .getByRole('button',{name:'View Details'}).click();
+ const button=page.getByRole('button',{name:'Manage Permissions'});
+ await button.click();
+ await page.locator('[data-staff-account-modal] [role="dialog"]').waitFor();
+ await page.locator('[data-account-tab="'+tab+'"]').click();
+ return button;
+}
+
+async function checkNativePermissions({page}) {
+  await page.evaluate(() => switchTab('users'));
+  await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
+  await page.locator('[data-role-command="create"]').click();
+  const form = page.locator('#role-definition-form');
+  await form.waitFor();
+  await page.locator('#role-name').fill('Fictional Readers');
+  await form.locator('select[name="Devices"]').selectOption('read');
+  assert.equal(await form.locator('select[name="Devices"]').inputValue(), 'read');
+  await page.keyboard.press('Escape');
+  assert.equal(await form.count(), 0);
+  assert.ok(await page.locator('[data-role-command="create"]').evaluate(button => button === document.activeElement));
+}
+
+async function checkUsersAndPermissions(session) {
+  const {page, context, address} = session;
+  await checkNativePermissions(session);
+  await page.locator('[data-role-command="create"]').click();
+  await page.locator('#role-name').fill('Fictional Readers');
+  await page.locator('#role-definition-form select[name="Devices"]').selectOption('read');
+  await page.locator('button[form="role-definition-form"]').click();
+  await page.locator('[data-role-command="confirm"]').waitFor();
+  assert.match(await page.locator('[data-role-layer]').last().innerText(), /Affected Accounts/);
+  const before = await (await context.request.get(address + '/api/users')).json();
+  assert.ok(!JSON.stringify(before).includes('Fictional Readers'));
+  await page.locator('[data-role-command="confirm"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.role-catalogue-row')].some(row => row.textContent.includes('Fictional Readers')));
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => switchTab('users'));
+  await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
+  assert.ok(await page.getByText('Fictional Readers', {exact: true}).isVisible());
+  // Account controls operate separately from the unsaved personal details.
+  const current = await (await context.request.get(address + '/api/session')).json();
+  const created = await context.request.post(address + '/api/staff-members', {
+    headers: {Origin: address, 'X-CSRF-Token': current.csrf_token},
+    data: {firstName: 'Morgan', lastName: 'Reader', login: {username: 'morgan.reader', password: 'Fictional reader password'}}});
+  assert.equal(created.status(), 200, await created.text());
+  const person = (await created.json()).staffMember;
+  const catalogue = async () => (await (await context.request.get(address + '/api/users')).json());
+  const profile = async () => (await catalogue()).users.find(user => user.id === person.accountId).profile;
+  await openStaffAccount(page, 'morgan.reader');
+  const modal = page.locator('[data-staff-account-modal]');
+  const done = modal.locator('[data-action="users-done-editor"]');
+  const close = modal.locator('[data-action="users-close-editor"]').first();
+  assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
+  await page.locator('#user-display-name').fill('Unsaved reader');
+  await modal.locator('[data-account-tab="controls"]').click();
+  const active = modal.locator('[data-next-user-operation="active"]');
+  await active.click();
+  await page.getByRole('button', {name: 'Enable Login', exact: true}).waitFor();
+  await active.click();
+  await page.getByRole('button', {name: 'Disable Login', exact: true}).waitFor();
+  assert.ok(await modal.locator('[data-next-user-operation="admin"]').isDisabled());
+  assert.ok(await modal.locator('[data-next-user-operation="delete"]').isEnabled());
+  await modal.locator('[data-account-tab="personal"]').click();
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved reader');
+  assert.notEqual((await profile()).displayName, 'Unsaved reader');
+  await done.click();
+  await modal.waitFor({state: 'detached'});
+  assert.equal((await profile()).displayName, 'Unsaved reader');
+  // Real stale profile revisions must retain the draft and reveal the correct tab.
+  await openStaffAccount(page, 'morgan.reader');
+  await page.locator('#user-display-name').fill('Stale reader draft');
+  const beforeProfile = await profile();
+  const saved = await context.request.post(address + '/api/users/profile', {
+    headers: {Origin: address, 'X-CSRF-Token': current.csrf_token},
+    data: {userId: person.accountId, profile: {...Object.fromEntries(['firstName','lastName','displayName','email','revision'].map(key => [key, beforeProfile[key]])), displayName: 'Newer reader name'}}});
+  assert.equal(saved.status(), 200, await saved.text());
+  await modal.locator('[data-account-tab="permissions"]').click();
+  await done.click();
+  await modal.locator('[data-profile-error]').waitFor();
+  assert.equal(await modal.locator('[data-account-tab="personal"]').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Stale reader draft');
+  assert.equal((await profile()).displayName, 'Newer reader name');
+  await close.click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
+  await modal.waitFor({state: 'detached'});
+  await openStaffAccount(page, 'morgan.reader', 'roles');
+  const role = (await catalogue()).roles.find(item => item.name === 'Fictional Readers');
+  await modal.locator('[data-role-membership="' + role.id + '"]').click();
+  await page.locator('[data-role-command="confirm"]').click();
+  await page.locator('[data-role-layer]').waitFor({state: 'detached'});
+  await done.click();
+  await modal.waitFor({state: 'detached'});
+  // Seed only MFA enrolment for the already granted account; sign-in itself is tested separately.
+  session.python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?", (sys.argv[2], int(sys.argv[3])))
+`, [require('node:path').join(session.tmp, 'inventory.sqlite3'), session.credentials.secret, String(person.accountId)]);
+  const reader = await session.browser.newContext({ignoreHTTPSErrors: true});
+  try {
+    const login = await reader.request.post(address + '/api/login', {headers: {Origin: address},
+      data: {username: 'morgan.reader', password: 'Fictional reader password', mfa_code: session.mfaCode(session.credentials.secret)}});
+    assert.equal(login.status(), 200, await login.text());
+    const restricted = await reader.newPage();
+    restricted.on('pageerror', error => session.errors.push(error.message));
+    await restricted.goto(address + '/inventory#devices');
+    await restricted.locator('#app[aria-busy="false"]').waitFor();
+    await restricted.evaluate(() => {activeDeviceDetailsTab = 'inventory'; switchTab('devices');});
+    const device = restricted.locator('button.device-name[data-id="visual-device-4"]');
+    await device.waitFor();
+    assert.equal(await restricted.locator('[data-action="open-device-modal"]:visible, [data-select-device-supplier]:visible').count(), 0);
+    await device.click();
+    await restricted.locator('#device-details-tab-assigned').waitFor();
+    assert.equal(await restricted.locator('[data-action="edit-device-from-details"]:visible, [data-action="delete-device-from-details"]:visible, [data-action="duplicate-device-from-details"]:visible').count(), 0);
+    assert.equal(await restricted.locator('#sidebar [data-tab="users"]:visible').count(), 0);
+    assert.equal((await reader.request.get(address + '/api/users')).status(), 403);
+  } finally {
+    await reader.close();
+  }
+  // A pending personal-details save cannot be dismissed or submitted again after session expiry.
+  await openStaffAccount(page, 'morgan.reader');
+  await page.locator('#user-display-name').fill('Expired session draft');
+  let release, started;
+  const held = new Promise(resolve => {release = resolve;});
+  const pending = new Promise(resolve => {started = resolve;});
+  let requests = 0;
+  await page.route('**/api/users/profile', async route => {
+    requests++;
+    started();
+    await held;
+    await route.continue();
+  });
+  await done.click();
+  await pending;
+  try {
+    assert.ok(await done.isDisabled());
+    assert.ok(await close.isDisabled());
+    await page.keyboard.press('Escape');
+    // The outer workspace wrapper has no visible box of its own.
+    await modal.getByRole('dialog').waitFor({state: 'visible'});
+    assert.equal(await modal.count(), 1);
+    await done.dispatchEvent('click');
+    assert.equal(requests, 1);
+    session.python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("DELETE FROM account_sessions")
+`, [require('node:path').join(session.tmp, 'inventory.sqlite3')]);
+  } finally {
+    release();
+  }
+  await page.waitForURL('**/setup*');
+  assert.equal(await modal.count(), 0);
+}
+
+module.exports.runNative = () => run(checkNativePermissions);
+if (require.main === module) run(checkUsersAndPermissions).catch(error => {console.error(error); process.exitCode = 1;});
