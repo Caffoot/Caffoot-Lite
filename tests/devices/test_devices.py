@@ -91,6 +91,9 @@ class DeviceTests(unittest.TestCase):
                             virtualPlatform='KVM', mountType='Not Applicable')
         revision = self.reserve('host')
         # Host and guest changes must either succeed together or both remain unchanged.
+        # A host cannot be deleted while any current guest has no resolution.
+        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                              'host', revision)
         history = [dict(hostId='host', action='retire')]
         related = [dict(deviceId='guest', revision=99,
                         record=dict(guest, status='Retired', virtualHostId='', previousVirtualHosts=history))]
