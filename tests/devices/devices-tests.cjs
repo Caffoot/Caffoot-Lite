@@ -134,6 +134,18 @@ async function checkCatalogues({page}) {
   await page.evaluate(key => restoreArchivedServerService(key), service.key);
   assert.ok(!(await state(page)).settings.serverFunctions.find(item => item.key === service.key).archived);
 
+  await page.evaluate(() => openManageLocationsModal());
+  await page.locator('[data-action="rename-device-catalogue-entry"][data-name="Office"]').click();
+  const rename = page.locator('#device-catalogue-rename-value');
+  await rename.fill('Unsaved Office');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await rename.inputValue(), 'Unsaved Office');
+  await page.getByRole('button', {name: 'Done', exact: true}).click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  assert.deepEqual((await state(page)).deviceLocations, before.deviceLocations);
+
   // Inline catalogue creation selects the new suggestion without saving the Device draft.
   await page.evaluate(() => duplicateDevice('visual-device-4'));
   await page.locator('#dev-name').fill('Unsaved duplicate');

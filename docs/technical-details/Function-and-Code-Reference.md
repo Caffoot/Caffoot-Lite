@@ -1,10 +1,12 @@
 # Function And Code Reference
 
+> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification. The linked Function Index identifies its earlier source checkpoints. It is not an index of the `b20a323` candidate.
+
 This guide connects user actions, browser components, API operations and SQLite writers in Caffoot Lite v2.2.1. The [Function Index](Function-Index.md) lists individual definitions, source locations, recorded callers and callback ownership. Follow its links for signatures and implementation details.
 
 ## Source And Analysis Boundary
 
-Published behaviour is taken from [main](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390). Draft #531 adds the Lifecycle Dashboard and Department corrections, Service Desk attachment download correction, and the owner-approved security maintenance. See Development Status for verification and outstanding checks.
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) is the baseline. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a) and adds the Lifecycle Dashboard and Department corrections, the Service Desk attachment download correction, and the owner-approved security maintenance to development source. See [Development Status](../development-guide/Development-Status.md) for verification and outstanding checks.
 
 The saved static analysis identifies 3,677 definitions in 100 runtime files. The 306 entries without resolved direct callers or registration are not proof of unused code. Static references do not establish runtime coverage or successful execution.
 
@@ -12,7 +14,7 @@ The saved static analysis identifies 3,677 definitions in 100 runtime files. The
 
 | Source | Responsibility and connections |
 | --- | --- |
-| [server.py](../../backend/server.py) | `main` validates deployment settings, initialises SQLite/timezone rules, prepares TLS and serves `Handler`; GET/POST dispatch delegates to the domain handlers below |
+| [server.py](../../backend/server.py) | `main` validates deployment settings, initialises SQLite/time zone rules, prepares TLS and serves `Handler`; GET/POST dispatch delegates to the domain handlers below |
 | [inventory.html](../../inventory.html), [setup.html](../../setup.html) | Authenticated shell and public sign-in/first-run document |
 | [loader.js](../../interface/loader.js) | Loads templates, catalogue, styles and feature scripts; protects expired-session navigation |
 | [application.js](../../interface/application.js) | Main inventory state, navigation, delegated action handling, shared modal/notification components and configured domain bridges |
@@ -53,7 +55,7 @@ Limited proofs do not grant workspace access. Required MFA enrolment uses `/api/
 
 ## My Account, Users And Roles
 
-**Draft security maintenance:** signed-in voluntary MFA uses `begin_mfa_enrolment` and `complete_mfa_enrolment` in [account_security.py](../../backend/account_security.py), with the live session and current credential or pending secret checked under the write lock. Confirmation commits the audit event and revocations together. Signed-in password changes invalidate outstanding email proofs in the same transaction. Clean Start rechecks the live session, administrator status and section access before deletion. The HTTPS listener uses `CaffootHttpsServer` in [tls.py](../../backend/tls.py), retaining the existing certificate identity and TLS minimum while handling bounded handshakes in workers. The application interface and database schema are unchanged by these security corrections.
+**Merged maintenance, not part of the published v2.2.1 image:** signed-in voluntary MFA uses `begin_mfa_enrolment` and `complete_mfa_enrolment` in [account_security.py](../../backend/account_security.py), with the live session and current credential or pending secret checked under the write lock. Confirmation commits the audit event and revocations together. Signed-in password changes invalidate outstanding email proofs in the same transaction. Clean Start rechecks the live session, administrator status and section access before deletion. The HTTPS listener uses `CaffootHttpsServer` in [tls.py](../../backend/tls.py), retaining the existing certificate identity and TLS minimum while handling bounded handshakes in workers. The application interface and database schema are unchanged by these security corrections.
 
 My Account uses the account templates and `nextRenderAccount`/`hydrateAccount`. Personal detail submission goes through `/api/account/profile` to `save_profile`; photograph routes validate content and bounded dimensions before SQLite blob storage. Password/MFA/email actions use their separate protected routes and services. Own-account access does not require inventory rights.
 
@@ -73,13 +75,13 @@ Administrator Users views read `/api/users`; the server supplies role catalogue,
 
 Combined Staff/login creation calls `create_user_in_transaction` and `link_account_staff` without committing inside the outer directory save. Shared first name, surname and email use [staff_identity.py](../../backend/staff_identity.py) and the profile writer; conflict resolution and linked email changes have independent administrator safeguards. Directory identity is not a username or a security role. [staff_employment.py](../../backend/staff_employment.py) disables the linked login and revokes sessions/proofs on Left Company; reactivation does not silently enable login.
 
-Department details paginate Staff membership only with Staff Read, and retrieve equipment through the independent Device/stock projections. Personal equipment is not Department-held equipment. Archived membership can be retained, but new assignment to archived Departments is refused. Current and historical relationships protect deletion; `canDelete` is a display hint, not authorisation. In the draft, both Manage Department entry points retrieve the current server record before opening the dialogue; the server-side delete guard remains unchanged. See [Directory APIs](Staff-Directory-APIs.md) and [Directory Data Model](Staff-Directory-Foundation.md).
+Department details paginate Staff membership only with Staff Read, and retrieve equipment through the independent Device/stock projections. Personal equipment is not Department-held equipment. Archived membership can be retained, but new assignment to archived Departments is refused. Current and historical relationships protect deletion; `canDelete` is a display hint, not authorisation. In the maintenance changes merged through #531, both Manage Department entry points retrieve the current server record before opening the dialogue; the server-side delete guard remains unchanged. See [Directory APIs](Staff-Directory-APIs.md) and [Directory Data Model](Staff-Directory-Foundation.md).
 
 ## Devices, Hardware, Software And Locations
 
 The Devices templates provide Overview, Inventory, Details and the five-tab Add/Edit form. `renderDevicesHTML`, `getVisibleDevices`, `openDeviceDetailView`, `openDeviceModal` and the existing submit listener share authorised inventory state. Filters, sorting, catalogue suggestions and draft type/platform changes are browser calculations until an explicit save.
 
-`refreshCentralInventory` fetches `/api/inventory/state` and merges server values with fresh defaults, so deleted settings do not remain sticky. Its request counter prevents an older response replacing newer state. `saveDevice` chooses direct creation, reserved editing or explicit stock registration. `/api/devices/edit/start` obtains a five-minute actor reservation and base revision; `/edit/save` reaches `save_reserved_device` in [device_saves.py](../../backend/device_saves.py). The writer rechecks rights, revision/reservation and complete live integrity; linked guest updates, IP allocations, rack values, revision and audit share the save transaction. Delete uses the corresponding reservation and refuses protected dependencies.
+`refreshCentralInventory` fetches `/api/inventory/state` and merges server values with fresh defaults, so deleted settings do not remain sticky. Its request counter prevents an older response replacing newer state. `saveDevice` chooses direct creation, reserved editing or explicit stock registration. `/api/devices/edit/start` obtains a five-minute actor reservation and base revision; `/edit/save` reaches `save_reserved_device` in [device_saves.py](../../backend/device_saves.py). The writer rechecks rights, revision/reservation and complete live integrity; linked guest updates, IP allocations, rack values, revision and audit share the save transaction. Delete uses the corresponding reservation and refuses protected dependencies. In the v2.2.2 candidate, [`delete_reserved_device`](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/backend/device_saves.py#L433) checks every current guest inside the same write transaction. [`_validate_deleted_host_guests`](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/backend/device_saves.py#L383) requires a complete decision set, validates destinations and outcome, and preserves host/platform history. Invalid or incomplete decisions leave all records unchanged. This is deletion-only validation, not a new endpoint, schema change or import rule. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for verification.
 
 `prepare_device_rack_fields` retains omitted protected placement/Location when Racks is disabled and rejects forged changes. `prepare_device_address` and the live validator distinguish basic from managed addresses. `_validate_device_identity_change` protects physical/type identity using all assignment/stock history even when those features are hidden. Separate managed catalogue changes retain their own reviewed rename/delete contract.
 
@@ -98,6 +100,8 @@ The older detached import validator and live basic-address validator have intent
 ## Racks, Accessories, Shelves And Printing
 
 Rack templates, `renderRackHubV13` and `renderRacksHTML` display saved layouts. Drag/placement and form handlers use the existing Rack bridge and inventory APIs. [rack_validation.py](../../backend/rack_validation.py) checks collision/dependency rules; [shelf_associations.py](../../backend/shelf_associations.py) validates a stable shelf link without allocating its U range twice. Normal collection saves go through `change_inventory_record`.
+
+In draft #536, the [shared keyboard handler](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4544-L4565) gives the accessory removal confirmation priority for Tab and Shift+Tab. It reuses the existing modal handling rather than changing Rack placement or removal rules. The candidate’s [Rack stylesheet](../../interface/styles/racks.css) wraps only the Rack header at 360 px or less; elevation geometry, movement and collision validation are unchanged.
 
 `openRackShelfRemovalReview` gathers explicit reassignment/retirement choices. `/api/inventory/rack-shelves/remove` calls `remove_linked_rack_shelf`, which compares the saved shelf and exact linked Device set, revisions and reservations and commits all chosen Device changes, shelf removal and audit together. This cross-section operation requires both Devices and Racks Edit.
 
@@ -135,6 +139,8 @@ A Supplier with supply history uses administrator Disable/Re-enable with confirm
 
 ## Service Desk And Employee Conversations
 
+At the `b20a323` candidate, `confirmTicketDeparture` checks relevant changed fields and `saveAndCloseTicket` submits an ordinary IT update only. Employee replies retain explicit submission. A confirmed write is handled separately from refreshing ticket details; an access or revision failure requires a current authorised view. Shared `rememberForm`, `formHasChanges` and `leaveDraftForms` protect affected forms; the stock leave path checks the active workflow, including a nested return/correction. These guards are not database transactions or new permissions.
+
 Service Desk templates plus [service-desk.js](../../interface/service-desk.js) provide IT queue, My Tickets, Department Tickets, equipment-linked lists, details, reply and classification/lifecycle actions. `Handler.handle_service_desk_request` keeps reads in a snapshot and locks/rechecks writes. [service_desk_access.py](../../backend/service_desk_access.py) supplies the same live audience filter to counts, list/search, equipment choices, details, history, message/attachment access and writes. IT requires Service Desk rights plus the relevant equipment Read/feature. Employees require their actual current active Staff/custody relationship.
 
 [service_desk.py](../../backend/service_desk.py) records canonical equipment and the exact assignment/original issue at creation. Internal updates default to employee-invisible. Message edits preserve prior text privately; status, assignee, priority, category and closure/reopen events retain attribution. Classification/lifecycle requests can compare `expectedUpdatedAt`; independent replies append rather than overwrite. Closure includes a real resolution note and measured attempt; reopening preserves ticket identity and closure history.
@@ -167,7 +173,7 @@ Already shared responsibilities include effective role policy; actor/audit proje
 
 HTML escaping is independently implemented in application, Equipment, Staff, Stock and Lifecycle; Supplier already delegates to the application callback. Duplicate-object JSON hooks in Staff, Feature Settings and explicit IPAM linking follow the same pair-to-dictionary algorithm with different error wording. Identical shell CSS occurs in shared and section styles, but cascade/media context and approved design provenance must be reviewed before removal. These observations are not permission to refactor.
 
-Other similarities are necessary distinctions: import/live validation, basic/managed addresses, date-only/local/UTC/installation-timezone calculations, domain request cancellation/error contracts, physical stock versus custody, preview versus committed write, receipt Supplier text versus explicit association, and generic modal closure versus domain discard/focus handling.
+Other similarities are necessary distinctions: import/live validation, basic/managed addresses, date-only/local/UTC/installation time zone calculations, domain request cancellation/error contracts, physical stock versus custody, preview versus committed write, receipt Supplier text versus explicit association, and generic modal closure versus domain discard/focus handling.
 
 <a id="static-test-comparison"></a>
 

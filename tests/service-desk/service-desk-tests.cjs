@@ -2,11 +2,15 @@
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
-async function checkServiceDesk({page}) {
+async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.evaluate(() => switchTab('service-desk'));
   await page.locator('[data-ticket-create]').click();
   const form = page.locator('#service-desk-create-form');
   await form.waitFor();
+  await form.locator('[name="subject"]').fill('Unsaved ticket');
+  await page.getByRole('button', {name: 'Cancel', exact: true}).click();
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await form.locator('[name="subject"]').inputValue(), 'Unsaved ticket');
   await form.locator('[name="equipment"]').selectOption('0');
   await form.locator('[name="categoryId"]').selectOption({index: 1});
   await form.locator('[name="subject"]').fill('Fictional <img src=x> fault');
@@ -17,6 +21,8 @@ async function checkServiceDesk({page}) {
   const response = await created;
   assert.equal(response.status(), 201, await response.text());
   const ticket = await response.json();
+  const ticketPath = '/api/service-desk/it/tickets/' + ticket.id;
+  const detailsRoute = '**' + ticketPath;
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   await page.locator('[data-ticket-rows] [data-ticket-open="' + ticket.id + '"]').first().click();
   await page.locator('[data-ticket-tabs]').waitFor();
@@ -46,13 +52,74 @@ async function checkServiceDesk({page}) {
   assert.equal(download.suggestedFilename(), 'original.txt');
   assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8'), 'Fictional original file');
   const update = page.locator('[data-ticket-form="messages"]');
+  const messageRoute = detailsRoute + '/messages';
+  let posts = 0;
+  page.on('request', request => {
+    if (request.url().endsWith('/it/tickets/' + ticket.id + '/messages') && request.method() === 'POST') posts++;
+  });
+  await update.locator('[name="body"]').fill('Reverted update');
+  await update.locator('[name="body"]').clear();
+  await page.getByRole('button', {name: 'Close Window', exact: true}).click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  assert.equal(posts, 0);
+  await page.locator('#ticket-queue-filters [name="status"]').selectOption('In Progress');
+  const reopen = () => page.locator('[data-ticket-rows] [data-ticket-open="' + ticket.id + '"]').first().click();
+  await reopen();
+  await page.locator('[data-ticket-tab="Updates"]').click();
   assert.equal(await update.locator('[name="employeeVisible"]').isChecked(), false);
-  await update.locator('[name="body"]').fill('Fictional progress update');
   await update.locator('[name="employeeVisible"]').check();
   await update.locator('[name="attachments"]').setInputFiles({name: 'steps.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional steps')});
-  await update.locator('[type="submit"]').click();
+  await page.locator('[data-ticket-tab="History"]').click();
+  const closeWindow = page.getByRole('button', {name: 'Close Window', exact: true});
+  await closeWindow.click();
+  await page.getByText('Enter an update before saving.', {exact: true}).waitFor();
+  assert.equal(posts, 0);
+  await update.locator('[name="body"]').fill('Fictional progress update');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await update.locator('[name="body"]').inputValue(), 'Fictional progress update');
+  assert.ok(await update.locator('[name="employeeVisible"]').isChecked());
+  assert.equal(await update.locator('[name="attachments"]').evaluate(input => input.files[0].name), 'steps.txt');
+  await page.locator('[data-ticket-start="close"]').click();
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.match(await page.locator('[data-ticket-subtitle]').innerText(), /In Progress/);
+  assert.equal(await update.locator('[name="body"]').inputValue(), 'Fictional progress update');
+  await page.locator('[data-ticket-tab="History"]').click();
+  await page.route(messageRoute, route => route.request().method() === 'POST'
+    ? route.fulfill({status: 503, json: {error: 'Fictional update failure'}}) : route.continue());
+  await closeWindow.click();
+  await page.getByText('Fictional update failure', {exact: true}).waitFor();
+  assert.equal(await update.locator('[name="body"]').inputValue(), 'Fictional progress update');
+  await page.unroute(messageRoute);
+  // A conflict must fetch current details and the conversation before showing the same draft.
+  await page.locator('[data-ticket-tab="History"]').click();
+  await page.route(messageRoute, route => route.request().method() === 'POST'
+    ? route.fulfill({status: 409, json: {error: 'This ticket has changed.'}}) : route.continue());
+  const rechecked = page.waitForResponse(r => r.url().endsWith(ticketPath) && r.request().method() === 'GET');
+  const refreshedUpdates = page.waitForResponse(r => r.url().endsWith(ticketPath + '/messages') && r.request().method() === 'GET');
+  await closeWindow.click();
+  assert.equal((await rechecked).status(), 200);
+  assert.equal((await refreshedUpdates).status(), 200);
+  await page.getByText('This ticket has changed.', {exact: true}).waitFor();
+  assert.equal(await update.locator('[name="body"]').inputValue(), 'Fictional progress update');
+  assert.ok(await update.locator('[name="employeeVisible"]').isChecked());
+  assert.equal(await update.locator('[name="attachments"]').evaluate(input => input.files[0].name), 'steps.txt');
+  await page.unroute(messageRoute);
+  await page.locator('[data-ticket-tab="Overview"]').click();
+  await page.setViewportSize({width: 800, height: 440});
+  await closeWindow.click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  assert.equal(posts, 3);
+  await page.setViewportSize({width: 1440, height: 950});
+  await reopen();
+  await page.locator('[data-ticket-tab="Updates"]').click();
   await page.getByText('Fictional progress update', {exact: true}).waitFor();
-  await page.getByRole('link', {name: 'steps.txt', exact: true}).waitFor();
+  const entry = page.locator('.service-desk-message').filter({hasText: 'Fictional progress update'});
+  assert.equal(await entry.count(), 1);
+  assert.match(await entry.innerText(), /Employee Visible/);
+  const updateDownload = page.waitForEvent('download');
+  await entry.getByRole('link', {name: 'steps.txt', exact: true}).click();
+  assert.equal(require('node:fs').readFileSync(await (await updateDownload).path(), 'utf8'), 'Fictional steps');
   await page.locator('[data-ticket-tab="Overview"]').click();
   await page.locator('[data-ticket-start="close"]').click();
   await page.locator('[data-ticket-form="close"] [name="resolutionNote"]').fill('Fictional resolution');
@@ -61,6 +128,105 @@ async function checkServiceDesk({page}) {
   await page.locator('[data-ticket-start="reopen"]').click();
   await page.locator('[data-ticket-form="reopen"] button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('[data-ticket-start="close"]'));
+  await page.getByRole('button', {name: 'Close Window', exact: true}).click();
+
+  // Read-only access must use the fresh response. A missing ticket must clear the entire view.
+  await page.locator('#ticket-queue-filters [name="status"]').selectOption('');
+  for (const status of [403, 404]) {
+    await reopen();
+    await page.locator('[data-ticket-tab="Updates"]').click();
+    await page.getByText('Fictional progress update', {exact: true}).waitFor();
+    await update.locator('textarea').fill('Draft before access changed');
+    await page.locator('[data-ticket-tab="Overview"]').click();
+    let conversationReads = 0;
+    await page.route(detailsRoute, async route => {
+      if (status === 404) return route.fulfill({status, json: {error: 'Ticket not found.'}});
+      const latest = await route.fetch();
+      await route.fulfill({response: latest, json: {...await latest.json(), canEdit: false}});
+    });
+    await page.route(messageRoute, async route => {
+      if (route.request().method() === 'POST') return route.fulfill({status, json: {error: 'Ticket not found.'}});
+      conversationReads++;
+      const latest = await route.fetch();
+      await route.fulfill({response: latest, json: {...await latest.json(), messages: []}});
+    });
+    await closeWindow.click();
+    await page.getByText(status === 403 ? 'You no longer have permission for this Service Desk action.' : 'Ticket not found.', {exact: true}).waitFor();
+    assert.equal(await update.count(), 0);
+    assert.equal(await page.locator('[data-ticket-save-close],[data-ticket-start]').count(), 0);
+    assert.equal(await page.getByText('Fictional progress update', {exact: true}).count(), 0);
+    assert.equal(conversationReads, status === 403 ? 1 : 0);
+    if (status === 404) {
+      assert.ok(await page.locator('[data-ticket-tabs]').isHidden());
+      assert.equal(await page.getByText('Original fault description', {exact: true}).count(), 0);
+      assert.doesNotMatch(await page.locator('.service-desk-dialog h2').innerText(), /Fictional/);
+    }
+    await closeWindow.click();
+    await page.locator('#modal-container').waitFor({state: 'hidden'});
+    await page.unroute(messageRoute);
+    await page.unroute(detailsRoute);
+  }
+
+  // Use the existing fictional desktop and give the employee access through normal custody.
+  const session = await (await context.request.get(address + '/api/session')).json();
+  const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
+  const login = {username: 'morgan', password: 'Fictional staff password'};
+  const staff = await context.request.post(address + '/api/staff-members', {headers,
+    data: {firstName: 'Morgan', lastName: 'Reed', login}});
+  assert.equal(staff.status(), 200, await staff.text());
+  const assigned = await context.request.post(address + '/api/equipment/assignments', {headers,
+    data: {recipientKind: 'staff', recipientId: (await staff.json()).staffMember.id,
+      devices: [{id: 'visual-device-4', revision: 0}]}});
+  assert.equal(assigned.status(), 200, await assigned.text());
+  const employee = await browser.newContext({ignoreHTTPSErrors: true});
+  try {
+    await employee.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//, route => route.abort());
+    const signedIn = await employee.request.post(address + '/api/login', {headers: {Origin: address}, data: login});
+    assert.equal(signedIn.status(), 200, await signedIn.text());
+    const myTickets = await employee.newPage();
+    myTickets.on('pageerror', error => errors.push(error.message));
+    myTickets.setDefaultTimeout(15000);
+    await myTickets.goto(address + '/account#my-tickets');
+    await myTickets.locator('[data-employee-ticket-create]').click();
+    const create = myTickets.locator('#service-desk-create-form');
+    await create.locator('[name="equipment"]').selectOption('0');
+    await create.locator('[name="categoryId"]').selectOption({index: 1});
+    await create.locator('[name="subject"]').fill('Fictional employee request');
+    await create.locator('[name="description"]').fill('Employee ticket description');
+    await myTickets.evaluate(() => switchTab('account'));
+    await myTickets.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+    assert.equal(await create.locator('[name="description"]').inputValue(), 'Employee ticket description');
+    const employeeCreated = myTickets.waitForResponse(r => r.url().endsWith('/api/service-desk/personal/tickets') && r.request().method() === 'POST');
+    await myTickets.locator('button[form="service-desk-create-form"]').click();
+    const employeeResponse = await employeeCreated;
+    assert.equal(employeeResponse.status(), 201, await employeeResponse.text());
+    const employeeTicket = await employeeResponse.json();
+    await myTickets.locator('[data-ticket-rows] [data-ticket-open="' + employeeTicket.id + '"]').first().click();
+    await myTickets.locator('[data-ticket-reply]').click();
+    const reply = myTickets.locator('[data-ticket-form="messages"]');
+    await reply.locator('textarea').fill('Fictional employee reply');
+    await myTickets.locator('[data-ticket-tab="History"]').click();
+    await myTickets.getByRole('button', {name: 'Close Window', exact: true}).click();
+    await myTickets.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+    await myTickets.locator('[data-ticket-tab="Updates"]').click();
+    assert.equal(await reply.locator('textarea').inputValue(), 'Fictional employee reply');
+    await reply.getByRole('button', {name: 'Send Reply', exact: true}).click();
+    await myTickets.getByText('Fictional employee reply', {exact: true}).waitFor();
+    const replyPath = '/api/service-desk/personal/tickets/' + employeeTicket.id;
+    await myTickets.route('**' + replyPath, route => route.fulfill({status: 503, json: {error: 'Fictional refresh failure'}}));
+    const committed = myTickets.waitForResponse(r => r.url().endsWith(replyPath + '/messages') && r.request().method() === 'POST');
+    await reply.locator('textarea').fill('Reply committed before refresh failure');
+    await reply.getByRole('button', {name: 'Send Reply', exact: true}).click();
+    assert.ok((await committed).ok());
+    await myTickets.getByText('Fictional refresh failure', {exact: true}).waitFor();
+    await myTickets.getByText('Reply sent. The latest ticket details could not be loaded.', {exact: true}).waitFor();
+    assert.equal(await reply.count(), 0);
+    await myTickets.getByRole('button', {name: 'Close Window', exact: true}).click();
+    const messages = await employee.request.get(address + replyPath + '/messages');
+    assert.equal((await messages.json()).messages.filter(message => message.body === 'Reply committed before refresh failure').length, 1);
+  } finally {
+    await employee.close();
+  }
 }
 
 if (require.main === module) run(checkServiceDesk).catch(error => {console.error(error); process.exitCode = 1;});

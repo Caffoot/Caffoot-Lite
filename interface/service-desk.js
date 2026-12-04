@@ -292,6 +292,7 @@ window.caffootServiceDesk = (() => {
             renderSupportWeek(hoursForm, settings.workingHours);
             readSupportWeek(hoursForm, summary);
             hoursRevision = settings.calendarRevision;
+            config.remember(hoursForm);
         }
 
         async function saveSupportSettings(payload, message) {
@@ -337,6 +338,7 @@ window.caffootServiceDesk = (() => {
             ? `Installation Time Zone — ${settings.timezone}` : 'Installation Time Zone — Unavailable';
         updateSupportHours();
         renderSupportLists(section, settings);
+        section.querySelectorAll('[data-support-form]:not([data-support-form="working-hours"])').forEach(config.remember);
         bindSupportTabs(section);
         showSupportFeedback('');
         content.hidden = false;
@@ -384,13 +386,19 @@ window.caffootServiceDesk = (() => {
             rename.disabled = !isRename;
             rename.required = isRename;
             rename.value = isRename ? category.name : '';
+            config.remember(dialog.querySelector('form'));
             confirmError.hidden = true;
             confirmButton.textContent = buttonLabel;
             dialog.showModal();
             if (isRename) rename.select();
         });
-        dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
-        dialog.querySelector('[data-support-cancel]').addEventListener('click', () => { if (!saving) dialog.close(); });
+        const dismiss = () => {
+            if (saving) return;
+            if (config.hasChanges(dialog.querySelector('form'))) config.discard(() => dialog.close(), true);
+            else dialog.close();
+        };
+        dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+        dialog.querySelector('[data-support-cancel]').addEventListener('click', dismiss);
         dialog.querySelector('form').addEventListener('submit', async event => {
             event.preventDefault();
             const {action, category, date, success} = confirmation;
@@ -852,6 +860,13 @@ window.caffootServiceDesk = (() => {
         return dialog === currentDialog && dialog.root.isConnected;
     }
 
+    function confirmTicketDeparture(dialog, next, includeUpdate = true) {
+        const forms = [...dialog.root.querySelectorAll('[data-ticket-form]:not([data-ticket-form="messages"])')];
+        if (includeUpdate && dialog.updateForm) forms.push(dialog.updateForm);
+        if (forms.some(config.hasChanges)) return config.discard(next);
+        next();
+    }
+
     async function openCreateTicket(employee = false, linkedEquipment = null) {
         if (!(employee ? config.canUseEmployee() : config.canEdit())) return;
         const subtitle = employee ? 'Report a problem with equipment assigned to you or shared with your Department.'
@@ -902,6 +917,7 @@ window.caffootServiceDesk = (() => {
             dialog.root.querySelector('[data-ticket-footer]').innerHTML = `
               <button type="button" class="btn btn-outline" data-ticket-dismiss>Cancel</button>
               <button type="submit" class="btn btn-primary" form="service-desk-create-form" ${choices.length ? '' : 'disabled'}>Create Ticket</button>`;
+            config.remember(body.querySelector('form'));
             if (linkedEquipment && selected === -1) showTicketError(dialog, 'This equipment is no longer available for a new ticket.');
             if (employee) {
                 const form = body.querySelector('form');
@@ -965,11 +981,28 @@ window.caffootServiceDesk = (() => {
         await refreshTicketDetails(dialog);
     }
 
+    const ticketAccessFailed = error => [401,403,404].includes(error.status);
+
+    function clearTicketDetails(dialog) {
+        const root = dialog.root;
+        dialog.ticket = dialog.updates = dialog.action = dialog.pendingRead = dialog.tabLoad = null;
+        root.querySelector('h2').textContent = ticketNumber(dialog.id);
+        root.querySelector('[data-ticket-equipment]')?.remove();
+        root.querySelector('[data-ticket-subtitle]').textContent = '';
+        root.querySelector('[data-ticket-body]').replaceChildren();
+        const nav = root.querySelector('[data-ticket-tabs]');
+        nav.replaceChildren();
+        nav.hidden = true;
+        root.querySelector('[data-ticket-footer]').innerHTML = closeTicketWindowButton;
+    }
+
     async function refreshTicketDetails(dialog) {
+        clearTicketDetails(dialog);
         try {
             const ticket = await requestTickets('tickets/' + dialog.id, undefined, undefined, dialog.scope);
-            if (!ticketDialogActive(dialog)) return;
+            if (!ticketDialogActive(dialog)) return false;
             dialog.ticket = ticket;
+            if (!dialog.employee && !ticket.canEdit) dialog.updateForm = null;
             dialog.root.querySelector('h2').textContent = ticketNumber(ticket.id) + ' — ' + ticket.subject;
             const equipment = ticket.equipmentLabel || ticket.equipmentId;
             if (!dialog.employee) {
@@ -985,14 +1018,13 @@ window.caffootServiceDesk = (() => {
             dialog.root.querySelector('[data-ticket-subtitle]').textContent = dialog.employee
                 ? `${equipment} · ${ticket.status} · ${ticket.technician || 'Unassigned'}`
                 : `Requester: ${ticket.employee || ticket.author} · ${ticket.status} · ${ticket.priority} Priority`;
-            await showTicketTab(dialog);
+            return await showTicketTab(dialog);
         } catch (error) {
             if (ticketDialogActive(dialog)) {
-                dialog.root.querySelector('[data-ticket-body]').replaceChildren();
-                dialog.root.querySelector('[data-ticket-tabs]').hidden = true;
-                dialog.root.querySelector('[data-ticket-footer]').innerHTML = closeTicketWindowButton;
+                if (ticketAccessFailed(error)) dialog.updateForm = null;
                 showTicketError(dialog, error.message);
             }
+            return false;
         }
     }
 
@@ -1048,7 +1080,7 @@ window.caffootServiceDesk = (() => {
           <p>PNG, JPEG, PDF, TXT, DOCX or XLSX. Up to 10 MB per file and 100 MB retained per ticket.</p>`;
     }
 
-    function renderTicketUpdates(ticket, messages, attachments, scope, originalRequest) {
+    function renderTicketUpdates(ticket, messages, attachments, scope, originalRequest, visibleDraft) {
         const employee = scope !== 'it';
         if (!employee && (!originalRequest || ['author','body','createdAt'].some(key => typeof originalRequest[key] !== 'string')))
             throw new Error('The original request could not be loaded. Reopen Updates to try again.');
@@ -1089,9 +1121,9 @@ window.caffootServiceDesk = (() => {
           ${ticket.canEdit ? `<section class="device-review-panel full"><h3>${ticket.status === 'Closed' ? 'Add Internal Note' : 'Add Ticket Update'}</h3>
             <form data-ticket-form="messages">
               <label class="service-desk-field">Update<textarea name="body" rows="4" maxlength="16000" required placeholder="Record progress or write a message to the employee…"></textarea></label>
-              ${ticket.status === 'Closed' ? '<p>Closed tickets accept internal IT notes. Reopen before adding an employee-visible update.</p>' :
-                '<label class="device-review-checkbox"><input name="employeeVisible" type="checkbox"> Make Update Visible To Employee</label><p>Updates and their attachments are internal to IT by default. Authorised employees can read employee-visible updates and download their attachments.</p>'}
-              ${ticketFileInput()}<div class="service-desk-form-actions"><button type="submit" class="btn btn-primary">Add Update</button></div>
+              ${ticket.status === 'Closed' ? '<p>Closed tickets accept internal IT notes. Reopen before adding an employee-visible update.</p>' : ''}
+              ${ticket.status !== 'Closed' || visibleDraft ? '<label class="device-review-checkbox"><input name="employeeVisible" type="checkbox"> Make Update Visible To Employee</label><p>Updates and their attachments are internal to IT by default. Authorised employees can read employee-visible updates and download their attachments.</p>' : ''}
+              ${ticketFileInput()}
             </form></section>` : ''}
         </div>`;
     }
@@ -1128,6 +1160,7 @@ window.caffootServiceDesk = (() => {
     }
 
     const closeTicketWindowButton = '<button type="button" class="btn btn-outline" data-ticket-dismiss>Close Window</button>';
+    const saveTicketWindowButton = '<button type="button" class="btn btn-primary" data-ticket-save-close>Close Window</button>';
 
     function ticketActions(ticket) {
         if (!ticket.canEdit) return [];
@@ -1155,14 +1188,15 @@ window.caffootServiceDesk = (() => {
             : tab !== 'Updates' ? '<button type="button" class="btn btn-primary" data-ticket-reply>Reply To IT</button>' : '';
         root.querySelector('[data-ticket-footer]').innerHTML = dialog.employee
             ? closeTicketWindowButton + employeeAction
-            : ticketActions(ticket).map(([action, label]) => `<button type="button" class="btn ${action === 'close' ? 'btn-primary' : 'btn-outline'}" data-ticket-start="${action}">${label}</button>`).join('') + closeTicketWindowButton;
+            : ticketActions(ticket).map(([action, label]) => `<button type="button" class="btn btn-outline" data-ticket-start="${action}">${label}</button>`).join('') +
+                (ticket.canEdit ? saveTicketWindowButton : closeTicketWindowButton);
         body.id = 'service-desk-tab-panel';
         body.setAttribute('role', 'tabpanel');
         body.setAttribute('aria-labelledby', 'ticket-tab-' + tab.toLowerCase());
         body.scrollTop = 0;
         if (tab === 'Overview' && !dialog.employee) {
             body.innerHTML = renderTicketOverview(ticket);
-            return;
+            return true;
         }
         body.innerHTML = '<p role="status">Loading…</p>';
         const load = Symbol();
@@ -1178,24 +1212,43 @@ window.caffootServiceDesk = (() => {
                     const {messages} = await requestTickets(path + 'messages', undefined, undefined, dialog.scope);
                     statusDetails = messages.findLast(message => message.kind === 'Resolution Note');
                 }
-                if (ticketDialogActive(dialog) && tab === dialog.tab && load === dialog.tabLoad && !dialog.action)
-                    body.innerHTML = renderEmployeeTicketOverview(ticket, dialog.scope, statusDetails);
-                return;
+                if (!ticketDialogActive(dialog) || tab !== dialog.tab || load !== dialog.tabLoad || dialog.action) return false;
+                body.innerHTML = renderEmployeeTicketOverview(ticket, dialog.scope, statusDetails);
+                return true;
             }
             const data = await requestTickets(path + (tab === 'Updates' ? 'messages' : 'history'), undefined, undefined, dialog.scope);
-            if (!ticketDialogActive(dialog) || tab !== dialog.tab || load !== dialog.tabLoad || dialog.action) return;
+            if (!ticketDialogActive(dialog) || tab !== dialog.tab || load !== dialog.tabLoad || dialog.action) return false;
             if (tab === 'Updates') dialog.updates = data;
-            body.innerHTML = tab === 'Updates' ? renderTicketUpdates(ticket, data.messages, data.attachments, dialog.scope, data.originalRequest)
+            body.innerHTML = tab === 'Updates' ? renderTicketUpdates(ticket, data.messages, data.attachments, dialog.scope, data.originalRequest,
+                dialog.updateForm?.elements.employeeVisible?.checked)
                 : renderTicketHistory(data.history, dialog.employee);
+            const update = body.querySelector('[data-ticket-form="messages"]');
+            if (update) {
+                config.remember(update);
+                for (const name of ['body','attachments','employeeVisible']) {
+                    const previous = dialog.updateForm?.elements[name];
+                    if (previous) update.elements[name]?.replaceWith(previous);
+                }
+                dialog.updateForm = update;
+            }
             if (tab === 'Updates' && data.readProof) {
                 dialog.pendingRead = {load, proof:data.readProof};
                 void acknowledgeDisplayed(dialog, dialog.pendingRead);
             }
+            return true;
         } catch (error) {
             if (ticketDialogActive(dialog) && dialog.tab === tab && load === dialog.tabLoad && !dialog.action) {
                 body.replaceChildren();
+                if (ticketAccessFailed(error)) {
+                    dialog.updateForm = null;
+                    clearTicketDetails(dialog);
+                } else if (tab === 'Updates' && dialog.updateForm && (dialog.employee ? ticket.status !== 'Closed' : ticket.canEdit)) {
+                    // The editor holds only the user's own text and selected files.
+                    body.append(dialog.updateForm);
+                }
                 showTicketError(dialog, error.message);
             }
+            return false;
         }
     }
 
@@ -1206,10 +1259,11 @@ window.caffootServiceDesk = (() => {
         // Only the successful Updates render supplies this proof. Overview and
         // background requests never acknowledge a conversation.
         dialog.pendingRead = null;
+        const ticket = dialog.ticket;
         try {
             const result = await requestTickets('tickets/' + dialog.id + '/read',
                 {proof:pending.proof}, undefined, dialog.scope);
-            if (!unreadStopped && !window.caffootSessionRedirectPending && ticketDialogActive(dialog)) {
+            if (!unreadStopped && !window.caffootSessionRedirectPending && ticketDialogActive(dialog) && dialog.ticket === ticket) {
                 dialog.ticket.unreadCount = result.unreadCount;
                 setUnreadBadge(dialog.root.querySelector('[data-unread-updates]'), result.unreadCount, dialog.scope === 'it' ? 'item' : 'reply');
             }
@@ -1285,6 +1339,7 @@ window.caffootServiceDesk = (() => {
             fields = `<p>Remove <strong>${escapeHtml(file.filename)}</strong> from the ticket. The removal is recorded in its history.</p>`;
         }
         body.innerHTML = ticketActionForm(action, title, fields);
+        config.remember(body.querySelector('form'));
         body.scrollTop = 0;
         if (action === 'assign') {
             const form = body.querySelector('form');
@@ -1312,6 +1367,7 @@ window.caffootServiceDesk = (() => {
               <label class="service-desk-field">${label}<select name="${priority ? 'priority' : 'categoryId'}" required>${ticketOptions(choices, selected)}</select></label>
               <div class="service-desk-form-actions"><button type="button" class="device-review-smallbtn" data-ticket-cancel-field="${field}">Cancel</button>
               <button type="submit" class="device-review-smallbtn primary">Save</button></div></form>`;
+            config.remember(slot.querySelector('form'));
             slot.querySelector('select').focus();
         } catch (error) {
             if (ticketDialogActive(dialog)) showTicketError(dialog, error.message);
@@ -1338,16 +1394,18 @@ window.caffootServiceDesk = (() => {
         return {attachments};
     }
 
-    async function saveTicketForm(dialog, form) {
+    async function saveTicketForm(dialog, form, closeAfterSave = false) {
         const action = form.dataset.ticketForm;
         const data = new FormData(form);
         dialog.root.dataset.saving = 'true';
-        const buttons = [...dialog.root.querySelectorAll('button:not([disabled])')];
-        buttons.forEach(button => { button.disabled = true; });
+        const controls = [...new Set([...dialog.root.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled'),
+            ...form.querySelectorAll('input:enabled, textarea:enabled')])];
+        controls.forEach(control => { control.disabled = true; });
         showTicketError(dialog);
+        let result;
+        let scope = dialog.scope || 'it';
         try {
             let path = 'tickets', payload = {};
-            let scope = dialog.scope || 'it';
             if (action === 'create') {
                 const selected = data.get('equipment') === '' ? null : dialog.equipment[Number(data.get('equipment'))];
                 if (!selected) throw new Error('Select a Device or IT Asset.');
@@ -1370,34 +1428,84 @@ window.caffootServiceDesk = (() => {
                 if (action === 'messages') Object.assign(payload, await ticketAttachmentPayload(form.elements.attachments));
                 else if (!dialog.employee && action !== 'edit-message' && action !== 'remove-file') payload.expectedUpdatedAt = dialog.ticket.updatedAt;
             }
-            const result = await requestTickets(path, payload, undefined, scope);
-            void refreshUnread();
-            dialog.root.dataset.saving = 'false';
-            if (!ticketDialogActive(dialog)) return;
-            if (action === 'create') {
-                if (dialog.employee) void employeeQueueRefresh?.select(scope);
-                else {
-                    queueRefresh?.reset();
-                    queueRefresh?.report();
-                }
-                config.closeModal();
-                config.notify(ticketNumber(result.id) + ' created.', 'success');
-                return;
-            }
-            void (dialog.employee ? employeeQueueRefresh : queueRefresh)?.refresh();
-            if (!dialog.employee) queueRefresh?.report();
-            dialog.source?.dispatchEvent(new Event('ticket-refresh'));
-            await refreshTicketDetails(dialog);
-            config.notify(dialog.employee ? (action === 'reopen' ? 'Ticket reopened.' : 'Reply sent.') : 'Ticket updated.', 'success');
+            result = await requestTickets(path, payload, undefined, scope);
         } catch (error) {
-            if (ticketDialogActive(dialog)) {
-                if (dialog.id && [409,403,404].includes(error.status)) await refreshTicketDetails(dialog);
-                showTicketError(dialog, error.message);
+            if (!ticketDialogActive(dialog)) return;
+            controls.forEach(control => { control.disabled = false; });
+            if (dialog.id && (ticketAccessFailed(error) || error.status === 409)) {
+                if (action === 'messages') dialog.tab = 'Updates';
+                if (!await refreshTicketDetails(dialog)) return;
+            } else if (closeAfterSave && !form.isConnected) {
+                dialog.tab = 'Updates';
+                await showTicketTab(dialog);
+                if (!dialog.ticket) return;
             }
+            showTicketError(dialog, error.message);
+            const activeForm = action === 'messages' ? dialog.updateForm : form;
+            if (activeForm?.isConnected) activeForm.querySelector('textarea, select, input')?.focus();
+            return;
         } finally {
             dialog.root.dataset.saving = 'false';
-            buttons.forEach(button => { button.disabled = false; });
+            controls.forEach(control => { control.disabled = false; });
         }
+        // The POST has committed. Clear the submitted draft before any follow-up reads.
+        if (!ticketDialogActive(dialog)) return;
+        void refreshUnread();
+        if (action === 'create') {
+            if (dialog.employee) void employeeQueueRefresh?.select(scope);
+            else {
+                queueRefresh?.reset();
+                queueRefresh?.report();
+            }
+            config.closeModal(true);
+            config.notify(ticketNumber(result.id) + ' created.', 'success');
+            return;
+        }
+        if (action === 'messages') dialog.updateForm = null;
+        if (dialog.employee) void employeeQueueRefresh?.refresh();
+        else {
+            void queueRefresh?.refresh();
+            queueRefresh?.report();
+        }
+        dialog.source?.dispatchEvent(new Event('ticket-refresh'));
+        const message = dialog.employee ? (action === 'reopen' ? 'Ticket reopened.' : 'Reply sent.') : 'Ticket updated.';
+        if (closeAfterSave) {
+            config.closeModal(true);
+            config.notify(message, 'success');
+        } else {
+            const refreshed = await refreshTicketDetails(dialog);
+            if (ticketDialogActive(dialog))
+                config.notify(refreshed ? message : message + ' The latest ticket details could not be loaded.', refreshed ? 'success' : 'error');
+        }
+    }
+
+    async function saveAndCloseTicket(dialog) {
+        const form = dialog.updateForm;
+        if (!form || !config.hasChanges(form)) {
+            config.closeModal();
+            return;
+        }
+        const visibleOnClosed = dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked;
+        if (!form.checkValidity() || visibleOnClosed) {
+            if (!form.isConnected) {
+                dialog.tab = 'Updates';
+                await showTicketTab(dialog);
+                if (!dialog.ticket) return;
+            }
+            showTicketError(dialog, visibleOnClosed
+                ? 'Clear Make Update Visible To Employee to save this update as an internal note.'
+                : 'Enter an update before saving.');
+            dialog.updateForm?.reportValidity();
+            return;
+        }
+        await saveTicketForm(dialog, form, true);
+    }
+
+    function selectTicketTab(dialog, tab) {
+        confirmTicketDeparture(dialog, () => {
+            dialog.tab = tab;
+            void showTicketTab(dialog, true);
+        }, false);
     }
 
     document.addEventListener('click', event => {
@@ -1413,21 +1521,24 @@ window.caffootServiceDesk = (() => {
         const dialog = currentDialog;
         if (!dialog || !dialog.root.contains(trigger) || dialog.root.dataset.saving === 'true') return;
         if (trigger.matches('[data-ticket-dismiss]')) config.closeModal();
-        else if (trigger.matches('[data-ticket-reply]')) {
-            dialog.tab = 'Updates';
-            void showTicketTab(dialog, true);
+        else if (trigger.matches('[data-ticket-save-close]')) void saveAndCloseTicket(dialog);
+        else if (trigger.matches('[data-ticket-reply]')) selectTicketTab(dialog, 'Updates');
+        else if (trigger.matches('[data-ticket-tab]')) selectTicketTab(dialog, trigger.dataset.ticketTab);
+        else if (trigger.matches('[data-ticket-start],[data-ticket-edit-message],[data-ticket-remove-file],[data-ticket-edit-field]')) {
+            confirmTicketDeparture(dialog, () => {
+                dialog.updateForm = null;
+                if (trigger.matches('[data-ticket-start]')) void openTicketAction(dialog, trigger.dataset.ticketStart);
+                else if (trigger.matches('[data-ticket-edit-message]')) void openTicketAction(dialog, 'edit-message', Number(trigger.dataset.ticketEditMessage));
+                else if (trigger.matches('[data-ticket-remove-file]')) void openTicketAction(dialog, 'remove-file', Number(trigger.dataset.ticketRemoveFile));
+                else void editTicketClassification(dialog, trigger.dataset.ticketEditField);
+            });
         }
-        else if (trigger.matches('[data-ticket-tab]')) {
-            dialog.tab = trigger.dataset.ticketTab;
-            void showTicketTab(dialog, true);
-        } else if (trigger.matches('[data-ticket-start]')) void openTicketAction(dialog, trigger.dataset.ticketStart);
-        else if (trigger.matches('[data-ticket-edit-message]')) void openTicketAction(dialog, 'edit-message', Number(trigger.dataset.ticketEditMessage));
-        else if (trigger.matches('[data-ticket-remove-file]')) void openTicketAction(dialog, 'remove-file', Number(trigger.dataset.ticketRemoveFile));
-        else if (trigger.matches('[data-ticket-edit-field]')) void editTicketClassification(dialog, trigger.dataset.ticketEditField);
-        else if (trigger.matches('[data-ticket-cancel]')) void showTicketTab(dialog, true);
+        else if (trigger.matches('[data-ticket-cancel]')) selectTicketTab(dialog, dialog.tab);
         else if (trigger.matches('[data-ticket-cancel-field]')) {
-            dialog.root.querySelector('[data-ticket-classification]').replaceChildren();
-            dialog.root.querySelector(`[data-ticket-edit-field="${trigger.dataset.ticketCancelField}"]`).focus();
+            confirmTicketDeparture(dialog, () => {
+                dialog.root.querySelector('[data-ticket-classification]').replaceChildren();
+                dialog.root.querySelector(`[data-ticket-edit-field="${trigger.dataset.ticketCancelField}"]`).focus();
+            }, false);
         }
     });
 
@@ -1439,14 +1550,13 @@ window.caffootServiceDesk = (() => {
     });
 
     document.addEventListener('keydown', event => {
-        if (!currentDialog?.root.contains(event.target) || !event.target.matches('[data-ticket-tab]')) return;
+        if (!currentDialog?.root.contains(event.target) || currentDialog.root.dataset.saving === 'true' || !event.target.matches('[data-ticket-tab]')) return;
         const changes = {ArrowLeft:-1, ArrowRight:1, Home:-tabs.length, End:tabs.length};
         const change = changes[event.key];
         if (!change) return;
         event.preventDefault();
         const index = tabs.indexOf(currentDialog.tab);
-        currentDialog.tab = tabs[change === -tabs.length ? 0 : change === tabs.length ? tabs.length - 1 : (index + change + tabs.length) % tabs.length];
-        void showTicketTab(currentDialog, true);
+        selectTicketTab(currentDialog, tabs[change === -tabs.length ? 0 : change === tabs.length ? tabs.length - 1 : (index + change + tabs.length) % tabs.length]);
     });
 
     function closeTicketDialog(restoreSource) {
@@ -1475,6 +1585,8 @@ window.caffootServiceDesk = (() => {
         hydrateSettings: hydrateServiceDeskSettings,
         equipmentPanel: renderTicketEquipmentPanel,
         hydrateEquipment: hydrateTicketEquipment,
-        closed: closeTicketDialog
+        closed: closeTicketDialog,
+        dismiss: next => currentDialog && ticketDialogActive(currentDialog)
+            ? confirmTicketDeparture(currentDialog, next) : next()
     };
 })();

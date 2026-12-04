@@ -233,6 +233,9 @@ body{font-size:14px}
 
 /* Network Racks Draft 01 — approved global visual shell, unchanged v2.0.1-style elevation grammar. */
 .racks-header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.racks-header-actions .btn{min-height:41px}
+@media (max-width: 360px) {
+  .section-page-header > .header:has(> .racks-header-actions) { flex-wrap: wrap; }
+}
 .racks-tabs{display:flex;gap:26px;margin:25px 0 0;border-bottom:1px solid #e1e9ef;overflow-x:auto;scrollbar-width:thin}
 .racks-tab{background:transparent;border:0;border-bottom:3px solid transparent;padding:0 4px 14px;color:#778ca0;font-size:13px;font-weight:750;white-space:nowrap}.racks-tab[aria-selected="true"]{color:#27445c;border-bottom-color:#ed8532}
 .racks-panel{display:none;padding-top:21px}.racks-panel.active{display:block}.racks-grid{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}

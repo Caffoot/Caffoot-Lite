@@ -20,6 +20,11 @@ async function checkStock({page, context, address}) {
   await form.locator('[name="conditionChecked"]').check();
   await page.locator('#stock-readyQuantity').fill('3');
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
+  await page.locator('#stock-tab-overview').click();
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  await page.evaluate(() => switchTab('account'));
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await page.locator('#stock-readyQuantity').inputValue(), '3');
   await form.locator('button[type="submit"]').click();
   await page.waitForFunction(() => !document.getElementById('stock-receipt-form'));
   await page.locator('#stock-tab-overview').click();
@@ -81,6 +86,13 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-quantityReturned').fill('1');
   const returnForm = page.locator('#stock-return-form');
   assert.ok(await returnForm.locator('[data-stock-wipe]').isHidden());
+  await returnForm.locator('[name="returnNote"]').fill('Unsubmitted return note');
+  await page.locator('#stock-tab-inventory').click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
+  assert.deepEqual(await stock(), data);
+  await page.locator('#stock-tab-return').click();
+  await page.locator('#stock-returnSource').selectOption('stock:' + issue.id);
+  await page.locator('#stock-quantityReturned').fill('1');
   const returnSaved = page.waitForResponse(r => r.url() === address + '/api/it-assets/return' && r.request().method() === 'POST');
   await returnForm.locator('[type="submit"]').click();
   assert.equal((await returnSaved).status(), 200);

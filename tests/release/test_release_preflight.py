@@ -494,7 +494,7 @@ class CandidatePreflightTests(unittest.TestCase):
 
     def test_future_candidate_and_release_use_same_checks(self):
         # A different release version and milestone must use the same verifier.
-        for version in ("v2.2.1", "v3.1.4"):
+        for version in ("v2.2.1", "v2.2.2", "v3.1.4"):
             for published in (False, True):
                 with self.subTest(version=version, published=published):
                     if published:
@@ -521,14 +521,26 @@ class CandidatePreflightTests(unittest.TestCase):
                     else:
                         with self.assertRaises(ReleasePreflightError):
                             check_release_files(self.root, version)
-                    # Only the published v2.2.1 example has approval for a literal zone.
+                    # Editable valid IANA examples are approved from v2.2.2 onward,
+                    # and remain valid for the published v2.2.1 Portainer stack.
                     paths = (f"portainer-{version}.yaml",
                              f"docs/how-tos/features-and-instructions/{version}/portainer-{version}.yaml")
                     for name in paths:
                         self.change(name, "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London")
-                    if published and version == "v2.2.1":
-                        self.assertEqual(check_release_files(self.root, version), version)
+                    if published or version != "v2.2.1":
                         self.assertEqual(check_repository_files(self.root), version)
+                        if published:
+                            self.assertEqual(check_release_files(self.root, version), version)
+                        else:
+                            with self.assertRaises(ReleasePreflightError):
+                                check_release_files(self.root, version)
+                            compose = f"docs/how-tos/features-and-instructions/{version}/compose-{version}.yaml"
+                            self.write(compose, '# Unreleased review only\nservices:\n  caffoot-lite:\n    environment:\n      TZ: "Europe/London"\n')
+                            self.assertEqual(check_repository_files(self.root), version)
+                            self.change(compose, "Europe/London", "Invalid/Zone")
+                            with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
+                                check_repository_files(self.root)
+                            self.change(compose, "Invalid/Zone", "Europe/London")
                     else:
                         with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
                             check_repository_files(self.root)

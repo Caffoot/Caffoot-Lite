@@ -258,12 +258,16 @@ function renderDepartments() {
   }
   function openStaffWorkspace(view,accountId){
     if(!canReadStaff()||(view==='add'&&!canEditStaff())||(view==='account'&&!isAdministrator()))return;
-    const record=view==='account'&&staff.find(item=>item.accountId===accountId);
-    searchText='';statusFilter='all';createLoginIntent=false;
-    currentStaffId=record?.id||null;
-    mode=record?'details':view==='add'?'form':'list';
-    redraw();
-    if(record)document.querySelector('[data-staff-action="manage-login"]')?.click();
+    const form=document.getElementById('staff-record-form');
+    config.leave([form],()=>{
+      form?.remove();
+      const record=view==='account'&&staff.find(item=>item.accountId===accountId);
+      searchText='';statusFilter='all';createLoginIntent=false;
+      currentStaffId=record?.id||null;
+      mode=record?'details':view==='add'?'form':'list';
+      redraw();
+      if(record)document.querySelector('[data-staff-action="manage-login"]')?.click();
+    });
   }
   function redraw(){config?.redraw();}
   function showStaffConflict(error,feedback,id){
@@ -319,6 +323,7 @@ function renderDepartments() {
     if(id)payload.revision=form.dataset.revision;
     const result=await request('/api/staff-members'+(id?'/'+encodeURIComponent(id):''),payload);
     const saved=result.staffMember;
+    form.remove();
     staff=id?staff.map(record=>record.id===id?saved:record):[...staff,saved];
     currentStaffId=saved.id;mode='details';createLoginIntent=false;
     if(saved.accountId&&isAdministrator())await config.reloadAccounts().catch(error=>config.notify(error.message,'error'));
@@ -334,7 +339,7 @@ function renderDepartments() {
     const toggleButton=item?'<button class="btn" type="button" data-staff-action="department-toggle" data-id="'+escapeHtml(item.id)+'">'+(item.archived?'Reactivate':'Archive')+'</button>':'';
     const layer=document.createElement('div');layer.className='users-live';layer.dataset.staffDialog='';layer._returnFocus=opener;
     layer.innerHTML='<div class="modal-layer users-management-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="staff-department-dialog-title"><div class="modal-head"><div><h2 id="staff-department-dialog-title">'+title+'</h2><p>Departments are flat. Archiving preserves current and historical associations.</p></div><button class="close app-modal-close" type="button" data-staff-action="department-close" aria-label="Close Department editor">Close ×</button></div><div class="modal-body"><form id="staff-department-form" data-id="'+escapeHtml(item?.id||'')+'"><div class="field"><label for="staff-department-name">Department Name *</label><input id="staff-department-name" class="input" name="name" maxlength="120" required value="'+escapeHtml(item?.name||'')+'"></div><p class="formhint" role="status" id="staff-department-feedback"></p><div class="modal-actions">'+deleteButton+toggleButton+'<button type="button" class="btn" data-staff-action="department-close">Cancel</button><button type="submit" class="btn primary">Save Department</button></div></form></div></div></div>';
-    host.append(layer);layer.querySelector('input').focus();
+    host.append(layer);config.remember(layer.querySelector('form'));layer.querySelector('input').focus();
   }
   function closeDepartmentDialog(restoreFocus=false){
     const layer=document.querySelector('[data-staff-dialog]');if(!layer)return;
@@ -368,7 +373,13 @@ function renderDepartments() {
     if(action==='department-back'){currentDepartmentId=null;departmentDetails=null;departmentRequest++;redraw();document.querySelector('[data-staff-action="department-details"]')?.focus();return;}
     if(action==='department-tab'){selectDepartmentTab(control.dataset.tab);return;}
     if(action==='department-details'&&canReadDepartments()){currentDepartmentId=id;departmentTab='overview';void loadDepartmentDetails(id);return;}
-    if(action==='staff-back'){mode='list';currentStaffId=null;createLoginIntent=false;redraw();return;}
+    if(action==='staff-back'){
+      config.leave([document.getElementById('staff-record-form')],()=>{
+        mode='list';currentStaffId=null;createLoginIntent=false;redraw();
+        document.querySelector('[data-staff-action="staff-add"],#staff-directory-search')?.focus();
+      });
+      return;
+    }
     if(action==='staff-add'&&canEditStaff()){mode='form';currentStaffId=null;createLoginIntent=false;redraw();return;}
     if(action==='staff-refresh'&&canEditStaff()){
       control.disabled=true;
@@ -424,7 +435,19 @@ function renderDepartments() {
       }).catch(error=>config.notify(error.message,'error')).finally(()=>{if(control.isConnected)control.disabled=false;});
       return;
     }
-    if(action==='department-close'){closeDepartmentDialog(true);return;}
+    const editor=document.getElementById('staff-department-form');
+    if(action==='department-close'){config.leave([editor],()=>closeDepartmentDialog(true));return;}
+    if (editor && ['department-toggle','department-delete'].includes(action)) {
+      if(editor.dataset.saving==='true')return;
+      if(config.hasChanges(editor)){
+        config.leave([editor],()=>{
+          editor.elements.name.value=department.name;
+          config.remember(editor);
+          control.click();
+        });
+        return;
+      }
+    }
     if(action==='department-toggle'&&department&&canEditDepartments()){
       const archived=!department.archived;
       if(!confirm((archived?'Archive':'Reactivate')+' '+department.name+'? Existing associations will be preserved.'))return;
@@ -439,6 +462,8 @@ function renderDepartments() {
     const form=event.target;if(!config||!['staff-record-form','staff-department-form'].includes(form.id))return;
     event.preventDefault();event.stopImmediatePropagation();
     const button=form.querySelector('button[type="submit"]'),feedback=form.querySelector('[role="status"]');
+    if(form.dataset.saving==='true')return;
+    form.dataset.saving='true';
     if(button)button.disabled=true;
     void (form.id==='staff-record-form'?saveStaff(form):saveDepartment(form)).catch(error=>{
       const username=form.elements.username, usernameError=form.querySelector('#staff-username-error');
@@ -452,7 +477,7 @@ function renderDepartments() {
       }
       showStaffConflict(error,feedback,form.dataset.id);
       config.notify(error.message,'error');
-    }).finally(()=>{if(button?.isConnected)button.disabled=false;});
+    }).finally(()=>{delete form.dataset.saving;if(button?.isConnected)button.disabled=false;});
   },true);
   document.addEventListener('input',event=>{
     if(event.target?.id==='preview-username'){
@@ -492,7 +517,11 @@ function renderDepartments() {
       const next={ArrowRight:order[(index+1)%4],ArrowLeft:order[(index+3)%4],Home:order[0],End:order[3]}[event.key];
       if(next){event.preventDefault();selectDepartmentTab(next);}
     }
-    if(event.key==='Escape'&&document.querySelector('[data-staff-dialog]'))closeDepartmentDialog(true);});
+    if(event.key==='Escape'&&!event.defaultPrevented&&document.querySelector('[data-staff-dialog]')){
+      event.preventDefault();
+      config.leave([document.getElementById('staff-department-form')],()=>closeDepartmentDialog(true));
+    }
+  });
   function getStaffMember(id){return staff.find(record=>record.id===id);}
   function employmentControl(record,protectedAccount=false){
     const editable=canEditStaff()&&record.canChangeEmploymentStatus!==false&&!protectedAccount;

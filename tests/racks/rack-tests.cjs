@@ -100,7 +100,8 @@ async function checkNativeControls(session) {
   const feedback = page.locator('[data-device-editor-feedback]');
   assert.match(await feedback.innerText(), /Start U/i);
   assert.ok(await feedback.isVisible());
-  assert.ok(await page.locator('#device-editor-form').evaluate(form => form.contains(document.activeElement)));
+  // Error feedback moves focus on the next animation frame.
+  await page.waitForFunction(() => document.querySelector('#device-editor-form')?.contains(document.activeElement));
   const message = await feedback.innerText();
   for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.setViewportSize({width, height: 900});
@@ -322,6 +323,9 @@ async function checkAccessories(page, rackId) {
   await page.locator('.vertical-rack-accessory-rail[data-side="left"] [data-action="add-vertical-rack-accessory"]').click();
   const form = '#rack-accessory-form';
   await page.locator(`${form} [name="name"]`).fill('Test Vertical PDU');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await page.locator(`${form} [name="name"]`).inputValue(), 'Test Vertical PDU');
   await page.locator(`${form} [name="heightU"]`).fill('3');
   await page.locator(`${form} [name="heightU"]`).dispatchEvent('change');
   await page.locator(`${form} [name="startU"]`).selectOption('1');
@@ -350,6 +354,71 @@ async function checkRackNavigation(page, rackId) {
   await page.locator('[data-action="select-rack-tab"][data-tab="view"]').click();
   await page.locator('.rack-elevation').waitFor();
   assert.deepEqual(savedRecords(await state(page)), before);
+}
+
+// Check the full Rack page, not the intentionally scrollable elevation or table.
+async function checkRackLayout({page, context, address}) {
+  // Reproduce #526 with the original 42U demonstration inventory and accessory contents.
+  const rackId = 'rack-0';
+  for (const face of ['front', 'rear']) for (const accessory of [
+    {id: 'horizontal-', name: 'Fictional Panel', type: 'blank', heightU: 2, startU: 30},
+    {id: 'vertical-', name: 'Fictional 0U', type: 'pdu_vertical', heightU: 8, startU: 10, side: 'left'},
+    {id: 'right-', name: 'Fictional Right PDU', type: 'pdu_vertical', heightU: 4, startU: 26, side: 'right'},
+    {id: 'blocker-', name: 'Fictional Rail Blocker', type: 'cable_vertical', heightU: 8, startU: 30, side: 'left'}
+  ]) {
+    const record = {...accessory, id: accessory.id + face, rackId, face};
+    await post(context, address, '/api/inventory/record/save', {collection: 'rackAccessories', id: record.id, record});
+  }
+  const inventory = await state(page);
+  assert.equal(inventory.racks.find(rack => rack.id === rackId).heightU, 42);
+  assert.equal(inventory.rackAccessories.filter(accessory => accessory.rackId === rackId).length, 8);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.addStyleTag({content: '*,*::before,*::after{animation:none!important;transition:none!important}'});
+  const overflowing = [];
+  for (const [width, height] of [[1440, 950], [1280, 800], [390, 844], [320, 700]]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({width, height});
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+    for (const face of ['front', 'rear']) {
+      await openRack(page, rackId, face);
+      for (const side of ['left', 'right']) {
+        await page.locator(`.rack-side-rail[data-side="${side}"] .rail-add`).hover({position: {x: 10, y: 5}});
+      }
+      const result = await page.evaluate(() => {
+        const width = innerWidth, scrollWidth = document.documentElement.scrollWidth;
+        const button = document.querySelector('.racks-header-actions button');
+        const header = button.closest('.header');
+        const contained = button.getBoundingClientRect().right <= header.getBoundingClientRect().right;
+        const outside = scrollWidth > width ? [...document.body.querySelectorAll('*')].filter(element => {
+          const bounds = element.getBoundingClientRect();
+          if (!bounds.width || bounds.right <= width) return false;
+          for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowX !== 'visible' && parent.getBoundingClientRect().right <= width) return false;
+          }
+          return true;
+        }).map(element => {
+          const bounds = element.getBoundingClientRect(), style = getComputedStyle(element);
+          return {element: element.tagName, id: element.id, classes: element.getAttribute('class'),
+            right: bounds.right, width: bounds.width, minWidth: style.minWidth,
+            display: style.display, columns: style.gridTemplateColumns, overflowX: style.overflowX};
+        }).sort((a, b) => b.right - a.right).slice(0, 15) : [];
+        return {width, scrollWidth, outside, headerWrap: getComputedStyle(header).flexWrap, contained};
+      });
+      console.log('Rack layout:', JSON.stringify({rackId, height, theme, face, ...result}));
+      assert.equal(result.headerWrap, width <= 360 ? 'wrap' : 'nowrap', 'Rack header wrapping breakpoint');
+      if (width <= 360) assert.ok(result.contained, 'Add Rack must fit inside the Rack header');
+      if (result.scrollWidth > result.width) overflowing.push({width, theme, face, scrollWidth: result.scrollWidth});
+    }
+  }
+  const header = page.locator('.section-page-header > .header').filter({has: page.locator('.racks-header-actions')});
+  for (const [width, wrap] of [[360, 'wrap'], [361, 'nowrap']]) {
+    await page.setViewportSize({width, height: 700});
+    assert.equal(await header.evaluate(element => getComputedStyle(element).flexWrap), wrap, `Rack header at ${width}px`);
+  }
+  await page.setViewportSize({width: 1440, height: 950});
+  await page.evaluate(() => caffootSetTheme('light'));
+  await openRack(page, rackId);
+  assert.deepEqual(overflowing, [], 'Full Rack page must fit the viewport');
 }
 
 async function checkPrinting(page, context, rackId) {
@@ -393,7 +462,9 @@ async function checkShelfEditor(page) {
   const reservations = (await state(page)).deviceEditors;
   await page.locator('[data-action="create-rack-shelf-from-device"]').click();
   await page.locator('#rack-accessory-form').waitFor();
+  await page.locator('#rack-accessory-form [name="name"]').fill('Unsaved Shelf');
   await page.locator('#rack-accessory-form [data-action="close-modal"]').click();
+  await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#device-editor-form').waitFor();
   assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved printer name');
   assert.deepEqual((await state(page)).deviceEditors, reservations);
@@ -459,16 +530,44 @@ async function checkRemoval(page, rackId, accessories) {
   await page.evaluate(id => deleteRack(id), rackId);
   assert.match(await page.locator('#toast-message').innerText(), /remove mounted devices and accessories first/);
   assert.deepEqual(savedRecords(await state(page)), before);
-  // Escape and the confirmation buttons must leave unrelated records alone.
+  // Exercise the confirmation directly from the rack and from the vertical accessory editor.
   for (const accessory of [accessories.panel, accessories.rail]) {
-    await page.evaluate(id => requestRackAccessoryDeletion(id), accessory.id);
-    assert.ok(await page.locator('#remove-cancel').evaluate(button => button === document.activeElement));
+    await openRack(page, rackId, accessory.face);
+    const nested = accessory.id === accessories.rail.id;
+    if (nested) {
+      await page.locator(`[data-vertical-accessory="${accessory.id}"]`).press('Enter');
+      await page.locator('#rack-accessory-form').waitFor();
+    }
+    const trigger = nested ? page.locator('#rack-accessory-remove-button')
+      : page.locator(`[data-rack-accessory="${accessory.id}"] [data-action="delete-rack-accessory"]`);
+    const keep = page.locator('#remove-cancel');
+    const remove = page.locator('#remove-accept');
+    const unchanged = savedRecords(await state(page));
+    await trigger.press('Enter');
+    await keep.waitFor();
+    assert.ok(await keep.evaluate(button => button === document.activeElement));
+    for (const [key, target] of [
+      ['Tab', remove], ['Tab', keep], ['Shift+Tab', remove], ['Shift+Tab', keep]
+    ]) {
+      await page.keyboard.press(key);
+      assert.ok(await target.evaluate(button => button === document.activeElement));
+    }
+    await page.keyboard.press('Enter');
+    await page.locator('#remove-confirm').waitFor({state: 'detached'});
+    assert.ok(await trigger.evaluate(button => button === document.activeElement));
+    assert.deepEqual(savedRecords(await state(page)), unchanged);
+    await trigger.press('Enter');
     await page.keyboard.press('Escape');
-    assert.ok(accessoryById(await state(page), accessory.id));
-    await page.evaluate(id => requestRackAccessoryDeletion(id), accessory.id);
-    await page.locator('#remove-accept').click();
+    await page.locator('#remove-confirm').waitFor({state: 'detached'});
+    assert.ok(await trigger.evaluate(button => button === document.activeElement));
+    assert.deepEqual(savedRecords(await state(page)), unchanged);
+    await trigger.press('Enter');
+    await page.keyboard.press('Tab');
+    assert.ok(await remove.evaluate(button => button === document.activeElement));
+    await page.keyboard.press('Enter');
     await persisted(page, inventory => !accessoryById(inventory, accessory.id), 'Confirmed accessory removal');
     await page.waitForFunction(id => !appState.rackAccessories.some(item => item.id === id), accessory.id);
+    await page.locator('#modal-container').waitFor({state: 'hidden'});
   }
   for (const id of ['rack-test-moving', 'rack-test-fixed']) {
     const original = deviceById(await state(page), id);
@@ -504,5 +603,7 @@ async function checkRacks(session) {
 // Chromium also checks the remaining Rack interface, including print output.
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'});
 if (require.main === module) {
-  run(checkRacks, {profile: 'placement'}).catch(error => {console.error(error); process.exitCode = 1;});
+  run(checkRacks, {profile: 'placement'})
+    .then(() => run(checkRackLayout))
+    .catch(error => {console.error(error); process.exitCode = 1;});
 }

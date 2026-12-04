@@ -2,9 +2,9 @@
 
 ## Scope And How To Read This Reference
 
-This reference describes the current Caffoot Lite v2.2.1 application (database schema 32), at published main [15a8fe8](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390), using the saved analysis at development checkpoint [30d1122](https://github.com/Caffoot/Caffoot-Lite/tree/30d1122a378c22fbfa11207ca1e13e9754bd7dd5). Draft #531 additionally contains the verified Lifecycle Dashboard and Department corrections, the Service Desk attachment download correction, and the owner-approved security maintenance. The affected backend source locations and TLS worker methods are updated against [ff1808a](https://github.com/Caffoot/Caffoot-Lite/tree/ff1808ae859838d4a71f359d8d712bd738255652). Relative links identify draft locations; this does not establish exhaustive caller resolution. Earlier versions are mentioned only where the current application retains a compatibility requirement, or where an existing source identifier must be reproduced accurately.
+The [published v2.2.1 image](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) is the release baseline (database schema 32). The saved analysis used [`15a8fe8`](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390) and [`30d1122`](https://github.com/Caffoot/Caffoot-Lite/tree/30d1122a378c22fbfa11207ca1e13e9754bd7dd5). [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a); the updated backend source locations and TLS methods were recorded against [`ff1808a`](https://github.com/Caffoot/Caffoot-Lite/tree/ff1808ae859838d4a71f359d8d712bd738255652). Relative source links follow the checkout being viewed. For recorded maintenance line locations, consult the pinned merge revision rather than assuming they match later work. The affected host-deletion and Rack locations were refreshed against draft [`25eb478`](https://github.com/Caffoot/Caffoot-Lite/tree/25eb4780ad7162659d832915146984fb0bb49443); the index does not establish exhaustive caller resolution or runtime verification. Earlier versions are mentioned only for retained compatibility or exact source identifiers.
 
-The inventory covers **603 Python and 3,077 JavaScript definitions in 100 runtime files**, including nested functions and callbacks. HTML event entry points are separate. Third-party QRCode.js, generated CSS, tests, website/build tooling and historical applications are excluded.
+The inventory covers **604 Python and 3,077 JavaScript definitions in 100 runtime files**, including nested functions and callbacks. HTML event entry points are separate. Third-party QRCode.js, generated CSS, tests, website/build tooling and historical applications are excluded.
 
 Each entry links to its definition (line:column). Purpose is retained where the saved analysis gives a specific description; a missing description is not a claim about behaviour. “Called from” gives recorded direct caller locations; L means the same module. “Supplied to” identifies callback registration; “Other refs” are references that may be indirect. Multiple locations are comma-separated. These are static observations, not runtime coverage. A source location may contain more than one callback; the column distinguishes definitions. Follow the linked source for exact signatures, return values and dependencies.
 
@@ -29,7 +29,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 | [backend/device_catalogue.py](../../backend/device_catalogue.py) | 1 |
 | [backend/device_handovers.py](../../backend/device_handovers.py) | 4 |
 | [backend/device_rack_fields.py](../../backend/device_rack_fields.py) | 1 |
-| [backend/device_saves.py](../../backend/device_saves.py) | 8 |
+| [backend/device_saves.py](../../backend/device_saves.py) | 9 |
 | [backend/device_stock.py](../../backend/device_stock.py) | 8 |
 | [backend/device_storage.py](../../backend/device_storage.py) | 3 |
 | [backend/email_logo.py](../../backend/email_logo.py) | 2 |
@@ -234,7 +234,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [save_reserved_device · 136:1](../../backend/device_saves.py#L136) — Commit one reserved device change only if its original revision still matches. · Called from backend/server.py:1596
 - [create_device_in_transaction · 290:1](../../backend/device_saves.py#L290) — Save the normal Device, allocation and audit within the caller’s transaction. · Called from L372; backend/device_stock.py:87
 - [create_device · 368:1](../../backend/device_saves.py#L368) — Create a normal Device and commit all of its related changes together. · Called from backend/server.py:1590
-- [delete_reserved_device · 383:1](../../backend/device_saves.py#L383) — Delete an exclusively reserved device and release its IPAM assignment. · Called from backend/server.py:1581
+- [_validate_deleted_host_guests · 383:1](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/backend/device_saves.py#L383) — Require a complete set of valid decisions for current guests and preserve their host and platform history. · Called from L472
+- [delete_reserved_device · 433:1](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/backend/device_saves.py#L433) — Delete a reserved Device and release its IPAM assignment. A host deletion and guest decisions are saved together or not at all. · Called from backend/server.py:1581
 
 ## backend/device_stock.py
 
@@ -397,8 +398,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [ImportDrafts._get · 30:5](../../backend/import_drafts.py#L30) · Called from L70,98,117
 - [ImportDrafts.begin · 41:5](../../backend/import_drafts.py#L41) — Create a private draft only after authenticating and inspecting bytes. · No resolved direct caller · Other refs interface/application.js:3257; interface/screens/racks.html:90; interface/screens/ipam.html:59; backend/stock_reporting.py:88,89,90,92; backend/server.py:1993
 - [ImportDrafts.choose_access_point_mounts · 65:5](../../backend/import_drafts.py#L65) — Rebuild review from server-held original bytes and explicit choices. · No resolved direct caller · Other refs backend/server.py:1998
-- [ImportDrafts.confirm · 86:5](../../backend/import_drafts.py#L86) — Consume the draft once; require authentication and confirmation. · No resolved direct caller · Other refs interface/email-templates.js:139,272,349,556,590; interface/service-desk.js:281,282,382; interface/staff-directory.js:279,304,310,402,430,434; interface/application.js:219,521,522,2421,2599,2765,3439,4067,4145,4214,4369,4400,4690,5195,5382,5461,5600,7564,7594,7603,7830,7896,7902,8110,8470,8775,8778,9183,9193,9205,9213,9236,9254,9301,9540,9640,9645,9648,9650,9654,9661,9673,9679,9703,9777,10556,10670,11046,11149,11202,11206,11237,11240,11245,11342,11604,11616,11652,11660,11675,11691,11731,11801,11848,11963,11980; interface/sign-in.js:29,75,76,83,98,146,151,157,160,161,211,227,230,252,261,278,284,288; interface/screens/device-details.html:1,149,154,158,165,213; interface/screens/settings.html:219,296,298,300,302; interface/screens/device-management.html:112,114,200,211,213,226,228; interface/screens/racks.html:219; interface/screens/shared.html:136,138,140,152; interface/screens/ipam.html:353,355; interface/screens/users.html:13,71; interface/screens/my-account.html:9,64,72,78,96; backend/email_template_catalogue.py:161; backend/recover_admin.py:65; backend/stock_circulation.py:336; backend/suppliers.py:450; backend/import_commit.py:25; backend/server.py:128,599,603,604,614,629,686,688,1427,1472,1684,2011
-- [ImportDrafts.cancel · 115:5](../../backend/import_drafts.py#L115) · Called from L130 · Other refs interface/email-templates.js:555; interface/service-desk.js:392,393,1227,1262,1313,1427,1428; interface/suppliers.js:759,775,1024; interface/application.js:3025,4405,4548,5952,7563,7581,7602,7615,7641,8414,8786,8787,8788,8789,9226,9239,9244,9253,9258,9262,9476,10317,10331,10348,10600,10802,10871,10900,10974,11016,11576,11641; interface/equipment.js:241,256,340; interface/stock-intake.js:76,95,408,414,415,438,497,498,611,633; interface/screens/device-details.html:113,153,164,194,217,224; interface/screens/settings.html:1,218,301; interface/screens/migration.html:19,27; interface/screens/device-management.html:114,199,213,228; interface/screens/devices.html:142,259; interface/screens/racks.html:223,249,303,305; interface/screens/ipam.html:372,417; interface/screens/my-account.html:111; backend/ipam_linking.py:47; backend/import_review.py:51; backend/server.py:128,615,1601,2002
+- [ImportDrafts.confirm · 86:5](../../backend/import_drafts.py#L86) — Consume the draft once; require authentication and confirmation. · No resolved direct caller · Other refs interface/email-templates.js:139,272,349,556,590; interface/service-desk.js:281,282,382; interface/staff-directory.js:279,304,310,402,430,434; interface/application.js:219,521,522,2421,2599,2765,3439,4067,4145,4214,4369,4400,4691,5196,5383,5462,5601,7565,7595,7604,7831,7897,7903,8111,8471,8776,8779,9184,9194,9206,9214,9237,9255,9302,9541,9641,9646,9649,9651,9655,9662,9674,9680,9704,9778,10557,10671,11047,11150,11203,11207,11238,11241,11246,11343,11605,11617,11653,11661,11676,11692,11732,11802,11849,11964,11981; interface/sign-in.js:29,75,76,83,98,146,151,157,160,161,211,227,230,252,261,278,284,288; interface/screens/device-details.html:1,149,154,158,165,213; interface/screens/settings.html:219,296,298,300,302; interface/screens/device-management.html:112,114,200,211,213,226,228; interface/screens/racks.html:219; interface/screens/shared.html:136,138,140,152; interface/screens/ipam.html:353,355; interface/screens/users.html:13,71; interface/screens/my-account.html:9,64,72,78,96; backend/email_template_catalogue.py:161; backend/recover_admin.py:65; backend/stock_circulation.py:336; backend/suppliers.py:450; backend/import_commit.py:25; backend/server.py:128,599,603,604,614,629,686,688,1427,1472,1684,2011
+- [ImportDrafts.cancel · 115:5](../../backend/import_drafts.py#L115) · Called from L130 · Other refs interface/email-templates.js:555; interface/service-desk.js:392,393,1227,1262,1313,1427,1428; interface/suppliers.js:759,775,1024; interface/application.js:3025,4405,4549,5953,7564,7582,7603,7616,7642,8415,8787,8788,8789,8790,9227,9240,9245,9254,9259,9263,9477,10318,10332,10349,10601,10803,10872,10901,10975,11017,11577,11642; interface/equipment.js:241,256,340; interface/stock-intake.js:76,95,408,414,415,438,497,498,611,633; interface/screens/device-details.html:113,153,164,194,217,224; interface/screens/settings.html:1,218,301; interface/screens/migration.html:19,27; interface/screens/device-management.html:114,199,213,228; interface/screens/devices.html:142,259; interface/screens/racks.html:223,249,303,305; interface/screens/ipam.html:372,417; interface/screens/my-account.html:111; backend/ipam_linking.py:47; backend/import_review.py:51; backend/server.py:128,615,1601,2002
 - [ImportDrafts.cancel_authenticated · 120:5](../../backend/import_drafts.py#L120) — Cancel only with current authenticated full-import permissions. · No resolved direct caller · Other refs backend/server.py:2003
 
 ## backend/import_review.py
@@ -470,9 +471,9 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [LoginThrottle.__init__ · 15:5](../../backend/login_throttle.py#L15) · No resolved direct caller · Other refs backend/sessions.py:25,26; backend/import_drafts.py:18; backend/email_rendering.py:43,44
 - [LoginThrottle._prune · 19:5](../../backend/login_throttle.py#L19) · Called from L48
 - [lambda@25 · 25:46](../../backend/login_throttle.py#L25) · Owner: LoginThrottle._prune@19 · No resolved direct caller
-- [LoginThrottle.allowed · 28:5](../../backend/login_throttle.py#L28) · No resolved direct caller · Other refs interface/service-desk.js:98,99,103; interface/staff-directory.js:90; interface/application.js:2580,2582,2586,2624,2626,3211,3819,7533,7535,7537,8230,8238,10138,10143; interface/stock-intake.js:693,694,695,700,710,736,1018,1019,1020; interface/screens/ipam.html:141; backend/service_desk.py:89,105,110,114,118,122,129,135,141,144,147,159; backend/request_auth.py:35; backend/email_templates.py:187,188; backend/role_policy.py:12; backend/stock_corrections.py:137,147,181; backend/service_desk_reporting.py:60,78,94,111; backend/authentication.py:15; backend/service_desk_reads.py:45,48; backend/audit_events.py:82,83,86; backend/stock_intake.py:46,214,215,275,277,372,374; backend/server.py:729,1664,1872
+- [LoginThrottle.allowed · 28:5](../../backend/login_throttle.py#L28) · No resolved direct caller · Other refs interface/service-desk.js:98,99,103; interface/staff-directory.js:90; interface/application.js:2580,2582,2586,2624,2626,3211,3819,7534,7536,7538,8231,8239,10139,10144; interface/stock-intake.js:693,694,695,700,710,736,1018,1019,1020; interface/screens/ipam.html:141; backend/service_desk.py:89,105,110,114,118,122,129,135,141,144,147,159; backend/request_auth.py:35; backend/email_templates.py:187,188; backend/role_policy.py:12; backend/stock_corrections.py:137,147,181; backend/service_desk_reporting.py:60,78,94,111; backend/authentication.py:15; backend/service_desk_reads.py:45,48; backend/audit_events.py:82,83,86; backend/stock_intake.py:46,214,215,275,277,372,374; backend/server.py:729,1664,1872
 - [LoginThrottle.remaining_seconds · 31:5](../../backend/login_throttle.py#L31) — Wait until enough counted failures expire to allow another proof. · Called from L29 · Other refs backend/request_auth.py:22
-- [LoginThrottle.failed · 43:5](../../backend/login_throttle.py#L43) · No resolved direct caller · Other refs interface/service-desk.js:660; interface/loader.js:4; interface/application.js:530,665,1134,8473,8479,8485,8494,8498,8501,8509,8520,8521,11500; interface/sign-in.js:58; interface/screens/audit-trail.html:47; interface/screens/my-account.html:108; backend/request_auth.py:42; backend/equipment_supplier_schema.py:53; backend/schema.py:418; backend/service_desk_email.py:171; backend/assignment_closure.py:98; backend/staff_directory.py:227; backend/equipment_associations.py:81; backend/stock_schema.py:597; backend/supplier_schema.py:119; backend/import_review.py:105; backend/account_email.py:136,168; backend/supplier_issue_schema.py:92; backend/import_commit.py:46; backend/server.py:704,714,749,762,1672,1828,1878; backend/shared_device_schema.py:218,225
+- [LoginThrottle.failed · 43:5](../../backend/login_throttle.py#L43) · No resolved direct caller · Other refs interface/service-desk.js:660; interface/loader.js:4; interface/application.js:530,665,1134,8474,8480,8486,8495,8499,8502,8510,8521,8522,11501; interface/sign-in.js:58; interface/screens/audit-trail.html:47; interface/screens/my-account.html:108; backend/request_auth.py:42; backend/equipment_supplier_schema.py:53; backend/schema.py:418; backend/service_desk_email.py:171; backend/assignment_closure.py:98; backend/staff_directory.py:227; backend/equipment_associations.py:81; backend/stock_schema.py:597; backend/supplier_schema.py:119; backend/import_review.py:105; backend/account_email.py:136,168; backend/supplier_issue_schema.py:92; backend/import_commit.py:46; backend/server.py:704,714,749,762,1672,1828,1878; backend/shared_device_schema.py:218,225
 - [LoginThrottle.succeeded · 54:5](../../backend/login_throttle.py#L54) · No resolved direct caller · Other refs backend/request_auth.py:44; backend/server.py:719,755,764,1674
 - [LoginThrottle._key · 60:5](../../backend/login_throttle.py#L60) · Called from L35,46,55
 
@@ -987,17 +988,17 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## interface/application.js
 
-- [publicDeviceTypeName · 17:9](../../interface/application.js#L17) · Called from L337,452,1927,1959,2288,2417,2514,2582,2594,2597,2652,2715,2722,2724,2734,2806,2944,2950,2960,2986,2992,2993,3020,4606,4716,4817,5167,5180,5184,5444,5648,5653,5848,5865,5944,7295
-- [cloneDefaultData · 29:9](../../interface/application.js#L29) · Called from L268,276,278,490,524,9611,10702
-- [isPlainObject · 33:9](../../interface/application.js#L33) · Called from L236,255,263,277,296,297,321,334,369,386,1814,2027,2706,5412,5420,5425
-- [isValidIpv4 · 37:9](../../interface/application.js#L37) · Called from L48,304,338,369,440,1124,3657,4925,7688
+- [publicDeviceTypeName · 17:9](../../interface/application.js#L17) · Called from L337,452,1927,1959,2288,2417,2514,2582,2594,2597,2652,2715,2722,2724,2734,2806,2944,2950,2960,2986,2992,2993,3020,4607,4717,4818,5168,5181,5185,5445,5649,5654,5849,5866,5945,7296
+- [cloneDefaultData · 29:9](../../interface/application.js#L29) · Called from L268,276,278,490,524,9612,10703
+- [isPlainObject · 33:9](../../interface/application.js#L33) · Called from L236,255,263,277,296,297,321,334,369,386,1814,2027,2706,5413,5421,5426
+- [isValidIpv4 · 37:9](../../interface/application.js#L37) · Called from L48,304,338,369,440,1124,3657,4926,7689
 - [parts.every argument 1 · 39:54](../../interface/application.js#L39) — Supplied to `parts.every` at L39. · Owner: isValidIpv4@37
 - [parseIpv4AddressToNumber · 47:9](../../interface/application.js#L47) · Called from L57,64,3447,3448,3496
 - [ip.split(…).reduce argument 1 · 49:41](../../interface/application.js#L49) — Supplied to `ip.split(…).reduce` at L49. · Owner: parseIpv4AddressToNumber@47
-- [formatIpv4Address · 51:9](../../interface/application.js#L51) · Called from L3124,3303,3309,3328,3353,3384,3409,3435,3467,3468,3503,3506,3517,3858,3926,3928,4001,4960
+- [formatIpv4Address · 51:9](../../interface/application.js#L51) · Called from L3124,3303,3309,3328,3353,3384,3409,3435,3467,3468,3503,3506,3517,3858,3926,3928,4001,4961
 - [\[24,16,8,0\].map argument 1 · 52:36](../../interface/application.js#L52) — Supplied to `[24,16,8,0].map` at L52. · Owner: formatIpv4Address@51
-- [parseSupportedIpv4Subnet · 54:9](../../interface/application.js#L54) · Called from L64,67,3113,3296,3401,3433,3446,3466,3516,3908,3927,3952,4001,4946
-- [isUsableHostAddressInSubnet · 63:9](../../interface/application.js#L63) · Called from L307,3109,3118,3661,3838,3965,4031,4926
+- [parseSupportedIpv4Subnet · 54:9](../../interface/application.js#L54) · Called from L64,67,3113,3296,3401,3433,3446,3466,3516,3908,3927,3952,4001,4947
+- [isUsableHostAddressInSubnet · 63:9](../../interface/application.js#L63) · Called from L307,3109,3118,3661,3838,3965,4031,4927
 - [isValidCidr24 · 67:9](../../interface/application.js#L67) · Called from L297,439,3645
 - [hierarchyIpNumber · 71:1](../../interface/application.js#L71) · Called from L80,166
 - [parts.every argument 1 · 73:39](../../interface/application.js#L73) — Supplied to `parts.every` at L73. · Owner: hierarchyIpNumber@71
@@ -1013,7 +1014,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [state.vlans.filter argument 1 · 182:39](../../interface/application.js#L182) — Supplied to `state.vlans.filter` at L182. · Owner: previewLegacyVlanOwnershipInApp@181
 - [state.vlans.filter(…).map argument 1 · 182:66](../../interface/application.js#L182) — Supplied to `state.vlans.filter(…).map` at L182. · Owner: previewLegacyVlanOwnershipInApp@181
 - [state.subnets.filter argument 1 · 183:54](../../interface/application.js#L183) — Supplied to `state.subnets.filter` at L183. · Owner: state.vlans.filter(…).map argument 1@182
-- [reconcileLegacyVlanOwnership · 195:9](../../interface/application.js#L195) · Called from L9306
+- [reconcileLegacyVlanOwnership · 195:9](../../interface/application.js#L195) · Called from L9307
 - [preview.filter argument 1 · 197:47](../../interface/application.js#L197) — Supplied to `preview.filter` at L197. · Owner: reconcileLegacyVlanOwnership@195
 - [preview.some argument 1 · 202:30](../../interface/application.js#L202) — Supplied to `preview.some` at L202. · Owner: reconcileLegacyVlanOwnership@195
 - [candidates.map argument 1 · 206:57](../../interface/application.js#L206) — Supplied to `candidates.map` at L206. · Owner: reconcileLegacyVlanOwnership@195
@@ -1023,7 +1024,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [devices.map argument 1 · 235:32](../../interface/application.js#L235) — Supplied to `devices.map` at L235. · Owner: migrateLegacyRackLocation@233
 - [normaliseLegacyRackAccessoryTypes · 247:9](../../interface/application.js#L247) · Called from L275
 - [accessories.map argument 1 · 249:36](../../interface/application.js#L249) — Supplied to `accessories.map` at L249. · Owner: normaliseLegacyRackAccessoryTypes@247
-- [normaliseState · 254:9](../../interface/application.js#L254) · Called from L8165,8493
+- [normaliseState · 254:9](../../interface/application.js#L254) · Called from L8166,8494
 - [state.devices.map argument 1 · 283:55](../../interface/application.js#L283) — Supplied to `state.devices.map` at L283. · Owner: normaliseState@254
 - [state.devices.map argument 1 · 284:59](../../interface/application.js#L284) — Supplied to `state.devices.map` at L284. · Owner: normaliseState@254
 - [\[...new Set(\[...state.deviceLocations, ...discoveredLocations, 'Unknown'\])\].filter argument 1 · 286:120](../../interface/application.js#L286) — Supplied to `[...new Set([...state.deviceLocations, ...discoveredLocations, 'Unknown'])].filter` at L286. · Owner: normaliseState@254
@@ -1033,7 +1034,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [state.subnets.find argument 1 · 363:61](../../interface/application.js#L363) — Supplied to `state.subnets.find` at L363. · Owner: normaliseState@254
 - [state.subnets.some argument 1 · 372:41](../../interface/application.js#L372) — Supplied to `state.subnets.some` at L372. · Owner: normaliseState@254
 - [state.devices.find argument 1 · 408:54](../../interface/application.js#L408) — Supplied to `state.devices.find` at L408. · Owner: normaliseState@254
-- [validateApplicationState · 423:9](../../interface/application.js#L423) · Called from L1910,8087,8334
+- [validateApplicationState · 423:9](../../interface/application.js#L423) · Called from L1910,8088,8335
 - [appState.subnets.forEach argument 1 · 433:38](../../interface/application.js#L433) — Supplied to `appState.subnets.forEach` at L433. · Owner: validateApplicationState@423
 - [appState.devices.forEach argument 1 · 449:38](../../interface/application.js#L449) — Supplied to `appState.devices.forEach` at L449. · Owner: validateApplicationState@423
 - [appState.subnets.find argument 1 · 457:58](../../interface/application.js#L457) — Supplied to `appState.subnets.find` at L457. · Owner: appState.devices.forEach argument 1@449
@@ -1041,15 +1042,15 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [Object.entries(…).forEach argument 1 · 473:60](../../interface/application.js#L473) — Supplied to `Object.entries(…).forEach` at L473. · Owner: validateApplicationState@423
 - [appState.subnets.some argument 1 · 474:44](../../interface/application.js#L474) — Supplied to `appState.subnets.some` at L474. · Owner: Object.entries(…).forEach argument 1@473
 - [loadStoredState · 490:9](../../interface/application.js#L490) · Called from L492
-- [showStorageRecoveryBanner · 496:9](../../interface/application.js#L496) · Called from L8508
+- [showStorageRecoveryBanner · 496:9](../../interface/application.js#L496) · Called from L8509
 - [download.onclick · 511:32](../../interface/application.js#L511) · Owner: showStorageRecoveryBanner@496 · No resolved direct caller · Other refs interface/screens/migration.html:14; interface/screens/racks.html:14
 - [setTimeout argument 1 · 515:28](../../interface/application.js#L515) — Supplied to `setTimeout` at L515. · Owner: download.onclick@511
 - [reset.onclick · 520:29](../../interface/application.js#L520) · Owner: showStorageRecoveryBanner@496 · No resolved direct caller · Other refs interface/screens/migration.html:14; interface/screens/racks.html:14
-- [caffootThemePreference · 561:9](../../interface/application.js#L561) · Called from L569,594,7884,11091
+- [caffootThemePreference · 561:9](../../interface/application.js#L561) · Called from L569,594,7885,11092
 - [caffootApplyTheme · 568:9](../../interface/application.js#L568) · Called from L588,591,595
-- [caffootSetTheme · 582:9](../../interface/application.js#L582) · Called from L603,9394
+- [caffootSetTheme · 582:9](../../interface/application.js#L582) · Called from L603,9395
 - [onSystemThemeChange · 593:41](../../interface/application.js#L593) · No resolved direct caller
-- [toggleDarkMode · 602:9](../../interface/application.js#L602) · Called from L9393,9474
+- [toggleDarkMode · 602:9](../../interface/application.js#L602) · Called from L9394,9475
 - [readAuditHistory · 609:9](../../interface/application.js#L609) · Called from L610
 - [auditChanges · 613:9](../../interface/application.js#L613) · Called from L651
 - [Array.isArray(before\[key\]) ? before\[key\] : \[\].map argument 1 · 622:90](../../interface/application.js#L622) — Supplied to `Array.isArray(before[key]) ? before[key] : [].map` at L622. · Owner: auditChanges@613
@@ -1057,8 +1058,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [\[...new Set(\[...Object.keys(old),...Object.keys(item)\])\].filter argument 1 · 629:37](../../interface/application.js#L629) — Supplied to `[...new Set([...Object.keys(old),...Object.keys(item)])].filter` at L628. · Owner: auditChanges@613
 - [\[...new Set(\[...Object.keys(oldIp\[ip\] || {}),...Object.keys(newIp\[ip\] || {})\])\].filter argument 1 · 642:33](../../interface/application.js#L642) — Supplied to `[...new Set([...Object.keys(oldIp[ip] &#124;&#124; {}),...Object.keys(newIp[ip] &#124;&#124; {})])].filter` at L641. · Owner: auditChanges@613
 - [recordAudit · 650:9](../../interface/application.js#L650) · No resolved direct caller
-- [restoreAuditAfterRolledBackOperation · 659:9](../../interface/application.js#L659) · Called from L8511
-- [exportAuditHistory · 671:9](../../interface/application.js#L671) · Called from L9366
+- [restoreAuditAfterRolledBackOperation · 659:9](../../interface/application.js#L659) · Called from L8512
+- [exportAuditHistory · 671:9](../../interface/application.js#L671) · Called from L9367
 - [setTimeout argument 1 · 677:24](../../interface/application.js#L677) — Supplied to `setTimeout` at L677. · Owner: exportAuditHistory@671
 - [auditRecordPresentation · 685:9](../../interface/application.js#L685) · Called from L757
 - [safe · 688:22](../../interface/application.js#L688) · Owner: auditRecordPresentation@685 · Called from L698,699,701,704,707,708,715,720,711 · Other refs interface/screens/settings.html:46,61; interface/screens/migration.html:1,7; interface/screens/shared.html:53,61,161,169
@@ -1089,13 +1090,13 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [hydrateAudit · 818:9](../../interface/application.js#L818) · Called from L1640
 - [root.querySelectorAll(…).forEach argument 1 · 820:55](../../interface/application.js#L820) — Supplied to `root.querySelectorAll(…).forEach` at L820. · Owner: hydrateAudit@818
 - [root.querySelectorAll(…).forEach argument 1 · 824:56](../../interface/application.js#L824) — Supplied to `root.querySelectorAll(…).forEach` at L824. · Owner: hydrateAudit@818
-- [applyAuditFilters · 827:9](../../interface/application.js#L827) · Called from L846,850,9362
+- [applyAuditFilters · 827:9](../../interface/application.js#L827) · Called from L846,850,9363
 - [root.querySelectorAll(…).forEach argument 1 · 834:83](../../interface/application.js#L834) — Supplied to `root.querySelectorAll(…).forEach` at L834. · Owner: applyAuditFilters@827
 - [document.addEventListener argument 2 · 844:43](../../interface/application.js#L844) — Supplied to `document.addEventListener` at [844](../../interface/application.js#L844) for `input`.
 - [document.addEventListener argument 2 · 848:44](../../interface/application.js#L848) — Supplied to `document.addEventListener` at [848](../../interface/application.js#L848) for `change`.
 - [document.addEventListener argument 2 · 852:43](../../interface/application.js#L852) — Supplied to `document.addEventListener` at [852](../../interface/application.js#L852) for `input`.
 - [document.addEventListener argument 2 · 860:45](../../interface/application.js#L860) — Supplied to `document.addEventListener` at [860](../../interface/application.js#L860) for `keydown`.
-- [closeAuditDetail · 866:9](../../interface/application.js#L866) · Called from L863,9353
+- [closeAuditDetail · 866:9](../../interface/application.js#L866) · Called from L863,9354
 - [auditFieldLabel · 896:9](../../interface/application.js#L896) · Called from L936,1066,1069,1077,1078
 - [auditValueObject · 902:9](../../interface/application.js#L902) · Called from L903,923,929,952,968,979,988,1005,1008,989,994,1016,1035,1050,1052
 - [auditOwnValue · 903:9](../../interface/application.js#L903) · Called from L1066,1078
@@ -1131,7 +1132,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [auditDepartmentDifferences · 1025:9](../../interface/application.js#L1025) · Called from L1058
 - [ids.every argument 1 · 1031:48](../../interface/application.js#L1031) — Supplied to `ids.every` at L1031. · Owner: auditDepartmentDifferences@1025
 - [names.filter argument 1 · 1035:85](../../interface/application.js#L1035) — Supplied to `names.filter` at L1035. · Owner: auditDepartmentDifferences@1025
-- [showAuditDetail · 1044:9](../../interface/application.js#L1044) — Builds template markup using `"audit-trail/fields-1"`. · Called from L9351
+- [showAuditDetail · 1044:9](../../interface/application.js#L1044) — Builds template markup using `"audit-trail/fields-1"`. · Called from L9352
 - [changed · 1053:25](../../interface/application.js#L1053) · Owner: showAuditDetail@1044 · Called from L1061,1064 · Other refs interface/screens/device-management.html:97; interface/screens/racks.html:303; interface/screens/shared.html:124; interface/screens/audit-trail.html:2; interface/screens/my-account.html:44
 - [keys.filter argument 1 · 1064:45](../../interface/application.js#L1064) — Supplied to `keys.filter` at L1064. · Owner: showAuditDetail@1044
 - [keys.filter(…).flatMap argument 1 · 1065:24](../../interface/application.js#L1065) — Supplied to `keys.filter(…).flatMap` at L1064. · Owner: showAuditDetail@1044
@@ -1142,35 +1143,35 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [nextRenderUsers · 1101:31](../../interface/application.js#L1101) · Called from L1599
 - [nextRenderAccount · 1103:33](../../interface/application.js#L1103) · Called from L1612
 - [hydrateAccount · 1104:30](../../interface/application.js#L1104) · Called from L1639
-- [removeAccountPhoto · 1105:34](../../interface/application.js#L1105) · Called from L9396
-- [saveState · 1108:9](../../interface/application.js#L1108) · Called from L8491
-- [getDeviceById · 1111:9](../../interface/application.js#L1111) · Called from L476,3333,3413,4235,4276,4287,5264,7274,7624,7639,7652,7657,7658,7661,7678,7679,7680,7722,7736,7753,7659,7813,7822,7823,10166,10583
+- [removeAccountPhoto · 1105:34](../../interface/application.js#L1105) · Called from L9397
+- [saveState · 1108:9](../../interface/application.js#L1108) · Called from L8492
+- [getDeviceById · 1111:9](../../interface/application.js#L1111) · Called from L476,3333,3413,4235,4276,4287,5265,7275,7625,7640,7653,7658,7659,7662,7679,7680,7681,7723,7737,7754,7660,7814,7823,7824,10167,10584
 - [appState.devices.find argument 1 · 1112:42](../../interface/application.js#L1112) — Supplied to `appState.devices.find` at L1112. · Owner: getDeviceById@1111
-- [findDeviceUsingIp · 1115:9](../../interface/application.js#L1115) · Called from L1124,1130,4228,4233,4249,7693
+- [findDeviceUsingIp · 1115:9](../../interface/application.js#L1115) · Called from L1124,1130,4228,4233,4249,7694
 - [appState.devices.find argument 1 · 1117:42](../../interface/application.js#L1117) — Supplied to `appState.devices.find` at L1117. · Owner: findDeviceUsingIp@1115
-- [setDevicePrimaryIp · 1120:9](../../interface/application.js#L1120) · Called from L7766,7773
+- [setDevicePrimaryIp · 1120:9](../../interface/application.js#L1120) · Called from L7767,7774
 - [appState.subnets.some argument 1 · 1140:44](../../interface/application.js#L1140) — Supplied to `appState.subnets.some` at L1140. · Owner: setDevicePrimaryIp@1120
-- [syncDeviceIpamRecord · 1179:9](../../interface/application.js#L1179) · Called from L7766,7773
-- [isRackMountedDevice · 1192:9](../../interface/application.js#L1192) · Called from L1324,1720,1822,1870,1942,2042,2071,2132,2239,5128,5268,8665
-- [getDeviceShelfAssociationError · 1195:9](../../interface/application.js#L1195) · Called from L339,462,7711,8293
+- [syncDeviceIpamRecord · 1179:9](../../interface/application.js#L1179) · Called from L7767,7774
+- [isRackMountedDevice · 1192:9](../../interface/application.js#L1192) · Called from L1324,1720,1822,1870,1942,2042,2071,2132,2239,5129,5269,8666
+- [getDeviceShelfAssociationError · 1195:9](../../interface/application.js#L1195) · Called from L339,462,7712,8294
 - [state.rackAccessories||\[\].find argument 1 · 1200:58](../../interface/application.js#L1200) — Supplied to `state.rackAccessories&#124;&#124;[].find` at L1200. · Owner: getDeviceShelfAssociationError@1195
 - [state.racks.some argument 1 · 1203:34](../../interface/application.js#L1203) — Supplied to `state.racks.some` at L1203. · Owner: getDeviceShelfAssociationError@1195
 - [\['face','rackUStart','rackUEnd','rackUHeight'\].some argument 1 · 1204:68](../../interface/application.js#L1204) — Supplied to `['face','rackUStart','rackUEnd','rackUHeight'].some` at L1204. · Owner: getDeviceShelfAssociationError@1195
-- [getRackShelfLocation · 1207:9](../../interface/application.js#L1207) · Called from L1284,5177,5184
+- [getRackShelfLocation · 1207:9](../../interface/application.js#L1207) · Called from L1284,5178,5185
 - [appState.rackAccessories||\[\].find argument 1 · 1209:61](../../interface/application.js#L1209) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L1209. · Owner: getRackShelfLocation@1207
 - [appState.racks.find argument 1 · 1210:44](../../interface/application.js#L1210) — Supplied to `appState.racks.find` at L1210. · Owner: getRackShelfLocation@1207
-- [initialiseDeviceShelfFields · 1213:9](../../interface/application.js#L1213) — Connects browser interaction callbacks and their local state. · Called from L7252
+- [initialiseDeviceShelfFields · 1213:9](../../interface/application.js#L1213) — Connects browser interaction callbacks and their local state. · Called from L7253
 - [\[...rack.options\].some argument 1 · 1222:50](../../interface/application.js#L1222) — Supplied to `[...rack.options].some` at L1222. · Owner: initialiseDeviceShelfFields@1213
 - [rack.addEventListener argument 2 · 1225:44](../../interface/application.js#L1225) — Supplied to `rack.addEventListener` at [1225](../../interface/application.js#L1225) for `change`. · Owner: initialiseDeviceShelfFields@1213
 - [shelf.addEventListener argument 2 · 1226:45](../../interface/application.js#L1226) — Supplied to `shelf.addEventListener` at [1226](../../interface/application.js#L1226) for `change`. · Owner: initialiseDeviceShelfFields@1213
-- [refreshDeviceShelfFields · 1229:9](../../interface/application.js#L1229) · Called from L1225,1227,1276,5072
+- [refreshDeviceShelfFields · 1229:9](../../interface/application.js#L1229) · Called from L1225,1227,1276,5073
 - [\[...shelf.options\].some argument 1 · 1238:49](../../interface/application.js#L1238) — Supplied to `[...shelf.options].some` at L1238. · Owner: refreshDeviceShelfFields@1229
 - [openRackShelfCreation · 1247:9](../../interface/application.js#L1247) · Called from L1276,1288
 - [appState.racks.some argument 1 · 1249:37](../../interface/application.js#L1249) — Supplied to `appState.racks.some` at L1249. · Owner: openRackShelfCreation@1247
-- [returnFromRackShelfCreation · 1261:9](../../interface/application.js#L1261) · Called from L4443,8769
-- [createRackShelfFromDevice · 1271:9](../../interface/application.js#L1271) · Called from L9261
+- [returnFromRackShelfCreation · 1261:9](../../interface/application.js#L1261) · Called from L4443,8770
+- [createRackShelfFromDevice · 1271:9](../../interface/application.js#L1271) · Called from L9262
 - [openRackShelfCreation argument 2 · 1276:42](../../interface/application.js#L1276) — Supplied to `openRackShelfCreation` at L1276. · Owner: createRackShelfFromDevice@1271
-- [openRackShelfRemovalReview · 1278:9](../../interface/application.js#L1278) — Builds template markup using `"racks/shelf-removal-review-1"`. · Called from L8776
+- [openRackShelfRemovalReview · 1278:9](../../interface/application.js#L1278) — Builds template markup using `"racks/shelf-removal-review-1"`. · Called from L8777
 - [options · 1284:27](../../interface/application.js#L1284) · Owner: openRackShelfRemovalReview@1278 · Called from L1287,1289 · Other refs interface/screens/device-details.html:109,115; interface/screens/settings.html:3; interface/screens/device-management.html:29,106,284
 - [appState.rackAccessories||\[\].filter argument 1 · 1284:186](../../interface/application.js#L1284) — Supplied to `appState.rackAccessories&#124;&#124;[].filter` at L1284. · Owner: options@1284
 - [appState.rackAccessories||\[\].filter(…).map argument 1 · 1284:222](../../interface/application.js#L1284) — Supplied to `appState.rackAccessories&#124;&#124;[].filter(…).map` at L1284. · Owner: options@1284
@@ -1182,13 +1183,13 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [review.devices.map argument 1 · 1296:50](../../interface/application.js#L1296) — Supplied to `review.devices.map` at L1296. · Owner: form.addEventListener argument 2@1294
 - [\[...rows.querySelectorAll('\[data-shelf-device-choice\]')\].find argument 1 · 1296:128](../../interface/application.js#L1296) — Supplied to `[...rows.querySelectorAll('[data-shelf-device-choice]')].find` at L1296. · Owner: review.devices.map argument 1@1296
 - [appState.rackAccessories||\[\].find argument 1 · 1298:69](../../interface/application.js#L1298) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L1298. · Owner: review.devices.map argument 1@1296
-- [validateRackPlacement · 1305:9](../../interface/application.js#L1305) · Called from L2060,4757,4844,4882,5057,5288,7704,8825,9056,9288
+- [validateRackPlacement · 1305:9](../../interface/application.js#L1305) · Called from L2060,4758,4845,4883,5058,5289,7705,8826,9057,9289
 - [appState.racks.find argument 1 · 1306:46](../../interface/application.js#L1306) — Supplied to `appState.racks.find` at L1306. · Owner: validateRackPlacement@1305
 - [appState.devices.some argument 1 · 1323:52](../../interface/application.js#L1323) — Supplied to `appState.devices.some` at L1323. · Owner: validateRackPlacement@1305
 - [appState.rackAccessories || \[\].some argument 1 · 1334:55](../../interface/application.js#L1334) — Supplied to `appState.rackAccessories &#124;&#124; [].some` at L1334. · Owner: validateRackPlacement@1305
-- [showNotification · 1341:9](../../interface/application.js#L1341) · Called from L1301,1389,2449,2484,2485,2488,2664,2666,2671,3808,3982,4024,5810,5884,5959,8766,10548,10613,11245
+- [showNotification · 1341:9](../../interface/application.js#L1341) · Called from L1301,1389,2449,2484,2485,2488,2664,2666,2671,3808,3982,4024,5811,5885,5960,8767,10549,10614,11246
 - [setTimeout argument 1 · 1352:44](../../interface/application.js#L1352) — Supplied to `setTimeout` at L1352. · Owner: showNotification@1341
-- [showToast · 1355:9](../../interface/application.js#L1355) · Called from L199,203,214,225,657,668,1108,1248,1249,1280,1409,2033,2066,2089,2118,2437,2461,2464,2491,2492,2631,2638,2639,2674,2675,2756,2757,2772,2775,2776,2782,2784,2785,2812,2816,2818,2848,2849,2856,2857,2862,2865,2866,3047,3048,3050,3052,3054,3058,3391,3434,3449,3455,3479,3482,3582,4086,4110,4116,4125,4161,4179,4187,4192,4211,4220,4229,4251,4259,4265,4278,4297,4621,4635,4641,4666,4687,4698,4706,4806,4809,4813,4866,4870,4876,4884,4899,4918,5125,5194,5200,5208,5214,5237,5252,5265,5363,5364,5373,5388,5392,5393,5463,5464,5471,5597,5598,5599,5606,5644,5915,5999,7433,7452,7493,7509,7513,7566,7568,7629,7630,7631,7641,7661,7662,7663,7672,7681,7683,7684,7685,7686,7687,7688,7689,7692,7693,7697,7702,7705,7766,7773,7786,7811,7814,7824,7842,7850,7947,8125,8216,8518,8682,8755,8759,8796,8808,8812,8821,8826,8837,8983,8988,9287,9396,9568,9987,10021,10057,10116,10160,10302,10339,10348,10411,10412,10417,10425,10435,10438,10441,10447,10457,10460,10463,10469,10479,10482,10485,10491,10509,10510,10569,10572,10599,10623,10624,10632,10641,10651,10661,10665,10667,10669,10683,10688,10696,10706,10712,10715,10723,10735,10747,10766,10773,10777,10792,10795,10798,10814,10823,10826,10829,10857,10860,10864,10872,10876,10880,10896,11053,11133,11250,11259,11447,11493,11511,11559,11576,11621,11623,11637,11648,11654,11658,11672,11677,11710,11736,11737,11758,11759,11768,11781,11811,11868,11869,11872,11891,11903,11904,11909,11943,11948,11952,11974,12020,12037,12044,12047,12056,12078
+- [showToast · 1355:9](../../interface/application.js#L1355) · Called from L199,203,214,225,657,668,1108,1248,1249,1280,1409,2033,2066,2089,2118,2437,2461,2464,2491,2492,2631,2638,2639,2674,2675,2756,2757,2772,2775,2776,2782,2784,2785,2812,2816,2818,2848,2849,2856,2857,2862,2865,2866,3047,3048,3050,3052,3054,3058,3391,3434,3449,3455,3479,3482,3582,4086,4110,4116,4125,4161,4179,4187,4192,4211,4220,4229,4251,4259,4265,4278,4297,4622,4636,4642,4667,4688,4699,4707,4807,4810,4814,4867,4871,4877,4885,4900,4919,5126,5195,5201,5209,5215,5238,5253,5266,5364,5365,5374,5389,5393,5394,5464,5465,5472,5598,5599,5600,5607,5645,5916,6000,7434,7453,7494,7510,7514,7567,7569,7630,7631,7632,7642,7662,7663,7664,7673,7682,7684,7685,7686,7687,7688,7689,7690,7693,7694,7698,7703,7706,7767,7774,7787,7812,7815,7825,7843,7851,7948,8126,8217,8519,8683,8756,8760,8797,8809,8813,8822,8827,8838,8984,8989,9288,9397,9569,9988,10022,10058,10117,10161,10303,10340,10349,10412,10413,10418,10426,10436,10439,10442,10448,10458,10461,10464,10470,10480,10483,10486,10492,10510,10511,10570,10573,10600,10624,10625,10633,10642,10652,10662,10666,10668,10670,10684,10689,10697,10707,10713,10716,10724,10736,10748,10767,10774,10778,10793,10796,10799,10815,10824,10827,10830,10858,10861,10865,10873,10877,10881,10897,11054,11134,11251,11260,11448,11494,11512,11560,11577,11622,11624,11638,11649,11655,11659,11673,11678,11711,11737,11738,11759,11760,11769,11782,11812,11869,11870,11873,11892,11904,11905,11910,11944,11949,11953,11975,12021,12038,12045,12048,12057,12079
 - [rules.find argument 1 · 1380:42](../../interface/application.js#L1380) — Supplied to `rules.find` at L1380. · Owner: showToast@1355
 - [document.addEventListener argument 2 · 1394:46](../../interface/application.js#L1394) — Supplied to `document.addEventListener` at [1394](../../interface/application.js#L1394) for `invalid`.
 - [queueMicrotask argument 1 · 1401:28](../../interface/application.js#L1401) — Supplied to `queueMicrotask` at L1401. · Owner: document.addEventListener argument 2@1394
@@ -1196,13 +1197,13 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [document.addEventListener argument 2 · 1416:44](../../interface/application.js#L1416) — Supplied to `document.addEventListener` at [1416](../../interface/application.js#L1416) for `input`.
 - [document.querySelectorAll(…).forEach argument 1 · 1420:90](../../interface/application.js#L1420) — Supplied to `document.querySelectorAll(…).forEach` at L1420. · Owner: document.addEventListener argument 2@1416
 - [document.addEventListener argument 2 · 1430:44](../../interface/application.js#L1430) — Supplied to `document.addEventListener` at [1430](../../interface/application.js#L1430) for `input`.
-- [toggleSidebar · 1439:9](../../interface/application.js#L1439) · Called from L9426
-- [switchTab · 1458:9](../../interface/application.js#L1458) · Called from L2817,3786,4433,4674,5245,7444,7457,9153,9154,9156,9157,9158,9164,9166,9167,9168,9169,9170,9171,9172,9319,9320,9326,9337,9340,9341,9342,9343,9380,9381,9383,9386,9387,9388,9389,9390,9391,9405,9409,9411,9413,9430,9437,9445,9452,9456,9457,9458,9459,9460,9461,9464,9466,9467,9468,9469,9470,9471,9472,9473
+- [toggleSidebar · 1439:9](../../interface/application.js#L1439) · Called from L9427
+- [switchTab · 1458:9](../../interface/application.js#L1458) · Called from L2817,3786,4433,4675,5246,7445,7458,9154,9155,9157,9158,9159,9165,9167,9168,9169,9170,9171,9172,9173,9320,9321,9327,9338,9341,9342,9343,9344,9381,9382,9384,9387,9388,9389,9390,9391,9392,9406,9410,9412,9414,9431,9438,9446,9453,9457,9458,9459,9460,9461,9462,9465,9467,9468,9469,9470,9471,9472,9473,9474
 - [document.querySelectorAll(…).forEach argument 1 · 1461:79](../../interface/application.js#L1461) — Supplied to `document.querySelectorAll(…).forEach` at L1461. · Owner: switchTab@1458
-- [escapeHtml · 1493:9](../../interface/application.js#L1493) · Called from L783,787,788,795,796,797,798,799,800,806,807,808,964,1069,1073,1077,1085,1076,1282,1287,1284,1503,1705,1785,1900,1906,1915,1921,1924,1925,1927,1929,1932,1959,1970,1974,2022,2067,2161,2179,2211,2212,2213,2218,2273,2288,2292,2296,2397,2417,2419,2420,2421,2472,2473,2497,2501,2502,2517,2519,2557,2558,2559,2560,2561,2564,2582,2594,2597,2598,2599,2649,2650,2715,2717,2718,2720,2722,2724,2734,2737,2764,2765,2799,2801,2802,2803,2805,2806,2840,2841,2874,2875,2877,2891,2898,2917,2918,2919,2937,2949,2950,2960,2961,2987,2992,2993,3020,3074,3158,3159,3161,3162,3164,3200,3217,3218,3219,3202,3203,3204,3205,3207,3208,3213,3214,3216,3223,3255,3257,3318,3346,3348,3353,3356,3384,3375,3380,3383,3435,3439,3539,3844,3845,3987,3988,3991,4063,4067,4076,4129,4236,4606,4716,4817,4968,5008,5133,5134,5139,5195,5347,5381,5382,5444,5581,5653,5758,5847,5848,5865,5944,6009,6014,6088,6091,6092,6543,6712,7295,7552,7594,8348,8354,8395,8675,8676,8678,8700,8783,10271,10587,10953,10957,11150,11155,11164,11177,11188,11189,11213,11330,11354,11585,11586,11589,11609,11610,11832
+- [escapeHtml · 1493:9](../../interface/application.js#L1493) · Called from L783,787,788,795,796,797,798,799,800,806,807,808,964,1069,1073,1077,1085,1076,1282,1287,1284,1503,1705,1785,1900,1906,1915,1921,1924,1925,1927,1929,1932,1959,1970,1974,2022,2067,2161,2179,2211,2212,2213,2218,2273,2288,2292,2296,2397,2417,2419,2420,2421,2472,2473,2497,2501,2502,2517,2519,2557,2558,2559,2560,2561,2564,2582,2594,2597,2598,2599,2649,2650,2715,2717,2718,2720,2722,2724,2734,2737,2764,2765,2799,2801,2802,2803,2805,2806,2840,2841,2874,2875,2877,2891,2898,2917,2918,2919,2937,2949,2950,2960,2961,2987,2992,2993,3020,3074,3158,3159,3161,3162,3164,3200,3217,3218,3219,3202,3203,3204,3205,3207,3208,3213,3214,3216,3223,3255,3257,3318,3346,3348,3353,3356,3384,3375,3380,3383,3435,3439,3539,3844,3845,3987,3988,3991,4063,4067,4076,4129,4236,4607,4717,4818,4969,5009,5134,5135,5140,5196,5348,5382,5383,5445,5582,5654,5759,5848,5849,5866,5945,6010,6015,6089,6092,6093,6544,6713,7296,7553,7595,8349,8355,8396,8676,8677,8679,8701,8784,10272,10588,10954,10958,11151,11156,11165,11178,11189,11190,11214,11331,11355,11586,11587,11590,11610,11611,11833
 - [inlineJsArg · 1502:9](../../interface/application.js#L1502) · No resolved direct caller
 - [browserStorageWarning · 1510:9](../../interface/application.js#L1510) — Builds template markup using `"shared/browser-storage-warning-3"`, `"shared/browser-storage-warning-1"`, `"shared/browser-storage-warning-2"`. · No resolved direct caller
-- [acknowledgeBrowserStorageNotice · 1513:9](../../interface/application.js#L1513) · Called from L9372
+- [acknowledgeBrowserStorageNotice · 1513:9](../../interface/application.js#L1513) · Called from L9373
 - [renderSectionTabIcon · 1519:9](../../interface/application.js#L1519) · Called from L1527,2158,2296
 - [renderSectionHeader · 1525:9](../../interface/application.js#L1525) — Builds template markup using `"shared/render-section-header-1"`, `"shared/render-section-header-2"`, `"shared/render-section-header-3"`, `"shared/render-section-header-4"`. · Called from L1616
 - [tab · 1526:25](../../interface/application.js#L1526) · Owner: renderSectionHeader@1525 · Called from L1535,1539,1543,1547 · Other refs interface/screens/navigation.html:11,12,15,19,20,23,26,30,33,35,48; interface/screens/settings.html:5,24,25,26,27,28,29,123,136,142,143,145,191,224,232,233,234,236,260,278; interface/screens/dashboard.html:45,57,111,152,167,181,195,201,204,227,263; interface/screens/devices.html:91,92,93,94,95,162,169,175,179,195,203,206,212,217,277; interface/screens/audit-trail.html:5,6,7,15,26,31; interface/screens/ipam.html:117,245,246; interface/screens/users.html:48; interface/screens/service-desk.html:96,97,99; interface/screens/my-account.html:14,15,17,18,57,58
@@ -1210,25 +1211,25 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [options.map argument 1 · 1539:94](../../interface/application.js#L1539) — Supplied to `options.map` at L1539. · Owner: renderSectionHeader@1525
 - [options.map argument 1 · 1543:94](../../interface/application.js#L1543) — Supplied to `options.map` at L1543. · Owner: renderSectionHeader@1525
 - [options.map argument 1 · 1547:94](../../interface/application.js#L1547) — Supplied to `options.map` at L1547. · Owner: renderSectionHeader@1525
-- [revealSectionTab · 1553:9](../../interface/application.js#L1553) · Called from L1564,1570,1576,5229
+- [revealSectionTab · 1553:9](../../interface/application.js#L1553) · Called from L1564,1570,1576,5230
 - [revealActiveSectionTabs · 1560:9](../../interface/application.js#L1560) · Called from L1568,1646
 - [container.querySelectorAll(…).forEach argument 1 · 1561:97](../../interface/application.js#L1561) — Supplied to `container.querySelectorAll(…).forEach` at L1561. · Owner: revealActiveSectionTabs@1560
 - [window.addEventListener argument 2 · 1567:42](../../interface/application.js#L1567) — Supplied to `window.addEventListener` at [1567](../../interface/application.js#L1567) for `resize`.
 - [document.addEventListener argument 2 · 1572:45](../../interface/application.js#L1572) — Supplied to `document.addEventListener` at [1572](../../interface/application.js#L1572) for `focusin`.
-- [renderContent · 1580:9](../../interface/application.js#L1580) — Connects browser interaction callbacks and their local state. · Called from L228,589,1300,1489,1517,1796,2035,2229,2301,2463,2492,2639,2675,2757,2776,2785,2857,2866,3396,3487,3624,3789,4027,4196,4219,4221,4269,4301,4678,4700,4800,4904,4920,5211,5393,5645,7805,7951,8517,8569,8577,8591,8594,8597,8602,8605,8606,8609,8770,8799,8869,9152,9155,9277,9278,9279,9280,9281,9283,9303,9311,9312,9313,9314,9315,9316,9317,9318,9347,9356,9393,9420,9465,9619,10568,10660,10682,10687,10705,10711,10744,10856,11050,11132,11522,11552,11709,11757,11899,11908,11942,12037,12044,12055,12078
+- [renderContent · 1580:9](../../interface/application.js#L1580) — Connects browser interaction callbacks and their local state. · Called from L228,589,1300,1489,1517,1796,2035,2229,2301,2463,2492,2639,2675,2757,2776,2785,2857,2866,3396,3487,3624,3789,4027,4196,4219,4221,4269,4301,4679,4701,4801,4905,4921,5212,5394,5646,7806,7952,8518,8570,8578,8592,8595,8598,8603,8606,8607,8610,8771,8800,8870,9153,9156,9278,9279,9280,9281,9282,9284,9304,9312,9313,9314,9315,9316,9317,9318,9319,9348,9357,9394,9421,9466,9620,10569,10661,10683,10688,10706,10712,10745,10857,11051,11133,11523,11553,11710,11758,11900,11909,11943,12038,12045,12056,12079
 - [\[...container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs')\].map argument 1 · 1587:103](../../interface/application.js#L1587) — Supplied to `[...container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs')].map` at L1587. · Owner: renderContent@1580
 - [\[...container.children\].forEach argument 1 · 1622:49](../../interface/application.js#L1622) — Supplied to `[...container.children].forEach` at L1622. · Owner: renderContent@1580
 - [window.caffootLifecycle.bindDashboard argument 3 · 1633:92](../../interface/application.js#L1633) — Supplied to `window.caffootLifecycle.bindDashboard` at L1632. · Owner: renderContent@1580
 - [container.querySelectorAll(…).forEach argument 1 · 1643:96](../../interface/application.js#L1643) — Supplied to `container.querySelectorAll(…).forEach` at L1643. · Owner: renderContent@1580
 - [updateScrollHint · 1649:42](../../interface/application.js#L1649) · Owner: renderContent@1580 · Called from L1653
-- [planDeviceIpAllocationIntegrityRepairs · 1660:9](../../interface/application.js#L1660) · Called from L10658
+- [planDeviceIpAllocationIntegrityRepairs · 1660:9](../../interface/application.js#L1660) · Called from L10659
 - [state.subnets.some argument 1 · 1670:40](../../interface/application.js#L1670) — Supplied to `state.subnets.some` at L1670. · Owner: planDeviceIpAllocationIntegrityRepairs@1660
 - [Object.entries(…).some argument 1 · 1680:63](../../interface/application.js#L1680) — Supplied to `Object.entries(…).some` at L1680. · Owner: planDeviceIpAllocationIntegrityRepairs@1660
 - [state.devices.some argument 1 · 1686:55](../../interface/application.js#L1686) — Supplied to `state.devices.some` at L1686. · Owner: planDeviceIpAllocationIntegrityRepairs@1660
 - [state.devices.some argument 1 · 1688:66](../../interface/application.js#L1688) — Supplied to `state.devices.some` at L1688. · Owner: planDeviceIpAllocationIntegrityRepairs@1660
 - [state.racks.some argument 1 · 1691:76](../../interface/application.js#L1691) — Supplied to `state.racks.some` at L1691. · Owner: planDeviceIpAllocationIntegrityRepairs@1660
-- [previewInventoryIntegrityRepairs · 1695:9](../../interface/application.js#L1695) · Called from L9397
-- [applyPreviewedInventoryIntegrityRepairs · 1699:9](../../interface/application.js#L1699) · Called from L9398
+- [previewInventoryIntegrityRepairs · 1695:9](../../interface/application.js#L1695) · Called from L9398
+- [applyPreviewedInventoryIntegrityRepairs · 1699:9](../../interface/application.js#L1699) · Called from L9399
 - [renderIntegrityRepairPreviewHtml · 1703:9](../../interface/application.js#L1703) — Builds template markup using `"shared/render-integrity-repair-preview-html-7"`, `"shared/render-integrity-repair-preview-html-6"`, `"shared/render-integrity-repair-preview-html-2"`, `"shared/render-integrity-repair-preview-html-4"`, `"shared/render-integrity-repair-preview-html-5"`. · No resolved direct caller
 - [preview.plan.fixes.map argument 1 · 1705:350](../../interface/application.js#L1705) — Supplied to `preview.plan.fixes.map` at L1705. · Owner: renderIntegrityRepairPreviewHtml@1703
 - [preview.plan.blocked.map argument 1 · 1705:721](../../interface/application.js#L1705) — Supplied to `preview.plan.blocked.map` at L1705. · Owner: renderIntegrityRepairPreviewHtml@1703
@@ -1244,14 +1245,14 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [subnets.map argument 1 · 1739:42](../../interface/application.js#L1739) — Supplied to `subnets.map` at L1739. · Owner: buildInventoryReportData@1709
 - [\[...locationCounts\].sort argument 1 · 1745:64](../../interface/application.js#L1745) — Supplied to `[...locationCounts].sort` at L1745. · Owner: buildInventoryReportData@1709
 - [escapeCsvCellAndNeutraliseSpreadsheetFormula · 1748:9](../../interface/application.js#L1748) · No resolved direct caller
-- [downloadInventoryReportCsv · 1754:9](../../interface/application.js#L1754) · Called from L9378
+- [downloadInventoryReportCsv · 1754:9](../../interface/application.js#L1754) · Called from L9379
 - [data.devices.map argument 1 · 1759:41](../../interface/application.js#L1759) — Supplied to `data.devices.map` at L1759. · Owner: downloadInventoryReportCsv@1754
 - [appState.racks.find argument 1 · 1760:45](../../interface/application.js#L1760) — Supplied to `appState.racks.find` at L1760. · Owner: data.devices.map argument 1@1759
 - [data.subnets.map argument 1 · 1764:41](../../interface/application.js#L1764) — Supplied to `data.subnets.map` at L1764. · Owner: downloadInventoryReportCsv@1754
 - [data.racks.map argument 1 · 1769:39](../../interface/application.js#L1769) — Supplied to `data.racks.map` at L1769. · Owner: downloadInventoryReportCsv@1754
 - [reports\[kind\].map argument 1 · 1773:50](../../interface/application.js#L1773) — Supplied to `reports[kind].map` at L1773. · Owner: downloadInventoryReportCsv@1754
 - [setTimeout argument 1 · 1778:24](../../interface/application.js#L1778) — Supplied to `setTimeout` at L1778. · Owner: downloadInventoryReportCsv@1754
-- [renderInventoryReportsHtml · 1780:9](../../interface/application.js#L1780) — Builds template markup using `"shared/render-inventory-reports-html-8"`, `"shared/render-inventory-reports-html-2"`, `"shared/render-inventory-reports-html-7"`. · Called from L9377
+- [renderInventoryReportsHtml · 1780:9](../../interface/application.js#L1780) — Builds template markup using `"shared/render-inventory-reports-html-8"`, `"shared/render-inventory-reports-html-2"`, `"shared/render-inventory-reports-html-7"`. · Called from L9378
 - [data.locations.map argument 1 · 1782:64](../../interface/application.js#L1782) — Supplied to `data.locations.map` at L1782. · Owner: renderInventoryReportsHtml@1780
 - [data.subnets.filter argument 1 · 1783:51](../../interface/application.js#L1783) — Supplied to `data.subnets.filter` at L1783. · Owner: renderInventoryReportsHtml@1780
 - [nextIntegrityRepairBridge?.canViewSection('Devices')?data.racks:\[\].filter argument 1 · 1784:105](../../interface/application.js#L1784) — Supplied to `nextIntegrityRepairBridge?.canViewSection('Devices')?data.racks:[].filter` at L1784. · Owner: renderInventoryReportsHtml@1780
@@ -1326,16 +1327,16 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [node.dataset.dashboardSections.split(…).some argument 1 · 1981:67](../../interface/application.js#L1981) — Supplied to `node.dataset.dashboardSections.split(…).some` at L1981. · Owner: filterDashboardReadAccess@1978
 - [getCategoryIcon · 1995:9](../../interface/application.js#L1995) · Called from L1925
 - [getDefaultDeviceFasciaGraphic · 2010:9](../../interface/application.js#L2010) · No resolved direct caller
-- [openDeviceTypeRackFasciaSettings · 2019:9](../../interface/application.js#L2019) — Builds template markup using `"settings/open-device-type-rack-fascia-settings-1"`. · Called from L9265
+- [openDeviceTypeRackFasciaSettings · 2019:9](../../interface/application.js#L2019) — Builds template markup using `"settings/open-device-type-rack-fascia-settings-1"`. · Called from L9266
 - [Object.entries(…).map argument 1 · 2022:163](../../interface/application.js#L2022) — Supplied to `Object.entries(…).map` at L2022. · Owner: openDeviceTypeRackFasciaSettings@2019
-- [saveDeviceTypeRackFasciaSettings · 2024:9](../../interface/application.js#L2024) · Called from L9266
+- [saveDeviceTypeRackFasciaSettings · 2024:9](../../interface/application.js#L2024) · Called from L9267
 - [getOccupiedRackUnits · 2039:9](../../interface/application.js#L2039) · Called from L2069,2296
 - [appState.devices.filter argument 1 · 2042:37](../../interface/application.js#L2042) — Supplied to `appState.devices.filter` at L2042. · Owner: getOccupiedRackUnits@2039
 - [appState.devices.filter(…).forEach argument 1 · 2042:128](../../interface/application.js#L2042) — Supplied to `appState.devices.filter(…).forEach` at L2042. · Owner: getOccupiedRackUnits@2039
 - [appState.rackAccessories || \[\].filter argument 1 · 2047:53](../../interface/application.js#L2047) — Supplied to `appState.rackAccessories &#124;&#124; [].filter` at L2047. · Owner: getOccupiedRackUnits@2039
 - [appState.rackAccessories || \[\].filter(…).forEach argument 1 · 2047:162](../../interface/application.js#L2047) — Supplied to `appState.rackAccessories &#124;&#124; [].filter(…).forEach` at L2047. · Owner: getOccupiedRackUnits@2039
 - [findAvailableRackUnitRanges · 2054:9](../../interface/application.js#L2054) · Called from L2296
-- [printRackElevation · 2064:9](../../interface/application.js#L2064) — Builds template markup using `"racks/print-rack-elevation-1"`. · Called from L9282
+- [printRackElevation · 2064:9](../../interface/application.js#L2064) — Builds template markup using `"racks/print-rack-elevation-1"`. · Called from L9283
 - [appState.racks.find argument 1 · 2065:46](../../interface/application.js#L2065) — Supplied to `appState.racks.find` at L2065. · Owner: printRackElevation@2064
 - [safe · 2067:26](../../interface/application.js#L2067) · Owner: printRackElevation@2064 · Called from L2077,2079,2082 · Other refs interface/screens/settings.html:46,61; interface/screens/migration.html:1,7; interface/screens/shared.html:53,61,161,169
 - [\['front','rear'\].map argument 1 · 2068:46](../../interface/application.js#L2068) — Supplied to `['front','rear'].map` at L2068. · Owner: printRackElevation@2064
@@ -1430,8 +1431,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [ds.map argument 1 · 2296:4432](../../interface/application.js#L2296) — Supplied to `ds.map` at L2296. · Owner: IIFE@2296
 - [\[\['Rack name',currentRack.name\],\['Location',currentRack.location||'Not set'\],\['Rack type',currentRac.map argument 1 · 2296:5246](../../interface/application.js#L2296) — Supplied to `[['Rack name',currentRack.name],['Location',currentRack.location&#124;&#124;'Not set'],['Rack type',currentRac.map` at L2296. · Owner: renderRacksHTML@2232
 - [changeRack · 2299:9](../../interface/application.js#L2299) · No resolved direct caller
-- [getEffectiveDevicePlatform · 2318:9](../../interface/application.js#L2318) · Called from L2336,2907,5151,5181
-- [getEffectiveDevicePlatformVersion · 2325:9](../../interface/application.js#L2325) · Called from L5151
+- [getEffectiveDevicePlatform · 2318:9](../../interface/application.js#L2318) · Called from L2336,2907,5152,5182
+- [getEffectiveDevicePlatformVersion · 2325:9](../../interface/application.js#L2325) · Called from L5152
 - [getVisibleDevices · 2331:9](../../interface/application.js#L2331) · Called from L2950,2962
 - [appState.racks.map argument 1 · 2334:81](../../interface/application.js#L2334) — Supplied to `appState.racks.map` at L2334. · Owner: getVisibleDevices@2331
 - [appState.devices.filter argument 1 · 2335:54](../../interface/application.js#L2335) — Supplied to `appState.devices.filter` at L2335. · Owner: getVisibleDevices@2331
@@ -1439,7 +1440,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [appState.subnets.some argument 1 · 2341:254](../../interface/application.js#L2341) — Supplied to `appState.subnets.some` at L2341. · Owner: appState.devices.filter argument 1@2335
 - [\[d.name, d.primaryIp, d.type, d.location, d.manufacturer, d.model, d.serialNumber\].some argument 1 · 2345:115](../../interface/application.js#L2345) — Supplied to `[d.name, d.primaryIp, d.type, d.location, d.manufacturer, d.model, d.serialNumber].some` at L2345. · Owner: appState.devices.filter argument 1@2335
 - [filtered.sort argument 1 · 2349:34](../../interface/application.js#L2349) — Supplied to `filtered.sort` at L2349. · Owner: getVisibleDevices@2331
-- [filterHardwareModels · 2356:9](../../interface/application.js#L2356) · Called from L2385,2388,9196
+- [filterHardwareModels · 2356:9](../../interface/application.js#L2356) · Called from L2385,2388,9197
 - [document.querySelectorAll(…).forEach argument 1 · 2363:67](../../interface/application.js#L2363) — Supplied to `document.querySelectorAll(…).forEach` at L2363. · Owner: filterHardwareModels@2356
 - [document.addEventListener argument 2 · 2372:43](../../interface/application.js#L2372) — Supplied to `document.addEventListener` at [2372](../../interface/application.js#L2372) for `input`.
 - [rows.forEach argument 1 · 2376:30](../../interface/application.js#L2376) — Supplied to `rows.forEach` at L2376. · Owner: document.addEventListener argument 2@2372
@@ -1448,7 +1449,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [rows.filter argument 1 · 2384:56](../../interface/application.js#L2384) — Supplied to `rows.filter` at L2384. · Owner: document.addEventListener argument 2@2372
 - [document.addEventListener argument 2 · 2387:44](../../interface/application.js#L2387) — Supplied to `document.addEventListener` at [2387](../../interface/application.js#L2387) for `change`.
 - [openCatalogueModal · 2395:9](../../interface/application.js#L2395) — Builds template markup using `"device-management/open-catalogue-modal-1"`. · Called from L2422,2474,2600,2651,2738,2842,2996
-- [openHardwareManufacturerManager · 2404:17](../../interface/application.js#L2404) — Builds template markup using `"device-management/fields-1"`, `"device-management/fields-2"`, `"device-management/actions-1"`. · Called from L9197,9200,9201
+- [openHardwareManufacturerManager · 2404:17](../../interface/application.js#L2404) — Builds template markup using `"device-management/fields-1"`, `"device-management/fields-2"`, `"device-management/actions-1"`. · Called from L9198,9201,9202
 - [getConfiguredHardwareCatalogueEntries(…).find argument 1 · 2405:70](../../interface/application.js#L2405) — Supplied to `getConfiguredHardwareCatalogueEntries(…).find` at L2405. · Owner: openHardwareManufacturerManager@2404
 - [Object.values(…).flatMap argument 1 · 2408:99](../../interface/application.js#L2408) — Supplied to `Object.values(…).flatMap` at L2408. · Owner: openHardwareManufacturerManager@2404
 - [\[...new Set(\[...Object.values(builtInHardwareSuggestions).flatMap(m=&gt;Object.keys(m)),'Dell','HP','HP.find argument 1 · 2408:208](../../interface/application.js#L2408) — Supplied to `[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),'Dell','HP','HP.find` at L2408. · Owner: openHardwareManufacturerManager@2404
@@ -1462,7 +1463,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [\[...new Set(\[...(appState.deviceTypes||\[\]),...Object.keys(builtInHardwareSuggestions),...selected\])\].filter argument 1 · 2415:133](../../interface/application.js#L2415) — Supplied to `[...new Set([...(appState.deviceTypes&#124;&#124;[]),...Object.keys(builtInHardwareSuggestions),...selected])].filter` at L2415. · Owner: openHardwareManufacturerManager@2404
 - [appState.devices.filter argument 1 · 2416:62](../../interface/application.js#L2416) — Supplied to `appState.devices.filter` at L2416. · Owner: openHardwareManufacturerManager@2404
 - [types.map argument 1 · 2417:36](../../interface/application.js#L2417) — Supplied to `types.map` at L2417. · Owner: openHardwareManufacturerManager@2404
-- [saveHardwareManufacturer · 2428:9](../../interface/application.js#L2428) · Called from L9204,9205
+- [saveHardwareManufacturer · 2428:9](../../interface/application.js#L2428) · Called from L9205,9206
 - [getConfiguredHardwareCatalogueEntries(…).map argument 1 · 2429:69](../../interface/application.js#L2429) — Supplied to `getConfiguredHardwareCatalogueEntries(…).map` at L2429. · Owner: saveHardwareManufacturer@2428
 - [items.find argument 1 · 2430:36](../../interface/application.js#L2430) — Supplied to `items.find` at L2430. · Owner: saveHardwareManufacturer@2428
 - [Object.values(…).flatMap argument 1 · 2433:99](../../interface/application.js#L2433) — Supplied to `Object.values(…).flatMap` at L2433. · Owner: saveHardwareManufacturer@2428
@@ -1480,12 +1481,12 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [types.filter argument 1 · 2454:30](../../interface/application.js#L2454) — Supplied to `types.filter` at L2454. · Owner: saveHardwareManufacturer@2428
 - [types.filter(…).forEach argument 1 · 2454:71](../../interface/application.js#L2454) — Supplied to `types.filter(…).forEach` at L2454. · Owner: saveHardwareManufacturer@2428
 - [existing.find argument 1 · 2455:45](../../interface/application.js#L2455) — Supplied to `existing.find` at L2455. · Owner: types.filter(…).forEach argument 1@2454
-- [openBuiltInManufacturerEditor · 2466:9](../../interface/application.js#L2466) — Builds template markup using `"device-management/fields-4"`, `"device-management/fields-3"`, `"device-management/actions-2"`. · Called from L9198
+- [openBuiltInManufacturerEditor · 2466:9](../../interface/application.js#L2466) — Builds template markup using `"device-management/fields-4"`, `"device-management/fields-3"`, `"device-management/actions-2"`. · Called from L9199
 - [Object.values(…).some argument 1 · 2468:101](../../interface/application.js#L2468) — Supplied to `Object.values(…).some` at L2468. · Owner: openBuiltInManufacturerEditor@2466
 - [appState.devices.filter argument 1 · 2471:52](../../interface/application.js#L2471) — Supplied to `appState.devices.filter` at L2471. · Owner: openBuiltInManufacturerEditor@2466
 - [\[original,String(pref.label||original)\].some argument 1 · 2471:100](../../interface/application.js#L2471) — Supplied to `[original,String(pref.label&#124;&#124;original)].some` at L2471. · Owner: appState.devices.filter argument 1@2471
 - [assigned.slice(…).map argument 1 · 2472:262](../../interface/application.js#L2472) — Supplied to `assigned.slice(…).map` at L2472. · Owner: openBuiltInManufacturerEditor@2466
-- [saveBuiltInManufacturerOverride · 2478:9](../../interface/application.js#L2478) · Called from L9199
+- [saveBuiltInManufacturerOverride · 2478:9](../../interface/application.js#L2478) · Called from L9200
 - [Object.values(…).some argument 1 · 2480:94](../../interface/application.js#L2480) — Supplied to `Object.values(…).some` at L2480. · Owner: saveBuiltInManufacturerOverride@2478
 - [appState.devices.some argument 1 · 2485:46](../../interface/application.js#L2485) — Supplied to `appState.devices.some` at L2485. · Owner: saveBuiltInManufacturerOverride@2478
 - [\[original,String(getHardwareSeedPreferences()\['maker:'+original.toLowerCase()\]?.label||original)\].some argument 1 · 2485:152](../../interface/application.js#L2485) — Supplied to `[original,String(getHardwareSeedPreferences()['maker:'+original.toLowerCase()]?.label&#124;&#124;original)].some` at L2485. · Owner: appState.devices.some argument 1@2485
@@ -1520,7 +1521,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [getConfiguredHardwareCatalogueEntries(…).find argument 1 · 2556:72](../../interface/application.js#L2556) — Supplied to `getConfiguredHardwareCatalogueEntries(…).find` at L2556. · Owner: items.map argument 1@2555
 - [hiddenMakers.map argument 1 · 2564:47](../../interface/application.js#L2564) — Supplied to `hiddenMakers.map` at L2564. · Owner: renderHardwareManufacturersHtml@2523
 - [summary.map argument 1 · 2566:101](../../interface/application.js#L2566) — Supplied to `summary.map` at L2566. · Owner: renderHardwareManufacturersHtml@2523
-- [getNonVirtualDeviceTypesAssociatedWithManufacturer · 2570:9](../../interface/application.js#L2570) · Called from L2580,2593,2624,5976
+- [getNonVirtualDeviceTypesAssociatedWithManufacturer · 2570:9](../../interface/application.js#L2570) · Called from L2580,2593,2624,5977
 - [Object.entries(…).filter argument 1 · 2573:89](../../interface/application.js#L2573) — Supplied to `Object.entries(…).filter` at L2573. · Owner: getNonVirtualDeviceTypesAssociatedWithManufacturer@2570
 - [Object.keys(…).some argument 1 · 2573:158](../../interface/application.js#L2573) — Supplied to `Object.keys(…).some` at L2573. · Owner: Object.entries(…).filter argument 1@2573
 - [Object.entries(…).filter(…).map argument 1 · 2573:189](../../interface/application.js#L2573) — Supplied to `Object.entries(…).filter(…).map` at L2573. · Owner: getNonVirtualDeviceTypesAssociatedWithManufacturer@2570
@@ -1531,7 +1532,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [allowed.map argument 1 · 2582:136](../../interface/application.js#L2582) — Supplied to `allowed.map` at L2582. · Owner: refreshModelDeviceTypeChoices@2577
 - [\[...field.options\].some argument 1 · 2584:49](../../interface/application.js#L2584) — Supplied to `[...field.options].some` at L2584. · Owner: refreshModelDeviceTypeChoices@2577
 - [document.addEventListener argument 2 · 2588:44](../../interface/application.js#L2588) — Supplied to `document.addEventListener` at [2588](../../interface/application.js#L2588) for `change`.
-- [openHardwareModelManager · 2589:9](../../interface/application.js#L2589) — Builds template markup using `"device-management/fields-5"`, `"device-management/fields-6"`, `"device-management/actions-3"`. · Called from L9187,9190,9191
+- [openHardwareModelManager · 2589:9](../../interface/application.js#L2589) — Builds template markup using `"device-management/fields-5"`, `"device-management/fields-6"`, `"device-management/actions-3"`. · Called from L9188,9191,9192
 - [getConfiguredHardwareCatalogueEntries(…).find argument 1 · 2590:69](../../interface/application.js#L2590) — Supplied to `getConfiguredHardwareCatalogueEntries(…).find` at L2590. · Owner: openHardwareModelManager@2589
 - [Object.values(…).flatMap argument 1 · 2592:100](../../interface/application.js#L2592) — Supplied to `Object.values(…).flatMap` at L2592. · Owner: openHardwareModelManager@2589
 - [getConfiguredHardwareCatalogueEntries(…).map argument 1 · 2592:166](../../interface/application.js#L2592) — Supplied to `getConfiguredHardwareCatalogueEntries(…).map` at L2592. · Owner: openHardwareModelManager@2589
@@ -1540,7 +1541,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [\[...values\].sort argument 1 · 2594:75](../../interface/application.js#L2594) — Supplied to `[...values].sort` at L2594. · Owner: opts@2594
 - [\[...values\].sort(…).map argument 1 · 2594:106](../../interface/application.js#L2594) — Supplied to `[...values].sort(…).map` at L2594. · Owner: opts@2594
 - [appState.devices.filter argument 1 · 2595:53](../../interface/application.js#L2595) — Supplied to `appState.devices.filter` at L2595. · Owner: openHardwareModelManager@2589
-- [saveHardwareModel · 2612:9](../../interface/application.js#L2612) · Called from L9192,9193
+- [saveHardwareModel · 2612:9](../../interface/application.js#L2612) · Called from L9193,9194
 - [getConfiguredHardwareCatalogueEntries(…).map argument 1 · 2613:69](../../interface/application.js#L2613) — Supplied to `getConfiguredHardwareCatalogueEntries(…).map` at L2613. · Owner: saveHardwareModel@2612
 - [items.find argument 1 · 2614:35](../../interface/application.js#L2614) — Supplied to `items.find` at L2614. · Owner: saveHardwareModel@2612
 - [Object.entries(…).some argument 1 · 2622:59](../../interface/application.js#L2622) — Supplied to `Object.entries(…).some` at L2622. · Owner: saveHardwareModel@2612
@@ -1548,12 +1549,12 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [items.some argument 1 · 2623:44](../../interface/application.js#L2623) — Supplied to `items.some` at L2623. · Owner: saveHardwareModel@2612
 - [appState.devices.some argument 1 · 2630:50](../../interface/application.js#L2630) — Supplied to `appState.devices.some` at L2630. · Owner: saveHardwareModel@2612
 - [items.findIndex argument 1 · 2632:46](../../interface/application.js#L2632) — Supplied to `items.findIndex` at L2632. · Owner: saveHardwareModel@2612
-- [openBuiltInHardwareModelEditor · 2641:9](../../interface/application.js#L2641) — Builds template markup using `"device-management/fields-8"`, `"device-management/fields-7"`, `"device-management/actions-4"`. · Called from L9188
+- [openBuiltInHardwareModelEditor · 2641:9](../../interface/application.js#L2641) — Builds template markup using `"device-management/fields-8"`, `"device-management/fields-7"`, `"device-management/actions-4"`. · Called from L9189
 - [appState.devices.filter argument 1 · 2648:49](../../interface/application.js#L2648) — Supplied to `appState.devices.filter` at L2648. · Owner: openBuiltInHardwareModelEditor@2641
 - [\[maker,String(getHardwareSeedPreferences()\['maker:'+maker.toLowerCase()\]?.label||maker)\].some argument 1 · 2648:161](../../interface/application.js#L2648) — Supplied to `[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label&#124;&#124;maker)].some` at L2648. · Owner: appState.devices.filter argument 1@2648
 - [\[model,String(getHardwareSeedPreferences()\['model:'+key\]?.label||model)\].some argument 1 · 2648:323](../../interface/application.js#L2648) — Supplied to `[model,String(getHardwareSeedPreferences()['model:'+key]?.label&#124;&#124;model)].some` at L2648. · Owner: appState.devices.filter argument 1@2648
 - [users.slice(…).map argument 1 · 2649:250](../../interface/application.js#L2649) — Supplied to `users.slice(…).map` at L2649. · Owner: openBuiltInHardwareModelEditor@2641
-- [saveBuiltInHardwareModelOverride · 2655:9](../../interface/application.js#L2655) · Called from L9189
+- [saveBuiltInHardwareModelOverride · 2655:9](../../interface/application.js#L2655) · Called from L9190
 - [appState.devices.filter argument 1 · 2665:49](../../interface/application.js#L2665) — Supplied to `appState.devices.filter` at L2665. · Owner: saveBuiltInHardwareModelOverride@2655
 - [\[maker,String(getHardwareSeedPreferences()\['maker:'+maker.toLowerCase()\]?.label||maker)\].some argument 1 · 2665:161](../../interface/application.js#L2665) — Supplied to `[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label&#124;&#124;maker)].some` at L2665. · Owner: appState.devices.filter argument 1@2665
 - [\[model,String(getHardwareSeedPreferences()\['model:'+key\]?.label||model)\].some argument 1 · 2665:323](../../interface/application.js#L2665) — Supplied to `[model,String(getHardwareSeedPreferences()['model:'+key]?.label&#124;&#124;model)].some` at L2665. · Owner: appState.devices.filter argument 1@2665
@@ -1586,7 +1587,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [hiddenBuiltins.map argument 1 · 2724:49](../../interface/application.js#L2724) — Supplied to `hiddenBuiltins.map` at L2724. · Owner: renderHardwareModelsHtml@2677
 - [items.filter argument 1 · 2726:105](../../interface/application.js#L2726) — Supplied to `items.filter` at L2726. · Owner: renderHardwareModelsHtml@2677
 - [items.filter argument 1 · 2726:147](../../interface/application.js#L2726) — Supplied to `items.filter` at L2726. · Owner: renderHardwareModelsHtml@2677
-- [openSoftwareCatalogueEditor · 2729:9](../../interface/application.js#L2729) — Builds template markup using `"device-management/fields-10"`, `"device-management/source-availability"`, `"device-management/actions-5"`. · Called from L9180,9181
+- [openSoftwareCatalogueEditor · 2729:9](../../interface/application.js#L2729) — Builds template markup using `"device-management/fields-10"`, `"device-management/source-availability"`, `"device-management/actions-5"`. · Called from L9181,9182
 - [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 2730:70](../../interface/application.js#L2730) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L2730. · Owner: openSoftwareCatalogueEditor@2729
 - [builtInSoftwareSuggestions.filter argument 1 · 2730:121](../../interface/application.js#L2730) — Supplied to `builtInSoftwareSuggestions.filter` at L2730. · Owner: openSoftwareCatalogueEditor@2729
 - [builtInSoftwareSuggestions.filter(…).map argument 1 · 2730:177](../../interface/application.js#L2730) — Supplied to `builtInSoftwareSuggestions.filter(…).map` at L2730. · Owner: openSoftwareCatalogueEditor@2729
@@ -1594,20 +1595,20 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [getConfiguredSoftwareCatalogueEntries(…).flatMap argument 1 · 2732:169](../../interface/application.js#L2732) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).flatMap` at L2732. · Owner: openSoftwareCatalogueEditor@2729
 - [types.map argument 1 · 2734:118](../../interface/application.js#L2734) — Supplied to `types.map` at L2734. · Owner: openSoftwareCatalogueEditor@2729
 - [builtInSoftwareSuggestions.find argument 1 · 2735:59](../../interface/application.js#L2735) — Supplied to `builtInSoftwareSuggestions.find` at L2735. · Owner: openSoftwareCatalogueEditor@2729
-- [saveCustomSoftwareEntry · 2744:9](../../interface/application.js#L2744) · Called from L9184
+- [saveCustomSoftwareEntry · 2744:9](../../interface/application.js#L2744) · Called from L9185
 - [\[...document.querySelectorAll('input\[name="software-custom-type"\]:checked')\].map argument 1 · 2746:106](../../interface/application.js#L2746) — Supplied to `[...document.querySelectorAll('input[name="software-custom-type"]:checked')].map` at L2746. · Owner: saveCustomSoftwareEntry@2744
 - [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 2747:71](../../interface/application.js#L2747) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L2747. · Owner: saveCustomSoftwareEntry@2744
 - [entries.find argument 1 · 2748:40](../../interface/application.js#L2748) — Supplied to `entries.find` at L2748. · Owner: saveCustomSoftwareEntry@2744
 - [entries.some argument 1 · 2749:42](../../interface/application.js#L2749) — Supplied to `entries.some` at L2749. · Owner: saveCustomSoftwareEntry@2744
 - [builtInSoftwareSuggestions.some argument 1 · 2749:154](../../interface/application.js#L2749) — Supplied to `builtInSoftwareSuggestions.some` at L2749. · Owner: saveCustomSoftwareEntry@2744
 - [builtInSoftwareSuggestions.find argument 1 · 2753:72](../../interface/application.js#L2753) — Supplied to `builtInSoftwareSuggestions.find` at L2753. · Owner: saveCustomSoftwareEntry@2744
-- [confirmSoftwareCatalogueRemoval · 2759:9](../../interface/application.js#L2759) — Builds template markup using `"device-management/confirm-software-catalogue-removal-1"`, `"device-management/confirm-software-catalogue-removal-2"`. · Called from L9182
+- [confirmSoftwareCatalogueRemoval · 2759:9](../../interface/application.js#L2759) — Builds template markup using `"device-management/confirm-software-catalogue-removal-1"`, `"device-management/confirm-software-catalogue-removal-2"`. · Called from L9183
 - [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 2760:70](../../interface/application.js#L2760) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L2760. · Owner: confirmSoftwareCatalogueRemoval@2759
 - [builtInSoftwareSuggestions.filter argument 1 · 2760:134](../../interface/application.js#L2760) — Supplied to `builtInSoftwareSuggestions.filter` at L2760. · Owner: confirmSoftwareCatalogueRemoval@2759
 - [builtInSoftwareSuggestions.filter(…).map argument 1 · 2760:190](../../interface/application.js#L2760) — Supplied to `builtInSoftwareSuggestions.filter(…).map` at L2760. · Owner: confirmSoftwareCatalogueRemoval@2759
 - [appState.devices.filter argument 1 · 2762:49](../../interface/application.js#L2762) — Supplied to `appState.devices.filter` at L2762. · Owner: confirmSoftwareCatalogueRemoval@2759
 - [users.slice(…).map argument 1 · 2764:46](../../interface/application.js#L2764) — Supplied to `users.slice(…).map` at L2764. · Owner: confirmSoftwareCatalogueRemoval@2759
-- [archiveSoftwareCatalogueEntry · 2767:9](../../interface/application.js#L2767) · Called from L9183
+- [archiveSoftwareCatalogueEntry · 2767:9](../../interface/application.js#L2767) · Called from L9184
 - [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 2769:70](../../interface/application.js#L2769) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L2769. · Owner: archiveSoftwareCatalogueEntry@2767
 - [builtInSoftwareSuggestions.filter argument 1 · 2769:134](../../interface/application.js#L2769) — Supplied to `builtInSoftwareSuggestions.filter` at L2769. · Owner: archiveSoftwareCatalogueEntry@2767
 - [builtInSoftwareSuggestions.filter(…).map argument 1 · 2769:190](../../interface/application.js#L2769) — Supplied to `builtInSoftwareSuggestions.filter(…).map` at L2769. · Owner: archiveSoftwareCatalogueEntry@2767
@@ -1615,7 +1616,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [assigned.slice(…).map argument 1 · 2772:94](../../interface/application.js#L2772) — Supplied to `assigned.slice(…).map` at L2772. · Owner: archiveSoftwareCatalogueEntry@2767
 - [saved.some argument 1 · 2774:51](../../interface/application.js#L2774) — Supplied to `saved.some` at L2774. · Owner: archiveSoftwareCatalogueEntry@2767
 - [saved.map argument 1 · 2774:77](../../interface/application.js#L2774) — Supplied to `saved.map` at L2774. · Owner: archiveSoftwareCatalogueEntry@2767
-- [restoreArchivedSoftwareEntry · 2778:9](../../interface/application.js#L2778) · Called from L9185
+- [restoreArchivedSoftwareEntry · 2778:9](../../interface/application.js#L2778) · Called from L9186
 - [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 2780:70](../../interface/application.js#L2780) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L2780. · Owner: restoreArchivedSoftwareEntry@2778
 - [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 2782:60](../../interface/application.js#L2782) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L2782. · Owner: restoreArchivedSoftwareEntry@2778
 - [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 2783:84](../../interface/application.js#L2783) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L2783. · Owner: restoreArchivedSoftwareEntry@2778
@@ -1639,22 +1640,22 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [archived.map argument 1 · 2804:45](../../interface/application.js#L2804) — Supplied to `archived.map` at L2804. · Owner: renderSoftwareCatalogueHtml@2787
 - [types.map argument 1 · 2806:41](../../interface/application.js#L2806) — Supplied to `types.map` at L2806. · Owner: renderSoftwareCatalogueHtml@2787
 - [items.filter argument 1 · 2807:107](../../interface/application.js#L2807) — Supplied to `items.filter` at L2807. · Owner: renderSoftwareCatalogueHtml@2787
-- [enableSuggestedSoftware · 2809:9](../../interface/application.js#L2809) · Called from L9178
+- [enableSuggestedSoftware · 2809:9](../../interface/application.js#L2809) · Called from L9179
 - [builtInSoftwareSuggestions.find argument 1 · 2810:62](../../interface/application.js#L2810) — Supplied to `builtInSoftwareSuggestions.find` at L2810. · Owner: enableSuggestedSoftware@2809
 - [getConfiguredSoftwareCatalogueEntries(…).some argument 1 · 2812:61](../../interface/application.js#L2812) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).some` at L2812. · Owner: enableSuggestedSoftware@2809
 - [Object.keys(…).forEach argument 1 · 2816:135](../../interface/application.js#L2816) — Supplied to `Object.keys(…).forEach` at L2816. · Owner: enableSuggestedSoftware@2809
-- [filterSoftwareCatalogue · 2820:9](../../interface/application.js#L2820) · Called from L2835,2836,9186
+- [filterSoftwareCatalogue · 2820:9](../../interface/application.js#L2820) · Called from L2835,2836,9187
 - [document.querySelectorAll(…).forEach argument 1 · 2826:70](../../interface/application.js#L2826) — Supplied to `document.querySelectorAll(…).forEach` at L2826. · Owner: filterSoftwareCatalogue@2820
 - [document.addEventListener argument 2 · 2835:43](../../interface/application.js#L2835) — Supplied to `document.addEventListener` at [2835](../../interface/application.js#L2835) for `input`.
 - [document.addEventListener argument 2 · 2836:44](../../interface/application.js#L2836) — Supplied to `document.addEventListener` at [2836](../../interface/application.js#L2836) for `change`.
-- [openServerServiceEditor · 2837:9](../../interface/application.js#L2837) — Builds template markup using `"device-management/fields-11"`, `"device-management/actions-6"`. · Called from L9173,9174
+- [openServerServiceEditor · 2837:9](../../interface/application.js#L2837) — Builds template markup using `"device-management/fields-11"`, `"device-management/actions-6"`. · Called from L9174,9175
 - [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 2838:73](../../interface/application.js#L2838) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L2838. · Owner: openServerServiceEditor@2837
-- [saveServerServiceEntry · 2846:9](../../interface/application.js#L2846) · Called from L9175
+- [saveServerServiceEntry · 2846:9](../../interface/application.js#L2846) · Called from L9176
 - [\[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions\].some argument 1 · 2849:106](../../interface/application.js#L2849) — Supplied to `[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions].some` at L2849. · Owner: saveServerServiceEntry@2846
 - [getConfiguredServerServiceCatalogueEntries(…).map argument 1 · 2851:74](../../interface/application.js#L2851) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).map` at L2851. · Owner: saveServerServiceEntry@2846
 - [items.find argument 1 · 2852:44](../../interface/application.js#L2852) — Supplied to `items.find` at L2852. · Owner: saveServerServiceEntry@2846
 - [builtInServerServiceSuggestions.find argument 1 · 2853:74](../../interface/application.js#L2853) — Supplied to `builtInServerServiceSuggestions.find` at L2853. · Owner: saveServerServiceEntry@2846
-- [restoreArchivedServerService · 2859:9](../../interface/application.js#L2859) · Called from L9177
+- [restoreArchivedServerService · 2859:9](../../interface/application.js#L2859) · Called from L9178
 - [getConfiguredServerServiceCatalogueEntries(…).find argument 1 · 2860:75](../../interface/application.js#L2860) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).find` at L2860. · Owner: restoreArchivedServerService@2859
 - [getAvailableServerServiceCatalogueEntries(…).some argument 1 · 2862:65](../../interface/application.js#L2862) — Supplied to `getAvailableServerServiceCatalogueEntries(…).some` at L2862. · Owner: restoreArchivedServerService@2859
 - [previous.map argument 1 · 2864:51](../../interface/application.js#L2864) — Supplied to `previous.map` at L2864. · Owner: restoreArchivedServerService@2859
@@ -1719,32 +1720,32 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [getManagedDeviceTypeOrLocationNames · 2969:9](../../interface/application.js#L2969) · Called from L2976,2977,2984,3008,3044
 - [appState.devices.map argument 1 · 2973:65](../../interface/application.js#L2973) — Supplied to `appState.devices.map` at L2973. · Owner: getManagedDeviceTypeOrLocationNames@2969
 - [\[...new Set(\[...list,...appState.devices.map(d=&gt;d\[prop\])\].filter(Boolean))\].sort argument 1 · 2974:23](../../interface/application.js#L2974) — Supplied to `[...new Set([...list,...appState.devices.map(d=>d[prop])].filter(Boolean))].sort` at L2973. · Owner: getManagedDeviceTypeOrLocationNames@2969
-- [getUniqueDeviceTypes · 2976:9](../../interface/application.js#L2976) · Called from L2020,2026,2506,2950,5846,5865,5890,5942,5966,7263
+- [getUniqueDeviceTypes · 2976:9](../../interface/application.js#L2976) · Called from L2020,2026,2506,2950,5847,5866,5891,5943,5967,7264
 - [defaultData.deviceTypes.filter argument 1 · 2976:145](../../interface/application.js#L2976) — Supplied to `defaultData.deviceTypes.filter` at L2976. · Owner: getUniqueDeviceTypes@2976
 - [\[...new Set(\[...getManagedDeviceTypeOrLocationNames('type'), ...defaultData.deviceTypes.filter(name=.sort argument 1 · 2976:207](../../interface/application.js#L2976) — Supplied to `[...new Set([...getManagedDeviceTypeOrLocationNames('type'), ...defaultData.deviceTypes.filter(name=.sort` at L2976. · Owner: getUniqueDeviceTypes@2976
-- [getUniqueDeviceLocations · 2977:9](../../interface/application.js#L2977) · Called from L2506,2952,7264
+- [getUniqueDeviceLocations · 2977:9](../../interface/application.js#L2977) · Called from L2506,2952,7265
 - [isProtectedDeviceTypeOrLocation · 2978:9](../../interface/application.js#L2978) · Called from L2989,3008,3054
-- [openDeviceCatalogueManager · 2981:17](../../interface/application.js#L2981) — Builds template markup using `"device-management/fields-14"`, `"device-management/fields-13"`, `"device-management/actions-7"`. · Called from L3001,3002,9238,10738
+- [openDeviceCatalogueManager · 2981:17](../../interface/application.js#L2981) — Builds template markup using `"device-management/fields-14"`, `"device-management/fields-13"`, `"device-management/actions-7"`. · Called from L3001,3002,9239,10739
 - [all.filter argument 1 · 2985:38](../../interface/application.js#L2985) — Supplied to `all.filter` at L2985. · Owner: openDeviceCatalogueManager@2981
 - [entries.map argument 1 · 2987:385](../../interface/application.js#L2987) — Supplied to `entries.map` at L2987. · Owner: openDeviceCatalogueManager@2981
 - [appState.devices.filter argument 1 · 2988:55](../../interface/application.js#L2988) — Supplied to `appState.devices.filter` at L2988. · Owner: entries.map argument 1@2987
-- [openManageTypesModal · 3001:9](../../interface/application.js#L3001) · Called from L2035,9255
-- [openManageLocationsModal · 3002:9](../../interface/application.js#L3002) · Called from L9256
-- [requestDeviceCatalogueEntryDeletion · 3005:17](../../interface/application.js#L3005) — Builds template markup using `"device-management/request-device-catalogue-entry-deletion-1"`. · Called from L3057,9252
+- [openManageTypesModal · 3001:9](../../interface/application.js#L3001) · Called from L2035,9256
+- [openManageLocationsModal · 3002:9](../../interface/application.js#L3002) · Called from L9257
+- [requestDeviceCatalogueEntryDeletion · 3005:17](../../interface/application.js#L3005) — Builds template markup using `"device-management/request-device-catalogue-entry-deletion-1"`. · Called from L3057,9253
 - [appState.devices.filter argument 1 · 3009:52](../../interface/application.js#L3009) — Supplied to `appState.devices.filter` at L3009. · Owner: requestDeviceCatalogueEntryDeletion@3005
-- [cancelDeviceCatalogueEntryDeletion · 3027:9](../../interface/application.js#L3027) · Called from L3037,4547,9253
-- [applyConfirmedDeviceCatalogueEntryDeletion · 3034:9](../../interface/application.js#L3034) · Called from L9254
-- [applyDeviceCatalogueChange · 3042:9](../../interface/application.js#L3042) · Called from L3039,3099,3100,9237,9243
+- [cancelDeviceCatalogueEntryDeletion · 3027:9](../../interface/application.js#L3027) · Called from L3037,4548,9254
+- [applyConfirmedDeviceCatalogueEntryDeletion · 3034:9](../../interface/application.js#L3034) · Called from L9255
+- [applyDeviceCatalogueChange · 3042:9](../../interface/application.js#L3042) · Called from L3039,3099,3100,9238,9244
 - [list.some argument 1 · 3052:30](../../interface/application.js#L3052) — Supplied to `list.some` at L3052. · Owner: applyDeviceCatalogueChange@3042
 - [appState.devices.filter argument 1 · 3056:52](../../interface/application.js#L3056) — Supplied to `appState.devices.filter` at L3056. · Owner: applyDeviceCatalogueChange@3042
-- [editDeviceTypePrompt · 3062:9](../../interface/application.js#L3062) · Called from L9264
-- [editDeviceLocationPrompt · 3063:9](../../interface/application.js#L3063) · Called from L9268
-- [openDeviceTypeOrLocationRename · 3064:17](../../interface/application.js#L3064) — Builds template markup using `"devices/open-device-type-or-location-rename-1"`. · Called from L3062,3063,9251
-- [cancelDeviceCatalogueEntryRename · 3079:17](../../interface/application.js#L3079) · Called from L3083,4552,9244
+- [editDeviceTypePrompt · 3062:9](../../interface/application.js#L3062) · Called from L9265
+- [editDeviceLocationPrompt · 3063:9](../../interface/application.js#L3063) · Called from L9269
+- [openDeviceTypeOrLocationRename · 3064:17](../../interface/application.js#L3064) — Builds template markup using `"devices/open-device-type-or-location-rename-1"`. · Called from L3062,3063,9252
+- [cancelDeviceCatalogueEntryRename · 3079:17](../../interface/application.js#L3079) · Called from L3083,4553,9245
 - [confirmDiscardDeviceFormChanges argument 1 · 3083:47](../../interface/application.js#L3083) — Supplied to `confirmDiscardDeviceFormChanges` at L3083. · Owner: cancelDeviceCatalogueEntryRename@3079
 - [\[...manager.querySelectorAll('\[data-action="rename-device-catalogue-entry"\]')\].find argument 1 · 3092:112](../../interface/application.js#L3092) — Supplied to `[...manager.querySelectorAll('[data-action="rename-device-catalogue-entry"]')].find` at L3092. · Owner: cancelDeviceCatalogueEntryRename@3079
-- [deleteDeviceType · 3099:9](../../interface/application.js#L3099) · Called from L9263
-- [deleteDeviceLocation · 3100:9](../../interface/application.js#L3100) · Called from L9267
+- [deleteDeviceType · 3099:9](../../interface/application.js#L3099) · Called from L9264
+- [deleteDeviceLocation · 3100:9](../../interface/application.js#L3100) · Called from L9268
 - [findSubnetUsingGatewayAddress · 3108:9](../../interface/application.js#L3108) · Called from L1136,4226,4250
 - [appState.subnets.find argument 1 · 3109:42](../../interface/application.js#L3109) — Supplied to `appState.subnets.find` at L3109. · Owner: findSubnetUsingGatewayAddress@3108
 - [calculateSubnetUtilisationSummary · 3112:9](../../interface/application.js#L3112) · Called from L1740,1835,3235,3283
@@ -1823,26 +1824,26 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [\[\['Assigned',activeSubnetUtilisationSummary.assigned,'text-blue-800 dark:text-sky-200'\],\['Reserved',.map argument 1 · 3384:1278](../../interface/application.js#L3384) — Supplied to `[['Assigned',activeSubnetUtilisationSummary.assigned,'text-blue-800 dark:text-sky-200'],['Reserved',.map` at L3384. · Owner: renderIpamHTML@3226
 - [activeSubnetUtilisationSummary.duplicates.map argument 1 · 3384:1727](../../interface/application.js#L3384) — Supplied to `activeSubnetUtilisationSummary.duplicates.map` at L3384. · Owner: renderIpamHTML@3226
 - [\['All','Available','Assigned','Reserved'\].map argument 1 · 3384:3272](../../interface/application.js#L3384) — Supplied to `['All','Available','Assigned','Reserved'].map` at L3384. · Owner: renderIpamHTML@3226
-- [changeSubnet · 3387:9](../../interface/application.js#L3387) · Called from L8586 · Other refs interface/screens/ipam.html:299
+- [changeSubnet · 3387:9](../../interface/application.js#L3387) · Called from L8587 · Other refs interface/screens/ipam.html:299
 - [appState.subnets.some argument 1 · 3389:40](../../interface/application.js#L3389) — Supplied to `appState.subnets.some` at L3389. · Owner: changeSubnet@3387
 - [planBulkSubnetAddressAssignment · 3400:9](../../interface/application.js#L3400) · Called from L3454,3481
 - [appState.devices.filter argument 1 · 3411:54](../../interface/application.js#L3411) — Supplied to `appState.devices.filter` at L3411. · Owner: planBulkSubnetAddressAssignment@3400
 - [openIpamModal · 3426:9](../../interface/application.js#L3426) · Called from L3435,3439,3539,3845,3991,4063,4067,4236
-- [openBulkIpModal · 3431:9](../../interface/application.js#L3431) — Builds template markup using `"ipam/open-bulk-ip-modal-1"`. · Called from L3465,9302
+- [openBulkIpModal · 3431:9](../../interface/application.js#L3431) — Builds template markup using `"ipam/open-bulk-ip-modal-1"`. · Called from L3465,9303
 - [appState.subnets.find argument 1 · 3432:42](../../interface/application.js#L3432) — Supplied to `appState.subnets.find` at L3432. · Owner: openBulkIpModal@3431
 - [appState.subnets.find argument 1 · 3435:220](../../interface/application.js#L3435) — Supplied to `appState.subnets.find` at L3435. · Owner: openBulkIpModal@3431
 - [confirmIpamBulkAssignment · 3438:9](../../interface/application.js#L3438) — Builds template markup using `"ipam/confirm-ipam-bulk-assignment-2"`, `"ipam/confirm-ipam-bulk-assignment-1"`. · Called from L3457
-- [handleBulkIpSubmit · 3442:9](../../interface/application.js#L3442) · Called from L8535
+- [handleBulkIpSubmit · 3442:9](../../interface/application.js#L3442) · Called from L8536
 - [appState.subnets.find argument 1 · 3444:48](../../interface/application.js#L3444) — Supplied to `appState.subnets.find` at L3444. · Owner: handleBulkIpSubmit@3442
 - [plan.changes.slice(…).map argument 1 · 3456:54](../../interface/application.js#L3456) — Supplied to `plan.changes.slice(…).map` at L3456. · Owner: handleBulkIpSubmit@3442
-- [returnToBulkIpAddressEditor · 3461:9](../../interface/application.js#L3461) · Called from L9477
+- [returnToBulkIpAddressEditor · 3461:9](../../interface/application.js#L3461) · Called from L9478
 - [appState.subnets.find argument 1 · 3466:72](../../interface/application.js#L3466) — Supplied to `appState.subnets.find` at L3466. · Owner: returnToBulkIpAddressEditor@3461
 - [Object.entries(…).forEach argument 1 · 3470:44](../../interface/application.js#L3470) — Supplied to `Object.entries(…).forEach` at L3470. · Owner: returnToBulkIpAddressEditor@3461
-- [applyBulkIpChanges · 3477:9](../../interface/application.js#L3477) · Called from L9304
+- [applyBulkIpChanges · 3477:9](../../interface/application.js#L3477) · Called from L9305
 - [appState.subnets.find argument 1 · 3480:48](../../interface/application.js#L3480) — Supplied to `appState.subnets.find` at L3480. · Owner: applyBulkIpChanges@3477
 - [subnetCidrFeedback · 3491:9](../../interface/application.js#L3491) · Called from L3524
-- [suggestSubnetGateway · 3509:9](../../interface/application.js#L3509) · Called from L3562,8559
-- [openSubnetModal · 3537:1](../../interface/application.js#L3537) — Builds template markup using `"ipam/open-subnet-modal-1"`. · Called from L3581,7458,9297,9299,9307
+- [suggestSubnetGateway · 3509:9](../../interface/application.js#L3509) · Called from L3562,8560
+- [openSubnetModal · 3537:1](../../interface/application.js#L3537) — Builds template markup using `"ipam/open-subnet-modal-1"`. · Called from L3581,7459,9298,9300,9308
 - [appState.subnets.find argument 1 · 3538:53](../../interface/application.js#L3538) — Supplied to `appState.subnets.find` at L3538. · Owner: openSubnetModal@3537
 - [appState.subnets.filter argument 1 · 3539:508](../../interface/application.js#L3539) — Supplied to `appState.subnets.filter` at L3539. · Owner: openSubnetModal@3537
 - [appState.subnets.filter(…).map argument 1 · 3539:562](../../interface/application.js#L3539) — Supplied to `appState.subnets.filter(…).map` at L3539. · Owner: openSubnetModal@3537
@@ -1850,11 +1851,11 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [updateSubnetTypePreview · 3541:37](../../interface/application.js#L3541) · Owner: openSubnetModal@3537 · Called from L3560,3561
 - [document.querySelectorAll(…).forEach argument 1 · 3544:81](../../interface/application.js#L3544) — Supplied to `document.querySelectorAll(…).forEach` at L3544. · Owner: updateSubnetTypePreview@3541
 - [document.getElementById(…).addEventListener argument 2 · 3560:70](../../interface/application.js#L3560) — Supplied to `document.getElementById(…).addEventListener` at [3560](../../interface/application.js#L3560) for `change`. · Owner: openSubnetModal@3537
-- [openSubnetModalByVlanId · 3567:9](../../interface/application.js#L3567) · Called from L9305
+- [openSubnetModalByVlanId · 3567:9](../../interface/application.js#L3567) · Called from L9306
 - [appState.vlans.find argument 1 · 3568:46](../../interface/application.js#L3568) — Supplied to `appState.vlans.find` at L3568. · Owner: openSubnetModalByVlanId@3567
 - [appState.subnets.filter argument 1 · 3571:53](../../interface/application.js#L3571) — Supplied to `appState.subnets.filter` at L3571. · Owner: openSubnetModalByVlanId@3567
 - [matches.filter argument 1 · 3578:43](../../interface/application.js#L3578) — Supplied to `matches.filter` at L3578. · Owner: openSubnetModalByVlanId@3567
-- [handleSubnetSubmit · 3587:9](../../interface/application.js#L3587) · Called from L8536
+- [handleSubnetSubmit · 3587:9](../../interface/application.js#L3587) · Called from L8537
 - [appState.subnets.find argument 1 · 3602:67](../../interface/application.js#L3602) — Supplied to `appState.subnets.find` at L3602. · Owner: handleSubnetSubmit@3587
 - [appState.subnets.map argument 1 · 3609:56](../../interface/application.js#L3609) — Supplied to `appState.subnets.map` at L3609. · Owner: handleSubnetSubmit@3587
 - [appState.subnets.find argument 1 · 3633:53](../../interface/application.js#L3633) — Supplied to `appState.subnets.find` at L3633. · Owner: handleSubnetSubmit@3587
@@ -1874,15 +1875,15 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [appState.vlans.filter argument 1 · 3747:60](../../interface/application.js#L3747) — Supplied to `appState.vlans.filter` at L3747. · Owner: handleSubnetSubmit@3587
 - [appState.vlans.find argument 1 · 3757:52](../../interface/application.js#L3757) — Supplied to `appState.vlans.find` at L3757. · Owner: handleSubnetSubmit@3587
 - [setTimeout argument 1 · 3787:28](../../interface/application.js#L3787) — Supplied to `setTimeout` at L3787. · Owner: handleSubnetSubmit@3587
-- [showSubnetFormError · 3794:9](../../interface/application.js#L3794) · Called from L1408,3597,3604,3613,3620,3628,3639,3640,3646,3650,3654,3658,3662,3668,3687,3692,3698,3713,3724,3733,3779,3868,10518
-- [formatSubnetValidationMessage · 3810:9](../../interface/application.js#L3810) · Called from L3613,3687,3797,3938,3972,10515
+- [showSubnetFormError · 3794:9](../../interface/application.js#L3794) · Called from L1408,3597,3604,3613,3620,3628,3639,3640,3646,3650,3654,3658,3662,3668,3687,3692,3698,3713,3724,3733,3779,3868,10519
+- [formatSubnetValidationMessage · 3810:9](../../interface/application.js#L3810) · Called from L3613,3687,3797,3938,3972,10516
 - [all.find argument 1 · 3814:38](../../interface/application.js#L3814) — Supplied to `all.find` at L3814. · Owner: formatSubnetValidationMessage@3810
 - [all.find argument 1 · 3814:93](../../interface/application.js#L3814) — Supplied to `all.find` at L3814. · Owner: formatSubnetValidationMessage@3810
 - [subnetNameConflicts · 3824:9](../../interface/application.js#L3824) · Called from L3640,3951
 - [records.some argument 1 · 3827:41](../../interface/application.js#L3827) — Supplied to `records.some` at L3827. · Owner: subnetNameConflicts@3824
-- [subnetHasVlan · 3831:9](../../interface/application.js#L3831) · Called from L3956,4105,4184,4186,5011,5022
-- [validateSubnetGatewayField · 3834:9](../../interface/application.js#L3834) · Called from L3560,8559,8563
-- [openMultipleSubnets · 3842:9](../../interface/application.js#L3842) — Builds template markup using `"ipam/multiple-subnets-generator"`. · Called from L3996,9298
+- [subnetHasVlan · 3831:9](../../interface/application.js#L3831) · Called from L3956,4105,4184,4186,5012,5023
+- [validateSubnetGatewayField · 3834:9](../../interface/application.js#L3834) · Called from L3560,8560,8564
+- [openMultipleSubnets · 3842:9](../../interface/application.js#L3842) — Builds template markup using `"ipam/multiple-subnets-generator"`. · Called from L3996,9299
 - [option · 3844:49](../../interface/application.js#L3844) · Owner: openMultipleSubnets@3842 · Called from L3845 · Other refs interface/screens/device-details.html:20,60,69,83,88,90,109,112,118,119,120,125,140,141,142,206; interface/screens/settings.html:81,167; interface/screens/device-inventory.html:7,8,9,12,16,20,24; interface/screens/dashboard.html:21,22,23,24,31,32,33,272,273; interface/screens/device-management.html:14,39,63,65,76,89,91,93,99,128,130,245,256,259,273,275; interface/screens/devices.html:265,269; interface/screens/racks.html:240,263,264,265,270,289,292,293; interface/screens/audit-trail.html:19,20,21; interface/screens/ipam.html:329,330,379,380,381,382,404,445,446,447,471,472,475,480; interface/screens/users.html:35,36,42; interface/screens/service-desk.html:22,23,24,63,64,65,66,71,122,123,128
 - [\['none','existing','new'\].map argument 1 · 3845:119](../../interface/application.js#L3845) — Supplied to `['none','existing','new'].map` at L3845. · Owner: openMultipleSubnets@3842
 - [appState.subnets.filter argument 1 · 3845:184](../../interface/application.js#L3845) — Supplied to `appState.subnets.filter` at L3845. · Owner: openMultipleSubnets@3842
@@ -1919,7 +1920,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [hierarchy.forEach argument 1 · 3970:31](../../interface/application.js#L3970) — Supplied to `hierarchy.forEach` at L3970. · Owner: getSubnetBatchIssues@3946
 - [records.map argument 1 · 3971:44](../../interface/application.js#L3971) — Supplied to `records.map` at L3971. · Owner: hierarchy.forEach argument 1@3970
 - [records.map(…).filter argument 1 · 3971:136](../../interface/application.js#L3971) — Supplied to `records.map(…).filter` at L3971. · Owner: hierarchy.forEach argument 1@3970
-- [showSubnetBatchIssues · 3976:9](../../interface/application.js#L3976) · Called from L3940,4003,4008,10516
+- [showSubnetBatchIssues · 3976:9](../../interface/application.js#L3976) · Called from L3940,4003,4008,10517
 - [form.querySelectorAll(…).forEach argument 1 · 3978:66](../../interface/application.js#L3978) — Supplied to `form.querySelectorAll(…).forEach` at L3978. · Owner: showSubnetBatchIssues@3976
 - [form.querySelectorAll(…).forEach argument 1 · 3979:61](../../interface/application.js#L3979) — Supplied to `form.querySelectorAll(…).forEach` at L3979. · Owner: showSubnetBatchIssues@3976
 - [renderSubnetBatchPreview · 3984:9](../../interface/application.js#L3984) — Builds template markup using `"ipam/multiple-subnets-preview"`. · Called from L3939
@@ -1935,7 +1936,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [controls.map argument 1 · 4018:149](../../interface/application.js#L4018) — Supplied to `controls.map` at L4018. · Owner: form.addEventListener argument 2@4006
 - [controls.forEach argument 1 · 4019:34](../../interface/application.js#L4019) — Supplied to `controls.forEach` at L4019. · Owner: form.addEventListener argument 2@4006
 - [controls.forEach argument 1 · 4023:66](../../interface/application.js#L4023) — Supplied to `controls.forEach` at L4023. · Owner: form.addEventListener argument 2@4006
-- [ipBelongsToSubnet · 4031:9](../../interface/application.js#L4031) · Called from L363,372,440,457,474,1140,1670,2341,3730,3731,4037,4038,10585
+- [ipBelongsToSubnet · 4031:9](../../interface/application.js#L4031) · Called from L363,372,440,457,474,1140,1670,2341,3730,3731,4037,4038,10586
 - [getDevicesAndIpAllocationsInSubnet · 4035:9](../../interface/application.js#L4035) · Called from L4089,4147,4172
 - [state.devices.filter argument 1 · 4037:48](../../interface/application.js#L4037) — Supplied to `state.devices.filter` at L4037. · Owner: getDevicesAndIpAllocationsInSubnet@4035
 - [Object.keys(…).filter argument 1 · 4038:71](../../interface/application.js#L4038) — Supplied to `Object.keys(…).filter` at L4038. · Owner: getDevicesAndIpAllocationsInSubnet@4035
@@ -1947,7 +1948,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [showSubnetDeletionBlocked · 4070:9](../../interface/application.js#L4070) · Called from L4100
 - [appState.subnets.find argument 1 · 4071:49](../../interface/application.js#L4071) — Supplied to `appState.subnets.find` at L4071. · Owner: showSubnetDeletionBlocked@4070
 - [blockedIps.map argument 1 · 4072:41](../../interface/application.js#L4072) — Supplied to `blockedIps.map` at L4072. · Owner: showSubnetDeletionBlocked@4070
-- [deleteSubnet · 4081:9](../../interface/application.js#L4081) · Called from L9300
+- [deleteSubnet · 4081:9](../../interface/application.js#L4081) · Called from L9301
 - [appState.subnets.find argument 1 · 4082:50](../../interface/application.js#L4082) — Supplied to `appState.subnets.find` at L4082. · Owner: deleteSubnet@4081
 - [appState.subnets.filter argument 1 · 4084:54](../../interface/application.js#L4084) — Supplied to `appState.subnets.filter` at L4084. · Owner: deleteSubnet@4081
 - [deps.devices.map argument 1 · 4092:55](../../interface/application.js#L4092) — Supplied to `deps.devices.map` at L4092. · Owner: deleteSubnet@4081
@@ -1966,7 +1967,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [deps.allocations.map argument 1 · 4133:51](../../interface/application.js#L4133) — Supplied to `deps.allocations.map` at L4133. · Owner: deleteSubnet@4081
 - [deps.allocations.map(…).sort argument 1 · 4133:96](../../interface/application.js#L4133) — Supplied to `deps.allocations.map(…).sort` at L4133. · Owner: deleteSubnet@4081
 - [linked.map argument 1 · 4134:36](../../interface/application.js#L4134) — Supplied to `linked.map` at L4134. · Owner: deleteSubnet@4081
-- [confirmDeleteSubnet · 4141:9](../../interface/application.js#L4141) · Called from L9301
+- [confirmDeleteSubnet · 4141:9](../../interface/application.js#L4141) · Called from L9302
 - [appState.subnets.find argument 1 · 4143:50](../../interface/application.js#L4143) — Supplied to `appState.subnets.find` at L4143. · Owner: confirmDeleteSubnet@4141
 - [appState.vlans.filter argument 1 · 4149:96](../../interface/application.js#L4149) — Supplied to `appState.vlans.filter` at L4149. · Owner: confirmDeleteSubnet@4141
 - [deps.devices.map argument 1 · 4154:43](../../interface/application.js#L4154) — Supplied to `deps.devices.map` at L4154. · Owner: confirmDeleteSubnet@4141
@@ -1983,1057 +1984,1057 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [appState.vlans.some argument 1 · 4185:95](../../interface/application.js#L4185) — Supplied to `appState.vlans.some` at L4185. · Owner: deleteSubnetCommit@4169
 - [appState.subnets.some argument 1 · 4186:39](../../interface/application.js#L4186) — Supplied to `appState.subnets.some` at L4186. · Owner: deleteSubnetCommit@4169
 - [deps.devices.map argument 1 · 4190:54](../../interface/application.js#L4190) — Supplied to `deps.devices.map` at L4190. · Owner: deleteSubnetCommit@4169
-- [deleteVlan · 4199:9](../../interface/application.js#L4199) · Called from L9308
+- [deleteVlan · 4199:9](../../interface/application.js#L4199) · Called from L9309
 - [appState.vlans.find argument 1 · 4200:46](../../interface/application.js#L4200) — Supplied to `appState.vlans.find` at L4200. · Owner: deleteVlan@4199
 - [appState.subnets.filter argument 1 · 4205:59](../../interface/application.js#L4205) — Supplied to `appState.subnets.filter` at L4205. · Owner: deleteVlan@4199
 - [appState.vlans.filter argument 1 · 4216:56](../../interface/application.js#L4216) — Supplied to `appState.vlans.filter` at L4216. · Owner: deleteVlan@4199
-- [openIpModal · 4225:1](../../interface/application.js#L4225) — Builds template markup using `"ipam/open-ip-modal-3"`, `"ipam/open-ip-modal-1"`, `"ipam/open-ip-modal-2"`. · Called from L9309,9310,9412
+- [openIpModal · 4225:1](../../interface/application.js#L4225) — Builds template markup using `"ipam/open-ip-modal-3"`, `"ipam/open-ip-modal-1"`, `"ipam/open-ip-modal-2"`. · Called from L9310,9311,9413
 - [document.querySelectorAll(…).forEach argument 1 · 4238:212](../../interface/application.js#L4238) — Supplied to `document.querySelectorAll(…).forEach` at L4238. · Owner: openIpModal@4225
-- [handleIpSubmit · 4242:17](../../interface/application.js#L4242) · Called from L8537
+- [handleIpSubmit · 4242:17](../../interface/application.js#L4242) · Called from L8538
 - [openEquipmentSupplierModal · 4307:9](../../interface/application.js#L4307) · No resolved direct caller
-- [preserveDeviceFormDuringOptionsDialog · 4321:9](../../interface/application.js#L4321) · Called from L5345,5441,5579
-- [modalFormSnapshot · 4331:9](../../interface/application.js#L4331) · Called from L4352,4356,4456,11837,11848,12066
+- [preserveDeviceFormDuringOptionsDialog · 4321:9](../../interface/application.js#L4321) · Called from L5346,5442,5580
+- [modalFormSnapshot · 4331:9](../../interface/application.js#L4331) · Called from L4352,4356,4456,11838,11849,12067
 - [Array.from(…).filter argument 1 · 4333:25](../../interface/application.js#L4333) — Supplied to `Array.from(…).filter` at L4332. · Owner: modalFormSnapshot@4331
 - [Array.from(…).filter(…).map argument 1 · 4337:22](../../interface/application.js#L4337) — Supplied to `Array.from(…).filter(…).map` at L4332. · Owner: modalFormSnapshot@4331
-- [stockFormHasChanges · 4350:9](../../interface/application.js#L4350) · Called from L12073
-- [rememberModalForm · 4354:9](../../interface/application.js#L4354) · Called from L2426,2609,2742,3474,4531,7369,10244
-- [confirmDiscardDeviceFormChanges · 4359:9](../../interface/application.js#L4359) — Builds template markup using `"device-details/confirm-discard-device-form-changes-1"`. · Called from L3083,4457,12073
+- [stockFormHasChanges · 4350:9](../../interface/application.js#L4350) · Called from L12074
+- [rememberModalForm · 4354:9](../../interface/application.js#L4354) · Called from L2426,2609,2742,3474,4531,7370,10245
+- [confirmDiscardDeviceFormChanges · 4359:9](../../interface/application.js#L4359) — Builds template markup using `"device-details/confirm-discard-device-form-changes-1"`. · Called from L3083,4457,12074
 - [overlay.addEventListener argument 2 · 4373:61](../../interface/application.js#L4373) — Supplied to `overlay.addEventListener` at [4373](../../interface/application.js#L4373) for `keydown`. · Owner: confirmDiscardDeviceFormChanges@4359
-- [confirmRackPlacementCorrection · 4389:9](../../interface/application.js#L4389) · Called from L4642
+- [confirmRackPlacementCorrection · 4389:9](../../interface/application.js#L4389) · Called from L4643
 - [callback · 4391:32](../../interface/application.js#L4391) — Builds template markup using `"racks/confirm-rack-placement-correction-1"`. · Owner: confirmRackPlacementCorrection@4389 · No resolved direct caller
-- [resolveRackPlacementCorrection · 4408:9](../../interface/application.js#L4408) · Called from L4549,9239,9240
-- [keepEditingDeviceForm · 4417:9](../../interface/application.js#L4417) · Called from L4375,4550,9241
-- [discardDeviceFormChanges · 4423:9](../../interface/application.js#L4423) · Called from L9242
-- [returnToDeviceFormFromSubnet · 4429:9](../../interface/application.js#L4429) · Called from L4556,9476
+- [resolveRackPlacementCorrection · 4408:9](../../interface/application.js#L4408) · Called from L4550,9240,9241
+- [keepEditingDeviceForm · 4417:9](../../interface/application.js#L4417) · Called from L4375,4551,9242
+- [discardDeviceFormChanges · 4423:9](../../interface/application.js#L4423) · Called from L9243
+- [returnToDeviceFormFromSubnet · 4429:9](../../interface/application.js#L4429) · Called from L4557,9477
 - [closeModal argument 2 · 4431:31](../../interface/application.js#L4431) — Supplied to `closeModal` at [4431](../../interface/application.js#L4431) for `False`. · Owner: returnToDeviceFormFromSubnet@4429
 - [setTimeout argument 1 · 4434:32](../../interface/application.js#L4434) — Supplied to `setTimeout` at L4434. · Owner: closeModal argument 2@4431
-- [closeModal · 4438:9](../../interface/application.js#L4438) · Called from L1300,2462,2492,2639,2675,2757,2776,2857,3464,3486,3623,3783,4027,4144,4160,4165,4268,4300,4431,4457,4469,4559,4673,4677,4800,4902,5210,5243,5393,7436,7440,7442,7456,7805,8367,8408,8770,8799,9210,9216,9217,9376,9478 · Other refs interface/screens/migration.html:14
+- [closeModal · 4438:9](../../interface/application.js#L4438) · Called from L1300,2462,2492,2639,2675,2757,2776,2857,3464,3486,3623,3783,4027,4144,4160,4165,4268,4300,4431,4457,4469,4560,4674,4678,4801,4903,5211,5244,5394,7437,7441,7443,7457,7806,8368,8409,8771,8800,9211,9217,9218,9377,9479 · Other refs interface/screens/migration.html:14
 - [confirmDiscardDeviceFormChanges argument 1 · 4457:50](../../interface/application.js#L4457) — Supplied to `confirmDiscardDeviceFormChanges` at L4457. · Owner: closeModal@4438
-- [containModalScrolling · 4492:9](../../interface/application.js#L4492) · Called from L4510,4518,8701
-- [openModal · 4500:9](../../interface/application.js#L4500) · Called from L1282,2022,2397,2765,3427,4317,4606,4716,4817,5119,5195,5347,5382,5444,5581,7871,8042,8046,8348,8355,8396,9377
-- [document.addEventListener argument 2 · 4534:46](../../interface/application.js#L4534) — Supplied to `document.addEventListener` at [4534](../../interface/application.js#L4534) for `keydown`.
-- [Array.from(…).filter argument 1 · 4564:246](../../interface/application.js#L4564) — Supplied to `Array.from(…).filter` at L4564. · Owner: document.addEventListener argument 2@4534
-- [readRackDimension · 4578:9](../../interface/application.js#L4578) · Called from L4586,4594,4595
-- [formatRackDimension · 4585:9](../../interface/application.js#L4585) · Called from L2296
-- [rackPhysicalDetails · 4590:9](../../interface/application.js#L4590) · Called from L4602
-- [openRackModal · 4599:9](../../interface/application.js#L4599) — Builds template markup using `"racks/open-rack-modal-2"`, `"racks/open-rack-modal-1"`. · Called from L7437,9269,9270,9271
-- [appState.racks.find argument 1 · 4600:55](../../interface/application.js#L4600) — Supplied to `appState.racks.find` at L4600. · Owner: openRackModal@4599
-- [Array.from(…).filter argument 1 · 4605:96](../../interface/application.js#L4605) — Supplied to `Array.from(…).filter` at L4605. · Owner: openRackModal@4599
-- [Array.from(…).filter(…).sort argument 1 · 4605:136](../../interface/application.js#L4605) — Supplied to `Array.from(…).filter(…).sort` at L4605. · Owner: openRackModal@4599
-- [types.map argument 1 · 4606:581](../../interface/application.js#L4606) — Supplied to `types.map` at L4606. · Owner: openRackModal@4599
-- [heights.map argument 1 · 4606:766](../../interface/application.js#L4606) — Supplied to `heights.map` at L4606. · Owner: openRackModal@4599
-- [heightSelect.addEventListener argument 2 · 4608:91](../../interface/application.js#L4608) — Supplied to `heightSelect.addEventListener` at [4608](../../interface/application.js#L4608) for `change`. · Owner: openRackModal@4599
-- [handleRackSubmit · 4615:9](../../interface/application.js#L4615) · Called from L8538
-- [appState.racks.find argument 1 · 4618:55](../../interface/application.js#L4618) — Supplied to `appState.racks.find` at L4618. · Owner: handleRackSubmit@4615
-- [appState.devices.find argument 1 · 4639:58](../../interface/application.js#L4639) — Supplied to `appState.devices.find` at L4639. · Owner: handleRackSubmit@4615
-- [appState.rackAccessories || \[\].find argument 1 · 4640:77](../../interface/application.js#L4640) — Supplied to `appState.rackAccessories &#124;&#124; [].find` at L4640. · Owner: handleRackSubmit@4615
-- [appState.racks.find argument 1 · 4661:51](../../interface/application.js#L4661) — Supplied to `appState.racks.find` at L4661. · Owner: handleRackSubmit@4615
-- [setTimeout argument 1 · 4675:28](../../interface/application.js#L4675) — Supplied to `setTimeout` at L4675. · Owner: handleRackSubmit@4615
-- [deleteRack · 4682:9](../../interface/application.js#L4682) · Called from L9272
-- [appState.racks.find argument 1 · 4683:44](../../interface/application.js#L4683) — Supplied to `appState.racks.find` at L4683. · Owner: deleteRack@4682
-- [appState.devices.filter argument 1 · 4685:51](../../interface/application.js#L4685) — Supplied to `appState.devices.filter` at L4685. · Owner: deleteRack@4682
-- [appState.rackAccessories||\[\].some argument 1 · 4686:70](../../interface/application.js#L4686) — Supplied to `appState.rackAccessories&#124;&#124;[].some` at L4686. · Owner: deleteRack@4682
-- [appState.racks.filter argument 1 · 4693:50](../../interface/application.js#L4693) — Supplied to `appState.racks.filter` at L4693. · Owner: deleteRack@4682
-- [openRackSlotPlacementDialog · 4704:9](../../interface/application.js#L4704) — Builds template markup using `"racks/open-rack-slot-placement-dialog-1"`. · Called from L9292,9293,9294
-- [appState.racks.find argument 1 · 4708:46](../../interface/application.js#L4708) — Supplied to `appState.racks.find` at L4708. · Owner: openRackSlotPlacementDialog@4704
-- [appState.devices.filter argument 1 · 4711:53](../../interface/application.js#L4711) — Supplied to `appState.devices.filter` at L4711. · Owner: openRackSlotPlacementDialog@4704
-- [Object.entries(…).filter argument 1 · 4713:79](../../interface/application.js#L4713) — Supplied to `Object.entries(…).filter` at L4713. · Owner: openRackSlotPlacementDialog@4704
-- [devices.map argument 1 · 4716:335](../../interface/application.js#L4716) — Supplied to `devices.map` at L4716. · Owner: openRackSlotPlacementDialog@4704
-- [types.map argument 1 · 4716:473](../../interface/application.js#L4716) — Supplied to `types.map` at L4716. · Owner: openRackSlotPlacementDialog@4704
-- [refresh · 4727:13](../../interface/application.js#L4727) · Owner: openRackSlotPlacementDialog@4704 · Called from L4775
-- [label.querySelectorAll(…).forEach argument 1 · 4732:68](../../interface/application.js#L4732) — Supplied to `label.querySelectorAll(…).forEach` at L4732. · Owner: refresh@4727
-- [appState.devices.find argument 1 · 4737:54](../../interface/application.js#L4737) — Supplied to `appState.devices.find` at L4737. · Owner: refresh@4727
-- [form.addEventListener argument 2 · 4776:44](../../interface/application.js#L4776) — Supplied to `form.addEventListener` at [4776](../../interface/application.js#L4776) for `submit`. · Owner: openRackSlotPlacementDialog@4704
-- [openAssignDeviceModal · 4804:9](../../interface/application.js#L4804) — Builds template markup using `"device-details/open-assign-device-modal-1"`. · Called from L9284,9289,9295
-- [appState.racks.find argument 1 · 4808:46](../../interface/application.js#L4808) — Supplied to `appState.racks.find` at L4808. · Owner: openAssignDeviceModal@4804
-- [appState.devices.find argument 1 · 4810:52](../../interface/application.js#L4810) — Supplied to `appState.devices.find` at L4810. · Owner: openAssignDeviceModal@4804
-- [appState.devices.find argument 1 · 4812:72](../../interface/application.js#L4812) — Supplied to `appState.devices.find` at L4812. · Owner: openAssignDeviceModal@4804
-- [appState.devices.filter argument 1 · 4814:63](../../interface/application.js#L4814) — Supplied to `appState.devices.filter` at L4814. · Owner: openAssignDeviceModal@4804
-- [unassignedDevices.sort argument 1 · 4815:50](../../interface/application.js#L4815) — Supplied to `unassignedDevices.sort` at L4815. · Owner: openAssignDeviceModal@4804
-- [unassignedDevices.map argument 1 · 4817:420](../../interface/application.js#L4817) — Supplied to `unassignedDevices.map` at L4817. · Owner: openAssignDeviceModal@4804
-- [refresh · 4821:29](../../interface/application.js#L4821) · Owner: openAssignDeviceModal@4804 · No resolved direct caller
-- [refreshAssignStartPositions · 4828:9](../../interface/application.js#L4828) · Called from L4821,4824
-- [appState.devices.find argument 1 · 4832:50](../../interface/application.js#L4832) — Supplied to `appState.devices.find` at L4832. · Owner: refreshAssignStartPositions@4828
-- [appState.racks.find argument 1 · 4833:46](../../interface/application.js#L4833) — Supplied to `appState.racks.find` at L4833. · Owner: refreshAssignStartPositions@4828
-- [available.reduce argument 1 · 4858:34](../../interface/application.js#L4858) — Supplied to `available.reduce` at L4858. · Owner: refreshAssignStartPositions@4828
-- [handleAssignSubmit · 4862:9](../../interface/application.js#L4862) · Called from L8539
-- [appState.devices.find argument 1 · 4874:50](../../interface/application.js#L4874) — Supplied to `appState.devices.find` at L4874. · Owner: handleAssignSubmit@4862
-- [unassignDevice · 4907:9](../../interface/application.js#L4907) · Called from L9296
-- [appState.devices.find argument 1 · 4908:50](../../interface/application.js#L4908) — Supplied to `appState.devices.find` at L4908. · Owner: unassignDevice@4907
-- [getSubnetForIp · 4924:9](../../interface/application.js#L4924) · Called from L5021,5127,5266,7290,7645,7691
-- [appState.subnets.find argument 1 · 4926:42](../../interface/application.js#L4926) — Supplied to `appState.subnets.find` at L4926. · Owner: getSubnetForIp@4924
-- [refreshDeviceIpOptions · 4928:9](../../interface/application.js#L4928) · Called from L5024,7355
-- [appState.subnets.find argument 1 · 4937:50](../../interface/application.js#L4937) — Supplied to `appState.subnets.find` at L4937. · Owner: refreshDeviceIpOptions@4928
-- [appState.devices.forEach argument 1 · 4956:38](../../interface/application.js#L4956) — Supplied to `appState.devices.forEach` at L4956. · Owner: refreshDeviceIpOptions@4928
-- [appState.devices.some argument 1 · 4962:81](../../interface/application.js#L4962) — Supplied to `appState.devices.some` at L4962. · Owner: refreshDeviceIpOptions@4928
-- [available.map argument 1 · 4968:31](../../interface/application.js#L4968) — Supplied to `available.map` at L4968. · Owner: refreshDeviceIpOptions@4928
-- [handleDeviceIpSelection · 4975:9](../../interface/application.js#L4975) · Called from L8626
-- [getDeviceSubnetTopLevelBlock · 4984:9](../../interface/application.js#L4984) · Called from L4999,7295
-- [appState.subnets.find argument 1 · 4989:49](../../interface/application.js#L4989) — Supplied to `appState.subnets.find` at L4989. · Owner: getDeviceSubnetTopLevelBlock@4984
-- [refreshDeviceSubnetSelectionCascade · 4993:9](../../interface/application.js#L4993) · Called from L7354,8628
-- [appState.subnets.find argument 1 · 4997:50](../../interface/application.js#L4997) — Supplied to `appState.subnets.find` at L4997. · Owner: refreshDeviceSubnetSelectionCascade@4993
-- [inside · 5000:26](../../interface/application.js#L5000) · Owner: refreshDeviceSubnetSelectionCascade@4993 · Called from L5007 · Other refs interface/screens/settings.html:250; interface/screens/racks.html:14; interface/screens/shared.html:7; interface/screens/ipam.html:384
-- [appState.subnets.find argument 1 · 5004:132](../../interface/application.js#L5004) — Supplied to `appState.subnets.find` at L5004. · Owner: inside@5000
-- [appState.subnets.filter argument 1 · 5007:52](../../interface/application.js#L5007) — Supplied to `appState.subnets.filter` at L5007. · Owner: refreshDeviceSubnetSelectionCascade@4993
-- [networks.map argument 1 · 5008:90](../../interface/application.js#L5008) — Supplied to `networks.map` at L5008. · Owner: refreshDeviceSubnetSelectionCascade@4993
-- [networks.some argument 1 · 5009:30](../../interface/application.js#L5009) — Supplied to `networks.some` at L5009. · Owner: refreshDeviceSubnetSelectionCascade@4993
-- [appState.subnets.find argument 1 · 5010:49](../../interface/application.js#L5010) — Supplied to `appState.subnets.find` at L5010. · Owner: refreshDeviceSubnetSelectionCascade@4993
-- [handleDeviceSubnetChange · 5018:9](../../interface/application.js#L5018) · Called from L5012,8630
-- [appState.subnets.find argument 1 · 5021:48](../../interface/application.js#L5021) — Supplied to `appState.subnets.find` at L5021. · Owner: handleDeviceSubnetChange@5018
-- [updateDeviceRackLimits · 5027:9](../../interface/application.js#L5027) · Called from L7363
-- [appState.racks.find argument 1 · 5035:46](../../interface/application.js#L5035) — Supplied to `appState.racks.find` at L5035. · Owner: updateDeviceRackLimits@5027
-- [available.map argument 1 · 5059:93](../../interface/application.js#L5059) — Supplied to `available.map` at L5059. · Owner: updateDeviceRackLimits@5027
-- [toggleDeviceMountType · 5071:9](../../interface/application.js#L5071) · Called from L6727,8623
-- [getDeviceDetailFieldLabel · 5095:9](../../interface/application.js#L5095) · Called from L5112,5153
-- [\[...getConfiguredServerServiceCatalogueEntries(), ...builtInServerServiceSuggestions, ...getAvailabl.find argument 1 · 5097:163](../../interface/application.js#L5097) — Supplied to `[...getConfiguredServerServiceCatalogueEntries(), ...builtInServerServiceSuggestions, ...getAvailabl.find` at L5097. · Owner: getDeviceDetailFieldLabel@5095
-- [buildDeviceDetailRows · 5100:9](../../interface/application.js#L5100) · Called from L5141
-- [getAvailableSoftwareCatalogueEntries(…).map argument 1 · 5106:153](../../interface/application.js#L5106) — Supplied to `getAvailableSoftwareCatalogueEntries(…).map` at L5106. · Owner: buildDeviceDetailRows@5100
-- [\[...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()\].map argument 1 · 5107:128](../../interface/application.js#L5107) — Supplied to `[...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map` at L5107. · Owner: buildDeviceDetailRows@5100
-- [allKeys.filter argument 1 · 5108:41](../../interface/application.js#L5108) — Supplied to `allKeys.filter` at L5108. · Owner: buildDeviceDetailRows@5100
-- [\[...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()\].some argument 1 · 5108:240](../../interface/application.js#L5108) — Supplied to `[...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some` at L5108. · Owner: allKeys.filter argument 1@5108
-- [allKeys.filter(…).map argument 1 · 5109:22](../../interface/application.js#L5109) — Supplied to `allKeys.filter(…).map` at L5108. · Owner: buildDeviceDetailRows@5100
-- [openDeviceReviewModal · 5118:9](../../interface/application.js#L5118) · Called from L5180,7295,10587
-- [openDeviceDetailView · 5123:9](../../interface/application.js#L5123) — Builds template markup using `"device-details/hypervisor-notice-1"`, `"devices/hosting-section-2"`, `"devices/open-device-detail-view-7"`, `"devices/open-device-detail-view-1"`, `"devices/open-device-detail-view-3"`, `"devices/open-device-detail-view-2"`, `"device-details/link-ipam-action"`, `"devices/open-device-detail-view-4"`, `"devices/open-device-detail-view-5"`, `"devices/open-device-detail-view-6"`, `"devices/device-tickets-panel"`, `"devices/device-assigned-panel"`. · Called from L1635,5212,9209,9214,9407,9210
-- [appState.devices.find argument 1 · 5124:45](../../interface/application.js#L5124) — Supplied to `appState.devices.find` at L5124. · Owner: openDeviceDetailView@5123
-- [appState.racks.find argument 1 · 5126:46](../../interface/application.js#L5126) — Supplied to `appState.racks.find` at L5126. · Owner: openDeviceDetailView@5123
-- [safe · 5133:26](../../interface/application.js#L5133) · Owner: openDeviceDetailView@5123 · Called from L5134,5138,5170,5180,5184,5145,5149,5153,5167 · Other refs interface/screens/settings.html:46,61; interface/screens/migration.html:1,7; interface/screens/shared.html:53,61,161,169
-- [field · 5134:27](../../interface/application.js#L5134) — Builds template markup using `"devices/field-1"`. · Owner: openDeviceDetailView@5123 · Called from L5136,5174,5175,5176,5177,5181,5183,5184,5151,5153 · Other refs interface/screens/device-details.html:16,20,21,36,39,59,60,69,92,94,102,103,104,109,118,119,120,121,125,130,222,224,251,252,254; interface/screens/settings.html:1,79,80,81,86,87,93,94,99,110,197,199,200,202,203,265,266,283,299,323,324,340; interface/screens/device-management.html:18,22,37,60,62,64,74,101,103,134,173,179,209,255,258,284; interface/screens/devices.html:21,138,148,231,243,251,265,267,269,271; interface/screens/racks.html:137,237,238,239,240,242,243,263,264,265,266,267,268,269,270,288,289,290,292,293,294,295; interface/screens/shared.html:126,127,128,129,136,145,146,148; interface/screens/audit-trail.html:18,19,20,21,28,61; interface/screens/ipam.html:321,324,327,334,338,377,386,389,392,395,398,402,408,430,443,450,453,471,472,473,474,475,477,478,479,480,481; interface/screens/users.html:11,13,34,35,36,59,70,71; interface/screens/service-desk.html:29,30; interface/screens/my-account.html:1,3,38,39,40,41,42,64,92,96,110,114,121
-- [section · 5139:29](../../interface/application.js#L5139) — Builds template markup using `"devices/section-3"`, `"devices/section-1"`, `"devices/section-2"`. · Owner: openDeviceDetailView@5123 · Called from L5166,5170,5173,5180,5182,5184 · Other refs interface/screens/device-details.html:58,98,99,107,109,125,130,184,197,211,220,224,227,232,236,248; interface/screens/navigation.html:7; interface/screens/settings.html:3,5,31,69,70,77,91,97,117,118,125,126,130,131,134,136,145,154,176,190,191,194,206,209,222,224,236,259,260,277,278,294,307,318,326,327,332; interface/screens/device-inventory.html:1,35; interface/screens/migration.html:1,3,5; interface/screens/dashboard.html:13,102,107,109,113,120,124,134,136,152,195,197,202,204,242,265,266,279; interface/screens/device-management.html:50,52,87,97,126,132,147,251; interface/screens/devices.html:88,111,124,130,132,134,150,152,154,158,160,173,175,199; interface/screens/racks.html:12,14,52,58,68,76,80,162,191,195,196,199,200,202,205,206,208,209,215; interface/screens/shared.html:5,13,15,22,29,36,59,67,98,119,131,138; interface/screens/audit-trail.html:5,6,7,9,14,15,16,25,26,27,30,31,32,36,54,61; interface/screens/ipam.html:16,18,26,37,49,70,75,82,88,113,130,237,243; interface/screens/users.html:1,3,5,7,15,21,31,32,40,42,48,59; interface/screens/service-desk.html:10,16,17,48,49,83,101,107,108,140,145,156; interface/screens/my-account.html:14,15,17,18,20,22,51,54,59,62,63,67,69,83,84,99,106,117
-- [getDeviceSoftwareSuggestions(…).map argument 1 · 5143:104](../../interface/application.js#L5143) — Supplied to `getDeviceSoftwareSuggestions(…).map` at L5143. · Owner: openDeviceDetailView@5123
-- [getDeviceSoftwareCatalogueEntries(…).filter argument 1 · 5144:97](../../interface/application.js#L5144) — Supplied to `getDeviceSoftwareCatalogueEntries(…).filter` at L5144. · Owner: openDeviceDetailView@5123
-- [softwareEntries.sort argument 1 · 5145:58](../../interface/application.js#L5145) — Supplied to `softwareEntries.sort` at L5145. · Owner: openDeviceDetailView@5123
-- [softwareEntries.sort(…).map argument 1 · 5145:156](../../interface/application.js#L5145) — Supplied to `softwareEntries.sort(…).map` at L5145. · Owner: openDeviceDetailView@5123
-- [getConfiguredServerServiceCatalogueEntries(…).filter argument 1 · 5148:143](../../interface/application.js#L5148) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).filter` at L5148. · Owner: openDeviceDetailView@5123
-- [\[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter argument 1 · 5148:166](../../interface/application.js#L5148) — Supplied to `[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter` at L5148. · Owner: openDeviceDetailView@5123
-- [all.findIndex argument 1 · 5148:191](../../interface/application.js#L5148) — Supplied to `all.findIndex` at L5148. · Owner: \[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter argument 1@5148
-- [\[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter argument 1 · 5148:221](../../interface/application.js#L5148) — Supplied to `[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter` at L5148. · Owner: openDeviceDetailView@5123
-- [\[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter(…).sort argument 1 · 5148:318](../../interface/application.js#L5148) — Supplied to `[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter(…).sort` at L5148. · Owner: openDeviceDetailView@5123
-- [serverServiceEntries.map argument 1 · 5149:59](../../interface/application.js#L5149) — Supplied to `serverServiceEntries.map` at L5149. · Owner: openDeviceDetailView@5123
-- [\[\['Operating System',getEffectiveDevicePlatform(d)\],\['OS Version',getEffectiveDevicePlatformVersion(.filter argument 1 · 5151:223](../../interface/application.js#L5151) — Supplied to `[['Operating System',getEffectiveDevicePlatform(d)],['OS Version',getEffectiveDevicePlatformVersion(.filter` at L5151. · Owner: openDeviceDetailView@5123
-- [\[\['Operating System',getEffectiveDevicePlatform(d)\],\['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter argument 1 · 5151:394](../../interface/application.js#L5151) — Supplied to `[['Operating System',getEffectiveDevicePlatform(d)],['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter` at L5151. · Owner: openDeviceDetailView@5123
-- [\[\['Operating System',getEffectiveDevicePlatform(d)\],\['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter(…).map argument 1 · 5151:455](../../interface/application.js#L5151) — Supplied to `[['Operating System',getEffectiveDevicePlatform(d)],['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter(…).map` at L5151. · Owner: openDeviceDetailView@5123
-- [historicalSnapshots.map argument 1 · 5153:57](../../interface/application.js#L5153) — Supplied to `historicalSnapshots.map` at L5153. · Owner: openDeviceDetailView@5123
-- [Object.entries(…).map argument 1 · 5153:211](../../interface/application.js#L5153) — Supplied to `Object.entries(…).map` at L5153. · Owner: historicalSnapshots.map argument 1@5153
-- [appState.devices.filter argument 1 · 5156:43](../../interface/application.js#L5156) — Supplied to `appState.devices.filter` at L5156. · Owner: openDeviceDetailView@5123
-- [hostedGuests.map argument 1 · 5167:40](../../interface/application.js#L5167) — Supplied to `hostedGuests.map` at L5167. · Owner: openDeviceDetailView@5123
-- [appState.devices.find argument 1 · 5170:160](../../interface/application.js#L5170) — Supplied to `appState.devices.find` at L5170. · Owner: openDeviceDetailView@5123
-- [appState.devices.some argument 1 · 5170:325](../../interface/application.js#L5170) — Supplied to `appState.devices.some` at L5170. · Owner: openDeviceDetailView@5123
-- [\[\['overview','Overview'\],...(showVirtualMachinesTab ? \[\['virtual-machines','Virtual Machines'\]\] : \[\].map argument 1 · 5180:649](../../interface/application.js#L5180) — Supplied to `[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : [].map` at L5180. · Owner: openDeviceDetailView@5123
-- [appState.devices.find argument 1 · 5184:2264](../../interface/application.js#L5184) — Supplied to `appState.devices.find` at L5184. · Owner: openDeviceDetailView@5123
-- [confirmUninstallOfArchivedSoftware · 5191:9](../../interface/application.js#L5191) — Builds template markup using `"device-management/confirm-uninstall-of-archived-software-1"`, `"device-management/confirm-uninstall-of-archived-software-2"`. · Called from L9212
-- [appState.devices.find argument 1 · 5192:48](../../interface/application.js#L5192) — Supplied to `appState.devices.find` at L5192. · Owner: confirmUninstallOfArchivedSoftware@5191
-- [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 5193:73](../../interface/application.js#L5193) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L5193. · Owner: confirmUninstallOfArchivedSoftware@5191
-- [recordUninstallOfArchivedSoftware · 5197:9](../../interface/application.js#L5197) · Called from L9213
-- [appState.devices.find argument 1 · 5198:48](../../interface/application.js#L5198) — Supplied to `appState.devices.find` at L5198. · Owner: recordUninstallOfArchivedSoftware@5197
-- [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 5199:73](../../interface/application.js#L5199) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L5199. · Owner: recordUninstallOfArchivedSoftware@5197
-- [selectDeviceDetailsTab · 5216:9](../../interface/application.js#L5216) · Called from L1636,5213,9211,10592,10622,12026,12036,12061,12062,12063
-- [root.querySelectorAll(…).forEach argument 1 · 5221:68](../../interface/application.js#L5221) — Supplied to `root.querySelectorAll(…).forEach` at L5221. · Owner: selectDeviceDetailsTab@5216
-- [root.querySelectorAll(…).forEach argument 1 · 5222:66](../../interface/application.js#L5222) — Supplied to `root.querySelectorAll(…).forEach` at L5222. · Owner: selectDeviceDetailsTab@5216
-- [navigateToDeviceRack · 5235:9](../../interface/application.js#L5235) · Called from L9218
-- [appState.devices.find argument 1 · 5236:45](../../interface/application.js#L5236) — Supplied to `appState.devices.find` at L5236. · Owner: navigateToDeviceRack@5235
-- [appState.racks.some argument 1 · 5237:52](../../interface/application.js#L5237) — Supplied to `appState.racks.some` at L5237. · Owner: navigateToDeviceRack@5235
-- [appState.racks.find argument 1 · 5238:50](../../interface/application.js#L5238) — Supplied to `appState.racks.find` at L5238. · Owner: navigateToDeviceRack@5235
-- [requestAnimationFrame argument 1 · 5248:35](../../interface/application.js#L5248) — Supplied to `requestAnimationFrame` at L5248. · Owner: navigateToDeviceRack@5235
-- [requestAnimationFrame argument 1 · 5248:63](../../interface/application.js#L5248) — Supplied to `requestAnimationFrame` at L5248. · Owner: requestAnimationFrame argument 1@5248
-- [Array.from(…).find argument 1 · 5250:27](../../interface/application.js#L5250) — Supplied to `Array.from(…).find` at L5249. · Owner: requestAnimationFrame argument 1@5248
-- [target.addEventListener argument 2 · 5259:57](../../interface/application.js#L5259) — Supplied to `target.addEventListener` at [5259](../../interface/application.js#L5259) for `animationend`. · Owner: requestAnimationFrame argument 1@5248
-- [duplicateDevice · 5263:9](../../interface/application.js#L5263) · Called from L9216,9219
-- [appState.racks.find argument 1 · 5284:50](../../interface/application.js#L5284) — Supplied to `appState.racks.find` at L5284. · Owner: duplicateDevice@5263
-- [getConfiguredServerServiceCatalogueEntries · 5333:9](../../interface/application.js#L5333) · Called from L2849,2851,2860,2869,5097,5107,5148,5339,5346,5357,5390,5896
-- [getAvailableServerServiceCatalogueEntries · 5338:9](../../interface/application.js#L5338) · Called from L2838,2862,2870,5148,5343,5377,5385,5844,6081,6084
-- [saved.map argument 1 · 5340:44](../../interface/application.js#L5340) — Supplied to `saved.map` at L5340. · Owner: getAvailableServerServiceCatalogueEntries@5338
-- [saved.filter argument 1 · 5341:37](../../interface/application.js#L5341) — Supplied to `saved.filter` at L5341. · Owner: getAvailableServerServiceCatalogueEntries@5338
-- [builtInServerServiceSuggestions.filter argument 1 · 5341:102](../../interface/application.js#L5341) — Supplied to `builtInServerServiceSuggestions.filter` at L5341. · Owner: getAvailableServerServiceCatalogueEntries@5338
-- [\[...saved.filter(item=&gt;!item.archived), ...builtInServerServiceSuggestions.filter(item =&gt; !keys.has(.sort argument 1 · 5341:137](../../interface/application.js#L5341) — Supplied to `[...saved.filter(item=>!item.archived), ...builtInServerServiceSuggestions.filter(item => !keys.has(.sort` at L5341. · Owner: getAvailableServerServiceCatalogueEntries@5338
-- [getAvailableServerServiceFieldKeys · 5343:9](../../interface/application.js#L5343) · Called from L5106,5734,5741,6080,6086,7530
-- [getAvailableServerServiceCatalogueEntries(…).map argument 1 · 5343:112](../../interface/application.js#L5343) — Supplied to `getAvailableServerServiceCatalogueEntries(…).map` at L5343. · Owner: getAvailableServerServiceFieldKeys@5343
-- [openServerServiceManager · 5344:9](../../interface/application.js#L5344) — Builds template markup using `"device-management/open-server-service-manager-3"`. · Called from L5374,9232
-- [getConfiguredServerServiceCatalogueEntries(…).filter argument 1 · 5346:77](../../interface/application.js#L5346) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).filter` at L5346. · Owner: openServerServiceManager@5344
-- [items.map argument 1 · 5347:108](../../interface/application.js#L5347) — Supplied to `items.map` at L5347. · Owner: openServerServiceManager@5344
-- [captureServerServiceSelections · 5349:9](../../interface/application.js#L5349) · Called from L4446,5356
-- [document.querySelectorAll(…).forEach argument 1 · 5351:79](../../interface/application.js#L5351) — Supplied to `document.querySelectorAll(…).forEach` at L5351. · Owner: captureServerServiceSelections@5349
-- [updateServerServiceCatalogue · 5355:9](../../interface/application.js#L5355) · Called from L9233,9234,9235
-- [getConfiguredServerServiceCatalogueEntries(…).map argument 1 · 5357:74](../../interface/application.js#L5357) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).map` at L5357. · Owner: updateServerServiceCatalogue@5355
-- [items.find argument 1 · 5358:34](../../interface/application.js#L5358) — Supplied to `items.find` at L5358. · Owner: updateServerServiceCatalogue@5355
-- [items.some argument 1 · 5364:48](../../interface/application.js#L5364) — Supplied to `items.some` at L5364. · Owner: updateServerServiceCatalogue@5355
-- [Object.keys(…).forEach argument 1 · 5373:130](../../interface/application.js#L5373) — Supplied to `Object.keys(…).forEach` at L5373. · Owner: updateServerServiceCatalogue@5355
-- [confirmServerServiceArchive · 5376:9](../../interface/application.js#L5376) — Builds template markup using `"device-management/confirm-server-service-archive-1"`, `"device-management/confirm-server-service-archive-2"`. · Called from L5365,9176
-- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 5377:74](../../interface/application.js#L5377) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L5377. · Owner: confirmServerServiceArchive@5376
-- [appState.devices.filter argument 1 · 5379:49](../../interface/application.js#L5379) — Supplied to `appState.devices.filter` at L5379. · Owner: confirmServerServiceArchive@5376
-- [users.slice(…).map argument 1 · 5381:46](../../interface/application.js#L5381) — Supplied to `users.slice(…).map` at L5381. · Owner: confirmServerServiceArchive@5376
-- [archiveServerService · 5384:9](../../interface/application.js#L5384) · Called from L9236
-- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 5385:74](../../interface/application.js#L5385) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L5385. · Owner: archiveServerService@5384
-- [appState.devices.filter argument 1 · 5387:52](../../interface/application.js#L5387) — Supplied to `appState.devices.filter` at L5387. · Owner: archiveServerService@5384
-- [assigned.slice(…).map argument 1 · 5388:93](../../interface/application.js#L5388) — Supplied to `assigned.slice(…).map` at L5388. · Owner: archiveServerService@5384
-- [saved.some argument 1 · 5391:49](../../interface/application.js#L5391) — Supplied to `saved.some` at L5391. · Owner: archiveServerService@5384
-- [saved.map argument 1 · 5391:75](../../interface/application.js#L5391) — Supplied to `saved.map` at L5391. · Owner: archiveServerService@5384
-- [getHardwareSeedPreferences · 5410:9](../../interface/application.js#L5410) · Called from L2408,2433,2470,2485,2486,2538,2543,2546,2647,2648,2665,2667,2688,2693,2706,5415,5537,5970
-- [getVisibleBuiltInHardwareSuggestions · 5414:9](../../interface/application.js#L5414) · Called from L2535,2573,2592,2621,2669,5533,5970,5978
-- [Object.entries(…).forEach argument 1 · 5416:64](../../interface/application.js#L5416) — Supplied to `Object.entries(…).forEach` at L5416. · Owner: getVisibleBuiltInHardwareSuggestions@5414
-- [Object.entries(…).forEach argument 1 · 5418:48](../../interface/application.js#L5418) — Supplied to `Object.entries(…).forEach` at L5418. · Owner: Object.entries(…).forEach argument 1@5416
-- [models.flatMap argument 1 · 5423:56](../../interface/application.js#L5423) — Supplied to `models.flatMap` at L5423. · Owner: Object.entries(…).forEach argument 1@5418
-- [getConfiguredHardwareCatalogueEntries · 5432:9](../../interface/application.js#L5432) · Called from L2405,2413,2429,2487,2547,2556,2574,2590,2592,2613,2670,2700,2719,5443,5448,5535,5963
-- [getSelectedHardwareCatalogueDeviceType · 5436:9](../../interface/application.js#L5436) · Called from L5440,5442,5447
-- [openHardwareCatalogueManager · 5439:9](../../interface/application.js#L5439) — Builds template markup using `"device-management/open-hardware-catalogue-manager-2"`. · Called from L5472,9221
-- [getConfiguredHardwareCatalogueEntries(…).filter argument 1 · 5443:72](../../interface/application.js#L5443) — Supplied to `getConfiguredHardwareCatalogueEntries(…).filter` at L5443. · Owner: openHardwareCatalogueManager@5439
-- [items.map argument 1 · 5444:164](../../interface/application.js#L5444) — Supplied to `items.map` at L5444. · Owner: openHardwareCatalogueManager@5439
-- [updateHardwareCatalogue · 5446:9](../../interface/application.js#L5446) · Called from L9222,9223,9224
-- [getConfiguredHardwareCatalogueEntries(…).map argument 1 · 5448:69](../../interface/application.js#L5448) — Supplied to `getConfiguredHardwareCatalogueEntries(…).map` at L5448. · Owner: updateHardwareCatalogue@5446
-- [items.find argument 1 · 5449:36](../../interface/application.js#L5449) — Supplied to `items.find` at L5449. · Owner: updateHardwareCatalogue@5446
-- [items.some argument 1 · 5464:31](../../interface/application.js#L5464) — Supplied to `items.some` at L5464. · Owner: updateHardwareCatalogue@5446
-- [items.findIndex argument 1 · 5468:47](../../interface/application.js#L5468) — Supplied to `items.findIndex` at L5468. · Owner: updateHardwareCatalogue@5446
-- [isVirtualDeviceForm · 5474:9](../../interface/application.js#L5474) · Called from L1232,5078,5480,5962,6517,6719,6720,6721,6788,7405,7623
-- [updateVirtualHardwareFieldVisibility · 5478:9](../../interface/application.js#L5478) · Called from L5525,6681,7365
-- [document.querySelectorAll(…).forEach argument 1 · 5494:100](../../interface/application.js#L5494) — Supplied to `document.querySelectorAll(…).forEach` at L5494. · Owner: updateVirtualHardwareFieldVisibility@5478
-- [\['physical-manufacturer','physical-model'\].forEach argument 1 · 5518:64](../../interface/application.js#L5518) — Supplied to `['physical-manufacturer','physical-model'].forEach` at L5518. · Owner: updateVirtualHardwareFieldVisibility@5478
-- [refreshHardwareSuggestions · 5523:9](../../interface/application.js#L5523) · Called from L5568,5996,6508,7328,7331,10284
-- [appState.devices.filter argument 1 · 5534:51](../../interface/application.js#L5534) — Supplied to `appState.devices.filter` at L5534. · Owner: refreshHardwareSuggestions@5523
-- [getConfiguredHardwareCatalogueEntries(…).filter argument 1 · 5535:74](../../interface/application.js#L5535) — Supplied to `getConfiguredHardwareCatalogueEntries(…).filter` at L5535. · Owner: refreshHardwareSuggestions@5523
-- [related.map argument 1 · 5536:72](../../interface/application.js#L5536) — Supplied to `related.map` at L5536. · Owner: refreshHardwareSuggestions@5523
-- [catalog.map argument 1 · 5536:141](../../interface/application.js#L5536) — Supplied to `catalog.map` at L5536. · Owner: refreshHardwareSuggestions@5523
-- [\['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'\].forEach argument 1 · 5537:105](../../interface/application.js#L5537) — Supplied to `['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'].forEach` at L5537. · Owner: refreshHardwareSuggestions@5523
-- [\[...makers\].sort argument 1 · 5539:48](../../interface/application.js#L5539) — Supplied to `[...makers].sort` at L5539. · Owner: refreshHardwareSuggestions@5523
-- [makerValues.map argument 1 · 5540:100](../../interface/application.js#L5540) — Supplied to `makerValues.map` at L5540. · Owner: refreshHardwareSuggestions@5523
-- [makerValues.find argument 1 · 5541:50](../../interface/application.js#L5541) — Supplied to `makerValues.find` at L5541. · Owner: refreshHardwareSuggestions@5523
-- [catalog.filter argument 1 · 5545:49](../../interface/application.js#L5545) — Supplied to `catalog.filter` at L5545. · Owner: refreshHardwareSuggestions@5523
-- [catalog.filter(…).map argument 1 · 5545:115](../../interface/application.js#L5545) — Supplied to `catalog.filter(…).map` at L5545. · Owner: refreshHardwareSuggestions@5523
-- [Object.entries(…).forEach argument 1 · 5546:43](../../interface/application.js#L5546) — Supplied to `Object.entries(…).forEach` at L5546. · Owner: refreshHardwareSuggestions@5523
-- [values.forEach argument 1 · 5546:127](../../interface/application.js#L5546) — Supplied to `values.forEach` at L5546. · Owner: Object.entries(…).forEach argument 1@5546
-- [related.forEach argument 1 · 5547:29](../../interface/application.js#L5547) — Supplied to `related.forEach` at L5547. · Owner: refreshHardwareSuggestions@5523
-- [\[...models\].sort argument 1 · 5549:48](../../interface/application.js#L5549) — Supplied to `[...models].sort` at L5549. · Owner: refreshHardwareSuggestions@5523
-- [modelValues.map argument 1 · 5550:93](../../interface/application.js#L5550) — Supplied to `modelValues.map` at L5550. · Owner: refreshHardwareSuggestions@5523
-- [modelValues.find argument 1 · 5551:50](../../interface/application.js#L5551) — Supplied to `modelValues.find` at L5551. · Owner: refreshHardwareSuggestions@5523
-- [handleHardwareSelectionChange · 5557:9](../../interface/application.js#L5557) · Called from L7325
-- [getConfiguredSoftwareCatalogueEntries · 5574:9](../../interface/application.js#L5574) · Called from L2730,2732,2747,2760,2769,2773,2780,2783,2788,2812,2815,2931,5108,5193,5199,5577,5580,5591,5629,5700,5894
-- [getConfiguredSoftwareCatalogueFieldKeys · 5577:9](../../interface/application.js#L5577) · Called from L7531
-- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5577:111](../../interface/application.js#L5577) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5577. · Owner: getConfiguredSoftwareCatalogueFieldKeys@5577
-- [openConfiguredSoftwareCatalogueManager · 5578:9](../../interface/application.js#L5578) — Builds template markup using `"device-management/open-configured-software-catalogue-manager-3"`. · Called from L5607,9228
-- [getConfiguredSoftwareCatalogueEntries(…).filter argument 1 · 5580:72](../../interface/application.js#L5580) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).filter` at L5580. · Owner: openConfiguredSoftwareCatalogueManager@5578
-- [items.map argument 1 · 5581:123](../../interface/application.js#L5581) — Supplied to `items.map` at L5581. · Owner: openConfiguredSoftwareCatalogueManager@5578
-- [captureInstalledSoftwareSelections · 5583:9](../../interface/application.js#L5583) · Called from L4445,5590
-- [document.querySelectorAll(…).forEach argument 1 · 5585:83](../../interface/application.js#L5585) — Supplied to `document.querySelectorAll(…).forEach` at L5585. · Owner: captureInstalledSoftwareSelections@5583
-- [updateConfiguredSoftwareCatalogue · 5589:9](../../interface/application.js#L5589) · Called from L9229,9230,9231
-- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5591:69](../../interface/application.js#L5591) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5591. · Owner: updateConfiguredSoftwareCatalogue@5589
-- [items.find argument 1 · 5592:34](../../interface/application.js#L5592) — Supplied to `items.find` at L5592. · Owner: updateConfiguredSoftwareCatalogue@5589
-- [items.some argument 1 · 5599:46](../../interface/application.js#L5599) — Supplied to `items.some` at L5599. · Owner: updateConfiguredSoftwareCatalogue@5589
-- [items.findIndex argument 1 · 5604:47](../../interface/application.js#L5604) — Supplied to `items.findIndex` at L5604. · Owner: updateConfiguredSoftwareCatalogue@5589
-- [Object.keys(…).forEach argument 1 · 5606:132](../../interface/application.js#L5606) — Supplied to `Object.keys(…).forEach` at L5606. · Owner: updateConfiguredSoftwareCatalogue@5589
-- [createBuiltInSoftwareCatalogueKey · 5627:9](../../interface/application.js#L5627) · Called from L2730,2735,2749,2753,2760,2769,2789,2791,5633,5684,5701,5753
-- [getAvailableSoftwareCatalogueEntries · 5628:9](../../interface/application.js#L5628) · Called from L2782,2794,5097,5106,5108,5682,5729,5740,6080,6081,6084,6086,7531
-- [configured.filter argument 1 · 5630:44](../../interface/application.js#L5630) — Supplied to `configured.filter` at L5630. · Owner: getAvailableSoftwareCatalogueEntries@5628
-- [configured.map argument 1 · 5631:48](../../interface/application.js#L5631) — Supplied to `configured.map` at L5631. · Owner: getAvailableSoftwareCatalogueEntries@5628
-- [configured.map argument 1 · 5632:57](../../interface/application.js#L5632) — Supplied to `configured.map` at L5632. · Owner: getAvailableSoftwareCatalogueEntries@5628
-- [builtInSoftwareSuggestions.filter argument 1 · 5633:68](../../interface/application.js#L5633) — Supplied to `builtInSoftwareSuggestions.filter` at L5633. · Owner: getAvailableSoftwareCatalogueEntries@5628
-- [builtInSoftwareSuggestions.filter(…).map argument 1 · 5633:173](../../interface/application.js#L5633) — Supplied to `builtInSoftwareSuggestions.filter(…).map` at L5633. · Owner: getAvailableSoftwareCatalogueEntries@5628
-- [\[...active,...builtInSoftwareSuggestions.filter(x=&gt;!overriddenKeys.has(createBuiltInSoftwareCatalogu.sort argument 1 · 5633:279](../../interface/application.js#L5633) — Supplied to `[...active,...builtInSoftwareSuggestions.filter(x=>!overriddenKeys.has(createBuiltInSoftwareCatalogu.sort` at L5633. · Owner: getAvailableSoftwareCatalogueEntries@5628
-- [isSoftwareHiddenForDeviceType · 5635:9](../../interface/application.js#L5635) · Called from L5648,5653,5693,5729
-- [toggleSoftwareForDeviceType · 5636:9](../../interface/application.js#L5636) · Called from L9179
-- [builtInSoftwareSuggestions.find argument 1 · 5637:57](../../interface/application.js#L5637) — Supplied to `builtInSoftwareSuggestions.find` at L5637. · Owner: toggleSoftwareForDeviceType@5636
-- [document.querySelectorAll(…).forEach argument 1 · 5646:99](../../interface/application.js#L5646) — Supplied to `document.querySelectorAll(…).forEach` at L5646. · Owner: toggleSoftwareForDeviceType@5636
-- [renderSoftwareDeviceTypeControls · 5651:9](../../interface/application.js#L5651) · Called from L2736
-- [builtInSoftwareSuggestions.find argument 1 · 5652:57](../../interface/application.js#L5652) — Supplied to `builtInSoftwareSuggestions.find` at L5652. · Owner: renderSoftwareDeviceTypeControls@5651
-- [entry.types.map argument 1 · 5653:42](../../interface/application.js#L5653) — Supplied to `entry.types.map` at L5653. · Owner: renderSoftwareDeviceTypeControls@5651
-- [getDeviceSoftwareContext · 5657:9](../../interface/application.js#L5657) · Called from L5681
-- [getDeviceSoftwareSuggestions · 5680:9](../../interface/application.js#L5680) · Called from L5143,5756,5843
-- [getAvailableSoftwareCatalogueEntries(…).filter argument 1 · 5682:66](../../interface/application.js#L5682) — Supplied to `getAvailableSoftwareCatalogueEntries(…).filter` at L5682. · Owner: getDeviceSoftwareSuggestions@5680
-- [builtInSoftwareSuggestions.find argument 1 · 5684:60](../../interface/application.js#L5684) — Supplied to `builtInSoftwareSuggestions.find` at L5684. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5682
-- [platformNames.some argument 1 · 5689:43](../../interface/application.js#L5689) — Supplied to `platformNames.some` at L5689. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5682
-- [builtInSoftwareSuggestions.find argument 1 · 5690:70](../../interface/application.js#L5690) — Supplied to `builtInSoftwareSuggestions.find` at L5690. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5682
-- [isDeviceSoftwareSelected · 5696:9](../../interface/application.js#L5696) · Called from L5144,5724,5757,5845,5847
-- [getDeviceSoftwareCatalogueEntries · 5699:9](../../interface/application.js#L5699) · Called from L5144,5722,5757
-- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5700:71](../../interface/application.js#L5700) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5700. · Owner: getDeviceSoftwareCatalogueEntries@5699
-- [entries.some argument 1 · 5701:131](../../interface/application.js#L5701) — Supplied to `entries.some` at L5701. · Owner: getDeviceSoftwareCatalogueEntries@5699
-- [entries.some argument 1 · 5702:71](../../interface/application.js#L5702) — Supplied to `entries.some` at L5702. · Owner: getDeviceSoftwareCatalogueEntries@5699
-- [entries.some argument 1 · 5704:83](../../interface/application.js#L5704) — Supplied to `entries.some` at L5704. · Owner: getDeviceSoftwareCatalogueEntries@5699
-- [refreshDeviceSoftwareSuggestions · 5708:9](../../interface/application.js#L5708) · Called from L6580,6595,6635,7342,7350
-- [fields.querySelectorAll(…).forEach argument 1 · 5711:75](../../interface/application.js#L5711) — Supplied to `fields.querySelectorAll(…).forEach` at L5711. · Owner: refreshDeviceSoftwareSuggestions@5708
-- [preserveLegacyDeviceSoftwareFlags · 5719:9](../../interface/application.js#L5719) · Called from L7760,7771
-- [getSoftwareFieldsForDeviceType · 5728:9](../../interface/application.js#L5728) · Called from L5681,5733,5734,5735
-- [getAvailableSoftwareCatalogueEntries(…).filter argument 1 · 5729:66](../../interface/application.js#L5729) — Supplied to `getAvailableSoftwareCatalogueEntries(…).filter` at L5729. · Owner: getSoftwareFieldsForDeviceType@5728
-- [x.deviceTypes.some argument 1 · 5729:143](../../interface/application.js#L5729) — Supplied to `x.deviceTypes.some` at L5729. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5729
-- [getAvailableSoftwareCatalogueEntries(…).filter(…).map argument 1 · 5729:262](../../interface/application.js#L5729) — Supplied to `getAvailableSoftwareCatalogueEntries(…).filter(…).map` at L5729. · Owner: getSoftwareFieldsForDeviceType@5728
-- [getDetailFieldsForDeviceType · 5731:9](../../interface/application.js#L5731) · Called from L5102,5142,6079,6672,7174,7295,7533
-- [deviceDetailFieldProfiles.computer.filter argument 1 · 5733:148](../../interface/application.js#L5733) — Supplied to `deviceDetailFieldProfiles.computer.filter` at L5733. · Owner: getDetailFieldsForDeviceType@5731
-- [deviceDetailFieldProfiles.server.filter argument 1 · 5734:135](../../interface/application.js#L5734) — Supplied to `deviceDetailFieldProfiles.server.filter` at L5734. · Owner: getDetailFieldsForDeviceType@5731
-- [isSoftwareDetailField · 5738:9](../../interface/application.js#L5738) · Called from L6080,6672,7174
-- [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 5740:61](../../interface/application.js#L5740) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L5740. · Owner: isSoftwareDetailField@5738
-- [isDeviceEditorHypervisorProduct · 5746:9](../../interface/application.js#L5746) · Called from L5580,5597,5683,5829,5888,6498,6499,6540,6541
-- [appState.devices.filter argument 1 · 5749:25](../../interface/application.js#L5749) — Supplied to `appState.devices.filter` at L5748. · Owner: isDeviceEditorHypervisorProduct@5746
-- [appState.devices.filter(…).map argument 1 · 5750:22](../../interface/application.js#L5750) — Supplied to `appState.devices.filter(…).map` at L5748. · Owner: isDeviceEditorHypervisorProduct@5746
-- [products.some argument 1 · 5752:34](../../interface/application.js#L5752) — Supplied to `products.some` at L5752. · Owner: isDeviceEditorHypervisorProduct@5746
-- [renderDeviceEditorRetainedSoftware · 5755:9](../../interface/application.js#L5755) · Called from L5848
-- [getDeviceSoftwareSuggestions(…).map argument 1 · 5756:85](../../interface/application.js#L5756) — Supplied to `getDeviceSoftwareSuggestions(…).map` at L5756. · Owner: renderDeviceEditorRetainedSoftware@5755
-- [getDeviceSoftwareCatalogueEntries(…).filter argument 1 · 5757:104](../../interface/application.js#L5757) — Supplied to `getDeviceSoftwareCatalogueEntries(…).filter` at L5757. · Owner: renderDeviceEditorRetainedSoftware@5755
-- [retained.map argument 1 · 5758:393](../../interface/application.js#L5758) — Supplied to `retained.map` at L5758. · Owner: renderDeviceEditorRetainedSoftware@5755
-- [refreshDeviceEditorHostVersionChoices · 5761:9](../../interface/application.js#L5761) · Called from L7133,7344,7350
-- [choices.map argument 1 · 5766:89](../../interface/application.js#L5766) — Supplied to `choices.map` at L5766. · Owner: refreshDeviceEditorHostVersionChoices@5761
-- [showDeviceEditorFeedback · 5773:9](../../interface/application.js#L5773) · Called from L1273,1275,1356,5823,5831,5888,7356,7699,7700,7712
-- [rules.find argument 1 · 5799:75](../../interface/application.js#L5799) — Supplied to `rules.find` at L5799. · Owner: showDeviceEditorFeedback@5773
-- [requestAnimationFrame argument 1 · 5804:39](../../interface/application.js#L5804) — Supplied to `requestAnimationFrame` at L5804. · Owner: showDeviceEditorFeedback@5773
-- [bindDeviceEditorValidation · 5813:9](../../interface/application.js#L5813) — Connects browser interaction callbacks and their local state. · Called from L7253
-- [form.addEventListener argument 2 · 5814:46](../../interface/application.js#L5814) — Supplied to `form.addEventListener` at [5814](../../interface/application.js#L5814) for `invalid`. · Owner: bindDeviceEditorValidation@5813
-- [queueMicrotask argument 1 · 5818:32](../../interface/application.js#L5818) — Supplied to `queueMicrotask` at L5818. · Owner: form.addEventListener argument 2@5814
-- [\[...form.elements\].find argument 1 · 5820:59](../../interface/application.js#L5820) — Supplied to `[...form.elements].find` at L5820. · Owner: queueMicrotask argument 1@5818
-- [form.addEventListener argument 2 · 5827:45](../../interface/application.js#L5827) — Supplied to `form.addEventListener` at [5827](../../interface/application.js#L5827) for `submit`. · Owner: bindDeviceEditorValidation@5813
-- [form.addEventListener argument 2 · 5834:44](../../interface/application.js#L5834) — Supplied to `form.addEventListener` at [5834](../../interface/application.js#L5834) for `input`. · Owner: bindDeviceEditorValidation@5813
-- [renderInlineDevicePicker · 5841:9](../../interface/application.js#L5841) — Builds template markup using `"devices/render-inline-device-picker-3"`, `"devices/render-inline-device-picker-2"`. · Called from L5717,6666,6671,7170,7171
-- [getAvailableServerServiceCatalogueEntries(…).filter argument 1 · 5844:66](../../interface/application.js#L5844) — Supplied to `getAvailableServerServiceCatalogueEntries(…).filter` at L5844. · Owner: renderInlineDevicePicker@5841
-- [entries.filter argument 1 · 5845:43](../../interface/application.js#L5845) — Supplied to `entries.filter` at L5845. · Owner: renderInlineDevicePicker@5841
-- [entries.map argument 1 · 5847:39](../../interface/application.js#L5847) — Supplied to `entries.map` at L5847. · Owner: renderInlineDevicePicker@5841
-- [deviceTypes.map argument 1 · 5848:682](../../interface/application.js#L5848) — Supplied to `deviceTypes.map` at L5848. · Owner: renderInlineDevicePicker@5841
-- [updateInlinePickerCount · 5850:17](../../interface/application.js#L5850) · Called from L5934,6643
-- [inputs.filter argument 1 · 5854:54](../../interface/application.js#L5854) — Supplied to `inputs.filter` at L5854. · Owner: updateInlinePickerCount@5850
-- [openInlineDeviceQuickAdd · 5856:17](../../interface/application.js#L5856) · Called from L9225
-- [getUniqueDeviceTypes(…).filter argument 1 · 5865:72](../../interface/application.js#L5865) — Supplied to `getUniqueDeviceTypes(…).filter` at L5865. · Owner: openInlineDeviceQuickAdd@5856
-- [getUniqueDeviceTypes(…).filter(…).map argument 1 · 5865:106](../../interface/application.js#L5865) — Supplied to `getUniqueDeviceTypes(…).filter(…).map` at L5865. · Owner: openInlineDeviceQuickAdd@5856
-- [cancelInlineDeviceQuickAdd · 5869:17](../../interface/application.js#L5869) · Called from L9226
-- [saveInlineDeviceQuickAdd · 5878:17](../../interface/application.js#L5878) · Called from L9227
-- [fail · 5884:24](../../interface/application.js#L5884) · Owner: saveInlineDeviceQuickAdd@5878 · Called from L5886,5892,5897,5911,5918
-- [\[...panel.querySelectorAll('\[data-review-associated-types="software"\] input:checked')\].map argument 1 · 5891:125](../../interface/application.js#L5891) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="software"] input:checked')].map` at L5891. · Owner: saveInlineDeviceQuickAdd@5878
-- [\[...panel.querySelectorAll('\[data-review-associated-types="software"\] input:checked')\].map(…).filter argument 1 · 5891:144](../../interface/application.js#L5891) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="software"] input:checked')].map(…).filter` at L5891. · Owner: saveInlineDeviceQuickAdd@5878
-- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5894:62](../../interface/application.js#L5894) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5894. · Owner: saveInlineDeviceQuickAdd@5878
-- [builtInSoftwareSuggestions.map argument 1 · 5895:49](../../interface/application.js#L5895) — Supplied to `builtInSoftwareSuggestions.map` at L5895. · Owner: saveInlineDeviceQuickAdd@5878
-- [\[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions\].map argument 1 · 5896:104](../../interface/application.js#L5896) — Supplied to `[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions].map` at L5896. · Owner: saveInlineDeviceQuickAdd@5878
-- [duplicates.some argument 1 · 5897:32](../../interface/application.js#L5897) — Supplied to `duplicates.some` at L5897. · Owner: saveInlineDeviceQuickAdd@5878
-- [document.addEventListener argument 2 · 5923:43](../../interface/application.js#L5923) — Supplied to `document.addEventListener` at [5923](../../interface/application.js#L5923) for `input`.
-- [picker.querySelectorAll(…).forEach argument 1 · 5927:72](../../interface/application.js#L5927) — Supplied to `picker.querySelectorAll(…).forEach` at L5927. · Owner: document.addEventListener argument 2@5923
-- [document.addEventListener argument 2 · 5929:44](../../interface/application.js#L5929) — Supplied to `document.addEventListener` at [5929](../../interface/application.js#L5929) for `change`.
-- [renderInlineHardwareQuickAdd · 5938:9](../../interface/application.js#L5938) — Builds template markup using `"shared/associations-1"`, `"shared/render-inline-hardware-quick-add-1"`. · Called from L7295
-- [getUniqueDeviceTypes(…).filter argument 1 · 5942:77](../../interface/application.js#L5942) — Supplied to `getUniqueDeviceTypes(…).filter` at L5942. · Owner: renderInlineHardwareQuickAdd@5938
-- [types.map argument 1 · 5944:81](../../interface/application.js#L5944) — Supplied to `types.map` at L5944. · Owner: renderInlineHardwareQuickAdd@5938
-- [saveInlineHardwareQuickAdd · 5954:9](../../interface/application.js#L5954) · Called from L5879
-- [fail · 5959:24](../../interface/application.js#L5959) · Owner: saveInlineHardwareQuickAdd@5954 · Called from L5961,5962,5968,5971,5975,5976,5979,5990,6002
-- [\[...panel.querySelectorAll('\[data-review-associated-types="manufacturer"\] input:checked')\].map argument 1 · 5967:124](../../interface/application.js#L5967) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map` at L5967. · Owner: saveInlineHardwareQuickAdd@5954
-- [\[...panel.querySelectorAll('\[data-review-associated-types="manufacturer"\] input:checked')\].map(…).filter argument 1 · 5967:143](../../interface/application.js#L5967) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map(…).filter` at L5967. · Owner: saveInlineHardwareQuickAdd@5954
-- [Object.values(…).flatMap argument 1 · 5970:95](../../interface/application.js#L5970) — Supplied to `Object.values(…).flatMap` at L5970. · Owner: saveInlineHardwareQuickAdd@5954
-- [defaults.map argument 1 · 5970:130](../../interface/application.js#L5970) — Supplied to `defaults.map` at L5970. · Owner: saveInlineHardwareQuickAdd@5954
-- [items.map argument 1 · 5970:212](../../interface/application.js#L5970) — Supplied to `items.map` at L5970. · Owner: saveInlineHardwareQuickAdd@5954
-- [appState.devices.map argument 1 · 5970:255](../../interface/application.js#L5970) — Supplied to `appState.devices.map` at L5970. · Owner: saveInlineHardwareQuickAdd@5954
-- [known.some argument 1 · 5971:31](../../interface/application.js#L5971) — Supplied to `known.some` at L5971. · Owner: saveInlineHardwareQuickAdd@5954
-- [types.map argument 1 · 5972:32](../../interface/application.js#L5972) — Supplied to `types.map` at L5972. · Owner: saveInlineHardwareQuickAdd@5954
-- [items.some argument 1 · 5977:44](../../interface/application.js#L5977) — Supplied to `items.some` at L5977. · Owner: saveInlineHardwareQuickAdd@5954
-- [Object.entries(…).some argument 1 · 5978:101](../../interface/application.js#L5978) — Supplied to `Object.entries(…).some` at L5978. · Owner: saveInlineHardwareQuickAdd@5954
-- [models.some argument 1 · 5978:166](../../interface/application.js#L5978) — Supplied to `models.some` at L5978. · Owner: Object.entries(…).some argument 1@5978
-- [serverStorageField · 6006:9](../../interface/application.js#L6006) · Called from L6017,6019,6020,6022
-- [options.map argument 1 · 6009:257](../../interface/application.js#L6009) — Supplied to `options.map` at L6009. · Owner: serverStorageField@6006
-- [deviceDetailFormValues.zfsPools||\[\].find argument 1 · 6009:553](../../interface/application.js#L6009) — Supplied to `deviceDetailFormValues.zfsPools&#124;&#124;[].find` at L6009. · Owner: options.map argument 1@6009
-- [renderServerStorageFields · 6011:9](../../interface/application.js#L6011) · Called from L6049,6093
-- [action · 6014:26](../../interface/application.js#L6014) · Owner: renderServerStorageFields@6011 · Called from L6022,6023 · Other refs interface/screens/device-details.html:5,6,12,14,25,54,106,107,109,112,113,118,125,133,140,153,154,164,165,217,218,222,224; interface/screens/navigation.html:11,12,15,16,19,20,23,26,27,30,33,35,36,40,48; interface/screens/settings.html:1,24,25,26,27,28,29,41,45,57,64,102,111,120,122,123,174,315,334; interface/screens/device-inventory.html:3; interface/screens/migration.html:19,27; interface/screens/dashboard.html:7,45,55,56,57,107,111,113,167,181,201,227,248,249,250,251,260; interface/screens/device-management.html:4,26,27,32,33,43,44,52,56,69,70,80,81,87,95,109,110,114,124,126,130,138,139,147,156,165,167,177,183,191,199,200,203,213,217,220,221,223,228,230,233,235,237,242,245,246,248,267,269,271,273,275,277,286; interface/screens/devices.html:21,25,29,36,44,51,57,65,74,91,92,93,94,95,116,128,142,143,158,173,177,188,221,222,224,225,226,245,258,259; interface/screens/racks.html:1,60,65,78,91,95,101,106,117,119,121,123,126,143,156,165,194,212,223,224,233,235,249,259,261,275,280,285,299,305; interface/screens/shared.html:1,3,17,24,31,51,63,69,122,133,141,143,152,157,159,161,169,170; interface/screens/audit-trail.html:2,5,6,7,20,22,58; interface/screens/ipam.html:20,28,60,97,102,117,132,136,141,153,178,181,187,206,208,209,210,211,212,213,245,246,315,317,347,356,365,372,374,417,436,438,444,461,468,483,488,489; interface/screens/users.html:28,32,48; interface/screens/my-account.html:14,15,17,18,34,54,56,57,58,59,71,72,73,74,75,76,77,78,79,80,81,84
-- [pools.map argument 1 · 6019:163](../../interface/application.js#L6019) — Supplied to `pools.map` at L6019. · Owner: renderServerStorageFields@6011
-- [pools.map argument 1 · 6022:40](../../interface/application.js#L6022) — Supplied to `pools.map` at L6022. · Owner: renderServerStorageFields@6011
-- [pool.vdevs.map argument 1 · 6022:350](../../interface/application.js#L6022) — Supplied to `pool.vdevs.map` at L6022. · Owner: pools.map argument 1@6022
-- [captureServerStorageValues · 6026:9](../../interface/application.js#L6026) · Called from L6648
-- [refreshServerStorageControls · 6046:9](../../interface/application.js#L6046) · Called from L6066,6076
-- [Array.from(…).find argument 1 · 6053:117](../../interface/application.js#L6053) — Supplied to `Array.from(…).find` at L6053. · Owner: refreshServerStorageControls@6046
-- [updateServerStorage · 6056:9](../../interface/application.js#L6056) · Called from L9206
-- [pools.find argument 1 · 6059:35](../../interface/application.js#L6059) — Supplied to `pools.find` at L6059. · Owner: updateServerStorage@6056
-- [vdev · 6060:24](../../interface/application.js#L6060) · Owner: updateServerStorage@6056 · Called from L6061,6063
-- [pools.findIndex argument 1 · 6062:68](../../interface/application.js#L6062) — Supplied to `pools.findIndex` at L6062. · Owner: updateServerStorage@6056
-- [pool.vdevs.filter argument 1 · 6064:74](../../interface/application.js#L6064) — Supplied to `pool.vdevs.filter` at L6064. · Owner: updateServerStorage@6056
-- [serverStorageDetailRows · 6068:9](../../interface/application.js#L6068) · Called from L5114
-- [pools.find argument 1 · 6071:99](../../interface/application.js#L6071) — Supplied to `pools.find` at L6071. · Owner: serverStorageDetailRows@6068
-- [document.addEventListener argument 2 · 6076:44](../../interface/application.js#L6076) — Supplied to `document.addEventListener` at [6076](../../interface/application.js#L6076) for `change`.
-- [renderDeviceDetailFields · 6078:9](../../interface/application.js#L6078) · Called from L6664,7295,10288
-- [getDetailFieldsForDeviceType(…).filter argument 1 · 6079:66](../../interface/application.js#L6079) — Supplied to `getDetailFieldsForDeviceType(…).filter` at L6079. · Owner: renderDeviceDetailFields@6078
-- [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 6080:395](../../interface/application.js#L6080) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L6080. · Owner: getDetailFieldsForDeviceType(…).filter argument 1@6079
-- [keys.sort argument 1 · 6081:92](../../interface/application.js#L6081) — Supplied to `keys.sort` at L6081. · Owner: renderDeviceDetailFields@6078
-- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 6081:155](../../interface/application.js#L6081) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L6081. · Owner: keys.sort argument 1@6081
-- [getAvailableSoftwareCatalogueEntries(…).find argument 1 · 6081:221](../../interface/application.js#L6081) — Supplied to `getAvailableSoftwareCatalogueEntries(…).find` at L6081. · Owner: keys.sort argument 1@6081
-- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 6081:344](../../interface/application.js#L6081) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L6081. · Owner: keys.sort argument 1@6081
-- [getAvailableSoftwareCatalogueEntries(…).find argument 1 · 6081:410](../../interface/application.js#L6081) — Supplied to `getAvailableSoftwareCatalogueEntries(…).find` at L6081. · Owner: keys.sort argument 1@6081
-- [keys.map argument 1 · 6083:69](../../interface/application.js#L6083) — Supplied to `keys.map` at L6083. · Owner: renderDeviceDetailFields@6078
-- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 6084:205](../../interface/application.js#L6084) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L6084. · Owner: keys.map argument 1@6083
-- [getAvailableSoftwareCatalogueEntries(…).find argument 1 · 6084:273](../../interface/application.js#L6084) — Supplied to `getAvailableSoftwareCatalogueEntries(…).find` at L6084. · Owner: keys.map argument 1@6083
-- [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 6086:152](../../interface/application.js#L6086) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L6086. · Owner: keys.map argument 1@6083
-- [choices.map argument 1 · 6091:179](../../interface/application.js#L6091) — Supplied to `choices.map` at L6091. · Owner: keys.map argument 1@6083
-- [getPlatformGroupForDeviceType · 6108:9](../../interface/application.js#L6108) · Called from L5660,6115,6536
-- [getPlatformOptionsForDeviceType · 6114:9](../../interface/application.js#L6114) · Called from L6498,6541
-- [choices.filter argument 1 · 6119:39](../../interface/application.js#L6119) — Supplied to `choices.filter` at L6119. · Owner: getPlatformOptionsForDeviceType@6114
-- [getPlatformVersionOptions · 6480:9](../../interface/application.js#L6480) · Called from L5765,6543,6545,6592
-- [isWindowsPlatform · 6483:9](../../interface/application.js#L6483) · Called from L6543
-- [refreshDeviceEditorDropdowns · 6487:9](../../interface/application.js#L6487) · Called from L5016,5024,5555,5770,6509,6533,6595,6682,7485,7518
-- [document.querySelectorAll(…).forEach argument 1 · 6488:77](../../interface/application.js#L6488) — Supplied to `document.querySelectorAll(…).forEach` at L6488. · Owner: refreshDeviceEditorDropdowns@6487
-- [getRecordedDevicePlatform · 6490:9](../../interface/application.js#L6490) · Called from L6502,6543,6544
-- [refreshDeviceEditorContext · 6494:9](../../interface/application.js#L6494) · Called from L7316
-- [getPlatformOptionsForDeviceType(…).filter argument 1 · 6498:72](../../interface/application.js#L6498) — Supplied to `getPlatformOptionsForDeviceType(…).filter` at L6498. · Owner: refreshDeviceEditorContext@6494
-- [clearDeviceDraftPlatformVersion · 6511:9](../../interface/application.js#L6511) · Called from L6577,6590
-- [defaultDeviceLocationFromRack · 6515:9](../../interface/application.js#L6515) · Called from L1225,1226,7304,7361
-- [appState.racks.find argument 1 · 6520:44](../../interface/application.js#L6520) — Supplied to `appState.racks.find` at L6520. · Owner: defaultDeviceLocationFromRack@6515
-- [\[...location.options\].find argument 1 · 6525:51](../../interface/application.js#L6525) — Supplied to `[...location.options].find` at L6525. · Owner: defaultDeviceLocationFromRack@6515
-- [renderSoftwarePlatformFields · 6535:9](../../interface/application.js#L6535) — Builds template markup using `"device-management/render-software-platform-fields-1"`. · Called from L6624,7106
-- [getPlatformOptionsForDeviceType(…).filter argument 1 · 6541:74](../../interface/application.js#L6541) — Supplied to `getPlatformOptionsForDeviceType(…).filter` at L6541. · Owner: renderSoftwarePlatformFields@6535
-- [options.map argument 1 · 6543:156](../../interface/application.js#L6543) — Supplied to `options.map` at L6543. · Owner: renderSoftwarePlatformFields@6535
-- [getPlatformVersionOptions(…).map argument 1 · 6543:493](../../interface/application.js#L6543) — Supplied to `getPlatformVersionOptions(…).map` at L6543. · Owner: renderSoftwarePlatformFields@6535
-- [bindSoftwarePlatformFields · 6562:9](../../interface/application.js#L6562) — Connects browser interaction callbacks and their local state. · Called from L6625,7135
-- [select.addEventListener argument 2 · 6566:47](../../interface/application.js#L6566) — Supplied to `select.addEventListener` at [6566](../../interface/application.js#L6566) for `change`. · Owner: bindSoftwarePlatformFields@6562
-- [custom.addEventListener argument 2 · 6588:45](../../interface/application.js#L6588) — Supplied to `custom.addEventListener` at [6588](../../interface/application.js#L6588) for `input`. · Owner: bindSoftwarePlatformFields@6562
-- [getPlatformVersionOptions(…).map argument 1 · 6592:129](../../interface/application.js#L6592) — Supplied to `getPlatformVersionOptions(…).map` at L6592. · Owner: custom.addEventListener argument 2@6588
-- [versionSelect.addEventListener argument 2 · 6599:55](../../interface/application.js#L6599) — Supplied to `versionSelect.addEventListener` at [6599](../../interface/application.js#L6599) for `change`. · Owner: bindSoftwarePlatformFields@6562
-- [captureSoftwarePlatformFields · 6611:9](../../interface/application.js#L6611) · Called from L6578,6595,6608,6620,6647,6659
-- [refreshSoftwarePlatformFields · 6619:9](../../interface/application.js#L6619) · Called from L6579,6661
-- [isHypervisorHostingEnabledInDeviceForm · 6630:9](../../interface/application.js#L6630) · Called from L5829,6636,6654
-- [syncHostingFieldVisibility · 6634:9](../../interface/application.js#L6634) · Called from L5521,5933,6626,6669,7136,7352
-- [captureDeviceDetailFieldValues · 6646:9](../../interface/application.js#L6646) · Called from L4325,5901,6047,6057,6495,6660,7425,7665,7738,10285
-- [document.querySelectorAll(…).forEach argument 1 · 6649:77](../../interface/application.js#L6649) — Supplied to `document.querySelectorAll(…).forEach` at L6649. · Owner: captureDeviceDetailFieldValues@6646
-- [refreshDeviceDetailFields · 6658:9](../../interface/application.js#L6658) · Called from L4450,5914,6507
-- [getDetailFieldsForDeviceType(…).some argument 1 · 6672:124](../../interface/application.js#L6672) — Supplied to `getDetailFieldsForDeviceType(…).some` at L6672. · Owner: refreshDeviceDetailFields@6658
-- [isWirelessAccessPointDeviceType · 6685:9](../../interface/application.js#L6685) · Called from L6697,8383,8430
-- [getRecognisedDeviceMountTypes · 6689:9](../../interface/application.js#L6689) · Called from L337,452,4712,4814,4875,6711,6720,7289,7686,8230,8266,8384,8430
-- [getSuggestedMountTypes · 6693:9](../../interface/application.js#L6693) · Called from L6707,6710,6719
-- [getDefaultMountType · 6706:9](../../interface/application.js#L6706) · Called from L6720,7288,7289
-- [renderDeviceMountOptions · 6709:9](../../interface/application.js#L6709) · Called from L6721,7295
-- [opts.map argument 1 · 6712:29](../../interface/application.js#L6712) — Supplied to `opts.map` at L6712. · Owner: renderDeviceMountOptions@6709
-- [updateDeviceMountChoices · 6714:9](../../interface/application.js#L6714) · Called from L6680,7364
-- [\[...mount.options\].filter argument 1 · 6724:43](../../interface/application.js#L6724) — Supplied to `[...mount.options].filter` at L6724. · Owner: updateDeviceMountChoices@6714
-- [\[...mount.options\].filter(…).forEach argument 1 · 6724:90](../../interface/application.js#L6724) — Supplied to `[...mount.options].filter(…).forEach` at L6724. · Owner: updateDeviceMountChoices@6714
-- [\[...mount.options\].find argument 1 · 6725:69](../../interface/application.js#L6725) — Supplied to `[...mount.options].find` at L6725. · Owner: updateDeviceMountChoices@6714
-- [initialiseNotesEditor · 6731:9](../../interface/application.js#L6731) — Connects browser interaction callbacks and their local state. · Called from L7101
-- [inlineMarkdown · 6736:13](../../interface/application.js#L6736) · Owner: initialiseNotesEditor@6731 · Called from L6756
-- [render · 6749:13](../../interface/application.js#L6749) · Owner: initialiseNotesEditor@6731 · Called from L6773,6780 · Other refs interface/screens/dashboard.html:102,111,113,118,120,126,131,134,138,140; interface/screens/device-management.html:52,54,56,87,89,91,93,95,97,126,128,130,132,147,149,151,153,155,161,251; interface/screens/devices.html:19,21,23,25,27,29,31,33,51,53,55,60,83,234,238,241,265,267,269,271; interface/screens/racks.html:82,84,111,113,115,117,119,121,123,125,137,139; interface/screens/shared.html:15,22,29,36,43,45,47,49,51,53,59,69,71,75,80,82,88,93,98,157; interface/screens/ipam.html:16,18,35,37,51,53,70,113,132,134,136,138,146,148,163,177,187,189,191,193,195,204,206,208,215,279; interface/screens/users.html:7,9,11,13,15,17,19,21; interface/screens/my-account.html:88,90,92,94,96
-- [form.querySelectorAll(…).forEach argument 1 · 6760:66](../../interface/application.js#L6760) — Supplied to `form.querySelectorAll(…).forEach` at L6760. · Owner: initialiseNotesEditor@6731
-- [button.addEventListener argument 2 · 6760:109](../../interface/application.js#L6760) — Supplied to `button.addEventListener` at [6760](../../interface/application.js#L6760) for `click`. · Owner: form.querySelectorAll(…).forEach argument 1@6760
-- [toggle.addEventListener argument 2 · 6771:46](../../interface/application.js#L6771) — Supplied to `toggle.addEventListener` at [6771](../../interface/application.js#L6771) for `click`. · Owner: initialiseNotesEditor@6731
-- [editor.addEventListener argument 2 · 6780:46](../../interface/application.js#L6780) — Supplied to `editor.addEventListener` at [6780](../../interface/application.js#L6780) for `input`. · Owner: initialiseNotesEditor@6731
-- [initialiseDeviceTabs · 6783:9](../../interface/application.js#L6783) — Builds template markup using `"devices/initialise-device-tabs-1"`, `"devices/initialise-device-tabs-2"`. · Called from L7302
-- [Array.from(…).filter argument 1 · 6785:63](../../interface/application.js#L6785) — Supplied to `Array.from(…).filter` at L6785. · Owner: initialiseDeviceTabs@6783
-- [sections.forEach argument 1 · 6787:30](../../interface/application.js#L6787) — Supplied to `sections.forEach` at L6787. · Owner: initialiseDeviceTabs@6783
-- [labels.forEach argument 1 · 6803:28](../../interface/application.js#L6803) — Supplied to `labels.forEach` at L6803. · Owner: initialiseDeviceTabs@6783
-- [labels.forEach argument 1 · 6822:28](../../interface/application.js#L6822) — Supplied to `labels.forEach` at L6822. · Owner: initialiseDeviceTabs@6783
-- [\[...networkIdentity.querySelectorAll('.device-help')\].find argument 1 · 6891:17](../../interface/application.js#L6891) — Supplied to `[...networkIdentity.querySelectorAll('.device-help')].find` at L6890. · Owner: initialiseDeviceTabs@6783
-- [oldNetworkGrid.querySelectorAll(…).forEach argument 1 · 6919:90](../../interface/application.js#L6919) — Supplied to `oldNetworkGrid.querySelectorAll(…).forEach` at L6919. · Owner: initialiseDeviceTabs@6783
-- [networkIdentity.querySelectorAll(…).forEach argument 1 · 6921:75](../../interface/application.js#L6921) — Supplied to `networkIdentity.querySelectorAll(…).forEach` at L6921. · Owner: initialiseDeviceTabs@6783
-- [addLocation.addEventListener argument 2 · 6973:55](../../interface/application.js#L6973) — Supplied to `addLocation.addEventListener` at [6973](../../interface/application.js#L6973) for `click`. · Owner: initialiseDeviceTabs@6783
-- [Array.from(…).forEach argument 1 · 6992:54](../../interface/application.js#L6992) — Supplied to `Array.from(…).forEach` at L6992. · Owner: initialiseDeviceTabs@6783
-- [identityFields.querySelectorAll(…).forEach argument 1 · 7013:86](../../interface/application.js#L7013) — Supplied to `identityFields.querySelectorAll(…).forEach` at L7013. · Owner: initialiseDeviceTabs@6783
-- [buttons.forEach argument 1 · 7043:33](../../interface/application.js#L7043) — Supplied to `buttons.forEach` at L7043. · Owner: initialiseDeviceTabs@6783
-- [Array.from(…).forEach argument 1 · 7062:54](../../interface/application.js#L7062) — Supplied to `Array.from(…).forEach` at L7062. · Owner: initialiseDeviceTabs@6783
-- [select.addEventListener argument 2 · 7129:58](../../interface/application.js#L7129) — Supplied to `select.addEventListener` at [7129](../../interface/application.js#L7129) for `change`. · Owner: initialiseDeviceTabs@6783
-- [getDetailFieldsForDeviceType(…).some argument 1 · 7174:101](../../interface/application.js#L7174) — Supplied to `getDetailFieldsForDeviceType(…).some` at L7174. · Owner: initialiseDeviceTabs@6783
-- [activate · 7177:13](../../interface/application.js#L7177) · Owner: initialiseDeviceTabs@6783 · Called from L7194,7206,7215,7221
-- [labels.forEach argument 1 · 7184:32](../../interface/application.js#L7184) — Supplied to `labels.forEach` at L7184. · Owner: activate@7177
-- [labels.forEach argument 1 · 7192:28](../../interface/application.js#L7192) — Supplied to `labels.forEach` at L7192. · Owner: initialiseDeviceTabs@6783
-- [button.addEventListener argument 2 · 7194:50](../../interface/application.js#L7194) — Supplied to `button.addEventListener` at [7194](../../interface/application.js#L7194) for `click`. · Owner: labels.forEach argument 1@7192
-- [button.addEventListener argument 2 · 7195:52](../../interface/application.js#L7195) — Supplied to `button.addEventListener` at [7195](../../interface/application.js#L7195) for `keydown`. · Owner: labels.forEach argument 1@7192
-- [labels.map argument 1 · 7199:52](../../interface/application.js#L7199) — Supplied to `labels.map` at L7199. · Owner: button.addEventListener argument 2@7195
-- [labels.map(…).filter argument 1 · 7199:75](../../interface/application.js#L7199) — Supplied to `labels.map(…).filter` at L7199. · Owner: button.addEventListener argument 2@7195
-- [form.addEventListener argument 2 · 7210:46](../../interface/application.js#L7210) — Supplied to `form.addEventListener` at [7210](../../interface/application.js#L7210) for `invalid`. · Owner: initialiseDeviceTabs@6783
-- [labels.find argument 1 · 7214:44](../../interface/application.js#L7214) — Supplied to `labels.find` at L7214. · Owner: form.addEventListener argument 2@7210
-- [form.querySelectorAll(…).forEach argument 1 · 7219:106](../../interface/application.js#L7219) — Supplied to `form.querySelectorAll(…).forEach` at L7219. · Owner: initialiseDeviceTabs@6783
-- [openDeviceModal · 7258:9](../../interface/application.js#L7258) — Builds template markup using `"device-details/open-device-modal-5"`, `"device-details/open-device-modal-2"`, `"device-details/open-device-modal-4"`. · Called from L3787,4434,4675,5304,7445,9207,9208,9215
-- [appState.devices.find argument 1 · 7259:61](../../interface/application.js#L7259) — Supplied to `appState.devices.find` at L7259. · Owner: openDeviceModal@7258
-- [selectableType · 7266:36](../../interface/application.js#L7266) · Owner: openDeviceModal@7258 · Called from L7267,7270,7272
-- [appState.devices.some argument 1 · 7268:67](../../interface/application.js#L7268) — Supplied to `appState.devices.some` at L7268. · Owner: openDeviceModal@7258
-- [types.filter argument 1 · 7270:53](../../interface/application.js#L7270) — Supplied to `types.filter` at L7270. · Owner: openDeviceModal@7258
-- [\[\['Server','Server - Virtual'\],\['Desktop','Desktop'\],\['Firewall','Firewall'\],\['Router','Router'\],\['N.filter argument 1 · 7272:205](../../interface/application.js#L7272) — Supplied to `[['Server','Server - Virtual'],['Desktop','Desktop'],['Firewall','Firewall'],['Router','Router'],['N.filter` at L7272. · Owner: openDeviceModal@7258
-- [appState.subnets.find argument 1 · 7290:75](../../interface/application.js#L7290) — Supplied to `appState.subnets.find` at L7290. · Owner: openDeviceModal@7258
-- [appState.devices.some argument 1 · 7294:40](../../interface/application.js#L7294) — Supplied to `appState.devices.some` at L7294. · Owner: openDeviceModal@7258
-- [availableFormTypes.map argument 1 · 7295:782](../../interface/application.js#L7295) — Supplied to `availableFormTypes.map` at L7295. · Owner: openDeviceModal@7258
-- [vmPurposes.map argument 1 · 7295:1026](../../interface/application.js#L7295) — Supplied to `vmPurposes.map` at L7295. · Owner: openDeviceModal@7258
-- [\['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'\].map argument 1 · 7295:1547](../../interface/application.js#L7295) — Supplied to `['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map` at L7295. · Owner: openDeviceModal@7258
-- [appState.devices.filter argument 1 · 7295:1837](../../interface/application.js#L7295) — Supplied to `appState.devices.filter` at L7295. · Owner: openDeviceModal@7258
-- [appState.devices.filter(…).map argument 1 · 7295:2068](../../interface/application.js#L7295) — Supplied to `appState.devices.filter(…).map` at L7295. · Owner: openDeviceModal@7258
-- [\[\['vmVcpu','vCPU count'\],\['vmRamGb','Allocated RAM (GB)'\],\['vmDiskGb','Virtual disk (GB)'\],\['vmNicCo.map argument 1 · 7295:2639](../../interface/application.js#L7295) — Supplied to `[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCo.map` at L7295. · Owner: openDeviceModal@7258
-- [\['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'\].map argument 1 · 7295:3007](../../interface/application.js#L7295) — Supplied to `['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map` at L7295. · Owner: openDeviceModal@7258
-- [\['Active','Maintenance','Retired'\].map argument 1 · 7295:3717](../../interface/application.js#L7295) — Supplied to `['Active','Maintenance','Retired'].map` at L7295. · Owner: openDeviceModal@7258
-- [locations.map argument 1 · 7295:4611](../../interface/application.js#L7295) — Supplied to `locations.map` at L7295. · Owner: openDeviceModal@7258
-- [appState.racks.map argument 1 · 7295:4959](../../interface/application.js#L7295) — Supplied to `appState.racks.map` at L7295. · Owner: openDeviceModal@7258
-- [appState.subnets.filter argument 1 · 7295:5328](../../interface/application.js#L7295) — Supplied to `appState.subnets.filter` at L7295. · Owner: openDeviceModal@7258
-- [appState.subnets.filter(…).map argument 1 · 7295:5361](../../interface/application.js#L7295) — Supplied to `appState.subnets.filter(…).map` at L7295. · Owner: openDeviceModal@7258
-- [document.getElementById(…).addEventListener argument 2 · 7303:80](../../interface/application.js#L7303) — Supplied to `document.getElementById(…).addEventListener` at [7303](../../interface/application.js#L7303) for `change`. · Owner: openDeviceModal@7258
-- [syncVmPurpose · 7308:33](../../interface/application.js#L7308) · Owner: openDeviceModal@7258 · No resolved direct caller
-- [\['manufacturer','model'\].forEach argument 1 · 7324:46](../../interface/application.js#L7324) — Supplied to `['manufacturer','model'].forEach` at L7324. · Owner: openDeviceModal@7258
-- [document.getElementById(…).addEventListener argument 2 · 7325:91](../../interface/application.js#L7325) — Supplied to `document.getElementById(…).addEventListener` at [7325](../../interface/application.js#L7325) for `change`. · Owner: \['manufacturer','model'\].forEach argument 1@7324
-- [document.getElementById(…).addEventListener argument 2 · 7326:90](../../interface/application.js#L7326) — Supplied to `document.getElementById(…).addEventListener` at [7326](../../interface/application.js#L7326) for `input`. · Owner: \['manufacturer','model'\].forEach argument 1@7324
-- [document.getElementById(…).addEventListener argument 2 · 7333:89](../../interface/application.js#L7333) — Supplied to `document.getElementById(…).addEventListener` at [7333](../../interface/application.js#L7333) for `change`. · Owner: openDeviceModal@7258
-- [document.getElementById(…).addEventListener argument 2 · 7346:80](../../interface/application.js#L7346) — Supplied to `document.getElementById(…).addEventListener` at [7346](../../interface/application.js#L7346) for `input`. · Owner: openDeviceModal@7258
-- [\['dev-rack-id', 'dev-rack-height', 'dev-rack-face'\].forEach argument 1 · 7357:73](../../interface/application.js#L7357) — Supplied to `['dev-rack-id', 'dev-rack-height', 'dev-rack-face'].forEach` at L7357. · Owner: openDeviceModal@7258
-- [field.addEventListener argument 2 · 7361:72](../../interface/application.js#L7361) — Supplied to `field.addEventListener` at [7361](../../interface/application.js#L7361) for `change`. · Owner: \['dev-rack-id', 'dev-rack-height', 'dev-rack-face'\].forEach argument 1@7357
-- [clearFieldError · 7372:41](../../interface/application.js#L7372) · Owner: openDeviceModal@7258 · No resolved direct caller
-- [deviceForm.addEventListener argument 2 · 7383:56](../../interface/application.js#L7383) — Supplied to `deviceForm.addEventListener` at [7383](../../interface/application.js#L7383) for `invalid`. · Owner: openDeviceModal@7258
-- [captureDeviceFormDraft · 7393:9](../../interface/application.js#L7393) · Called from L1274,7432,7450
-- [createRackFromDevice · 7431:9](../../interface/application.js#L7431) · Called from L9260
-- [cancelRackFromDevice · 7439:9](../../interface/application.js#L7439) · Called from L4558,9262,9478
-- [closeModal argument 2 · 7442:31](../../interface/application.js#L7442) — Supplied to `closeModal` at [7442](../../interface/application.js#L7442) for `False`. · Owner: cancelRackFromDevice@7439
-- [setTimeout argument 1 · 7445:28](../../interface/application.js#L7445) — Supplied to `setTimeout` at L7445. · Owner: closeModal argument 2@7442
-- [createSubnetFromDevice · 7449:9](../../interface/application.js#L7449) · Called from L9259
-- [setTimeout argument 1 · 7458:24](../../interface/application.js#L7458) — Supplied to `setTimeout` at L7458. · Owner: createSubnetFromDevice@7449
-- [handleDeviceLocationSelectionChange · 7462:9](../../interface/application.js#L7462) · Called from L8620
-- [cancelCustomDeviceLocation · 7476:9](../../interface/application.js#L7476) · Called from L9258
-- [Array.from(…).some argument 1 · 7480:95](../../interface/application.js#L7480) — Supplied to `Array.from(…).some` at L7480. · Owner: cancelCustomDeviceLocation@7476
-- [addCustomLocationOption · 7488:9](../../interface/application.js#L7488) · Called from L4540,9257
-- [Array.from(…).find argument 1 · 7494:62](../../interface/application.js#L7494) — Supplied to `Array.from(…).find` at L7494. · Owner: addCustomLocationOption@7488
-- [appState.deviceLocations.some argument 1 · 7504:52](../../interface/application.js#L7504) — Supplied to `appState.deviceLocations.some` at L7504. · Owner: addCustomLocationOption@7488
-- [findObsoleteDeviceFieldsForTypeChange · 7528:9](../../interface/application.js#L7528) · No resolved direct caller
-- [getAvailableSoftwareCatalogueEntries(…).map argument 1 · 7531:109](../../interface/application.js#L7531) — Supplied to `getAvailableSoftwareCatalogueEntries(…).map` at L7531. · Owner: findObsoleteDeviceFieldsForTypeChange@7528
-- [Object.keys(…).filter argument 1 · 7537:52](../../interface/application.js#L7537) — Supplied to `Object.keys(…).filter` at L7537. · Owner: findObsoleteDeviceFieldsForTypeChange@7528
-- [requestHypervisorGuestReassignment · 7540:9](../../interface/application.js#L7540) · Called from L7734,7820
-- [callback · 7542:32](../../interface/application.js#L7542) — Builds template markup using `"device-details/request-hypervisor-guest-reassignment-2"`. · Owner: requestHypervisorGuestReassignment@7540 · No resolved direct caller
-- [appState.devices.filter argument 1 · 7543:60](../../interface/application.js#L7543) — Supplied to `appState.devices.filter` at L7543. · Owner: callback@7542
-- [guests.map argument 1 · 7552:151](../../interface/application.js#L7552) — Supplied to `guests.map` at L7552. · Owner: callback@7542
-- [candidates.map argument 1 · 7552:314](../../interface/application.js#L7552) — Supplied to `candidates.map` at L7552. · Owner: guests.map argument 1@7552
-- [finish · 7560:32](../../interface/application.js#L7560) · Owner: callback@7542 · Called from L7563,7569,7572
-- [overlay.addEventListener argument 2 · 7561:51](../../interface/application.js#L7561) — Supplied to `overlay.addEventListener` at [7561](../../interface/application.js#L7561) for `click`. · Owner: callback@7542
-- [\[...overlay.querySelectorAll('\[data-m005-guest\]')\].map argument 1 · 7565:92](../../interface/application.js#L7565) — Supplied to `[...overlay.querySelectorAll('[data-m005-guest]')].map` at L7565. · Owner: overlay.addEventListener argument 2@7561
-- [choices.some argument 1 · 7566:38](../../interface/application.js#L7566) — Supplied to `choices.some` at L7566. · Owner: overlay.addEventListener argument 2@7561
-- [choices.some argument 1 · 7567:38](../../interface/application.js#L7567) — Supplied to `choices.some` at L7567. · Owner: overlay.addEventListener argument 2@7561
-- [candidates.some argument 1 · 7567:91](../../interface/application.js#L7567) — Supplied to `candidates.some` at L7567. · Owner: choices.some argument 1@7567
-- [overlay.addEventListener argument 2 · 7571:53](../../interface/application.js#L7571) — Supplied to `overlay.addEventListener` at [7571](../../interface/application.js#L7571) for `keydown`. · Owner: callback@7542
-- [confirmHypervisorPlatformChangeForGuests · 7585:9](../../interface/application.js#L7585) · Called from L7752
-- [callback · 7587:32](../../interface/application.js#L7587) — Builds template markup using `"device-details/confirm-hypervisor-platform-change-for-guests-1"`. · Owner: confirmHypervisorPlatformChangeForGuests@7585 · No resolved direct caller
-- [guests.map argument 1 · 7594:245](../../interface/application.js#L7594) — Supplied to `guests.map` at L7594. · Owner: callback@7587
-- [finish · 7599:32](../../interface/application.js#L7599) · Owner: callback@7587 · Called from L7602,7603,7606
-- [overlay.addEventListener argument 2 · 7600:51](../../interface/application.js#L7600) — Supplied to `overlay.addEventListener` at [7600](../../interface/application.js#L7600) for `click`. · Owner: callback@7587
-- [overlay.addEventListener argument 2 · 7605:53](../../interface/application.js#L7605) — Supplied to `overlay.addEventListener` at [7605](../../interface/application.js#L7605) for `keydown`. · Owner: callback@7587
-- [handleDeviceSubmit · 7619:9](../../interface/application.js#L7619) · Called from L8533
-- [appState.devices.find argument 1 · 7633:56](../../interface/application.js#L7633) — Supplied to `appState.devices.find` at L7633. · Owner: handleDeviceSubmit@7619
-- [appState.devices.find argument 1 · 7655:55](../../interface/application.js#L7655) — Supplied to `appState.devices.find` at L7655. · Owner: handleDeviceSubmit@7619
-- [existingDeviceHostIsUnchanged · 7659:51](../../interface/application.js#L7659) · Owner: handleDeviceSubmit@7619 · Called from L7662
-- [appState.devices.some argument 1 · 7662:107](../../interface/application.js#L7662) — Supplied to `appState.devices.some` at L7662. · Owner: handleDeviceSubmit@7619
-- [appState.devices.some argument 1 · 7684:39](../../interface/application.js#L7684) — Supplied to `appState.devices.some` at L7684. · Owner: handleDeviceSubmit@7619
-- [appState.subnets.find argument 1 · 7690:50](../../interface/application.js#L7690) — Supplied to `appState.subnets.find` at L7690. · Owner: handleDeviceSubmit@7619
-- [appState.racks.some argument 1 · 7700:41](../../interface/application.js#L7700) — Supplied to `appState.racks.some` at L7700. · Owner: handleDeviceSubmit@7619
-- [appState.devices.filter argument 1 · 7732:66](../../interface/application.js#L7732) — Supplied to `appState.devices.filter` at L7732. · Owner: handleDeviceSubmit@7619
-- [appState.devices.filter argument 1 · 7750:58](../../interface/application.js#L7750) — Supplied to `appState.devices.filter` at L7750. · Owner: handleDeviceSubmit@7619
-- [appState.devices.find argument 1 · 7783:63](../../interface/application.js#L7783) — Supplied to `appState.devices.find` at L7783. · Owner: handleDeviceSubmit@7619
-- [deleteDevice · 7808:9](../../interface/application.js#L7808) · Called from L9217,9220
-- [appState.devices.filter argument 1 · 7815:60](../../interface/application.js#L7815) — Supplied to `appState.devices.filter` at L7815. · Owner: deleteDevice@7808
-- [hostedDependants.some argument 1 · 7823:43](../../interface/application.js#L7823) — Supplied to `hostedDependants.some` at L7823. · Owner: deleteDevice@7808
-- [Object.keys(…).filter argument 1 · 7827:70](../../interface/application.js#L7827) — Supplied to `Object.keys(…).filter` at L7827. · Owner: deleteDevice@7808
-- [Object.keys(…).filter argument 1 · 7828:71](../../interface/application.js#L7828) — Supplied to `Object.keys(…).filter` at L7828. · Owner: deleteDevice@7808
-- [appState.devices.find argument 1 · 7839:61](../../interface/application.js#L7839) — Supplied to `appState.devices.find` at L7839. · Owner: deleteDevice@7808
-- [appState.devices.filter argument 1 · 7857:54](../../interface/application.js#L7857) — Supplied to `appState.devices.filter` at L7857. · Owner: deleteDevice@7808
-- [personalSafeStorageGet · 7865:9](../../interface/application.js#L7865) · No resolved direct caller
-- [openBackupExplanationDialog · 7870:9](../../interface/application.js#L7870) — Builds template markup using `"migration/open-backup-explanation-dialog-1"`, `"migration/open-backup-explanation-dialog-2"`, `"migration/open-backup-explanation-dialog-3"`, `"migration/open-backup-explanation-dialog-4"`. · Called from L9375
-- [renderPersonalSettingsBody · 7880:9](../../interface/application.js#L7880) — Builds template markup using `"settings/appearance-panel"`, `"settings/help-guides-panel"`, `"settings/about-summary"`, `"settings/repository-link"`, `"settings/user-guides-link"`, `"settings/installation-link"`, `"settings/releases-link"`, `"settings/about-offline-note"`. · No resolved direct caller
-- [button · 7881:28](../../interface/application.js#L7881) · Owner: renderPersonalSettingsBody@7880 · Called from L7926 · Other refs interface/screens/device-details.html:5,6,12,25,54,106,107,113,118,125,130,133,153,154,164,165,194,195,217,218,222,224,242,246; interface/screens/navigation.html:11,12,15,16,19,20,23,26,27,30,33,35,36,48; interface/screens/settings.html:1,24,25,26,27,28,29,41,45,57,64,102,110,120,122,123,138,142,143,160,161,162,164,165,174,186,202,204,218,219,232,233,234,244,267,284,301,302,315,334; interface/screens/device-inventory.html:3; interface/screens/migration.html:14,19,27; interface/screens/dashboard.html:7,15,45,55,56,57,107,111,113,116,167,181,201,227,248,249,250,251,260,275,284,287,297; interface/screens/device-management.html:4,26,27,32,33,43,44,52,56,69,70,80,81,87,95,109,110,114,124,126,130,138,139,147,156,159,165,167,177,183,191,199,200,203,213,217,220,221,223,228,230,233,235,237,242,245,246,248,267,269,271,273,275,277,281,286; interface/screens/devices.html:21,23,25,29,36,44,51,57,65,74,91,92,93,94,95,116,128,142,143,158,173,177,188,222,224,225,226,245,258,259; interface/screens/racks.html:1,14,60,66,78,91,95,101,106,108,117,119,121,123,126,143,156,165,194,212,223,224,233,249,250,259,275,280,282,285,299,303,305; interface/screens/shared.html:1,3,17,24,31,51,63,69,122,133,141,152,157,159,161,169; interface/screens/audit-trail.html:2,5,6,7,22,58; interface/screens/ipam.html:20,28,33,60,96,99,102,110,117,132,136,153,178,180,181,183,187,206,208,209,210,211,212,213,245,246,315,347,348,356,365,372,417,418,436,461,462,468,483,488,489; interface/screens/users.html:21,28,32,48; interface/screens/service-desk.html:8,53,80,81,93,96,97,112,137,138,149,155; interface/screens/my-account.html:12,14,15,17,18,34,42,47,54,56,57,58,59,64,71,72,73,74,75,76,77,78,79,80,81,84,92,96,102,111,116,121
-- [themeChoice · 7885:37](../../interface/application.js#L7885) · Owner: renderPersonalSettingsBody@7880 · Called from L7887,7888,7889
-- [guideLinks · 7907:36](../../interface/application.js#L7907) · Owner: renderPersonalSettingsBody@7880 · Called from L7911
-- [guides.map argument 1 · 7907:116](../../interface/application.js#L7907) — Supplied to `guides.map` at L7907. · Owner: guideLinks@7907
-- [helpTopics.map argument 1 · 7911:75](../../interface/application.js#L7911) — Supplied to `helpTopics.map` at L7911. · Owner: renderPersonalSettingsBody@7880
-- [loadSmtpSettings · 7939:9](../../interface/application.js#L7939) — Coordinates the request calls and response handling listed below. · Called from L8013
-- [renderApplicationSettings · 7954:9](../../interface/application.js#L7954) · Called from L1613
-- [syncSmtpForm · 7958:9](../../interface/application.js#L7958) · Called from L8012
-- [form.querySelectorAll(…).forEach argument 1 · 7978:76](../../interface/application.js#L7978) — Supplied to `form.querySelectorAll(…).forEach` at L7978. · Owner: syncSmtpForm@7958
-- [updateSmtpFields · 7980:9](../../interface/application.js#L7980) · Called from L7977,11916
-- [authFields.querySelectorAll(…).forEach argument 1 · 7986:58](../../interface/application.js#L7986) — Supplied to `authFields.querySelectorAll(…).forEach` at L7986. · Owner: updateSmtpFields@7980
-- [hydrateSettings · 7993:9](../../interface/application.js#L7993) · Called from L1641
-- [root.querySelectorAll(…).forEach argument 1 · 7996:59](../../interface/application.js#L7996) — Supplied to `root.querySelectorAll(…).forEach` at L7996. · Owner: hydrateSettings@7993
-- [root.querySelectorAll(…).forEach argument 1 · 8001:88](../../interface/application.js#L8001) — Supplied to `root.querySelectorAll(…).forEach` at L8001. · Owner: hydrateSettings@7993
-- [caffootCompareVersions · 8017:9](../../interface/application.js#L8017) · Called from L8071
-- [parse · 8018:27](../../interface/application.js#L8018) · Owner: caffootCompareVersions@8017 · Called from L8025
-- [pre.some argument 1 · 8022:30](../../interface/application.js#L8022) — Supplied to `pre.some` at L8022. · Owner: parse@8018
-- [caffootShowLicences · 8040:9](../../interface/application.js#L8040) — Builds template markup using `"shared/caffoot-show-licences-1"`. · Called from L9368
-- [caffootUpdateGuide · 8045:9](../../interface/application.js#L8045) — Builds template markup using `"shared/caffoot-update-guide-1"`. · Called from L9370
-- [caffootCheckUpdates · 8050:9](../../interface/application.js#L8050) — Coordinates the request calls and response handling listed below. · Called from L9369
-- [setTimeout argument 1 · 8061:40](../../interface/application.js#L8061) — Supplied to `setTimeout` at L8061. · Owner: caffootCheckUpdates@8050
-- [checkInventorySafety · 8081:9](../../interface/application.js#L8081) · Called from L9367
-- [\['Devices','IPAM','Racks'\].every argument 1 · 8085:55](../../interface/application.js#L8085) — Supplied to `['Devices','IPAM','Racks'].every` at L8085. · Owner: checkInventorySafety@8081
-- [issues.slice(…).map argument 1 · 8090:49](../../interface/application.js#L8090) — Supplied to `issues.slice(…).map` at L8090. · Owner: checkInventorySafety@8081
-- [requestInventoryReset · 8104:9](../../interface/application.js#L8104) · Called from L9373
-- [createInventoryBackup · 8134:9](../../interface/application.js#L8134) · Called from L8170
-- [validateBackupVersion · 8146:9](../../interface/application.js#L8146) · Called from L8162,8326,8457
-- [normaliseImportedBackupAndPlanLegacyMountRepairs · 8161:9](../../interface/application.js#L8161) · Called from L8327
-- [exportData · 8169:9](../../interface/application.js#L8169) · Called from L9371,9475
-- [rejectUnsafeBackupKeys · 8182:9](../../interface/application.js#L8182) · Called from L8322,8455
-- [validateBackupStructure · 8197:9](../../interface/application.js#L8197) · Called from L8323,8456
-- [raw\[key\].some argument 1 · 8209:35](../../interface/application.js#L8209) — Supplied to `raw[key].some` at L8209. · Owner: validateBackupStructure@8197
-- [downloadPreRestoreSafetySnapshot · 8214:9](../../interface/application.js#L8214) · Called from L9374
-- [setTimeout argument 1 · 8221:24](../../interface/application.js#L8221) — Supplied to `setTimeout` at L8221. · Owner: downloadPreRestoreSafetySnapshot@8214
-- [planLegacyComputerMountingCorrections · 8226:9](../../interface/application.js#L8226) · Called from L8164
-- [candidate.racks.find argument 1 · 8252:48](../../interface/application.js#L8252) — Supplied to `candidate.racks.find` at L8252. · Owner: planLegacyComputerMountingCorrections@8226
-- [findInvalidDeviceMounts · 8265:17](../../interface/application.js#L8265) · Called from L8328
-- [state.devices.filter argument 1 · 8266:41](../../interface/application.js#L8266) — Supplied to `state.devices.filter` at L8266. · Owner: findInvalidDeviceMounts@8265
-- [findRackImportConflicts · 8269:9](../../interface/application.js#L8269) · Called from L8338
-- [candidate.racks.map argument 1 · 8274:55](../../interface/application.js#L8274) — Supplied to `candidate.racks.map` at L8274. · Owner: findRackImportConflicts@8269
-- [place · 8275:27](../../interface/application.js#L8275) · Owner: findRackImportConflicts@8269 · Called from L8298,8315 · Other refs interface/screens/racks.html:106,263,265,266,267,269,270; interface/screens/my-account.html:12
-- [positions.find argument 1 · 8287:50](../../interface/application.js#L8287) — Supplied to `positions.find` at L8287. · Owner: place@8275
-- [validateAndNormaliseBackupForImport · 8321:9](../../interface/application.js#L8321) · Called from L8465
-- [invalidMounts.slice(…).map argument 1 · 8329:141](../../interface/application.js#L8329) — Supplied to `invalidMounts.slice(…).map` at L8329. · Owner: validateAndNormaliseBackupForImport@8321
-- [parseBackupJsonWithHelpfulError · 8342:9](../../interface/application.js#L8342) · Called from L8454
-- [showBackupImportError · 8347:9](../../interface/application.js#L8347) — Builds template markup using `"migration/show-backup-import-error-1"`. · Called from L8447,8521,8526,11631,11676
-- [reviewLegacyDeviceMountingRepairs · 8351:9](../../interface/application.js#L8351) · Called from L8467
-- [callback · 8352:32](../../interface/application.js#L8352) — Builds template markup using `"device-details/review-legacy-device-mounting-repairs-1"`. · Owner: reviewLegacyDeviceMountingRepairs@8351 · No resolved direct caller
-- [repairs.map argument 1 · 8354:42](../../interface/application.js#L8354) — Supplied to `repairs.map` at L8354. · Owner: callback@8352
-- [callback · 8358:55](../../interface/application.js#L8358) · Owner: callback@8352 · No resolved direct caller
-- [finish · 8361:32](../../interface/application.js#L8361) · Owner: callback@8352 · Called from L8359,8373
-- [onClick · 8370:33](../../interface/application.js#L8370) · Owner: callback@8352 · No resolved direct caller
-- [findAccessPointMountConflictsInBackup · 8380:9](../../interface/application.js#L8380) · Called from L8458
-- [raw.devices.filter argument 1 · 8383:39](../../interface/application.js#L8383) — Supplied to `raw.devices.filter` at L8383. · Owner: findAccessPointMountConflictsInBackup@8380
-- [raw.devices.filter(…).map argument 1 · 8385:46](../../interface/application.js#L8385) — Supplied to `raw.devices.filter(…).map` at L8383. · Owner: findAccessPointMountConflictsInBackup@8380
-- [raw.racks.find argument 1 · 8388:42](../../interface/application.js#L8388) — Supplied to `raw.racks.find` at L8388. · Owner: raw.devices.filter(…).map argument 1@8385
-- [chooseAccessPointMountingCorrections · 8391:9](../../interface/application.js#L8391) · Called from L8461
-- [callback · 8392:32](../../interface/application.js#L8392) — Builds template markup using `"device-details/choose-access-point-mounting-corrections-1"`. · Owner: chooseAccessPointMountingCorrections@8391 · No resolved direct caller
-- [conflicts.map argument 1 · 8395:44](../../interface/application.js#L8395) — Supplied to `conflicts.map` at L8395. · Owner: callback@8392
-- [options.map argument 1 · 8395:265](../../interface/application.js#L8395) — Supplied to `options.map` at L8395. · Owner: conflicts.map argument 1@8395
-- [callback · 8399:55](../../interface/application.js#L8399) · Owner: callback@8392 · No resolved direct caller
-- [finish · 8402:32](../../interface/application.js#L8402) · Owner: callback@8392 · Called from L8400,8414,8420
-- [onClick · 8411:33](../../interface/application.js#L8411) · Owner: callback@8392 · No resolved direct caller
-- [\[...container.querySelectorAll('\[data-ap-choice\]')\].map argument 1 · 8415:96](../../interface/application.js#L8415) — Supplied to `[...container.querySelectorAll('[data-ap-choice]')].map` at L8415. · Owner: onClick@8411
-- [selections.some argument 1 · 8416:83](../../interface/application.js#L8416) — Supplied to `selections.some` at L8416. · Owner: onClick@8411
-- [applyAccessPointMountingCorrectionsToBackup · 8426:9](../../interface/application.js#L8426) · Called from L8463
-- [copy.devices.find argument 1 · 8429:50](../../interface/application.js#L8429) — Supplied to `copy.devices.find` at L8429. · Owner: applyAccessPointMountingCorrectionsToBackup@8426
-- [importData · 8442:9](../../interface/application.js#L8442) · Called from L8617
-- [reader.onload · 8452:29](../../interface/application.js#L8452) · Owner: importData@8442 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/loader.js:101,105,109,113,117,121,125,129
-- [reader.onerror · 8526:30](../../interface/application.js#L8526) · Owner: importData@8442 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/loader.js:100,104,108,112,116,120,124,128,143
-- [document.addEventListener argument 2 · 8530:45](../../interface/application.js#L8530) — Supplied to `document.addEventListener` at [8530](../../interface/application.js#L8530) for `submit`.
-- [document.addEventListener argument 2 · 8544:46](../../interface/application.js#L8544) — Supplied to `document.addEventListener` at [8544](../../interface/application.js#L8544) for `keydown`.
-- [openMenus.forEach argument 1 · 8548:31](../../interface/application.js#L8548) — Supplied to `openMenus.forEach` at L8548. · Owner: document.addEventListener argument 2@8544
-- [document.addEventListener argument 2 · 8553:44](../../interface/application.js#L8553) — Supplied to `document.addEventListener` at [8553](../../interface/application.js#L8553) for `click`.
-- [document.querySelectorAll(…).forEach argument 1 · 8555:69](../../interface/application.js#L8555) — Supplied to `document.querySelectorAll(…).forEach` at L8555. · Owner: document.addEventListener argument 2@8553
-- [document.addEventListener argument 2 · 8557:44](../../interface/application.js#L8557) — Supplied to `document.addEventListener` at [8557](../../interface/application.js#L8557) for `input`.
-- [document.addEventListener argument 2 · 8584:45](../../interface/application.js#L8584) — Supplied to `document.addEventListener` at [8584](../../interface/application.js#L8584) for `change`.
-- [validateRackAccessoryPlacement · 8653:9](../../interface/application.js#L8653) · Called from L4758,4790,8729,8758,8807,8932,9056
-- [appState.racks.find argument 1 · 8654:46](../../interface/application.js#L8654) — Supplied to `appState.racks.find` at L8654. · Owner: validateRackAccessoryPlacement@8653
-- [appState.rackAccessories||\[\].some argument 1 · 8662:56](../../interface/application.js#L8662) — Supplied to `appState.rackAccessories&#124;&#124;[].some` at L8662. · Owner: validateRackAccessoryPlacement@8653
-- [appState.devices.some argument 1 · 8665:39](../../interface/application.js#L8665) — Supplied to `appState.devices.some` at L8665. · Owner: validateRackAccessoryPlacement@8653
-- [appState.rackAccessories||\[\].some argument 1 · 8666:53](../../interface/application.js#L8666) — Supplied to `appState.rackAccessories&#124;&#124;[].some` at L8666. · Owner: validateRackAccessoryPlacement@8653
-- [renderRackVerticalAccessoryRail · 8669:9](../../interface/application.js#L8669) · Called from L2296
-- [accessories.filter argument 1 · 8671:44](../../interface/application.js#L8671) — Supplied to `accessories.filter` at L8671. · Owner: renderRackVerticalAccessoryRail@8669
-- [items.map argument 1 · 8672:36](../../interface/application.js#L8672) — Supplied to `items.map` at L8672. · Owner: renderRackVerticalAccessoryRail@8669
-- [openRackAccessoryEditor · 8680:9](../../interface/application.js#L8680) — Builds template markup using `"racks/open-rack-accessory-editor-2"`, `"racks/open-rack-accessory-editor-1"`. · Called from L1257,9273,9274,9275
-- [appState.racks.find argument 1 · 8685:44](../../interface/application.js#L8685) — Supplied to `appState.racks.find` at L8685. · Owner: openRackAccessoryEditor@8680
-- [appState.rackAccessories||\[\].find argument 1 · 8687:64](../../interface/application.js#L8687) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8687. · Owner: openRackAccessoryEditor@8680
-- [Object.entries(…).filter argument 1 · 8700:600](../../interface/application.js#L8700) — Supplied to `Object.entries(…).filter` at L8700. · Owner: openRackAccessoryEditor@8680
-- [Object.entries(…).filter(…).map argument 1 · 8700:654](../../interface/application.js#L8700) — Supplied to `Object.entries(…).filter(…).map` at L8700. · Owner: openRackAccessoryEditor@8680
-- [modal.querySelector(…).addEventListener argument 2 · 8705:92](../../interface/application.js#L8705) — Supplied to `modal.querySelector(…).addEventListener` at [8705](../../interface/application.js#L8705) for `click`. · Owner: openRackAccessoryEditor@8680
-- [refreshAccessoryOptions · 8715:13](../../interface/application.js#L8715) · Owner: openRackAccessoryEditor@8680 · Called from L8752
-- [modal.querySelector(…).addEventListener argument 2 · 8753:83](../../interface/application.js#L8753) — Supplied to `modal.querySelector(…).addEventListener` at [8753](../../interface/application.js#L8753) for `submit`. · Owner: openRackAccessoryEditor@8680
-- [requestRackAccessoryDeletion · 8773:9](../../interface/application.js#L8773) — Builds template markup using `"racks/request-rack-accessory-deletion-1"`. · Called from L1281,8705,9276
-- [appState.rackAccessories||\[\].find argument 1 · 8774:65](../../interface/application.js#L8774) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8774. · Owner: requestRackAccessoryDeletion@8773
-- [appState.devices.some argument 1 · 8776:64](../../interface/application.js#L8776) — Supplied to `appState.devices.some` at L8776. · Owner: requestRackAccessoryDeletion@8773
-- [cancel · 8786:26](../../interface/application.js#L8786) · Owner: requestRackAccessoryDeletion@8773 · Called from L8788 · Other refs interface/screens/device-details.html:113,153,164,194,217,224; interface/screens/settings.html:1,218,301; interface/screens/migration.html:19,27; interface/screens/device-management.html:114,199,213,228; interface/screens/devices.html:142,259; interface/screens/racks.html:223,249,303,305; interface/screens/ipam.html:372,417; interface/screens/my-account.html:111
-- [overlay.addEventListener argument 2 · 8788:48](../../interface/application.js#L8788) — Supplied to `overlay.addEventListener` at [8788](../../interface/application.js#L8788) for `keydown`. · Owner: requestRackAccessoryDeletion@8773
-- [overlay.querySelector(…).addEventListener argument 2 · 8790:78](../../interface/application.js#L8790) — Supplied to `overlay.querySelector(…).addEventListener` at [8790](../../interface/application.js#L8790) for `click`. · Owner: requestRackAccessoryDeletion@8773
-- [appState.rackAccessories.filter argument 1 · 8793:70](../../interface/application.js#L8793) — Supplied to `appState.rackAccessories.filter` at L8793. · Owner: overlay.querySelector(…).addEventListener argument 2@8790
-- [moveRackAccessoryToPosition · 8802:9](../../interface/application.js#L8802) · Called from L9097
-- [appState.rackAccessories||\[\].find argument 1 · 8803:57](../../interface/application.js#L8803) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8803. · Owner: moveRackAccessoryToPosition@8802
-- [moveDeviceToRackPosition · 8819:9](../../interface/application.js#L8819) · Called from L9098
-- [appState.devices.find argument 1 · 8820:50](../../interface/application.js#L8820) — Supplied to `appState.devices.find` at L8820. · Owner: moveDeviceToRackPosition@8819
-- [updateRackDragPointerLabel · 8844:9](../../interface/application.js#L8844) · Called from L8972,9074
-- [clearRackDragPointerLabel · 8858:9](../../interface/application.js#L8858) · Called from L8862,8935
-- [document.querySelectorAll(…).forEach argument 1 · 8859:65](../../interface/application.js#L8859) — Supplied to `document.querySelectorAll(…).forEach` at L8859. · Owner: clearRackDragPointerLabel@8858
-- [clearRackDropPreview · 8861:9](../../interface/application.js#L8861) · Called from L9054,9059,9081,9087,9093,9096,9104
-- [document.querySelectorAll(…).forEach argument 1 · 8863:69](../../interface/application.js#L8863) — Supplied to `document.querySelectorAll(…).forEach` at L8863. · Owner: clearRackDropPreview@8861
-- [document.querySelectorAll(…).forEach argument 1 · 8864:68](../../interface/application.js#L8864) — Supplied to `document.querySelectorAll(…).forEach` at L8864. · Owner: clearRackDropPreview@8861
-- [renderRackViewPreservingScrollPosition · 8866:9](../../interface/application.js#L8866) · Called from L8815,8841,8991
-- [stopRackDragAutoScroll · 8878:9](../../interface/application.js#L8878) · Called from L8885,8887,8890,8905,8908,8918,9084,9101
-- [tickRackDragAutoScroll · 8884:9](../../interface/application.js#L8884) · No resolved direct caller
-- [trackRackDrag · 8893:9](../../interface/application.js#L8893) · No resolved direct caller
-- [getVerticalRackAccessoryDropTarget · 8924:9](../../interface/application.js#L8924) · Called from L8955,8980
-- [appState.racks.find argument 1 · 8925:44](../../interface/application.js#L8925) — Supplied to `appState.racks.find` at L8925. · Owner: getVerticalRackAccessoryDropTarget@8924
-- [clearVerticalRackAccessoryDragPreview · 8934:9](../../interface/application.js#L8934) · Called from L8951,8956,8982,8994
-- [document.querySelectorAll(…).forEach argument 1 · 8936:78](../../interface/application.js#L8936) — Supplied to `document.querySelectorAll(…).forEach` at L8936. · Owner: clearVerticalRackAccessoryDragPreview@8934
-- [document.querySelectorAll(…).forEach argument 1 · 8937:80](../../interface/application.js#L8937) — Supplied to `document.querySelectorAll(…).forEach` at L8937. · Owner: clearVerticalRackAccessoryDragPreview@8934
-- [document.addEventListener argument 2 · 8939:47](../../interface/application.js#L8939) — Supplied to `document.addEventListener` at [8939](../../interface/application.js#L8939) for `dragstart`.
-- [document.addEventListener argument 2 · 8948:46](../../interface/application.js#L8948) — Supplied to `document.addEventListener` at [8948](../../interface/application.js#L8948) for `dragover`.
-- [appState.rackAccessories||\[\].find argument 1 · 8953:57](../../interface/application.js#L8953) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8953. · Owner: document.addEventListener argument 2@8948
-- [document.addEventListener argument 2 · 8975:42](../../interface/application.js#L8975) — Supplied to `document.addEventListener` at [8975](../../interface/application.js#L8975) for `drop`.
-- [appState.rackAccessories||\[\].find argument 1 · 8979:57](../../interface/application.js#L8979) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8979. · Owner: document.addEventListener argument 2@8975
-- [document.addEventListener argument 2 · 8993:45](../../interface/application.js#L8993) — Supplied to `document.addEventListener` at [8993](../../interface/application.js#L8993) for `dragend`.
-- [document.addEventListener argument 2 · 8997:48](../../interface/application.js#L8997) — Supplied to `document.addEventListener` at [8997](../../interface/application.js#L8997) for `dragstart`.
-- [appState.rackAccessories||\[\].find argument 1 · 9006:86](../../interface/application.js#L9006) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L9006. · Owner: document.addEventListener argument 2@8997
-- [appState.devices.find argument 1 · 9007:57](../../interface/application.js#L9007) — Supplied to `appState.devices.find` at L9007. · Owner: document.addEventListener argument 2@8997
-- [requestAnimationFrame argument 1 · 9023:39](../../interface/application.js#L9023) — Supplied to `requestAnimationFrame` at L9023. · Owner: document.addEventListener argument 2@8997
-- [getRackDropPosition · 9027:9](../../interface/application.js#L9027) · Called from L9053,9092
-- [rows.find argument 1 · 9033:33](../../interface/application.js#L9033) — Supplied to `rows.find` at L9033. · Owner: getRackDropPosition@9027
-- [document.addEventListener argument 2 · 9043:47](../../interface/application.js#L9043) — Supplied to `document.addEventListener` at [9043](../../interface/application.js#L9043) for `dragover`.
-- [appState.devices.find argument 1 · 9049:50](../../interface/application.js#L9049) — Supplied to `appState.devices.find` at L9049. · Owner: document.addEventListener argument 2@9043
-- [appState.rackAccessories||\[\].find argument 1 · 9050:65](../../interface/application.js#L9050) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L9050. · Owner: document.addEventListener argument 2@9043
-- [document.addEventListener argument 2 · 9079:47](../../interface/application.js#L9079) — Supplied to `document.addEventListener` at [9079](../../interface/application.js#L9079) for `dragover`.
-- [document.addEventListener argument 2 · 9083:43](../../interface/application.js#L9083) — Supplied to `document.addEventListener` at [9083](../../interface/application.js#L9083) for `drop`.
-- [document.addEventListener argument 2 · 9100:46](../../interface/application.js#L9100) — Supplied to `document.addEventListener` at [9100](../../interface/application.js#L9100) for `dragend`.
-- [document.addEventListener argument 2 · 9108:44](../../interface/application.js#L9108) — Supplied to `document.addEventListener` at [9108](../../interface/application.js#L9108) for `input`.
-- [items.forEach argument 1 · 9118:27](../../interface/application.js#L9118) — Supplied to `items.forEach` at L9118. · Owner: document.addEventListener argument 2@9108
-- [document.addEventListener argument 2 · 9130:44](../../interface/application.js#L9130) — Supplied to `document.addEventListener` at [9130](../../interface/application.js#L9130) for `click`.
-- [\['software-search','software-source','software-type'\].forEach argument 1 · 9186:102](../../interface/application.js#L9186) — Supplied to `['software-search','software-source','software-type'].forEach` at L9186. · Owner: document.addEventListener argument 2@9130
-- [\['model-search','hardware-model-manufacturer-filter','model-type','model-source'\].forEach argument 1 · 9196:127](../../interface/application.js#L9196) — Supplied to `['model-search','hardware-model-manufacturer-filter','model-type','model-source'].forEach` at L9196. · Owner: document.addEventListener argument 2@9130
-- [document.querySelectorAll(…).forEach argument 1 · 9202:143](../../interface/application.js#L9202) — Supplied to `document.querySelectorAll(…).forEach` at L9202. · Owner: document.addEventListener argument 2@9130
-- [document.querySelectorAll(…).forEach argument 1 · 9203:144](../../interface/application.js#L9203) — Supplied to `document.querySelectorAll(…).forEach` at L9203. · Owner: document.addEventListener argument 2@9130
-- [closeModal argument 2 · 9210:61](../../interface/application.js#L9210) — Supplied to `closeModal` at [9210](../../interface/application.js#L9210) for `False`. · Owner: document.addEventListener argument 2@9130
-- [appState.rackAccessories||\[\].find argument 1 · 9275:90](../../interface/application.js#L9275) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L9275. · Owner: document.addEventListener argument 2@9130
-- [appState.racks.find argument 1 · 9286:54](../../interface/application.js#L9286) — Supplied to `appState.racks.find` at L9286. · Owner: document.addEventListener argument 2@9130
-- [Array.from argument 2 · 9288:82](../../interface/application.js#L9288) — Supplied to `Array.from` at L9288. · Owner: document.addEventListener argument 2@9130
-- [Array.from(…).find argument 1 · 9288:104](../../interface/application.js#L9288) — Supplied to `Array.from(…).find` at L9288. · Owner: document.addEventListener argument 2@9130
-- [appState.subnets.some argument 1 · 9323:59](../../interface/application.js#L9323) — Supplied to `appState.subnets.some` at L9323. · Owner: document.addEventListener argument 2@9130
-- [tree.forEach argument 1 · 9328:34](../../interface/application.js#L9328) — Supplied to `tree.forEach` at L9328. · Owner: document.addEventListener argument 2@9130
-- [\[...tree\].find argument 1 · 9331:68](../../interface/application.js#L9331) — Supplied to `[...tree].find` at L9331. · Owner: document.addEventListener argument 2@9130
-- [appState.subnets.find argument 1 · 9336:57](../../interface/application.js#L9336) — Supplied to `appState.subnets.find` at L9336. · Owner: document.addEventListener argument 2@9130
-- [removeAccountPhoto(…).catch argument 1 · 9396:78](../../interface/application.js#L9396) — Supplied to `removeAccountPhoto(…).catch` at L9396. · Owner: document.addEventListener argument 2@9130
-- [appState.devices.some argument 1 · 9407:63](../../interface/application.js#L9407) — Supplied to `appState.devices.some` at L9407. · Owner: document.addEventListener argument 2@9130
-- [appState.racks.find argument 1 · 9470:72](../../interface/application.js#L9470) — Supplied to `appState.racks.find` at L9470. · Owner: document.addEventListener argument 2@9130
-- [appState.racks.find argument 1 · 9471:84](../../interface/application.js#L9471) — Supplied to `appState.racks.find` at L9471. · Owner: document.addEventListener argument 2@9130
-- [document.addEventListener argument 2 · 9484:44](../../interface/application.js#L9484) — Supplied to `document.addEventListener` at [9484](../../interface/application.js#L9484) for `input`.
-- [document.querySelectorAll(…).forEach argument 1 · 9488:70](../../interface/application.js#L9488) — Supplied to `document.querySelectorAll(…).forEach` at L9488. · Owner: document.addEventListener argument 2@9484
-- [window.onload · 9497:25](../../interface/application.js#L9497) · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/loader.js:101,105,109,113,117,121,125,129
-- [IIFE · 9500:7](../../interface/application.js#L9500) — Supplied to `<immediately invoked function>` at L9500.
-- [inventorySectionAccess · 9522:34](../../interface/application.js#L9522) · Owner: IIFE@9500 · Called from L9721,9729,10010,10042,10055,12042
-- [\['Devices','IPAM','Racks'\].some argument 1 · 9522:72](../../interface/application.js#L9522) — Supplied to `['Devices','IPAM','Racks'].some` at L9522. · Owner: inventorySectionAccess@9522
-- [addDirectoryAccess · 9523:3](../../interface/application.js#L9523) · Owner: IIFE@9500 · Called from L9583,9598,12007
-- [canAssignEquipmentSupplier · 9535:3](../../interface/application.js#L9535) · Owner: IIFE@9500 · Called from L9549,9559,10906
-- [canSubmitServiceDeskForm · 9539:3](../../interface/application.js#L9539) · Owner: IIFE@9500 · Called from L9782,11970,11983
-- [canSubmitSupplierForm · 9546:3](../../interface/application.js#L9546) · Owner: IIFE@9500 · Called from L9782,11970,11983
-- [document.addEventListener argument 2 · 9551:39](../../interface/application.js#L9551) — Supplied to `document.addEventListener` at [9551](../../interface/application.js#L9551) for `change`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 9557:38](../../interface/application.js#L9557) — Supplied to `document.addEventListener` at [9557](../../interface/application.js#L9557) for `click`. · Owner: IIFE@9500
-- [\[...trigger.closest('\[data-device-panel="inventory"\]').querySelectorAll('\[data-select-device-supplie.map argument 1 · 9561:12](../../interface/application.js#L9561) — Supplied to `[...trigger.closest('[data-device-panel="inventory"]').querySelectorAll('[data-select-device-supplie.map` at L9560. · Owner: document.addEventListener argument 2@9557
-- [refresh · 9566:25](../../interface/application.js#L9566) · Owner: document.addEventListener argument 2@9557 · No resolved direct caller
-- [refreshCentralInventory(…).then argument 1 · 9566:69](../../interface/application.js#L9566) — Supplied to `refreshCentralInventory(…).then` at L9566. · Owner: refresh@9566
-- [refreshCentralInventory(…).then(…).catch argument 1 · 9568:16](../../interface/application.js#L9568) — Supplied to `refreshCentralInventory(…).then(…).catch` at L9566. · Owner: refresh@9566
-- [refreshStockAccess · 9571:3](../../interface/application.js#L9571) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L10565
-- [refreshCentralInventory · 9589:3](../../interface/application.js#L9589) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L9566,9977,10108,10159,10322,10410,10433,10455,10477,10509,10566,10582,10621,10638,10647,10655,10674,10681,10703,10734,10755,10766,10790,10821,10836,10854,10893,11671,11868,12082
-- [\['Devices','IPAM','Racks'\].every argument 1 · 9601:58](../../interface/application.js#L9601) — Supplied to `['Devices','IPAM','Racks'].every` at L9601. · Owner: refreshCentralInventory@9589
-- [equipmentLifecycle?.devices || \[\].map argument 1 · 9605:76](../../interface/application.js#L9605) — Supplied to `equipmentLifecycle?.devices &#124;&#124; [].map` at L9605. · Owner: refreshCentralInventory@9589
-- [postInventory · 9624:3](../../interface/application.js#L9624) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L10317,10319,10331,10348,10406,10408,10430,10453,10474,10508,10564,10619,10637,10677,10701,10731,10765,10781,10786,10802,10819,10839,10849,10871,10884,10889,10900,11026,11046,11130,11376,11489,11556,11576,11666,11706,11713,11718,11722,11731,11764,11866,11928,11945
-- [isBlockedAction · 9680:3](../../interface/application.js#L9680) · Owner: IIFE@9500 · Called from L9774,9968,11962
-- [\['Devices','IPAM','Racks'\].every argument 1 · 9696:48](../../interface/application.js#L9696) — Supplied to `['Devices','IPAM','Racks'].every` at L9696. · Owner: isBlockedAction@9680
-- [\['Devices','IPAM','Racks'\].every argument 1 · 9702:48](../../interface/application.js#L9702) — Supplied to `['Devices','IPAM','Racks'].every` at L9702. · Owner: isBlockedAction@9680
-- [applyNavigationVisibility · 9714:3](../../interface/application.js#L9714) · Owner: IIFE@9500 · Called from L9620,9742,12089
-- [document.querySelectorAll(…).forEach argument 1 · 9717:62](../../interface/application.js#L9717) — Supplied to `document.querySelectorAll(…).forEach` at L9717. · Owner: applyNavigationVisibility@9714
-- [document.querySelectorAll(…).forEach argument 1 · 9723:68](../../interface/application.js#L9723) — Supplied to `document.querySelectorAll(…).forEach` at L9723. · Owner: applyNavigationVisibility@9714
-- [\[...group.querySelectorAll('.preview-group-children \[data-tab\]')\].some argument 1 · 9725:15](../../interface/application.js#L9725) — Supplied to `[...group.querySelectorAll('.preview-group-children [data-tab]')].some` at L9724. · Owner: document.querySelectorAll(…).forEach argument 1@9723
-- [applyAllowedControls · 9734:3](../../interface/application.js#L9734) · Owner: IIFE@9500 · Called from L9585,10090
-- [document.querySelectorAll(…).forEach argument 1 · 9746:113](../../interface/application.js#L9746) — Supplied to `document.querySelectorAll(…).forEach` at L9746. · Owner: applyAllowedControls@9734
-- [root.querySelectorAll(…).forEach argument 1 · 9754:112](../../interface/application.js#L9754) — Supplied to `root.querySelectorAll(…).forEach` at L9754. · Owner: applyAllowedControls@9734
-- [root.querySelectorAll(…).forEach argument 1 · 9768:83](../../interface/application.js#L9768) — Supplied to `root.querySelectorAll(…).forEach` at L9768. · Owner: applyAllowedControls@9734
-- [root.querySelectorAll(…).forEach argument 1 · 9773:47](../../interface/application.js#L9773) — Supplied to `root.querySelectorAll(…).forEach` at L9773. · Owner: applyAllowedControls@9734
-- [enhanceLongSelects · 9802:3](../../interface/application.js#L9802) — Connects browser interaction callbacks and their local state. · Owner: IIFE@9500 · Called from L9944
-- [\[...select.options\].filter argument 1 · 9811:37](../../interface/application.js#L9811) — Supplied to `[...select.options].filter` at L9811. · Owner: enhanceLongSelects@9802
-- [\['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing', 'color','backgroundColor','borde.map argument 1 · 9816:14](../../interface/application.js#L9816) — Supplied to `['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing', 'color','backgroundColor','borde.map` at L9814. · Owner: enhanceLongSelects@9802
-- [sync · 9854:7](../../interface/application.js#L9854) · Owner: enhanceLongSelects@9802 · Called from L9867,9889,9923,9925
-- [close · 9860:7](../../interface/application.js#L9860) · Owner: enhanceLongSelects@9802 · Called from L9867,9905,9909,9914 · Other refs interface/screens/device-details.html:12,25,54,133,224; interface/screens/settings.html:1,315,334; interface/screens/dashboard.html:260; interface/screens/device-management.html:4,32,43,69,80,109,114,138,191,213,220,223,228,233,237,245,248; interface/screens/devices.html:188,226; interface/screens/racks.html:14,233,259,275,285,299,305; interface/screens/shared.html:122,133,141,152,159,161,169; interface/screens/audit-trail.html:58; interface/screens/ipam.html:315,347,356,372,436,461,468,483,488,489; interface/screens/users.html:48; interface/screens/service-desk.html:149
-- [choose · 9864:7](../../interface/application.js#L9864) · Owner: enhanceLongSelects@9802 · Called from L9877 · Other refs interface/screens/device-details.html:85,125,149,211; interface/screens/settings.html:202; interface/screens/users.html:74; interface/screens/my-account.html:71,79
-- [draw · 9869:7](../../interface/application.js#L9869) — Connects browser interaction callbacks and their local state. · Owner: enhanceLongSelects@9802 · Called from L9889,9923
-- [\[...select.options\].filter argument 1 · 9872:50](../../interface/application.js#L9872) — Supplied to `[...select.options].filter` at L9872. · Owner: draw@9869
-- [row.addEventListener argument 2 · 9877:40](../../interface/application.js#L9877) — Supplied to `row.addEventListener` at [9877](../../interface/application.js#L9877) for `click`. · Owner: draw@9869
-- [open · 9887:7](../../interface/application.js#L9887) · Owner: enhanceLongSelects@9802 · Called from L9905,9906 · Other refs interface/screens/device-details.html:10,32,34,36,38,47,106,222; interface/screens/settings.html:1,5,11,38,240; interface/screens/migration.html:1,3,5,7; interface/screens/dashboard.html:7,55,56,251; interface/screens/device-management.html:1,215,217,219,230,232,240,242,244,267,269; interface/screens/devices.html:57,71,138,162,167,169,173,175,177,183,245; interface/screens/racks.html:60,78,91,228,230,256,282,284; interface/screens/shared.html:17,24,31; interface/screens/ipam.html:12,20,28,42,60,97,102,153,164,312,368,428,430,432; interface/screens/users.html:28; interface/screens/my-account.html:42,70,71
-- [trigger.addEventListener argument 2 · 9905:40](../../interface/application.js#L9905) — Supplied to `trigger.addEventListener` at [9905](../../interface/application.js#L9905) for `click`. · Owner: enhanceLongSelects@9802
-- [label.addEventListener argument 2 · 9906:47](../../interface/application.js#L9906) — Supplied to `label.addEventListener` at [9906](../../interface/application.js#L9906) for `click`. · Owner: enhanceLongSelects@9802
-- [search.addEventListener argument 2 · 9908:41](../../interface/application.js#L9908) — Supplied to `search.addEventListener` at [9908](../../interface/application.js#L9908) for `keydown`. · Owner: enhanceLongSelects@9802
-- [results.addEventListener argument 2 · 9913:42](../../interface/application.js#L9913) — Supplied to `results.addEventListener` at [9913](../../interface/application.js#L9913) for `keydown`. · Owner: enhanceLongSelects@9802
-- [select.addEventListener argument 2 · 9923:57](../../interface/application.js#L9923) — Supplied to `select.addEventListener` at [9923](../../interface/application.js#L9923) for `device-dropdown-refresh`. · Owner: enhanceLongSelects@9802
-- [document.addEventListener argument 2 · 9928:37](../../interface/application.js#L9928) — Supplied to `document.addEventListener` at [9928](../../interface/application.js#L9928) for `click`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 9931:39](../../interface/application.js#L9931) — Supplied to `document.addEventListener` at [9931](../../interface/application.js#L9931) for `keydown`. · Owner: IIFE@9500
-- [\[...popupSources.keys()\].find argument 1 · 9933:49](../../interface/application.js#L9933) — Supplied to `[...popupSources.keys()].find` at L9933. · Owner: document.addEventListener argument 2@9931
-- [document.addEventListener argument 2 · 9940:38](../../interface/application.js#L9940) — Supplied to `document.addEventListener` at [9940](../../interface/application.js#L9940) for `scroll`. · Owner: IIFE@9500
-- [window.addEventListener argument 2 · 9943:36](../../interface/application.js#L9943) — Supplied to `window.addEventListener` at [9943](../../interface/application.js#L9943) for `resize`. · Owner: IIFE@9500
-- [enhanceSelects · 9944:24](../../interface/application.js#L9944) · Owner: IIFE@9500 · No resolved direct caller
-- [document.addEventListener argument 2 · 9961:38](../../interface/application.js#L9961) — Supplied to `document.addEventListener` at [9961](../../interface/application.js#L9961) for `click`. · Owner: IIFE@9500
-- [refreshCentralInventory(…).then argument 1 · 9977:46](../../interface/application.js#L9977) — Supplied to `refreshCentralInventory(…).then` at L9977. · Owner: document.addEventListener argument 2@9961
-- [refreshCentralInventory(…).then(…).catch argument 1 · 9987:14](../../interface/application.js#L9987) — Supplied to `refreshCentralInventory(…).then(…).catch` at L9977. · Owner: document.addEventListener argument 2@9961
-- [setDepartmentExpanded · 9989:3](../../interface/application.js#L9989) · Owner: IIFE@9500 · Called from L10002,10069,10077,10080,10081
-- [document.addEventListener argument 2 · 9998:37](../../interface/application.js#L9998) — Supplied to `document.addEventListener` at [9998](../../interface/application.js#L9998) for `click`. · Owner: IIFE@9500
-- [isSupplierPage · 10005:26](../../interface/application.js#L10005) · Owner: IIFE@9500 · Called from L10061,10089,10094,10109,12055
-- [landingTab · 10009:3](../../interface/application.js#L10009) · Owner: IIFE@9500 · Called from L10094,12088
-- [openEmailTicket · 10014:3](../../interface/application.js#L10014) · Owner: IIFE@9500 · Called from L12088
-- [workspaceHashTab · 10029:3](../../interface/application.js#L10029) · Owner: IIFE@9500 · Called from L10094,12088
-- [\['Devices','IPAM','Racks'\].some argument 1 · 10049:73](../../interface/application.js#L10049) — Supplied to `['Devices','IPAM','Racks'].some` at L10049. · Owner: workspaceHashTab@10029
-- [switchTab · 10053:15](../../interface/application.js#L10053) · Owner: IIFE@9500 · Called from L10025,10096,10106,10112,10154,11529,12042,12054,12060,12061,12062,12063,12077,12088
-- [window.addEventListener argument 2 · 10093:39](../../interface/application.js#L10093) — Supplied to `window.addEventListener` at [10093](../../interface/application.js#L10093) for `popstate`. · Owner: IIFE@9500
-- [navigate · 10096:22](../../interface/application.js#L10096) · Owner: window.addEventListener argument 2@10093 · Called from L10100 · Other refs interface/screens/devices.html:173,177
-- [viewSupplierEquipment · 10103:3](../../interface/application.js#L10103) · Owner: IIFE@9500 · No resolved direct caller
-- [refreshCentralInventory(…).then argument 1 · 10108:48](../../interface/application.js#L10108) — Supplied to `refreshCentralInventory(…).then` at L10108. · Owner: viewSupplierEquipment@10103
-- [appState.devices.some argument 1 · 10109:91](../../interface/application.js#L10109) — Supplied to `appState.devices.some` at L10109. · Owner: refreshCentralInventory(…).then argument 1@10108
-- [refreshCentralInventory(…).then(…).catch argument 1 · 10116:16](../../interface/application.js#L10116) — Supplied to `refreshCentralInventory(…).then(…).catch` at L10108. · Owner: viewSupplierEquipment@10103
-- [updateDeviceEditorNotice · 10121:3](../../interface/application.js#L10121) · Owner: IIFE@9500 · Called from L10149,10159,10337
-- [openDeviceDetailView · 10147:26](../../interface/application.js#L10147) — Connects browser interaction callbacks and their local state. · Owner: IIFE@9500 · Called from L10113,10592,10622,12022,12036,12060,12061,12062,12063
-- [document.querySelector(…).addEventListener argument 2 · 10150:86](../../interface/application.js#L10150) — Supplied to `document.querySelector(…).addEventListener` at [10150](../../interface/application.js#L10150) for `click`. · Owner: openDeviceDetailView@10147
-- [refreshCentralInventory(…).then argument 1 · 10159:46](../../interface/application.js#L10159) — Supplied to `refreshCentralInventory(…).then` at L10159. · Owner: openDeviceDetailView@10147
-- [refreshCentralInventory(…).then(…).catch argument 1 · 10160:14](../../interface/application.js#L10160) — Supplied to `refreshCentralInventory(…).then(…).catch` at L10159. · Owner: openDeviceDetailView@10147
-- [applyDeviceFormSectionPermissions · 10163:3](../../interface/application.js#L10163) · Owner: IIFE@9500 · Called from L10309,10327
-- [form.querySelectorAll(…).forEach argument 1 · 10206:126](../../interface/application.js#L10206) — Supplied to `form.querySelectorAll(…).forEach` at L10206. · Owner: applyDeviceFormSectionPermissions@10163
-- [appState.devices.find argument 1 · 10217:57](../../interface/application.js#L10217) — Supplied to `appState.devices.find` at L10217. · Owner: applyDeviceFormSectionPermissions@10163
-- [forbidRackMount · 10222:33](../../interface/application.js#L10222) · Owner: applyDeviceFormSectionPermissions@10163 · Called from L10227
-- [installDeviceSupplier · 10232:3](../../interface/application.js#L10232) · Owner: IIFE@9500 · Called from L10310,10328
-- [installDeviceStockControls · 10246:3](../../interface/application.js#L10246) · Owner: IIFE@9500 · Called from L10311
-- [controls.querySelector('#device-get-from-stock').onclick · 10258:62](../../interface/application.js#L10258) · Owner: installDeviceStockControls@10246 · No resolved direct caller · Other refs interface/screens/migration.html:14; interface/screens/racks.html:14
-- [controls.querySelector('#device-clear-stock').onclick · 10259:59](../../interface/application.js#L10259) · Owner: installDeviceStockControls@10246 · No resolved direct caller · Other refs interface/screens/migration.html:14; interface/screens/racks.html:14
-- [loadDeviceStockSources · 10261:3](../../interface/application.js#L10261) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L10258,12077
-- [result.sources.map argument 1 · 10271:85](../../interface/application.js#L10271) — Supplied to `result.sources.map` at L10271. · Owner: loadDeviceStockSources@10261
-- [select.onchange · 10274:23](../../interface/application.js#L10274) · Owner: loadDeviceStockSources@10261 · Called from L10296 · Other refs interface/screens/ipam.html:299
-- [result.sources.find argument 1 · 10275:42](../../interface/application.js#L10275) — Supplied to `result.sources.find` at L10275. · Owner: select.onchange@10274
-- [Array.from(…).some argument 1 · 10278:43](../../interface/application.js#L10278) — Supplied to `Array.from(…).some` at L10278. · Owner: select.onchange@10274
-- [result.sources.some argument 1 · 10295:33](../../interface/application.js#L10295) — Supplied to `result.sources.some` at L10295. · Owner: loadDeviceStockSources@10261
-- [openDeviceModal · 10300:21](../../interface/application.js#L10300) · Owner: IIFE@9500 · Called from L12077
-- [IIFE · 10314:6](../../interface/application.js#L10314) — Supplied to `<immediately invoked function>` at L10314. · Owner: openDeviceModal@10300
-- [appState.devices.some argument 1 · 10323:36](../../interface/application.js#L10323) — Supplied to `appState.devices.some` at L10323. · Owner: IIFE@10314
-- [postInventory(…).catch argument 1 · 10331:77](../../interface/application.js#L10331) — Supplied to `postInventory(…).catch` at L10331. · Owner: IIFE@10314
-- [nextDeviceModalClosed · 10344:27](../../interface/application.js#L10344) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [postInventory(…).catch argument 1 · 10348:64](../../interface/application.js#L10348) — Supplied to `postInventory(…).catch` at L10348. · Owner: nextDeviceModalClosed@10344
-- [relatedChanges · 10350:3](../../interface/application.js#L10350) · Owner: IIFE@9500 · Called from L10370,10851
-- [before.devices.map argument 1 · 10351:48](../../interface/application.js#L10351) — Supplied to `before.devices.map` at L10351. · Owner: relatedChanges@10350
-- [saveDevice · 10361:3](../../interface/application.js#L10361) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [appState.devices.find argument 1 · 10367:33](../../interface/application.js#L10367) — Supplied to `appState.devices.find` at L10367. · Owner: saveDevice@10361
-- [appState.devices.find argument 1 · 10368:33](../../interface/application.js#L10368) — Supplied to `appState.devices.find` at L10368. · Owner: saveDevice@10361
-- [before.devices.some argument 1 · 10368:62](../../interface/application.js#L10368) — Supplied to `before.devices.some` at L10368. · Owner: appState.devices.find argument 1@10368
-- [before.devices.find argument 1 · 10374:42](../../interface/application.js#L10374) — Supplied to `before.devices.find` at L10374. · Owner: saveDevice@10361
-- [canEdit · 10422:14](../../interface/application.js#L10422) · Owner: IIFE@9500 · No resolved direct caller
-- [saveBulk · 10423:19](../../interface/application.js#L10423) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [changes.map argument 1 · 10431:31](../../interface/application.js#L10431) — Supplied to `changes.map` at L10431. · Owner: saveBulk@10423
-- [save · 10445:15](../../interface/application.js#L10445) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:149; interface/screens/settings.html:1,174,204,253; interface/screens/device-management.html:44,81,110,139; interface/screens/devices.html:143,258; interface/screens/shared.html:157; interface/screens/users.html:48
-- [deleteSubnet · 10467:23](../../interface/application.js#L10467) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [saveSubnet · 10489:21](../../interface/application.js#L10489) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [old\[collection\].map argument 1 · 10497:52](../../interface/application.js#L10497) — Supplied to `old[collection].map` at L10497. · Owner: saveSubnet@10489
-- [appState\[collection\].map argument 1 · 10498:56](../../interface/application.js#L10498) — Supplied to `appState[collection].map` at L10498. · Owner: saveSubnet@10489
-- [subnetBatchDraft.rows.findIndex argument 1 · 10515:130](../../interface/application.js#L10515) — Supplied to `subnetBatchDraft.rows.findIndex` at L10515. · Owner: saveSubnet@10489
-- [hydrateOptionalFeatureSettings · 10532:3](../../interface/application.js#L10532) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L10571
-- [optionalFeatureDescriptions.map argument 1 · 10541:51](../../interface/application.js#L10541) — Supplied to `optionalFeatureDescriptions.map` at L10541. · Owner: hydrateOptionalFeatureSettings@10532
-- [document.addEventListener argument 2 · 10552:38](../../interface/application.js#L10552) — Supplied to `document.addEventListener` at [10552](../../interface/application.js#L10552) for `change`. · Owner: IIFE@9500
-- [optionalFeatureDescriptions.find argument 1 · 10556:71](../../interface/application.js#L10556) — Supplied to `optionalFeatureDescriptions.find` at L10556. · Owner: document.addEventListener argument 2@10552
-- [root.querySelectorAll(…).forEach argument 1 · 10561:62](../../interface/application.js#L10561) — Supplied to `root.querySelectorAll(…).forEach` at L10561. · Owner: document.addEventListener argument 2@10552
-- [IIFE · 10562:10](../../interface/application.js#L10562) — Supplied to `<immediately invoked function>` at L10562. · Owner: document.addEventListener argument 2@10552
-- [canLinkDeviceToIpam · 10577:3](../../interface/application.js#L10577) · Owner: IIFE@9500 · Called from L10584
-- [openDeviceIpamLink · 10581:3](../../interface/application.js#L10581) — Builds template markup using `'device-details/link-ipam-dialog'`. · Owner: IIFE@9500 · Called from L10599
-- [appState.subnets.filter argument 1 · 10585:43](../../interface/application.js#L10585) — Supplied to `appState.subnets.filter` at L10585. · Owner: openDeviceIpamLink@10581
-- [subnets.map argument 1 · 10587:235](../../interface/application.js#L10587) — Supplied to `subnets.map` at L10587. · Owner: openDeviceIpamLink@10581
-- [cancelDeviceIpamLink · 10589:3](../../interface/application.js#L10589) · Owner: IIFE@9500 · Called from L10601
-- [document.addEventListener argument 2 · 10595:37](../../interface/application.js#L10595) — Supplied to `document.addEventListener` at [10595](../../interface/application.js#L10595) for `click`. · Owner: IIFE@9500
-- [openDeviceIpamLink(…).catch argument 1 · 10599:56](../../interface/application.js#L10599) — Supplied to `openDeviceIpamLink(…).catch` at L10599. · Owner: document.addEventListener argument 2@10595
-- [document.addEventListener argument 2 · 10604:39](../../interface/application.js#L10604) — Supplied to `document.addEventListener` at [10604](../../interface/application.js#L10604) for `keydown`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 10607:38](../../interface/application.js#L10607) — Supplied to `document.addEventListener` at [10607](../../interface/application.js#L10607) for `submit`. · Owner: IIFE@9500
-- [document.querySelectorAll(…).forEach argument 1 · 10616:64](../../interface/application.js#L10616) — Supplied to `document.querySelectorAll(…).forEach` at L10616. · Owner: document.addEventListener argument 2@10607
-- [IIFE · 10617:10](../../interface/application.js#L10617) — Supplied to `<immediately invoked function>` at L10617. · Owner: document.addEventListener argument 2@10607
-- [document.querySelectorAll(…).forEach argument 1 · 10625:112](../../interface/application.js#L10625) — Supplied to `document.querySelectorAll(…).forEach` at L10625. · Owner: IIFE@10617
-- [save · 10630:15](../../interface/application.js#L10630) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:149; interface/screens/settings.html:1,174,204,253; interface/screens/device-management.html:44,81,110,139; interface/screens/devices.html:143,258; interface/screens/shared.html:157; interface/screens/users.html:48
-- [reload · 10647:13](../../interface/application.js#L10647) · Owner: IIFE@9500 · No resolved direct caller
-- [canViewSection · 10648:21](../../interface/application.js#L10648) · Owner: IIFE@9500 · No resolved direct caller
-- [preview · 10649:18](../../interface/application.js#L10649) · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:130; interface/screens/navigation.html:13,16,18,23,24,27,29; interface/screens/settings.html:153,177,180,181,182,183,185,204,207; interface/screens/migration.html:21; interface/screens/device-management.html:205; interface/screens/devices.html:158,160,199; interface/screens/racks.html:173; interface/screens/shared.html:43,45,47,49,51,53,59,63; interface/screens/audit-trail.html:16; interface/screens/ipam.html:16,481,487,489; interface/screens/users.html:59; interface/screens/my-account.html:28,30
-- [apply · 10663:16](../../interface/application.js#L10663) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:64; interface/screens/settings.html:253; interface/screens/device-management.html:24,105; interface/screens/shared.html:51; interface/screens/ipam.html:365
-- [preview.plan.fixes.map argument 1 · 10678:48](../../interface/application.js#L10678) — Supplied to `preview.plan.fixes.map` at L10678. · Owner: apply@10663
-- [reset · 10694:16](../../interface/application.js#L10694) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:246; interface/screens/settings.html:102,207,244; interface/screens/dashboard.html:275; interface/screens/device-management.html:56,95,130,271,273,275,277; interface/screens/audit-trail.html:22; interface/screens/users.html:21,67,68,69,71,73; interface/screens/service-desk.html:53,112; interface/screens/my-account.html:108
-- [\['Devices','IPAM','Racks'\].every argument 1 · 10695:45](../../interface/application.js#L10695) — Supplied to `['Devices','IPAM','Racks'].every` at L10695. · Owner: reset@10694
-- [change · 10721:17](../../interface/application.js#L10721) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:109,112,125,158,162,192; interface/screens/settings.html:63,128,146,276,293; interface/screens/dashboard.html:222; interface/screens/device-management.html:286; interface/screens/devices.html:81; interface/screens/racks.html:228; interface/screens/shared.html:66,165; interface/screens/audit-trail.html:3,39; interface/screens/ipam.html:359,428,444; interface/screens/users.html:5,32; interface/screens/my-account.html:56
-- [appState.devices.filter argument 1 · 10728:33](../../interface/application.js#L10728) — Supplied to `appState.devices.filter` at L10728. · Owner: change@10721
-- [appState.devices.filter(…).map argument 1 · 10728:70](../../interface/application.js#L10728) — Supplied to `appState.devices.filter(…).map` at L10728. · Owner: change@10721
-- [\[...document.querySelectorAll('\[data-action="change-device-type-availability"\]')\].find argument 1 · 10741:19](../../interface/application.js#L10741) — Supplied to `[...document.querySelectorAll('[data-action="change-device-type-availability"]')].find` at L10740. · Owner: change@10721
-- [reviewShelf · 10753:22](../../interface/application.js#L10753) · Owner: IIFE@9500 · No resolved direct caller
-- [appState.rackAccessories.find argument 1 · 10757:49](../../interface/application.js#L10757) — Supplied to `appState.rackAccessories.find` at L10757. · Owner: reviewShelf@10753
-- [appState.devices.filter argument 1 · 10759:87](../../interface/application.js#L10759) — Supplied to `appState.devices.filter` at L10759. · Owner: reviewShelf@10753
-- [appState.devices.filter(…).map argument 1 · 10759:123](../../interface/application.js#L10759) — Supplied to `appState.devices.filter(…).map` at L10759. · Owner: reviewShelf@10753
-- [removeShelf · 10761:22](../../interface/application.js#L10761) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [canEdit · 10770:14](../../interface/application.js#L10770) · Owner: IIFE@9500 · No resolved direct caller
-- [savePlacement · 10771:24](../../interface/application.js#L10771) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [appState.devices.find argument 1 · 10776:42](../../interface/application.js#L10776) — Supplied to `appState.devices.find` at L10776. · Owner: savePlacement@10771
-- [postInventory(…).catch argument 1 · 10802:92](../../interface/application.js#L10802) — Supplied to `postInventory(…).catch` at L10802. · Owner: savePlacement@10771
-- [save · 10806:15](../../interface/application.js#L10806) · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/device-details.html:149; interface/screens/settings.html:1,174,204,253; interface/screens/device-management.html:44,81,110,139; interface/screens/devices.html:143,258; interface/screens/shared.html:157; interface/screens/users.html:48
-- [saveAccessory · 10809:24](../../interface/application.js#L10809) · Owner: IIFE@9500 · No resolved direct caller
-- [persist · 10812:18](../../interface/application.js#L10812) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [reserveForDelete · 10834:3](../../interface/application.js#L10834) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [appState.devices.some argument 1 · 10837:32](../../interface/application.js#L10837) — Supplied to `appState.devices.some` at L10837. · Owner: reserveForDelete@10834
-- [removeDevice · 10842:3](../../interface/application.js#L10842) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [cancelDelete · 10868:3](../../interface/application.js#L10868) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [saveArchivedInstallation · 10874:3](../../interface/application.js#L10874) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [appState.devices.find argument 1 · 10879:40](../../interface/application.js#L10879) — Supplied to `appState.devices.find` at L10879. · Owner: saveArchivedInstallation@10874
-- [postInventory(…).catch argument 1 · 10900:74](../../interface/application.js#L10900) — Supplied to `postInventory(…).catch` at L10900. · Owner: saveArchivedInstallation@10874
-- [canReadSuppliers · 10905:23](../../interface/application.js#L10905) · Owner: IIFE@9500 · No resolved direct caller
-- [canAssignSupplier · 10906:24](../../interface/application.js#L10906) · Owner: IIFE@9500 · No resolved direct caller
-- [renderAccountSections · 10913:3](../../interface/application.js#L10913) — Builds template markup using `"my-account/current-password-field"`, `"my-account/new-password-field"`, `"my-account/mfa-enrolment-request"`, `"my-account/mfa-setup-key"`, `"my-account/mfa-enrolment-confirmation"`. · Owner: IIFE@9500 · No resolved direct caller
-- [renderAccountMfaPanel · 10941:3](../../interface/application.js#L10941) — Builds template markup using `"my-account/render-account-mfa-panel-1"`, `"my-account/optional-mfa-removal"`, `"my-account/render-account-mfa-panel-2"`, `"my-account/render-account-mfa-panel-3"`, `"my-account/render-account-mfa-panel-4"`, `"my-account/render-account-mfa-panel-5"`. · Owner: IIFE@9500 · Called from L10960
-- [nextRenderAccount · 10952:21](../../interface/application.js#L10952) · Owner: IIFE@9500 · No resolved direct caller
-- [sessionAssignedRoles.map argument 1 · 10956:94](../../interface/application.js#L10956) — Supplied to `sessionAssignedRoles.map` at L10956. · Owner: nextRenderAccount@10952
-- [initialiseAccountEmailVerification · 10962:3](../../interface/application.js#L10962) — Builds template markup using `'my-account/email-verification-1'`. · Owner: IIFE@9500 · Called from L11090
-- [form.elements.token.addEventListener argument 2 · 10978:50](../../interface/application.js#L10978) — Supplied to `form.elements.token.addEventListener` at [10978](../../interface/application.js#L10978) for `paste`. · Owner: initialiseAccountEmailVerification@10962
-- [closeEmailVerification · 10987:5](../../interface/application.js#L10987) · Owner: initialiseAccountEmailVerification@10962 · Called from L11005,11013,11016
-- [form.querySelectorAll(…).forEach argument 1 · 10989:47](../../interface/application.js#L10989) — Supplied to `form.querySelectorAll(…).forEach` at L10989. · Owner: closeEmailVerification@10987
-- [updateEmailVerificationStatus · 10994:5](../../interface/application.js#L10994) · Owner: initialiseAccountEmailVerification@10962 · Called from L11018
-- [showEmailVerificationFeedback · 11007:5](../../interface/application.js#L11007) · Owner: initialiseAccountEmailVerification@10962 · Called from L11024,11031,11033,11044,11055
-- [action.addEventListener argument 2 · 11012:37](../../interface/application.js#L11012) — Supplied to `action.addEventListener` at [11012](../../interface/application.js#L11012) for `click`. · Owner: initialiseAccountEmailVerification@10962
-- [cancel.addEventListener argument 2 · 11016:37](../../interface/application.js#L11016) — Supplied to `cancel.addEventListener` at [11016](../../interface/application.js#L11016) for `click`. · Owner: initialiseAccountEmailVerification@10962
-- [send.addEventListener argument 2 · 11019:35](../../interface/application.js#L11019) — Supplied to `send.addEventListener` at [11019](../../interface/application.js#L11019) for `click`. · Owner: initialiseAccountEmailVerification@10962
-- [form.addEventListener argument 2 · 11038:36](../../interface/application.js#L11038) — Supplied to `form.addEventListener` at [11038](../../interface/application.js#L11038) for `submit`. · Owner: initialiseAccountEmailVerification@10962
-- [hydrateAccount · 11061:18](../../interface/application.js#L11061) · Owner: IIFE@9500 · No resolved direct caller
-- [root.querySelectorAll(…).forEach argument 1 · 11064:53](../../interface/application.js#L11064) — Supplied to `root.querySelectorAll(…).forEach` at L11064. · Owner: hydrateAccount@11061
-- [root.querySelectorAll(…).forEach argument 1 · 11069:85](../../interface/application.js#L11069) — Supplied to `root.querySelectorAll(…).forEach` at L11069. · Owner: hydrateAccount@11061
-- [root.querySelectorAll(…).forEach argument 1 · 11094:71](../../interface/application.js#L11094) — Supplied to `root.querySelectorAll(…).forEach` at L11094. · Owner: hydrateAccount@11061
-- [updateAccountHeaderPhoto · 11100:3](../../interface/application.js#L11100) · Owner: IIFE@9500 · Called from L11126,11708
-- [loadAccountProfile · 11113:3](../../interface/application.js#L11113) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11048,11131,11756,12079
-- [removeAccountPhoto · 11129:22](../../interface/application.js#L11129) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · No resolved direct caller
-- [permissionLabel · 11141:3](../../interface/application.js#L11141) · Owner: IIFE@9500 · Called from L11155,11177,11186,11189,11321
-- [accountMfaLabel · 11144:3](../../interface/application.js#L11144) · Owner: IIFE@9500 · Called from L11331
-- [renderRoleMemberships · 11147:3](../../interface/application.js#L11147) · Owner: IIFE@9500 · Called from L11354
-- [user.accessDetails.roles.map argument 1 · 11148:57](../../interface/application.js#L11148) — Supplied to `user.accessDetails.roles.map` at L11148. · Owner: renderRoleMemberships@11147
-- [roleCatalogue.map argument 1 · 11149:288](../../interface/application.js#L11149) — Supplied to `roleCatalogue.map` at L11149. · Owner: renderRoleMemberships@11147
-- [renderRoleCatalogue · 11153:3](../../interface/application.js#L11153) · Owner: IIFE@9500 · Called from L11314
-- [roleCatalogue.map argument 1 · 11154:342](../../interface/application.js#L11154) — Supplied to `roleCatalogue.map` at L11154. · Owner: renderRoleCatalogue@11153
-- [roleSections.map argument 1 · 11155:368](../../interface/application.js#L11155) — Supplied to `roleSections.map` at L11155. · Owner: roleCatalogue.map argument 1@11154
-- [openRoleLayer · 11158:3](../../interface/application.js#L11158) · Owner: IIFE@9500 · Called from L11206,11214,11358,11468
-- [\[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')\].filter(…).map argument 1 · 11161:128](../../interface/application.js#L11161) — Supplied to `[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')].filter(…).map` at L11161. · Owner: openRoleLayer@11158
-- [previous.forEach argument 1 · 11162:22](../../interface/application.js#L11162) — Supplied to `previous.forEach` at L11162. · Owner: openRoleLayer@11158
-- [closeRoleLayer · 11169:3](../../interface/application.js#L11169) · Owner: IIFE@9500 · Called from L11232,11248,11266,11381,11515
-- [state.previous.forEach argument 1 · 11171:49](../../interface/application.js#L11171) — Supplied to `state.previous.forEach` at L11171. · Owner: closeRoleLayer@11169
-- [renderRoleDefinition · 11175:3](../../interface/application.js#L11175) · Owner: IIFE@9500 · Called from L11182
-- [roleSections.map argument 1 · 11177:99](../../interface/application.js#L11177) — Supplied to `roleSections.map` at L11177. · Owner: renderRoleDefinition@11175
-- [renderRoleImpact · 11179:3](../../interface/application.js#L11179) · Owner: IIFE@9500 · Called from L11206,11244
-- [preview.users.map argument 1 · 11183:62](../../interface/application.js#L11183) — Supplied to `preview.users.map` at L11183. · Owner: renderRoleImpact@11179
-- [access · 11184:20](../../interface/application.js#L11184) · Owner: preview.users.map argument 1@11183 · Called from L11188 · Other refs interface/screens/device-details.html:211; interface/screens/settings.html:121,128; interface/screens/dashboard.html:106; interface/screens/shared.html:37,38,165,168; interface/screens/audit-trail.html:46,49; interface/screens/users.html:1,3,5,7,9,17,19,42,46,48; interface/screens/my-account.html:42,71,75,79,82,84,121
-- [roleSections.map argument 1 · 11184:44](../../interface/application.js#L11184) — Supplied to `roleSections.map` at L11184. · Owner: access@11184
-- [state · 11188:19](../../interface/application.js#L11188) · Owner: preview.users.map argument 1@11183 · Called from L11189 · Other refs interface/screens/racks.html:106; interface/screens/users.html:32
-- [details.roles.map argument 1 · 11188:70](../../interface/application.js#L11188) — Supplied to `details.roles.map` at L11188. · Owner: state@11188
-- [Object.entries(…).map argument 1 · 11189:251](../../interface/application.js#L11189) — Supplied to `Object.entries(…).map` at L11189. · Owner: preview.users.map argument 1@11183
-- [requestRoleChange · 11193:3](../../interface/application.js#L11193) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11205,11240
-- [roleNotificationMessage · 11200:3](../../interface/application.js#L11200) · Owner: IIFE@9500 · Called from L11250
-- [previewRoleAction · 11204:3](../../interface/application.js#L11204) · Owner: IIFE@9500 · Called from L11226,11235,11259,11781
-- [openRoleEditor · 11209:3](../../interface/application.js#L11209) · Owner: IIFE@9500 · Called from L11233
-- [roleCatalogue.find argument 1 · 11210:35](../../interface/application.js#L11210) — Supplied to `roleCatalogue.find` at L11210. · Owner: openRoleEditor@11209
-- [roleSections.map argument 1 · 11213:587](../../interface/application.js#L11213) — Supplied to `roleSections.map` at L11213. · Owner: openRoleEditor@11209
-- [\[\['','No Access'\],\['read','Read'\],\['edit','Edit'\]\].map argument 1 · 11213:889](../../interface/application.js#L11213) — Supplied to `[['','No Access'],['read','Read'],['edit','Edit']].map` at L11213. · Owner: roleSections.map argument 1@11213
-- [document.addEventListener argument 2 · 11218:38](../../interface/application.js#L11218) — Supplied to `document.addEventListener` at [11218](../../interface/application.js#L11218) for `submit`. · Owner: IIFE@9500
-- [roleSections.forEach argument 1 · 11222:26](../../interface/application.js#L11222) — Supplied to `roleSections.forEach` at L11222. · Owner: document.addEventListener argument 2@11218
-- [previewRoleAction(…).catch argument 1 · 11226:42](../../interface/application.js#L11226) — Supplied to `previewRoleAction(…).catch` at L11226. · Owner: document.addEventListener argument 2@11218
-- [document.addEventListener argument 2 · 11228:37](../../interface/application.js#L11228) — Supplied to `document.addEventListener` at [11228](../../interface/application.js#L11228) for `click`. · Owner: IIFE@9500
-- [previewRoleAction(…).catch argument 1 · 11235:95](../../interface/application.js#L11235) — Supplied to `previewRoleAction(…).catch` at L11235. · Owner: document.addEventListener argument 2@11228
-- [requestRoleChange(…).then argument 1 · 11240:90](../../interface/application.js#L11240) — Supplied to `requestRoleChange(…).then` at L11240. · Owner: document.addEventListener argument 2@11228
-- [requestRoleChange(…).then(…).catch argument 1 · 11252:16](../../interface/application.js#L11252) — Supplied to `requestRoleChange(…).then(…).catch` at L11240. · Owner: document.addEventListener argument 2@11228
-- [document.addEventListener argument 2 · 11255:38](../../interface/application.js#L11255) — Supplied to `document.addEventListener` at [11255](../../interface/application.js#L11255) for `change`. · Owner: IIFE@9500
-- [previewRoleAction(…).catch argument 1 · 11259:42](../../interface/application.js#L11259) — Supplied to `previewRoleAction(…).catch` at L11259. · Owner: document.addEventListener argument 2@11255
-- [document.addEventListener argument 2 · 11261:39](../../interface/application.js#L11261) — Supplied to `document.addEventListener` at [11261](../../interface/application.js#L11261) for `keydown`. · Owner: IIFE@9500
-- [\[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),\[tabin.filter argument 1 · 11270:139](../../interface/application.js#L11270) — Supplied to `[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabin.filter` at L11270. · Owner: document.addEventListener argument 2@11261
-- [nextRenderUsers · 11276:21](../../interface/application.js#L11276) — Builds template markup using `"users/overview-summary"`, `"users/read-access-guide"`, `"users/edit-access-guide"`. · Owner: IIFE@9500 · No resolved direct caller
-- [users.filter argument 1 · 11281:52](../../interface/application.js#L11281) — Supplied to `users.filter` at L11281. · Owner: nextRenderUsers@11276
-- [users.filter argument 1 · 11282:33](../../interface/application.js#L11282) — Supplied to `users.filter` at L11282. · Owner: nextRenderUsers@11276
-- [users.filter argument 1 · 11282:75](../../interface/application.js#L11282) — Supplied to `users.filter` at L11282. · Owner: nextRenderUsers@11276
-- [stat · 11289:18](../../interface/application.js#L11289) — Builds template markup using `'users/icon-'+icon`. · Owner: nextRenderUsers@11276 · No resolved direct caller · Other refs interface/screens/dashboard.html:80,87,209,214; interface/screens/racks.html:16; interface/screens/audit-trail.html:10,11,12,13; interface/screens/ipam.html:35; interface/screens/service-desk.html:34,35,36,37
-- [bars · 11292:18](../../interface/application.js#L11292) · Owner: nextRenderUsers@11276 · Called from L11301,11305
-- [items.map argument 1 · 11292:37](../../interface/application.js#L11292) — Supplied to `items.map` at L11292. · Owner: bars@11292
-- [renderUserWorkspace · 11316:3](../../interface/application.js#L11316) — Builds template markup using `"users/source-profile"`, `"users/source-user-meta"`, `"users/source-account-status-control"`, `'users/source-account-control'`, `"users/account-management-dialog"`, `"users/access-summary"`, `"users/source-delete-control"`. · Owner: IIFE@9500 · Called from L11431
-- [roleSections.map argument 1 · 11318:49](../../interface/application.js#L11318) — Supplied to `roleSections.map` at L11318. · Owner: renderUserWorkspace@11316
-- [\[\[null,'Inherit'\],\['deny','No Access'\],\['read','Read'\],\['edit','Edit'\]\].map argument 1 · 11321:237](../../interface/application.js#L11321) — Supplied to `[[null,'Inherit'],['deny','No Access'],['read','Read'],['edit','Edit']].map` at L11321. · Owner: roleSections.map argument 1@11318
-- [operation · 11323:23](../../interface/application.js#L11323) · Owner: renderUserWorkspace@11316 · Called from L11337,11348,11352,11354 · Other refs interface/screens/settings.html:122; interface/screens/migration.html:7; interface/screens/device-management.html:286; interface/screens/racks.html:213,228; interface/screens/ipam.html:319,479
-- [statusBadge · 11327:25](../../interface/application.js#L11327) · Owner: renderUserWorkspace@11316 · Called from L11328,11345
-- [\['firstName','lastName','displayName','email'\].map argument 1 · 11330:142](../../interface/application.js#L11330) — Supplied to `['firstName','lastName','displayName','email'].map` at L11330. · Owner: renderUserWorkspace@11316
-- [openStaffPasswordReset · 11356:3](../../interface/application.js#L11356) — Builds template markup using `'users/password-reset-form'`. · Owner: IIFE@9500 · Called from L11808
-- [clearFeedback · 11364:5](../../interface/application.js#L11364) · Owner: openStaffPasswordReset@11356 · Called from L11369
-- [form.addEventListener argument 2 · 11366:36](../../interface/application.js#L11366) — Supplied to `form.addEventListener` at [11366](../../interface/application.js#L11366) for `submit`. · Owner: openStaffPasswordReset@11356
-- [buttons.forEach argument 1 · 11374:61](../../interface/application.js#L11374) — Supplied to `buttons.forEach` at L11374. · Owner: form.addEventListener argument 2@11366
-- [buttons.forEach argument 1 · 11395:59](../../interface/application.js#L11395) — Supplied to `buttons.forEach` at L11395. · Owner: form.addEventListener argument 2@11366
-- [selectAccountTab · 11400:3](../../interface/application.js#L11400) · Owner: IIFE@9500 · Called from L11414,11420,11440,11479,11492
-- [layer.querySelectorAll(…).forEach argument 1 · 11404:58](../../interface/application.js#L11404) — Supplied to `layer.querySelectorAll(…).forEach` at L11404. · Owner: selectAccountTab@11400
-- [document.addEventListener argument 2 · 11412:37](../../interface/application.js#L11412) — Supplied to `document.addEventListener` at [11412](../../interface/application.js#L11412) for `click`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11416:39](../../interface/application.js#L11416) — Supplied to `document.addEventListener` at [11416](../../interface/application.js#L11416) for `keydown`. · Owner: IIFE@9500
-- [updateUserWorkspace · 11422:3](../../interface/application.js#L11422) · Owner: IIFE@9500 · Called from L11383,11458,11553
-- [users.find argument 1 · 11425:27](../../interface/application.js#L11425) — Supplied to `users.find` at L11425. · Owner: updateUserWorkspace@11422
-- [openUserWorkspace · 11444:3](../../interface/application.js#L11444) · Owner: IIFE@9500 · Called from L12047
-- [users.some argument 1 · 11446:20](../../interface/application.js#L11446) — Supplied to `users.some` at L11446. · Owner: openUserWorkspace@11444
-- [\[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')\].filter(…).map argument 1 · 11454:28](../../interface/application.js#L11454) — Supplied to `[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')].filter(…).map` at L11453. · Owner: openUserWorkspace@11444
-- [background.forEach argument 1 · 11456:24](../../interface/application.js#L11456) — Supplied to `background.forEach` at L11456. · Owner: openUserWorkspace@11444
-- [userProfileChanged · 11460:3](../../interface/application.js#L11460) · Owner: IIFE@9500 · Called from L11467,11476
-- [\[...new FormData(form)\].some argument 1 · 11463:41](../../interface/application.js#L11463) — Supplied to `[...new FormData(form)].some` at L11463. · Owner: userProfileChanged@11460
-- [requestUserWorkspaceClose · 11465:3](../../interface/application.js#L11465) · Owner: IIFE@9500 · Called from L11538,11545
-- [saveUserWorkspace · 11473:3](../../interface/application.js#L11473) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11539,11773
-- [\[...editor.layer.querySelectorAll('button,input,select')\].map argument 1 · 11486:82](../../interface/application.js#L11486) — Supplied to `[...editor.layer.querySelectorAll('button,input,select')].map` at L11486. · Owner: saveUserWorkspace@11473
-- [controls.forEach argument 1 · 11487:22](../../interface/application.js#L11487) — Supplied to `controls.forEach` at L11487. · Owner: saveUserWorkspace@11473
-- [controls.forEach argument 1 · 11498:24](../../interface/application.js#L11498) — Supplied to `controls.forEach` at L11498. · Owner: saveUserWorkspace@11473
-- [closeUserWorkspace · 11513:3](../../interface/application.js#L11513) · Owner: IIFE@9500 · Called from L10086,11426,11467,11476,11510,11540
-- [background.forEach argument 1 · 11519:24](../../interface/application.js#L11519) — Supplied to `background.forEach` at L11519. · Owner: closeUserWorkspace@11513
-- [\[...document.querySelectorAll('\[data-staff-action="manage-login"\],\[data-staff-action="staff-create-l.find argument 1 · 11524:13](../../interface/application.js#L11524) — Supplied to `[...document.querySelectorAll('[data-staff-action="manage-login"],[data-staff-action="staff-create-l.find` at L11523. · Owner: closeUserWorkspace@11513
-- [openStaffAdministration · 11527:3](../../interface/application.js#L11527) · Owner: IIFE@9500 · Called from L11541,11542
-- [document.addEventListener argument 2 · 11532:37](../../interface/application.js#L11532) — Supplied to `document.addEventListener` at [11532](../../interface/application.js#L11532) for `click`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11544:39](../../interface/application.js#L11544) — Supplied to `document.addEventListener` at [11544](../../interface/application.js#L11544) for `keydown`. · Owner: IIFE@9500
-- [loadCentralUsers · 11548:3](../../interface/application.js#L11548) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L10567,11249,11508,11558,12043,12047,12081
-- [changeCentralUser · 11555:3](../../interface/application.js#L11555) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11811
-- [importPanel · 11568:3](../../interface/application.js#L11568) · Owner: IIFE@9500 · Called from L11592,11617
-- [cancelImport · 11572:3](../../interface/application.js#L11572) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11578,11622,11641
-- [postInventory(…).catch argument 1 · 11576:66](../../interface/application.js#L11576) — Supplied to `postInventory(…).catch` at L11576. · Owner: cancelImport@11572
-- [nextImportModalClosed · 11578:25](../../interface/application.js#L11578) · Owner: IIFE@9500 · No resolved direct caller
-- [showImportReview · 11579:3](../../interface/application.js#L11579) — Builds template markup using `"migration/rows-1"`, `"migration/show-import-review-1"`, `"migration/inventory-preview-table"`, `"migration/legacy-mounting-approval"`, `"migration/inventory-replacement-approval"`, `"migration/review-actions"`. · Owner: IIFE@9500 · Called from L11636,11667
-- [chooseImportFile · 11619:3](../../interface/application.js#L11619) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11685
-- [actOnImport · 11640:3](../../interface/application.js#L11640) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9500 · Called from L11792
-- [selectors.map argument 1 · 11646:35](../../interface/application.js#L11646) — Supplied to `selectors.map` at L11646. · Owner: actOnImport@11640
-- [choices.some argument 1 · 11647:24](../../interface/application.js#L11647) — Supplied to `choices.some` at L11647. · Owner: actOnImport@11640
-- [document.getElementById(…).addEventListener argument 2 · 11681:68](../../interface/application.js#L11681) — Supplied to `document.getElementById(…).addEventListener` at [11681](../../interface/application.js#L11681) for `change`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11688:38](../../interface/application.js#L11688) — Supplied to `document.addEventListener` at [11688](../../interface/application.js#L11688) for `submit`. · Owner: IIFE@9500
-- [Array.from(…).find argument 1 · 11693:49](../../interface/application.js#L11693) — Supplied to `Array.from(…).find` at L11693. · Owner: document.addEventListener argument 2@11688
-- [IIFE · 11697:11](../../interface/application.js#L11697) — Supplied to `<immediately invoked function>` at L11697. · Owner: document.addEventListener argument 2@11688
-- [&lt;immediately invoked function&gt;(…).catch argument 1 · 11734:16](../../interface/application.js#L11734) — Supplied to `<immediately invoked function>(…).catch` at L11697. · Owner: document.addEventListener argument 2@11688
-- [&lt;immediately invoked function&gt;(…).catch(…).finally argument 1 · 11738:16](../../interface/application.js#L11738) — Supplied to `<immediately invoked function>(…).catch(…).finally` at L11697. · Owner: document.addEventListener argument 2@11688
-- [document.addEventListener argument 2 · 11740:38](../../interface/application.js#L11740) — Supplied to `document.addEventListener` at [11740](../../interface/application.js#L11740) for `change`. · Owner: IIFE@9500
-- [IIFE · 11746:11](../../interface/application.js#L11746) — Supplied to `<immediately invoked function>` at L11746. · Owner: document.addEventListener argument 2@11740
-- [response.json(…).catch argument 1 · 11753:49](../../interface/application.js#L11753) — Supplied to `response.json(…).catch` at L11753. · Owner: IIFE@11746
-- [&lt;immediately invoked function&gt;(…).catch argument 1 · 11759:16](../../interface/application.js#L11759) — Supplied to `<immediately invoked function>(…).catch` at L11746. · Owner: document.addEventListener argument 2@11740
-- [document.addEventListener argument 2 · 11761:37](../../interface/application.js#L11761) — Supplied to `document.addEventListener` at [11761](../../interface/application.js#L11761) for `click`. · Owner: IIFE@9500
-- [postInventory(…).then argument 1 · 11764:47](../../interface/application.js#L11764) — Supplied to `postInventory(…).then` at L11764. · Owner: document.addEventListener argument 2@11761
-- [postInventory(…).then(…).catch argument 1 · 11768:14](../../interface/application.js#L11768) — Supplied to `postInventory(…).then(…).catch` at L11764. · Owner: document.addEventListener argument 2@11761
-- [document.addEventListener argument 2 · 11770:38](../../interface/application.js#L11770) — Supplied to `document.addEventListener` at [11770](../../interface/application.js#L11770) for `submit`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11775:38](../../interface/application.js#L11775) — Supplied to `document.addEventListener` at [11775](../../interface/application.js#L11775) for `change`. · Owner: IIFE@9500
-- [users.find argument 1 · 11778:27](../../interface/application.js#L11778) — Supplied to `users.find` at L11778. · Owner: document.addEventListener argument 2@11775
-- [previewRoleAction(…).catch argument 1 · 11781:42](../../interface/application.js#L11781) — Supplied to `previewRoleAction(…).catch` at L11781. · Owner: document.addEventListener argument 2@11775
-- [document.addEventListener argument 2 · 11783:37](../../interface/application.js#L11783) — Supplied to `document.addEventListener` at [11783](../../interface/application.js#L11783) for `click`. · Owner: IIFE@9500
-- [users||\[\].find argument 1 · 11796:33](../../interface/application.js#L11796) — Supplied to `users&#124;&#124;[].find` at L11796. · Owner: document.addEventListener argument 2@11783
-- [changeCentralUser(…).catch argument 1 · 11811:48](../../interface/application.js#L11811) — Supplied to `changeCentralUser(…).catch` at L11811. · Owner: document.addEventListener argument 2@11783
-- [canSubmitLifecycleSettings · 11814:3](../../interface/application.js#L11814) · Owner: IIFE@9500 · Called from L9778,11854,11961,11979
-- [canSubmitPasswordReset · 11817:3](../../interface/application.js#L11817) · Owner: IIFE@9500 · Called from L11961,11979
-- [openLifecycleSettings · 11820:3](../../interface/application.js#L11820) — Builds template markup using `'settings/lifecycle-settings'`. · Owner: IIFE@9500 · Called from L11891
-- [overview.forEach argument 1 · 11828:22](../../interface/application.js#L11828) — Supplied to `overview.forEach` at L11828. · Owner: openLifecycleSettings@11820
-- [config.types.map argument 1 · 11830:67](../../interface/application.js#L11830) — Supplied to `config.types.map` at L11830. · Owner: openLifecycleSettings@11820
-- [close · 11839:17](../../interface/application.js#L11839) · Owner: openLifecycleSettings@11820 · Called from L11849,11867 · Other refs interface/screens/device-details.html:12,25,54,133,224; interface/screens/settings.html:1,315,334; interface/screens/dashboard.html:260; interface/screens/device-management.html:4,32,43,69,80,109,114,138,191,213,220,223,228,233,237,245,248; interface/screens/devices.html:188,226; interface/screens/racks.html:14,233,259,275,285,299,305; interface/screens/shared.html:122,133,141,152,159,161,169; interface/screens/audit-trail.html:58; interface/screens/ipam.html:315,347,356,372,436,461,468,483,488,489; interface/screens/users.html:48; interface/screens/service-desk.html:149
-- [overview.forEach argument 1 · 11841:24](../../interface/application.js#L11841) — Supplied to `overview.forEach` at L11841. · Owner: close@11839
-- [leaveLifecycleSettings · 11845:28](../../interface/application.js#L11845) · Owner: openLifecycleSettings@11820 · No resolved direct caller
-- [form.addEventListener argument 2 · 11852:36](../../interface/application.js#L11852) — Supplied to `form.addEventListener` at [11852](../../interface/application.js#L11852) for `submit`. · Owner: openLifecycleSettings@11820
-- [\[...form.querySelectorAll('\[data-type-name\]')\].map argument 1 · 11858:66](../../interface/application.js#L11858) — Supplied to `[...form.querySelectorAll('[data-type-name]')].map` at L11858. · Owner: form.addEventListener argument 2@11852
-- [refreshCentralInventory(…).catch argument 1 · 11868:51](../../interface/application.js#L11868) — Supplied to `refreshCentralInventory(…).catch` at L11868. · Owner: form.addEventListener argument 2@11852
-- [document.addEventListener argument 2 · 11878:39](../../interface/application.js#L11878) — Supplied to `document.addEventListener` at [11878](../../interface/application.js#L11878) for `keydown`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11886:37](../../interface/application.js#L11886) — Supplied to `document.addEventListener` at [11886](../../interface/application.js#L11886) for `click`. · Owner: IIFE@9500
-- [openLifecycleSettings(…).catch argument 1 · 11891:48](../../interface/application.js#L11891) — Supplied to `openLifecycleSettings(…).catch` at L11891. · Owner: document.addEventListener argument 2@11886
-- [navigator.clipboard.writeText(…).then argument 1 · 11903:15](../../interface/application.js#L11903) — Supplied to `navigator.clipboard.writeText(…).then` at L11902. · Owner: document.addEventListener argument 2@11886
-- [navigator.clipboard.writeText(…).then(…).catch argument 1 · 11904:16](../../interface/application.js#L11904) — Supplied to `navigator.clipboard.writeText(…).then(…).catch` at L11902. · Owner: document.addEventListener argument 2@11886
-- [document.addEventListener argument 2 · 11912:38](../../interface/application.js#L11912) — Supplied to `document.addEventListener` at [11912](../../interface/application.js#L11912) for `change`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11919:38](../../interface/application.js#L11919) — Supplied to `document.addEventListener` at [11919](../../interface/application.js#L11919) for `submit`. · Owner: IIFE@9500
-- [IIFE · 11925:11](../../interface/application.js#L11925) — Supplied to `<immediately invoked function>` at L11925. · Owner: document.addEventListener argument 2@11919
-- [&lt;immediately invoked function&gt;(…).catch argument 1 · 11951:16](../../interface/application.js#L11951) — Supplied to `<immediately invoked function>(…).catch` at L11925. · Owner: document.addEventListener argument 2@11919
-- [document.addEventListener argument 2 · 11956:38](../../interface/application.js#L11956) — Supplied to `document.addEventListener` at [11956](../../interface/application.js#L11956) for `click`. · Owner: IIFE@9500
-- [document.addEventListener argument 2 · 11977:38](../../interface/application.js#L11977) — Supplied to `document.addEventListener` at [11977](../../interface/application.js#L11977) for `submit`. · Owner: IIFE@9500
-- [canRead · 12017:30](../../interface/application.js#L12017) · Owner: IIFE@9500 · No resolved direct caller
-- [canEdit · 12017:72](../../interface/application.js#L12017) · Owner: IIFE@9500 · No resolved direct caller
-- [canUseEmployee · 12018:22](../../interface/application.js#L12018) · Owner: IIFE@9500 · No resolved direct caller
-- [closeModal · 12019:50](../../interface/application.js#L12019) · Owner: IIFE@9500 · No resolved direct caller · Other refs L10097,10099,10152,10593,11641,11670,12019,12035,12053,12060,12061,12062,12063,12077; interface/screens/migration.html:14
-- [notify · 12020:14](../../interface/application.js#L12020) · Owner: IIFE@9500 · No resolved direct caller
-- [restoreDevice · 12021:21](../../interface/application.js#L12021) · Owner: IIFE@9500 · No resolved direct caller
-- [equipmentChanged · 12031:24](../../interface/application.js#L12031) · Owner: IIFE@9500 · No resolved direct caller
-- [canRead · 12032:30](../../interface/application.js#L12032) · Owner: IIFE@9500 · No resolved direct caller
-- [canEdit · 12032:92](../../interface/application.js#L12032) · Owner: IIFE@9500 · No resolved direct caller
-- [canReadAssociations · 12033:27](../../interface/application.js#L12033) · Owner: IIFE@9500 · No resolved direct caller
-- [canIssueStock · 12034:21](../../interface/application.js#L12034) · Owner: IIFE@9500 · No resolved direct caller
-- [openModal · 12035:17](../../interface/application.js#L12035) · Owner: IIFE@9500 · No resolved direct caller · Other refs L11569,12035,12052,12062
-- [closeModal · 12035:50](../../interface/application.js#L12035) · Owner: IIFE@9500 · No resolved direct caller · Other refs L10097,10099,10152,10593,11641,11670,12019,12035,12053,12060,12061,12062,12063,12077; interface/screens/migration.html:14
-- [viewDevice · 12036:18](../../interface/application.js#L12036) · Owner: IIFE@9500 · No resolved direct caller
-- [selectAssignedTab · 12036:65](../../interface/application.js#L12036) · Owner: IIFE@9500 · No resolved direct caller
-- [redraw · 12037:14](../../interface/application.js#L12037) · Owner: IIFE@9500 · No resolved direct caller
-- [notify · 12037:41](../../interface/application.js#L12037) · Owner: IIFE@9500 · No resolved direct caller
-- [isActive · 12040:16](../../interface/application.js#L12040) · Owner: IIFE@9500 · No resolved direct caller
-- [canReadDevices · 12041:22](../../interface/application.js#L12041) · Owner: IIFE@9500 · No resolved direct caller
-- [canReadAssets · 12041:62](../../interface/application.js#L12041) · Owner: IIFE@9500 · No resolved direct caller
-- [canEditAssets · 12041:107](../../interface/application.js#L12041) · Owner: IIFE@9500 · No resolved direct caller
-- [canReadHistory · 12042:22](../../interface/application.js#L12042) · Owner: IIFE@9500 · No resolved direct caller
-- [openStaff · 12042:61](../../interface/application.js#L12042) · Owner: IIFE@9500 · No resolved direct caller
-- [accountList · 12043:19](../../interface/application.js#L12043) · Owner: IIFE@9500 · No resolved direct caller
-- [reloadAccounts · 12043:64](../../interface/application.js#L12043) · Owner: IIFE@9500 · No resolved direct caller
-- [redraw · 12044:14](../../interface/application.js#L12044) · Owner: IIFE@9500 · No resolved direct caller
-- [notify · 12044:41](../../interface/application.js#L12044) · Owner: IIFE@9500 · No resolved direct caller
-- [manageLogin · 12045:19](../../interface/application.js#L12045) · Owner: IIFE@9500 · No resolved direct caller
-- [loadCentralUsers(…).then argument 1 · 12047:38](../../interface/application.js#L12047) — Supplied to `loadCentralUsers(…).then` at L12047. · Owner: manageLogin@12045
-- [loadCentralUsers(…).then(…).catch argument 1 · 12047:86](../../interface/application.js#L12047) — Supplied to `loadCentralUsers(…).then(…).catch` at L12047. · Owner: manageLogin@12045
-- [canEdit · 12051:30](../../interface/application.js#L12051) · Owner: IIFE@9500 · No resolved direct caller
-- [openModal · 12052:61](../../interface/application.js#L12052) · Owner: IIFE@9500 · No resolved direct caller · Other refs L11569,12035,12052,12062
-- [closeModal · 12053:18](../../interface/application.js#L12053) · Owner: IIFE@9500 · No resolved direct caller · Other refs L10097,10099,10152,10593,11641,11670,12019,12035,12053,12060,12061,12062,12063,12077; interface/screens/migration.html:14
-- [navigate · 12054:16](../../interface/application.js#L12054) · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/devices.html:173,177
-- [redraw · 12055:14](../../interface/application.js#L12055) · Owner: IIFE@9500 · No resolved direct caller
-- [notify · 12056:14](../../interface/application.js#L12056) · Owner: IIFE@9500 · No resolved direct caller
-- [equipmentChanged · 12058:59](../../interface/application.js#L12058) · Owner: IIFE@9500 · No resolved direct caller
-- [canRead · 12058:134](../../interface/application.js#L12058) · Owner: IIFE@9500 · No resolved direct caller
-- [canEdit · 12059:15](../../interface/application.js#L12059) · Owner: IIFE@9500 · No resolved direct caller
-- [suppliersEnabled · 12059:67](../../interface/application.js#L12059) · Owner: IIFE@9500 · No resolved direct caller
-- [canEditDevices · 12059:103](../../interface/application.js#L12059) · Owner: IIFE@9500 · No resolved direct caller
-- [navigate · 12060:16](../../interface/application.js#L12060) · Owner: IIFE@9500 · No resolved direct caller · Other refs interface/screens/devices.html:173,177
-- [viewDevice · 12060:74](../../interface/application.js#L12060) · Owner: IIFE@9500 · No resolved direct caller
-- [viewAssociations · 12061:24](../../interface/application.js#L12061) · Owner: IIFE@9500 · No resolved direct caller
-- [openModal · 12062:17](../../interface/application.js#L12062) · Owner: IIFE@9500 · No resolved direct caller · Other refs L11569,12035,12052,12062
-- [viewAssigned · 12062:52](../../interface/application.js#L12062) · Owner: IIFE@9500 · No resolved direct caller
-- [cancelHandover · 12063:22](../../interface/application.js#L12063) · Owner: IIFE@9500 · No resolved direct caller
-- [closeModal argument 2 · 12063:55](../../interface/application.js#L12063) — Supplied to `closeModal` at [12063](../../interface/application.js#L12063) for `False`. · Owner: cancelHandover@12063
-- [rememberStockForm · 12064:25](../../interface/application.js#L12064) · Owner: IIFE@9500 · No resolved direct caller
-- [cancelStockForm · 12071:23](../../interface/application.js#L12071) · Owner: IIFE@9500 · No resolved direct caller
-- [registerDevice · 12077:22](../../interface/application.js#L12077) · Owner: IIFE@9500 · No resolved direct caller
-- [redraw · 12078:14](../../interface/application.js#L12078) · Owner: IIFE@9500 · No resolved direct caller
-- [notify · 12078:72](../../interface/application.js#L12078) · Owner: IIFE@9500 · No resolved direct caller
-- [document.querySelectorAll(…).forEach argument 1 · 12086:132](../../interface/application.js#L12086) — Supplied to `document.querySelectorAll(…).forEach` at L12086. · Owner: IIFE@9500
+- [containModalScrolling · 4492:9](../../interface/application.js#L4492) · Called from L4510,4518,8702
+- [openModal · 4500:9](../../interface/application.js#L4500) · Called from L1282,2022,2397,2765,3427,4317,4607,4717,4818,5120,5196,5348,5383,5445,5582,7872,8043,8047,8349,8356,8397,9378
+- [document.addEventListener argument 2 · 4534:46](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4534) — Shared key handling, including [Tab and Shift+Tab in the Rack accessory removal confirmation](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4544-L4565). · Supplied to `document.addEventListener` at [4534](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4534) for `keydown`.
+- [Array.from(…).filter argument 1 · 4565:246](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4565) — Supplied to `Array.from(…).filter` at L4565. · Owner: document.addEventListener argument 2@4534
+- [readRackDimension · 4579:9](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4579) · Called from L4587,4595,4596
+- [formatRackDimension · 4586:9](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4586) · Called from L2296
+- [rackPhysicalDetails · 4591:9](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4591) · Called from L4603
+- [openRackModal · 4600:9](https://github.com/Caffoot/Caffoot-Lite/blob/25eb4780ad7162659d832915146984fb0bb49443/interface/application.js#L4600) — Builds template markup using `"racks/open-rack-modal-2"`, `"racks/open-rack-modal-1"`. · Called from L7438,9270,9271,9272
+- [appState.racks.find argument 1 · 4601:55](../../interface/application.js#L4601) — Supplied to `appState.racks.find` at L4601. · Owner: openRackModal@4600
+- [Array.from(…).filter argument 1 · 4606:96](../../interface/application.js#L4606) — Supplied to `Array.from(…).filter` at L4606. · Owner: openRackModal@4600
+- [Array.from(…).filter(…).sort argument 1 · 4606:136](../../interface/application.js#L4606) — Supplied to `Array.from(…).filter(…).sort` at L4606. · Owner: openRackModal@4600
+- [types.map argument 1 · 4607:581](../../interface/application.js#L4607) — Supplied to `types.map` at L4607. · Owner: openRackModal@4600
+- [heights.map argument 1 · 4607:766](../../interface/application.js#L4607) — Supplied to `heights.map` at L4607. · Owner: openRackModal@4600
+- [heightSelect.addEventListener argument 2 · 4609:91](../../interface/application.js#L4609) — Supplied to `heightSelect.addEventListener` at [4609](../../interface/application.js#L4609) for `change`. · Owner: openRackModal@4600
+- [handleRackSubmit · 4616:9](../../interface/application.js#L4616) · Called from L8539
+- [appState.racks.find argument 1 · 4619:55](../../interface/application.js#L4619) — Supplied to `appState.racks.find` at L4619. · Owner: handleRackSubmit@4616
+- [appState.devices.find argument 1 · 4640:58](../../interface/application.js#L4640) — Supplied to `appState.devices.find` at L4640. · Owner: handleRackSubmit@4616
+- [appState.rackAccessories || \[\].find argument 1 · 4641:77](../../interface/application.js#L4641) — Supplied to `appState.rackAccessories &#124;&#124; [].find` at L4641. · Owner: handleRackSubmit@4616
+- [appState.racks.find argument 1 · 4662:51](../../interface/application.js#L4662) — Supplied to `appState.racks.find` at L4662. · Owner: handleRackSubmit@4616
+- [setTimeout argument 1 · 4676:28](../../interface/application.js#L4676) — Supplied to `setTimeout` at L4676. · Owner: handleRackSubmit@4616
+- [deleteRack · 4683:9](../../interface/application.js#L4683) · Called from L9273
+- [appState.racks.find argument 1 · 4684:44](../../interface/application.js#L4684) — Supplied to `appState.racks.find` at L4684. · Owner: deleteRack@4683
+- [appState.devices.filter argument 1 · 4686:51](../../interface/application.js#L4686) — Supplied to `appState.devices.filter` at L4686. · Owner: deleteRack@4683
+- [appState.rackAccessories||\[\].some argument 1 · 4687:70](../../interface/application.js#L4687) — Supplied to `appState.rackAccessories&#124;&#124;[].some` at L4687. · Owner: deleteRack@4683
+- [appState.racks.filter argument 1 · 4694:50](../../interface/application.js#L4694) — Supplied to `appState.racks.filter` at L4694. · Owner: deleteRack@4683
+- [openRackSlotPlacementDialog · 4705:9](../../interface/application.js#L4705) — Builds template markup using `"racks/open-rack-slot-placement-dialog-1"`. · Called from L9293,9294,9295
+- [appState.racks.find argument 1 · 4709:46](../../interface/application.js#L4709) — Supplied to `appState.racks.find` at L4709. · Owner: openRackSlotPlacementDialog@4705
+- [appState.devices.filter argument 1 · 4712:53](../../interface/application.js#L4712) — Supplied to `appState.devices.filter` at L4712. · Owner: openRackSlotPlacementDialog@4705
+- [Object.entries(…).filter argument 1 · 4714:79](../../interface/application.js#L4714) — Supplied to `Object.entries(…).filter` at L4714. · Owner: openRackSlotPlacementDialog@4705
+- [devices.map argument 1 · 4717:335](../../interface/application.js#L4717) — Supplied to `devices.map` at L4717. · Owner: openRackSlotPlacementDialog@4705
+- [types.map argument 1 · 4717:473](../../interface/application.js#L4717) — Supplied to `types.map` at L4717. · Owner: openRackSlotPlacementDialog@4705
+- [refresh · 4728:13](../../interface/application.js#L4728) · Owner: openRackSlotPlacementDialog@4705 · Called from L4776
+- [label.querySelectorAll(…).forEach argument 1 · 4733:68](../../interface/application.js#L4733) — Supplied to `label.querySelectorAll(…).forEach` at L4733. · Owner: refresh@4728
+- [appState.devices.find argument 1 · 4738:54](../../interface/application.js#L4738) — Supplied to `appState.devices.find` at L4738. · Owner: refresh@4728
+- [form.addEventListener argument 2 · 4777:44](../../interface/application.js#L4777) — Supplied to `form.addEventListener` at [4777](../../interface/application.js#L4777) for `submit`. · Owner: openRackSlotPlacementDialog@4705
+- [openAssignDeviceModal · 4805:9](../../interface/application.js#L4805) — Builds template markup using `"device-details/open-assign-device-modal-1"`. · Called from L9285,9290,9296
+- [appState.racks.find argument 1 · 4809:46](../../interface/application.js#L4809) — Supplied to `appState.racks.find` at L4809. · Owner: openAssignDeviceModal@4805
+- [appState.devices.find argument 1 · 4811:52](../../interface/application.js#L4811) — Supplied to `appState.devices.find` at L4811. · Owner: openAssignDeviceModal@4805
+- [appState.devices.find argument 1 · 4813:72](../../interface/application.js#L4813) — Supplied to `appState.devices.find` at L4813. · Owner: openAssignDeviceModal@4805
+- [appState.devices.filter argument 1 · 4815:63](../../interface/application.js#L4815) — Supplied to `appState.devices.filter` at L4815. · Owner: openAssignDeviceModal@4805
+- [unassignedDevices.sort argument 1 · 4816:50](../../interface/application.js#L4816) — Supplied to `unassignedDevices.sort` at L4816. · Owner: openAssignDeviceModal@4805
+- [unassignedDevices.map argument 1 · 4818:420](../../interface/application.js#L4818) — Supplied to `unassignedDevices.map` at L4818. · Owner: openAssignDeviceModal@4805
+- [refresh · 4822:29](../../interface/application.js#L4822) · Owner: openAssignDeviceModal@4805 · No resolved direct caller
+- [refreshAssignStartPositions · 4829:9](../../interface/application.js#L4829) · Called from L4822,4825
+- [appState.devices.find argument 1 · 4833:50](../../interface/application.js#L4833) — Supplied to `appState.devices.find` at L4833. · Owner: refreshAssignStartPositions@4829
+- [appState.racks.find argument 1 · 4834:46](../../interface/application.js#L4834) — Supplied to `appState.racks.find` at L4834. · Owner: refreshAssignStartPositions@4829
+- [available.reduce argument 1 · 4859:34](../../interface/application.js#L4859) — Supplied to `available.reduce` at L4859. · Owner: refreshAssignStartPositions@4829
+- [handleAssignSubmit · 4863:9](../../interface/application.js#L4863) · Called from L8540
+- [appState.devices.find argument 1 · 4875:50](../../interface/application.js#L4875) — Supplied to `appState.devices.find` at L4875. · Owner: handleAssignSubmit@4863
+- [unassignDevice · 4908:9](../../interface/application.js#L4908) · Called from L9297
+- [appState.devices.find argument 1 · 4909:50](../../interface/application.js#L4909) — Supplied to `appState.devices.find` at L4909. · Owner: unassignDevice@4908
+- [getSubnetForIp · 4925:9](../../interface/application.js#L4925) · Called from L5022,5128,5267,7291,7646,7692
+- [appState.subnets.find argument 1 · 4927:42](../../interface/application.js#L4927) — Supplied to `appState.subnets.find` at L4927. · Owner: getSubnetForIp@4925
+- [refreshDeviceIpOptions · 4929:9](../../interface/application.js#L4929) · Called from L5025,7356
+- [appState.subnets.find argument 1 · 4938:50](../../interface/application.js#L4938) — Supplied to `appState.subnets.find` at L4938. · Owner: refreshDeviceIpOptions@4929
+- [appState.devices.forEach argument 1 · 4957:38](../../interface/application.js#L4957) — Supplied to `appState.devices.forEach` at L4957. · Owner: refreshDeviceIpOptions@4929
+- [appState.devices.some argument 1 · 4963:81](../../interface/application.js#L4963) — Supplied to `appState.devices.some` at L4963. · Owner: refreshDeviceIpOptions@4929
+- [available.map argument 1 · 4969:31](../../interface/application.js#L4969) — Supplied to `available.map` at L4969. · Owner: refreshDeviceIpOptions@4929
+- [handleDeviceIpSelection · 4976:9](../../interface/application.js#L4976) · Called from L8627
+- [getDeviceSubnetTopLevelBlock · 4985:9](../../interface/application.js#L4985) · Called from L5000,7296
+- [appState.subnets.find argument 1 · 4990:49](../../interface/application.js#L4990) — Supplied to `appState.subnets.find` at L4990. · Owner: getDeviceSubnetTopLevelBlock@4985
+- [refreshDeviceSubnetSelectionCascade · 4994:9](../../interface/application.js#L4994) · Called from L7355,8629
+- [appState.subnets.find argument 1 · 4998:50](../../interface/application.js#L4998) — Supplied to `appState.subnets.find` at L4998. · Owner: refreshDeviceSubnetSelectionCascade@4994
+- [inside · 5001:26](../../interface/application.js#L5001) · Owner: refreshDeviceSubnetSelectionCascade@4994 · Called from L5008 · Other refs interface/screens/settings.html:250; interface/screens/racks.html:14; interface/screens/shared.html:7; interface/screens/ipam.html:384
+- [appState.subnets.find argument 1 · 5005:132](../../interface/application.js#L5005) — Supplied to `appState.subnets.find` at L5005. · Owner: inside@5001
+- [appState.subnets.filter argument 1 · 5008:52](../../interface/application.js#L5008) — Supplied to `appState.subnets.filter` at L5008. · Owner: refreshDeviceSubnetSelectionCascade@4994
+- [networks.map argument 1 · 5009:90](../../interface/application.js#L5009) — Supplied to `networks.map` at L5009. · Owner: refreshDeviceSubnetSelectionCascade@4994
+- [networks.some argument 1 · 5010:30](../../interface/application.js#L5010) — Supplied to `networks.some` at L5010. · Owner: refreshDeviceSubnetSelectionCascade@4994
+- [appState.subnets.find argument 1 · 5011:49](../../interface/application.js#L5011) — Supplied to `appState.subnets.find` at L5011. · Owner: refreshDeviceSubnetSelectionCascade@4994
+- [handleDeviceSubnetChange · 5019:9](../../interface/application.js#L5019) · Called from L5013,8631
+- [appState.subnets.find argument 1 · 5022:48](../../interface/application.js#L5022) — Supplied to `appState.subnets.find` at L5022. · Owner: handleDeviceSubnetChange@5019
+- [updateDeviceRackLimits · 5028:9](../../interface/application.js#L5028) · Called from L7364
+- [appState.racks.find argument 1 · 5036:46](../../interface/application.js#L5036) — Supplied to `appState.racks.find` at L5036. · Owner: updateDeviceRackLimits@5028
+- [available.map argument 1 · 5060:93](../../interface/application.js#L5060) — Supplied to `available.map` at L5060. · Owner: updateDeviceRackLimits@5028
+- [toggleDeviceMountType · 5072:9](../../interface/application.js#L5072) · Called from L6728,8624
+- [getDeviceDetailFieldLabel · 5096:9](../../interface/application.js#L5096) · Called from L5113,5154
+- [\[...getConfiguredServerServiceCatalogueEntries(), ...builtInServerServiceSuggestions, ...getAvailabl.find argument 1 · 5098:163](../../interface/application.js#L5098) — Supplied to `[...getConfiguredServerServiceCatalogueEntries(), ...builtInServerServiceSuggestions, ...getAvailabl.find` at L5098. · Owner: getDeviceDetailFieldLabel@5096
+- [buildDeviceDetailRows · 5101:9](../../interface/application.js#L5101) · Called from L5142
+- [getAvailableSoftwareCatalogueEntries(…).map argument 1 · 5107:153](../../interface/application.js#L5107) — Supplied to `getAvailableSoftwareCatalogueEntries(…).map` at L5107. · Owner: buildDeviceDetailRows@5101
+- [\[...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()\].map argument 1 · 5108:128](../../interface/application.js#L5108) — Supplied to `[...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map` at L5108. · Owner: buildDeviceDetailRows@5101
+- [allKeys.filter argument 1 · 5109:41](../../interface/application.js#L5109) — Supplied to `allKeys.filter` at L5109. · Owner: buildDeviceDetailRows@5101
+- [\[...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()\].some argument 1 · 5109:240](../../interface/application.js#L5109) — Supplied to `[...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some` at L5109. · Owner: allKeys.filter argument 1@5109
+- [allKeys.filter(…).map argument 1 · 5110:22](../../interface/application.js#L5110) — Supplied to `allKeys.filter(…).map` at L5109. · Owner: buildDeviceDetailRows@5101
+- [openDeviceReviewModal · 5119:9](../../interface/application.js#L5119) · Called from L5181,7296,10588
+- [openDeviceDetailView · 5124:9](../../interface/application.js#L5124) — Builds template markup using `"device-details/hypervisor-notice-1"`, `"devices/hosting-section-2"`, `"devices/open-device-detail-view-7"`, `"devices/open-device-detail-view-1"`, `"devices/open-device-detail-view-3"`, `"devices/open-device-detail-view-2"`, `"device-details/link-ipam-action"`, `"devices/open-device-detail-view-4"`, `"devices/open-device-detail-view-5"`, `"devices/open-device-detail-view-6"`, `"devices/device-tickets-panel"`, `"devices/device-assigned-panel"`. · Called from L1635,5213,9210,9215,9408,9211
+- [appState.devices.find argument 1 · 5125:45](../../interface/application.js#L5125) — Supplied to `appState.devices.find` at L5125. · Owner: openDeviceDetailView@5124
+- [appState.racks.find argument 1 · 5127:46](../../interface/application.js#L5127) — Supplied to `appState.racks.find` at L5127. · Owner: openDeviceDetailView@5124
+- [safe · 5134:26](../../interface/application.js#L5134) · Owner: openDeviceDetailView@5124 · Called from L5135,5139,5171,5181,5185,5146,5150,5154,5168 · Other refs interface/screens/settings.html:46,61; interface/screens/migration.html:1,7; interface/screens/shared.html:53,61,161,169
+- [field · 5135:27](../../interface/application.js#L5135) — Builds template markup using `"devices/field-1"`. · Owner: openDeviceDetailView@5124 · Called from L5137,5175,5176,5177,5178,5182,5184,5185,5152,5154 · Other refs interface/screens/device-details.html:16,20,21,36,39,59,60,69,92,94,102,103,104,109,118,119,120,121,125,130,222,224,251,252,254; interface/screens/settings.html:1,79,80,81,86,87,93,94,99,110,197,199,200,202,203,265,266,283,299,323,324,340; interface/screens/device-management.html:18,22,37,60,62,64,74,101,103,134,173,179,209,255,258,284; interface/screens/devices.html:21,138,148,231,243,251,265,267,269,271; interface/screens/racks.html:137,237,238,239,240,242,243,263,264,265,266,267,268,269,270,288,289,290,292,293,294,295; interface/screens/shared.html:126,127,128,129,136,145,146,148; interface/screens/audit-trail.html:18,19,20,21,28,61; interface/screens/ipam.html:321,324,327,334,338,377,386,389,392,395,398,402,408,430,443,450,453,471,472,473,474,475,477,478,479,480,481; interface/screens/users.html:11,13,34,35,36,59,70,71; interface/screens/service-desk.html:29,30; interface/screens/my-account.html:1,3,38,39,40,41,42,64,92,96,110,114,121
+- [section · 5140:29](../../interface/application.js#L5140) — Builds template markup using `"devices/section-3"`, `"devices/section-1"`, `"devices/section-2"`. · Owner: openDeviceDetailView@5124 · Called from L5167,5171,5174,5181,5183,5185 · Other refs interface/screens/device-details.html:58,98,99,107,109,125,130,184,197,211,220,224,227,232,236,248; interface/screens/navigation.html:7; interface/screens/settings.html:3,5,31,69,70,77,91,97,117,118,125,126,130,131,134,136,145,154,176,190,191,194,206,209,222,224,236,259,260,277,278,294,307,318,326,327,332; interface/screens/device-inventory.html:1,35; interface/screens/migration.html:1,3,5; interface/screens/dashboard.html:13,102,107,109,113,120,124,134,136,152,195,197,202,204,242,265,266,279; interface/screens/device-management.html:50,52,87,97,126,132,147,251; interface/screens/devices.html:88,111,124,130,132,134,150,152,154,158,160,173,175,199; interface/screens/racks.html:12,14,52,58,68,76,80,162,191,195,196,199,200,202,205,206,208,209,215; interface/screens/shared.html:5,13,15,22,29,36,59,67,98,119,131,138; interface/screens/audit-trail.html:5,6,7,9,14,15,16,25,26,27,30,31,32,36,54,61; interface/screens/ipam.html:16,18,26,37,49,70,75,82,88,113,130,237,243; interface/screens/users.html:1,3,5,7,15,21,31,32,40,42,48,59; interface/screens/service-desk.html:10,16,17,48,49,83,101,107,108,140,145,156; interface/screens/my-account.html:14,15,17,18,20,22,51,54,59,62,63,67,69,83,84,99,106,117
+- [getDeviceSoftwareSuggestions(…).map argument 1 · 5144:104](../../interface/application.js#L5144) — Supplied to `getDeviceSoftwareSuggestions(…).map` at L5144. · Owner: openDeviceDetailView@5124
+- [getDeviceSoftwareCatalogueEntries(…).filter argument 1 · 5145:97](../../interface/application.js#L5145) — Supplied to `getDeviceSoftwareCatalogueEntries(…).filter` at L5145. · Owner: openDeviceDetailView@5124
+- [softwareEntries.sort argument 1 · 5146:58](../../interface/application.js#L5146) — Supplied to `softwareEntries.sort` at L5146. · Owner: openDeviceDetailView@5124
+- [softwareEntries.sort(…).map argument 1 · 5146:156](../../interface/application.js#L5146) — Supplied to `softwareEntries.sort(…).map` at L5146. · Owner: openDeviceDetailView@5124
+- [getConfiguredServerServiceCatalogueEntries(…).filter argument 1 · 5149:143](../../interface/application.js#L5149) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).filter` at L5149. · Owner: openDeviceDetailView@5124
+- [\[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter argument 1 · 5149:166](../../interface/application.js#L5149) — Supplied to `[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter` at L5149. · Owner: openDeviceDetailView@5124
+- [all.findIndex argument 1 · 5149:191](../../interface/application.js#L5149) — Supplied to `all.findIndex` at L5149. · Owner: \[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter argument 1@5149
+- [\[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter argument 1 · 5149:221](../../interface/application.js#L5149) — Supplied to `[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter` at L5149. · Owner: openDeviceDetailView@5124
+- [\[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter(…).sort argument 1 · 5149:318](../../interface/application.js#L5149) — Supplied to `[...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filt.filter(…).filter(…).sort` at L5149. · Owner: openDeviceDetailView@5124
+- [serverServiceEntries.map argument 1 · 5150:59](../../interface/application.js#L5150) — Supplied to `serverServiceEntries.map` at L5150. · Owner: openDeviceDetailView@5124
+- [\[\['Operating System',getEffectiveDevicePlatform(d)\],\['OS Version',getEffectiveDevicePlatformVersion(.filter argument 1 · 5152:223](../../interface/application.js#L5152) — Supplied to `[['Operating System',getEffectiveDevicePlatform(d)],['OS Version',getEffectiveDevicePlatformVersion(.filter` at L5152. · Owner: openDeviceDetailView@5124
+- [\[\['Operating System',getEffectiveDevicePlatform(d)\],\['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter argument 1 · 5152:394](../../interface/application.js#L5152) — Supplied to `[['Operating System',getEffectiveDevicePlatform(d)],['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter` at L5152. · Owner: openDeviceDetailView@5124
+- [\[\['Operating System',getEffectiveDevicePlatform(d)\],\['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter(…).map argument 1 · 5152:455](../../interface/application.js#L5152) — Supplied to `[['Operating System',getEffectiveDevicePlatform(d)],['OS Version',getEffectiveDevicePlatformVersion(.filter(…).filter(…).map` at L5152. · Owner: openDeviceDetailView@5124
+- [historicalSnapshots.map argument 1 · 5154:57](../../interface/application.js#L5154) — Supplied to `historicalSnapshots.map` at L5154. · Owner: openDeviceDetailView@5124
+- [Object.entries(…).map argument 1 · 5154:211](../../interface/application.js#L5154) — Supplied to `Object.entries(…).map` at L5154. · Owner: historicalSnapshots.map argument 1@5154
+- [appState.devices.filter argument 1 · 5157:43](../../interface/application.js#L5157) — Supplied to `appState.devices.filter` at L5157. · Owner: openDeviceDetailView@5124
+- [hostedGuests.map argument 1 · 5168:40](../../interface/application.js#L5168) — Supplied to `hostedGuests.map` at L5168. · Owner: openDeviceDetailView@5124
+- [appState.devices.find argument 1 · 5171:160](../../interface/application.js#L5171) — Supplied to `appState.devices.find` at L5171. · Owner: openDeviceDetailView@5124
+- [appState.devices.some argument 1 · 5171:325](../../interface/application.js#L5171) — Supplied to `appState.devices.some` at L5171. · Owner: openDeviceDetailView@5124
+- [\[\['overview','Overview'\],...(showVirtualMachinesTab ? \[\['virtual-machines','Virtual Machines'\]\] : \[\].map argument 1 · 5181:649](../../interface/application.js#L5181) — Supplied to `[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : [].map` at L5181. · Owner: openDeviceDetailView@5124
+- [appState.devices.find argument 1 · 5185:2264](../../interface/application.js#L5185) — Supplied to `appState.devices.find` at L5185. · Owner: openDeviceDetailView@5124
+- [confirmUninstallOfArchivedSoftware · 5192:9](../../interface/application.js#L5192) — Builds template markup using `"device-management/confirm-uninstall-of-archived-software-1"`, `"device-management/confirm-uninstall-of-archived-software-2"`. · Called from L9213
+- [appState.devices.find argument 1 · 5193:48](../../interface/application.js#L5193) — Supplied to `appState.devices.find` at L5193. · Owner: confirmUninstallOfArchivedSoftware@5192
+- [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 5194:73](../../interface/application.js#L5194) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L5194. · Owner: confirmUninstallOfArchivedSoftware@5192
+- [recordUninstallOfArchivedSoftware · 5198:9](../../interface/application.js#L5198) · Called from L9214
+- [appState.devices.find argument 1 · 5199:48](../../interface/application.js#L5199) — Supplied to `appState.devices.find` at L5199. · Owner: recordUninstallOfArchivedSoftware@5198
+- [getConfiguredSoftwareCatalogueEntries(…).find argument 1 · 5200:73](../../interface/application.js#L5200) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).find` at L5200. · Owner: recordUninstallOfArchivedSoftware@5198
+- [selectDeviceDetailsTab · 5217:9](../../interface/application.js#L5217) · Called from L1636,5214,9212,10593,10623,12027,12037,12062,12063,12064
+- [root.querySelectorAll(…).forEach argument 1 · 5222:68](../../interface/application.js#L5222) — Supplied to `root.querySelectorAll(…).forEach` at L5222. · Owner: selectDeviceDetailsTab@5217
+- [root.querySelectorAll(…).forEach argument 1 · 5223:66](../../interface/application.js#L5223) — Supplied to `root.querySelectorAll(…).forEach` at L5223. · Owner: selectDeviceDetailsTab@5217
+- [navigateToDeviceRack · 5236:9](../../interface/application.js#L5236) · Called from L9219
+- [appState.devices.find argument 1 · 5237:45](../../interface/application.js#L5237) — Supplied to `appState.devices.find` at L5237. · Owner: navigateToDeviceRack@5236
+- [appState.racks.some argument 1 · 5238:52](../../interface/application.js#L5238) — Supplied to `appState.racks.some` at L5238. · Owner: navigateToDeviceRack@5236
+- [appState.racks.find argument 1 · 5239:50](../../interface/application.js#L5239) — Supplied to `appState.racks.find` at L5239. · Owner: navigateToDeviceRack@5236
+- [requestAnimationFrame argument 1 · 5249:35](../../interface/application.js#L5249) — Supplied to `requestAnimationFrame` at L5249. · Owner: navigateToDeviceRack@5236
+- [requestAnimationFrame argument 1 · 5249:63](../../interface/application.js#L5249) — Supplied to `requestAnimationFrame` at L5249. · Owner: requestAnimationFrame argument 1@5249
+- [Array.from(…).find argument 1 · 5251:27](../../interface/application.js#L5251) — Supplied to `Array.from(…).find` at L5250. · Owner: requestAnimationFrame argument 1@5249
+- [target.addEventListener argument 2 · 5260:57](../../interface/application.js#L5260) — Supplied to `target.addEventListener` at [5260](../../interface/application.js#L5260) for `animationend`. · Owner: requestAnimationFrame argument 1@5249
+- [duplicateDevice · 5264:9](../../interface/application.js#L5264) · Called from L9217,9220
+- [appState.racks.find argument 1 · 5285:50](../../interface/application.js#L5285) — Supplied to `appState.racks.find` at L5285. · Owner: duplicateDevice@5264
+- [getConfiguredServerServiceCatalogueEntries · 5334:9](../../interface/application.js#L5334) · Called from L2849,2851,2860,2869,5098,5108,5149,5340,5347,5358,5391,5897
+- [getAvailableServerServiceCatalogueEntries · 5339:9](../../interface/application.js#L5339) · Called from L2838,2862,2870,5149,5344,5378,5386,5845,6082,6085
+- [saved.map argument 1 · 5341:44](../../interface/application.js#L5341) — Supplied to `saved.map` at L5341. · Owner: getAvailableServerServiceCatalogueEntries@5339
+- [saved.filter argument 1 · 5342:37](../../interface/application.js#L5342) — Supplied to `saved.filter` at L5342. · Owner: getAvailableServerServiceCatalogueEntries@5339
+- [builtInServerServiceSuggestions.filter argument 1 · 5342:102](../../interface/application.js#L5342) — Supplied to `builtInServerServiceSuggestions.filter` at L5342. · Owner: getAvailableServerServiceCatalogueEntries@5339
+- [\[...saved.filter(item=&gt;!item.archived), ...builtInServerServiceSuggestions.filter(item =&gt; !keys.has(.sort argument 1 · 5342:137](../../interface/application.js#L5342) — Supplied to `[...saved.filter(item=>!item.archived), ...builtInServerServiceSuggestions.filter(item => !keys.has(.sort` at L5342. · Owner: getAvailableServerServiceCatalogueEntries@5339
+- [getAvailableServerServiceFieldKeys · 5344:9](../../interface/application.js#L5344) · Called from L5107,5735,5742,6081,6087,7531
+- [getAvailableServerServiceCatalogueEntries(…).map argument 1 · 5344:112](../../interface/application.js#L5344) — Supplied to `getAvailableServerServiceCatalogueEntries(…).map` at L5344. · Owner: getAvailableServerServiceFieldKeys@5344
+- [openServerServiceManager · 5345:9](../../interface/application.js#L5345) — Builds template markup using `"device-management/open-server-service-manager-3"`. · Called from L5375,9233
+- [getConfiguredServerServiceCatalogueEntries(…).filter argument 1 · 5347:77](../../interface/application.js#L5347) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).filter` at L5347. · Owner: openServerServiceManager@5345
+- [items.map argument 1 · 5348:108](../../interface/application.js#L5348) — Supplied to `items.map` at L5348. · Owner: openServerServiceManager@5345
+- [captureServerServiceSelections · 5350:9](../../interface/application.js#L5350) · Called from L4446,5357
+- [document.querySelectorAll(…).forEach argument 1 · 5352:79](../../interface/application.js#L5352) — Supplied to `document.querySelectorAll(…).forEach` at L5352. · Owner: captureServerServiceSelections@5350
+- [updateServerServiceCatalogue · 5356:9](../../interface/application.js#L5356) · Called from L9234,9235,9236
+- [getConfiguredServerServiceCatalogueEntries(…).map argument 1 · 5358:74](../../interface/application.js#L5358) — Supplied to `getConfiguredServerServiceCatalogueEntries(…).map` at L5358. · Owner: updateServerServiceCatalogue@5356
+- [items.find argument 1 · 5359:34](../../interface/application.js#L5359) — Supplied to `items.find` at L5359. · Owner: updateServerServiceCatalogue@5356
+- [items.some argument 1 · 5365:48](../../interface/application.js#L5365) — Supplied to `items.some` at L5365. · Owner: updateServerServiceCatalogue@5356
+- [Object.keys(…).forEach argument 1 · 5374:130](../../interface/application.js#L5374) — Supplied to `Object.keys(…).forEach` at L5374. · Owner: updateServerServiceCatalogue@5356
+- [confirmServerServiceArchive · 5377:9](../../interface/application.js#L5377) — Builds template markup using `"device-management/confirm-server-service-archive-1"`, `"device-management/confirm-server-service-archive-2"`. · Called from L5366,9177
+- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 5378:74](../../interface/application.js#L5378) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L5378. · Owner: confirmServerServiceArchive@5377
+- [appState.devices.filter argument 1 · 5380:49](../../interface/application.js#L5380) — Supplied to `appState.devices.filter` at L5380. · Owner: confirmServerServiceArchive@5377
+- [users.slice(…).map argument 1 · 5382:46](../../interface/application.js#L5382) — Supplied to `users.slice(…).map` at L5382. · Owner: confirmServerServiceArchive@5377
+- [archiveServerService · 5385:9](../../interface/application.js#L5385) · Called from L9237
+- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 5386:74](../../interface/application.js#L5386) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L5386. · Owner: archiveServerService@5385
+- [appState.devices.filter argument 1 · 5388:52](../../interface/application.js#L5388) — Supplied to `appState.devices.filter` at L5388. · Owner: archiveServerService@5385
+- [assigned.slice(…).map argument 1 · 5389:93](../../interface/application.js#L5389) — Supplied to `assigned.slice(…).map` at L5389. · Owner: archiveServerService@5385
+- [saved.some argument 1 · 5392:49](../../interface/application.js#L5392) — Supplied to `saved.some` at L5392. · Owner: archiveServerService@5385
+- [saved.map argument 1 · 5392:75](../../interface/application.js#L5392) — Supplied to `saved.map` at L5392. · Owner: archiveServerService@5385
+- [getHardwareSeedPreferences · 5411:9](../../interface/application.js#L5411) · Called from L2408,2433,2470,2485,2486,2538,2543,2546,2647,2648,2665,2667,2688,2693,2706,5416,5538,5971
+- [getVisibleBuiltInHardwareSuggestions · 5415:9](../../interface/application.js#L5415) · Called from L2535,2573,2592,2621,2669,5534,5971,5979
+- [Object.entries(…).forEach argument 1 · 5417:64](../../interface/application.js#L5417) — Supplied to `Object.entries(…).forEach` at L5417. · Owner: getVisibleBuiltInHardwareSuggestions@5415
+- [Object.entries(…).forEach argument 1 · 5419:48](../../interface/application.js#L5419) — Supplied to `Object.entries(…).forEach` at L5419. · Owner: Object.entries(…).forEach argument 1@5417
+- [models.flatMap argument 1 · 5424:56](../../interface/application.js#L5424) — Supplied to `models.flatMap` at L5424. · Owner: Object.entries(…).forEach argument 1@5419
+- [getConfiguredHardwareCatalogueEntries · 5433:9](../../interface/application.js#L5433) · Called from L2405,2413,2429,2487,2547,2556,2574,2590,2592,2613,2670,2700,2719,5444,5449,5536,5964
+- [getSelectedHardwareCatalogueDeviceType · 5437:9](../../interface/application.js#L5437) · Called from L5441,5443,5448
+- [openHardwareCatalogueManager · 5440:9](../../interface/application.js#L5440) — Builds template markup using `"device-management/open-hardware-catalogue-manager-2"`. · Called from L5473,9222
+- [getConfiguredHardwareCatalogueEntries(…).filter argument 1 · 5444:72](../../interface/application.js#L5444) — Supplied to `getConfiguredHardwareCatalogueEntries(…).filter` at L5444. · Owner: openHardwareCatalogueManager@5440
+- [items.map argument 1 · 5445:164](../../interface/application.js#L5445) — Supplied to `items.map` at L5445. · Owner: openHardwareCatalogueManager@5440
+- [updateHardwareCatalogue · 5447:9](../../interface/application.js#L5447) · Called from L9223,9224,9225
+- [getConfiguredHardwareCatalogueEntries(…).map argument 1 · 5449:69](../../interface/application.js#L5449) — Supplied to `getConfiguredHardwareCatalogueEntries(…).map` at L5449. · Owner: updateHardwareCatalogue@5447
+- [items.find argument 1 · 5450:36](../../interface/application.js#L5450) — Supplied to `items.find` at L5450. · Owner: updateHardwareCatalogue@5447
+- [items.some argument 1 · 5465:31](../../interface/application.js#L5465) — Supplied to `items.some` at L5465. · Owner: updateHardwareCatalogue@5447
+- [items.findIndex argument 1 · 5469:47](../../interface/application.js#L5469) — Supplied to `items.findIndex` at L5469. · Owner: updateHardwareCatalogue@5447
+- [isVirtualDeviceForm · 5475:9](../../interface/application.js#L5475) · Called from L1232,5079,5481,5963,6518,6720,6721,6722,6789,7406,7624
+- [updateVirtualHardwareFieldVisibility · 5479:9](../../interface/application.js#L5479) · Called from L5526,6682,7366
+- [document.querySelectorAll(…).forEach argument 1 · 5495:100](../../interface/application.js#L5495) — Supplied to `document.querySelectorAll(…).forEach` at L5495. · Owner: updateVirtualHardwareFieldVisibility@5479
+- [\['physical-manufacturer','physical-model'\].forEach argument 1 · 5519:64](../../interface/application.js#L5519) — Supplied to `['physical-manufacturer','physical-model'].forEach` at L5519. · Owner: updateVirtualHardwareFieldVisibility@5479
+- [refreshHardwareSuggestions · 5524:9](../../interface/application.js#L5524) · Called from L5569,5997,6509,7329,7332,10285
+- [appState.devices.filter argument 1 · 5535:51](../../interface/application.js#L5535) — Supplied to `appState.devices.filter` at L5535. · Owner: refreshHardwareSuggestions@5524
+- [getConfiguredHardwareCatalogueEntries(…).filter argument 1 · 5536:74](../../interface/application.js#L5536) — Supplied to `getConfiguredHardwareCatalogueEntries(…).filter` at L5536. · Owner: refreshHardwareSuggestions@5524
+- [related.map argument 1 · 5537:72](../../interface/application.js#L5537) — Supplied to `related.map` at L5537. · Owner: refreshHardwareSuggestions@5524
+- [catalog.map argument 1 · 5537:141](../../interface/application.js#L5537) — Supplied to `catalog.map` at L5537. · Owner: refreshHardwareSuggestions@5524
+- [\['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'\].forEach argument 1 · 5538:105](../../interface/application.js#L5538) — Supplied to `['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'].forEach` at L5538. · Owner: refreshHardwareSuggestions@5524
+- [\[...makers\].sort argument 1 · 5540:48](../../interface/application.js#L5540) — Supplied to `[...makers].sort` at L5540. · Owner: refreshHardwareSuggestions@5524
+- [makerValues.map argument 1 · 5541:100](../../interface/application.js#L5541) — Supplied to `makerValues.map` at L5541. · Owner: refreshHardwareSuggestions@5524
+- [makerValues.find argument 1 · 5542:50](../../interface/application.js#L5542) — Supplied to `makerValues.find` at L5542. · Owner: refreshHardwareSuggestions@5524
+- [catalog.filter argument 1 · 5546:49](../../interface/application.js#L5546) — Supplied to `catalog.filter` at L5546. · Owner: refreshHardwareSuggestions@5524
+- [catalog.filter(…).map argument 1 · 5546:115](../../interface/application.js#L5546) — Supplied to `catalog.filter(…).map` at L5546. · Owner: refreshHardwareSuggestions@5524
+- [Object.entries(…).forEach argument 1 · 5547:43](../../interface/application.js#L5547) — Supplied to `Object.entries(…).forEach` at L5547. · Owner: refreshHardwareSuggestions@5524
+- [values.forEach argument 1 · 5547:127](../../interface/application.js#L5547) — Supplied to `values.forEach` at L5547. · Owner: Object.entries(…).forEach argument 1@5547
+- [related.forEach argument 1 · 5548:29](../../interface/application.js#L5548) — Supplied to `related.forEach` at L5548. · Owner: refreshHardwareSuggestions@5524
+- [\[...models\].sort argument 1 · 5550:48](../../interface/application.js#L5550) — Supplied to `[...models].sort` at L5550. · Owner: refreshHardwareSuggestions@5524
+- [modelValues.map argument 1 · 5551:93](../../interface/application.js#L5551) — Supplied to `modelValues.map` at L5551. · Owner: refreshHardwareSuggestions@5524
+- [modelValues.find argument 1 · 5552:50](../../interface/application.js#L5552) — Supplied to `modelValues.find` at L5552. · Owner: refreshHardwareSuggestions@5524
+- [handleHardwareSelectionChange · 5558:9](../../interface/application.js#L5558) · Called from L7326
+- [getConfiguredSoftwareCatalogueEntries · 5575:9](../../interface/application.js#L5575) · Called from L2730,2732,2747,2760,2769,2773,2780,2783,2788,2812,2815,2931,5109,5194,5200,5578,5581,5592,5630,5701,5895
+- [getConfiguredSoftwareCatalogueFieldKeys · 5578:9](../../interface/application.js#L5578) · Called from L7532
+- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5578:111](../../interface/application.js#L5578) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5578. · Owner: getConfiguredSoftwareCatalogueFieldKeys@5578
+- [openConfiguredSoftwareCatalogueManager · 5579:9](../../interface/application.js#L5579) — Builds template markup using `"device-management/open-configured-software-catalogue-manager-3"`. · Called from L5608,9229
+- [getConfiguredSoftwareCatalogueEntries(…).filter argument 1 · 5581:72](../../interface/application.js#L5581) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).filter` at L5581. · Owner: openConfiguredSoftwareCatalogueManager@5579
+- [items.map argument 1 · 5582:123](../../interface/application.js#L5582) — Supplied to `items.map` at L5582. · Owner: openConfiguredSoftwareCatalogueManager@5579
+- [captureInstalledSoftwareSelections · 5584:9](../../interface/application.js#L5584) · Called from L4445,5591
+- [document.querySelectorAll(…).forEach argument 1 · 5586:83](../../interface/application.js#L5586) — Supplied to `document.querySelectorAll(…).forEach` at L5586. · Owner: captureInstalledSoftwareSelections@5584
+- [updateConfiguredSoftwareCatalogue · 5590:9](../../interface/application.js#L5590) · Called from L9230,9231,9232
+- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5592:69](../../interface/application.js#L5592) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5592. · Owner: updateConfiguredSoftwareCatalogue@5590
+- [items.find argument 1 · 5593:34](../../interface/application.js#L5593) — Supplied to `items.find` at L5593. · Owner: updateConfiguredSoftwareCatalogue@5590
+- [items.some argument 1 · 5600:46](../../interface/application.js#L5600) — Supplied to `items.some` at L5600. · Owner: updateConfiguredSoftwareCatalogue@5590
+- [items.findIndex argument 1 · 5605:47](../../interface/application.js#L5605) — Supplied to `items.findIndex` at L5605. · Owner: updateConfiguredSoftwareCatalogue@5590
+- [Object.keys(…).forEach argument 1 · 5607:132](../../interface/application.js#L5607) — Supplied to `Object.keys(…).forEach` at L5607. · Owner: updateConfiguredSoftwareCatalogue@5590
+- [createBuiltInSoftwareCatalogueKey · 5628:9](../../interface/application.js#L5628) · Called from L2730,2735,2749,2753,2760,2769,2789,2791,5634,5685,5702,5754
+- [getAvailableSoftwareCatalogueEntries · 5629:9](../../interface/application.js#L5629) · Called from L2782,2794,5098,5107,5109,5683,5730,5741,6081,6082,6085,6087,7532
+- [configured.filter argument 1 · 5631:44](../../interface/application.js#L5631) — Supplied to `configured.filter` at L5631. · Owner: getAvailableSoftwareCatalogueEntries@5629
+- [configured.map argument 1 · 5632:48](../../interface/application.js#L5632) — Supplied to `configured.map` at L5632. · Owner: getAvailableSoftwareCatalogueEntries@5629
+- [configured.map argument 1 · 5633:57](../../interface/application.js#L5633) — Supplied to `configured.map` at L5633. · Owner: getAvailableSoftwareCatalogueEntries@5629
+- [builtInSoftwareSuggestions.filter argument 1 · 5634:68](../../interface/application.js#L5634) — Supplied to `builtInSoftwareSuggestions.filter` at L5634. · Owner: getAvailableSoftwareCatalogueEntries@5629
+- [builtInSoftwareSuggestions.filter(…).map argument 1 · 5634:173](../../interface/application.js#L5634) — Supplied to `builtInSoftwareSuggestions.filter(…).map` at L5634. · Owner: getAvailableSoftwareCatalogueEntries@5629
+- [\[...active,...builtInSoftwareSuggestions.filter(x=&gt;!overriddenKeys.has(createBuiltInSoftwareCatalogu.sort argument 1 · 5634:279](../../interface/application.js#L5634) — Supplied to `[...active,...builtInSoftwareSuggestions.filter(x=>!overriddenKeys.has(createBuiltInSoftwareCatalogu.sort` at L5634. · Owner: getAvailableSoftwareCatalogueEntries@5629
+- [isSoftwareHiddenForDeviceType · 5636:9](../../interface/application.js#L5636) · Called from L5649,5654,5694,5730
+- [toggleSoftwareForDeviceType · 5637:9](../../interface/application.js#L5637) · Called from L9180
+- [builtInSoftwareSuggestions.find argument 1 · 5638:57](../../interface/application.js#L5638) — Supplied to `builtInSoftwareSuggestions.find` at L5638. · Owner: toggleSoftwareForDeviceType@5637
+- [document.querySelectorAll(…).forEach argument 1 · 5647:99](../../interface/application.js#L5647) — Supplied to `document.querySelectorAll(…).forEach` at L5647. · Owner: toggleSoftwareForDeviceType@5637
+- [renderSoftwareDeviceTypeControls · 5652:9](../../interface/application.js#L5652) · Called from L2736
+- [builtInSoftwareSuggestions.find argument 1 · 5653:57](../../interface/application.js#L5653) — Supplied to `builtInSoftwareSuggestions.find` at L5653. · Owner: renderSoftwareDeviceTypeControls@5652
+- [entry.types.map argument 1 · 5654:42](../../interface/application.js#L5654) — Supplied to `entry.types.map` at L5654. · Owner: renderSoftwareDeviceTypeControls@5652
+- [getDeviceSoftwareContext · 5658:9](../../interface/application.js#L5658) · Called from L5682
+- [getDeviceSoftwareSuggestions · 5681:9](../../interface/application.js#L5681) · Called from L5144,5757,5844
+- [getAvailableSoftwareCatalogueEntries(…).filter argument 1 · 5683:66](../../interface/application.js#L5683) — Supplied to `getAvailableSoftwareCatalogueEntries(…).filter` at L5683. · Owner: getDeviceSoftwareSuggestions@5681
+- [builtInSoftwareSuggestions.find argument 1 · 5685:60](../../interface/application.js#L5685) — Supplied to `builtInSoftwareSuggestions.find` at L5685. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5683
+- [platformNames.some argument 1 · 5690:43](../../interface/application.js#L5690) — Supplied to `platformNames.some` at L5690. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5683
+- [builtInSoftwareSuggestions.find argument 1 · 5691:70](../../interface/application.js#L5691) — Supplied to `builtInSoftwareSuggestions.find` at L5691. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5683
+- [isDeviceSoftwareSelected · 5697:9](../../interface/application.js#L5697) · Called from L5145,5725,5758,5846,5848
+- [getDeviceSoftwareCatalogueEntries · 5700:9](../../interface/application.js#L5700) · Called from L5145,5723,5758
+- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5701:71](../../interface/application.js#L5701) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5701. · Owner: getDeviceSoftwareCatalogueEntries@5700
+- [entries.some argument 1 · 5702:131](../../interface/application.js#L5702) — Supplied to `entries.some` at L5702. · Owner: getDeviceSoftwareCatalogueEntries@5700
+- [entries.some argument 1 · 5703:71](../../interface/application.js#L5703) — Supplied to `entries.some` at L5703. · Owner: getDeviceSoftwareCatalogueEntries@5700
+- [entries.some argument 1 · 5705:83](../../interface/application.js#L5705) — Supplied to `entries.some` at L5705. · Owner: getDeviceSoftwareCatalogueEntries@5700
+- [refreshDeviceSoftwareSuggestions · 5709:9](../../interface/application.js#L5709) · Called from L6581,6596,6636,7343,7351
+- [fields.querySelectorAll(…).forEach argument 1 · 5712:75](../../interface/application.js#L5712) — Supplied to `fields.querySelectorAll(…).forEach` at L5712. · Owner: refreshDeviceSoftwareSuggestions@5709
+- [preserveLegacyDeviceSoftwareFlags · 5720:9](../../interface/application.js#L5720) · Called from L7761,7772
+- [getSoftwareFieldsForDeviceType · 5729:9](../../interface/application.js#L5729) · Called from L5682,5734,5735,5736
+- [getAvailableSoftwareCatalogueEntries(…).filter argument 1 · 5730:66](../../interface/application.js#L5730) — Supplied to `getAvailableSoftwareCatalogueEntries(…).filter` at L5730. · Owner: getSoftwareFieldsForDeviceType@5729
+- [x.deviceTypes.some argument 1 · 5730:143](../../interface/application.js#L5730) — Supplied to `x.deviceTypes.some` at L5730. · Owner: getAvailableSoftwareCatalogueEntries(…).filter argument 1@5730
+- [getAvailableSoftwareCatalogueEntries(…).filter(…).map argument 1 · 5730:262](../../interface/application.js#L5730) — Supplied to `getAvailableSoftwareCatalogueEntries(…).filter(…).map` at L5730. · Owner: getSoftwareFieldsForDeviceType@5729
+- [getDetailFieldsForDeviceType · 5732:9](../../interface/application.js#L5732) · Called from L5103,5143,6080,6673,7175,7296,7534
+- [deviceDetailFieldProfiles.computer.filter argument 1 · 5734:148](../../interface/application.js#L5734) — Supplied to `deviceDetailFieldProfiles.computer.filter` at L5734. · Owner: getDetailFieldsForDeviceType@5732
+- [deviceDetailFieldProfiles.server.filter argument 1 · 5735:135](../../interface/application.js#L5735) — Supplied to `deviceDetailFieldProfiles.server.filter` at L5735. · Owner: getDetailFieldsForDeviceType@5732
+- [isSoftwareDetailField · 5739:9](../../interface/application.js#L5739) · Called from L6081,6673,7175
+- [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 5741:61](../../interface/application.js#L5741) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L5741. · Owner: isSoftwareDetailField@5739
+- [isDeviceEditorHypervisorProduct · 5747:9](../../interface/application.js#L5747) · Called from L5581,5598,5684,5830,5889,6499,6500,6541,6542
+- [appState.devices.filter argument 1 · 5750:25](../../interface/application.js#L5750) — Supplied to `appState.devices.filter` at L5749. · Owner: isDeviceEditorHypervisorProduct@5747
+- [appState.devices.filter(…).map argument 1 · 5751:22](../../interface/application.js#L5751) — Supplied to `appState.devices.filter(…).map` at L5749. · Owner: isDeviceEditorHypervisorProduct@5747
+- [products.some argument 1 · 5753:34](../../interface/application.js#L5753) — Supplied to `products.some` at L5753. · Owner: isDeviceEditorHypervisorProduct@5747
+- [renderDeviceEditorRetainedSoftware · 5756:9](../../interface/application.js#L5756) · Called from L5849
+- [getDeviceSoftwareSuggestions(…).map argument 1 · 5757:85](../../interface/application.js#L5757) — Supplied to `getDeviceSoftwareSuggestions(…).map` at L5757. · Owner: renderDeviceEditorRetainedSoftware@5756
+- [getDeviceSoftwareCatalogueEntries(…).filter argument 1 · 5758:104](../../interface/application.js#L5758) — Supplied to `getDeviceSoftwareCatalogueEntries(…).filter` at L5758. · Owner: renderDeviceEditorRetainedSoftware@5756
+- [retained.map argument 1 · 5759:393](../../interface/application.js#L5759) — Supplied to `retained.map` at L5759. · Owner: renderDeviceEditorRetainedSoftware@5756
+- [refreshDeviceEditorHostVersionChoices · 5762:9](../../interface/application.js#L5762) · Called from L7134,7345,7351
+- [choices.map argument 1 · 5767:89](../../interface/application.js#L5767) — Supplied to `choices.map` at L5767. · Owner: refreshDeviceEditorHostVersionChoices@5762
+- [showDeviceEditorFeedback · 5774:9](../../interface/application.js#L5774) · Called from L1273,1275,1356,5824,5832,5889,7357,7700,7701,7713
+- [rules.find argument 1 · 5800:75](../../interface/application.js#L5800) — Supplied to `rules.find` at L5800. · Owner: showDeviceEditorFeedback@5774
+- [requestAnimationFrame argument 1 · 5805:39](../../interface/application.js#L5805) — Supplied to `requestAnimationFrame` at L5805. · Owner: showDeviceEditorFeedback@5774
+- [bindDeviceEditorValidation · 5814:9](../../interface/application.js#L5814) — Connects browser interaction callbacks and their local state. · Called from L7254
+- [form.addEventListener argument 2 · 5815:46](../../interface/application.js#L5815) — Supplied to `form.addEventListener` at [5815](../../interface/application.js#L5815) for `invalid`. · Owner: bindDeviceEditorValidation@5814
+- [queueMicrotask argument 1 · 5819:32](../../interface/application.js#L5819) — Supplied to `queueMicrotask` at L5819. · Owner: form.addEventListener argument 2@5815
+- [\[...form.elements\].find argument 1 · 5821:59](../../interface/application.js#L5821) — Supplied to `[...form.elements].find` at L5821. · Owner: queueMicrotask argument 1@5819
+- [form.addEventListener argument 2 · 5828:45](../../interface/application.js#L5828) — Supplied to `form.addEventListener` at [5828](../../interface/application.js#L5828) for `submit`. · Owner: bindDeviceEditorValidation@5814
+- [form.addEventListener argument 2 · 5835:44](../../interface/application.js#L5835) — Supplied to `form.addEventListener` at [5835](../../interface/application.js#L5835) for `input`. · Owner: bindDeviceEditorValidation@5814
+- [renderInlineDevicePicker · 5842:9](../../interface/application.js#L5842) — Builds template markup using `"devices/render-inline-device-picker-3"`, `"devices/render-inline-device-picker-2"`. · Called from L5718,6667,6672,7171,7172
+- [getAvailableServerServiceCatalogueEntries(…).filter argument 1 · 5845:66](../../interface/application.js#L5845) — Supplied to `getAvailableServerServiceCatalogueEntries(…).filter` at L5845. · Owner: renderInlineDevicePicker@5842
+- [entries.filter argument 1 · 5846:43](../../interface/application.js#L5846) — Supplied to `entries.filter` at L5846. · Owner: renderInlineDevicePicker@5842
+- [entries.map argument 1 · 5848:39](../../interface/application.js#L5848) — Supplied to `entries.map` at L5848. · Owner: renderInlineDevicePicker@5842
+- [deviceTypes.map argument 1 · 5849:682](../../interface/application.js#L5849) — Supplied to `deviceTypes.map` at L5849. · Owner: renderInlineDevicePicker@5842
+- [updateInlinePickerCount · 5851:17](../../interface/application.js#L5851) · Called from L5935,6644
+- [inputs.filter argument 1 · 5855:54](../../interface/application.js#L5855) — Supplied to `inputs.filter` at L5855. · Owner: updateInlinePickerCount@5851
+- [openInlineDeviceQuickAdd · 5857:17](../../interface/application.js#L5857) · Called from L9226
+- [getUniqueDeviceTypes(…).filter argument 1 · 5866:72](../../interface/application.js#L5866) — Supplied to `getUniqueDeviceTypes(…).filter` at L5866. · Owner: openInlineDeviceQuickAdd@5857
+- [getUniqueDeviceTypes(…).filter(…).map argument 1 · 5866:106](../../interface/application.js#L5866) — Supplied to `getUniqueDeviceTypes(…).filter(…).map` at L5866. · Owner: openInlineDeviceQuickAdd@5857
+- [cancelInlineDeviceQuickAdd · 5870:17](../../interface/application.js#L5870) · Called from L9227
+- [saveInlineDeviceQuickAdd · 5879:17](../../interface/application.js#L5879) · Called from L9228
+- [fail · 5885:24](../../interface/application.js#L5885) · Owner: saveInlineDeviceQuickAdd@5879 · Called from L5887,5893,5898,5912,5919
+- [\[...panel.querySelectorAll('\[data-review-associated-types="software"\] input:checked')\].map argument 1 · 5892:125](../../interface/application.js#L5892) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="software"] input:checked')].map` at L5892. · Owner: saveInlineDeviceQuickAdd@5879
+- [\[...panel.querySelectorAll('\[data-review-associated-types="software"\] input:checked')\].map(…).filter argument 1 · 5892:144](../../interface/application.js#L5892) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="software"] input:checked')].map(…).filter` at L5892. · Owner: saveInlineDeviceQuickAdd@5879
+- [getConfiguredSoftwareCatalogueEntries(…).map argument 1 · 5895:62](../../interface/application.js#L5895) — Supplied to `getConfiguredSoftwareCatalogueEntries(…).map` at L5895. · Owner: saveInlineDeviceQuickAdd@5879
+- [builtInSoftwareSuggestions.map argument 1 · 5896:49](../../interface/application.js#L5896) — Supplied to `builtInSoftwareSuggestions.map` at L5896. · Owner: saveInlineDeviceQuickAdd@5879
+- [\[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions\].map argument 1 · 5897:104](../../interface/application.js#L5897) — Supplied to `[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions].map` at L5897. · Owner: saveInlineDeviceQuickAdd@5879
+- [duplicates.some argument 1 · 5898:32](../../interface/application.js#L5898) — Supplied to `duplicates.some` at L5898. · Owner: saveInlineDeviceQuickAdd@5879
+- [document.addEventListener argument 2 · 5924:43](../../interface/application.js#L5924) — Supplied to `document.addEventListener` at [5924](../../interface/application.js#L5924) for `input`.
+- [picker.querySelectorAll(…).forEach argument 1 · 5928:72](../../interface/application.js#L5928) — Supplied to `picker.querySelectorAll(…).forEach` at L5928. · Owner: document.addEventListener argument 2@5924
+- [document.addEventListener argument 2 · 5930:44](../../interface/application.js#L5930) — Supplied to `document.addEventListener` at [5930](../../interface/application.js#L5930) for `change`.
+- [renderInlineHardwareQuickAdd · 5939:9](../../interface/application.js#L5939) — Builds template markup using `"shared/associations-1"`, `"shared/render-inline-hardware-quick-add-1"`. · Called from L7296
+- [getUniqueDeviceTypes(…).filter argument 1 · 5943:77](../../interface/application.js#L5943) — Supplied to `getUniqueDeviceTypes(…).filter` at L5943. · Owner: renderInlineHardwareQuickAdd@5939
+- [types.map argument 1 · 5945:81](../../interface/application.js#L5945) — Supplied to `types.map` at L5945. · Owner: renderInlineHardwareQuickAdd@5939
+- [saveInlineHardwareQuickAdd · 5955:9](../../interface/application.js#L5955) · Called from L5880
+- [fail · 5960:24](../../interface/application.js#L5960) · Owner: saveInlineHardwareQuickAdd@5955 · Called from L5962,5963,5969,5972,5976,5977,5980,5991,6003
+- [\[...panel.querySelectorAll('\[data-review-associated-types="manufacturer"\] input:checked')\].map argument 1 · 5968:124](../../interface/application.js#L5968) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map` at L5968. · Owner: saveInlineHardwareQuickAdd@5955
+- [\[...panel.querySelectorAll('\[data-review-associated-types="manufacturer"\] input:checked')\].map(…).filter argument 1 · 5968:143](../../interface/application.js#L5968) — Supplied to `[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map(…).filter` at L5968. · Owner: saveInlineHardwareQuickAdd@5955
+- [Object.values(…).flatMap argument 1 · 5971:95](../../interface/application.js#L5971) — Supplied to `Object.values(…).flatMap` at L5971. · Owner: saveInlineHardwareQuickAdd@5955
+- [defaults.map argument 1 · 5971:130](../../interface/application.js#L5971) — Supplied to `defaults.map` at L5971. · Owner: saveInlineHardwareQuickAdd@5955
+- [items.map argument 1 · 5971:212](../../interface/application.js#L5971) — Supplied to `items.map` at L5971. · Owner: saveInlineHardwareQuickAdd@5955
+- [appState.devices.map argument 1 · 5971:255](../../interface/application.js#L5971) — Supplied to `appState.devices.map` at L5971. · Owner: saveInlineHardwareQuickAdd@5955
+- [known.some argument 1 · 5972:31](../../interface/application.js#L5972) — Supplied to `known.some` at L5972. · Owner: saveInlineHardwareQuickAdd@5955
+- [types.map argument 1 · 5973:32](../../interface/application.js#L5973) — Supplied to `types.map` at L5973. · Owner: saveInlineHardwareQuickAdd@5955
+- [items.some argument 1 · 5978:44](../../interface/application.js#L5978) — Supplied to `items.some` at L5978. · Owner: saveInlineHardwareQuickAdd@5955
+- [Object.entries(…).some argument 1 · 5979:101](../../interface/application.js#L5979) — Supplied to `Object.entries(…).some` at L5979. · Owner: saveInlineHardwareQuickAdd@5955
+- [models.some argument 1 · 5979:166](../../interface/application.js#L5979) — Supplied to `models.some` at L5979. · Owner: Object.entries(…).some argument 1@5979
+- [serverStorageField · 6007:9](../../interface/application.js#L6007) · Called from L6018,6020,6021,6023
+- [options.map argument 1 · 6010:257](../../interface/application.js#L6010) — Supplied to `options.map` at L6010. · Owner: serverStorageField@6007
+- [deviceDetailFormValues.zfsPools||\[\].find argument 1 · 6010:553](../../interface/application.js#L6010) — Supplied to `deviceDetailFormValues.zfsPools&#124;&#124;[].find` at L6010. · Owner: options.map argument 1@6010
+- [renderServerStorageFields · 6012:9](../../interface/application.js#L6012) · Called from L6050,6094
+- [action · 6015:26](../../interface/application.js#L6015) · Owner: renderServerStorageFields@6012 · Called from L6023,6024 · Other refs interface/screens/device-details.html:5,6,12,14,25,54,106,107,109,112,113,118,125,133,140,153,154,164,165,217,218,222,224; interface/screens/navigation.html:11,12,15,16,19,20,23,26,27,30,33,35,36,40,48; interface/screens/settings.html:1,24,25,26,27,28,29,41,45,57,64,102,111,120,122,123,174,315,334; interface/screens/device-inventory.html:3; interface/screens/migration.html:19,27; interface/screens/dashboard.html:7,45,55,56,57,107,111,113,167,181,201,227,248,249,250,251,260; interface/screens/device-management.html:4,26,27,32,33,43,44,52,56,69,70,80,81,87,95,109,110,114,124,126,130,138,139,147,156,165,167,177,183,191,199,200,203,213,217,220,221,223,228,230,233,235,237,242,245,246,248,267,269,271,273,275,277,286; interface/screens/devices.html:21,25,29,36,44,51,57,65,74,91,92,93,94,95,116,128,142,143,158,173,177,188,221,222,224,225,226,245,258,259; interface/screens/racks.html:1,60,65,78,91,95,101,106,117,119,121,123,126,143,156,165,194,212,223,224,233,235,249,259,261,275,280,285,299,305; interface/screens/shared.html:1,3,17,24,31,51,63,69,122,133,141,143,152,157,159,161,169,170; interface/screens/audit-trail.html:2,5,6,7,20,22,58; interface/screens/ipam.html:20,28,60,97,102,117,132,136,141,153,178,181,187,206,208,209,210,211,212,213,245,246,315,317,347,356,365,372,374,417,436,438,444,461,468,483,488,489; interface/screens/users.html:28,32,48; interface/screens/my-account.html:14,15,17,18,34,54,56,57,58,59,71,72,73,74,75,76,77,78,79,80,81,84
+- [pools.map argument 1 · 6020:163](../../interface/application.js#L6020) — Supplied to `pools.map` at L6020. · Owner: renderServerStorageFields@6012
+- [pools.map argument 1 · 6023:40](../../interface/application.js#L6023) — Supplied to `pools.map` at L6023. · Owner: renderServerStorageFields@6012
+- [pool.vdevs.map argument 1 · 6023:350](../../interface/application.js#L6023) — Supplied to `pool.vdevs.map` at L6023. · Owner: pools.map argument 1@6023
+- [captureServerStorageValues · 6027:9](../../interface/application.js#L6027) · Called from L6649
+- [refreshServerStorageControls · 6047:9](../../interface/application.js#L6047) · Called from L6067,6077
+- [Array.from(…).find argument 1 · 6054:117](../../interface/application.js#L6054) — Supplied to `Array.from(…).find` at L6054. · Owner: refreshServerStorageControls@6047
+- [updateServerStorage · 6057:9](../../interface/application.js#L6057) · Called from L9207
+- [pools.find argument 1 · 6060:35](../../interface/application.js#L6060) — Supplied to `pools.find` at L6060. · Owner: updateServerStorage@6057
+- [vdev · 6061:24](../../interface/application.js#L6061) · Owner: updateServerStorage@6057 · Called from L6062,6064
+- [pools.findIndex argument 1 · 6063:68](../../interface/application.js#L6063) — Supplied to `pools.findIndex` at L6063. · Owner: updateServerStorage@6057
+- [pool.vdevs.filter argument 1 · 6065:74](../../interface/application.js#L6065) — Supplied to `pool.vdevs.filter` at L6065. · Owner: updateServerStorage@6057
+- [serverStorageDetailRows · 6069:9](../../interface/application.js#L6069) · Called from L5115
+- [pools.find argument 1 · 6072:99](../../interface/application.js#L6072) — Supplied to `pools.find` at L6072. · Owner: serverStorageDetailRows@6069
+- [document.addEventListener argument 2 · 6077:44](../../interface/application.js#L6077) — Supplied to `document.addEventListener` at [6077](../../interface/application.js#L6077) for `change`.
+- [renderDeviceDetailFields · 6079:9](../../interface/application.js#L6079) · Called from L6665,7296,10289
+- [getDetailFieldsForDeviceType(…).filter argument 1 · 6080:66](../../interface/application.js#L6080) — Supplied to `getDetailFieldsForDeviceType(…).filter` at L6080. · Owner: renderDeviceDetailFields@6079
+- [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 6081:395](../../interface/application.js#L6081) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L6081. · Owner: getDetailFieldsForDeviceType(…).filter argument 1@6080
+- [keys.sort argument 1 · 6082:92](../../interface/application.js#L6082) — Supplied to `keys.sort` at L6082. · Owner: renderDeviceDetailFields@6079
+- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 6082:155](../../interface/application.js#L6082) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L6082. · Owner: keys.sort argument 1@6082
+- [getAvailableSoftwareCatalogueEntries(…).find argument 1 · 6082:221](../../interface/application.js#L6082) — Supplied to `getAvailableSoftwareCatalogueEntries(…).find` at L6082. · Owner: keys.sort argument 1@6082
+- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 6082:344](../../interface/application.js#L6082) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L6082. · Owner: keys.sort argument 1@6082
+- [getAvailableSoftwareCatalogueEntries(…).find argument 1 · 6082:410](../../interface/application.js#L6082) — Supplied to `getAvailableSoftwareCatalogueEntries(…).find` at L6082. · Owner: keys.sort argument 1@6082
+- [keys.map argument 1 · 6084:69](../../interface/application.js#L6084) — Supplied to `keys.map` at L6084. · Owner: renderDeviceDetailFields@6079
+- [getAvailableServerServiceCatalogueEntries(…).find argument 1 · 6085:205](../../interface/application.js#L6085) — Supplied to `getAvailableServerServiceCatalogueEntries(…).find` at L6085. · Owner: keys.map argument 1@6084
+- [getAvailableSoftwareCatalogueEntries(…).find argument 1 · 6085:273](../../interface/application.js#L6085) — Supplied to `getAvailableSoftwareCatalogueEntries(…).find` at L6085. · Owner: keys.map argument 1@6084
+- [getAvailableSoftwareCatalogueEntries(…).some argument 1 · 6087:152](../../interface/application.js#L6087) — Supplied to `getAvailableSoftwareCatalogueEntries(…).some` at L6087. · Owner: keys.map argument 1@6084
+- [choices.map argument 1 · 6092:179](../../interface/application.js#L6092) — Supplied to `choices.map` at L6092. · Owner: keys.map argument 1@6084
+- [getPlatformGroupForDeviceType · 6109:9](../../interface/application.js#L6109) · Called from L5661,6116,6537
+- [getPlatformOptionsForDeviceType · 6115:9](../../interface/application.js#L6115) · Called from L6499,6542
+- [choices.filter argument 1 · 6120:39](../../interface/application.js#L6120) — Supplied to `choices.filter` at L6120. · Owner: getPlatformOptionsForDeviceType@6115
+- [getPlatformVersionOptions · 6481:9](../../interface/application.js#L6481) · Called from L5766,6544,6546,6593
+- [isWindowsPlatform · 6484:9](../../interface/application.js#L6484) · Called from L6544
+- [refreshDeviceEditorDropdowns · 6488:9](../../interface/application.js#L6488) · Called from L5017,5025,5556,5771,6510,6534,6596,6683,7486,7519
+- [document.querySelectorAll(…).forEach argument 1 · 6489:77](../../interface/application.js#L6489) — Supplied to `document.querySelectorAll(…).forEach` at L6489. · Owner: refreshDeviceEditorDropdowns@6488
+- [getRecordedDevicePlatform · 6491:9](../../interface/application.js#L6491) · Called from L6503,6544,6545
+- [refreshDeviceEditorContext · 6495:9](../../interface/application.js#L6495) · Called from L7317
+- [getPlatformOptionsForDeviceType(…).filter argument 1 · 6499:72](../../interface/application.js#L6499) — Supplied to `getPlatformOptionsForDeviceType(…).filter` at L6499. · Owner: refreshDeviceEditorContext@6495
+- [clearDeviceDraftPlatformVersion · 6512:9](../../interface/application.js#L6512) · Called from L6578,6591
+- [defaultDeviceLocationFromRack · 6516:9](../../interface/application.js#L6516) · Called from L1225,1226,7305,7362
+- [appState.racks.find argument 1 · 6521:44](../../interface/application.js#L6521) — Supplied to `appState.racks.find` at L6521. · Owner: defaultDeviceLocationFromRack@6516
+- [\[...location.options\].find argument 1 · 6526:51](../../interface/application.js#L6526) — Supplied to `[...location.options].find` at L6526. · Owner: defaultDeviceLocationFromRack@6516
+- [renderSoftwarePlatformFields · 6536:9](../../interface/application.js#L6536) — Builds template markup using `"device-management/render-software-platform-fields-1"`. · Called from L6625,7107
+- [getPlatformOptionsForDeviceType(…).filter argument 1 · 6542:74](../../interface/application.js#L6542) — Supplied to `getPlatformOptionsForDeviceType(…).filter` at L6542. · Owner: renderSoftwarePlatformFields@6536
+- [options.map argument 1 · 6544:156](../../interface/application.js#L6544) — Supplied to `options.map` at L6544. · Owner: renderSoftwarePlatformFields@6536
+- [getPlatformVersionOptions(…).map argument 1 · 6544:493](../../interface/application.js#L6544) — Supplied to `getPlatformVersionOptions(…).map` at L6544. · Owner: renderSoftwarePlatformFields@6536
+- [bindSoftwarePlatformFields · 6563:9](../../interface/application.js#L6563) — Connects browser interaction callbacks and their local state. · Called from L6626,7136
+- [select.addEventListener argument 2 · 6567:47](../../interface/application.js#L6567) — Supplied to `select.addEventListener` at [6567](../../interface/application.js#L6567) for `change`. · Owner: bindSoftwarePlatformFields@6563
+- [custom.addEventListener argument 2 · 6589:45](../../interface/application.js#L6589) — Supplied to `custom.addEventListener` at [6589](../../interface/application.js#L6589) for `input`. · Owner: bindSoftwarePlatformFields@6563
+- [getPlatformVersionOptions(…).map argument 1 · 6593:129](../../interface/application.js#L6593) — Supplied to `getPlatformVersionOptions(…).map` at L6593. · Owner: custom.addEventListener argument 2@6589
+- [versionSelect.addEventListener argument 2 · 6600:55](../../interface/application.js#L6600) — Supplied to `versionSelect.addEventListener` at [6600](../../interface/application.js#L6600) for `change`. · Owner: bindSoftwarePlatformFields@6563
+- [captureSoftwarePlatformFields · 6612:9](../../interface/application.js#L6612) · Called from L6579,6596,6609,6621,6648,6660
+- [refreshSoftwarePlatformFields · 6620:9](../../interface/application.js#L6620) · Called from L6580,6662
+- [isHypervisorHostingEnabledInDeviceForm · 6631:9](../../interface/application.js#L6631) · Called from L5830,6637,6655
+- [syncHostingFieldVisibility · 6635:9](../../interface/application.js#L6635) · Called from L5522,5934,6627,6670,7137,7353
+- [captureDeviceDetailFieldValues · 6647:9](../../interface/application.js#L6647) · Called from L4325,5902,6048,6058,6496,6661,7426,7666,7739,10286
+- [document.querySelectorAll(…).forEach argument 1 · 6650:77](../../interface/application.js#L6650) — Supplied to `document.querySelectorAll(…).forEach` at L6650. · Owner: captureDeviceDetailFieldValues@6647
+- [refreshDeviceDetailFields · 6659:9](../../interface/application.js#L6659) · Called from L4450,5915,6508
+- [getDetailFieldsForDeviceType(…).some argument 1 · 6673:124](../../interface/application.js#L6673) — Supplied to `getDetailFieldsForDeviceType(…).some` at L6673. · Owner: refreshDeviceDetailFields@6659
+- [isWirelessAccessPointDeviceType · 6686:9](../../interface/application.js#L6686) · Called from L6698,8384,8431
+- [getRecognisedDeviceMountTypes · 6690:9](../../interface/application.js#L6690) · Called from L337,452,4713,4815,4876,6712,6721,7290,7687,8231,8267,8385,8431
+- [getSuggestedMountTypes · 6694:9](../../interface/application.js#L6694) · Called from L6708,6711,6720
+- [getDefaultMountType · 6707:9](../../interface/application.js#L6707) · Called from L6721,7289,7290
+- [renderDeviceMountOptions · 6710:9](../../interface/application.js#L6710) · Called from L6722,7296
+- [opts.map argument 1 · 6713:29](../../interface/application.js#L6713) — Supplied to `opts.map` at L6713. · Owner: renderDeviceMountOptions@6710
+- [updateDeviceMountChoices · 6715:9](../../interface/application.js#L6715) · Called from L6681,7365
+- [\[...mount.options\].filter argument 1 · 6725:43](../../interface/application.js#L6725) — Supplied to `[...mount.options].filter` at L6725. · Owner: updateDeviceMountChoices@6715
+- [\[...mount.options\].filter(…).forEach argument 1 · 6725:90](../../interface/application.js#L6725) — Supplied to `[...mount.options].filter(…).forEach` at L6725. · Owner: updateDeviceMountChoices@6715
+- [\[...mount.options\].find argument 1 · 6726:69](../../interface/application.js#L6726) — Supplied to `[...mount.options].find` at L6726. · Owner: updateDeviceMountChoices@6715
+- [initialiseNotesEditor · 6732:9](../../interface/application.js#L6732) — Connects browser interaction callbacks and their local state. · Called from L7102
+- [inlineMarkdown · 6737:13](../../interface/application.js#L6737) · Owner: initialiseNotesEditor@6732 · Called from L6757
+- [render · 6750:13](../../interface/application.js#L6750) · Owner: initialiseNotesEditor@6732 · Called from L6774,6781 · Other refs interface/screens/dashboard.html:102,111,113,118,120,126,131,134,138,140; interface/screens/device-management.html:52,54,56,87,89,91,93,95,97,126,128,130,132,147,149,151,153,155,161,251; interface/screens/devices.html:19,21,23,25,27,29,31,33,51,53,55,60,83,234,238,241,265,267,269,271; interface/screens/racks.html:82,84,111,113,115,117,119,121,123,125,137,139; interface/screens/shared.html:15,22,29,36,43,45,47,49,51,53,59,69,71,75,80,82,88,93,98,157; interface/screens/ipam.html:16,18,35,37,51,53,70,113,132,134,136,138,146,148,163,177,187,189,191,193,195,204,206,208,215,279; interface/screens/users.html:7,9,11,13,15,17,19,21; interface/screens/my-account.html:88,90,92,94,96
+- [form.querySelectorAll(…).forEach argument 1 · 6761:66](../../interface/application.js#L6761) — Supplied to `form.querySelectorAll(…).forEach` at L6761. · Owner: initialiseNotesEditor@6732
+- [button.addEventListener argument 2 · 6761:109](../../interface/application.js#L6761) — Supplied to `button.addEventListener` at [6761](../../interface/application.js#L6761) for `click`. · Owner: form.querySelectorAll(…).forEach argument 1@6761
+- [toggle.addEventListener argument 2 · 6772:46](../../interface/application.js#L6772) — Supplied to `toggle.addEventListener` at [6772](../../interface/application.js#L6772) for `click`. · Owner: initialiseNotesEditor@6732
+- [editor.addEventListener argument 2 · 6781:46](../../interface/application.js#L6781) — Supplied to `editor.addEventListener` at [6781](../../interface/application.js#L6781) for `input`. · Owner: initialiseNotesEditor@6732
+- [initialiseDeviceTabs · 6784:9](../../interface/application.js#L6784) — Builds template markup using `"devices/initialise-device-tabs-1"`, `"devices/initialise-device-tabs-2"`. · Called from L7303
+- [Array.from(…).filter argument 1 · 6786:63](../../interface/application.js#L6786) — Supplied to `Array.from(…).filter` at L6786. · Owner: initialiseDeviceTabs@6784
+- [sections.forEach argument 1 · 6788:30](../../interface/application.js#L6788) — Supplied to `sections.forEach` at L6788. · Owner: initialiseDeviceTabs@6784
+- [labels.forEach argument 1 · 6804:28](../../interface/application.js#L6804) — Supplied to `labels.forEach` at L6804. · Owner: initialiseDeviceTabs@6784
+- [labels.forEach argument 1 · 6823:28](../../interface/application.js#L6823) — Supplied to `labels.forEach` at L6823. · Owner: initialiseDeviceTabs@6784
+- [\[...networkIdentity.querySelectorAll('.device-help')\].find argument 1 · 6892:17](../../interface/application.js#L6892) — Supplied to `[...networkIdentity.querySelectorAll('.device-help')].find` at L6891. · Owner: initialiseDeviceTabs@6784
+- [oldNetworkGrid.querySelectorAll(…).forEach argument 1 · 6920:90](../../interface/application.js#L6920) — Supplied to `oldNetworkGrid.querySelectorAll(…).forEach` at L6920. · Owner: initialiseDeviceTabs@6784
+- [networkIdentity.querySelectorAll(…).forEach argument 1 · 6922:75](../../interface/application.js#L6922) — Supplied to `networkIdentity.querySelectorAll(…).forEach` at L6922. · Owner: initialiseDeviceTabs@6784
+- [addLocation.addEventListener argument 2 · 6974:55](../../interface/application.js#L6974) — Supplied to `addLocation.addEventListener` at [6974](../../interface/application.js#L6974) for `click`. · Owner: initialiseDeviceTabs@6784
+- [Array.from(…).forEach argument 1 · 6993:54](../../interface/application.js#L6993) — Supplied to `Array.from(…).forEach` at L6993. · Owner: initialiseDeviceTabs@6784
+- [identityFields.querySelectorAll(…).forEach argument 1 · 7014:86](../../interface/application.js#L7014) — Supplied to `identityFields.querySelectorAll(…).forEach` at L7014. · Owner: initialiseDeviceTabs@6784
+- [buttons.forEach argument 1 · 7044:33](../../interface/application.js#L7044) — Supplied to `buttons.forEach` at L7044. · Owner: initialiseDeviceTabs@6784
+- [Array.from(…).forEach argument 1 · 7063:54](../../interface/application.js#L7063) — Supplied to `Array.from(…).forEach` at L7063. · Owner: initialiseDeviceTabs@6784
+- [select.addEventListener argument 2 · 7130:58](../../interface/application.js#L7130) — Supplied to `select.addEventListener` at [7130](../../interface/application.js#L7130) for `change`. · Owner: initialiseDeviceTabs@6784
+- [getDetailFieldsForDeviceType(…).some argument 1 · 7175:101](../../interface/application.js#L7175) — Supplied to `getDetailFieldsForDeviceType(…).some` at L7175. · Owner: initialiseDeviceTabs@6784
+- [activate · 7178:13](../../interface/application.js#L7178) · Owner: initialiseDeviceTabs@6784 · Called from L7195,7207,7216,7222
+- [labels.forEach argument 1 · 7185:32](../../interface/application.js#L7185) — Supplied to `labels.forEach` at L7185. · Owner: activate@7178
+- [labels.forEach argument 1 · 7193:28](../../interface/application.js#L7193) — Supplied to `labels.forEach` at L7193. · Owner: initialiseDeviceTabs@6784
+- [button.addEventListener argument 2 · 7195:50](../../interface/application.js#L7195) — Supplied to `button.addEventListener` at [7195](../../interface/application.js#L7195) for `click`. · Owner: labels.forEach argument 1@7193
+- [button.addEventListener argument 2 · 7196:52](../../interface/application.js#L7196) — Supplied to `button.addEventListener` at [7196](../../interface/application.js#L7196) for `keydown`. · Owner: labels.forEach argument 1@7193
+- [labels.map argument 1 · 7200:52](../../interface/application.js#L7200) — Supplied to `labels.map` at L7200. · Owner: button.addEventListener argument 2@7196
+- [labels.map(…).filter argument 1 · 7200:75](../../interface/application.js#L7200) — Supplied to `labels.map(…).filter` at L7200. · Owner: button.addEventListener argument 2@7196
+- [form.addEventListener argument 2 · 7211:46](../../interface/application.js#L7211) — Supplied to `form.addEventListener` at [7211](../../interface/application.js#L7211) for `invalid`. · Owner: initialiseDeviceTabs@6784
+- [labels.find argument 1 · 7215:44](../../interface/application.js#L7215) — Supplied to `labels.find` at L7215. · Owner: form.addEventListener argument 2@7211
+- [form.querySelectorAll(…).forEach argument 1 · 7220:106](../../interface/application.js#L7220) — Supplied to `form.querySelectorAll(…).forEach` at L7220. · Owner: initialiseDeviceTabs@6784
+- [openDeviceModal · 7259:9](../../interface/application.js#L7259) — Builds template markup using `"device-details/open-device-modal-5"`, `"device-details/open-device-modal-2"`, `"device-details/open-device-modal-4"`. · Called from L3787,4434,4676,5305,7446,9208,9209,9216
+- [appState.devices.find argument 1 · 7260:61](../../interface/application.js#L7260) — Supplied to `appState.devices.find` at L7260. · Owner: openDeviceModal@7259
+- [selectableType · 7267:36](../../interface/application.js#L7267) · Owner: openDeviceModal@7259 · Called from L7268,7271,7273
+- [appState.devices.some argument 1 · 7269:67](../../interface/application.js#L7269) — Supplied to `appState.devices.some` at L7269. · Owner: openDeviceModal@7259
+- [types.filter argument 1 · 7271:53](../../interface/application.js#L7271) — Supplied to `types.filter` at L7271. · Owner: openDeviceModal@7259
+- [\[\['Server','Server - Virtual'\],\['Desktop','Desktop'\],\['Firewall','Firewall'\],\['Router','Router'\],\['N.filter argument 1 · 7273:205](../../interface/application.js#L7273) — Supplied to `[['Server','Server - Virtual'],['Desktop','Desktop'],['Firewall','Firewall'],['Router','Router'],['N.filter` at L7273. · Owner: openDeviceModal@7259
+- [appState.subnets.find argument 1 · 7291:75](../../interface/application.js#L7291) — Supplied to `appState.subnets.find` at L7291. · Owner: openDeviceModal@7259
+- [appState.devices.some argument 1 · 7295:40](../../interface/application.js#L7295) — Supplied to `appState.devices.some` at L7295. · Owner: openDeviceModal@7259
+- [availableFormTypes.map argument 1 · 7296:782](../../interface/application.js#L7296) — Supplied to `availableFormTypes.map` at L7296. · Owner: openDeviceModal@7259
+- [vmPurposes.map argument 1 · 7296:1026](../../interface/application.js#L7296) — Supplied to `vmPurposes.map` at L7296. · Owner: openDeviceModal@7259
+- [\['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'\].map argument 1 · 7296:1547](../../interface/application.js#L7296) — Supplied to `['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map` at L7296. · Owner: openDeviceModal@7259
+- [appState.devices.filter argument 1 · 7296:1837](../../interface/application.js#L7296) — Supplied to `appState.devices.filter` at L7296. · Owner: openDeviceModal@7259
+- [appState.devices.filter(…).map argument 1 · 7296:2068](../../interface/application.js#L7296) — Supplied to `appState.devices.filter(…).map` at L7296. · Owner: openDeviceModal@7259
+- [\[\['vmVcpu','vCPU count'\],\['vmRamGb','Allocated RAM (GB)'\],\['vmDiskGb','Virtual disk (GB)'\],\['vmNicCo.map argument 1 · 7296:2639](../../interface/application.js#L7296) — Supplied to `[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCo.map` at L7296. · Owner: openDeviceModal@7259
+- [\['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'\].map argument 1 · 7296:3007](../../interface/application.js#L7296) — Supplied to `['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map` at L7296. · Owner: openDeviceModal@7259
+- [\['Active','Maintenance','Retired'\].map argument 1 · 7296:3717](../../interface/application.js#L7296) — Supplied to `['Active','Maintenance','Retired'].map` at L7296. · Owner: openDeviceModal@7259
+- [locations.map argument 1 · 7296:4611](../../interface/application.js#L7296) — Supplied to `locations.map` at L7296. · Owner: openDeviceModal@7259
+- [appState.racks.map argument 1 · 7296:4959](../../interface/application.js#L7296) — Supplied to `appState.racks.map` at L7296. · Owner: openDeviceModal@7259
+- [appState.subnets.filter argument 1 · 7296:5328](../../interface/application.js#L7296) — Supplied to `appState.subnets.filter` at L7296. · Owner: openDeviceModal@7259
+- [appState.subnets.filter(…).map argument 1 · 7296:5361](../../interface/application.js#L7296) — Supplied to `appState.subnets.filter(…).map` at L7296. · Owner: openDeviceModal@7259
+- [document.getElementById(…).addEventListener argument 2 · 7304:80](../../interface/application.js#L7304) — Supplied to `document.getElementById(…).addEventListener` at [7304](../../interface/application.js#L7304) for `change`. · Owner: openDeviceModal@7259
+- [syncVmPurpose · 7309:33](../../interface/application.js#L7309) · Owner: openDeviceModal@7259 · No resolved direct caller
+- [\['manufacturer','model'\].forEach argument 1 · 7325:46](../../interface/application.js#L7325) — Supplied to `['manufacturer','model'].forEach` at L7325. · Owner: openDeviceModal@7259
+- [document.getElementById(…).addEventListener argument 2 · 7326:91](../../interface/application.js#L7326) — Supplied to `document.getElementById(…).addEventListener` at [7326](../../interface/application.js#L7326) for `change`. · Owner: \['manufacturer','model'\].forEach argument 1@7325
+- [document.getElementById(…).addEventListener argument 2 · 7327:90](../../interface/application.js#L7327) — Supplied to `document.getElementById(…).addEventListener` at [7327](../../interface/application.js#L7327) for `input`. · Owner: \['manufacturer','model'\].forEach argument 1@7325
+- [document.getElementById(…).addEventListener argument 2 · 7334:89](../../interface/application.js#L7334) — Supplied to `document.getElementById(…).addEventListener` at [7334](../../interface/application.js#L7334) for `change`. · Owner: openDeviceModal@7259
+- [document.getElementById(…).addEventListener argument 2 · 7347:80](../../interface/application.js#L7347) — Supplied to `document.getElementById(…).addEventListener` at [7347](../../interface/application.js#L7347) for `input`. · Owner: openDeviceModal@7259
+- [\['dev-rack-id', 'dev-rack-height', 'dev-rack-face'\].forEach argument 1 · 7358:73](../../interface/application.js#L7358) — Supplied to `['dev-rack-id', 'dev-rack-height', 'dev-rack-face'].forEach` at L7358. · Owner: openDeviceModal@7259
+- [field.addEventListener argument 2 · 7362:72](../../interface/application.js#L7362) — Supplied to `field.addEventListener` at [7362](../../interface/application.js#L7362) for `change`. · Owner: \['dev-rack-id', 'dev-rack-height', 'dev-rack-face'\].forEach argument 1@7358
+- [clearFieldError · 7373:41](../../interface/application.js#L7373) · Owner: openDeviceModal@7259 · No resolved direct caller
+- [deviceForm.addEventListener argument 2 · 7384:56](../../interface/application.js#L7384) — Supplied to `deviceForm.addEventListener` at [7384](../../interface/application.js#L7384) for `invalid`. · Owner: openDeviceModal@7259
+- [captureDeviceFormDraft · 7394:9](../../interface/application.js#L7394) · Called from L1274,7433,7451
+- [createRackFromDevice · 7432:9](../../interface/application.js#L7432) · Called from L9261
+- [cancelRackFromDevice · 7440:9](../../interface/application.js#L7440) · Called from L4559,9263,9479
+- [closeModal argument 2 · 7443:31](../../interface/application.js#L7443) — Supplied to `closeModal` at [7443](../../interface/application.js#L7443) for `False`. · Owner: cancelRackFromDevice@7440
+- [setTimeout argument 1 · 7446:28](../../interface/application.js#L7446) — Supplied to `setTimeout` at L7446. · Owner: closeModal argument 2@7443
+- [createSubnetFromDevice · 7450:9](../../interface/application.js#L7450) · Called from L9260
+- [setTimeout argument 1 · 7459:24](../../interface/application.js#L7459) — Supplied to `setTimeout` at L7459. · Owner: createSubnetFromDevice@7450
+- [handleDeviceLocationSelectionChange · 7463:9](../../interface/application.js#L7463) · Called from L8621
+- [cancelCustomDeviceLocation · 7477:9](../../interface/application.js#L7477) · Called from L9259
+- [Array.from(…).some argument 1 · 7481:95](../../interface/application.js#L7481) — Supplied to `Array.from(…).some` at L7481. · Owner: cancelCustomDeviceLocation@7477
+- [addCustomLocationOption · 7489:9](../../interface/application.js#L7489) · Called from L4540,9258
+- [Array.from(…).find argument 1 · 7495:62](../../interface/application.js#L7495) — Supplied to `Array.from(…).find` at L7495. · Owner: addCustomLocationOption@7489
+- [appState.deviceLocations.some argument 1 · 7505:52](../../interface/application.js#L7505) — Supplied to `appState.deviceLocations.some` at L7505. · Owner: addCustomLocationOption@7489
+- [findObsoleteDeviceFieldsForTypeChange · 7529:9](../../interface/application.js#L7529) · No resolved direct caller
+- [getAvailableSoftwareCatalogueEntries(…).map argument 1 · 7532:109](../../interface/application.js#L7532) — Supplied to `getAvailableSoftwareCatalogueEntries(…).map` at L7532. · Owner: findObsoleteDeviceFieldsForTypeChange@7529
+- [Object.keys(…).filter argument 1 · 7538:52](../../interface/application.js#L7538) — Supplied to `Object.keys(…).filter` at L7538. · Owner: findObsoleteDeviceFieldsForTypeChange@7529
+- [requestHypervisorGuestReassignment · 7541:9](../../interface/application.js#L7541) · Called from L7735,7821
+- [callback · 7543:32](../../interface/application.js#L7543) — Builds template markup using `"device-details/request-hypervisor-guest-reassignment-2"`. · Owner: requestHypervisorGuestReassignment@7541 · No resolved direct caller
+- [appState.devices.filter argument 1 · 7544:60](../../interface/application.js#L7544) — Supplied to `appState.devices.filter` at L7544. · Owner: callback@7543
+- [guests.map argument 1 · 7553:151](../../interface/application.js#L7553) — Supplied to `guests.map` at L7553. · Owner: callback@7543
+- [candidates.map argument 1 · 7553:314](../../interface/application.js#L7553) — Supplied to `candidates.map` at L7553. · Owner: guests.map argument 1@7553
+- [finish · 7561:32](../../interface/application.js#L7561) · Owner: callback@7543 · Called from L7564,7570,7573
+- [overlay.addEventListener argument 2 · 7562:51](../../interface/application.js#L7562) — Supplied to `overlay.addEventListener` at [7562](../../interface/application.js#L7562) for `click`. · Owner: callback@7543
+- [\[...overlay.querySelectorAll('\[data-m005-guest\]')\].map argument 1 · 7566:92](../../interface/application.js#L7566) — Supplied to `[...overlay.querySelectorAll('[data-m005-guest]')].map` at L7566. · Owner: overlay.addEventListener argument 2@7562
+- [choices.some argument 1 · 7567:38](../../interface/application.js#L7567) — Supplied to `choices.some` at L7567. · Owner: overlay.addEventListener argument 2@7562
+- [choices.some argument 1 · 7568:38](../../interface/application.js#L7568) — Supplied to `choices.some` at L7568. · Owner: overlay.addEventListener argument 2@7562
+- [candidates.some argument 1 · 7568:91](../../interface/application.js#L7568) — Supplied to `candidates.some` at L7568. · Owner: choices.some argument 1@7568
+- [overlay.addEventListener argument 2 · 7572:53](../../interface/application.js#L7572) — Supplied to `overlay.addEventListener` at [7572](../../interface/application.js#L7572) for `keydown`. · Owner: callback@7543
+- [confirmHypervisorPlatformChangeForGuests · 7586:9](../../interface/application.js#L7586) · Called from L7753
+- [callback · 7588:32](../../interface/application.js#L7588) — Builds template markup using `"device-details/confirm-hypervisor-platform-change-for-guests-1"`. · Owner: confirmHypervisorPlatformChangeForGuests@7586 · No resolved direct caller
+- [guests.map argument 1 · 7595:245](../../interface/application.js#L7595) — Supplied to `guests.map` at L7595. · Owner: callback@7588
+- [finish · 7600:32](../../interface/application.js#L7600) · Owner: callback@7588 · Called from L7603,7604,7607
+- [overlay.addEventListener argument 2 · 7601:51](../../interface/application.js#L7601) — Supplied to `overlay.addEventListener` at [7601](../../interface/application.js#L7601) for `click`. · Owner: callback@7588
+- [overlay.addEventListener argument 2 · 7606:53](../../interface/application.js#L7606) — Supplied to `overlay.addEventListener` at [7606](../../interface/application.js#L7606) for `keydown`. · Owner: callback@7588
+- [handleDeviceSubmit · 7620:9](../../interface/application.js#L7620) · Called from L8534
+- [appState.devices.find argument 1 · 7634:56](../../interface/application.js#L7634) — Supplied to `appState.devices.find` at L7634. · Owner: handleDeviceSubmit@7620
+- [appState.devices.find argument 1 · 7656:55](../../interface/application.js#L7656) — Supplied to `appState.devices.find` at L7656. · Owner: handleDeviceSubmit@7620
+- [existingDeviceHostIsUnchanged · 7660:51](../../interface/application.js#L7660) · Owner: handleDeviceSubmit@7620 · Called from L7663
+- [appState.devices.some argument 1 · 7663:107](../../interface/application.js#L7663) — Supplied to `appState.devices.some` at L7663. · Owner: handleDeviceSubmit@7620
+- [appState.devices.some argument 1 · 7685:39](../../interface/application.js#L7685) — Supplied to `appState.devices.some` at L7685. · Owner: handleDeviceSubmit@7620
+- [appState.subnets.find argument 1 · 7691:50](../../interface/application.js#L7691) — Supplied to `appState.subnets.find` at L7691. · Owner: handleDeviceSubmit@7620
+- [appState.racks.some argument 1 · 7701:41](../../interface/application.js#L7701) — Supplied to `appState.racks.some` at L7701. · Owner: handleDeviceSubmit@7620
+- [appState.devices.filter argument 1 · 7733:66](../../interface/application.js#L7733) — Supplied to `appState.devices.filter` at L7733. · Owner: handleDeviceSubmit@7620
+- [appState.devices.filter argument 1 · 7751:58](../../interface/application.js#L7751) — Supplied to `appState.devices.filter` at L7751. · Owner: handleDeviceSubmit@7620
+- [appState.devices.find argument 1 · 7784:63](../../interface/application.js#L7784) — Supplied to `appState.devices.find` at L7784. · Owner: handleDeviceSubmit@7620
+- [deleteDevice · 7809:9](../../interface/application.js#L7809) · Called from L9218,9221
+- [appState.devices.filter argument 1 · 7816:60](../../interface/application.js#L7816) — Supplied to `appState.devices.filter` at L7816. · Owner: deleteDevice@7809
+- [hostedDependants.some argument 1 · 7824:43](../../interface/application.js#L7824) — Supplied to `hostedDependants.some` at L7824. · Owner: deleteDevice@7809
+- [Object.keys(…).filter argument 1 · 7828:70](../../interface/application.js#L7828) — Supplied to `Object.keys(…).filter` at L7828. · Owner: deleteDevice@7809
+- [Object.keys(…).filter argument 1 · 7829:71](../../interface/application.js#L7829) — Supplied to `Object.keys(…).filter` at L7829. · Owner: deleteDevice@7809
+- [appState.devices.find argument 1 · 7840:61](../../interface/application.js#L7840) — Supplied to `appState.devices.find` at L7840. · Owner: deleteDevice@7809
+- [appState.devices.filter argument 1 · 7858:54](../../interface/application.js#L7858) — Supplied to `appState.devices.filter` at L7858. · Owner: deleteDevice@7809
+- [personalSafeStorageGet · 7866:9](../../interface/application.js#L7866) · No resolved direct caller
+- [openBackupExplanationDialog · 7871:9](../../interface/application.js#L7871) — Builds template markup using `"migration/open-backup-explanation-dialog-1"`, `"migration/open-backup-explanation-dialog-2"`, `"migration/open-backup-explanation-dialog-3"`, `"migration/open-backup-explanation-dialog-4"`. · Called from L9376
+- [renderPersonalSettingsBody · 7881:9](../../interface/application.js#L7881) — Builds template markup using `"settings/appearance-panel"`, `"settings/help-guides-panel"`, `"settings/about-summary"`, `"settings/repository-link"`, `"settings/user-guides-link"`, `"settings/installation-link"`, `"settings/releases-link"`, `"settings/about-offline-note"`. · No resolved direct caller
+- [button · 7882:28](../../interface/application.js#L7882) · Owner: renderPersonalSettingsBody@7881 · Called from L7927 · Other refs interface/screens/device-details.html:5,6,12,25,54,106,107,113,118,125,130,133,153,154,164,165,194,195,217,218,222,224,242,246; interface/screens/navigation.html:11,12,15,16,19,20,23,26,27,30,33,35,36,48; interface/screens/settings.html:1,24,25,26,27,28,29,41,45,57,64,102,110,120,122,123,138,142,143,160,161,162,164,165,174,186,202,204,218,219,232,233,234,244,267,284,301,302,315,334; interface/screens/device-inventory.html:3; interface/screens/migration.html:14,19,27; interface/screens/dashboard.html:7,15,45,55,56,57,107,111,113,116,167,181,201,227,248,249,250,251,260,275,284,287,297; interface/screens/device-management.html:4,26,27,32,33,43,44,52,56,69,70,80,81,87,95,109,110,114,124,126,130,138,139,147,156,159,165,167,177,183,191,199,200,203,213,217,220,221,223,228,230,233,235,237,242,245,246,248,267,269,271,273,275,277,281,286; interface/screens/devices.html:21,23,25,29,36,44,51,57,65,74,91,92,93,94,95,116,128,142,143,158,173,177,188,222,224,225,226,245,258,259; interface/screens/racks.html:1,14,60,66,78,91,95,101,106,108,117,119,121,123,126,143,156,165,194,212,223,224,233,249,250,259,275,280,282,285,299,303,305; interface/screens/shared.html:1,3,17,24,31,51,63,69,122,133,141,152,157,159,161,169; interface/screens/audit-trail.html:2,5,6,7,22,58; interface/screens/ipam.html:20,28,33,60,96,99,102,110,117,132,136,153,178,180,181,183,187,206,208,209,210,211,212,213,245,246,315,347,348,356,365,372,417,418,436,461,462,468,483,488,489; interface/screens/users.html:21,28,32,48; interface/screens/service-desk.html:8,53,80,81,93,96,97,112,137,138,149,155; interface/screens/my-account.html:12,14,15,17,18,34,42,47,54,56,57,58,59,64,71,72,73,74,75,76,77,78,79,80,81,84,92,96,102,111,116,121
+- [themeChoice · 7886:37](../../interface/application.js#L7886) · Owner: renderPersonalSettingsBody@7881 · Called from L7888,7889,7890
+- [guideLinks · 7908:36](../../interface/application.js#L7908) · Owner: renderPersonalSettingsBody@7881 · Called from L7912
+- [guides.map argument 1 · 7908:116](../../interface/application.js#L7908) — Supplied to `guides.map` at L7908. · Owner: guideLinks@7908
+- [helpTopics.map argument 1 · 7912:75](../../interface/application.js#L7912) — Supplied to `helpTopics.map` at L7912. · Owner: renderPersonalSettingsBody@7881
+- [loadSmtpSettings · 7940:9](../../interface/application.js#L7940) — Coordinates the request calls and response handling listed below. · Called from L8014
+- [renderApplicationSettings · 7955:9](../../interface/application.js#L7955) · Called from L1613
+- [syncSmtpForm · 7959:9](../../interface/application.js#L7959) · Called from L8013
+- [form.querySelectorAll(…).forEach argument 1 · 7979:76](../../interface/application.js#L7979) — Supplied to `form.querySelectorAll(…).forEach` at L7979. · Owner: syncSmtpForm@7959
+- [updateSmtpFields · 7981:9](../../interface/application.js#L7981) · Called from L7978,11917
+- [authFields.querySelectorAll(…).forEach argument 1 · 7987:58](../../interface/application.js#L7987) — Supplied to `authFields.querySelectorAll(…).forEach` at L7987. · Owner: updateSmtpFields@7981
+- [hydrateSettings · 7994:9](../../interface/application.js#L7994) · Called from L1641
+- [root.querySelectorAll(…).forEach argument 1 · 7997:59](../../interface/application.js#L7997) — Supplied to `root.querySelectorAll(…).forEach` at L7997. · Owner: hydrateSettings@7994
+- [root.querySelectorAll(…).forEach argument 1 · 8002:88](../../interface/application.js#L8002) — Supplied to `root.querySelectorAll(…).forEach` at L8002. · Owner: hydrateSettings@7994
+- [caffootCompareVersions · 8018:9](../../interface/application.js#L8018) · Called from L8072
+- [parse · 8019:27](../../interface/application.js#L8019) · Owner: caffootCompareVersions@8018 · Called from L8026
+- [pre.some argument 1 · 8023:30](../../interface/application.js#L8023) — Supplied to `pre.some` at L8023. · Owner: parse@8019
+- [caffootShowLicences · 8041:9](../../interface/application.js#L8041) — Builds template markup using `"shared/caffoot-show-licences-1"`. · Called from L9369
+- [caffootUpdateGuide · 8046:9](../../interface/application.js#L8046) — Builds template markup using `"shared/caffoot-update-guide-1"`. · Called from L9371
+- [caffootCheckUpdates · 8051:9](../../interface/application.js#L8051) — Coordinates the request calls and response handling listed below. · Called from L9370
+- [setTimeout argument 1 · 8062:40](../../interface/application.js#L8062) — Supplied to `setTimeout` at L8062. · Owner: caffootCheckUpdates@8051
+- [checkInventorySafety · 8082:9](../../interface/application.js#L8082) · Called from L9368
+- [\['Devices','IPAM','Racks'\].every argument 1 · 8086:55](../../interface/application.js#L8086) — Supplied to `['Devices','IPAM','Racks'].every` at L8086. · Owner: checkInventorySafety@8082
+- [issues.slice(…).map argument 1 · 8091:49](../../interface/application.js#L8091) — Supplied to `issues.slice(…).map` at L8091. · Owner: checkInventorySafety@8082
+- [requestInventoryReset · 8105:9](../../interface/application.js#L8105) · Called from L9374
+- [createInventoryBackup · 8135:9](../../interface/application.js#L8135) · Called from L8171
+- [validateBackupVersion · 8147:9](../../interface/application.js#L8147) · Called from L8163,8327,8458
+- [normaliseImportedBackupAndPlanLegacyMountRepairs · 8162:9](../../interface/application.js#L8162) · Called from L8328
+- [exportData · 8170:9](../../interface/application.js#L8170) · Called from L9372,9476
+- [rejectUnsafeBackupKeys · 8183:9](../../interface/application.js#L8183) · Called from L8323,8456
+- [validateBackupStructure · 8198:9](../../interface/application.js#L8198) · Called from L8324,8457
+- [raw\[key\].some argument 1 · 8210:35](../../interface/application.js#L8210) — Supplied to `raw[key].some` at L8210. · Owner: validateBackupStructure@8198
+- [downloadPreRestoreSafetySnapshot · 8215:9](../../interface/application.js#L8215) · Called from L9375
+- [setTimeout argument 1 · 8222:24](../../interface/application.js#L8222) — Supplied to `setTimeout` at L8222. · Owner: downloadPreRestoreSafetySnapshot@8215
+- [planLegacyComputerMountingCorrections · 8227:9](../../interface/application.js#L8227) · Called from L8165
+- [candidate.racks.find argument 1 · 8253:48](../../interface/application.js#L8253) — Supplied to `candidate.racks.find` at L8253. · Owner: planLegacyComputerMountingCorrections@8227
+- [findInvalidDeviceMounts · 8266:17](../../interface/application.js#L8266) · Called from L8329
+- [state.devices.filter argument 1 · 8267:41](../../interface/application.js#L8267) — Supplied to `state.devices.filter` at L8267. · Owner: findInvalidDeviceMounts@8266
+- [findRackImportConflicts · 8270:9](../../interface/application.js#L8270) · Called from L8339
+- [candidate.racks.map argument 1 · 8275:55](../../interface/application.js#L8275) — Supplied to `candidate.racks.map` at L8275. · Owner: findRackImportConflicts@8270
+- [place · 8276:27](../../interface/application.js#L8276) · Owner: findRackImportConflicts@8270 · Called from L8299,8316 · Other refs interface/screens/racks.html:106,263,265,266,267,269,270; interface/screens/my-account.html:12
+- [positions.find argument 1 · 8288:50](../../interface/application.js#L8288) — Supplied to `positions.find` at L8288. · Owner: place@8276
+- [validateAndNormaliseBackupForImport · 8322:9](../../interface/application.js#L8322) · Called from L8466
+- [invalidMounts.slice(…).map argument 1 · 8330:141](../../interface/application.js#L8330) — Supplied to `invalidMounts.slice(…).map` at L8330. · Owner: validateAndNormaliseBackupForImport@8322
+- [parseBackupJsonWithHelpfulError · 8343:9](../../interface/application.js#L8343) · Called from L8455
+- [showBackupImportError · 8348:9](../../interface/application.js#L8348) — Builds template markup using `"migration/show-backup-import-error-1"`. · Called from L8448,8522,8527,11632,11677
+- [reviewLegacyDeviceMountingRepairs · 8352:9](../../interface/application.js#L8352) · Called from L8468
+- [callback · 8353:32](../../interface/application.js#L8353) — Builds template markup using `"device-details/review-legacy-device-mounting-repairs-1"`. · Owner: reviewLegacyDeviceMountingRepairs@8352 · No resolved direct caller
+- [repairs.map argument 1 · 8355:42](../../interface/application.js#L8355) — Supplied to `repairs.map` at L8355. · Owner: callback@8353
+- [callback · 8359:55](../../interface/application.js#L8359) · Owner: callback@8353 · No resolved direct caller
+- [finish · 8362:32](../../interface/application.js#L8362) · Owner: callback@8353 · Called from L8360,8374
+- [onClick · 8371:33](../../interface/application.js#L8371) · Owner: callback@8353 · No resolved direct caller
+- [findAccessPointMountConflictsInBackup · 8381:9](../../interface/application.js#L8381) · Called from L8459
+- [raw.devices.filter argument 1 · 8384:39](../../interface/application.js#L8384) — Supplied to `raw.devices.filter` at L8384. · Owner: findAccessPointMountConflictsInBackup@8381
+- [raw.devices.filter(…).map argument 1 · 8386:46](../../interface/application.js#L8386) — Supplied to `raw.devices.filter(…).map` at L8384. · Owner: findAccessPointMountConflictsInBackup@8381
+- [raw.racks.find argument 1 · 8389:42](../../interface/application.js#L8389) — Supplied to `raw.racks.find` at L8389. · Owner: raw.devices.filter(…).map argument 1@8386
+- [chooseAccessPointMountingCorrections · 8392:9](../../interface/application.js#L8392) · Called from L8462
+- [callback · 8393:32](../../interface/application.js#L8393) — Builds template markup using `"device-details/choose-access-point-mounting-corrections-1"`. · Owner: chooseAccessPointMountingCorrections@8392 · No resolved direct caller
+- [conflicts.map argument 1 · 8396:44](../../interface/application.js#L8396) — Supplied to `conflicts.map` at L8396. · Owner: callback@8393
+- [options.map argument 1 · 8396:265](../../interface/application.js#L8396) — Supplied to `options.map` at L8396. · Owner: conflicts.map argument 1@8396
+- [callback · 8400:55](../../interface/application.js#L8400) · Owner: callback@8393 · No resolved direct caller
+- [finish · 8403:32](../../interface/application.js#L8403) · Owner: callback@8393 · Called from L8401,8415,8421
+- [onClick · 8412:33](../../interface/application.js#L8412) · Owner: callback@8393 · No resolved direct caller
+- [\[...container.querySelectorAll('\[data-ap-choice\]')\].map argument 1 · 8416:96](../../interface/application.js#L8416) — Supplied to `[...container.querySelectorAll('[data-ap-choice]')].map` at L8416. · Owner: onClick@8412
+- [selections.some argument 1 · 8417:83](../../interface/application.js#L8417) — Supplied to `selections.some` at L8417. · Owner: onClick@8412
+- [applyAccessPointMountingCorrectionsToBackup · 8427:9](../../interface/application.js#L8427) · Called from L8464
+- [copy.devices.find argument 1 · 8430:50](../../interface/application.js#L8430) — Supplied to `copy.devices.find` at L8430. · Owner: applyAccessPointMountingCorrectionsToBackup@8427
+- [importData · 8443:9](../../interface/application.js#L8443) · Called from L8618
+- [reader.onload · 8453:29](../../interface/application.js#L8453) · Owner: importData@8443 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/loader.js:101,105,109,113,117,121,125,129
+- [reader.onerror · 8527:30](../../interface/application.js#L8527) · Owner: importData@8443 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/loader.js:100,104,108,112,116,120,124,128,143
+- [document.addEventListener argument 2 · 8531:45](../../interface/application.js#L8531) — Supplied to `document.addEventListener` at [8531](../../interface/application.js#L8531) for `submit`.
+- [document.addEventListener argument 2 · 8545:46](../../interface/application.js#L8545) — Supplied to `document.addEventListener` at [8545](../../interface/application.js#L8545) for `keydown`.
+- [openMenus.forEach argument 1 · 8549:31](../../interface/application.js#L8549) — Supplied to `openMenus.forEach` at L8549. · Owner: document.addEventListener argument 2@8545
+- [document.addEventListener argument 2 · 8554:44](../../interface/application.js#L8554) — Supplied to `document.addEventListener` at [8554](../../interface/application.js#L8554) for `click`.
+- [document.querySelectorAll(…).forEach argument 1 · 8556:69](../../interface/application.js#L8556) — Supplied to `document.querySelectorAll(…).forEach` at L8556. · Owner: document.addEventListener argument 2@8554
+- [document.addEventListener argument 2 · 8558:44](../../interface/application.js#L8558) — Supplied to `document.addEventListener` at [8558](../../interface/application.js#L8558) for `input`.
+- [document.addEventListener argument 2 · 8585:45](../../interface/application.js#L8585) — Supplied to `document.addEventListener` at [8585](../../interface/application.js#L8585) for `change`.
+- [validateRackAccessoryPlacement · 8654:9](../../interface/application.js#L8654) · Called from L4759,4791,8730,8759,8808,8933,9057
+- [appState.racks.find argument 1 · 8655:46](../../interface/application.js#L8655) — Supplied to `appState.racks.find` at L8655. · Owner: validateRackAccessoryPlacement@8654
+- [appState.rackAccessories||\[\].some argument 1 · 8663:56](../../interface/application.js#L8663) — Supplied to `appState.rackAccessories&#124;&#124;[].some` at L8663. · Owner: validateRackAccessoryPlacement@8654
+- [appState.devices.some argument 1 · 8666:39](../../interface/application.js#L8666) — Supplied to `appState.devices.some` at L8666. · Owner: validateRackAccessoryPlacement@8654
+- [appState.rackAccessories||\[\].some argument 1 · 8667:53](../../interface/application.js#L8667) — Supplied to `appState.rackAccessories&#124;&#124;[].some` at L8667. · Owner: validateRackAccessoryPlacement@8654
+- [renderRackVerticalAccessoryRail · 8670:9](../../interface/application.js#L8670) · Called from L2296
+- [accessories.filter argument 1 · 8672:44](../../interface/application.js#L8672) — Supplied to `accessories.filter` at L8672. · Owner: renderRackVerticalAccessoryRail@8670
+- [items.map argument 1 · 8673:36](../../interface/application.js#L8673) — Supplied to `items.map` at L8673. · Owner: renderRackVerticalAccessoryRail@8670
+- [openRackAccessoryEditor · 8681:9](../../interface/application.js#L8681) — Builds template markup using `"racks/open-rack-accessory-editor-2"`, `"racks/open-rack-accessory-editor-1"`. · Called from L1257,9274,9275,9276
+- [appState.racks.find argument 1 · 8686:44](../../interface/application.js#L8686) — Supplied to `appState.racks.find` at L8686. · Owner: openRackAccessoryEditor@8681
+- [appState.rackAccessories||\[\].find argument 1 · 8688:64](../../interface/application.js#L8688) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8688. · Owner: openRackAccessoryEditor@8681
+- [Object.entries(…).filter argument 1 · 8701:600](../../interface/application.js#L8701) — Supplied to `Object.entries(…).filter` at L8701. · Owner: openRackAccessoryEditor@8681
+- [Object.entries(…).filter(…).map argument 1 · 8701:654](../../interface/application.js#L8701) — Supplied to `Object.entries(…).filter(…).map` at L8701. · Owner: openRackAccessoryEditor@8681
+- [modal.querySelector(…).addEventListener argument 2 · 8706:92](../../interface/application.js#L8706) — Supplied to `modal.querySelector(…).addEventListener` at [8706](../../interface/application.js#L8706) for `click`. · Owner: openRackAccessoryEditor@8681
+- [refreshAccessoryOptions · 8716:13](../../interface/application.js#L8716) · Owner: openRackAccessoryEditor@8681 · Called from L8753
+- [modal.querySelector(…).addEventListener argument 2 · 8754:83](../../interface/application.js#L8754) — Supplied to `modal.querySelector(…).addEventListener` at [8754](../../interface/application.js#L8754) for `submit`. · Owner: openRackAccessoryEditor@8681
+- [requestRackAccessoryDeletion · 8774:9](../../interface/application.js#L8774) — Builds template markup using `"racks/request-rack-accessory-deletion-1"`. · Called from L1281,8706,9277
+- [appState.rackAccessories||\[\].find argument 1 · 8775:65](../../interface/application.js#L8775) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8775. · Owner: requestRackAccessoryDeletion@8774
+- [appState.devices.some argument 1 · 8777:64](../../interface/application.js#L8777) — Supplied to `appState.devices.some` at L8777. · Owner: requestRackAccessoryDeletion@8774
+- [cancel · 8787:26](../../interface/application.js#L8787) · Owner: requestRackAccessoryDeletion@8774 · Called from L8789 · Other refs interface/screens/device-details.html:113,153,164,194,217,224; interface/screens/settings.html:1,218,301; interface/screens/migration.html:19,27; interface/screens/device-management.html:114,199,213,228; interface/screens/devices.html:142,259; interface/screens/racks.html:223,249,303,305; interface/screens/ipam.html:372,417; interface/screens/my-account.html:111
+- [overlay.addEventListener argument 2 · 8789:48](../../interface/application.js#L8789) — Supplied to `overlay.addEventListener` at [8789](../../interface/application.js#L8789) for `keydown`. · Owner: requestRackAccessoryDeletion@8774
+- [overlay.querySelector(…).addEventListener argument 2 · 8791:78](../../interface/application.js#L8791) — Supplied to `overlay.querySelector(…).addEventListener` at [8791](../../interface/application.js#L8791) for `click`. · Owner: requestRackAccessoryDeletion@8774
+- [appState.rackAccessories.filter argument 1 · 8794:70](../../interface/application.js#L8794) — Supplied to `appState.rackAccessories.filter` at L8794. · Owner: overlay.querySelector(…).addEventListener argument 2@8791
+- [moveRackAccessoryToPosition · 8803:9](../../interface/application.js#L8803) · Called from L9098
+- [appState.rackAccessories||\[\].find argument 1 · 8804:57](../../interface/application.js#L8804) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8804. · Owner: moveRackAccessoryToPosition@8803
+- [moveDeviceToRackPosition · 8820:9](../../interface/application.js#L8820) · Called from L9099
+- [appState.devices.find argument 1 · 8821:50](../../interface/application.js#L8821) — Supplied to `appState.devices.find` at L8821. · Owner: moveDeviceToRackPosition@8820
+- [updateRackDragPointerLabel · 8845:9](../../interface/application.js#L8845) · Called from L8973,9075
+- [clearRackDragPointerLabel · 8859:9](../../interface/application.js#L8859) · Called from L8863,8936
+- [document.querySelectorAll(…).forEach argument 1 · 8860:65](../../interface/application.js#L8860) — Supplied to `document.querySelectorAll(…).forEach` at L8860. · Owner: clearRackDragPointerLabel@8859
+- [clearRackDropPreview · 8862:9](../../interface/application.js#L8862) · Called from L9055,9060,9082,9088,9094,9097,9105
+- [document.querySelectorAll(…).forEach argument 1 · 8864:69](../../interface/application.js#L8864) — Supplied to `document.querySelectorAll(…).forEach` at L8864. · Owner: clearRackDropPreview@8862
+- [document.querySelectorAll(…).forEach argument 1 · 8865:68](../../interface/application.js#L8865) — Supplied to `document.querySelectorAll(…).forEach` at L8865. · Owner: clearRackDropPreview@8862
+- [renderRackViewPreservingScrollPosition · 8867:9](../../interface/application.js#L8867) · Called from L8816,8842,8992
+- [stopRackDragAutoScroll · 8879:9](../../interface/application.js#L8879) · Called from L8886,8888,8891,8906,8909,8919,9085,9102
+- [tickRackDragAutoScroll · 8885:9](../../interface/application.js#L8885) · No resolved direct caller
+- [trackRackDrag · 8894:9](../../interface/application.js#L8894) · No resolved direct caller
+- [getVerticalRackAccessoryDropTarget · 8925:9](../../interface/application.js#L8925) · Called from L8956,8981
+- [appState.racks.find argument 1 · 8926:44](../../interface/application.js#L8926) — Supplied to `appState.racks.find` at L8926. · Owner: getVerticalRackAccessoryDropTarget@8925
+- [clearVerticalRackAccessoryDragPreview · 8935:9](../../interface/application.js#L8935) · Called from L8952,8957,8983,8995
+- [document.querySelectorAll(…).forEach argument 1 · 8937:78](../../interface/application.js#L8937) — Supplied to `document.querySelectorAll(…).forEach` at L8937. · Owner: clearVerticalRackAccessoryDragPreview@8935
+- [document.querySelectorAll(…).forEach argument 1 · 8938:80](../../interface/application.js#L8938) — Supplied to `document.querySelectorAll(…).forEach` at L8938. · Owner: clearVerticalRackAccessoryDragPreview@8935
+- [document.addEventListener argument 2 · 8940:47](../../interface/application.js#L8940) — Supplied to `document.addEventListener` at [8940](../../interface/application.js#L8940) for `dragstart`.
+- [document.addEventListener argument 2 · 8949:46](../../interface/application.js#L8949) — Supplied to `document.addEventListener` at [8949](../../interface/application.js#L8949) for `dragover`.
+- [appState.rackAccessories||\[\].find argument 1 · 8954:57](../../interface/application.js#L8954) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8954. · Owner: document.addEventListener argument 2@8949
+- [document.addEventListener argument 2 · 8976:42](../../interface/application.js#L8976) — Supplied to `document.addEventListener` at [8976](../../interface/application.js#L8976) for `drop`.
+- [appState.rackAccessories||\[\].find argument 1 · 8980:57](../../interface/application.js#L8980) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L8980. · Owner: document.addEventListener argument 2@8976
+- [document.addEventListener argument 2 · 8994:45](../../interface/application.js#L8994) — Supplied to `document.addEventListener` at [8994](../../interface/application.js#L8994) for `dragend`.
+- [document.addEventListener argument 2 · 8998:48](../../interface/application.js#L8998) — Supplied to `document.addEventListener` at [8998](../../interface/application.js#L8998) for `dragstart`.
+- [appState.rackAccessories||\[\].find argument 1 · 9007:86](../../interface/application.js#L9007) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L9007. · Owner: document.addEventListener argument 2@8998
+- [appState.devices.find argument 1 · 9008:57](../../interface/application.js#L9008) — Supplied to `appState.devices.find` at L9008. · Owner: document.addEventListener argument 2@8998
+- [requestAnimationFrame argument 1 · 9024:39](../../interface/application.js#L9024) — Supplied to `requestAnimationFrame` at L9024. · Owner: document.addEventListener argument 2@8998
+- [getRackDropPosition · 9028:9](../../interface/application.js#L9028) · Called from L9054,9093
+- [rows.find argument 1 · 9034:33](../../interface/application.js#L9034) — Supplied to `rows.find` at L9034. · Owner: getRackDropPosition@9028
+- [document.addEventListener argument 2 · 9044:47](../../interface/application.js#L9044) — Supplied to `document.addEventListener` at [9044](../../interface/application.js#L9044) for `dragover`.
+- [appState.devices.find argument 1 · 9050:50](../../interface/application.js#L9050) — Supplied to `appState.devices.find` at L9050. · Owner: document.addEventListener argument 2@9044
+- [appState.rackAccessories||\[\].find argument 1 · 9051:65](../../interface/application.js#L9051) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L9051. · Owner: document.addEventListener argument 2@9044
+- [document.addEventListener argument 2 · 9080:47](../../interface/application.js#L9080) — Supplied to `document.addEventListener` at [9080](../../interface/application.js#L9080) for `dragover`.
+- [document.addEventListener argument 2 · 9084:43](../../interface/application.js#L9084) — Supplied to `document.addEventListener` at [9084](../../interface/application.js#L9084) for `drop`.
+- [document.addEventListener argument 2 · 9101:46](../../interface/application.js#L9101) — Supplied to `document.addEventListener` at [9101](../../interface/application.js#L9101) for `dragend`.
+- [document.addEventListener argument 2 · 9109:44](../../interface/application.js#L9109) — Supplied to `document.addEventListener` at [9109](../../interface/application.js#L9109) for `input`.
+- [items.forEach argument 1 · 9119:27](../../interface/application.js#L9119) — Supplied to `items.forEach` at L9119. · Owner: document.addEventListener argument 2@9109
+- [document.addEventListener argument 2 · 9131:44](../../interface/application.js#L9131) — Supplied to `document.addEventListener` at [9131](../../interface/application.js#L9131) for `click`.
+- [\['software-search','software-source','software-type'\].forEach argument 1 · 9187:102](../../interface/application.js#L9187) — Supplied to `['software-search','software-source','software-type'].forEach` at L9187. · Owner: document.addEventListener argument 2@9131
+- [\['model-search','hardware-model-manufacturer-filter','model-type','model-source'\].forEach argument 1 · 9197:127](../../interface/application.js#L9197) — Supplied to `['model-search','hardware-model-manufacturer-filter','model-type','model-source'].forEach` at L9197. · Owner: document.addEventListener argument 2@9131
+- [document.querySelectorAll(…).forEach argument 1 · 9203:143](../../interface/application.js#L9203) — Supplied to `document.querySelectorAll(…).forEach` at L9203. · Owner: document.addEventListener argument 2@9131
+- [document.querySelectorAll(…).forEach argument 1 · 9204:144](../../interface/application.js#L9204) — Supplied to `document.querySelectorAll(…).forEach` at L9204. · Owner: document.addEventListener argument 2@9131
+- [closeModal argument 2 · 9211:61](../../interface/application.js#L9211) — Supplied to `closeModal` at [9211](../../interface/application.js#L9211) for `False`. · Owner: document.addEventListener argument 2@9131
+- [appState.rackAccessories||\[\].find argument 1 · 9276:90](../../interface/application.js#L9276) — Supplied to `appState.rackAccessories&#124;&#124;[].find` at L9276. · Owner: document.addEventListener argument 2@9131
+- [appState.racks.find argument 1 · 9287:54](../../interface/application.js#L9287) — Supplied to `appState.racks.find` at L9287. · Owner: document.addEventListener argument 2@9131
+- [Array.from argument 2 · 9289:82](../../interface/application.js#L9289) — Supplied to `Array.from` at L9289. · Owner: document.addEventListener argument 2@9131
+- [Array.from(…).find argument 1 · 9289:104](../../interface/application.js#L9289) — Supplied to `Array.from(…).find` at L9289. · Owner: document.addEventListener argument 2@9131
+- [appState.subnets.some argument 1 · 9324:59](../../interface/application.js#L9324) — Supplied to `appState.subnets.some` at L9324. · Owner: document.addEventListener argument 2@9131
+- [tree.forEach argument 1 · 9329:34](../../interface/application.js#L9329) — Supplied to `tree.forEach` at L9329. · Owner: document.addEventListener argument 2@9131
+- [\[...tree\].find argument 1 · 9332:68](../../interface/application.js#L9332) — Supplied to `[...tree].find` at L9332. · Owner: document.addEventListener argument 2@9131
+- [appState.subnets.find argument 1 · 9337:57](../../interface/application.js#L9337) — Supplied to `appState.subnets.find` at L9337. · Owner: document.addEventListener argument 2@9131
+- [removeAccountPhoto(…).catch argument 1 · 9397:78](../../interface/application.js#L9397) — Supplied to `removeAccountPhoto(…).catch` at L9397. · Owner: document.addEventListener argument 2@9131
+- [appState.devices.some argument 1 · 9408:63](../../interface/application.js#L9408) — Supplied to `appState.devices.some` at L9408. · Owner: document.addEventListener argument 2@9131
+- [appState.racks.find argument 1 · 9471:72](../../interface/application.js#L9471) — Supplied to `appState.racks.find` at L9471. · Owner: document.addEventListener argument 2@9131
+- [appState.racks.find argument 1 · 9472:84](../../interface/application.js#L9472) — Supplied to `appState.racks.find` at L9472. · Owner: document.addEventListener argument 2@9131
+- [document.addEventListener argument 2 · 9485:44](../../interface/application.js#L9485) — Supplied to `document.addEventListener` at [9485](../../interface/application.js#L9485) for `input`.
+- [document.querySelectorAll(…).forEach argument 1 · 9489:70](../../interface/application.js#L9489) — Supplied to `document.querySelectorAll(…).forEach` at L9489. · Owner: document.addEventListener argument 2@9485
+- [window.onload · 9498:25](../../interface/application.js#L9498) · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/loader.js:101,105,109,113,117,121,125,129
+- [IIFE · 9501:7](../../interface/application.js#L9501) — Supplied to `<immediately invoked function>` at L9501.
+- [inventorySectionAccess · 9523:34](../../interface/application.js#L9523) · Owner: IIFE@9501 · Called from L9722,9730,10011,10043,10056,12043
+- [\['Devices','IPAM','Racks'\].some argument 1 · 9523:72](../../interface/application.js#L9523) — Supplied to `['Devices','IPAM','Racks'].some` at L9523. · Owner: inventorySectionAccess@9523
+- [addDirectoryAccess · 9524:3](../../interface/application.js#L9524) · Owner: IIFE@9501 · Called from L9584,9599,12008
+- [canAssignEquipmentSupplier · 9536:3](../../interface/application.js#L9536) · Owner: IIFE@9501 · Called from L9550,9560,10907
+- [canSubmitServiceDeskForm · 9540:3](../../interface/application.js#L9540) · Owner: IIFE@9501 · Called from L9783,11971,11984
+- [canSubmitSupplierForm · 9547:3](../../interface/application.js#L9547) · Owner: IIFE@9501 · Called from L9783,11971,11984
+- [document.addEventListener argument 2 · 9552:39](../../interface/application.js#L9552) — Supplied to `document.addEventListener` at [9552](../../interface/application.js#L9552) for `change`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 9558:38](../../interface/application.js#L9558) — Supplied to `document.addEventListener` at [9558](../../interface/application.js#L9558) for `click`. · Owner: IIFE@9501
+- [\[...trigger.closest('\[data-device-panel="inventory"\]').querySelectorAll('\[data-select-device-supplie.map argument 1 · 9562:12](../../interface/application.js#L9562) — Supplied to `[...trigger.closest('[data-device-panel="inventory"]').querySelectorAll('[data-select-device-supplie.map` at L9561. · Owner: document.addEventListener argument 2@9558
+- [refresh · 9567:25](../../interface/application.js#L9567) · Owner: document.addEventListener argument 2@9558 · No resolved direct caller
+- [refreshCentralInventory(…).then argument 1 · 9567:69](../../interface/application.js#L9567) — Supplied to `refreshCentralInventory(…).then` at L9567. · Owner: refresh@9567
+- [refreshCentralInventory(…).then(…).catch argument 1 · 9569:16](../../interface/application.js#L9569) — Supplied to `refreshCentralInventory(…).then(…).catch` at L9567. · Owner: refresh@9567
+- [refreshStockAccess · 9572:3](../../interface/application.js#L9572) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L10566
+- [refreshCentralInventory · 9590:3](../../interface/application.js#L9590) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L9567,9978,10109,10160,10323,10411,10434,10456,10478,10510,10567,10583,10622,10639,10648,10656,10675,10682,10704,10735,10756,10767,10791,10822,10837,10855,10894,11672,11869,12083
+- [\['Devices','IPAM','Racks'\].every argument 1 · 9602:58](../../interface/application.js#L9602) — Supplied to `['Devices','IPAM','Racks'].every` at L9602. · Owner: refreshCentralInventory@9590
+- [equipmentLifecycle?.devices || \[\].map argument 1 · 9606:76](../../interface/application.js#L9606) — Supplied to `equipmentLifecycle?.devices &#124;&#124; [].map` at L9606. · Owner: refreshCentralInventory@9590
+- [postInventory · 9625:3](../../interface/application.js#L9625) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L10318,10320,10332,10349,10407,10409,10431,10454,10475,10509,10565,10620,10638,10678,10702,10732,10766,10782,10787,10803,10820,10840,10850,10872,10885,10890,10901,11027,11047,11131,11377,11490,11557,11577,11667,11707,11714,11719,11723,11732,11765,11867,11929,11946
+- [isBlockedAction · 9681:3](../../interface/application.js#L9681) · Owner: IIFE@9501 · Called from L9775,9969,11963
+- [\['Devices','IPAM','Racks'\].every argument 1 · 9697:48](../../interface/application.js#L9697) — Supplied to `['Devices','IPAM','Racks'].every` at L9697. · Owner: isBlockedAction@9681
+- [\['Devices','IPAM','Racks'\].every argument 1 · 9703:48](../../interface/application.js#L9703) — Supplied to `['Devices','IPAM','Racks'].every` at L9703. · Owner: isBlockedAction@9681
+- [applyNavigationVisibility · 9715:3](../../interface/application.js#L9715) · Owner: IIFE@9501 · Called from L9621,9743,12090
+- [document.querySelectorAll(…).forEach argument 1 · 9718:62](../../interface/application.js#L9718) — Supplied to `document.querySelectorAll(…).forEach` at L9718. · Owner: applyNavigationVisibility@9715
+- [document.querySelectorAll(…).forEach argument 1 · 9724:68](../../interface/application.js#L9724) — Supplied to `document.querySelectorAll(…).forEach` at L9724. · Owner: applyNavigationVisibility@9715
+- [\[...group.querySelectorAll('.preview-group-children \[data-tab\]')\].some argument 1 · 9726:15](../../interface/application.js#L9726) — Supplied to `[...group.querySelectorAll('.preview-group-children [data-tab]')].some` at L9725. · Owner: document.querySelectorAll(…).forEach argument 1@9724
+- [applyAllowedControls · 9735:3](../../interface/application.js#L9735) · Owner: IIFE@9501 · Called from L9586,10091
+- [document.querySelectorAll(…).forEach argument 1 · 9747:113](../../interface/application.js#L9747) — Supplied to `document.querySelectorAll(…).forEach` at L9747. · Owner: applyAllowedControls@9735
+- [root.querySelectorAll(…).forEach argument 1 · 9755:112](../../interface/application.js#L9755) — Supplied to `root.querySelectorAll(…).forEach` at L9755. · Owner: applyAllowedControls@9735
+- [root.querySelectorAll(…).forEach argument 1 · 9769:83](../../interface/application.js#L9769) — Supplied to `root.querySelectorAll(…).forEach` at L9769. · Owner: applyAllowedControls@9735
+- [root.querySelectorAll(…).forEach argument 1 · 9774:47](../../interface/application.js#L9774) — Supplied to `root.querySelectorAll(…).forEach` at L9774. · Owner: applyAllowedControls@9735
+- [enhanceLongSelects · 9803:3](../../interface/application.js#L9803) — Connects browser interaction callbacks and their local state. · Owner: IIFE@9501 · Called from L9945
+- [\[...select.options\].filter argument 1 · 9812:37](../../interface/application.js#L9812) — Supplied to `[...select.options].filter` at L9812. · Owner: enhanceLongSelects@9803
+- [\['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing', 'color','backgroundColor','borde.map argument 1 · 9817:14](../../interface/application.js#L9817) — Supplied to `['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing', 'color','backgroundColor','borde.map` at L9815. · Owner: enhanceLongSelects@9803
+- [sync · 9855:7](../../interface/application.js#L9855) · Owner: enhanceLongSelects@9803 · Called from L9868,9890,9924,9926
+- [close · 9861:7](../../interface/application.js#L9861) · Owner: enhanceLongSelects@9803 · Called from L9868,9906,9910,9915 · Other refs interface/screens/device-details.html:12,25,54,133,224; interface/screens/settings.html:1,315,334; interface/screens/dashboard.html:260; interface/screens/device-management.html:4,32,43,69,80,109,114,138,191,213,220,223,228,233,237,245,248; interface/screens/devices.html:188,226; interface/screens/racks.html:14,233,259,275,285,299,305; interface/screens/shared.html:122,133,141,152,159,161,169; interface/screens/audit-trail.html:58; interface/screens/ipam.html:315,347,356,372,436,461,468,483,488,489; interface/screens/users.html:48; interface/screens/service-desk.html:149
+- [choose · 9865:7](../../interface/application.js#L9865) · Owner: enhanceLongSelects@9803 · Called from L9878 · Other refs interface/screens/device-details.html:85,125,149,211; interface/screens/settings.html:202; interface/screens/users.html:74; interface/screens/my-account.html:71,79
+- [draw · 9870:7](../../interface/application.js#L9870) — Connects browser interaction callbacks and their local state. · Owner: enhanceLongSelects@9803 · Called from L9890,9924
+- [\[...select.options\].filter argument 1 · 9873:50](../../interface/application.js#L9873) — Supplied to `[...select.options].filter` at L9873. · Owner: draw@9870
+- [row.addEventListener argument 2 · 9878:40](../../interface/application.js#L9878) — Supplied to `row.addEventListener` at [9878](../../interface/application.js#L9878) for `click`. · Owner: draw@9870
+- [open · 9888:7](../../interface/application.js#L9888) · Owner: enhanceLongSelects@9803 · Called from L9906,9907 · Other refs interface/screens/device-details.html:10,32,34,36,38,47,106,222; interface/screens/settings.html:1,5,11,38,240; interface/screens/migration.html:1,3,5,7; interface/screens/dashboard.html:7,55,56,251; interface/screens/device-management.html:1,215,217,219,230,232,240,242,244,267,269; interface/screens/devices.html:57,71,138,162,167,169,173,175,177,183,245; interface/screens/racks.html:60,78,91,228,230,256,282,284; interface/screens/shared.html:17,24,31; interface/screens/ipam.html:12,20,28,42,60,97,102,153,164,312,368,428,430,432; interface/screens/users.html:28; interface/screens/my-account.html:42,70,71
+- [trigger.addEventListener argument 2 · 9906:40](../../interface/application.js#L9906) — Supplied to `trigger.addEventListener` at [9906](../../interface/application.js#L9906) for `click`. · Owner: enhanceLongSelects@9803
+- [label.addEventListener argument 2 · 9907:47](../../interface/application.js#L9907) — Supplied to `label.addEventListener` at [9907](../../interface/application.js#L9907) for `click`. · Owner: enhanceLongSelects@9803
+- [search.addEventListener argument 2 · 9909:41](../../interface/application.js#L9909) — Supplied to `search.addEventListener` at [9909](../../interface/application.js#L9909) for `keydown`. · Owner: enhanceLongSelects@9803
+- [results.addEventListener argument 2 · 9914:42](../../interface/application.js#L9914) — Supplied to `results.addEventListener` at [9914](../../interface/application.js#L9914) for `keydown`. · Owner: enhanceLongSelects@9803
+- [select.addEventListener argument 2 · 9924:57](../../interface/application.js#L9924) — Supplied to `select.addEventListener` at [9924](../../interface/application.js#L9924) for `device-dropdown-refresh`. · Owner: enhanceLongSelects@9803
+- [document.addEventListener argument 2 · 9929:37](../../interface/application.js#L9929) — Supplied to `document.addEventListener` at [9929](../../interface/application.js#L9929) for `click`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 9932:39](../../interface/application.js#L9932) — Supplied to `document.addEventListener` at [9932](../../interface/application.js#L9932) for `keydown`. · Owner: IIFE@9501
+- [\[...popupSources.keys()\].find argument 1 · 9934:49](../../interface/application.js#L9934) — Supplied to `[...popupSources.keys()].find` at L9934. · Owner: document.addEventListener argument 2@9932
+- [document.addEventListener argument 2 · 9941:38](../../interface/application.js#L9941) — Supplied to `document.addEventListener` at [9941](../../interface/application.js#L9941) for `scroll`. · Owner: IIFE@9501
+- [window.addEventListener argument 2 · 9944:36](../../interface/application.js#L9944) — Supplied to `window.addEventListener` at [9944](../../interface/application.js#L9944) for `resize`. · Owner: IIFE@9501
+- [enhanceSelects · 9945:24](../../interface/application.js#L9945) · Owner: IIFE@9501 · No resolved direct caller
+- [document.addEventListener argument 2 · 9962:38](../../interface/application.js#L9962) — Supplied to `document.addEventListener` at [9962](../../interface/application.js#L9962) for `click`. · Owner: IIFE@9501
+- [refreshCentralInventory(…).then argument 1 · 9978:46](../../interface/application.js#L9978) — Supplied to `refreshCentralInventory(…).then` at L9978. · Owner: document.addEventListener argument 2@9962
+- [refreshCentralInventory(…).then(…).catch argument 1 · 9988:14](../../interface/application.js#L9988) — Supplied to `refreshCentralInventory(…).then(…).catch` at L9978. · Owner: document.addEventListener argument 2@9962
+- [setDepartmentExpanded · 9990:3](../../interface/application.js#L9990) · Owner: IIFE@9501 · Called from L10003,10070,10078,10081,10082
+- [document.addEventListener argument 2 · 9999:37](../../interface/application.js#L9999) — Supplied to `document.addEventListener` at [9999](../../interface/application.js#L9999) for `click`. · Owner: IIFE@9501
+- [isSupplierPage · 10006:26](../../interface/application.js#L10006) · Owner: IIFE@9501 · Called from L10062,10090,10095,10110,12056
+- [landingTab · 10010:3](../../interface/application.js#L10010) · Owner: IIFE@9501 · Called from L10095,12089
+- [openEmailTicket · 10015:3](../../interface/application.js#L10015) · Owner: IIFE@9501 · Called from L12089
+- [workspaceHashTab · 10030:3](../../interface/application.js#L10030) · Owner: IIFE@9501 · Called from L10095,12089
+- [\['Devices','IPAM','Racks'\].some argument 1 · 10050:73](../../interface/application.js#L10050) — Supplied to `['Devices','IPAM','Racks'].some` at L10050. · Owner: workspaceHashTab@10030
+- [switchTab · 10054:15](../../interface/application.js#L10054) · Owner: IIFE@9501 · Called from L10026,10097,10107,10113,10155,11530,12043,12055,12061,12062,12063,12064,12078,12089
+- [window.addEventListener argument 2 · 10094:39](../../interface/application.js#L10094) — Supplied to `window.addEventListener` at [10094](../../interface/application.js#L10094) for `popstate`. · Owner: IIFE@9501
+- [navigate · 10097:22](../../interface/application.js#L10097) · Owner: window.addEventListener argument 2@10094 · Called from L10101 · Other refs interface/screens/devices.html:173,177
+- [viewSupplierEquipment · 10104:3](../../interface/application.js#L10104) · Owner: IIFE@9501 · No resolved direct caller
+- [refreshCentralInventory(…).then argument 1 · 10109:48](../../interface/application.js#L10109) — Supplied to `refreshCentralInventory(…).then` at L10109. · Owner: viewSupplierEquipment@10104
+- [appState.devices.some argument 1 · 10110:91](../../interface/application.js#L10110) — Supplied to `appState.devices.some` at L10110. · Owner: refreshCentralInventory(…).then argument 1@10109
+- [refreshCentralInventory(…).then(…).catch argument 1 · 10117:16](../../interface/application.js#L10117) — Supplied to `refreshCentralInventory(…).then(…).catch` at L10109. · Owner: viewSupplierEquipment@10104
+- [updateDeviceEditorNotice · 10122:3](../../interface/application.js#L10122) · Owner: IIFE@9501 · Called from L10150,10160,10338
+- [openDeviceDetailView · 10148:26](../../interface/application.js#L10148) — Connects browser interaction callbacks and their local state. · Owner: IIFE@9501 · Called from L10114,10593,10623,12023,12037,12061,12062,12063,12064
+- [document.querySelector(…).addEventListener argument 2 · 10151:86](../../interface/application.js#L10151) — Supplied to `document.querySelector(…).addEventListener` at [10151](../../interface/application.js#L10151) for `click`. · Owner: openDeviceDetailView@10148
+- [refreshCentralInventory(…).then argument 1 · 10160:46](../../interface/application.js#L10160) — Supplied to `refreshCentralInventory(…).then` at L10160. · Owner: openDeviceDetailView@10148
+- [refreshCentralInventory(…).then(…).catch argument 1 · 10161:14](../../interface/application.js#L10161) — Supplied to `refreshCentralInventory(…).then(…).catch` at L10160. · Owner: openDeviceDetailView@10148
+- [applyDeviceFormSectionPermissions · 10164:3](../../interface/application.js#L10164) · Owner: IIFE@9501 · Called from L10310,10328
+- [form.querySelectorAll(…).forEach argument 1 · 10207:126](../../interface/application.js#L10207) — Supplied to `form.querySelectorAll(…).forEach` at L10207. · Owner: applyDeviceFormSectionPermissions@10164
+- [appState.devices.find argument 1 · 10218:57](../../interface/application.js#L10218) — Supplied to `appState.devices.find` at L10218. · Owner: applyDeviceFormSectionPermissions@10164
+- [forbidRackMount · 10223:33](../../interface/application.js#L10223) · Owner: applyDeviceFormSectionPermissions@10164 · Called from L10228
+- [installDeviceSupplier · 10233:3](../../interface/application.js#L10233) · Owner: IIFE@9501 · Called from L10311,10329
+- [installDeviceStockControls · 10247:3](../../interface/application.js#L10247) · Owner: IIFE@9501 · Called from L10312
+- [controls.querySelector('#device-get-from-stock').onclick · 10259:62](../../interface/application.js#L10259) · Owner: installDeviceStockControls@10247 · No resolved direct caller · Other refs interface/screens/migration.html:14; interface/screens/racks.html:14
+- [controls.querySelector('#device-clear-stock').onclick · 10260:59](../../interface/application.js#L10260) · Owner: installDeviceStockControls@10247 · No resolved direct caller · Other refs interface/screens/migration.html:14; interface/screens/racks.html:14
+- [loadDeviceStockSources · 10262:3](../../interface/application.js#L10262) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L10259,12078
+- [result.sources.map argument 1 · 10272:85](../../interface/application.js#L10272) — Supplied to `result.sources.map` at L10272. · Owner: loadDeviceStockSources@10262
+- [select.onchange · 10275:23](../../interface/application.js#L10275) · Owner: loadDeviceStockSources@10262 · Called from L10297 · Other refs interface/screens/ipam.html:299
+- [result.sources.find argument 1 · 10276:42](../../interface/application.js#L10276) — Supplied to `result.sources.find` at L10276. · Owner: select.onchange@10275
+- [Array.from(…).some argument 1 · 10279:43](../../interface/application.js#L10279) — Supplied to `Array.from(…).some` at L10279. · Owner: select.onchange@10275
+- [result.sources.some argument 1 · 10296:33](../../interface/application.js#L10296) — Supplied to `result.sources.some` at L10296. · Owner: loadDeviceStockSources@10262
+- [openDeviceModal · 10301:21](../../interface/application.js#L10301) · Owner: IIFE@9501 · Called from L12078
+- [IIFE · 10315:6](../../interface/application.js#L10315) — Supplied to `<immediately invoked function>` at L10315. · Owner: openDeviceModal@10301
+- [appState.devices.some argument 1 · 10324:36](../../interface/application.js#L10324) — Supplied to `appState.devices.some` at L10324. · Owner: IIFE@10315
+- [postInventory(…).catch argument 1 · 10332:77](../../interface/application.js#L10332) — Supplied to `postInventory(…).catch` at L10332. · Owner: IIFE@10315
+- [nextDeviceModalClosed · 10345:27](../../interface/application.js#L10345) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [postInventory(…).catch argument 1 · 10349:64](../../interface/application.js#L10349) — Supplied to `postInventory(…).catch` at L10349. · Owner: nextDeviceModalClosed@10345
+- [relatedChanges · 10351:3](../../interface/application.js#L10351) · Owner: IIFE@9501 · Called from L10371,10852
+- [before.devices.map argument 1 · 10352:48](../../interface/application.js#L10352) — Supplied to `before.devices.map` at L10352. · Owner: relatedChanges@10351
+- [saveDevice · 10362:3](../../interface/application.js#L10362) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [appState.devices.find argument 1 · 10368:33](../../interface/application.js#L10368) — Supplied to `appState.devices.find` at L10368. · Owner: saveDevice@10362
+- [appState.devices.find argument 1 · 10369:33](../../interface/application.js#L10369) — Supplied to `appState.devices.find` at L10369. · Owner: saveDevice@10362
+- [before.devices.some argument 1 · 10369:62](../../interface/application.js#L10369) — Supplied to `before.devices.some` at L10369. · Owner: appState.devices.find argument 1@10369
+- [before.devices.find argument 1 · 10375:42](../../interface/application.js#L10375) — Supplied to `before.devices.find` at L10375. · Owner: saveDevice@10362
+- [canEdit · 10423:14](../../interface/application.js#L10423) · Owner: IIFE@9501 · No resolved direct caller
+- [saveBulk · 10424:19](../../interface/application.js#L10424) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [changes.map argument 1 · 10432:31](../../interface/application.js#L10432) — Supplied to `changes.map` at L10432. · Owner: saveBulk@10424
+- [save · 10446:15](../../interface/application.js#L10446) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:149; interface/screens/settings.html:1,174,204,253; interface/screens/device-management.html:44,81,110,139; interface/screens/devices.html:143,258; interface/screens/shared.html:157; interface/screens/users.html:48
+- [deleteSubnet · 10468:23](../../interface/application.js#L10468) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [saveSubnet · 10490:21](../../interface/application.js#L10490) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [old\[collection\].map argument 1 · 10498:52](../../interface/application.js#L10498) — Supplied to `old[collection].map` at L10498. · Owner: saveSubnet@10490
+- [appState\[collection\].map argument 1 · 10499:56](../../interface/application.js#L10499) — Supplied to `appState[collection].map` at L10499. · Owner: saveSubnet@10490
+- [subnetBatchDraft.rows.findIndex argument 1 · 10516:130](../../interface/application.js#L10516) — Supplied to `subnetBatchDraft.rows.findIndex` at L10516. · Owner: saveSubnet@10490
+- [hydrateOptionalFeatureSettings · 10533:3](../../interface/application.js#L10533) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L10572
+- [optionalFeatureDescriptions.map argument 1 · 10542:51](../../interface/application.js#L10542) — Supplied to `optionalFeatureDescriptions.map` at L10542. · Owner: hydrateOptionalFeatureSettings@10533
+- [document.addEventListener argument 2 · 10553:38](../../interface/application.js#L10553) — Supplied to `document.addEventListener` at [10553](../../interface/application.js#L10553) for `change`. · Owner: IIFE@9501
+- [optionalFeatureDescriptions.find argument 1 · 10557:71](../../interface/application.js#L10557) — Supplied to `optionalFeatureDescriptions.find` at L10557. · Owner: document.addEventListener argument 2@10553
+- [root.querySelectorAll(…).forEach argument 1 · 10562:62](../../interface/application.js#L10562) — Supplied to `root.querySelectorAll(…).forEach` at L10562. · Owner: document.addEventListener argument 2@10553
+- [IIFE · 10563:10](../../interface/application.js#L10563) — Supplied to `<immediately invoked function>` at L10563. · Owner: document.addEventListener argument 2@10553
+- [canLinkDeviceToIpam · 10578:3](../../interface/application.js#L10578) · Owner: IIFE@9501 · Called from L10585
+- [openDeviceIpamLink · 10582:3](../../interface/application.js#L10582) — Builds template markup using `'device-details/link-ipam-dialog'`. · Owner: IIFE@9501 · Called from L10600
+- [appState.subnets.filter argument 1 · 10586:43](../../interface/application.js#L10586) — Supplied to `appState.subnets.filter` at L10586. · Owner: openDeviceIpamLink@10582
+- [subnets.map argument 1 · 10588:235](../../interface/application.js#L10588) — Supplied to `subnets.map` at L10588. · Owner: openDeviceIpamLink@10582
+- [cancelDeviceIpamLink · 10590:3](../../interface/application.js#L10590) · Owner: IIFE@9501 · Called from L10602
+- [document.addEventListener argument 2 · 10596:37](../../interface/application.js#L10596) — Supplied to `document.addEventListener` at [10596](../../interface/application.js#L10596) for `click`. · Owner: IIFE@9501
+- [openDeviceIpamLink(…).catch argument 1 · 10600:56](../../interface/application.js#L10600) — Supplied to `openDeviceIpamLink(…).catch` at L10600. · Owner: document.addEventListener argument 2@10596
+- [document.addEventListener argument 2 · 10605:39](../../interface/application.js#L10605) — Supplied to `document.addEventListener` at [10605](../../interface/application.js#L10605) for `keydown`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 10608:38](../../interface/application.js#L10608) — Supplied to `document.addEventListener` at [10608](../../interface/application.js#L10608) for `submit`. · Owner: IIFE@9501
+- [document.querySelectorAll(…).forEach argument 1 · 10617:64](../../interface/application.js#L10617) — Supplied to `document.querySelectorAll(…).forEach` at L10617. · Owner: document.addEventListener argument 2@10608
+- [IIFE · 10618:10](../../interface/application.js#L10618) — Supplied to `<immediately invoked function>` at L10618. · Owner: document.addEventListener argument 2@10608
+- [document.querySelectorAll(…).forEach argument 1 · 10626:112](../../interface/application.js#L10626) — Supplied to `document.querySelectorAll(…).forEach` at L10626. · Owner: IIFE@10618
+- [save · 10631:15](../../interface/application.js#L10631) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:149; interface/screens/settings.html:1,174,204,253; interface/screens/device-management.html:44,81,110,139; interface/screens/devices.html:143,258; interface/screens/shared.html:157; interface/screens/users.html:48
+- [reload · 10648:13](../../interface/application.js#L10648) · Owner: IIFE@9501 · No resolved direct caller
+- [canViewSection · 10649:21](../../interface/application.js#L10649) · Owner: IIFE@9501 · No resolved direct caller
+- [preview · 10650:18](../../interface/application.js#L10650) · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:130; interface/screens/navigation.html:13,16,18,23,24,27,29; interface/screens/settings.html:153,177,180,181,182,183,185,204,207; interface/screens/migration.html:21; interface/screens/device-management.html:205; interface/screens/devices.html:158,160,199; interface/screens/racks.html:173; interface/screens/shared.html:43,45,47,49,51,53,59,63; interface/screens/audit-trail.html:16; interface/screens/ipam.html:16,481,487,489; interface/screens/users.html:59; interface/screens/my-account.html:28,30
+- [apply · 10664:16](../../interface/application.js#L10664) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:64; interface/screens/settings.html:253; interface/screens/device-management.html:24,105; interface/screens/shared.html:51; interface/screens/ipam.html:365
+- [preview.plan.fixes.map argument 1 · 10679:48](../../interface/application.js#L10679) — Supplied to `preview.plan.fixes.map` at L10679. · Owner: apply@10664
+- [reset · 10695:16](../../interface/application.js#L10695) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:246; interface/screens/settings.html:102,207,244; interface/screens/dashboard.html:275; interface/screens/device-management.html:56,95,130,271,273,275,277; interface/screens/audit-trail.html:22; interface/screens/users.html:21,67,68,69,71,73; interface/screens/service-desk.html:53,112; interface/screens/my-account.html:108
+- [\['Devices','IPAM','Racks'\].every argument 1 · 10696:45](../../interface/application.js#L10696) — Supplied to `['Devices','IPAM','Racks'].every` at L10696. · Owner: reset@10695
+- [change · 10722:17](../../interface/application.js#L10722) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:109,112,125,158,162,192; interface/screens/settings.html:63,128,146,276,293; interface/screens/dashboard.html:222; interface/screens/device-management.html:286; interface/screens/devices.html:81; interface/screens/racks.html:228; interface/screens/shared.html:66,165; interface/screens/audit-trail.html:3,39; interface/screens/ipam.html:359,428,444; interface/screens/users.html:5,32; interface/screens/my-account.html:56
+- [appState.devices.filter argument 1 · 10729:33](../../interface/application.js#L10729) — Supplied to `appState.devices.filter` at L10729. · Owner: change@10722
+- [appState.devices.filter(…).map argument 1 · 10729:70](../../interface/application.js#L10729) — Supplied to `appState.devices.filter(…).map` at L10729. · Owner: change@10722
+- [\[...document.querySelectorAll('\[data-action="change-device-type-availability"\]')\].find argument 1 · 10742:19](../../interface/application.js#L10742) — Supplied to `[...document.querySelectorAll('[data-action="change-device-type-availability"]')].find` at L10741. · Owner: change@10722
+- [reviewShelf · 10754:22](../../interface/application.js#L10754) · Owner: IIFE@9501 · No resolved direct caller
+- [appState.rackAccessories.find argument 1 · 10758:49](../../interface/application.js#L10758) — Supplied to `appState.rackAccessories.find` at L10758. · Owner: reviewShelf@10754
+- [appState.devices.filter argument 1 · 10760:87](../../interface/application.js#L10760) — Supplied to `appState.devices.filter` at L10760. · Owner: reviewShelf@10754
+- [appState.devices.filter(…).map argument 1 · 10760:123](../../interface/application.js#L10760) — Supplied to `appState.devices.filter(…).map` at L10760. · Owner: reviewShelf@10754
+- [removeShelf · 10762:22](../../interface/application.js#L10762) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [canEdit · 10771:14](../../interface/application.js#L10771) · Owner: IIFE@9501 · No resolved direct caller
+- [savePlacement · 10772:24](../../interface/application.js#L10772) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [appState.devices.find argument 1 · 10777:42](../../interface/application.js#L10777) — Supplied to `appState.devices.find` at L10777. · Owner: savePlacement@10772
+- [postInventory(…).catch argument 1 · 10803:92](../../interface/application.js#L10803) — Supplied to `postInventory(…).catch` at L10803. · Owner: savePlacement@10772
+- [save · 10807:15](../../interface/application.js#L10807) · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/device-details.html:149; interface/screens/settings.html:1,174,204,253; interface/screens/device-management.html:44,81,110,139; interface/screens/devices.html:143,258; interface/screens/shared.html:157; interface/screens/users.html:48
+- [saveAccessory · 10810:24](../../interface/application.js#L10810) · Owner: IIFE@9501 · No resolved direct caller
+- [persist · 10813:18](../../interface/application.js#L10813) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [reserveForDelete · 10835:3](../../interface/application.js#L10835) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [appState.devices.some argument 1 · 10838:32](../../interface/application.js#L10838) — Supplied to `appState.devices.some` at L10838. · Owner: reserveForDelete@10835
+- [removeDevice · 10843:3](../../interface/application.js#L10843) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [cancelDelete · 10869:3](../../interface/application.js#L10869) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [saveArchivedInstallation · 10875:3](../../interface/application.js#L10875) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [appState.devices.find argument 1 · 10880:40](../../interface/application.js#L10880) — Supplied to `appState.devices.find` at L10880. · Owner: saveArchivedInstallation@10875
+- [postInventory(…).catch argument 1 · 10901:74](../../interface/application.js#L10901) — Supplied to `postInventory(…).catch` at L10901. · Owner: saveArchivedInstallation@10875
+- [canReadSuppliers · 10906:23](../../interface/application.js#L10906) · Owner: IIFE@9501 · No resolved direct caller
+- [canAssignSupplier · 10907:24](../../interface/application.js#L10907) · Owner: IIFE@9501 · No resolved direct caller
+- [renderAccountSections · 10914:3](../../interface/application.js#L10914) — Builds template markup using `"my-account/current-password-field"`, `"my-account/new-password-field"`, `"my-account/mfa-enrolment-request"`, `"my-account/mfa-setup-key"`, `"my-account/mfa-enrolment-confirmation"`. · Owner: IIFE@9501 · No resolved direct caller
+- [renderAccountMfaPanel · 10942:3](../../interface/application.js#L10942) — Builds template markup using `"my-account/render-account-mfa-panel-1"`, `"my-account/optional-mfa-removal"`, `"my-account/render-account-mfa-panel-2"`, `"my-account/render-account-mfa-panel-3"`, `"my-account/render-account-mfa-panel-4"`, `"my-account/render-account-mfa-panel-5"`. · Owner: IIFE@9501 · Called from L10961
+- [nextRenderAccount · 10953:21](../../interface/application.js#L10953) · Owner: IIFE@9501 · No resolved direct caller
+- [sessionAssignedRoles.map argument 1 · 10957:94](../../interface/application.js#L10957) — Supplied to `sessionAssignedRoles.map` at L10957. · Owner: nextRenderAccount@10953
+- [initialiseAccountEmailVerification · 10963:3](../../interface/application.js#L10963) — Builds template markup using `'my-account/email-verification-1'`. · Owner: IIFE@9501 · Called from L11091
+- [form.elements.token.addEventListener argument 2 · 10979:50](../../interface/application.js#L10979) — Supplied to `form.elements.token.addEventListener` at [10979](../../interface/application.js#L10979) for `paste`. · Owner: initialiseAccountEmailVerification@10963
+- [closeEmailVerification · 10988:5](../../interface/application.js#L10988) · Owner: initialiseAccountEmailVerification@10963 · Called from L11006,11014,11017
+- [form.querySelectorAll(…).forEach argument 1 · 10990:47](../../interface/application.js#L10990) — Supplied to `form.querySelectorAll(…).forEach` at L10990. · Owner: closeEmailVerification@10988
+- [updateEmailVerificationStatus · 10995:5](../../interface/application.js#L10995) · Owner: initialiseAccountEmailVerification@10963 · Called from L11019
+- [showEmailVerificationFeedback · 11008:5](../../interface/application.js#L11008) · Owner: initialiseAccountEmailVerification@10963 · Called from L11025,11032,11034,11045,11056
+- [action.addEventListener argument 2 · 11013:37](../../interface/application.js#L11013) — Supplied to `action.addEventListener` at [11013](../../interface/application.js#L11013) for `click`. · Owner: initialiseAccountEmailVerification@10963
+- [cancel.addEventListener argument 2 · 11017:37](../../interface/application.js#L11017) — Supplied to `cancel.addEventListener` at [11017](../../interface/application.js#L11017) for `click`. · Owner: initialiseAccountEmailVerification@10963
+- [send.addEventListener argument 2 · 11020:35](../../interface/application.js#L11020) — Supplied to `send.addEventListener` at [11020](../../interface/application.js#L11020) for `click`. · Owner: initialiseAccountEmailVerification@10963
+- [form.addEventListener argument 2 · 11039:36](../../interface/application.js#L11039) — Supplied to `form.addEventListener` at [11039](../../interface/application.js#L11039) for `submit`. · Owner: initialiseAccountEmailVerification@10963
+- [hydrateAccount · 11062:18](../../interface/application.js#L11062) · Owner: IIFE@9501 · No resolved direct caller
+- [root.querySelectorAll(…).forEach argument 1 · 11065:53](../../interface/application.js#L11065) — Supplied to `root.querySelectorAll(…).forEach` at L11065. · Owner: hydrateAccount@11062
+- [root.querySelectorAll(…).forEach argument 1 · 11070:85](../../interface/application.js#L11070) — Supplied to `root.querySelectorAll(…).forEach` at L11070. · Owner: hydrateAccount@11062
+- [root.querySelectorAll(…).forEach argument 1 · 11095:71](../../interface/application.js#L11095) — Supplied to `root.querySelectorAll(…).forEach` at L11095. · Owner: hydrateAccount@11062
+- [updateAccountHeaderPhoto · 11101:3](../../interface/application.js#L11101) · Owner: IIFE@9501 · Called from L11127,11709
+- [loadAccountProfile · 11114:3](../../interface/application.js#L11114) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11049,11132,11757,12080
+- [removeAccountPhoto · 11130:22](../../interface/application.js#L11130) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · No resolved direct caller
+- [permissionLabel · 11142:3](../../interface/application.js#L11142) · Owner: IIFE@9501 · Called from L11156,11178,11187,11190,11322
+- [accountMfaLabel · 11145:3](../../interface/application.js#L11145) · Owner: IIFE@9501 · Called from L11332
+- [renderRoleMemberships · 11148:3](../../interface/application.js#L11148) · Owner: IIFE@9501 · Called from L11355
+- [user.accessDetails.roles.map argument 1 · 11149:57](../../interface/application.js#L11149) — Supplied to `user.accessDetails.roles.map` at L11149. · Owner: renderRoleMemberships@11148
+- [roleCatalogue.map argument 1 · 11150:288](../../interface/application.js#L11150) — Supplied to `roleCatalogue.map` at L11150. · Owner: renderRoleMemberships@11148
+- [renderRoleCatalogue · 11154:3](../../interface/application.js#L11154) · Owner: IIFE@9501 · Called from L11315
+- [roleCatalogue.map argument 1 · 11155:342](../../interface/application.js#L11155) — Supplied to `roleCatalogue.map` at L11155. · Owner: renderRoleCatalogue@11154
+- [roleSections.map argument 1 · 11156:368](../../interface/application.js#L11156) — Supplied to `roleSections.map` at L11156. · Owner: roleCatalogue.map argument 1@11155
+- [openRoleLayer · 11159:3](../../interface/application.js#L11159) · Owner: IIFE@9501 · Called from L11207,11215,11359,11469
+- [\[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')\].filter(…).map argument 1 · 11162:128](../../interface/application.js#L11162) — Supplied to `[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')].filter(…).map` at L11162. · Owner: openRoleLayer@11159
+- [previous.forEach argument 1 · 11163:22](../../interface/application.js#L11163) — Supplied to `previous.forEach` at L11163. · Owner: openRoleLayer@11159
+- [closeRoleLayer · 11170:3](../../interface/application.js#L11170) · Owner: IIFE@9501 · Called from L11233,11249,11267,11382,11516
+- [state.previous.forEach argument 1 · 11172:49](../../interface/application.js#L11172) — Supplied to `state.previous.forEach` at L11172. · Owner: closeRoleLayer@11170
+- [renderRoleDefinition · 11176:3](../../interface/application.js#L11176) · Owner: IIFE@9501 · Called from L11183
+- [roleSections.map argument 1 · 11178:99](../../interface/application.js#L11178) — Supplied to `roleSections.map` at L11178. · Owner: renderRoleDefinition@11176
+- [renderRoleImpact · 11180:3](../../interface/application.js#L11180) · Owner: IIFE@9501 · Called from L11207,11245
+- [preview.users.map argument 1 · 11184:62](../../interface/application.js#L11184) — Supplied to `preview.users.map` at L11184. · Owner: renderRoleImpact@11180
+- [access · 11185:20](../../interface/application.js#L11185) · Owner: preview.users.map argument 1@11184 · Called from L11189 · Other refs interface/screens/device-details.html:211; interface/screens/settings.html:121,128; interface/screens/dashboard.html:106; interface/screens/shared.html:37,38,165,168; interface/screens/audit-trail.html:46,49; interface/screens/users.html:1,3,5,7,9,17,19,42,46,48; interface/screens/my-account.html:42,71,75,79,82,84,121
+- [roleSections.map argument 1 · 11185:44](../../interface/application.js#L11185) — Supplied to `roleSections.map` at L11185. · Owner: access@11185
+- [state · 11189:19](../../interface/application.js#L11189) · Owner: preview.users.map argument 1@11184 · Called from L11190 · Other refs interface/screens/racks.html:106; interface/screens/users.html:32
+- [details.roles.map argument 1 · 11189:70](../../interface/application.js#L11189) — Supplied to `details.roles.map` at L11189. · Owner: state@11189
+- [Object.entries(…).map argument 1 · 11190:251](../../interface/application.js#L11190) — Supplied to `Object.entries(…).map` at L11190. · Owner: preview.users.map argument 1@11184
+- [requestRoleChange · 11194:3](../../interface/application.js#L11194) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11206,11241
+- [roleNotificationMessage · 11201:3](../../interface/application.js#L11201) · Owner: IIFE@9501 · Called from L11251
+- [previewRoleAction · 11205:3](../../interface/application.js#L11205) · Owner: IIFE@9501 · Called from L11227,11236,11260,11782
+- [openRoleEditor · 11210:3](../../interface/application.js#L11210) · Owner: IIFE@9501 · Called from L11234
+- [roleCatalogue.find argument 1 · 11211:35](../../interface/application.js#L11211) — Supplied to `roleCatalogue.find` at L11211. · Owner: openRoleEditor@11210
+- [roleSections.map argument 1 · 11214:587](../../interface/application.js#L11214) — Supplied to `roleSections.map` at L11214. · Owner: openRoleEditor@11210
+- [\[\['','No Access'\],\['read','Read'\],\['edit','Edit'\]\].map argument 1 · 11214:889](../../interface/application.js#L11214) — Supplied to `[['','No Access'],['read','Read'],['edit','Edit']].map` at L11214. · Owner: roleSections.map argument 1@11214
+- [document.addEventListener argument 2 · 11219:38](../../interface/application.js#L11219) — Supplied to `document.addEventListener` at [11219](../../interface/application.js#L11219) for `submit`. · Owner: IIFE@9501
+- [roleSections.forEach argument 1 · 11223:26](../../interface/application.js#L11223) — Supplied to `roleSections.forEach` at L11223. · Owner: document.addEventListener argument 2@11219
+- [previewRoleAction(…).catch argument 1 · 11227:42](../../interface/application.js#L11227) — Supplied to `previewRoleAction(…).catch` at L11227. · Owner: document.addEventListener argument 2@11219
+- [document.addEventListener argument 2 · 11229:37](../../interface/application.js#L11229) — Supplied to `document.addEventListener` at [11229](../../interface/application.js#L11229) for `click`. · Owner: IIFE@9501
+- [previewRoleAction(…).catch argument 1 · 11236:95](../../interface/application.js#L11236) — Supplied to `previewRoleAction(…).catch` at L11236. · Owner: document.addEventListener argument 2@11229
+- [requestRoleChange(…).then argument 1 · 11241:90](../../interface/application.js#L11241) — Supplied to `requestRoleChange(…).then` at L11241. · Owner: document.addEventListener argument 2@11229
+- [requestRoleChange(…).then(…).catch argument 1 · 11253:16](../../interface/application.js#L11253) — Supplied to `requestRoleChange(…).then(…).catch` at L11241. · Owner: document.addEventListener argument 2@11229
+- [document.addEventListener argument 2 · 11256:38](../../interface/application.js#L11256) — Supplied to `document.addEventListener` at [11256](../../interface/application.js#L11256) for `change`. · Owner: IIFE@9501
+- [previewRoleAction(…).catch argument 1 · 11260:42](../../interface/application.js#L11260) — Supplied to `previewRoleAction(…).catch` at L11260. · Owner: document.addEventListener argument 2@11256
+- [document.addEventListener argument 2 · 11262:39](../../interface/application.js#L11262) — Supplied to `document.addEventListener` at [11262](../../interface/application.js#L11262) for `keydown`. · Owner: IIFE@9501
+- [\[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),\[tabin.filter argument 1 · 11271:139](../../interface/application.js#L11271) — Supplied to `[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabin.filter` at L11271. · Owner: document.addEventListener argument 2@11262
+- [nextRenderUsers · 11277:21](../../interface/application.js#L11277) — Builds template markup using `"users/overview-summary"`, `"users/read-access-guide"`, `"users/edit-access-guide"`. · Owner: IIFE@9501 · No resolved direct caller
+- [users.filter argument 1 · 11282:52](../../interface/application.js#L11282) — Supplied to `users.filter` at L11282. · Owner: nextRenderUsers@11277
+- [users.filter argument 1 · 11283:33](../../interface/application.js#L11283) — Supplied to `users.filter` at L11283. · Owner: nextRenderUsers@11277
+- [users.filter argument 1 · 11283:75](../../interface/application.js#L11283) — Supplied to `users.filter` at L11283. · Owner: nextRenderUsers@11277
+- [stat · 11290:18](../../interface/application.js#L11290) — Builds template markup using `'users/icon-'+icon`. · Owner: nextRenderUsers@11277 · No resolved direct caller · Other refs interface/screens/dashboard.html:80,87,209,214; interface/screens/racks.html:16; interface/screens/audit-trail.html:10,11,12,13; interface/screens/ipam.html:35; interface/screens/service-desk.html:34,35,36,37
+- [bars · 11293:18](../../interface/application.js#L11293) · Owner: nextRenderUsers@11277 · Called from L11302,11306
+- [items.map argument 1 · 11293:37](../../interface/application.js#L11293) — Supplied to `items.map` at L11293. · Owner: bars@11293
+- [renderUserWorkspace · 11317:3](../../interface/application.js#L11317) — Builds template markup using `"users/source-profile"`, `"users/source-user-meta"`, `"users/source-account-status-control"`, `'users/source-account-control'`, `"users/account-management-dialog"`, `"users/access-summary"`, `"users/source-delete-control"`. · Owner: IIFE@9501 · Called from L11432
+- [roleSections.map argument 1 · 11319:49](../../interface/application.js#L11319) — Supplied to `roleSections.map` at L11319. · Owner: renderUserWorkspace@11317
+- [\[\[null,'Inherit'\],\['deny','No Access'\],\['read','Read'\],\['edit','Edit'\]\].map argument 1 · 11322:237](../../interface/application.js#L11322) — Supplied to `[[null,'Inherit'],['deny','No Access'],['read','Read'],['edit','Edit']].map` at L11322. · Owner: roleSections.map argument 1@11319
+- [operation · 11324:23](../../interface/application.js#L11324) · Owner: renderUserWorkspace@11317 · Called from L11338,11349,11353,11355 · Other refs interface/screens/settings.html:122; interface/screens/migration.html:7; interface/screens/device-management.html:286; interface/screens/racks.html:213,228; interface/screens/ipam.html:319,479
+- [statusBadge · 11328:25](../../interface/application.js#L11328) · Owner: renderUserWorkspace@11317 · Called from L11329,11346
+- [\['firstName','lastName','displayName','email'\].map argument 1 · 11331:142](../../interface/application.js#L11331) — Supplied to `['firstName','lastName','displayName','email'].map` at L11331. · Owner: renderUserWorkspace@11317
+- [openStaffPasswordReset · 11357:3](../../interface/application.js#L11357) — Builds template markup using `'users/password-reset-form'`. · Owner: IIFE@9501 · Called from L11809
+- [clearFeedback · 11365:5](../../interface/application.js#L11365) · Owner: openStaffPasswordReset@11357 · Called from L11370
+- [form.addEventListener argument 2 · 11367:36](../../interface/application.js#L11367) — Supplied to `form.addEventListener` at [11367](../../interface/application.js#L11367) for `submit`. · Owner: openStaffPasswordReset@11357
+- [buttons.forEach argument 1 · 11375:61](../../interface/application.js#L11375) — Supplied to `buttons.forEach` at L11375. · Owner: form.addEventListener argument 2@11367
+- [buttons.forEach argument 1 · 11396:59](../../interface/application.js#L11396) — Supplied to `buttons.forEach` at L11396. · Owner: form.addEventListener argument 2@11367
+- [selectAccountTab · 11401:3](../../interface/application.js#L11401) · Owner: IIFE@9501 · Called from L11415,11421,11441,11480,11493
+- [layer.querySelectorAll(…).forEach argument 1 · 11405:58](../../interface/application.js#L11405) — Supplied to `layer.querySelectorAll(…).forEach` at L11405. · Owner: selectAccountTab@11401
+- [document.addEventListener argument 2 · 11413:37](../../interface/application.js#L11413) — Supplied to `document.addEventListener` at [11413](../../interface/application.js#L11413) for `click`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11417:39](../../interface/application.js#L11417) — Supplied to `document.addEventListener` at [11417](../../interface/application.js#L11417) for `keydown`. · Owner: IIFE@9501
+- [updateUserWorkspace · 11423:3](../../interface/application.js#L11423) · Owner: IIFE@9501 · Called from L11384,11459,11554
+- [users.find argument 1 · 11426:27](../../interface/application.js#L11426) — Supplied to `users.find` at L11426. · Owner: updateUserWorkspace@11423
+- [openUserWorkspace · 11445:3](../../interface/application.js#L11445) · Owner: IIFE@9501 · Called from L12048
+- [users.some argument 1 · 11447:20](../../interface/application.js#L11447) — Supplied to `users.some` at L11447. · Owner: openUserWorkspace@11445
+- [\[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')\].filter(…).map argument 1 · 11455:28](../../interface/application.js#L11455) — Supplied to `[...host.children,document.getElementById('sidebar'),document.querySelector('.topbar')].filter(…).map` at L11454. · Owner: openUserWorkspace@11445
+- [background.forEach argument 1 · 11457:24](../../interface/application.js#L11457) — Supplied to `background.forEach` at L11457. · Owner: openUserWorkspace@11445
+- [userProfileChanged · 11461:3](../../interface/application.js#L11461) · Owner: IIFE@9501 · Called from L11468,11477
+- [\[...new FormData(form)\].some argument 1 · 11464:41](../../interface/application.js#L11464) — Supplied to `[...new FormData(form)].some` at L11464. · Owner: userProfileChanged@11461
+- [requestUserWorkspaceClose · 11466:3](../../interface/application.js#L11466) · Owner: IIFE@9501 · Called from L11539,11546
+- [saveUserWorkspace · 11474:3](../../interface/application.js#L11474) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11540,11774
+- [\[...editor.layer.querySelectorAll('button,input,select')\].map argument 1 · 11487:82](../../interface/application.js#L11487) — Supplied to `[...editor.layer.querySelectorAll('button,input,select')].map` at L11487. · Owner: saveUserWorkspace@11474
+- [controls.forEach argument 1 · 11488:22](../../interface/application.js#L11488) — Supplied to `controls.forEach` at L11488. · Owner: saveUserWorkspace@11474
+- [controls.forEach argument 1 · 11499:24](../../interface/application.js#L11499) — Supplied to `controls.forEach` at L11499. · Owner: saveUserWorkspace@11474
+- [closeUserWorkspace · 11514:3](../../interface/application.js#L11514) · Owner: IIFE@9501 · Called from L10087,11427,11468,11477,11511,11541
+- [background.forEach argument 1 · 11520:24](../../interface/application.js#L11520) — Supplied to `background.forEach` at L11520. · Owner: closeUserWorkspace@11514
+- [\[...document.querySelectorAll('\[data-staff-action="manage-login"\],\[data-staff-action="staff-create-l.find argument 1 · 11525:13](../../interface/application.js#L11525) — Supplied to `[...document.querySelectorAll('[data-staff-action="manage-login"],[data-staff-action="staff-create-l.find` at L11524. · Owner: closeUserWorkspace@11514
+- [openStaffAdministration · 11528:3](../../interface/application.js#L11528) · Owner: IIFE@9501 · Called from L11542,11543
+- [document.addEventListener argument 2 · 11533:37](../../interface/application.js#L11533) — Supplied to `document.addEventListener` at [11533](../../interface/application.js#L11533) for `click`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11545:39](../../interface/application.js#L11545) — Supplied to `document.addEventListener` at [11545](../../interface/application.js#L11545) for `keydown`. · Owner: IIFE@9501
+- [loadCentralUsers · 11549:3](../../interface/application.js#L11549) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L10568,11250,11509,11559,12044,12048,12082
+- [changeCentralUser · 11556:3](../../interface/application.js#L11556) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11812
+- [importPanel · 11569:3](../../interface/application.js#L11569) · Owner: IIFE@9501 · Called from L11593,11618
+- [cancelImport · 11573:3](../../interface/application.js#L11573) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11579,11623,11642
+- [postInventory(…).catch argument 1 · 11577:66](../../interface/application.js#L11577) — Supplied to `postInventory(…).catch` at L11577. · Owner: cancelImport@11573
+- [nextImportModalClosed · 11579:25](../../interface/application.js#L11579) · Owner: IIFE@9501 · No resolved direct caller
+- [showImportReview · 11580:3](../../interface/application.js#L11580) — Builds template markup using `"migration/rows-1"`, `"migration/show-import-review-1"`, `"migration/inventory-preview-table"`, `"migration/legacy-mounting-approval"`, `"migration/inventory-replacement-approval"`, `"migration/review-actions"`. · Owner: IIFE@9501 · Called from L11637,11668
+- [chooseImportFile · 11620:3](../../interface/application.js#L11620) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11686
+- [actOnImport · 11641:3](../../interface/application.js#L11641) — Coordinates the request calls and response handling listed below. · Owner: IIFE@9501 · Called from L11793
+- [selectors.map argument 1 · 11647:35](../../interface/application.js#L11647) — Supplied to `selectors.map` at L11647. · Owner: actOnImport@11641
+- [choices.some argument 1 · 11648:24](../../interface/application.js#L11648) — Supplied to `choices.some` at L11648. · Owner: actOnImport@11641
+- [document.getElementById(…).addEventListener argument 2 · 11682:68](../../interface/application.js#L11682) — Supplied to `document.getElementById(…).addEventListener` at [11682](../../interface/application.js#L11682) for `change`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11689:38](../../interface/application.js#L11689) — Supplied to `document.addEventListener` at [11689](../../interface/application.js#L11689) for `submit`. · Owner: IIFE@9501
+- [Array.from(…).find argument 1 · 11694:49](../../interface/application.js#L11694) — Supplied to `Array.from(…).find` at L11694. · Owner: document.addEventListener argument 2@11689
+- [IIFE · 11698:11](../../interface/application.js#L11698) — Supplied to `<immediately invoked function>` at L11698. · Owner: document.addEventListener argument 2@11689
+- [&lt;immediately invoked function&gt;(…).catch argument 1 · 11735:16](../../interface/application.js#L11735) — Supplied to `<immediately invoked function>(…).catch` at L11698. · Owner: document.addEventListener argument 2@11689
+- [&lt;immediately invoked function&gt;(…).catch(…).finally argument 1 · 11739:16](../../interface/application.js#L11739) — Supplied to `<immediately invoked function>(…).catch(…).finally` at L11698. · Owner: document.addEventListener argument 2@11689
+- [document.addEventListener argument 2 · 11741:38](../../interface/application.js#L11741) — Supplied to `document.addEventListener` at [11741](../../interface/application.js#L11741) for `change`. · Owner: IIFE@9501
+- [IIFE · 11747:11](../../interface/application.js#L11747) — Supplied to `<immediately invoked function>` at L11747. · Owner: document.addEventListener argument 2@11741
+- [response.json(…).catch argument 1 · 11754:49](../../interface/application.js#L11754) — Supplied to `response.json(…).catch` at L11754. · Owner: IIFE@11747
+- [&lt;immediately invoked function&gt;(…).catch argument 1 · 11760:16](../../interface/application.js#L11760) — Supplied to `<immediately invoked function>(…).catch` at L11747. · Owner: document.addEventListener argument 2@11741
+- [document.addEventListener argument 2 · 11762:37](../../interface/application.js#L11762) — Supplied to `document.addEventListener` at [11762](../../interface/application.js#L11762) for `click`. · Owner: IIFE@9501
+- [postInventory(…).then argument 1 · 11765:47](../../interface/application.js#L11765) — Supplied to `postInventory(…).then` at L11765. · Owner: document.addEventListener argument 2@11762
+- [postInventory(…).then(…).catch argument 1 · 11769:14](../../interface/application.js#L11769) — Supplied to `postInventory(…).then(…).catch` at L11765. · Owner: document.addEventListener argument 2@11762
+- [document.addEventListener argument 2 · 11771:38](../../interface/application.js#L11771) — Supplied to `document.addEventListener` at [11771](../../interface/application.js#L11771) for `submit`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11776:38](../../interface/application.js#L11776) — Supplied to `document.addEventListener` at [11776](../../interface/application.js#L11776) for `change`. · Owner: IIFE@9501
+- [users.find argument 1 · 11779:27](../../interface/application.js#L11779) — Supplied to `users.find` at L11779. · Owner: document.addEventListener argument 2@11776
+- [previewRoleAction(…).catch argument 1 · 11782:42](../../interface/application.js#L11782) — Supplied to `previewRoleAction(…).catch` at L11782. · Owner: document.addEventListener argument 2@11776
+- [document.addEventListener argument 2 · 11784:37](../../interface/application.js#L11784) — Supplied to `document.addEventListener` at [11784](../../interface/application.js#L11784) for `click`. · Owner: IIFE@9501
+- [users||\[\].find argument 1 · 11797:33](../../interface/application.js#L11797) — Supplied to `users&#124;&#124;[].find` at L11797. · Owner: document.addEventListener argument 2@11784
+- [changeCentralUser(…).catch argument 1 · 11812:48](../../interface/application.js#L11812) — Supplied to `changeCentralUser(…).catch` at L11812. · Owner: document.addEventListener argument 2@11784
+- [canSubmitLifecycleSettings · 11815:3](../../interface/application.js#L11815) · Owner: IIFE@9501 · Called from L9779,11855,11962,11980
+- [canSubmitPasswordReset · 11818:3](../../interface/application.js#L11818) · Owner: IIFE@9501 · Called from L11962,11980
+- [openLifecycleSettings · 11821:3](../../interface/application.js#L11821) — Builds template markup using `'settings/lifecycle-settings'`. · Owner: IIFE@9501 · Called from L11892
+- [overview.forEach argument 1 · 11829:22](../../interface/application.js#L11829) — Supplied to `overview.forEach` at L11829. · Owner: openLifecycleSettings@11821
+- [config.types.map argument 1 · 11831:67](../../interface/application.js#L11831) — Supplied to `config.types.map` at L11831. · Owner: openLifecycleSettings@11821
+- [close · 11840:17](../../interface/application.js#L11840) · Owner: openLifecycleSettings@11821 · Called from L11850,11868 · Other refs interface/screens/device-details.html:12,25,54,133,224; interface/screens/settings.html:1,315,334; interface/screens/dashboard.html:260; interface/screens/device-management.html:4,32,43,69,80,109,114,138,191,213,220,223,228,233,237,245,248; interface/screens/devices.html:188,226; interface/screens/racks.html:14,233,259,275,285,299,305; interface/screens/shared.html:122,133,141,152,159,161,169; interface/screens/audit-trail.html:58; interface/screens/ipam.html:315,347,356,372,436,461,468,483,488,489; interface/screens/users.html:48; interface/screens/service-desk.html:149
+- [overview.forEach argument 1 · 11842:24](../../interface/application.js#L11842) — Supplied to `overview.forEach` at L11842. · Owner: close@11840
+- [leaveLifecycleSettings · 11846:28](../../interface/application.js#L11846) · Owner: openLifecycleSettings@11821 · No resolved direct caller
+- [form.addEventListener argument 2 · 11853:36](../../interface/application.js#L11853) — Supplied to `form.addEventListener` at [11853](../../interface/application.js#L11853) for `submit`. · Owner: openLifecycleSettings@11821
+- [\[...form.querySelectorAll('\[data-type-name\]')\].map argument 1 · 11859:66](../../interface/application.js#L11859) — Supplied to `[...form.querySelectorAll('[data-type-name]')].map` at L11859. · Owner: form.addEventListener argument 2@11853
+- [refreshCentralInventory(…).catch argument 1 · 11869:51](../../interface/application.js#L11869) — Supplied to `refreshCentralInventory(…).catch` at L11869. · Owner: form.addEventListener argument 2@11853
+- [document.addEventListener argument 2 · 11879:39](../../interface/application.js#L11879) — Supplied to `document.addEventListener` at [11879](../../interface/application.js#L11879) for `keydown`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11887:37](../../interface/application.js#L11887) — Supplied to `document.addEventListener` at [11887](../../interface/application.js#L11887) for `click`. · Owner: IIFE@9501
+- [openLifecycleSettings(…).catch argument 1 · 11892:48](../../interface/application.js#L11892) — Supplied to `openLifecycleSettings(…).catch` at L11892. · Owner: document.addEventListener argument 2@11887
+- [navigator.clipboard.writeText(…).then argument 1 · 11904:15](../../interface/application.js#L11904) — Supplied to `navigator.clipboard.writeText(…).then` at L11903. · Owner: document.addEventListener argument 2@11887
+- [navigator.clipboard.writeText(…).then(…).catch argument 1 · 11905:16](../../interface/application.js#L11905) — Supplied to `navigator.clipboard.writeText(…).then(…).catch` at L11903. · Owner: document.addEventListener argument 2@11887
+- [document.addEventListener argument 2 · 11913:38](../../interface/application.js#L11913) — Supplied to `document.addEventListener` at [11913](../../interface/application.js#L11913) for `change`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11920:38](../../interface/application.js#L11920) — Supplied to `document.addEventListener` at [11920](../../interface/application.js#L11920) for `submit`. · Owner: IIFE@9501
+- [IIFE · 11926:11](../../interface/application.js#L11926) — Supplied to `<immediately invoked function>` at L11926. · Owner: document.addEventListener argument 2@11920
+- [&lt;immediately invoked function&gt;(…).catch argument 1 · 11952:16](../../interface/application.js#L11952) — Supplied to `<immediately invoked function>(…).catch` at L11926. · Owner: document.addEventListener argument 2@11920
+- [document.addEventListener argument 2 · 11957:38](../../interface/application.js#L11957) — Supplied to `document.addEventListener` at [11957](../../interface/application.js#L11957) for `click`. · Owner: IIFE@9501
+- [document.addEventListener argument 2 · 11978:38](../../interface/application.js#L11978) — Supplied to `document.addEventListener` at [11978](../../interface/application.js#L11978) for `submit`. · Owner: IIFE@9501
+- [canRead · 12018:30](../../interface/application.js#L12018) · Owner: IIFE@9501 · No resolved direct caller
+- [canEdit · 12018:72](../../interface/application.js#L12018) · Owner: IIFE@9501 · No resolved direct caller
+- [canUseEmployee · 12019:22](../../interface/application.js#L12019) · Owner: IIFE@9501 · No resolved direct caller
+- [closeModal · 12020:50](../../interface/application.js#L12020) · Owner: IIFE@9501 · No resolved direct caller · Other refs L10098,10100,10153,10594,11642,11671,12020,12036,12054,12061,12062,12063,12064,12078; interface/screens/migration.html:14
+- [notify · 12021:14](../../interface/application.js#L12021) · Owner: IIFE@9501 · No resolved direct caller
+- [restoreDevice · 12022:21](../../interface/application.js#L12022) · Owner: IIFE@9501 · No resolved direct caller
+- [equipmentChanged · 12032:24](../../interface/application.js#L12032) · Owner: IIFE@9501 · No resolved direct caller
+- [canRead · 12033:30](../../interface/application.js#L12033) · Owner: IIFE@9501 · No resolved direct caller
+- [canEdit · 12033:92](../../interface/application.js#L12033) · Owner: IIFE@9501 · No resolved direct caller
+- [canReadAssociations · 12034:27](../../interface/application.js#L12034) · Owner: IIFE@9501 · No resolved direct caller
+- [canIssueStock · 12035:21](../../interface/application.js#L12035) · Owner: IIFE@9501 · No resolved direct caller
+- [openModal · 12036:17](../../interface/application.js#L12036) · Owner: IIFE@9501 · No resolved direct caller · Other refs L11570,12036,12053,12063
+- [closeModal · 12036:50](../../interface/application.js#L12036) · Owner: IIFE@9501 · No resolved direct caller · Other refs L10098,10100,10153,10594,11642,11671,12020,12036,12054,12061,12062,12063,12064,12078; interface/screens/migration.html:14
+- [viewDevice · 12037:18](../../interface/application.js#L12037) · Owner: IIFE@9501 · No resolved direct caller
+- [selectAssignedTab · 12037:65](../../interface/application.js#L12037) · Owner: IIFE@9501 · No resolved direct caller
+- [redraw · 12038:14](../../interface/application.js#L12038) · Owner: IIFE@9501 · No resolved direct caller
+- [notify · 12038:41](../../interface/application.js#L12038) · Owner: IIFE@9501 · No resolved direct caller
+- [isActive · 12041:16](../../interface/application.js#L12041) · Owner: IIFE@9501 · No resolved direct caller
+- [canReadDevices · 12042:22](../../interface/application.js#L12042) · Owner: IIFE@9501 · No resolved direct caller
+- [canReadAssets · 12042:62](../../interface/application.js#L12042) · Owner: IIFE@9501 · No resolved direct caller
+- [canEditAssets · 12042:107](../../interface/application.js#L12042) · Owner: IIFE@9501 · No resolved direct caller
+- [canReadHistory · 12043:22](../../interface/application.js#L12043) · Owner: IIFE@9501 · No resolved direct caller
+- [openStaff · 12043:61](../../interface/application.js#L12043) · Owner: IIFE@9501 · No resolved direct caller
+- [accountList · 12044:19](../../interface/application.js#L12044) · Owner: IIFE@9501 · No resolved direct caller
+- [reloadAccounts · 12044:64](../../interface/application.js#L12044) · Owner: IIFE@9501 · No resolved direct caller
+- [redraw · 12045:14](../../interface/application.js#L12045) · Owner: IIFE@9501 · No resolved direct caller
+- [notify · 12045:41](../../interface/application.js#L12045) · Owner: IIFE@9501 · No resolved direct caller
+- [manageLogin · 12046:19](../../interface/application.js#L12046) · Owner: IIFE@9501 · No resolved direct caller
+- [loadCentralUsers(…).then argument 1 · 12048:38](../../interface/application.js#L12048) — Supplied to `loadCentralUsers(…).then` at L12048. · Owner: manageLogin@12046
+- [loadCentralUsers(…).then(…).catch argument 1 · 12048:86](../../interface/application.js#L12048) — Supplied to `loadCentralUsers(…).then(…).catch` at L12048. · Owner: manageLogin@12046
+- [canEdit · 12052:30](../../interface/application.js#L12052) · Owner: IIFE@9501 · No resolved direct caller
+- [openModal · 12053:61](../../interface/application.js#L12053) · Owner: IIFE@9501 · No resolved direct caller · Other refs L11570,12036,12053,12063
+- [closeModal · 12054:18](../../interface/application.js#L12054) · Owner: IIFE@9501 · No resolved direct caller · Other refs L10098,10100,10153,10594,11642,11671,12020,12036,12054,12061,12062,12063,12064,12078; interface/screens/migration.html:14
+- [navigate · 12055:16](../../interface/application.js#L12055) · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/devices.html:173,177
+- [redraw · 12056:14](../../interface/application.js#L12056) · Owner: IIFE@9501 · No resolved direct caller
+- [notify · 12057:14](../../interface/application.js#L12057) · Owner: IIFE@9501 · No resolved direct caller
+- [equipmentChanged · 12059:59](../../interface/application.js#L12059) · Owner: IIFE@9501 · No resolved direct caller
+- [canRead · 12059:134](../../interface/application.js#L12059) · Owner: IIFE@9501 · No resolved direct caller
+- [canEdit · 12060:15](../../interface/application.js#L12060) · Owner: IIFE@9501 · No resolved direct caller
+- [suppliersEnabled · 12060:67](../../interface/application.js#L12060) · Owner: IIFE@9501 · No resolved direct caller
+- [canEditDevices · 12060:103](../../interface/application.js#L12060) · Owner: IIFE@9501 · No resolved direct caller
+- [navigate · 12061:16](../../interface/application.js#L12061) · Owner: IIFE@9501 · No resolved direct caller · Other refs interface/screens/devices.html:173,177
+- [viewDevice · 12061:74](../../interface/application.js#L12061) · Owner: IIFE@9501 · No resolved direct caller
+- [viewAssociations · 12062:24](../../interface/application.js#L12062) · Owner: IIFE@9501 · No resolved direct caller
+- [openModal · 12063:17](../../interface/application.js#L12063) · Owner: IIFE@9501 · No resolved direct caller · Other refs L11570,12036,12053,12063
+- [viewAssigned · 12063:52](../../interface/application.js#L12063) · Owner: IIFE@9501 · No resolved direct caller
+- [cancelHandover · 12064:22](../../interface/application.js#L12064) · Owner: IIFE@9501 · No resolved direct caller
+- [closeModal argument 2 · 12064:55](../../interface/application.js#L12064) — Supplied to `closeModal` at [12064](../../interface/application.js#L12064) for `False`. · Owner: cancelHandover@12064
+- [rememberStockForm · 12065:25](../../interface/application.js#L12065) · Owner: IIFE@9501 · No resolved direct caller
+- [cancelStockForm · 12072:23](../../interface/application.js#L12072) · Owner: IIFE@9501 · No resolved direct caller
+- [registerDevice · 12078:22](../../interface/application.js#L12078) · Owner: IIFE@9501 · No resolved direct caller
+- [redraw · 12079:14](../../interface/application.js#L12079) · Owner: IIFE@9501 · No resolved direct caller
+- [notify · 12079:72](../../interface/application.js#L12079) · Owner: IIFE@9501 · No resolved direct caller
+- [document.querySelectorAll(…).forEach argument 1 · 12087:132](../../interface/application.js#L12087) — Supplied to `document.querySelectorAll(…).forEach` at L12087. · Owner: IIFE@9501
 
 ## interface/email-templates.js
 
@@ -3044,8 +3045,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [renderEmailPreview · 37:5](../../interface/email-templates.js#L37) · Owner: IIFE@2 · Called from L312,334
 - [readCompanyLogo · 59:5](../../interface/email-templates.js#L59) · Owner: IIFE@2 · Called from L427
 - [callback · 60:28](../../interface/email-templates.js#L60) · Owner: readCompanyLogo@59 · No resolved direct caller
-- [reader.onerror · 62:30](../../interface/email-templates.js#L62) · Owner: callback@60 · No resolved direct caller · Other refs interface/service-desk.js:1333; interface/loader.js:100,104,108,112,116,120,124,128,143; interface/application.js:8526
-- [reader.onload · 63:29](../../interface/email-templates.js#L63) · Owner: callback@60 · No resolved direct caller · Other refs interface/service-desk.js:1332; interface/loader.js:101,105,109,113,117,121,125,129; interface/application.js:2108,8452,9497
+- [reader.onerror · 62:30](../../interface/email-templates.js#L62) · Owner: callback@60 · No resolved direct caller · Other refs interface/service-desk.js:1333; interface/loader.js:100,104,108,112,116,120,124,128,143; interface/application.js:8527
+- [reader.onload · 63:29](../../interface/email-templates.js#L63) · Owner: callback@60 · No resolved direct caller · Other refs interface/service-desk.js:1332; interface/loader.js:101,105,109,113,117,121,125,129; interface/application.js:2108,8453,9498
 - [mountEmailEditor · 79:5](../../interface/email-templates.js#L79) — Connects browser interaction callbacks and their local state. · Owner: IIFE@2 · Called from L613
 - [find · 80:22](../../interface/email-templates.js#L80) · Owner: mountEmailEditor@79 · Called from L81,89,530,288 · Other refs interface/screens/settings.html:40
 - [byId · 81:22](../../interface/email-templates.js#L81) · Owner: mountEmailEditor@79 · Called from L82,83,84,85,86,87,88,90,91,92,93,94,95,96,97,98,99,100,540,555,556,596,144,149,161,165,166,170,245,246,267,280,281,282,301,302,311,312,334,390,478,479,494,548
@@ -3227,9 +3228,9 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [section.addEventListener argument 2 · 81:38](../../interface/lifecycle.js#L81) — Supplied to `section.addEventListener` at [81](../../interface/lifecycle.js#L81) for `input`. · Owner: bindEditor@39
 - [accept.addEventListener argument 2 · 86:37](../../interface/lifecycle.js#L86) — Supplied to `accept.addEventListener` at [86](../../interface/lifecycle.js#L86) for `click`. · Owner: bindEditor@39
 - [reset.addEventListener argument 2 · 92:36](../../interface/lifecycle.js#L92) — Supplied to `reset.addEventListener` at [92](../../interface/lifecycle.js#L92) for `click`. · Owner: bindEditor@39
-- [form.lifecycleDraft · 98:27](../../interface/lifecycle.js#L98) · Owner: bindEditor@39 · Called from L112 · Other refs interface/application.js:7401
+- [form.lifecycleDraft · 98:27](../../interface/lifecycle.js#L98) · Owner: bindEditor@39 · Called from L112 · Other refs interface/application.js:7402
 - [dates.map argument 1 · 98:62](../../interface/lifecycle.js#L98) — Supplied to `dates.map` at L98. · Owner: form.lifecycleDraft@98
-- [form.lifecycleChanges · 101:29](../../interface/lifecycle.js#L101) · Owner: bindEditor@39 · No resolved direct caller · Other refs interface/application.js:10393,10394
+- [form.lifecycleChanges · 101:29](../../interface/lifecycle.js#L101) · Owner: bindEditor@39 · No resolved direct caller · Other refs interface/application.js:10394,10395
 - [Object.entries(…).filter argument 1 · 112:78](../../interface/lifecycle.js#L112) — Supplied to `Object.entries(…).filter` at L112. · Owner: form.lifecycleChanges@101
 - [renderDashboard · 124:3](../../interface/lifecycle.js#L124) — Builds template markup using `'dashboard/lifecycle-panel'`. · Owner: IIFE@2 · No resolved direct caller
 - [devices.map argument 1 · 125:38](../../interface/lifecycle.js#L125) — Supplied to `devices.map` at L125. · Owner: renderDashboard@124
@@ -3260,7 +3261,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 ## interface/loader.js
 
 - [returnToExistingSignIn · 8:1](../../interface/loader.js#L8) · Called from L25,34
-- [window.fetch · 14:16](../../interface/loader.js#L14) · No resolved direct caller · Other refs interface/email-templates.js:11; interface/service-desk.js:20; interface/staff-directory.js:191; interface/suppliers.js:351; interface/application.js:7943,8063,9574,9592,9625,10266,10537,11114,11119,11194,11549,11626,11749,11821,11997; interface/sign-in.js:41,56,105; interface/equipment.js:11; interface/stock-intake.js:237
+- [window.fetch · 14:16](../../interface/loader.js#L14) · No resolved direct caller · Other refs interface/email-templates.js:11; interface/service-desk.js:20; interface/staff-directory.js:191; interface/suppliers.js:351; interface/application.js:7944,8064,9575,9593,9626,10267,10538,11115,11120,11195,11550,11627,11750,11822,11998; interface/sign-in.js:41,56,105; interface/equipment.js:11; interface/stock-intake.js:237
 - [originalApplicationFetch(…).then argument 1 · 30:19](../../interface/loader.js#L30) — Supplied to `originalApplicationFetch(…).then` at L29. · Owner: window.fetch@14
 - [originalApplicationFetch(…).then(…).catch argument 1 · 31:20](../../interface/loader.js#L31) — Supplied to `originalApplicationFetch(…).then(…).catch` at L29. · Owner: window.fetch@14
 - [originalApplicationFetch(…).then(…).catch(…).finally argument 1 · 32:22](../../interface/loader.js#L32) — Supplied to `originalApplicationFetch(…).then(…).catch(…).finally` at L29. · Owner: window.fetch@14
@@ -3271,21 +3272,21 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [initialiseInterface · 53:1](../../interface/loader.js#L53) · Called from L162
 - [screenNames.map argument 1 · 57:28](../../interface/loader.js#L57) — Supplied to `screenNames.map` at L57. · Owner: initialiseInterface@53
 - [designs.map argument 1 · 67:35](../../interface/loader.js#L67) — Supplied to `designs.map` at L67. · Owner: initialiseInterface@53
-- [staffScript.onerror · 100:27](../../interface/loader.js#L100) · Owner: initialiseInterface@53 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
-- [staffScript.onload · 101:26](../../interface/loader.js#L101) · Owner: initialiseInterface@53 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
-- [script.onerror · 104:26](../../interface/loader.js#L104) · Owner: staffScript.onload@101 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
-- [script.onload · 105:25](../../interface/loader.js#L105) · Owner: staffScript.onload@101 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
-- [stockScript.onerror · 108:35](../../interface/loader.js#L108) · Owner: script.onload@105 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
-- [stockScript.onload · 109:34](../../interface/loader.js#L109) · Owner: script.onload@105 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
-- [supplierScript.onerror · 112:42](../../interface/loader.js#L112) · Owner: stockScript.onload@109 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
-- [supplierScript.onload · 113:41](../../interface/loader.js#L113) · Owner: stockScript.onload@109 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
-- [lifecycleScript.onerror · 116:47](../../interface/loader.js#L116) · Owner: supplierScript.onload@113 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
-- [lifecycleScript.onload · 117:46](../../interface/loader.js#L117) · Owner: supplierScript.onload@113 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
-- [ukDatesScript.onerror · 120:49](../../interface/loader.js#L120) · Owner: lifecycleScript.onload@117 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
-- [ukDatesScript.onload · 121:48](../../interface/loader.js#L121) · Owner: lifecycleScript.onload@117 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
-- [serviceDeskScript.onload · 125:56](../../interface/loader.js#L125) · Owner: ukDatesScript.onload@121 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8452,9497
+- [staffScript.onerror · 100:27](../../interface/loader.js#L100) · Owner: initialiseInterface@53 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
+- [staffScript.onload · 101:26](../../interface/loader.js#L101) · Owner: initialiseInterface@53 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
+- [script.onerror · 104:26](../../interface/loader.js#L104) · Owner: staffScript.onload@101 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
+- [script.onload · 105:25](../../interface/loader.js#L105) · Owner: staffScript.onload@101 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
+- [stockScript.onerror · 108:35](../../interface/loader.js#L108) · Owner: script.onload@105 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
+- [stockScript.onload · 109:34](../../interface/loader.js#L109) · Owner: script.onload@105 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
+- [supplierScript.onerror · 112:42](../../interface/loader.js#L112) · Owner: stockScript.onload@109 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
+- [supplierScript.onload · 113:41](../../interface/loader.js#L113) · Owner: stockScript.onload@109 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
+- [lifecycleScript.onerror · 116:47](../../interface/loader.js#L116) · Owner: supplierScript.onload@113 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
+- [lifecycleScript.onload · 117:46](../../interface/loader.js#L117) · Owner: supplierScript.onload@113 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
+- [ukDatesScript.onerror · 120:49](../../interface/loader.js#L120) · Owner: lifecycleScript.onload@117 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
+- [ukDatesScript.onload · 121:48](../../interface/loader.js#L121) · Owner: lifecycleScript.onload@117 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
+- [serviceDeskScript.onload · 125:56](../../interface/loader.js#L125) · Owner: ukDatesScript.onload@121 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/service-desk.js:1332; interface/application.js:2108,8453,9498
 - [loadApplication · 140:13](../../interface/loader.js#L140) · Owner: script.onload@105 · No resolved direct caller
-- [applicationScript.onerror · 143:45](../../interface/loader.js#L143) · Owner: loadApplication@140 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8526
+- [applicationScript.onerror · 143:45](../../interface/loader.js#L143) · Owner: loadApplication@140 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/service-desk.js:1333; interface/application.js:8527
 - [showInterfaceLoadError · 152:1](../../interface/loader.js#L152) · Called from L100,104,108,112,116,120,143
 
 ## interface/service-desk.js
@@ -3433,8 +3434,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [files.some argument 1 · 1324:24](../../interface/service-desk.js#L1324) — Supplied to `files.some` at L1324. · Owner: ticketAttachmentPayload@1321
 - [files.reduce argument 1 · 1326:26](../../interface/service-desk.js#L1326) — Supplied to `files.reduce` at L1326. · Owner: ticketAttachmentPayload@1321
 - [callback · 1330:48](../../interface/service-desk.js#L1330) · Owner: ticketAttachmentPayload@1321 · No resolved direct caller
-- [reader.onload · 1332:33](../../interface/service-desk.js#L1332) · Owner: callback@1330 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/loader.js:101,105,109,113,117,121,125,129; interface/application.js:2108,8452,9497
-- [reader.onerror · 1333:34](../../interface/service-desk.js#L1333) · Owner: callback@1330 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/loader.js:100,104,108,112,116,120,124,128,143; interface/application.js:8526
+- [reader.onload · 1332:33](../../interface/service-desk.js#L1332) · Owner: callback@1330 · No resolved direct caller · Other refs interface/email-templates.js:63; interface/loader.js:101,105,109,113,117,121,125,129; interface/application.js:2108,8453,9498
+- [reader.onerror · 1333:34](../../interface/service-desk.js#L1333) · Owner: callback@1330 · No resolved direct caller · Other refs interface/email-templates.js:62; interface/loader.js:100,104,108,112,116,120,124,128,143; interface/application.js:8527
 - [saveTicketForm · 1341:5](../../interface/service-desk.js#L1341) · Owner: IIFE@2 · Called from L1438
 - [buttons.forEach argument 1 · 1346:25](../../interface/service-desk.js#L1346) — Supplied to `buttons.forEach` at L1346. · Owner: saveTicketForm@1341
 - [buttons.forEach argument 1 · 1399:29](../../interface/service-desk.js#L1399) — Supplied to `buttons.forEach` at L1399. · Owner: saveTicketForm@1341

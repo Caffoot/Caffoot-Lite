@@ -1,5 +1,7 @@
 # Modular Interface
 
+> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
+
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Presentation-resource access does not grant API access. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
 ## Source And Rendering
@@ -48,7 +50,7 @@ Current Rack CSS includes the approved rail background/border/hover changes and 
 
 `applyAllowedControls` and `isBlockedAction` control offered actions using current session rights. Read-only Rack representations retain visible equipment while losing drag/edit affordances. These browser checks are presentation only: each server operation rechecks its own rights.
 
-Existing modal open/close helpers are configured into feature modules. Domain forms retain their own draft, pending and discard responsibilities. Account workspace closure uses `userProfileChanged` and `requestUserWorkspaceClose`; `closeUserWorkspace` is its unconditional internal path. Updating account security or roles retains the personal draft and original revision. Role layers and feature dialogues preserve their established focus and Escape handling. A generic modal close is not interchangeable with every domain's reviewed cancellation.
+Existing modal open/close helpers are configured into feature modules. The shared form snapshot compares user-entered values, including selected files where applicable, against the initial draft. Domain forms retain their own draft, pending and discard responsibilities. At the candidate checkpoint, stock navigation checks its current form and nested return/correction, while Service Desk keeps its authorised update draft across its internal tabs. A dialog dismiss does not submit an independent account, ticket or stock operation. Account workspace closure uses `userProfileChanged` and `requestUserWorkspaceClose`; `closeUserWorkspace` is its unconditional internal path. Updating account security or roles retains the personal draft and original revision. Role layers and feature dialogues preserve their established focus and Escape handling. A generic modal close is not interchangeable with every domain's reviewed cancellation.
 
 `showNotification` paints shared notifications; `showToast`, Device editor feedback and subnet field errors retain their distinct inline/focus roles. A successful queue admission, request or local calculation must not be labelled external delivery or persistence unless that operation establishes it.
 
@@ -56,7 +58,7 @@ Existing modal open/close helpers are configured into feature modules. Domain fo
 
 [uk-date-controls.js](../../interface/uk-date-controls.js) enhances native date inputs using a MutationObserver. Visible text uses DD/MM/YYYY while the original input's ID, name, type and ISO value remain available to existing form and server code. It validates real calendar dates and min/max, retains invalid typed values, mirrors disabled/read-only state, and provides keyboard calendar navigation and focus restoration. Its `window.caffootUkDates` interface exposes conversion, sync, validation and focus helpers.
 
-The picker uses UTC arithmetic for date-only movement, but its Today default uses the browser's local calendar date. Lifecycle server calculations use UTC dates; Service Desk reporting uses persisted installation timezone rules. These have different responsibilities. Audit Trail timestamp display remains ISO-style UTC.
+The picker uses UTC arithmetic for date-only movement, but its Today default uses the browser's local calendar date. Lifecycle server calculations use UTC dates; Service Desk reporting uses persisted installation time zone rules. These have different responsibilities. Audit Trail timestamp display remains ISO-style UTC.
 
 Search/filter/sort controls, unsaved form values, catalogue suggestions, tab scroll positions, navigation and print views can operate entirely in the browser over authorised data. They do not write SQLite simply because the screen redraws. Settings, inventory and domain writes require their explicit API operation.
 

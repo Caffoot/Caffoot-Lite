@@ -99,6 +99,9 @@ async function checkUsersAndPermissions(session) {
   assert.equal(await modal.locator('[data-account-tab="personal"]').getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#user-display-name').inputValue(), 'Stale reader draft');
   assert.equal((await profile()).displayName, 'Newer reader name');
+  await page.evaluate(() => switchTab('settings'));
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await page.locator('#user-display-name').inputValue(), 'Stale reader draft');
   await close.click();
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await modal.waitFor({state: 'detached'});

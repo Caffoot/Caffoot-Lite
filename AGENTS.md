@@ -29,6 +29,8 @@ Maintain current installation/configuration, help links, README, release notes, 
 
 ## Current release and next work
 
-The v2.2.1 maintenance release is published at schema 32, with verified AMD64/ARM64 images and anonymous registry access. New documentation changes require affected checks and existing mandatory CI. The published v2.2 baseline and its historical records remain preserved. Keep `main` as the only permanent branch. Use temporary task branches when required and delete them after accepted merges. Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and Git history for superseded development material. Preserve open future requests, planned improvements and unresolved bugs. Do not duplicate planning or evidence.
+**v2.2.2 release preparation** on `V2.2.2`. See [Development Status](docs/development-guide/Development-Status.md) for scope and verification.
+
+The previous v2.2.1 maintenance release was published at schema 32, with verified AMD64/ARM64 images and anonymous registry access. New documentation changes require affected checks and existing mandatory CI. The published v2.2 baseline and its historical records remain preserved. Keep `main` as the only permanent branch. Use temporary task branches when required and delete them after accepted merges. Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and Git history for superseded development material. Preserve open future requests, planned improvements and unresolved bugs. Do not duplicate planning or evidence.
 
 Read [Development Status](docs/development-guide/Development-Status.md) and the approved issue for the next task. The existing release safeguards and accepted limitations remain in force; completed milestone procedures do not authorise new work.

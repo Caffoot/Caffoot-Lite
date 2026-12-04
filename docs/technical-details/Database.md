@@ -1,5 +1,7 @@
 # SQLite Database
 
+> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification.
+
 ## In Simple Terms
 
 SQLite stores the application's shared data in one file, normally
@@ -7,7 +9,7 @@ SQLite stores the application's shared data in one file, normally
 accepted together or rolled back together. The database survives container
 replacement only when the installation retains its persistent `/data` mount.
 
-Caffoot Lite v2.2.1 uses schema 32. The schema number describes the database structure. The backend is identical on published main and draft PR #531; the source description is not evidence of a successful upgrade or recovery.
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) uses schema 32. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531), merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), changes backend behaviour but does not change the schema. A matching schema number does not establish image compatibility, a successful upgrade or recovery.
 
 ## Current Tables And Responsibilities
 
@@ -178,7 +180,7 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See [installation instructions](../../INSTALLATION.md) and the
+See the [published v2.2.1 installation instructions](../historical/installation/INSTALLATION-v2.2.1.md) and the
 [complete-installation backup procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 

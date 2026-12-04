@@ -7,6 +7,11 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.locator('[data-staff-action="staff-add"]').click();
   const form = page.locator('#staff-record-form');
   await page.locator('#preview-firstName').fill('Morgan');
+  await page.getByRole('button', {name: 'Back To Staff Members', exact: true}).click();
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  await page.evaluate(() => {caffootSetTheme('dark');renderContent();switchTab('account');});
+  await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
+  assert.equal(await page.locator('#preview-firstName').inputValue(), 'Morgan');
   await page.locator('#preview-lastName').fill('Reed');
   assert.ok(await page.locator('#staff-login-fields').isHidden());
   await page.locator('#staff-create-login').check();
