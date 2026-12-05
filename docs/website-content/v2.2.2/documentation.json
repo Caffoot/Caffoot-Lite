@@ -242,6 +242,10 @@
       "title": "Installation",
       "seoTitle": "Installation | Caffoot Lite",
       "description": "Understand isolated Docker installation, persistent storage, time zone and initial setup.",
+      "seo": {
+        "title": "Install Caffoot Lite with Docker & Portainer",
+        "description": "Install Caffoot Lite on AMD64 or ARM64. Follow the Docker and Portainer guide for HTTPS setup, persistent storage and backups, or find the separate upgrade steps."
+      },
       "categoryId": "installation"
     },
     {
