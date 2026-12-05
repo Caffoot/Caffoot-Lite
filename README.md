@@ -102,7 +102,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-The [v2.2.2 installation guide](INSTALLATION.md) explains the version-specific [Portainer example](portainer-v2.2.2.yaml), [source-build Compose example](docs/how-tos/features-and-instructions/v2.2.2/compose-v2.2.2.yaml), required IANA time zone, storage, HTTPS, initial administrator setup and MFA. The public image is `ghcr.io/caffoot/caffoot-lite:v2.2.2` for AMD64 and ARM64. Before deployment, verify that your Docker host uses a supported architecture and that the image matches the release. GitHub source ZIPs are not Docker installation packages.
+Use **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)** to install the same published image, `ghcr.io/caffoot/caffoot-lite:v2.2.2` (AMD64 and ARM64). The [installation guide](INSTALLATION.md) explains the three methods and the shared time-zone, persistent storage, HTTPS and administrator setup. GitHub source archives are not needed. Developers can use the [separate source-build procedure](docs/how-tos/features-and-instructions/v2.2.2/Installation.md#build-from-source-developers).
 
 **Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 
@@ -127,7 +127,7 @@ For legacy inventory migration, export a fresh JSON backup using **published Caf
 
 ## Where Your Data Is Stored
 
-**New installations:** Docker manages a persistent `caffoot_data` volume, mounted at `/data` inside Caffoot Lite. The actual Docker volume name may be prefixed by your Compose project or Portainer stack name. Find it under **Portainer → Volumes**.
+**New installations:** Docker manages a persistent `caffoot_data` volume, mounted at `/data` inside Caffoot Lite. Portainer and Compose normally prefix its name with the stack or project name; Docker CLI uses the exact volume name in the command. Check the actual mount before changing or backing up an installation.
 
 **Existing installations:** Keep your original `/data` mapping when updating, whether it is a named volume or custom host directory. Switching to a different, empty volume does **not** migrate your existing database and can make the application appear empty.
 

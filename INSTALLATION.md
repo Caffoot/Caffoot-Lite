@@ -2,9 +2,11 @@
 
 The published Docker image is `ghcr.io/caffoot/caffoot-lite:v2.2.2` for AMD64 and ARM64. Check your Docker host’s architecture and verify the image against the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) before deployment.
 
-- **New installation:** follow the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md), which covers the Portainer image, approved source-build Compose, trusted HTTPS and first-administrator setup.
+- **New installation:** follow the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md), and choose **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)**. All three use the same published image and share the storage, trusted HTTPS, first-administrator and backup instructions. GitHub source archives are not needed.
 - **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
-- **Time zone:** change `TZ: "Europe/London"` directly in your stack or Compose file if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Time-Zone.md).
+- **Time zone:** change `TZ: "Europe/London"` in your stack or Compose file, or change `TZ=Europe/London` in the Docker CLI command, if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Time-Zone.md).
+
+**Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.2.2/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
 
 ## Earlier Installation Guides
 

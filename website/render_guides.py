@@ -44,6 +44,48 @@ def walk(tokens):
         yield from walk(token.children or [])
 
 
+def installation_panels(body):
+    """Share the rendered published-image examples, not the developer build."""
+    first = '<h3 id="portainer">Portainer</h3>'
+    after = '<h2 id="verify-https-identity-before-setup">'
+    start = body.index(first)
+    stop = body.index(after, start)
+    panels = re.split(r'(?=<h3 id="(?:portainer|docker-compose|docker-cli)">)', body[start:stop])[1:]
+    if len(panels) != 3:
+        raise ValueError('Installation guide must contain exactly three published-image methods')
+    portainer, compose, cli = panels
+    portainer = portainer.replace(first, '<h3 id="portainer">Portainer Stack</h3>', 1)
+    yaml = re.search(r'<pre><code class="language-yaml">.*?</code></pre>', portainer, re.S)
+    if not yaml or '<pre><code class="language-sh">' not in compose:
+        raise ValueError('Missing shared installation YAML or Compose commands')
+    portainer = portainer.replace('/#install">published v', GITHUB + 'blob/v' + CURRENT + '/portainer-v' + CURRENT + '.yaml">published v', 1)
+    compose = compose.replace('<a href="#portainer">complete YAML above</a>', 'complete YAML below', 1)
+    if '#portainer">complete YAML above' in compose or 'complete YAML below' not in compose:
+        raise ValueError('Missing shared installation YAML reference')
+    compose = compose.replace('<pre><code class="language-sh">', yaml[0] + '\n<pre><code class="language-sh">', 1)
+    def render_panels(parts):
+        ids = ('portainer', 'docker-compose', 'docker-cli')
+        return '<div class="install-methods" data-install-methods>' + ''.join(
+            f'<section data-method="{key}">' + part.replace('<pre>', '<pre tabindex="0">') + '</section>'
+            for key, part in zip(ids, parts)
+        ) + '</div>'
+    home_parts = [
+        p.replace('href="#verify-https-identity-before-setup"', 'href="/documentation/installation/#verify-https-identity-before-setup"')
+        for p in (portainer, compose, cli)
+    ]
+    home_parts[0] = home_parts[0].replace('<code class="language-yaml">', '<code class="language-yaml" id="official-stack">', 1)
+    home_parts[0] = home_parts[0].replace('Edit the example addresses, port and time zone as described above.',
+                                         'Edit the example addresses, port and time zone using Before You Deploy below.', 1)
+    home_parts[2] = home_parts[2].replace('Edit the example addresses, port and time zone as above, then run:',
+                                         'Use Before You Deploy below to edit the example addresses, port and time zone, then run:', 1)
+    return body[:start] + render_panels((portainer, compose, cli)) + body[stop:], render_panels(home_parts)
+
+
+def installation_assets(page):
+    return (page.replace('</head>', '<link rel="stylesheet" href="/assets/installation-selector.css"/></head>', 1)
+            .replace('</body>', '<script src="/assets/installation-selector.js"></script></body>', 1))
+
+
 def render(repo, output, *, private_preview=False):
     guide_revision = "89824cba8898a7f30a5e9697d46ff6b6251491ac" if private_preview else PUBLISHED_GUIDE_REVISION
     if not private_preview and not re.fullmatch(r'[0-9a-f]{40}', PUBLISHED_GUIDE_REVISION):
@@ -125,6 +167,7 @@ def render(repo, output, *, private_preview=False):
     public_links = {'https://www.iana.org/time-zones'} | {
         GITHUB+'releases/tag/v'+version for version in ('1.3.3', '2.2', '2.2.1', CURRENT)
     } | {GITHUB+'issues/'+issue for issue in ('525', '526', '532', '534', '538')} | {GITHUB+'commit/b20a323984372f98e732a8ef1a2895dfc246adc5'}
+    home_installation = None
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
         if v != CURRENT:
@@ -204,6 +247,8 @@ def render(repo, output, *, private_preview=False):
             raise ValueError(f'Missing guide heading: {source}')
         top_anchors = html[:h1.start()]
         body = html[h1.end():]
+        if page == "/documentation/installation/":
+            body, home_installation = installation_panels(body)
         def a(dest, label, current=False):
             return link(dest, label, current)
         def listing(ids):
@@ -248,7 +293,18 @@ def render(repo, output, *, private_preview=False):
         page_description = seo['description'] if seo else (title.removesuffix(' | Caffoot Lite') + '. ' + intro if selected else intro)
         values = dict(title=escape(page_title), description=escape(page_description), route=page, root='/', robots='noindex,nofollow' if private_preview else 'index,follow', hero=hero, content=content, sidebar=sidebar)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
+        if page == '/documentation/installation/':
+            result = installation_assets(result)
         write(page+'index.html', result.encode())
+    home = source_file('website/index.html').read_text(encoding='utf-8')
+    marker = '<!-- installation-selector -->'
+    if home_installation is None or home.count(marker) != 1:
+        raise ValueError('Missing homepage installation selector')
+    home = installation_assets(home.replace(marker, home_installation, 1))
+    if private_preview:
+        home = re.sub(r'<meta name="robots" content="[^"]*"/>', '', home)
+        home = home.replace('</head>', '<meta name="robots" content="noindex,nofollow"/></head>', 1)
+    write('index.html', home.encode())
     print(f'Rendered {len(metadata[CURRENT]["guides"]) + 1} current guide pages.')
 
 
