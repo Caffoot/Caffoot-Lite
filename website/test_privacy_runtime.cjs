@@ -8,8 +8,7 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const path = require('node:path');
 const template = fs.readFileSync(path.join(__dirname, 'assets', 'privacy.js'), 'utf8');
-const SOURCE = template.replace(/(?<=const ROUTES = Object.freeze\()\[[^\n]*\](?=\);)/, JSON.stringify(['/', '/privacy/', '/documentation/v2.2/devices/', '/documentation/personal-details/']))
-  .replace(/(?<=const EVENTS = Object.freeze\()\{[^\n]*\}(?=\);)/, JSON.stringify({github_repository_click: ['https://github.com/Caffoot/Caffoot-Lite'], download_link_click: ['https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1']}));
+const SOURCE = template;
 const KEY = 'caffoot.analytics-preference.v1';
 const ACTIVE = "{enabled: true, endpoint: 'https://collector.example.test/api/send', websiteId: '00000000-0000-4000-8000-000000000001', approvedOrigin: 'https://collector.example.test'}";
 
@@ -22,7 +21,7 @@ class Element {
   getAttribute(name) { return this.attrs[name]; }
   closest() { return this.link ? this : null; }
 }
-function fixture({active = false, initial, shared = new Map(), dnt, failure, config, fetchFailure = false, url = 'https://caffoot.co.uk/documentation/v2.2/devices/index.html?private=secret#private', referrer = 'https://referrer.example.test/person/private?q=secret#secret'} = {}) {
+function fixture({active = false, initial, shared = new Map(), dnt, failure, config, fetchFailure = false, url = 'https://caffoot.co.uk/documentation/devices/index.html?private=secret#private', referrer = 'https://referrer.example.test/person/private?q=secret#secret'} = {}) {
   let now = Date.UTC(2026, 10, 30, 12), nextTimer = 0;
   const document = {handlers: {}, activeElement: null, referrer};
   document.addEventListener = Element.prototype.addEventListener;
@@ -62,10 +61,17 @@ function fixture({active = false, initial, shared = new Map(), dnt, failure, con
     }
   };
 }
-function preference(choice = 'allow', savedAt = Date.UTC(2026, 10, 30, 12), expiresAt = Date.UTC(2027, 4, 30, 12), version = 2) {
+function preference(choice = 'allow', savedAt = Date.UTC(2026, 10, 30, 12), expiresAt = Date.UTC(2027, 4, 30, 12), version = choice === 'allow' ? 3 : 2) {
   return JSON.stringify({version, choice, savedAt, expiresAt});
 }
 
+test('production analytics routes match the current sitemap exactly', () => {
+  const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
+  const routes = [...sitemap.matchAll(/<loc>https:\/\/caffoot\.co\.uk([^<]+)<\/loc>/g)].map(match => match[1]);
+  const allowed = JSON.parse(template.match(/const ROUTES = Object\.freeze\((\[[^\n]*\])\);/)[1]);
+  assert.deepEqual(allowed.slice().sort(), routes.slice().sort());
+  assert.equal(new Set(allowed).size, allowed.length);
+});
 test('default and ignored invitation make no requests and do not steal focus', () => {
   const f = fixture({active: true}); f.click(); f.fire('focus');
   assert.equal(f.requests.length, 0); assert.equal(f.shared.size, 0);
@@ -92,6 +98,20 @@ test('Decline persists six months and does not restrict ordinary page handlers',
   next.open(); assert.match(next.elements['analytics-status'].textContent, /Decline Analytics.*off/);
 });
 test('deployed preference compatibility preserves valid old declines and requires fresh old allows', () => {
+  const offline = fixture(); offline.choose('allow');
+  assert.equal(JSON.parse(offline.shared.get(KEY)).version, 2);
+  for (const version of [1, 2]) {
+    const decline = preference('decline', undefined, undefined, version);
+    const kept = fixture({active: true, initial: decline});
+    assert.equal(kept.shared.get(KEY), decline); assert.equal(kept.requests.length, 0);
+    assert.equal(kept.elements['analytics-panel'].hidden, true);
+    const renewed = fixture({active: true, initial: preference('allow', undefined, undefined, version)});
+    assert.equal(renewed.requests.length, 0); assert.equal(renewed.elements['analytics-panel'].hidden, false);
+    renewed.choose('allow'); assert.equal(renewed.requests.length, 1);
+    assert.equal(JSON.parse(renewed.shared.get(KEY)).version, 3);
+  }
+  const activated = fixture({active: true, shared: offline.shared});
+  assert.equal(activated.requests.length, 0); assert.equal(activated.elements['analytics-panel'].hidden, false);
   const oldDecline = preference('decline', undefined, undefined, 1);
   const declined = fixture({active: true, initial: oldDecline});
   declined.click(); declined.fire('focus');
@@ -129,11 +149,11 @@ test('end-of-month expiry clamps to last day; preference survives reload before 
   assert.equal(reload.elements['analytics-panel'].hidden, true); assert.equal(reload.requests.length, 1);
 });
 test('explicit valid consent plus separately activated fixture emits only minimal Umami fields', () => {
-  const f = fixture({active: true}); f.choose('allow'); f.click(); f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1');
+  const f = fixture({active: true}); f.choose('allow'); f.click(); f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2');
   assert.equal(f.requests.length, 3);
   for (const {endpoint, options, body} of f.requests) {
     assert.equal(endpoint, 'https://collector.example.test/api/send'); assert.equal(body.type, 'event');
-    assert.equal(body.payload.url, '/documentation/v2.2/devices/'); assert.equal(body.payload.referrer, 'https://referrer.example.test/');
+    assert.equal(body.payload.url, '/documentation/devices/'); assert.equal(body.payload.referrer, 'https://referrer.example.test/');
     assert.equal(body.payload.hostname, 'caffoot.co.uk'); assert.equal(body.payload.screen, '1440x900'); assert.equal(body.payload.language, 'en-GB');
     assert.deepEqual(Object.keys(body.payload).sort(), ['hostname', 'language', ...(body.payload.name ? ['name'] : []), 'referrer', 'screen', 'url', 'website'].sort());
     assert.equal(options.credentials, 'omit'); assert.equal(options.referrerPolicy, 'no-referrer'); assert.equal(options.cache, 'no-store');
@@ -145,7 +165,14 @@ test('only exact routes and selected event destinations/categories may be collec
   const f = fixture({active: true}); f.choose('allow');
   for (const [name, href] of [['arbitrary', 'https://github.com/Caffoot/Caffoot-Lite'], ['github_repository_click', 'https://github.com/Caffoot/Caffoot-Lite?private=secret'], ['download_link_click', 'https://evil.example.test/']]) f.click(name, href);
   f.click(undefined, undefined, true); assert.equal(f.requests.length, 1);
-  const unknown = fixture({active: true, initial: preference(), url: 'https://caffoot.co.uk/private/'}); unknown.click(); assert.equal(unknown.requests.length, 0);
+  f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1');
+  f.click('download_link_click', 'https://caffoot.co.uk/documentation/installation/');
+  assert.equal(f.requests.length, 1);
+  f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3');
+  assert.equal(f.requests.length, 2);
+  for (const route of ['/private/', '/documentation/v2.2/devices/', '/documentation/v2.2.1/installation/']) {
+    const unknown = fixture({active: true, initial: preference(), url: 'https://caffoot.co.uk' + route}); unknown.click(); assert.equal(unknown.requests.length, 0);
+  }
 });
 test('withdrawal stops future sends and aborts in-flight work including another tab', () => {
   const first = fixture({active: true}); first.choose('allow');
@@ -162,7 +189,7 @@ test('clear-all storage across tabs revokes; foreground rechecks consent even if
   assert.equal(g.requests.length, 1); assert.ok(g.requests[0].options.signal.aborted);
 });
 test('missing, malformed, unsupported, future, expired and extended preferences fail closed', () => {
-  for (const initial of [undefined, 'broken', 'null', '{}', '[]', preference('yes'), preference().replace('"version":2', '"version":3'), preference('allow', Date.UTC(2027, 0, 1), Date.UTC(2027, 6, 1)), preference('allow', Date.UTC(2026, 0, 1), Date.UTC(2026, 6, 1)), JSON.stringify({...JSON.parse(preference()), expiresAt: 9999999999999}), JSON.stringify({...JSON.parse(preference()), ip: 'forbidden'})]) {
+  for (const initial of [undefined, 'broken', 'null', '{}', '[]', preference('yes'), preference().replace('"version":3', '"version":4'), preference('allow', Date.UTC(2027, 0, 1), Date.UTC(2027, 6, 1)), preference('allow', Date.UTC(2026, 0, 1), Date.UTC(2026, 6, 1)), JSON.stringify({...JSON.parse(preference()), expiresAt: 9999999999999}), JSON.stringify({...JSON.parse(preference()), ip: 'forbidden'})]) {
     const f = fixture({active: true, initial}); f.click(); assert.equal(f.requests.length, 0, initial); assert.equal(f.elements['analytics-panel'].hidden, false);
   }
 });

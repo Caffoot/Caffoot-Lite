@@ -110,7 +110,7 @@ def render(repo, output, *, private_preview=False):
 
     def link(destination, label, current=False):
         href = destination
-        event = ' data-analytics-event="download_link_click"' if href == GITHUB+'releases/tag/v1.3.3' else ''
+        event = ' data-analytics-event="download_link_click"' if href in {GITHUB+'releases/tag/v1.3.3', GITHUB+'releases/tag/v'+CURRENT} else ''
         return f'<a href="{escape(href)}"' + (' aria-current="page"' if current else '') + event + f'>{escape(label)}</a>'
 
     def write(name, content):
@@ -146,6 +146,8 @@ def render(repo, output, *, private_preview=False):
             if u.scheme or u.netloc:
                 if t.type == 'image' or value not in public_links:
                     raise ValueError(f'Unsafe remote link: {source}: {value}')
+                if value in {GITHUB+'releases/tag/v1.3.3', GITHUB+'releases/tag/v'+CURRENT}:
+                    t.attrSet('data-analytics-event', 'download_link_click')
                 continue
             target = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(u.path))) if u.path else source
             if target.startswith(('../', '/')) or u.query or '\\' in target:
@@ -241,7 +243,10 @@ def render(repo, output, *, private_preview=False):
         toc = '<ul>' + ('' if selected else '<li>'+a('#browse-guides-by-task', 'Browse Guides By Task')+'</li>') + ''.join('<li'+(' class="toc-sub"' if tag=='h3' else '')+'>'+a('#'+ident, label)+'</li>' for tag, ident, label in headings[source] if tag in ('h2','h3')) + '</ul>'
         sidebar = f'<aside class="feature-sidebar" aria-label="Documentation Navigation"><nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>{toc}</details><details open><summary>Browse v{v} Guides</summary>{browse}</details></nav></aside>'
         hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),a(root,'v'+v),'<span>'+escape(selected['title'] if selected else 'Guide Index')+'</span>'])+'</nav>'+top_anchors+h1[0]+'<p>'+escape(intro)+'</p>'
-        values = dict(title=escape(title), description=escape(title.removesuffix(' | Caffoot Lite') + '. ' + intro if selected else intro), route=page, root='/', robots='noindex,nofollow' if private_preview else 'index,follow', hero=hero, content=content, sidebar=sidebar)
+        seo = selected.get('seo') if selected else None
+        page_title = seo['title'] if seo else title
+        page_description = seo['description'] if seo else (title.removesuffix(' | Caffoot Lite') + '. ' + intro if selected else intro)
+        values = dict(title=escape(page_title), description=escape(page_description), route=page, root='/', robots='noindex,nofollow' if private_preview else 'index,follow', hero=hero, content=content, sidebar=sidebar)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
         write(page+'index.html', result.encode())
     print(f'Rendered {len(metadata[CURRENT]["guides"]) + 1} current guide pages.')
