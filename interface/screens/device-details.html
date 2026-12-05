@@ -137,18 +137,16 @@
 <!-- interface-template:device-details/request-hypervisor-guest-reassignment-1 --><div class="rounded-xl border border-slate-300 dark:border-slate-600 p-3">
                         <label class="form-label" for="virtual-machine-guest-{{slot:0}}">{{slot:1}}</label>
                         <select id="virtual-machine-guest-{{slot:2}}" data-m005-guest="{{slot:3}}" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">
-                            <option value="">Choose an action...</option>
-                            <option value="unassign">Unassign, keep virtual machine and previous host history</option>
-                            <option value="retire">Retire virtual machine, keep history</option>
+                            <option value="">Select destination Hypervisor...</option>
                             {{slot:4}}
                         </select>
                     </div><!-- /interface-template -->
 
 <!-- interface-template:device-details/request-hypervisor-guest-reassignment-2 --><div class="w-full max-w-2xl max-h-full overflow-y-auto rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-6 shadow-2xl space-y-4">
                     <h3 id="hypervisor-selection-title" class="text-lg font-bold">Resolve hosted virtual machines</h3>
-                    <p class="text-sm">Before disabling virtual machine hosting on {{slot:0}}, choose what happens to each assigned virtual machine. Nothing changes until you confirm and save.</p>
+                    <p class="text-sm">Before removing virtual machine hosting on {{slot:0}}, choose another eligible Hypervisor for each assigned virtual machine. To delete a virtual machine, cancel and use its own Device deletion action. Nothing changes until you confirm and save.</p>
                     <div class="space-y-3">{{slot:1}}</div>
-                    <p class="text-sm">Reassignment changes the inventory host reference only. It does not move a real virtual machine. Retiring does not delete its record.</p>
+                    <p class="text-sm">Migration changes the inventory host reference only. It does not move a real virtual machine. Power status and previous host history are retained.</p>
                     <div class="flex flex-wrap justify-end gap-3">
                         <button type="button" data-action="cancel" class="h-11 px-4 rounded-xl border border-slate-400 caffoot-modal-cancel">Keep Editing</button>
                         <button type="button" data-action="confirm" class="h-11 px-4 rounded-xl bg-rose-700 text-white font-bold">Confirm Guest Decisions</button>

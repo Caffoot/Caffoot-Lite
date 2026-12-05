@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import COLLECTIONS, reconstruct_inventory
+from .device_saves import require_host_guests_resolved
 from .ipam_validation import ip_belongs_to_subnet
 from .subnet_validation import validate_subnet_mutation
 from .normalisation_validation import (_number, validate_normalisation_devices,
@@ -440,6 +441,7 @@ def remove_linked_rack_shelf(connection, account_id, shelf_id, expected_shelf, d
             record = dict(previous)
             if item["action"] == "retire":
                 record.update(status="Retired", rackId="", rackShelfAccessoryId="")
+                require_host_guests_resolved(state["devices"], previous, record)
             else:
                 if (not isinstance(item["rackId"], str) or not isinstance(item["shelfId"], str)
                         or not item["rackId"] or not item["shelfId"] or item["shelfId"] == shelf_id):

@@ -86,65 +86,83 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
 
     def test_host_guest_relationships(self):
-        host = self.device('host', type='Server - Physical', typeDetails=dict(serverService_Hypervisor=True))
-        guest = self.device('guest', type='Server - Virtual', isVirtual=True, virtualHostId='host',
-                            virtualPlatform='KVM', mountType='Not Applicable')
+        host = self.device('host', type='Server - Physical',
+                           typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM'))
+        vm = dict(type='Server - Virtual', isVirtual=True, virtualHostId='host',
+                  virtualPlatform='KVM', mountType='Not Applicable', status='Powered Off')
+        guest = self.device('guest', **vm)
+        # New VMs need an eligible host and an explicitly recorded power status.
+        for invalid in (dict(vm, virtualHostId=''), dict(vm, virtualHostId='missing'),
+                        dict(vm, status='Active'), dict(vm, virtualPlatform='Other')):
+            self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                                  dict({**guest, **invalid}, id='invalid', name='invalid'))
+        revision = self.reserve('guest')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'guest', revision, dict(guest, virtualHostId=''))
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'guest', revision, dict(guest, status='Retired'))
+        save_reserved_device(self.database, self.owner, 'guest', revision,
+                             dict(guest, status='Powered On'))
+        guest = dict(guest, status='Powered On')
         revision = self.reserve('host')
-        # Host and guest changes must either succeed together or both remain unchanged.
-        # A host cannot be deleted while any current guest has no resolution.
+        for change in (dict(host, status='Retired'),
+                       dict(host, typeDetails=dict(serverService_Hypervisor=False))):
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'host', revision, change)
         self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
                               'host', revision)
-        history = [dict(hostId='host', action='retire')]
-        related = [dict(deviceId='guest', revision=99,
-                        record=dict(guest, status='Retired', virtualHostId='', previousVirtualHosts=history))]
-        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
-                              'host', revision, related_devices=related)
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
-                              'host', revision, dict(host, name='Renamed host'), related_devices=related)
-        related[0]['revision'] = 0
-        save_reserved_device(self.database, self.owner, 'host', revision, dict(host, name='Renamed host'), related_devices=related)
-        records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
-        self.assertEqual(records['host']['name'], 'Renamed host')
-        self.assertEqual(records['guest']['status'], 'Retired')
-        self.assertEqual(records['guest']['virtualHostId'], '')
-        self.assertEqual(records['guest']['previousVirtualHosts'], history)
-
-        # Resolve all current guests together, preserving existing history and unrelated legacy references.
+        # Existing resolutions can only migrate, not unassign or retire.
+        for action in ('unassign', 'retire'):
+            related = [dict(deviceId='guest', revision=1, record=dict(
+                guest, virtualHostId='', previousVirtualHosts=[dict(hostId='host', action=action)]))]
+            self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                                  'host', revision, related_devices=related)
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'host', revision, dict(host, status='Retired'), related_devices=related)
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'type', 'rename', 'Server - Physical', 'Former Server', ['host'])
+        second = self.device('second', **vm)
         destination = self.device('destination', type='Server - Physical',
                                   typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='Proxmox VE'))
-        legacy = self.device('legacy-guest', type='Server - Virtual', isVirtual=True,
-                             virtualHostId='historical-host', virtualPlatform='KVM', mountType='Not Applicable')
-        guests = [self.device(identity, type='Server - Virtual', isVirtual=True, virtualHostId='host',
-                              virtualPlatform='KVM', mountType='Not Applicable',
-                              previousVirtualHosts=[dict(hostId='older-host', action='unassign')])
-                  for identity in ('unassigned', 'reassigned', 'retired')]
-        decisions = [dict(item, virtualHostId='', previousVirtualHosts=item['previousVirtualHosts'] +
-                          [dict(hostId='host', action=action)])
-                     for item, action in zip(guests, ('unassign', 'host:destination', 'retire'))]
-        decisions[1].update(virtualHostId='destination', virtualPlatform='Proxmox VE',
-                            previousVirtualPlatforms=[dict(hostId='host', platform='KVM')])
-        decisions[2]['status'] = 'Retired'
-        changes = [dict(deviceId=item['id'], revision=0, record=item) for item in decisions]
-        revision = self.reserve('host')
+        # Simulate an existing historical record without creating a new orphan through the API.
+        import json
+        legacy = dict(guest, id='legacy', name='legacy', virtualHostId='missing', status='Active')
+        self.database.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)",
+                              ('legacy', 'legacy', json.dumps(legacy), 99))
+        self.database.commit()
+        legacy_revision = self.reserve('legacy')
+        save_reserved_device(self.database, self.owner, 'legacy', legacy_revision,
+                             dict(legacy, notes='Historical edit'))
+        decision = dict(guest, virtualHostId='destination', virtualPlatform='Proxmox VE',
+                        previousVirtualHosts=[dict(hostId='host', action='host:destination')],
+                        previousVirtualPlatforms=[dict(hostId='host', platform='KVM')])
+        second_decision = dict(second, virtualHostId='destination', virtualPlatform='Proxmox VE',
+                               previousVirtualHosts=decision['previousVirtualHosts'],
+                               previousVirtualPlatforms=decision['previousVirtualPlatforms'])
+        related = [dict(deviceId='guest', revision=1, record=decision),
+                   dict(deviceId='second', revision=0, record=second_decision)]
         self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
-                              'host', revision, related_devices=changes[:-1])
-        # A supplied change is not necessarily a valid resolution.
-        for invalid in (dict(decisions[0], virtualHostId='host'),
-                        dict(decisions[0], previousVirtualHosts=[]),
-                        dict(decisions[0], status='Retired'),
-                        dict(decisions[1], virtualHostId='historical-host',
-                             previousVirtualHosts=guests[1]['previousVirtualHosts'] +
-                             [dict(hostId='host', action='host:historical-host')]),
-                        dict(decisions[1], virtualPlatform='KVM')):
-            rejected = [dict(change, record=invalid) if change['deviceId'] == invalid['id'] else change
-                        for change in changes]
+                              'host', revision, related_devices=related[:1])
+        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+                              'host', revision, related_devices=[dict(related[0], revision=99), related[1]])
+        for invalid in (dict(decision, virtualHostId='host'), dict(decision, virtualPlatform='KVM'),
+                        dict(decision, status='Powered Off'), dict(decision, previousVirtualHosts=[])):
             self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
-                                  'host', revision, related_devices=rejected)
-        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', revision, related_devices=changes))
+                                  'host', revision, related_devices=[dict(related[0], record=invalid), related[1]])
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', revision,
+                                              related_devices=related))
         records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
-        expected = [dict(guest, status='Retired', virtualHostId='', previousVirtualHosts=history),
-                    destination, legacy, *decisions]
-        self.assertEqual(records, {item['id']: item for item in expected})
+        self.assertEqual(records, {'guest': decision, 'second': second_decision,
+                                   'destination': destination, 'legacy': dict(legacy, notes='Historical edit')})
+        # An individually deleted VM releases its host relationship. A protected
+        # or remaining guest still prevents retirement of the destination.
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'guest', self.reserve('guest')))
+        revision = self.reserve('destination')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'destination', revision, dict(destination, status='Retired'))
+        self.assertTrue(delete_reserved_device(self.database, self.owner, 'second', self.reserve('second')))
+        save_reserved_device(self.database, self.owner, 'destination', revision,
+                             dict(destination, status='Retired'))
 
     def test_catalogues_and_dependent_records(self):
         self.device(location='Office')

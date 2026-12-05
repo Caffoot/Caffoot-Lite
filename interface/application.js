@@ -1770,7 +1770,7 @@ function hierarchyValidateTypes(subnets) {
             const reports={
                 devices: [
                     ['Hostname','Primary IP','Status','Type','Location','Manufacturer','Model','Serial Number','Rack','U Start','U End','IP Reserved'],
-                    ...data.devices.map(d=>[d.name,d.primaryIp,d.status||'Active',d.type,d.location,d.manufacturer,d.model,d.serialNumber,
+                    ...data.devices.map(d=>[d.name,d.primaryIp,recordedDeviceStatus(d),d.type,d.location,d.manufacturer,d.model,d.serialNumber,
                         appState.racks.find(r=>r.id===d.rackId)?.name||'',d.rackUStart,d.rackUEnd,d.ipReserved?'Yes':'No'])
                 ],
                 subnets: [
@@ -1827,8 +1827,9 @@ function hierarchyValidateTypes(subnets) {
             const subnets = Array.isArray(appState.subnets) ? appState.subnets : [];
             const allocations = isPlainObject(appState.ipAllocations) ? appState.ipAllocations : {};
 
-            const activeDevices = devices.filter(d => (d.status || 'Active').toLowerCase() === 'active').length;
-            const inactiveDevices = devices.length - activeDevices;
+            const activeDevices = devices.filter(d => !isRecordedVirtualMachine(d) && (d.status || 'Active').toLowerCase() === 'active').length;
+            const poweredOnDevices = devices.filter(d=>isRecordedVirtualMachine(d)&&d.status==='Powered On').length;
+            const inactiveDevices = devices.length - activeDevices - poweredOnDevices;
             const assignedIps = Object.values(allocations).filter(a => a?.status === 'Assigned').length;
             const reservedIps = Object.values(allocations).filter(a => a?.status === 'Reserved').length;
             const totalTrackedIps = Object.keys(allocations).length;
@@ -1935,8 +1936,8 @@ function hierarchyValidateTypes(subnets) {
                 renderInterfaceTemplate("racks/rack-cards-1",[escapeHtml(rack.id),escapeHtml(rack.name),Number(rack.heightU) || 0])).join('') : '<p class="db-muted">No racks configured yet.</p>';
 
             const recentDevices = devices.slice().reverse().slice(0, 6);
-            const recentDeviceRows = recentDevices.slice(0,3).map(d=>renderInterfaceTemplate("devices/recent-device-rows-1",[escapeHtml(d.name),escapeHtml(d.type||'Device'),escapeHtml(d.primaryIp||'No primary IP'),String(d.status||'Active').toLowerCase()==='active'?'db-good':'',escapeHtml(d.status||'Active')])).join('')||'<p class="db-muted">No devices configured yet.</p>';
-            const deviceRows = recentDevices.length ? recentDevices.map(device => renderInterfaceTemplate("devices/device-rows-1",[getCategoryIcon(device.type),escapeHtml(device.name),escapeHtml(device.type || 'Device'),escapeHtml(device.primaryIp || 'No primary IP'),String(device.status).toLowerCase() === 'active' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',escapeHtml(device.status || 'Active')])).join('') : renderInterfaceTemplate("devices/device-rows-2",[]);
+            const recentDeviceRows = recentDevices.slice(0,3).map(d=>renderInterfaceTemplate("devices/recent-device-rows-1",[escapeHtml(d.name),escapeHtml(d.type||'Device'),escapeHtml(d.primaryIp||'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(d))?'db-good':'',escapeHtml(recordedDeviceStatus(d))])).join('')||'<p class="db-muted">No devices configured yet.</p>';
+            const deviceRows = recentDevices.length ? recentDevices.map(device => renderInterfaceTemplate("devices/device-rows-1",[getCategoryIcon(device.type),escapeHtml(device.name),escapeHtml(device.type || 'Device'),escapeHtml(device.primaryIp || 'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(device)) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',escapeHtml(recordedDeviceStatus(device))])).join('') : renderInterfaceTemplate("devices/device-rows-2",[]);
 
             const typeRows = topTypes.length ? topTypes.map(([type, count]) => renderInterfaceTemplate("dashboard/type-rows-1",[escapeHtml(publicDeviceTypeName(type)),escapeHtml(publicDeviceTypeName(type)),Math.round((count / maxTypeCount) * 100),count])).join('') : renderInterfaceTemplate("dashboard/type-rows-2",[]);
 
@@ -1944,7 +1945,7 @@ function hierarchyValidateTypes(subnets) {
 
             // Visual insights are computed from current application state.
             const insightSegment = (label, value, total, colour) => renderInterfaceTemplate("dashboard/insight-segment-1",[colour,escapeHtml(label),value,total ? Math.round(value / total * 100) : 0]);
-            const statusCounts = devices.reduce((map, d) => { const key = String(d.status || 'Active').trim() || 'Active'; map[key] = (map[key] || 0) + 1; return map; }, {});
+            const statusCounts = devices.reduce((map, d) => { const key = recordedDeviceStatus(d); map[key] = (map[key] || 0) + 1; return map; }, {});
             const statusEntries = Object.entries(statusCounts).sort((a,b) => b[1] - a[1]);
             const statusColours = ['#059669','#3b82f6','#f59e0b','#64748b','#a855f7','#e11d48'];
             const statusGradient = statusEntries.length && devices.length ? `conic-gradient(${statusEntries.map(([name,count],i) => {
@@ -1977,7 +1978,7 @@ function hierarchyValidateTypes(subnets) {
             const tabs=[['overview','Overview','i-grid'],['insights','Network Insights','i-network'],['activity','Activity & Alerts','i-history']];
             if(lifecycleDashboard) tabs.push(['lifecycle','Lifecycle','i-history']);
             return filterDashboardReadAccess(renderInterfaceTemplate("dashboard/render-dashboard-html-10",[window.nextMfaEnrolled === false ? renderInterfaceTemplate("dashboard/render-dashboard-html-1",[]) : '',tabs.map(([id,label,icon])=>renderInterfaceTemplate("dashboard/render-dashboard-html-2",[id,id,activeDashboardTab===id,activeDashboardTab===id?'0':'-1',activeDashboardTab===id?'active':'',id,icon,label])).join(''),activeDashboardTab==='overview'?'':'hidden',[
-                                ['Devices', devices.length, `${activeDevices} active · ${inactiveDevices} other`, 'i-box', 'tab-devices'],
+                                ['Devices', devices.length, `${activeDevices} active${devices.some(isRecordedVirtualMachine)?' · '+poweredOnDevices+' powered on':''} · ${inactiveDevices} other`, 'i-box', 'tab-devices'],
                                 ['IP Addresses', totalTrackedIps, `${assignedIps} assigned · ${reservedIps} reserved`, 'i-network', 'tab-ipam'],
                                 ['Subnets', subnets.length, 'Managed networks', 'i-network', 'tab-ipam'],
                                 ['Racks', racks.length, `${readSections.Devices?rackedDevices+' mounted devices':'Saved racks'}`, 'i-rack', 'dashboard-racks-overview']
@@ -2351,7 +2352,7 @@ function hierarchyValidateTypes(subnets) {
                 (!deviceServiceFilter || d.typeDetails?.[deviceServiceFilter] === true) &&
                 (!deviceMissingFilter || (deviceMissingFilter==='ip' ? !String(d.primaryIp||'').trim() : deviceMissingFilter==='type' ? (!String(d.type||'').trim() || d.type==='Unknown') : deviceMissingFilter==='location' ? (!String(d.location||'').trim() || d.location==='Unknown') : false)) &&
                 (!deviceTypeFilter || d.type === deviceTypeFilter) &&
-                (!deviceStatusFilter || (d.status || 'Active') === deviceStatusFilter) &&
+                (!deviceStatusFilter || recordedDeviceStatus(d) === deviceStatusFilter) &&
                 (!deviceAssignmentFilter || (deviceAssignmentFilter === 'assigned' ? Boolean(d.primaryIp && appState.subnets.some(n => (!n.kind || n.kind === 'network') && ipBelongsToSubnet(d.primaryIp,n.cidr))) : !d.primaryIp || !appState.subnets.some(n => (!n.kind || n.kind === 'network') && ipBelongsToSubnet(d.primaryIp,n.cidr)))) &&
                 (!deviceLocationFilter || (d.location || 'Unknown') === deviceLocationFilter) &&
                 (!deviceMountFilter || (deviceMountFilter === 'racked' ? validRackIds.has(String(d.rackId)) : !validRackIds.has(String(d.rackId)))) &&
@@ -2961,7 +2962,7 @@ function hierarchyValidateTypes(subnets) {
                                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                                 const max=Math.max(1,...groups.map(g=>g[1]));
                                 return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(name),count,escapeHtml(name),count,field==='type'?'orange':'blue',(count/max)*100])).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
-                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Mounting Methods','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>a.localeCompare(b)).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),['Active','Maintenance','Retired'].map(v=>`<option value="${v}" ${deviceStatusFilter===v?'selected':''}>${v}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+deviceServiceFilter:deviceMissingFilter?({ip:'Missing Primary IP',type:'Missing Device Type',location:'Missing Location'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Mounting Method'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP address ↑'],['ip-desc','IP address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
+                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Mounting Methods','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>a.localeCompare(b)).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+deviceServiceFilter:deviceMissingFilter?({ip:'Missing Primary IP',type:'Missing Device Type',location:'Missing Location'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Mounting Method'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP address ↑'],['ip-desc','IP address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
                                     const rack = appState.racks.find(r => String(r.id) === String(d.rackId));
                                     const isUnknownLocation = !d.location || d.location === 'Unknown' || !getUniqueDeviceLocations().includes(d.location);
                                     // A valid rack placement does not imply a known physical room/site.
@@ -2971,7 +2972,7 @@ function hierarchyValidateTypes(subnets) {
                                         Number(d.rackUEnd) <= Number(rack.heightU);
                                     const locationNeedsAttention = isUnknownLocation && !hasValidRackPlacement;
                                     const locText = isUnknownLocation ? 'Unknown' : d.location;
-                                    return renderInterfaceTemplate("devices/render-devices-html-4",[escapeHtml(d.id),escapeHtml(d.name),escapeHtml(d.serialNumber ? 'S/N '+d.serialNumber : rack ? rack.name+' · '+(d.face||'front') : d.mountType || 'Not in rack'),d.type==='Server - Virtual'?'vm':'',escapeHtml(publicDeviceTypeName(d.type)),escapeHtml(locText),locationNeedsAttention ? '<div class="device-detail" style="color:var(--theme-warning-text,#b26449)">Needs attention</div>' : '',escapeHtml(d.primaryIp || 'None'),d.status === 'Retired' ? 'retired' : d.status === 'Maintenance' ? 'maintenance' : '',escapeHtml(d.status || 'Active'),escapeHtml([d.manufacturer,d.model].filter(Boolean).join(' ') || '—'),escapeHtml(d.id),assignSupplier ?
+                                    return renderInterfaceTemplate("devices/render-devices-html-4",[escapeHtml(d.id),escapeHtml(d.name),escapeHtml(d.serialNumber ? 'S/N '+d.serialNumber : rack ? rack.name+' · '+(d.face||'front') : d.mountType || 'Not in rack'),d.type==='Server - Virtual'?'vm':'',escapeHtml(publicDeviceTypeName(d.type)),escapeHtml(locText),locationNeedsAttention ? '<div class="device-detail" style="color:var(--theme-warning-text,#b26449)">Needs attention</div>' : '',escapeHtml(d.primaryIp || 'None'),d.status === 'Retired' ? 'retired' : ['Maintenance','Powered Off'].includes(d.status) ? 'maintenance' : '',escapeHtml(recordedDeviceStatus(d)),escapeHtml([d.manufacturer,d.model].filter(Boolean).join(' ') || '—'),escapeHtml(d.id),assignSupplier ?
                                         `<td class="equipment-supplier-select"><input type="checkbox" data-select-device-supplier="${escapeHtml(d.id)}" aria-label="Select ${escapeHtml(d.name)}"></td>` : '']);
                                 }).join(''),getVisibleDevices().length === 0 ? renderInterfaceTemplate("devices/render-devices-html-5",[appState.devices.length?'No matching devices':'Your inventory is empty',appState.devices.length?'Try another search or remove your filters.':'Add your first device to get started.',appState.devices.length?'clear-device-filters':'open-device-modal',appState.devices.length?'Clear search and filters':'Add Device',appState.devices.length?'':'btn btn-primary',assignSupplier?8:7]) : '','hidden','',
                 assignSupplier ? '<button type="button" class="btn btn-outline" id="assign-device-supplier" disabled>Assign Supplier</button>' : '',
@@ -5184,7 +5185,7 @@ function openIpModal(ip) {
                 (recordedSupplier.id && nextDeviceBridge?.canReadSuppliers()
                     ? `<button type="button" class="btn btn-outline" data-device-supplier-link="${safe(recordedSupplier.id)}">View Supplier</button>` : '') : '';
             const section = (title, icon, body, full=false, subtitle='', rawBody=false) => renderInterfaceTemplate("devices/section-3",[full?' full':'',icon,escapeHtml(title),subtitle?renderInterfaceTemplate("devices/section-1",[escapeHtml(subtitle)]):'',rawBody?body:renderInterfaceTemplate("devices/section-2",[body])]);
-            const status = d.status || 'Active';
+            const status = recordedDeviceStatus(d);
             const detailRows = buildDeviceDetailRows(d, field);
             const activeFields = new Set(getDetailFieldsForDeviceType(d.type));
             const suggestedSoftware=new Set(getDeviceSoftwareSuggestions(d.type,d.typeDetails||{}).map(item=>item.key));
@@ -5211,7 +5212,7 @@ function openIpModal(ip) {
                 : '';
             const hostingSection = d.type === 'Server - Physical'
                 ? section('Hosted Virtual Machines', 'fa-server', hostedGuests.length
-                    ? hostedGuests.map(guest => renderInterfaceTemplate("devices/hosting-section-1",[safe(guest.name || guest.id),safe(publicDeviceTypeName(guest.type || 'Virtual Machine')),safe(guest.status || 'Active'),guest.primaryIp ? ' · ' + safe(guest.primaryIp) : '',safe(guest.id),safe(guest.name || guest.id)])).join('') + '<div class="device-review-quiet">Existing host–guest relationships remain unchanged.</div>'
+                    ? hostedGuests.map(guest => renderInterfaceTemplate("devices/hosting-section-1",[safe(guest.name || guest.id),safe(publicDeviceTypeName(guest.type || 'Virtual Machine')),safe(recordedDeviceStatus(guest)),guest.primaryIp ? ' · ' + safe(guest.primaryIp) : '',safe(guest.id),safe(guest.name || guest.id)])).join('') + '<div class="device-review-quiet">Existing host–guest relationships remain unchanged.</div>'
                     : '<p class="device-review-quiet">No hosted virtual machines recorded.</p>', true, 'Guests are linked to this physical server.', true)
                 : d.type === 'Server - Virtual'
                     ? section('Physical Host', 'fa-server', renderInterfaceTemplate("devices/hosting-section-2",[safe(d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned'),d.virtualHostId && appState.devices.some(host => host.id === d.virtualHostId) ? `<button type="button" data-action="view-hosted-virtual-machine" data-id="${safe(d.virtualHostId)}" class="btn btn-outline">View Host</button>` : '']),true,'A virtual machine is hosted by a physical hypervisor.',true)
@@ -5320,7 +5321,7 @@ function openIpModal(ip) {
                 location:source.location || '', mountType:(source.isVirtual === true || source.type === 'Server - Virtual') ? 'Not Applicable' : (mounted ? 'Rack Mounted' : (source.mountType || 'Desktop')),
                 rackId:mounted||source.rackShelfAccessoryId ? source.rackId || '' : '', rackShelfAccessoryId:source.rackShelfAccessoryId||'', face:source.face || 'front',
                 rackUHeight:height, rackUStart:1, ipReserved:!!source.ipReserved,
-                status:source.status || 'Active', manufacturer:source.manufacturer || '',
+                status:isRecordedVirtualMachine(source) ? '' : (source.status || 'Active'), manufacturer:source.manufacturer || '',
                 model:source.model || '', serialNumber:'', notes:source.notes || '',
                 // #164: Copy VM host/platform and allocations into the editable draft.
                 // The new record still requires an eligible host on save; legacy exemptions do not carry over.
@@ -5518,6 +5519,47 @@ function openIpModal(ip) {
             if(!await nextSettingsBridge.save('hardwareCatalogue')){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;showToast('Could not save the catalogue.','error');return;}
             openHardwareCatalogueManager();
         }
+        function isRecordedVirtualMachine(device) {
+            return !!device && (device.isVirtual === true || ['Server - Virtual','Virtual Machine'].includes(device.type));
+        }
+        function isEligiblePhysicalHypervisor(device) {
+            return device?.type === 'Server - Physical' && !isRecordedVirtualMachine(device) && device.status !== 'Retired' &&
+                (device.typeDetails?.serverService_Hypervisor === true || device.serverService_Hypervisor === true);
+        }
+        function recordedDeviceStatus(device) {
+            if (!isRecordedVirtualMachine(device)) return device.status || 'Active';
+            if (['Powered On','Powered Off'].includes(device.status)) return device.status;
+            return (device.status || 'Not recorded') + ' (historical VM status)';
+        }
+        function deviceStatusOptions(virtual, device, draftStatus) {
+            const status = draftStatus ?? device?.status;
+            const option = (value,label,selected) => '<option value="'+escapeHtml(value)+'" '+(selected?'selected':'')+'>'+escapeHtml(label)+'</option>';
+            if (!virtual) return ['Active','Maintenance','Retired'].map(value=>option(value,value,(device ? status||'Active' : 'Active')===value)).join('');
+            const powerStatuses = ['Powered On','Powered Off'];
+            const legacy = device && !powerStatuses.includes(device.status);
+            const selected = powerStatuses.includes(status) ? status : legacy ? '__keep_legacy_status__' : '';
+            return (legacy ? option('__keep_legacy_status__',recordedDeviceStatus(device),selected==='__keep_legacy_status__')
+                : device ? '' : option('','Select power status...',selected==='')) +
+                powerStatuses.map(value=>option(value,value,selected===value)).join('');
+        }
+        function syncDeviceStatusControl() {
+            const select = document.getElementById('dev-status');
+            const form = document.querySelector('[data-device-form="true"]');
+            if (!select || !form || select.tagName !== 'SELECT') return;
+            const virtual = isVirtualDeviceForm(), deployment = virtual ? 'virtual' : 'physical';
+            const existing = !!form.dataset.deviceId;
+            if (!existing && select.dataset.deployment && select.dataset.deployment !== deployment)
+                select.innerHTML = deviceStatusOptions(virtual,null);
+            select.dataset.deployment = deployment;
+            const field = select.parentElement;
+            field.hidden = !existing && !virtual;
+            field.classList.toggle('hidden', !existing && !virtual);
+            select.required = virtual && !existing;
+            const help = field.querySelector('small,p');
+            if (help) help.textContent = virtual
+                ? 'Record the power status only. A powered-off virtual machine remains configured on its physical host.'
+                : 'Retiring a device does not automatically release its IP or rack position.';
+        }
         function isVirtualDeviceForm(){
             const deployment=document.getElementById('dev-deployment');
             return deployment ? deployment.value==='virtual' : document.getElementById('dev-type')?.value==='Server - Virtual';
@@ -5525,6 +5567,7 @@ function openIpModal(ip) {
         function updateVirtualHardwareFieldVisibility(){
             const type=document.getElementById('dev-type')?.value || '';
             const virtual=isVirtualDeviceForm();
+            syncDeviceStatusControl();
             // VM placement belongs to the host. Retain historical values in storage.
             const mounting=document.getElementById('device-form-mounting-options');
             if(mounting){
@@ -7273,7 +7316,25 @@ function openIpModal(ip) {
                 for(const [id,text] of Object.entries(sourceLabels)){
                     const label=form.querySelector('label[for="'+id+'"]');
                     if(label){label.textContent=text;if(form.querySelector('#'+id)?.required){const mark=document.createElement('span');mark.className='required-mark';mark.textContent=' *';label.append(mark);}}
-                    if(id==='dev-virtual-host'){const help=document.createElement('small');help.textContent='Required for new virtual machines; existing legacy assignments are preserved.';label.parentElement.append(help);}
+                    if(id==='dev-virtual-host'){
+                        const help=document.createElement('small');
+                        const record=getDeviceById(form.dataset.deviceId);
+                        const select=form.querySelector('#dev-virtual-host');
+                        if(record && isRecordedVirtualMachine(record)){
+                            const current=getDeviceById(record.virtualHostId);
+                            const currentName=current?.name || (record.virtualHostId ? 'Missing or legacy host (retained)' : 'No host recorded (historical)');
+                            select.options[0].textContent='Keep current host';
+                            select.hidden=select.options.length===1;
+                            select.disabled=select.hidden;
+                            help.textContent='Current host: '+currentName+'. '+(select.hidden
+                                ? 'No other eligible Hypervisor is available.'
+                                : 'Select another eligible Hypervisor only to record a migration.');
+                        }else{
+                            select.options[0].textContent='Select a physical Hypervisor host...';
+                            help.textContent='Required for new virtual machines.';
+                        }
+                        label.parentElement.append(help);
+                    }
                 }
                 form.id = 'device-editor-form';
                 form.dataset.originalPlatform=String(deviceDetailFormValues.softwarePlatform??'');
@@ -7312,11 +7373,13 @@ function openIpModal(ip) {
             const requestedType = draft?.type ?? device?.type ?? '';
             const selectableType = type => !deviceTypeAvailability.archived.includes(type) || device?.type === type;
             const currentType = selectableType(requestedType) ? requestedType : '';
-            const hasEligiblePhysicalHost = appState.devices.some(d => d.type === 'Server - Physical' && d.status !== 'Retired' && (d.typeDetails?.serverService_Hypervisor === true || d.serverService_Hypervisor === true));
+            const hasEligiblePhysicalHost = appState.devices.some(isEligiblePhysicalHypervisor);
             // Keep legacy virtual types selectable when editing, even without a current host.
             const availableFormTypes = types.filter(t => t !== 'Server - Virtual' && selectableType(t));
-            const isExistingVirtual = (draft?.isVirtual ?? device?.isVirtual) === true || currentType === 'Server - Virtual';
+            const isExistingVirtual = (draft?.isVirtual ?? device?.isVirtual) === true || ['Server - Virtual','Virtual Machine'].includes(currentType);
             const vmPurposes = [['Server','Server - Virtual'],['Desktop','Desktop'],['Firewall','Firewall'],['Router','Router'],['NAS','NAS'],['Wireless LAN Controller','Wireless LAN Controller']].filter(([,type])=>selectableType(type));
+            if(device && isExistingVirtual && !vmPurposes.some(([,type])=>type===currentType))
+                vmPurposes.push([currentType+' (historical)',currentType]);
             deviceDetailFormValues = {...(draft?.typeDetails ?? device?.typeDetails ?? {})};
             const sourceRecord=device||(isDuplicate?getDeviceById(draft.duplicatedFrom):null);
             deviceEditorSoftwareSource=sourceRecord?JSON.parse(JSON.stringify(sourceRecord)):null;
@@ -7337,9 +7400,10 @@ function openIpModal(ip) {
             const currentSubnet = draft?.subnetId ? appState.subnets.find(s => s.id === draft.subnetId) : (device?.primaryIp ? getSubnetForIp(device.primaryIp) : null);
             const currentHeight = draft?.rackUHeight || (device?.rackUStart && device?.rackUEnd ? Math.max(1, Number(device.rackUEnd) - Number(device.rackUStart) + 1) : 1);
             const retainedHostId = draft?.virtualHostId ?? device?.virtualHostId ?? '';
-            const missingLegacyHost = device && isExistingVirtual && retainedHostId && retainedHostId===device.virtualHostId &&
-                !appState.devices.some(host=>host.id===retainedHostId&&host.type==='Server - Physical');
-            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server' ? publicDeviceTypeName(currentType) : currentType === 'Server - Virtual' || currentType === 'Server - Physical' ? 'Server' : currentType)]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device?.type === 'Server - Virtual' ? '(legacy assignments preserved)' : '(required)',appState.devices.filter(x=>x.id!==(device?.id||'')&&x.type==='Server - Physical'&&((x.status!=='Retired'&&(x.typeDetails?.serverService_Hypervisor===true||x.serverService_Hypervisor===true))||x.id===(draft?.virtualHostId??device?.virtualHostId??''))).map(x=>'<option value="'+escapeHtml(x.id)+'" '+((draft?.virtualHostId ?? device?.virtualHostId ?? '')===x.id?'selected':'')+'>'+escapeHtml(x.name)+(x.status==='Retired'||!(x.typeDetails?.serverService_Hypervisor===true||x.serverService_Hypervisor===true)?' (existing legacy assignment)':'')+'</option>').join('')+(missingLegacyHost?'<option value="'+escapeHtml(retainedHostId)+'" selected>Missing or legacy host (retained)</option>':''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),device ? renderInterfaceTemplate("device-details/open-device-modal-4",[['Active','Maintenance','Retired'].map(v=>`<option value="${v}" ${(draft?.status ?? device?.status ?? 'Active')===v?'selected':''}>${v}</option>`).join('')]) : '<input type="hidden" id="dev-status" value="Active">',escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware'),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
+            const hostOptions = appState.devices.filter(host=>isEligiblePhysicalHypervisor(host) &&
+                host.id !== device?.id && (!device || host.id !== device.virtualHostId));
+            const destinationHostId = device && retainedHostId === device.virtualHostId ? '' : retainedHostId;
+            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server' ? publicDeviceTypeName(currentType) : currentType === 'Server - Virtual' || currentType === 'Server - Physical' ? 'Server' : currentType)]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware'),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
             const tabbedDeviceForm = document.querySelector('[data-device-form="true"]');
             if(tabbedDeviceForm&&isDuplicate)tabbedDeviceForm.dataset.duplicateSourceId=draft.duplicatedFrom;
             if (tabbedDeviceForm && draft?.activeDeviceTab) tabbedDeviceForm.dataset.initialDeviceTab = draft.activeDeviceTab;
@@ -7463,7 +7527,7 @@ function openIpModal(ip) {
                 subnetBlock:document.getElementById('dev-block')?.value||'',
                 primaryIp: document.getElementById('dev-ip')?.value || '',
                 ipReserved: !!document.getElementById('dev-ip-reserved')?.checked,
-                status: document.getElementById('dev-status')?.value || 'Active',
+                status: document.getElementById('dev-status')?.value ?? 'Active',
                 manufacturer: document.getElementById('dev-manufacturer')?.value || '',
                 model: document.getElementById('dev-model')?.value || '',
                 virtualPlatform: document.getElementById('dev-virtual-platform')?.value || '',
@@ -7587,16 +7651,19 @@ function openIpModal(ip) {
         function requestHypervisorGuestReassignment(hostName, guests, hostId) {
             if (document.getElementById('hypervisor-selection-dialog')) return Promise.resolve(null);
             return new Promise(resolve => {
-                const candidates = appState.devices.filter(device =>
-                    device.id !== hostId && device.type === 'Server - Physical' && device.status !== 'Retired' &&
-                    (device.typeDetails?.serverService_Hypervisor === true || device.serverService_Hypervisor === true));
+                const candidates = appState.devices.filter(device => device.id !== hostId && isEligiblePhysicalHypervisor(device));
+                if (!candidates.length) {
+                    showToast('No other eligible Hypervisor exists. Delete each hosted virtual machine individually before removing hosting.','error');
+                    resolve(null);
+                    return;
+                }
                 const overlay = document.createElement('div');
                 overlay.id = 'hypervisor-selection-dialog';
                 overlay.setAttribute('role', 'dialog');
                 overlay.setAttribute('aria-modal', 'true');
                 overlay.setAttribute('aria-labelledby', 'hypervisor-selection-title');
                 overlay.className = 'absolute inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 rounded-2xl';
-                overlay.innerHTML = renderInterfaceTemplate("device-details/request-hypervisor-guest-reassignment-2",[escapeHtml(hostName),guests.map((guest,index)=>renderInterfaceTemplate("device-details/request-hypervisor-guest-reassignment-1",[index,escapeHtml(guest.name||guest.id),index,index,candidates.map(host=>'<option value="host:'+escapeHtml(host.id)+'">Reassign to '+escapeHtml(host.name||host.id)+'</option>').join('')])).join('')]);
+                overlay.innerHTML = renderInterfaceTemplate("device-details/request-hypervisor-guest-reassignment-2",[escapeHtml(hostName),guests.map((guest,index)=>renderInterfaceTemplate("device-details/request-hypervisor-guest-reassignment-1",[index,escapeHtml(guest.name||guest.id),index,index,candidates.map(host=>'<option value="host:'+escapeHtml(host.id)+'">Migrate to '+escapeHtml(host.name||host.id)+'</option>').join('')])).join('')]);
                 const content = document.getElementById('modal-content');
                 if (content && !content.closest('.hidden')) {
                     if (getComputedStyle(content).position === 'static') content.style.position = 'relative';
@@ -7611,7 +7678,7 @@ function openIpModal(ip) {
                     if (action !== 'confirm') return;
                     const choices = [...overlay.querySelectorAll('[data-m005-guest]')].map(el=>el.value);
                     if (choices.some(value=>!value)) return showToast('Choose an action for every virtual machine.', 'error');
-                    if (choices.some(value=>value.startsWith('host:') && !candidates.some(host=>host.id===value.slice(5))))
+                    if (choices.some(value=>!value.startsWith('host:') || !candidates.some(host=>host.id===value.slice(5))))
                         return showToast('A selected destination host is no longer eligible.', 'error');
                     finish(choices);
                 });
@@ -7627,6 +7694,27 @@ function openIpModal(ip) {
                 (content && !content.closest('.hidden') ? content : document.body).appendChild(overlay);
                 overlay.querySelector('[data-action="cancel"]').focus();
             });
+        }
+
+        function recordVirtualMachineMigration(guest, destination) {
+            const oldHostId = guest.virtualHostId;
+            const changedAt = new Date().toISOString();
+            if(oldHostId) guest.previousVirtualHosts = [...(Array.isArray(guest.previousVirtualHosts) ? guest.previousVirtualHosts : []),
+                {hostId:oldHostId, changedAt, action:'host:'+destination.id}];
+            const platform = String(destination.typeDetails?.hypervisorProduct||'').trim();
+            if (platform && guest.virtualPlatform !== platform) {
+                guest.previousVirtualPlatforms = [...(Array.isArray(guest.previousVirtualPlatforms) ? guest.previousVirtualPlatforms : []),
+                    {platform:guest.virtualPlatform||'', hostId:oldHostId||'', changedAt}];
+                guest.virtualPlatform = platform;
+            }
+            guest.virtualHostId = destination.id;
+        }
+        function migrateHostedGuests(guests, choices, hostId) {
+            const destinations = choices.map(choice => choice.startsWith('host:') &&
+                appState.devices.find(host => host.id===choice.slice(5) && host.id!==hostId && isEligiblePhysicalHypervisor(host)));
+            if(destinations.length!==guests.length || destinations.some(host=>!host)) return false;
+            guests.forEach((guest,index)=>recordVirtualMachineMigration(guest,destinations[index]));
+            return true;
         }
 
         function confirmHypervisorPlatformChangeForGuests(hostName, guests, oldPlatform, newPlatform) {
@@ -7674,9 +7762,9 @@ function openIpModal(ip) {
             const basicIp = formPermissions.basicIp === 'true';
             const racksReadOnly = !!originalDevice && formPermissions.racksReadOnly === 'true';
             if (deviceId && !originalDevice) return showToast('Device no longer exists.', 'error');
-            if (originalDevice && (type !== originalDevice.type || isVirtualServer !== (originalDevice.isVirtual === true || originalDevice.type === 'Server - Virtual'))) return showToast('Device identity cannot be changed. Create a new device instead.', 'error');
-            if (isVirtualServer && !['Server - Virtual','Desktop','Firewall','Router','NAS','Wireless LAN Controller'].includes(type)) return showToast('Select a valid VM purpose.', 'error');
-            const selectedHostId = document.getElementById('dev-virtual-host')?.value || '';
+            if (originalDevice && (type !== originalDevice.type || isVirtualServer !== isRecordedVirtualMachine(originalDevice))) return showToast('Device identity cannot be changed. Create a new device instead.', 'error');
+            if (isVirtualServer && !originalDevice && !['Server - Virtual','Desktop','Firewall','Router','NAS','Wireless LAN Controller'].includes(type)) return showToast('Select a valid VM purpose.', 'error');
+            const selectedHostId = document.getElementById('dev-virtual-host')?.value || (isVirtualServer ? originalDevice?.virtualHostId || '' : '');
             const selectedHost = appState.devices.find(d => d.id === selectedHostId);
             // Physical placement is owned by the host, not by an individual VM.
             // Keep legacy location when its host no longer exists.
@@ -7691,23 +7779,27 @@ function openIpModal(ip) {
             const primaryIp = ipamReadOnly ? originalDevice.primaryIp : document.getElementById('dev-ip').value.trim();
             const subnetId = ipamReadOnly ? (getSubnetForIp(primaryIp)?.id || '') : document.getElementById('dev-subnet').value;
             const ipReserved = ipamReadOnly ? originalDevice.ipReserved : document.getElementById('dev-ip-reserved').checked;
-            const status = document.getElementById('dev-status').value;
+            const selectedStatus = document.getElementById('dev-status').value;
+            const status = selectedStatus === '__keep_legacy_status__' ? originalDevice?.status : selectedStatus;
             const manufacturer = document.getElementById('dev-manufacturer').value.trim();
             const model = document.getElementById('dev-model').value.trim();
             const serialNumber = document.getElementById('dev-serial').value.trim();
             // Preserve existing historical host metadata when editing a physical device.
-            const virtualHostId = isVirtualServer?(document.getElementById('dev-virtual-host')?.value||''):(getDeviceById(deviceId)?.virtualHostId||'');
-            // #164: A VM inherits the platform from its selected physical hypervisor.
-            // Retain historical metadata when its host is absent or has no configured product.
-            const virtualHost = appState.devices.find(d=>d.id===virtualHostId&&d.type==='Server - Physical');
+            const virtualHostId = isVirtualServer ? selectedHostId : (originalDevice?.virtualHostId||'');
+            const hostChanged = !originalDevice || (originalDevice.virtualHostId||'') !== virtualHostId;
+            const statusChanged = !originalDevice || originalDevice.status !== status;
+            const virtualHost = appState.devices.find(d=>d.id===virtualHostId&&d.id!==deviceId&&isEligiblePhysicalHypervisor(d));
             const virtualPlatform = isVirtualServer
-                ? (String(virtualHost?.typeDetails?.hypervisorProduct||'').trim() || getDeviceById(deviceId)?.virtualPlatform || '')
-                : (getDeviceById(deviceId)?.virtualPlatform||'');
-            const existingDeviceHostIsUnchanged = () => !!deviceId && getDeviceById(deviceId)?.virtualHostId === virtualHostId;
-            // #164: New VMs must have an eligible physical host. Preserve legacy edits.
-            if(isVirtualServer && !virtualHostId && (!deviceId || !(getDeviceById(deviceId)?.isVirtual === true || getDeviceById(deviceId)?.type==='Server - Virtual')))return showToast('Select an eligible physical Hypervisor host for the new virtual machine.','error');
-            if(isVirtualServer && virtualHostId&&!existingDeviceHostIsUnchanged()&&!appState.devices.some(d=>d.id===virtualHostId&&d.type==='Server - Physical'&&d.id!==deviceId&&d.status!=='Retired'&&(d.typeDetails?.serverService_Hypervisor===true||d.serverService_Hypervisor===true)))return showToast('Select an eligible Hypervisor host, or retain the existing legacy assignment.','error');
-            if (!['Active','Maintenance','Retired'].includes(status)) return showToast('Invalid device status.', 'error');
+                ? ((hostChanged ? String(virtualHost?.typeDetails?.hypervisorProduct||'').trim() : '') ||
+                    (originalDevice ? originalDevice.virtualPlatform : ''))
+                : (originalDevice?.virtualPlatform||'');
+            // Keep historical assignments and statuses unchanged on unrelated edits.
+            if(isVirtualServer && (hostChanged || statusChanged) && !virtualHost)
+                return showDeviceEditorFeedback('Select an eligible physical Hypervisor host for the virtual machine.','dev-virtual-host');
+            if(isVirtualServer && statusChanged && !['Powered On','Powered Off'].includes(status))
+                return showDeviceEditorFeedback('Choose Powered On or Powered Off.','dev-status');
+            if(!isVirtualServer && !['Active','Maintenance','Retired'].includes(status))
+                return showToast('Invalid device status.', 'error');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
             // #164: Optional VM allocations must be whole, positive numbers when supplied.
@@ -7803,7 +7895,10 @@ function openIpModal(ip) {
             }
             const beforeDeviceSave = JSON.stringify(appState);
             if (existingDevice) {
+                if(isVirtualServer && hostChanged) recordVirtualMachineMigration(existingDevice,virtualHost);
                 Object.assign(existingDevice, {status, manufacturer, model, serialNumber, typeDetails, virtualPlatform, virtualHostId, isVirtual:isVirtualServer});
+                if(type==='Server - Physical' && Object.hasOwn(existingDevice,'serverService_Hypervisor'))
+                    existingDevice.serverService_Hypervisor=typeDetails.serverService_Hypervisor===true;
                 preserveLegacyDeviceSoftwareFlags(existingDevice,typeDetails);
                 if(basicIp&&primaryIp)existingDevice.primaryIpMode='basic';
                 existingDevice.ipReserved = ipReserved;
@@ -7819,26 +7914,9 @@ function openIpModal(ip) {
                 appState.devices.push(newDevice);
                 try { setDevicePrimaryIp(newDevice, primaryIp); syncDeviceIpamRecord(newDevice); } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM creation cancelled: ' + error.message, 'error'); }
             }
-            for (let index = 0; index < removalGuests.length; index++) {
-                const guest = removalGuests[index];
-                const choice = removalChoices[index];
-                guest.previousVirtualHosts = [...(Array.isArray(guest.previousVirtualHosts) ? guest.previousVirtualHosts : []),
-                    {hostId:deviceId, changedAt:new Date().toISOString(), action:choice}];
-                if (choice === 'unassign') guest.virtualHostId = '';
-                else if (choice === 'retire') { guest.virtualHostId = ''; guest.status = 'Retired'; }
-                else if (choice.startsWith('host:')) {
-                    const destination = appState.devices.find(host => host.id === choice.slice(5) &&
-                        host.type === 'Server - Physical' && host.status !== 'Retired' &&
-                        (host.typeDetails?.serverService_Hypervisor === true || host.serverService_Hypervisor === true));
-                    if (!destination) { appState = JSON.parse(beforeDeviceSave); return showToast('Destination Hypervisor is no longer eligible.', 'error'); }
-                    guest.virtualHostId = destination.id;
-                    const destinationPlatform = String(destination.typeDetails?.hypervisorProduct || '').trim();
-                    if (destinationPlatform && guest.virtualPlatform !== destinationPlatform) {
-                        guest.previousVirtualPlatforms = [...(Array.isArray(guest.previousVirtualPlatforms) ? guest.previousVirtualPlatforms : []),
-                            {platform:guest.virtualPlatform || '', hostId:deviceId, changedAt:new Date().toISOString()}];
-                        guest.virtualPlatform = destinationPlatform;
-                    }
-                }
+            if(!migrateHostedGuests(removalGuests,removalChoices,deviceId)){
+                appState=JSON.parse(beforeDeviceSave);
+                return showToast('Destination Hypervisor is no longer eligible.','error');
             }
             for (const guest of platformGuests) {
                 guest.previousVirtualPlatforms = [...(Array.isArray(guest.previousVirtualPlatforms) ? guest.previousVirtualPlatforms : []),
@@ -7873,28 +7951,12 @@ function openIpModal(ip) {
             }
             const related=Object.keys(appState.ipAllocations).filter(ip=>appState.ipAllocations[ip]?.deviceId===deviceId);
             const reserved=Object.keys(appState.ipAllocations).filter(ip=>appState.ipAllocations[ip]?.reservedForDeviceId===deviceId);
-            const message=`Delete device ${device.name}?\n\nPrimary IP: ${device.primaryIp||'none'}\nLinked IPAM records: ${related.length}\nOther reservations: ${reserved.length}\nRack: ${device.rackId?'mounted':'not mounted'}\n\n${hostedDependants.length} hosted virtual machines will be resolved as selected.\n\nThis cannot be undone.`;
+            const message=`Delete device ${device.name}?\n\nPrimary IP: ${device.primaryIp||'none'}\nLinked IPAM records: ${related.length}\nOther reservations: ${reserved.length}\nRack: ${device.rackId?'mounted':'not mounted'}\n\n${hostedDependants.length} hosted virtual machines will be migrated as selected.\n\nThis cannot be undone.`;
             if(!confirm(message)) return;
             const before=JSON.stringify(appState);
-            for(let index=0;index<hostedDependants.length;index++){
-                const guest=hostedDependants[index],choice=choices[index];
-                guest.previousVirtualHosts=[...(Array.isArray(guest.previousVirtualHosts)?guest.previousVirtualHosts:[]),
-                    {hostId:deviceId,changedAt:new Date().toISOString(),action:choice}];
-                if(choice==='unassign')guest.virtualHostId='';
-                else if(choice==='retire'){guest.virtualHostId='';guest.status='Retired';}
-                else if(choice.startsWith('host:')){
-                    const destination=appState.devices.find(host=>host.id===choice.slice(5)&&host.id!==deviceId&&
-                        host.type==='Server - Physical'&&host.status!=='Retired'&&
-                        (host.typeDetails?.serverService_Hypervisor===true||host.serverService_Hypervisor===true));
-                    if(!destination){appState=JSON.parse(before);return showToast('Destination Hypervisor is no longer eligible.','error');}
-                    guest.virtualHostId=destination.id;
-                    const platform=String(destination.typeDetails?.hypervisorProduct||'').trim();
-                    if(platform&&guest.virtualPlatform!==platform){
-                        guest.previousVirtualPlatforms=[...(Array.isArray(guest.previousVirtualPlatforms)?guest.previousVirtualPlatforms:[]),
-                            {platform:guest.virtualPlatform||'',hostId:deviceId,changedAt:new Date().toISOString()}];
-                        guest.virtualPlatform=platform;
-                    }
-                }else{appState=JSON.parse(before);return showToast('Invalid guest decision.','error');}
+            if(!migrateHostedGuests(hostedDependants,choices,deviceId)){
+                appState=JSON.parse(before);
+                return showToast('Destination Hypervisor is no longer eligible.','error');
             }
             for(const ip of related){
                 const allocation=appState.ipAllocations[ip];

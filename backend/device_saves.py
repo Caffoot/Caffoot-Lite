@@ -35,6 +35,76 @@ _GUEST_FIELDS = frozenset((
 ))
 
 
+_VM_POWER_STATUSES = ("Powered On", "Powered Off")
+
+
+def _is_vm(record):
+    return bool(record.get("isVirtual")) or record.get("type") in ("Server - Virtual", "Virtual Machine")
+
+
+def _hosting_enabled(record):
+    details = record.get("typeDetails")
+    return ((isinstance(details, dict) and details.get("serverService_Hypervisor") is True)
+            or record.get("serverService_Hypervisor") is True)
+
+
+def _eligible_hypervisor(record):
+    return (record.get("type") == "Server - Physical" and not _is_vm(record)
+            and record.get("status") != "Retired" and _hosting_enabled(record))
+
+
+def _host_losing_eligibility(previous, record):
+    return (previous.get("type") == "Server - Physical" and (
+        (previous.get("status") != "Retired" and record.get("status") == "Retired")
+        or (_hosting_enabled(previous) and not _hosting_enabled(record))
+        or record.get("type") != "Server - Physical"
+        or (_eligible_hypervisor(previous) and not _eligible_hypervisor(record))))
+
+
+def require_host_guests_resolved(devices, previous, record):
+    """Protect host changes made outside the normal Device editor."""
+    if _host_losing_eligibility(previous, record) and any(
+            guest.get("id") != previous["id"] and guest.get("virtualHostId") == previous["id"]
+            for guest in devices):
+        raise ValueError("Migrate or delete every hosted virtual machine before removing hosting.")
+
+
+def _validate_vm_record(devices, record, previous=None):
+    """Validate new relationships and power changes without revalidating legacy data."""
+    virtual = _is_vm(record)
+    if previous is not None and (virtual != _is_vm(previous)
+            or (virtual and previous.get("type") != record.get("type"))):
+        raise ValueError("Device physical/virtual identity and VM purpose cannot be changed.")
+    if previous is None and virtual and record.get("type") not in (
+            "Server - Virtual", "Desktop", "Firewall", "Router", "NAS", "Wireless LAN Controller"):
+        raise ValueError("Select a valid virtual machine purpose.")
+    status_changed = previous is None or record.get("status") != previous.get("status")
+    host_id = record.get("virtualHostId")
+    host_changed = previous is None or (host_id or "") != (previous.get("virtualHostId") or "")
+    if not virtual:
+        if status_changed and record.get("status") in _VM_POWER_STATUSES:
+            raise ValueError("Power status is only available for virtual machines.")
+        if host_changed and host_id:
+            raise ValueError("Only virtual machines can select a physical Hypervisor host.")
+        return
+    if status_changed and record.get("status") not in _VM_POWER_STATUSES:
+        raise ValueError("Choose Powered On or Powered Off for the virtual machine.")
+    if host_changed or status_changed:
+        host = next((item for item in devices if item.get("id") == host_id
+                     and item.get("id") != record["id"] and _eligible_hypervisor(item)), None)
+        if host is None:
+            raise ValueError("Select an eligible physical Hypervisor host for the virtual machine.")
+        if host_changed:
+            details = host.get("typeDetails")
+            product = details.get("hypervisorProduct") if isinstance(details, dict) else None
+            if isinstance(product, str) and product.strip() and record.get("virtualPlatform") != product.strip():
+                raise ValueError("The virtual machine must inherit its destination Hypervisor platform.")
+            if previous is not None and previous.get("virtualHostId"):
+                _validate_guest_migration({item["id"]: item for item in devices},
+                                          previous["virtualHostId"], previous, record,
+                                          preserve_status=False)
+
+
 def _check_primary_ip_claim(allocations, new_ip, device_id, old_ip=""):
     """Apply the published primary-IP ownership and reservation checks."""
     if not new_ip:
@@ -197,6 +267,9 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 raise PermissionError("Racks edit permission required for rack placement changes")
         require_selectable_device_type(connection, record.get('type'), previous.get('type'))
         _validate_device_identity_change(connection, previous, record)
+        _validate_vm_record(candidate["devices"], record, previous)
+        guest_ids = {device["id"] for device in candidate["devices"]
+                     if device["id"] != device_id and device.get("virtualHostId") == device_id}
         candidate["devices"] = [record if device["id"] == device_id else device
                                 for device in candidate["devices"]]
         if related_devices and not can_access(connection, account_id, "Devices", edit=True):
@@ -204,6 +277,13 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         related_updates = _prepare_related_guests(
             connection, candidate, device_id, related_devices, account_id
         )
+        if _host_losing_eligibility(previous, record):
+            _validate_host_guest_migrations(candidate, device_id, guest_ids, related_updates)
+        else:
+            # Platform-only updates must not detach or change a guest's power state.
+            for old_guest, new_guest, fields in related_updates:
+                if fields.intersection(("virtualHostId", "status", "previousVirtualHosts")):
+                    raise ValueError("Migrate virtual machines through their own Device record or host removal.")
 
         # IPAM owns assignments: update the shared allocation table in the same
         # transaction as the device, never leave a second device-only IP authority.
@@ -315,6 +395,7 @@ def create_device_in_transaction(connection, account_id, record):
     candidate = reconstruct_inventory(connection)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")
+    _validate_vm_record(candidate["devices"], record)
     candidate["devices"].append(record)
     new_ip = record.get("primaryIp")
     if new_ip and not is_basic_address(record):
@@ -380,54 +461,49 @@ def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER
         raise
 
 
-def _validate_deleted_host_guests(candidate, host_id, guest_ids, updates):
-    """Require the existing explicit guest choices before deleting their host."""
+def _validate_host_guest_migrations(candidate, host_id, guest_ids, updates):
+    """Require a valid migration for every remaining guest before removing hosting."""
     if {record["id"] for _, record, _ in updates} != guest_ids:
-        raise ValueError("Resolve every hosted virtual machine before deleting this device.")
+        raise ValueError("Migrate or delete every hosted virtual machine before removing hosting.")
     destinations = {device["id"]: device for device in candidate["devices"]}
     for previous, record, _ in updates:
-        destination_id = record.get("virtualHostId")
-        history = previous.get("previousVirtualHosts")
-        history = history if isinstance(history, list) else []
-        decisions = record.get("previousVirtualHosts")
-        if (not isinstance(decisions, list) or len(decisions) != len(history) + 1
-                or decisions[:-1] != history or not isinstance(decisions[-1], dict)
-                or decisions[-1].get("hostId") != host_id):
-            raise ValueError("Preserve the previous host and record the guest decision.")
-        action = decisions[-1].get("action")
-        expected_status = previous.get("status")
-        expected_platform = previous.get("virtualPlatform")
-        platform_history = previous.get("previousVirtualPlatforms")
-        if not isinstance(destination_id, str):
-            raise ValueError("Choose a valid guest host reference.")
-        if destination_id:
-            destination = destinations.get(destination_id, {})
-            details = destination.get("typeDetails")
-            details = details if isinstance(details, dict) else {}
-            if (destination_id == host_id or destination_id == record["id"]
-                    or destination.get("type") != "Server - Physical"
-                    or destination.get("status") == "Retired"
-                    or not (details.get("serverService_Hypervisor") is True
-                            or destination.get("serverService_Hypervisor") is True)
-                    or action != "host:" + destination_id):
-                raise ValueError("Choose an eligible destination Hypervisor.")
-            product = details.get("hypervisorProduct")
-            if isinstance(product, str) and product.strip() and product.strip() != expected_platform:
-                expected_platform = product.strip()
-                history = platform_history if isinstance(platform_history, list) else []
-                platform_history = record.get("previousVirtualPlatforms")
-                if (not isinstance(platform_history, list) or len(platform_history) != len(history) + 1
-                        or platform_history[:-1] != history or not isinstance(platform_history[-1], dict)
-                        or platform_history[-1].get("hostId") != host_id
-                        or platform_history[-1].get("platform") != (previous.get("virtualPlatform") or "")):
-                    raise ValueError("Preserve the guest's previous virtualisation platform.")
-        elif action == "retire":
-            expected_status = "Retired"
-        elif action != "unassign":
-            raise ValueError("Choose reassignment, unassignment or retirement for each guest.")
-        if (record.get("status") != expected_status or record.get("virtualPlatform") != expected_platform
-                or record.get("previousVirtualPlatforms") != platform_history):
-            raise ValueError("Guest changes must match the selected resolution.")
+        _validate_guest_migration(destinations, host_id, previous, record)
+
+
+def _validate_guest_migration(destinations, host_id, previous, record, *, preserve_status=True):
+    """Validate migration history and platform for both individual and host-wide saves."""
+    destination_id = record.get("virtualHostId")
+    history = previous.get("previousVirtualHosts")
+    history = history if isinstance(history, list) else []
+    decisions = record.get("previousVirtualHosts")
+    if (not isinstance(decisions, list) or len(decisions) != len(history) + 1
+            or decisions[:-1] != history or not isinstance(decisions[-1], dict)
+            or decisions[-1].get("hostId") != host_id):
+        raise ValueError("Preserve the previous host and record the guest decision.")
+    action = decisions[-1].get("action")
+    expected_status = previous.get("status")
+    expected_platform = previous.get("virtualPlatform")
+    platform_history = previous.get("previousVirtualPlatforms")
+    if not isinstance(destination_id, str) or not destination_id:
+        raise ValueError("Migrate or delete every hosted virtual machine before removing hosting.")
+    destination = destinations.get(destination_id, {})
+    if (destination_id == host_id or destination_id == record["id"]
+            or not _eligible_hypervisor(destination) or action != "host:" + destination_id):
+        raise ValueError("Choose an eligible destination Hypervisor.")
+    details = destination.get("typeDetails")
+    product = details.get("hypervisorProduct") if isinstance(details, dict) else None
+    if isinstance(product, str) and product.strip() and product.strip() != expected_platform:
+        expected_platform = product.strip()
+        history = platform_history if isinstance(platform_history, list) else []
+        platform_history = record.get("previousVirtualPlatforms")
+        if (not isinstance(platform_history, list) or len(platform_history) != len(history) + 1
+                or platform_history[:-1] != history or not isinstance(platform_history[-1], dict)
+                or platform_history[-1].get("hostId") != host_id
+                or platform_history[-1].get("platform") != (previous.get("virtualPlatform") or "")):
+            raise ValueError("Preserve the guest's previous virtualisation platform.")
+    if ((preserve_status and record.get("status") != expected_status) or record.get("virtualPlatform") != expected_platform
+            or record.get("previousVirtualPlatforms") != platform_history):
+        raise ValueError("Guest changes must match the selected resolution.")
 
 
 def delete_reserved_device(connection, account_id, device_id, revision, related_devices=None):
@@ -469,7 +545,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         related_updates = _prepare_related_guests(
             connection, candidate, device_id, related_devices, account_id
         )
-        _validate_deleted_host_guests(candidate, device_id, guest_ids, related_updates)
+        _validate_host_guest_migrations(candidate, device_id, guest_ids, related_updates)
         old_ip = previous.get("primaryIp")
         allocation_updates = {}
         for ip, allocation in candidate["ipAllocations"].items():
