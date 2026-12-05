@@ -8,16 +8,33 @@ This is Caffoot Lite's **short, repeatable process** for correcting security pro
 
 **The product owner authorises the scope, the merge, the release and any public vulnerability disclosure separately.** Planning, a green check or a merged pull request is not permission to publish. Preserve the protected `main` branch; do not bypass its pull-request rules or rename the required `release-documentation` check.
 
+## Release Development Branch
+
+Keep `main` as the only permanent stable branch. Each agreed application release has one temporary development branch named for its target version, for example `v2.3.0`. Create it from the current `main` only when work on that release is ready to begin.
+
+![A green stable main line from v2.2.2 to v2.3.0, with a blue v2.3.0 development branch containing issues 537, 521 and 312 followed by review, then rejoining main. Development, documentation, testing and product-owner acceptance take place on the development branch.](release-development-branch.svg)
+
+*Example: one temporary development branch per release, merged only following approval. The issue numbers illustrate the planned v2.3.0 grouping.*
+
+1. Open one consolidated draft pull request from the release branch into `main`. Record each feature's agreed design and acceptance in its existing GitHub issue.
+2. Complete each approved feature, related documentation and affected tests on the same branch. Commit and push coherent checkpoints. Reuse valid test results; do not repeat checks without a technical reason.
+3. Prepare the complete target release on that branch, including integrated verification, version-specific documentation, release configuration and private product-owner acceptance.
+4. Obtain explicit owner approval to merge the completed release PR into `main`. Do not merge individual features into `main` during release development.
+5. Obtain separate publication approval and follow the existing protected-main publication procedure below. Verify the public release before removing the temporary release branch.
+6. Create the next version's development branch from current `main` only when the next release is agreed and ready to start.
+
+Approved standalone documentation-only changes may use temporary task branches, deleted after accepted merges. Security-sensitive work still requires private or coordinated preparation when necessary. No changes to existing security, verification, disclosure or publication safeguards are implied.
+
 ## The Straightforward Route
 
 | Step | What we do | Owner decision or evidence |
 | --- | --- | --- |
 | **1 — Report privately when necessary** | For a possible security weakness, use [SECURITY.md](../../SECURITY.md) and a private GitHub Security Advisory/reporting route. Never put vulnerability details, credentials, demonstrations or secrets in public issues or PR discussion. Ordinary non-security bugs can use the public bug-report form. | Agree whether the report is a confirmed weakness, needs a focused check, or can be closed without a fix. |
 | **2 — Agree a small scope** | Review the established application and existing tests; describe the intended fix and affected version without disclosing sensitive details. Keep the scope limited to what is evidenced. | **Approve the exact corrective work** before code or test changes begin. |
-| **3 — Prepare the change** | Make a focused branch and reviewable PR against protected `main`. Include necessary regression tests, current documentation and, where appropriate, version-specific release notes, Portainer example and release-image workflow. If a public PR would reveal an unpatched weakness prematurely, agree a private/coordinated preparation and disclosure plan first. | Review the proposed files and decide whether the batch is ready for validation. |
+| **3 — Prepare the change** | Use the agreed release development branch and consolidated draft PR against protected `main`, or an approved standalone documentation task branch. Include necessary regression tests, current documentation and, where appropriate, version-specific release notes, Portainer example and release-image workflow. If a public PR would reveal an unpatched weakness prematurely, agree a private/coordinated preparation and disclosure plan first. | Review the proposed files and decide whether the batch is ready for validation. |
 | **4 — Verify once** | Run the relevant existing backend, browser and permissions tests; run Docker Compose lifecycle testing when deployment, persistence or the release gate warrants it. Check the required documentation status and history-secret scan. Record which checks actually ran and what was not tested. | Review results and any remaining practical risks; do not insist on unrelated, speculative audits. |
 | **5 — Protect existing installations** | Verify affected roles, MFA and data paths where relevant. Preserve the actual Docker `/data` mount, SQLite inventory and TLS material. Review the applicable backup/restore and upgrade instructions without changing users' storage mappings. | Confirm the change is acceptable for existing installs and for the proposed new version. |
-| **6 — Approve and merge** | Confirm the intended PR contents, passed required checks and active `main` protection. Merge through the normal PR process, then confirm the result and clean up the temporary branch. | **Explicit approval to merge**; never merge merely because CI is green. |
+| **6 — Approve and merge** | Confirm the intended PR contents, passed required checks and active `main` protection. Merge through the normal PR process and confirm the result. Retain an application release branch until publication has been verified; remove a standalone documentation task branch after its accepted merge. | **Explicit approval to merge**; never merge merely because CI is green. |
 | **7 — Approve and publish a version** | Before tagging, verify that the *new version* has approved release notes, an appropriate versioned Portainer example, and a working image-publication workflow. Confirm the final `main` commit and release version; create/publish the Git tag and GitHub Release only after approval. Verify the Docker build produced the intended AMD64 and ARM64 image and that its GHCR package is public. Record any verification not actually performed. | **Separate explicit approval to tag, build and publish**. Website updates and production deployments are separate actions unless expressly included. |
 | **8 — Disclose and close** | Coordinate the private advisory's publication only when the fix and affected-version guidance are ready. Record the release, tests, status, links and any consciously deferred work in the relevant tracker. Stop when the agreed checks are complete. | **Separate approval to publish an advisory**, where one exists; confirm the release is complete. |
 
@@ -27,7 +44,7 @@ This is Caffoot Lite's **short, repeatable process** for correcting security pro
 
 The [Publish Release workflow](../../.github/workflows/publish-release.yml) is the **only publishing entry point**. It runs on a manual GitHub Actions request, rather than publishing automatically when a PR is merged or a tag is pushed. It supports stable version numbers such as `2.0.3` and `2.1`; the leading `v` is optional.
 
-After the version's development and release-preparation pull requests have been reviewed and merged, and **only after the owner has explicitly approved publication**:
+After the version's consolidated development and release-preparation pull request has been reviewed and merged, and **only after the owner has explicitly approved publication**:
 
 1. Open [GitHub → Actions](https://github.com/Caffoot/Caffoot-Lite/actions), choose **Publish Release**, then **Run workflow**.
 2. Select **main**, enter the approved version number, and select **Run workflow**.
@@ -49,7 +66,7 @@ During development, `python3 scripts/verify_release.py` can validate candidate f
 
 **Historical example:** `python3 scripts/verify_release.py --version v2.2.1` was the strict check for v2.2.1. Its accepted handover is [the v2.2.1 release testing record](../historical/development-handovers/v2.2.1.md). Neither v2.2 nor v2.2.1 evidence verifies v2.2.2.
 
-**For the next release:** After separate approval of the exact final revision and the required acceptance gates, run the strict preflight with `--version v2.2.2`. Prepare the intended public tag in the root and permanent-guide Portainer examples, with availability conditional on successful publication. Reconcile final instructions and notices, and archive the completed handover under the version-specific historical path. Mark it historical and record `Release acceptance: complete` only after actual owner acceptance. Reconcile active handover links. Report pending gates rather than declaring completion.
+**For each next release:** After separate approval of the exact final revision and the required acceptance gates, run the strict preflight with `--version` set to the agreed target version. Prepare the intended public tag in the root and permanent-guide Portainer examples, with availability conditional on successful publication. Reconcile final instructions and notices, and archive the completed handover under the version-specific historical path. Mark it historical and record `Release acceptance: complete` only after actual owner acceptance. Reconcile active handover links. Report pending gates rather than declaring completion.
 
 The public image need not exist before the workflow that creates it. The unchanged workflow builds/pushes the exact tested revision, verifies AMD64/ARM64 and anonymous access, then publishes the GitHub Release. Public installation directions and announcements wait for successful verification and their separate approvals.
 

@@ -75,7 +75,7 @@ Review instructions against the actual application and approved screens. Check l
 
 ## Target-Version Branch And Release Preparation Standard
 
-Keep `main` as the only permanent branch. Use a temporary task branch when required and delete it after an accepted merge. Agree the target version and scope with the maintainer. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
+Keep `main` as the only permanent branch. Agree the target version and scope with the maintainer, then follow the [release development branch policy and diagram](docs/standards/Security-Fixes-and-Releases.md#release-development-branch): one temporary version-named branch and one consolidated draft pull request for each application release. Complete all approved development, documentation, testing and release preparation on that branch before approval to merge. Separate approved documentation-only tasks may use temporary task branches. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
 
 Use the [release checklist](docs/standards/Security-Fixes-and-Releases.md) for the exact release procedure. Keep unreleased status truthful until authorised finalisation. Never imply that a future public image is already available.
 
