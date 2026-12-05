@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 210" width="680" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Release development branch</title>
+  <desc id="desc">Main remains stable. A temporary v2.3.0 development branch leaves main after v2.2.2, progresses through issues 537, 521 and 312 and review, then rejoins main for v2.3.0 after owner approval.</desc>
+  <rect width="340" height="210" rx="7" fill="#ffffff"/>
+  <path d="M25 40 H315" stroke="#16a34a" stroke-width="3" fill="none"/>
+  <path d="M48 40 C68 40 65 115 90 115 H250 C275 115 272 40 295 40" stroke="#3b82f6" stroke-width="3" fill="none"/>
+  <g fill="#16a34a"><circle cx="48" cy="40" r="5"/><circle cx="295" cy="40" r="5"/></g>
+  <g fill="#3b82f6"><circle cx="90" cy="115" r="5"/><circle cx="145" cy="115" r="5"/><circle cx="200" cy="115" r="5"/><circle cx="250" cy="115" r="5"/></g>
+  <g font-family="Arial, sans-serif" font-size="11" fill="#20242b">
+    <text x="25" y="22" font-weight="bold">main — stable</text>
+    <text x="48" y="60" text-anchor="middle">v2.2.2</text>
+    <text x="295" y="60" text-anchor="middle">v2.3.0</text>
+    <text x="170" y="93" text-anchor="middle" font-weight="bold" fill="#2563eb">v2.3.0 development branch</text>
+    <text x="90" y="136" text-anchor="middle">#537</text>
+    <text x="145" y="136" text-anchor="middle">#521</text>
+    <text x="200" y="136" text-anchor="middle">#312</text>
+    <text x="250" y="136" text-anchor="middle">Review</text>
+  </g>
+  <rect x="50" y="155" width="240" height="43" rx="7" fill="none" stroke="#b5bbc4"/>
+  <g font-family="Arial, sans-serif" font-size="11" fill="#20242b" text-anchor="middle">
+    <text x="170" y="173">Development · Documentation · Testing</text>
+    <text x="170" y="188">Product-owner acceptance</text>
+  </g>
+</svg>

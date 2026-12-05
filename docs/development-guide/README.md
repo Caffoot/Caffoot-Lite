@@ -79,6 +79,8 @@ Use the [root installation page](../../INSTALLATION.md) for version-specific ins
 
 ## Before Making A Change
 
+Follow the [release development branch policy and diagram](../standards/Security-Fixes-and-Releases.md#release-development-branch). All approved application development, documentation, testing and release preparation for a version stay on its temporary version-named branch until the consolidated pull request is approved for merge.
+
 Read the approved scope for the proposed change, inspect the exact authorised source revision, review the Function Index and relevant tests, and preserve established inventory behaviour, using tagged earlier releases when a compatibility question arises rather than assumptions. Historical audit findings may already have been fixed. Source renaming for clarity is a welcome, separately approved maintenance activity: update every dependent reference, test and guide. [Future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) are suggestions, not permission to start implementation.
 
 Earlier development records are available in Git history. The [historical screenshot inventory](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-guide/Milestone-01-Batch-7-Image-Inventory.md) records the original review; it is not needed to build the website. The website uses the screenshots linked by the published guides.
