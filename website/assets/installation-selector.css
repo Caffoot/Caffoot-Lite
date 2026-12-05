@@ -1,0 +1,19 @@
+.install-methods{min-width:0}
+.install-methods [hidden]{display:none!important}
+.install-methods [role=tablist]{display:flex;gap:8px;flex-wrap:wrap;margin-block:16px 0;border-bottom:1px solid #d7dfe6;padding-bottom:8px}
+.install-methods :is([role=tab],.installation-copy-bar button){font:inherit;font-weight:700;background:#fff;color:#142232;border:1px solid #67798b;border-radius:8px;padding:8px 13px;cursor:pointer}
+.install-methods [role=tab][aria-selected=true]{background:#142232;color:#fff;border-color:#142232;box-shadow:inset 0 -3px #f47b20}
+.install-methods :is([role=tab],[role=tabpanel],.installation-copy-bar button):focus-visible{outline:3px solid #9a4410;outline-offset:3px}
+.install-methods [data-method]{min-width:0}
+.install-methods [data-method] :is(h3,a[id],code[id]){scroll-margin-top:110px}
+.install-methods [data-method] a[id]{display:block}
+.install-methods .installation-copy-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:8px 8px 0 0;background:#192838;color:#fff}
+.install-methods .installation-copy-bar button{padding:4px 11px}
+.install-methods .installation-copy-bar + pre{margin-top:0;border-radius:0 0 8px 8px}
+.install-methods [data-method] pre{box-sizing:border-box;padding:15px;margin-bottom:16px;max-width:100%;overflow:auto;white-space:pre;overflow-wrap:normal;background:#142232;color:#f8f6f0;font:13px/1.6 ui-monospace,monospace}
+.install-methods [data-method] pre code{font:inherit;color:inherit}
+.install-methods [data-method] pre[tabindex]:focus-visible{outline:3px solid #9a4410;outline-offset:3px}
+@media(prefers-color-scheme:dark){
+  .install-methods [role=tab]{background:#142232;color:#fff;border-color:#67798b}
+  .install-methods [role=tab][aria-selected=true]{background:#fff;color:#142232;border-color:#67798b}
+}
