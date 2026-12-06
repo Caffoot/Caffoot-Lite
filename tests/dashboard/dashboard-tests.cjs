@@ -151,7 +151,7 @@ async function compareSharedShellCss({page, context, address}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   const results = [];
   async function compare(label) {
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(label => {
       const active = document.getElementById('interface-page-style');
       const original = active.textContent;
       const shared = [...document.styleSheets].find(sheet => sheet.href?.endsWith('/interface/styles/shared.css'));
@@ -171,9 +171,25 @@ async function compareSharedShellCss({page, context, address}) {
         return found;
       }
       const sharedRules = new Set(collect(shared).map(item => item.key));
-      const candidates = () => collect(active.sheet).filter(item => sharedRules.has(item.key));
+      // Purchasing includes Dashboard followed by the composed Suppliers style.
+      // Limit removal to Dashboard's own prefix; Device Inventory is outside scope.
+      const purchasing = label.startsWith('purchasing ');
+      const dashboard = new CSSStyleSheet();
+      if (purchasing) {
+        const prefix = interfaceStyles.get('dashboard');
+        if (!original.startsWith(prefix + '\n')) throw Error('Unexpected Purchasing style composition');
+        dashboard.replaceSync(prefix);
+      }
+      const allMatches = () => collect(active.sheet).filter(item => sharedRules.has(item.key));
+      const candidates = () => purchasing
+        ? allMatches().slice(0, collect(dashboard).filter(item => sharedRules.has(item.key)).length)
+        : allMatches();
       const matches = candidates();
       if (matches.length !== 40) throw Error('Expected 40 exact shared rules, found ' + matches.length);
+      if (purchasing && JSON.stringify(matches.map(item => item.key)) !==
+          JSON.stringify(collect(dashboard).filter(item => sharedRules.has(item.key)).map(item => item.key))) {
+        throw Error('Purchasing Dashboard prefix does not match the candidate rules');
+      }
       const exercised = matches.map((item,index) => ({...item,index})).filter(item => {
         if (!item.conditions.every(condition => matchMedia(condition).matches)) return false;
         if (item.rule.type === CSSRule.KEYFRAMES_RULE) return true;
@@ -227,9 +243,9 @@ async function compareSharedShellCss({page, context, address}) {
       const shellRules = omit(item => item.rule.selectorText && shell.test(item.rule.selectorText));
       // If the shell is not equivalent as a whole, do not presume that its individual rules are safe.
       return {tokensAndFade,shellRules,exercised:[...new Set(exercised)]};
-    });
+    }, label);
     results.push({label,...result});
-    console.log('CSS pilot ' + JSON.stringify({label,tokensAndFade:result.tokensAndFade,shellRules:result.shellRules}));
+    console.log('CSS pilot ' + JSON.stringify({label,tokensAndFade:result.tokensAndFade,shellRules:result.shellRules,exercised:result.exercised}));
   }
   for (const tab of ['dashboard','devices','ipam','racks','settings','purchasing']) {
     await page.evaluate(tab => {
