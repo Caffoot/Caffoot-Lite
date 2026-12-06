@@ -49,7 +49,7 @@
       <fieldset id="stock-existing-fields" ${receiptMode==='new'?'hidden disabled':''}>
       ${stockSelect('Existing Stock Item','existing',choices.length?choices:[['','No Stock Items Recorded']], 'required')}<p class="formhint" id="stock-existing-summary"></p></fieldset>
       <fieldset id="stock-new-fields" ${receiptMode==='existing'?'hidden disabled':''}><div class="staff-fields">
-      ${stockSelect('Equipment Type','category',[['Desktop','Desktop'],['Laptop','Laptop'],['Server - Physical','Server'],['Monitor','Monitor'],['Keyboard','Keyboard'],['Mouse','Mouse'],['Docking Station','Docking Station'],['Other','Other / Not Listed']])}
+      ${stockSelect('Equipment Type','category',[['Desktop',displayStockType('Desktop')],['Laptop','Laptop'],['Server - Physical','Server'],['Monitor','Monitor'],['Keyboard','Keyboard'],['Mouse','Mouse'],['Docking Station','Docking Station'],['Other','Other / Not Listed']])}
       ${stockSelect('Tracking Method','trackingMode',[['quantity','Quantity-Based Stock'],['individual','Individually Tracked']])}
       ${stockField('Manufacturer (Optional)','manufacturer','text','','maxlength="120"')}
       ${stockField('Model / Description','model','text','','required maxlength="120"')}</div>

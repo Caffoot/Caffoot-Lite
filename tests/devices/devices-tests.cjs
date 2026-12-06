@@ -24,6 +24,50 @@ async function checkNativeDevices({page}) {
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 }
 
+// Check fresh defaults without modifying saved inventory or the user's deliberate selection.
+async function checkMountingDefaults({page}) {
+  const before = await state(page);
+  // A fictional in-memory custom type exercises the display collision without saving it.
+  await page.evaluate(() => {appState.deviceTypes.push('Workstation PC'); switchTab('devices'); openDeviceModal();});
+  const form = page.locator('#device-editor-form');
+  await form.waitFor();
+  const type = form.locator('#dev-type');
+  const mount = form.locator('#dev-mount-type');
+  const defaults = {
+    'Server - Physical': 'Rack Mounted', Desktop: 'Desktop', Laptop: 'Tabletop / Shelf Mounted',
+    Tablet: 'Handheld', Switch: 'Rack Mounted', 'Layer 3 Switch': 'Rack Mounted',
+    Router: 'Rack Mounted', Firewall: 'Rack Mounted', NAS: 'Rack Mounted',
+    Printer: 'Tabletop / Shelf Mounted', Scanner: 'Tabletop / Shelf Mounted',
+    'Access Point': 'Tabletop / Shelf Mounted', 'Wireless LAN Controller': 'Rack Mounted',
+    PDU: 'Rack Mounted', UPS: 'Rack Mounted', Unknown: 'Tabletop / Shelf Mounted',
+    'Workstation PC': 'Tabletop / Shelf Mounted'
+  };
+  for (const [name, expected] of Object.entries(defaults)) {
+    await type.selectOption(name);
+    assert.equal(await mount.inputValue(), expected, name);
+  }
+  assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Custom)');
+  await type.selectOption('Desktop');
+  assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC');
+  assert.equal(await mount.locator('option:checked').innerText(), 'Free Standing');
+  assert.ok(await form.locator('#racked-options').isHidden());
+  assert.equal(await mount.locator('option[value="Tabletop / Shelf Mounted"]').count(), 1);
+  await mount.selectOption('Wall Mounted');
+  await page.evaluate(() => refreshDeviceEditorContext());
+  assert.equal(await mount.inputValue(), 'Wall Mounted');
+  await form.locator('#dev-deployment').selectOption('virtual');
+  assert.equal(await mount.inputValue(), 'Not Applicable');
+  assert.ok(await form.locator('#device-form-mounting-options').isHidden());
+  await form.locator('#dev-vm-purpose').selectOption('Desktop');
+  assert.equal(await form.locator('#dev-vm-purpose option:checked').innerText(), 'Workstation PC');
+  await form.locator('#dev-deployment').selectOption('physical');
+  assert.equal(await mount.inputValue(), 'Desktop');
+  assert.equal(await page.evaluate(() => publicDeviceTypeName('workstation pc')), 'workstation pc (Custom)');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices, before.devices);
+}
+
 // Check inventory figures, filtering and duplication using the existing six-Device fixture.
 async function checkInventoryAndDuplication({page}) {
   const before = await state(page);
@@ -35,6 +79,12 @@ async function checkInventoryAndDuplication({page}) {
     const metric = page.locator('.intelligence-metric').filter({has: page.getByText(label, {exact: true})});
     assert.equal(await metric.locator('.metric-number').innerText(), count);
   }
+  const workstation = page.locator('[data-action="device-intelligence-drilldown"][data-kind="type"][data-value="Desktop"]');
+  assert.match(await workstation.innerText(), /Workstation PC/);
+  await workstation.click();
+  assert.deepEqual(await page.locator('[data-device-panel="inventory"] button.device-name').allTextContents(), ['Reception-PC']);
+  await page.locator('[data-device-panel="inventory"] [data-action="clear-device-filters"]').click();
+  await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
   await page.getByRole('tab', {name: 'Data Quality', exact: true}).click();
   const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
   assert.equal(await missing.locator('.quality-number').innerText(), '1');
@@ -43,6 +93,8 @@ async function checkInventoryAndDuplication({page}) {
   const names = inventory.locator('button.device-name');
   assert.deepEqual(await names.allTextContents(), ['Legacy-Test-01']);
   await inventory.locator('[data-action="clear-device-filters"]').click();
+  await inventory.locator('#device-search').fill('Workstation PC');
+  assert.deepEqual(await names.allTextContents(), ['Reception-PC']);
   await inventory.locator('#device-search').fill('WS-0920');
   assert.deepEqual(await names.allTextContents(), ['Reception-PC']);
   await inventory.locator('[data-action="clear-device-filters"]').click();
@@ -63,6 +115,7 @@ async function checkInventoryAndDuplication({page}) {
   assert.equal(await form.getAttribute('data-duplicate-source-id'), 'visual-device-4');
   for (const field of ['name', 'serial', 'ip']) assert.equal(await form.locator('#dev-' + field).inputValue(), '');
   assert.equal(await form.locator('#dev-type').inputValue(), 'Desktop');
+  assert.equal(await form.locator('#dev-mount-type').inputValue(), before.devices.find(item => item.id === 'visual-device-4').mountType);
   assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
@@ -228,6 +281,7 @@ async function checkDevices(session) {
   // Use the actual shared helper loaded before the feature modules.
   assert.deepEqual(await page.evaluate(() => [null, undefined, '', 0, '&<>"\'', '&amp;']
     .map(value => escapeHtml(value))), ['', '', '', '0', '&amp;&lt;&gt;&quot;&#39;', '&amp;amp;']);
+  await checkMountingDefaults(session);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
   await checkCatalogues(session);

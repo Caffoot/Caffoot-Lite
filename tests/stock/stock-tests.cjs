@@ -13,6 +13,7 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-tab-receive').click();
   const form = page.locator('#stock-receipt-form');
   await form.waitFor();
+  assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   await page.locator('#stock-category').selectOption('Mouse');
   await page.locator('#stock-model').fill('Fictional Mouse');
   await page.locator('#stock-quantity').fill('5');
