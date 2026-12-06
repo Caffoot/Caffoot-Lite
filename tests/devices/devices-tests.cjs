@@ -43,7 +43,9 @@ async function checkMountingDefaults({page}) {
     'Workstation PC': 'Tabletop / Shelf Mounted'
   };
   for (const [name, expected] of Object.entries(defaults)) {
-    await type.selectOption(name);
+    // Select the stored key explicitly: a custom key can match another option's label.
+    await type.selectOption({value: name});
+    assert.equal(await type.inputValue(), name);
     assert.equal(await mount.inputValue(), expected, name);
   }
   assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Custom)');
