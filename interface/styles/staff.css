@@ -1,33 +1,106 @@
 /* Staff and Department visual layout, taken from the owner-reviewed source. */
 [hidden]{display:none!important}
 #preview-navigation{display:grid;gap:4px}
-.preview-group-children{padding-left:12px}
-.preview-group-toggle .preview-group-chevron{margin-left:auto;width:13px;height:13px;transition:transform .15s}
-.preview-group-toggle[aria-expanded=true] .preview-group-chevron{transform:rotate(90deg)}
-.shell.collapsed .preview-group-children{padding-left:0}
-.shell.collapsed .preview-group-chevron{display:none}
+.sidebar-group-children {
+  padding-left: 12px
+}
+.sidebar-group-toggle .sidebar-group-chevron {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+  transition: transform .15s
+}
+.sidebar-group-toggle[aria-expanded=true] .sidebar-group-chevron {
+  transform: rotate(90deg)
+}
+.shell.collapsed .sidebar-group-children {
+  padding-left: 0
+}
+.shell.collapsed .sidebar-group-chevron {
+  display: none
+}
 #preview-settings{gap:12px}
 .preview-sample-note{font-size:10px;color:var(--muted);margin:0 0 15px;line-height:1.6}
-.preview-details-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.record-details-actions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 18px
+}
 .staff-live .btn[data-staff-action="staff-status"]:not(.primary){border-color:#ad5010;color:#ad5010}
 html.dark #app .staff-live .btn[data-staff-action="staff-status"]:not(.primary){border-color:#ed8532;color:#ed8532}
-.preview-record-name{overflow-wrap:anywhere}
-.preview-page-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;margin-left:auto}
-.section-page-header>.header:has(>.preview-page-actions){flex-wrap:wrap}
-.section-page-header>.header:has(>.preview-page-actions)>:first-child{flex:1 1 220px;min-width:0}
-.preview-row-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;max-width:172px}
-.preview-row-actions .btn{padding:8px 10px;min-height:36px}
+.directory-record-name {
+  overflow-wrap: anywhere
+}
+.record-page-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-left: auto
+}
+.section-page-header>.header:has(>.record-page-actions) {
+  flex-wrap: wrap
+}
+.section-page-header>.header:has(>.record-page-actions)>:first-child {
+  flex: 1 1 220px;
+  min-width: 0
+}
+.record-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+  max-width: 172px
+}
+.record-row-actions .btn {
+  padding: 8px 10px;
+  min-height: 36px
+}
 /* Preserve the archived form's column proportions and separate guidance stack. */
 .staff-main-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(315px,.8fr);gap:17px;align-items:start}
 .staff-side-stack{display:grid;gap:17px}
 .staff-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 16px}
 .staff-span-two{grid-column:1/-1}
 .staff-side-stack .card{padding:21px}
-.preview-aligned-form .preview-form-field{display:flex;flex-direction:column;gap:7px;min-width:0}
-.preview-aligned-form .preview-form-field>label{display:flex;align-items:baseline;gap:6px;min-height:16px;line-height:16px;font-size:11px;margin:0}
-.preview-aligned-form .preview-form-field>.input{box-sizing:border-box;height:42px;min-height:42px;padding:10px 11px;margin:0;font-size:12px;line-height:20px}
-.preview-aligned-form .field-help{display:block;color:var(--muted);font-size:10px;font-weight:450;line-height:1.6;margin:0}
-.preview-aligned-form .optional{font-size:10px;font-weight:500}
+.aligned-record-form .record-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0
+}
+.aligned-record-form .record-form-field>label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 16px;
+  line-height: 16px;
+  font-size: 11px;
+  margin: 0
+}
+.aligned-record-form .record-form-field>.input {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+  padding: 10px 11px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px
+}
+.aligned-record-form .field-help {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.6;
+  margin: 0
+}
+.aligned-record-form .optional {
+  font-size: 10px;
+  font-weight: 500
+}
 .switch-row-staff{display:flex;align-items:center;gap:13px;justify-content:space-between;cursor:pointer}
 .switch-row-staff strong{font-size:12px;color:var(--ink)}
 .switch-row-staff small{display:block;margin-top:6px;font-size:10.5px;color:var(--muted);line-height:1.55;max-width:290px}
@@ -57,27 +130,49 @@ html.dark #app .staff-live .btn[data-staff-action="staff-status"]:not(.primary){
 .staff-actions p{font-size:10.5px;color:var(--muted);margin:0;line-height:1.6;max-width:440px}
 .staff-action-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
 @media(max-width:1110px){.staff-main-grid{grid-template-columns:1fr}.staff-side-stack{grid-template-columns:1fr 1fr}}
-@media(max-width:1000px){.preview-row-actions{max-width:108px}}
+@media(max-width:1000px) {
+  .record-row-actions {
+    max-width: 108px
+  }
+}
 @media(max-width:850px){.staff-side-stack{grid-template-columns:1fr}}
 @media(max-width:590px){.staff-fields{grid-template-columns:1fr}.staff-span-two{grid-column:auto}.staff-actions{align-items:stretch}.staff-action-buttons{justify-content:flex-end}}
 
 .staff-live .section-page-header{margin-bottom:20px}
-.staff-live .preview-record-name{margin:0}
-.staff-live .preview-staff-directory .users-list-table-scroll{overflow-x:auto}
-.staff-live .preview-staff-directory :is(.list-header,.userrow){
-  display:grid;grid-template-columns:minmax(160px,1.35fr) minmax(90px,.8fr) minmax(156px,.9fr) minmax(140px,1fr) 155px;
-  gap:10px;min-width:780px;align-items:center
+.staff-live .directory-record-name {
+  margin: 0
 }
-.staff-live .preview-staff-directory .userrow :is(.role-cell,.mfa-cell,.permissions-cell,.actions){grid-column:auto;grid-row:auto}
-.staff-live .preview-staff-directory .preview-row-actions{flex-wrap:nowrap;max-width:none}
-.staff-live .preview-staff-directory .preview-row-actions .btn{white-space:nowrap}
+.staff-live .staff-directory-list .users-list-table-scroll {
+  overflow-x: auto
+}
+.staff-live .staff-directory-list :is(.list-header,.userrow) {
+  display: grid;
+  grid-template-columns: minmax(160px,1.35fr) minmax(90px,.8fr) minmax(156px,.9fr) minmax(140px,1fr) 155px;
+  gap: 10px;
+  min-width: 780px;
+  align-items: center
+}
+.staff-live .staff-directory-list .userrow :is(.role-cell,.mfa-cell,.permissions-cell,.actions) {
+  grid-column: auto;
+  grid-row: auto
+}
+.staff-live .staff-directory-list .record-row-actions {
+  flex-wrap: nowrap;
+  max-width: none
+}
+.staff-live .staff-directory-list .record-row-actions .btn {
+  white-space: nowrap
+}
 .staff-list-status{display:flex;align-items:center;gap:6px}
 .staff-login-details{margin-top:17px}
 .staff-permissions-action{margin-top:16px}
 .user-sign-in-field{margin-bottom:13px}
 .staff-live .staff-restricted,.staff-live .staff-account-fields{line-height:1.5}
 #staff-username-error{display:block;color:var(--theme-danger,#a52626);font-weight:650}
-#preview-username[aria-invalid="true"]{outline:2px solid var(--theme-danger,#a52626);outline-offset:1px}
+#staff-form-username[aria-invalid="true"] {
+  outline: 2px solid var(--theme-danger,#a52626);
+  outline-offset: 1px
+}
 .dark #staff-username-error{color:#ffb4b4}
 
 /* Department Details reuse the existing cards, tabs and assignment table layout. */

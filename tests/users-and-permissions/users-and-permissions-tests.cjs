@@ -7,7 +7,7 @@ async function openStaffAccount(page,username,tab='personal') {
  await page.locator('#app[aria-busy="false"]').waitFor();
  const close=page.locator('[data-staff-account-modal] [data-action="users-close-editor"]').first();
  if(await close.isVisible())await close.click();
- const list=page.locator('.preview-staff-directory');
+ const list=page.locator('.staff-directory-list');
  await page.evaluate(async()=>{
   switchTab('staff');
   await window.caffootStaffDirectory.refresh();
@@ -77,13 +77,13 @@ async function checkUsersAndPermissions(session) {
   assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
   await page.locator('#user-display-name').fill('Unsaved reader');
   await modal.locator('[data-account-tab="controls"]').click();
-  const active = modal.locator('[data-next-user-operation="active"]');
+  const active = modal.locator('[data-user-editor-operation="active"]');
   await active.click();
   await page.getByRole('button', {name: 'Enable Login', exact: true}).waitFor();
   await active.click();
   await page.getByRole('button', {name: 'Disable Login', exact: true}).waitFor();
-  assert.ok(await modal.locator('[data-next-user-operation="admin"]').isDisabled());
-  assert.ok(await modal.locator('[data-next-user-operation="delete"]').isEnabled());
+  assert.ok(await modal.locator('[data-user-editor-operation="admin"]').isDisabled());
+  assert.ok(await modal.locator('[data-user-editor-operation="delete"]').isEnabled());
   await modal.locator('[data-account-tab="personal"]').click();
   assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved reader');
   assert.notEqual((await profile()).displayName, 'Unsaved reader');

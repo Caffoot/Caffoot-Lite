@@ -27,8 +27,8 @@ async function closeEditor(page) {
 async function openRack(page, rackId, face = 'front') {
   await page.evaluate(({rackId, face}) => {
     switchTab('racks');
-    v13RackSection = 'inventory';
-    v13RackDetailOpen = true;
+    activeRackSection = 'inventory';
+    isRackDetailOpen = true;
     selectedRackId = rackId;
     activeRackTab = 'view';
     activeRackFace = face;
@@ -42,8 +42,8 @@ async function openRack(page, rackId, face = 'front') {
 async function selectOverview(page, tab) {
   await page.evaluate(tab => {
     switchTab('racks');
-    v13RackSection = 'overview';
-    v13RackOverviewTab = tab;
+    activeRackSection = 'overview';
+    activeRackOverviewTab = tab;
     renderContent();
   }, tab);
   await page.locator('#rack-overview-stats').waitFor();
@@ -190,10 +190,10 @@ async function checkOverview(page) {
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
-    const capacity = page.locator('[data-action="v13-overview-tab"][data-tab="capacity"]');
+    const capacity = page.locator('[data-action="select-rack-overview-tab"][data-tab="capacity"]');
     await capacity.focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => v13RackOverviewTab === 'capacity');
+    await page.waitForFunction(() => activeRackOverviewTab === 'capacity');
   }
   assert.deepEqual(savedRecords(await state(page)), original);
   await page.setViewportSize({width: 1440, height: 950});
@@ -357,7 +357,7 @@ async function checkAccessories(page, rackId) {
 async function checkRackNavigation(page, rackId) {
   const before = savedRecords(await state(page));
   await page.locator('[data-action="select-rack-section"][data-section-tab="accessories"]').click();
-  const directory = page.locator(`[data-action="v13-open-rack-accessories"][data-id="${rackId}"]`);
+  const directory = page.locator(`[data-action="open-rack-equipment"][data-id="${rackId}"]`);
   assert.match(await directory.innerText(), /2 accessories · 1 vertical 0U rails/);
   await directory.click();
   await page.waitForFunction(() => activeRackTab === 'equipment');
@@ -518,7 +518,7 @@ async function checkAccessAndReservations(session, rackId) {
     await openRack(readerPage, rackId);
     assert.equal(await readerPage.locator('[data-action="place-rack-item"]:visible').count(), 0);
     assert.equal(await readerPage.locator('[data-action="add-vertical-rack-accessory"]:visible').count(), 0);
-    assert.ok(!await readerPage.evaluate(() => nextRackBridge.canEdit()));
+    assert.ok(!await readerPage.evaluate(() => rackPersistenceBridge.canEdit()));
     const visible = await state(readerPage);
     assert.ok(!('devices' in visible));
     assert.ok(!JSON.stringify(visible).includes('rack-test-fixed'));

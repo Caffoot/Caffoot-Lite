@@ -6,22 +6,22 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.evaluate(() => switchTab('staff'));
   await page.locator('[data-staff-action="staff-add"]').click();
   const form = page.locator('#staff-record-form');
-  await page.locator('#preview-firstName').fill('Morgan');
+  await page.locator('#staff-form-first-name').fill('Morgan');
   await page.getByRole('button', {name: 'Back To Staff Members', exact: true}).click();
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   await page.evaluate(() => {caffootSetTheme('dark');renderContent();switchTab('account');});
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
-  assert.equal(await page.locator('#preview-firstName').inputValue(), 'Morgan');
-  await page.locator('#preview-lastName').fill('Reed');
+  assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
+  await page.locator('#staff-form-surname').fill('Reed');
   assert.ok(await page.locator('#staff-login-fields').isHidden());
   await page.locator('#staff-create-login').check();
-  await page.locator('#preview-username').fill('morgan');
-  await page.locator('#preview-password').fill('Fictional staff password');
-  await page.locator('#preview-confirmPassword').fill('Mismatch');
+  await page.locator('#staff-form-username').fill('morgan');
+  await page.locator('#staff-form-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-confirm-initial-password').fill('Mismatch');
   await form.locator('button[type="submit"]').click();
-  await page.waitForFunction(() => document.getElementById('preview-form-feedback').textContent.includes('passwords do not match'));
-  assert.equal(await page.locator('#preview-firstName').inputValue(), 'Morgan');
-  await page.locator('#preview-confirmPassword').fill('Fictional staff password');
+  await page.waitForFunction(() => document.getElementById('staff-form-feedback').textContent.includes('passwords do not match'));
+  assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
+  await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
   await form.locator('button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
   const response = await context.request.get(address + '/api/staff-members?query=Morgan');
@@ -29,7 +29,7 @@ async function checkStaff({page, context, address, python, tmp}) {
   const saved = (await response.json()).staffMembers.find(item => item.firstName === 'Morgan' && item.lastName === 'Reed');
   assert.ok(saved?.accountId);
   await page.locator('[data-staff-action="staff-edit"]').click();
-  await page.locator('#preview-jobTitle').fill('Unsaved engineer');
+  await page.locator('#staff-form-job-title').fill('Unsaved engineer');
   // A genuine concurrent change must keep the unsaved form and offer an explicit refresh.
   const session = await (await context.request.get(address + '/api/session')).json();
   const staffPath = address + '/api/staff-members/' + saved.id;
@@ -42,13 +42,13 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.equal((await conflict).status(), 409);
   const refresh = page.locator('[data-staff-action="staff-refresh"]');
   await refresh.waitFor();
-  assert.equal(await page.locator('#preview-jobTitle').inputValue(), 'Unsaved engineer');
+  assert.equal(await page.locator('#staff-form-job-title').inputValue(), 'Unsaved engineer');
   page.once('dialog', dialog => dialog.dismiss());
   await refresh.click();
-  assert.equal(await page.locator('#preview-jobTitle').inputValue(), 'Unsaved engineer');
+  assert.equal(await page.locator('#staff-form-job-title').inputValue(), 'Unsaved engineer');
   page.once('dialog', dialog => dialog.accept());
   await refresh.click();
-  await page.waitForFunction(() => document.querySelector('#preview-jobTitle')?.value === 'Current engineer');
+  await page.waitForFunction(() => document.querySelector('#staff-form-job-title')?.value === 'Current engineer');
   await page.locator('#staff-record-form button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
   // Employment changes require confirmation; reactivation never silently enables the linked login.

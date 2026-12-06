@@ -57,7 +57,7 @@
   <p class="rack-note">Each rack's physical height is counted once. Front and rear mounting positions are analysed separately; these are inventory-based figures, not live monitoring.</p>
 </section><!-- /interface-template -->
 
-<!-- interface-template:racks/rack-cards-2 --><button type="button" data-v13-rack-row data-search="{{slot:0}}" data-action="v13-open-rack" data-id="{{slot:1}}" class="rack-directory-item">
+<!-- interface-template:racks/rack-cards-2 --><button type="button" data-rack-inventory-row data-search="{{slot:0}}" data-action="open-rack-details" data-id="{{slot:1}}" class="rack-directory-item">
   <span class="iconwrap orange" aria-hidden="true">▤</span><strong>{{slot:2}}</strong>
   <span class="rack-small">{{slot:3}} · {{slot:4}}U · {{slot:5}}</span>
   <span class="rack-bar" role="img" aria-label="{{slot:6}}% occupied"><span style="width:{{slot:7}}%"></span></span>
@@ -67,19 +67,19 @@
 
 <!-- interface-template:racks/inventory-panel --><section class="racks-panel active" data-panel="inventory" role="tabpanel" aria-label="Rack inventory">
  <div class="racks-hub-bar"><div><h2>Rack Inventory</h2><p>Select a rack card to view its equipment and settings.</p></div></div>
- <label class="racks-search-label" for="v13-rack-search">Search racks
-  <input id="v13-rack-search" class="rack-text-input" type="search" placeholder="Search by rack name or location" autocomplete="off">
+ <label class="racks-search-label" for="rack-inventory-search">Search racks
+  <input id="rack-inventory-search" class="rack-text-input" type="search" placeholder="Search by rack name or location" autocomplete="off">
  </label>
  <div class="rack-directory">{{slot:0}}</div>
  <p class="rack-note">Utilisation shows unique occupied rack units across both faces, not combined face capacity. Inventory-based estimates, not live monitoring.</p>
- <p id="v13-rack-no-results" class="hidden rack-note">No racks match your search.</p>
+ <p id="rack-inventory-no-results" class="hidden rack-note">No racks match your search.</p>
 </section><!-- /interface-template -->
 
-<!-- interface-template:racks/accessory-directory-entry --><button class="rack-directory-item" type="button" data-action="v13-open-rack-accessories" data-id="{{slot:0}}"><span class="iconwrap orange">▥</span><strong>{{slot:1}}</strong><span class="rack-small">{{slot:2}} accessories · {{slot:3}} vertical 0U rails</span><span class="rack-small">{{slot:4}} · {{slot:5}}U</span><span class="rack-card-action">Manage Accessories in Rack</span></button><!-- /interface-template -->
+<!-- interface-template:racks/accessory-directory-entry --><button class="rack-directory-item" type="button" data-action="open-rack-equipment" data-id="{{slot:0}}"><span class="iconwrap orange">▥</span><strong>{{slot:1}}</strong><span class="rack-small">{{slot:2}} accessories · {{slot:3}} vertical 0U rails</span><span class="rack-small">{{slot:4}} · {{slot:5}}U</span><span class="rack-card-action">Manage Accessories in Rack</span></button><!-- /interface-template -->
 
 <!-- interface-template:racks/accessories-panel --><section class="racks-panel active" data-panel="accessories" role="tabpanel"><div class="racks-hub-bar"><div><h2>Rack Accessories</h2><p>Manage accessories within the rack they belong to, including 0U side-rail equipment.</p></div></div><div id="rack-accessory-root"><div class="rack-directory">{{slot:0}}</div></div></section><!-- /interface-template -->
 
-<!-- interface-template:racks/render-rack-hub-v13-1 --><div class="min-w-0">{{slot:0}}</div><!-- /interface-template -->
+<!-- interface-template:racks/workspace-body --><div class="min-w-0">{{slot:0}}</div><!-- /interface-template -->
 
 <!-- interface-template:racks/render-racks-html-1 -->
                     <div class="space-y-6 text-center py-12">
@@ -140,7 +140,7 @@
                 <div class="space-y-5 rack-workspace">
                     <div class="rack-detail-bar">
                         <div>
-                            <button type="button" class="rack-back" data-action="v13-back-rack-inventory">‹ Back to Rack Inventory</button>
+                            <button type="button" class="rack-back" data-action="return-to-rack-inventory">‹ Back to Rack Inventory</button>
                             <div class="rack-detail-title">
                                 <div><h2>{{slot:0}}</h2>
                                     <p>{{slot:1}} · {{slot:2}}U · {{slot:3}} · {{slot:4}} × {{slot:5}}</p>
@@ -148,8 +148,8 @@
                             </div>
                         </div>
                         <div class="rack-detail-controls">
-                            <label for="v13-rack-detail-select">Viewing rack
-                                <select id="v13-rack-detail-select" class="rack-select" aria-label="Choose rack to view">
+                            <label for="rack-details-selector">Viewing rack
+                                <select id="rack-details-selector" class="rack-select" aria-label="Choose rack to view">
                                     {{slot:6}}
                                 </select>
                             </label>

@@ -61,7 +61,11 @@ async function loadInterfaceText(path) {
 }
 let installedSoftwareCatalogue;
 async function initialiseInterface() {
-    const screenNames = ['audit-trail','dashboard','migration','my-account','users','settings','racks','ipam','device-management','device-details','devices','device-inventory','service-desk','shared'];
+    const screenNames = [
+        'audit-trail', 'dashboard', 'migration', 'my-account', 'users',
+        'settings', 'racks', 'ipam', 'device-management', 'device-details',
+        'devices', 'device-inventory', 'service-desk', 'shared'
+    ];
     const [catalogueText, ...files] = await Promise.all([
         loadInterfaceText('installed-software-catalogue.json'),
         ...screenNames.map(name => loadInterfaceText('screens/' + name + '.html'))
@@ -73,12 +77,18 @@ async function initialiseInterface() {
             interfaceTemplates.set(match[1], match[2]);
         }
     }
-    const designs = ['dashboard','my-account','settings','device-details','devices','device-inventory','device-management','ipam','racks','users','audit-trail','staff','equipment','stock','suppliers','dashboard-lifecycle','settings-lifecycle','device-details-lifecycle','device-management-lifecycle','service-desk','settings-email-templates'];
-    await Promise.all(designs.map(async name => {
+    const pageStylesheetNames = [
+        'dashboard', 'my-account', 'settings', 'device-details', 'devices',
+        'device-inventory', 'device-management', 'ipam', 'racks', 'users',
+        'audit-trail', 'staff', 'equipment', 'stock', 'suppliers',
+        'dashboard-lifecycle', 'settings-lifecycle', 'device-details-lifecycle', 'device-management-lifecycle', 'service-desk',
+        'settings-email-templates'
+    ];
+    await Promise.all(pageStylesheetNames.map(async name => {
         interfaceStyles.set(name, await loadInterfaceText('styles/' + name + '.css'));
     }));
-    // Preserve the exact pinned v2.1 stylesheets and append only approved Batch 4.4 rules.
-    for(const name of ['dashboard','settings','device-details','device-management'])
+    // Append the Lifecycle styles after each page’s base styles so the page keeps its existing style order.
+    for (const name of ['dashboard', 'settings', 'device-details', 'device-management'])
         interfaceStyles.set(name, interfaceStyles.get(name) + interfaceStyles.get(name + '-lifecycle'));
     interfaceStyles.set('settings', interfaceStyles.get('settings') + interfaceStyles.get('settings-email-templates'));
     interfaceStyles.set('service-desk-queue', interfaceStyles.get('device-inventory'));
@@ -109,10 +119,10 @@ async function initialiseInterface() {
     staffScript.src = '/interface/staff-directory.js';
     staffScript.onerror = () => showInterfaceLoadError();
     staffScript.onload = () => {
-        const script = document.createElement('script');
-        script.src = '/interface/equipment.js';
-        script.onerror = () => showInterfaceLoadError();
-        script.onload = () => {
+        const equipmentScript = document.createElement('script');
+        equipmentScript.src = '/interface/equipment.js';
+        equipmentScript.onerror = () => showInterfaceLoadError();
+        equipmentScript.onload = () => {
             const stockScript = document.createElement('script');
             stockScript.src = '/interface/stock-intake.js';
             stockScript.onerror = () => showInterfaceLoadError();
@@ -155,7 +165,7 @@ async function initialiseInterface() {
             }
             document.body.append(stockScript);
         };
-        document.body.append(script);
+        document.body.append(equipmentScript);
     };
     document.body.append(staffScript);
 }

@@ -38,12 +38,12 @@
   function header(title, heading, actions = '', actionExplanation = '') {
     return `<div class="section-page-header">
       <div class="header"><div><h1 tabindex="-1" id="supplier-page-heading">${safe(title)}</h1><p>${safe(heading)}</p></div>
-      ${actions ? `<div class="preview-page-actions">${actions}
+      ${actions ? `<div class="record-page-actions">${actions}
         ${actionExplanation ? `<p class="sub supplier-header-retention">${safe(actionExplanation)}</p>` : ''}
       </div>` : ''}</div></div>`;
   }
   function sectionHeading(title, description, actions = '') {
-    return `<div class="section-heading"><div><h2>${title}</h2><p>${description}</p></div><div class="preview-page-actions">${actions}</div></div>`;
+    return `<div class="section-heading"><div><h2>${title}</h2><p>${description}</p></div><div class="record-page-actions">${actions}</div></div>`;
   }
   function table(headings, rows, empty, id = '') {
     return `<div class="device-table-card"><div class="device-table-scroll" tabindex="0" role="region" aria-label="${safe(headings[0])} table">
@@ -164,7 +164,7 @@
         (location.archived ? ' ' + badge('archived') : ''),
         `<p class="sub">${locationAddress(location)}</p><div class="divider"></div><h3>Contacts At This Location</h3>
          ${table(['Contact', 'Role', 'Location Scope', 'Actions'], rows, 'No Contacts Recorded For This Location')}
-         ${editable() ? `<div class="preview-details-actions">${location.main || location.archived ? '' : button('Make Main Office', 'location.make-main', location.id)}
+         ${editable() ? `<div class="record-details-actions">${location.main || location.archived ? '' : button('Make Main Office', 'location.make-main', location.id)}
            ${lifecycleButtons('location', location)}</div>` : ''}`,
         editable() ? button('Edit Location', 'location-form', location.id) : '');
     }).join('');
@@ -203,7 +203,7 @@
       const actions = (!contactDetail && contact ? button('View Contact', 'contact-details', contact.id) : '') +
         (editable() ? button('Edit', 'note-form', note.id) + button('Delete', 'note.delete', note.id) : '');
       return `<div class="card card-padded"><div class="row-between supplier-row"><div><h3>${safe(contact?.name || 'Supplier Note')}</h3>${meta}</div>
-        <div class="preview-page-actions">${actions}</div></div><p class="supplier-note-text">${safe(note.text)}</p></div>`;
+        <div class="record-page-actions">${actions}</div></div><p class="supplier-note-text">${safe(note.text)}</p></div>`;
     }).join('');
   }
   function renderNotes() {
@@ -247,7 +247,7 @@
       `<nav class="tabs" aria-label="Notes and Issues Views">${['notes', 'issues'].map(view =>
         `<button type="button" class="tab section-tab-control${notesView === view ? ' active' : ''}"
         ${notesView === view ? 'aria-current="page"' : ''} id="supplier-view-${view}" data-id="${view}" data-supplier-action="notes-view">${view === 'notes' ? 'Notes' : 'Issues'}</button>`).join('')}</nav>
-      ${notesView === 'notes' ? renderNotes() : `${editable() ? `<div class="preview-details-actions">${button('Manage Issue Categories', 'issue-categories')}</div>` : ''}
+      ${notesView === 'notes' ? renderNotes() : `${editable() ? `<div class="record-details-actions">${button('Manage Issue Categories', 'issue-categories')}</div>` : ''}
         ${issuesList(supplier)}`}`;
   }
   function renderAllIssues() {
@@ -580,7 +580,7 @@
     (trigger ? config.openEquipmentSupplierModal : config.openModal)(`<div class="equipment-dialog users-live stock-live supplier-live" data-supplier-dialog>
       <header class="assignment-modal-head"><div><h2>${safe(title)}</h2>${description ? `<p class="sub">${safe(description)}</p>` : ''}</div>
       <button type="button" class="btn btn-outline" data-action="close-modal" aria-label="Close Dialog">×</button></header>
-      <div class="assignment-modal-body">${build ? `<form class="preview-aligned-form" data-supplier-form${equipmentSection ? ` data-equipment-supplier-assignment="${equipmentSection}"` : ''}>
+      <div class="assignment-modal-body">${build ? `<form class="aligned-record-form" data-supplier-form${equipmentSection ? ` data-equipment-supplier-assignment="${equipmentSection}"` : ''}>
         ${content}<p class="formhint supplier-feedback" data-supplier-feedback role="alert"></p>
         <div class="stock-form-actions"><button class="btn btn-outline" type="button" data-action="close-modal">Cancel</button>
         <button class="btn ${destructive ? 'bg-rose-700 hover:bg-rose-800 text-white' : equipmentSection ? 'btn-primary' : 'primary'}" type="submit">${safe(submit)}</button></div></form>`
@@ -705,14 +705,14 @@
       <span class="sub">${time(issue.createdAt)}</span></span>${issueStatusBadge(issue.status)}${issueButton('View Supplier Issue', issue)}</div>`).join('');
     const content = `<div data-supplier-contact-details="${contact.id}" class="stock-card-stack">
       <div class="row-between supplier-row"><p class="sub">${safe(contact.role)} ${contact.archived ? badge('archived') : ''}</p>
-      <div class="preview-page-actions">${editable() ? button('Edit Contact', 'contact-form', contact.id) : ''}</div></div>
+      <div class="record-page-actions">${editable() ? button('Edit Contact', 'contact-form', contact.id) : ''}</div></div>
       <div class="two-col">
         ${card('Contact Information', info('Telephone', list(contact.phones)) + info('Email', list(contact.emails)) +
           info('Locations', safe(contactScope(contact))) + info('Professional Links', contact.profiles.map(item => webLink(item.url, item.label)).join('<br>')))}
         ${card('Contact Notes', `<div class="stock-card-stack supplier-results">${noteCards(supplier.notes.filter(note => note.contactId === contact.id), true)
           || '<p class="sub">No Contact Notes Yet.</p>'}</div>`, editable() ? button('Add Note', 'new-contact-note', contact.id) : '')}</div>
       ${card('Associated Supplier Issues', linkedIssues || '<p class="sub">No Supplier Issues Are Linked To This Contact.</p>')}
-      ${editable() ? `<div class="preview-page-actions">${lifecycleButtons('contact', contact)}</div>` : ''}</div>`;
+      ${editable() ? `<div class="record-page-actions">${lifecycleButtons('contact', contact)}</div>` : ''}</div>`;
     dialog(contact.name, 'Contact Details', content);
   }
   function noteForm(note, contactId, restore) {
@@ -752,13 +752,13 @@
         ${card('Chronological Updates', `<div class="stock-card-stack">${issueUpdates(issue)}</div>`)}`, {restore});
       return;
     }
-    const category = `<div class="preview-form-field"><label for="supplier-issue-category">Issue Category</label>
+    const category = `<div class="record-form-field"><label for="supplier-issue-category">Issue Category</label>
       <select class="input" id="supplier-issue-category" name="issue-category">${options(issueCategoryOptions(company, issue?.categoryId), issue?.categoryId ?? '')}</select>
       <div>${button('Add Issue Category', 'issue-category-inline')}</div>
       <div data-inline-issue-category hidden>${field('Category Name', 'new-issue-category', '', {attrs:'maxlength="70"'})}
-        <div class="preview-details-actions">${button('Cancel', 'issue-category-inline-cancel')}
+        <div class="record-details-actions">${button('Cancel', 'issue-category-inline-cancel')}
         ${button('Save Category', 'issue-category-inline-save', '', 'primary')}</div></div></div>`;
-    const status = issue ? `<div class="preview-form-field"><label for="supplier-issue-status">Issue Status</label>
+    const status = issue ? `<div class="record-form-field"><label for="supplier-issue-status">Issue Status</label>
       <select class="input" id="supplier-issue-status" name="issue-status">${options(issueStatuses.map(item => [item, item]), issue.status)}</select></div>` : '';
     dialog(issue ? 'Supplier Issue Details' : 'Add Supplier Issue', company.name, attribution +
       `<div class="staff-fields" data-issue-fields>${field('Issue Title *', 'issue-title', issue?.title, {attrs: required, wide: true})}
@@ -861,7 +861,7 @@
     dialog(issues ? 'Manage Issue Categories' : 'Manage Supplier Categories',
       issues ? 'Retired Issue Categories are kept on existing Issues.' : 'Archived categories stay on existing Supplier records.',
       table(['Category', 'Status', 'Actions'], rows, 'No Categories') +
-      `<div class="preview-details-actions">${button('Add Category', type + '-form', '', 'primary')}</div>`);
+      `<div class="record-details-actions">${button('Add Category', type + '-form', '', 'primary')}</div>`);
   }
   function categoryForm(category, issues = false) {
     dialog(category ? 'Rename Category' : 'Add Category', issues ? 'Issue Categories' : 'Supplier Categories',

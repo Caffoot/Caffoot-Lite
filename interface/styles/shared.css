@@ -131,8 +131,13 @@ body{font-size:14px}
 #sidebar .department-nav-row{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:3px}
 #sidebar .department-nav-toggle{display:grid;place-items:center;border:0;border-radius:8px;color:inherit;background:transparent;cursor:pointer}
 #sidebar .department-nav-toggle:hover,#sidebar .department-nav-toggle:focus-visible{background:#ffffff18}
-#sidebar .department-nav-toggle .preview-group-chevron{display:block;margin:0}
-#sidebar .department-nav-toggle[aria-expanded="true"] .preview-group-chevron{transform:rotate(90deg)}
+#sidebar .department-nav-toggle .sidebar-group-chevron {
+  display: block;
+  margin: 0
+}
+#sidebar .department-nav-toggle[aria-expanded="true"] .sidebar-group-chevron {
+  transform: rotate(90deg)
+}
 #app.collapsed #sidebar .department-nav-row{grid-template-columns:minmax(0,1fr) 22px}
 
 #sidebar .department-nav-row .nav-item{min-width:0}
