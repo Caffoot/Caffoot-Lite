@@ -57,7 +57,7 @@
     const control = type === 'textarea'
       ? `<textarea class="input" id="supplier-${name}" name="${name}" ${attrs}>${safe(value)}</textarea>`
       : `<input class="input" id="supplier-${name}" name="${name}" type="${type}" value="${safe(value)}" ${attrs}>`;
-    return `<div class="preview-form-field${wide ? ' staff-span-two' : ''}"><label for="supplier-${name}">${label}</label>${control}</div>`;
+    return `<div class="record-form-field${wide ? ' staff-span-two' : ''}"><label for="supplier-${name}">${label}</label>${control}</div>`;
   }
   function select(label, name, entries, value = '') {
     return `<div class="device-filter"><label for="supplier-${name}">${label}</label>
