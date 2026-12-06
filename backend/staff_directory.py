@@ -4,6 +4,7 @@ import json
 import sqlite3
 
 from backend.audit_events import record_actor_event
+from backend.http_security import unique_request_fields
 from backend.permissions import can_access, _admin, create_user_in_transaction
 from backend.profiles import (FIELD_LABELS, read_personal_details, validate_profile_details,
                               write_personal_details)
@@ -44,12 +45,7 @@ def _is_administrator(connection, actor_id):
 
 def unique_directory_fields(pairs):
     """Reject duplicate request keys rather than choosing one submitted value."""
-    values = {}
-    for key, value in pairs:
-        if key in values:
-            raise ValueError('Duplicate directory field')
-        values[key] = value
-    return values
+    return unique_request_fields(pairs, "Duplicate directory field")
 
 
 def require_directory_access(connection, actor_id, section, *, edit=False):

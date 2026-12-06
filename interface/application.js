@@ -1489,16 +1489,7 @@ function hierarchyValidateTypes(subnets) {
             renderContent();
         }
 
-        // safely render user-controlled values into HTML and inline event attributes.
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
+        // Serialise a JavaScript string argument before escaping its HTML attribute.
         function inlineJsArg(value) {
             return escapeHtml(JSON.stringify(String(value ?? '')));
         }

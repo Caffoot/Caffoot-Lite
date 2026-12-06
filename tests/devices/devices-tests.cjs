@@ -222,6 +222,9 @@ async function checkVirtualMachines({page, context, address}) {
 
 async function checkDevices(session) {
   const {page} = session;
+  // Use the actual shared helper loaded before the feature modules.
+  assert.deepEqual(await page.evaluate(() => [null, undefined, '', 0, '&<>"\'', '&amp;']
+    .map(value => escapeHtml(value))), ['', '', '', '0', '&amp;&lt;&gt;&quot;&#39;', '&amp;amp;']);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
   await checkCatalogues(session);

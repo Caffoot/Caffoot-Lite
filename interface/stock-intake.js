@@ -7,7 +7,7 @@
   let correction=null,correctionRequest=0,correctionTimer,returnCorrection=null;
   let receiptFocus = null;
   let issueDraft=null,report=null,reportDays=30,reportCategory='',inventoryFilter=null,movementFilter=null;
-  const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safe = escapeHtml;
   // Display label only; stock category IDs and all stock transactions remain unchanged.
   const displayStockType=name=>window.caffootPublicDeviceTypeName?.(name) ?? (name==='Server - Physical'?'Server':name==='Server - Virtual'?'Virtual Machine':name);
   function canRead(){return !!config?.canRead();}

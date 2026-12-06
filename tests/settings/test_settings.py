@@ -1,5 +1,6 @@
 """Check organisation settings, private mail configuration and Clean Start safeguards."""
 import copy
+import json
 import sqlite3
 import tempfile
 import threading
@@ -17,6 +18,7 @@ from backend.equipment_lifecycle import read_lifecycle_settings, save_lifecycle_
 from backend.feature_settings import read_feature_settings, save_feature_setting, unique_feature_fields
 from backend.inventory import reconstruct_inventory
 from backend.inventory_projection import project_inventory_response
+from backend.ipam_linking import unique_link_fields
 from backend.mfa import code_at
 from backend.reset_inventory import reset_inventory
 from backend.schema import initialise_database
@@ -24,6 +26,7 @@ from backend.service_desk_settings import read_service_desk_settings, save_servi
 from backend.sessions import login_session, session_account
 from backend.settings_saves import save_inventory_setting
 from backend.smtp_settings import public_settings, read_delivery_settings, save_settings, send_test_email
+from backend.staff_directory import unique_directory_fields
 from enabled_inventory import enable_inventory_features
 
 
@@ -56,8 +59,24 @@ class SettingsTests(unittest.TestCase):
                 save_feature_setting(self.database, self.owner, self.token, payload)
         with self.assertRaises(PermissionError):
             save_feature_setting(self.database, self.owner, '0' * 64, dict(feature='devices', enabled=True))
-        with self.assertRaises(ValueError):
-            unique_feature_fields([('enabled', True), ('enabled', False)])
+
+    def test_duplicate_request_fields_preserve_route_contracts(self):
+        # All live request hooks reject duplicates, including in nested objects.
+        for hook, message in (
+            (unique_directory_fields, 'Duplicate directory field'),
+            (unique_feature_fields, 'Duplicate feature setting field'),
+            (unique_link_fields, 'Duplicate Link to IPAM field'),
+        ):
+            with self.subTest(hook=hook.__name__):
+                self.assertEqual(json.loads('{"enabled":true,"nested":{"enabled":false}}',
+                                            object_pairs_hook=hook),
+                                 {'enabled': True, 'nested': {'enabled': False}})
+                self.assertEqual(json.loads('{}', object_pairs_hook=hook), {})
+                for raw in ('{"enabled":true,"enabled":false}',
+                            '{"nested":{"enabled":true,"enabled":true}}',
+                            '{"nested":[{"enabled":true,"enabled":false}]}'):
+                    with self.assertRaisesRegex(ValueError, '^' + message + '$'):
+                        json.loads(raw, object_pairs_hook=hook)
 
     def test_managed_settings_and_clean_start_preserve_security_and_history(self):
         software = [dict(key='editor', label='Fictional Editor')]

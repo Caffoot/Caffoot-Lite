@@ -36,6 +36,16 @@ window.fetch = async (...args) => {
 };
 const interfaceTemplates = new Map();
 const interfaceStyles = new Map();
+// Escape untrusted text and quoted HTML attributes before inserting template values.
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function renderInterfaceTemplate(name, values = []) {
     if (!interfaceTemplates.has(name)) throw new Error('Missing interface template: ' + name);
     const template = interfaceTemplates.get(name).replace(/<!-- interface-include:([^ ]+) -->/g, (_, child) => {
