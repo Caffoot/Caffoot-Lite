@@ -103,6 +103,18 @@ async function checkNativeControls(session) {
   // Error feedback moves focus on the next animation frame.
   await page.waitForFunction(() => document.querySelector('#device-editor-form')?.contains(document.activeElement));
   const message = await feedback.innerText();
+  // The global notification uses utility classes, not the retired toast selectors.
+  const notification = page.locator('#toast');
+  assert.equal(await notification.getAttribute('role'), 'status');
+  assert.equal(await notification.getAttribute('aria-live'), 'polite');
+  assert.equal(await notification.evaluate(toast => toast.matches('.toast, .toast.show, .toast[hidden]')), false);
+  await page.evaluate(() => showNotification('Rack notification check', 'success'));
+  await page.waitForFunction(() => {
+    const toast = document.getElementById('toast');
+    return toast.dataset.notificationType === 'success' && getComputedStyle(toast).opacity === '1' &&
+      !toast.matches('.toast, .toast.show, .toast[hidden]');
+  });
+  assert.equal(await page.locator('#toast-message').textContent(), 'Rack notification check');
   for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(({theme, message}) => {
@@ -112,6 +124,7 @@ async function checkNativeControls(session) {
     await page.waitForFunction(() => {
       const toast = document.getElementById('toast'), bounds = toast.getBoundingClientRect();
       return toast.dataset.notificationType === 'error' && getComputedStyle(toast).opacity === '1' &&
+        !toast.matches('.toast, .toast.show, .toast[hidden]') &&
         bounds.top >= 0 && bounds.bottom <= innerHeight && Number(getComputedStyle(toast).zIndex) >= 10000;
     });
   }
