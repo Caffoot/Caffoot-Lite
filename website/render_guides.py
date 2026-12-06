@@ -86,6 +86,16 @@ def installation_assets(page):
             .replace('</body>', '<script src="/assets/installation-selector.js"></script></body>', 1))
 
 
+def current_guide_title(guide):
+    """Keep title metadata stable for permanent documentation URLs."""
+    if not guide:
+        return 'User and Administrator Guides | Caffoot Lite'
+    if seo := guide.get('seo'):
+        return seo['title']
+    # Use the existing topic title, preserving acronyms and product names.
+    return re.sub(r'(?<!^)\b(?:And|In|Or|The)\b', lambda word: word[0].lower(), guide['seoTitle'])
+
+
 def render(repo, output, *, private_preview=False):
     guide_revision = "89824cba8898a7f30a5e9697d46ff6b6251491ac" if private_preview else PUBLISHED_GUIDE_REVISION
     if not private_preview and not re.fullmatch(r'[0-9a-f]{40}', PUBLISHED_GUIDE_REVISION):
@@ -237,10 +247,7 @@ def render(repo, output, *, private_preview=False):
                 t.attrSet(attr, GITHUB + 'blob/' + revision + '/' + target + ('#' + u.fragment if fragment else ''))
                 continue
             t.attrSet(attr, destination)
-        title = selected['seoTitle'] if selected else f'v{v} User And Administrator Guides | Caffoot Lite'
         intro = selected['description'] if selected else f'Choose a task and follow the complete guide for Caffoot Lite v{v}.'
-        if selected:
-            title = title.removesuffix(' | Caffoot Lite') + f' — v{v} | Caffoot Lite'
         html = md.renderer.render(tokens, md.options, {})
         h1 = re.search(r'<h1\b[^>]*>.*?</h1>', html, re.S)
         if not h1:
@@ -289,8 +296,11 @@ def render(repo, output, *, private_preview=False):
         sidebar = f'<aside class="feature-sidebar" aria-label="Documentation Navigation"><nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>{toc}</details><details open><summary>Browse v{v} Guides</summary>{browse}</details></nav></aside>'
         hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),a(root,'v'+v),'<span>'+escape(selected['title'] if selected else 'Guide Index')+'</span>'])+'</nav>'+top_anchors+h1[0]+'<p>'+escape(intro)+'</p>'
         seo = selected.get('seo') if selected else None
-        page_title = seo['title'] if seo else title
-        page_description = seo['description'] if seo else (title.removesuffix(' | Caffoot Lite') + '. ' + intro if selected else intro)
+        page_title = current_guide_title(selected)
+        # Retain the existing description text, including its release reference.
+        page_description = (seo['description'] if seo else
+                            f"{selected['seoTitle'].removesuffix(' | Caffoot Lite')} — v{v}. {intro}"
+                            if selected else intro)
         values = dict(title=escape(page_title), description=escape(page_description), route=page, root='/', robots='noindex,nofollow' if private_preview else 'index,follow', hero=hero, content=content, sidebar=sidebar)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
         if page == '/documentation/installation/':
