@@ -116,9 +116,12 @@ async function checkSettings(session) {
     await page.evaluate(theme => caffootSetTheme(theme), theme);
     assert.equal(await page.evaluate(() => localStorage.getItem('caffoot_theme_preference')), theme);
   }
+  // System theme changes are delivered asynchronously by the media-query change event.
   await page.emulateMedia({colorScheme: 'dark'});
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
   assert.ok(await page.locator('html').evaluate(root => root.classList.contains('dark')));
   await page.emulateMedia({colorScheme: 'light'});
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
   assert.ok(!await page.locator('html').evaluate(root => root.classList.contains('dark')));
   await page.evaluate(() => switchTab('account'));
   const personal = page.locator('#personal-details-form [name="displayName"]');
