@@ -270,7 +270,17 @@ async function compareActiveTabsAndFooters({page, context, address}) {
     ['my-tickets','my-tickets',null,['device-inventory']],
     ['equipment','equipment',null,['device-inventory']]
   ];
-  for (const [name,tab,section,sources] of views) {
+  // Browser #885 completed the Dashboard, My Account and ordinary Settings comparisons.
+  // Resume at nested Settings; repeat its incomplete view only.
+  const remainingViews = views.slice(3);
+  async function waitForView(name) {
+    if(name==='support-settings') await page.locator('[data-support-settings]').waitFor({state:'visible'});
+    if(name==='purchasing') await page.locator('.purchasing-dashboard').waitFor();
+    if(name==='suppliers') await page.locator('#supplier-result-count').waitFor();
+    if(['service-desk','my-tickets'].includes(name)) await page.locator('[data-ticket-rows] tr').first().waitFor();
+    if(name==='equipment') await page.locator('#my-equipment-search:enabled').waitFor();
+  }
+  for (const [name,tab,section,sources] of remainingViews) {
     await page.evaluate(({tab,section})=>{
       if(tab==='devices')activeDeviceDetailsTab=section;
       if(tab==='account')activeAccountSection=section;
@@ -278,16 +288,14 @@ async function compareActiveTabsAndFooters({page, context, address}) {
       switchTab(tab);
     },{tab,section});
     await page.waitForFunction(tab=>document.getElementById('main-content').dataset.renderedTab===tab,tab);
-    if(name==='support-settings') await page.locator('[data-support-settings]').waitFor({state:'visible'});
-    if(name==='purchasing') await page.locator('.purchasing-dashboard').waitFor();
-    if(name==='suppliers') await page.locator('#supplier-result-count').waitFor();
-    if(['service-desk','my-tickets'].includes(name)) await page.locator('[data-ticket-rows] tr').first().waitFor();
-    if(name==='equipment') await page.locator('#my-equipment-search:enabled').waitFor();
+    await waitForView(name);
     const composed=['purchasing','suppliers','service-desk','my-tickets','equipment'].includes(name);
     const widths=composed?[1440,390]:name==='support-settings'?[1440,721,720,521,520,390]:[1440,721,720,390];
     for(const width of widths) for(const theme of ['light','dark']) {
       await page.setViewportSize({width,height:900});
       await page.evaluate(theme=>caffootSetTheme(theme),theme);
+      // Theme changes render a fresh page; wait for asynchronous content again.
+      await waitForView(name);
       const label=name+' '+width+' '+theme;
       await page.mouse.move(0,0);
       await page.evaluate(()=>document.activeElement?.blur());
@@ -307,7 +315,7 @@ async function compareActiveTabsAndFooters({page, context, address}) {
       }
     }
   }
-  for(const [name] of views) {
+  for(const [name] of remainingViews) {
     const entries=results.filter(item=>item.label.startsWith(name+' '));
     console.log('Tab/footer summary '+JSON.stringify({name,states:entries.length,
       differences:entries.filter(item=>item.all.changed||item.all.restoration.changed).map(item=>item.label),
