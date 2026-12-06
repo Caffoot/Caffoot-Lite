@@ -137,6 +137,15 @@ async function checkDashboard(session) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(() => switchTab('dashboard'));
     assert.ok(await page.getByRole('tab', {name: 'Overview', exact: true}).isVisible());
+    // Current quick actions use the shared buttons, not the retired card styles.
+    await page.getByRole('tab', {name: 'Overview', exact: true}).click();
+    await waitForDashboardTab(page, 'overview');
+    for (const [name, variant] of [['Add Device', 'btn-primary'], ['Add Rack', 'btn-outline'], ['Open IPAM', 'btn-outline']]) {
+      const action = page.locator('.db-actionrow').getByRole('button', {name, exact: true});
+      assert.ok(await action.isVisible());
+      assert.ok(await action.evaluate((el, variant) => el.classList.contains('btn') && el.classList.contains(variant), variant));
+    }
+    assert.equal(await page.locator('.quick-action, .action-title, .action-description').count(), 0);
     assert.ok(await page.locator('#main-content footer.footer').isVisible());
     // The universal account entry replaces the historical sidebar identity.
     const account = page.getByRole('button', {name: 'Open My Account', exact: true});
