@@ -134,6 +134,11 @@ async function checkSettings(session) {
   assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
   assert.equal(await page.locator('.hero-tags, .hero-tag, .future-grid, .future-card, .future-label, .future-icon').count(), 0);
   assert.equal(await page.locator('.preview-entry, .accent-line, .personal-demo-note, .sample-note, .bigmetric, .grid-compact, .muted-bullet, .account-inline, .email-top, .email-grid, .cmd, .import-flow, .mini-step, .statusline, .foot-note, .field-title, .toggle-row, .swatch-main, .swatch-line').count(), 0);
+  const appearance = page.getByRole('group', {name: 'Appearance preference', exact: true});
+  for (const theme of ['light', 'dark', 'system']) {
+    assert.ok(await appearance.locator('button[data-theme="'+theme+'"]').isVisible());
+  }
+  assert.equal(await page.locator('.lower, .feature-row, .email-actions, .grow, .settings-value, .theme-option, .theme-swatch, .optionname, .optiondetail, .future-compact, .tab-intro').count(), 0);
   assert.ok(await page.getByRole('tablist', {name: 'My Account Sections'}).isVisible());
   assert.ok(await page.locator('#main-content footer.footer').isVisible());
   const savedName = await personal.inputValue();
