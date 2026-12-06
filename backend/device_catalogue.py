@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .equipment_lifecycle import DEFAULT_LIFESPANS, VIRTUAL_TYPES
 from .inventory import reconstruct_inventory
+from .device_saves import require_host_guests_resolved
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access
@@ -133,6 +134,8 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
 
         new_value = name if operation == "rename" else "Unknown"
         updated = {device["id"]: dict(device, **{field: new_value}) for device in affected}
+        for device in affected:
+            require_host_guests_resolved(state["devices"], device, updated[device["id"]])
         state["devices"] = [updated.get(device["id"], device)
                             for device in state["devices"]]
         validate_normalisation_devices(state)

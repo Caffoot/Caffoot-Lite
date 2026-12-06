@@ -1,10 +1,12 @@
-# Caffoot Lite v2.2.1 — Function Index
+# Caffoot Lite — Function Index
 
 ## Scope And How To Read This Reference
 
 The [published v2.2.1 image](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) is the release baseline (database schema 32). The saved analysis used [`15a8fe8`](https://github.com/Caffoot/Caffoot-Lite/tree/15a8fe8261ff5887eac07efbf05f763f6d7ff390) and [`30d1122`](https://github.com/Caffoot/Caffoot-Lite/tree/30d1122a378c22fbfa11207ca1e13e9754bd7dd5). [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a); the updated backend source locations and TLS methods were recorded against [`ff1808a`](https://github.com/Caffoot/Caffoot-Lite/tree/ff1808ae859838d4a71f359d8d712bd738255652). Relative source links follow the checkout being viewed. For recorded maintenance line locations, consult the pinned merge revision rather than assuming they match later work. The affected host-deletion and Rack locations were refreshed against draft [`25eb478`](https://github.com/Caffoot/Caffoot-Lite/tree/25eb4780ad7162659d832915146984fb0bb49443); the index does not establish exhaustive caller resolution or runtime verification. Earlier versions are mentioned only for retained compatibility or exact source identifiers.
 
-The inventory covers **604 Python and 3,077 JavaScript definitions in 100 runtime files**, including nested functions and callbacks. HTML event entry points are separate. Third-party QRCode.js, generated CSS, tests, website/build tooling and historical applications are excluded.
+The #521 entries for `escapeHtml`, `unique_request_fields`, their aliases and existing hooks were checked against [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8). Those entries use pinned definition links. This is a focused refresh, not a re-index of all v2.3.0 code; remaining locations and caller annotations still describe the recorded checkpoints above.
+
+The saved baseline covered **604 Python and 3,077 JavaScript definitions in 100 runtime files**, including nested functions and callbacks. HTML event entry points are separate. Third-party QRCode.js, generated CSS, tests, website/build tooling and historical applications are excluded.
 
 Each entry links to its definition (line:column). Purpose is retained where the saved analysis gives a specific description; a missing description is not a claim about behaviour. “Called from” gives recorded direct caller locations; L means the same module. “Supplied to” identifies callback registration; “Other refs” are references that may be indirect. Multiple locations are comma-separated. These are static observations, not runtime coverage. A source location may contain more than one callback; the column distinguishes definitions. Follow the linked source for exact signatures, return values and dependencies.
 
@@ -12,7 +14,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## Runtime Modules
 
-| Source | Definitions |
+| Source | Indexed definitions |
 | --- | ---: |
 | [backend/access_point_review.py](../../backend/access_point_review.py) | 2 |
 | [backend/account_email.py](../../backend/account_email.py) | 13 |
@@ -44,7 +46,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 | [backend/feature_settings.py](../../backend/feature_settings.py) | 3 |
 | [backend/handover_schema.py](../../backend/handover_schema.py) | 5 |
 | [backend/history_permissions.py](../../backend/history_permissions.py) | 2 |
-| [backend/http_security.py](../../backend/http_security.py) | 6 |
+| [backend/http_security.py](../../backend/http_security.py) | 7 |
 | [backend/import_commit.py](../../backend/import_commit.py) | 2 |
 | [backend/import_diagnostics.py](../../backend/import_diagnostics.py) | 1 |
 | [backend/import_drafts.py](../../backend/import_drafts.py) | 8 |
@@ -103,15 +105,15 @@ For functional journeys and security/transaction boundaries, see the [Function a
 | [backend/suppliers.py](../../backend/suppliers.py) | 40 |
 | [backend/ticket_software.py](../../backend/ticket_software.py) | 4 |
 | [backend/tls.py](../../backend/tls.py) | 5 |
-| [interface/application.js](../../interface/application.js) | 2047 |
+| [interface/application.js](../../interface/application.js) | 2046 |
 | [interface/email-templates.js](../../interface/email-templates.js) | 71 |
-| [interface/equipment.js](../../interface/equipment.js) | 96 |
-| [interface/lifecycle.js](../../interface/lifecycle.js) | 46 |
-| [interface/loader.js](../../interface/loader.js) | 28 |
+| [interface/equipment.js](../../interface/equipment.js) | 94 |
+| [interface/lifecycle.js](../../interface/lifecycle.js) | 44 |
+| [interface/loader.js](../../interface/loader.js) | 29 |
 | [interface/service-desk.js](../../interface/service-desk.js) | 156 |
 | [interface/sign-in.js](../../interface/sign-in.js) | 27 |
-| [interface/staff-directory.js](../../interface/staff-directory.js) | 124 |
-| [interface/stock-intake.js](../../interface/stock-intake.js) | 219 |
+| [interface/staff-directory.js](../../interface/staff-directory.js) | 122 |
+| [interface/stock-intake.js](../../interface/stock-intake.js) | 217 |
 | [interface/suppliers.js](../../interface/suppliers.js) | 219 |
 | [interface/uk-date-controls.js](../../interface/uk-date-controls.js) | 44 |
 
@@ -356,7 +358,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/feature_settings.py
 
-- [unique_feature_fields · 10:1](../../backend/feature_settings.py#L10) — Reject repeated JSON fields instead of silently choosing one value. · No resolved direct caller · Other refs backend/server.py:1347,1386,1477
+- [unique_feature_fields · 11:1](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/feature_settings.py#L11) — Named live request hook; delegates to [`unique_request_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/http_security.py#L13) at line 13 with `Duplicate feature setting field`. · Hook refs backend/server.py:1347,1386,1477
 - [read_feature_settings · 20:1](../../backend/feature_settings.py#L20) — Return saved choices only to an active, MFA-enrolled administrator. · Called from L73; backend/server.py:1340 · Other refs backend/server.py:1312
 - [save_feature_setting · 28:1](../../backend/feature_settings.py#L28) — Save one confirmed choice and its audit event together. Recheck the session and administrator after obtaining the write lock, so a waiting request cannot use access that was revoked by another administrator. · No resolved direct caller · Other refs backend/server.py:1312
 
@@ -374,6 +376,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [visible_change_history · 66:1](../../backend/history_permissions.py#L66) — Keep essential administrator events visible when inventory is disabled. Administrators with Devices, IPAM and Racks access retain complete events unless an event includes IT Assets changes they cannot read. Other events return only approved fields from readable sections and essential Account, Role and Security changes for verified admins. Unknown categories, extra details and omitted counts stay out of these restricted responses. · Called from backend/server.py:493,521
 
 ## backend/http_security.py
+
+- [unique_request_fields · 13:1](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/http_security.py#L13) — Rejects duplicate keys in each decoded request object using the caller's existing message. · Called from backend/feature_settings.py:13; backend/ipam_linking.py:19; backend/staff_directory.py:48
 
 - [session_cookie · 13:1](../../backend/http_security.py#L13) — Issue a host-only, HttpOnly, SameSite=Strict cookie. · Called from backend/server.py:797
 - [clear_session_cookie · 28:1](../../backend/http_security.py#L28) · Called from backend/server.py:647,1835
@@ -419,7 +423,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 - [_json · 34:1](../../backend/inventory.py#L34) · Called from L331,339,316,321,326
 - [_check_keys · 38:1](../../backend/inventory.py#L38) · Called from L101,43,46
-- [_unique_object · 49:1](../../backend/inventory.py#L49) · No resolved direct caller · Other refs L95
+- [_unique_object · 49:1](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/inventory.py#L49) — Legacy v1.3.3 export parser hook; raises `ImportRejected("Duplicate JSON key")`. Separate from live HTTP request hooks. · Hook ref L95
 - [_reject_nonfinite · 58:1](../../backend/inventory.py#L58) · No resolved direct caller · Other refs L95
 - [validate_published_structure · 62:1](../../backend/inventory.py#L62) — Check the supported legacy export's record structure and size limits before further import validation. · Called from L102
 - [inspect_export · 86:1](../../backend/inventory.py#L86) — Validate the supported v1.3.3 export format, metadata and structure; metadata does not establish provenance. · Called from backend/import_review.py:53,62
@@ -439,7 +443,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## backend/ipam_linking.py
 
-- [unique_link_fields · 16:1](../../backend/ipam_linking.py#L16) — Reject repeated JSON fields in an explicit linking request. · No resolved direct caller · Other refs backend/server.py:1476
+- [unique_link_fields · 17:1](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/ipam_linking.py#L17) — Named live request hook; delegates to [`unique_request_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/http_security.py#L13) at line 19 with `Duplicate Link to IPAM field`. · Hook refs backend/server.py:1476
 - [link_device_to_ipam · 26:1](../../backend/ipam_linking.py#L26) — Recheck current identity, ownership and revision within one write lock. · Called from backend/server.py:1585
 
 ## backend/ipam_reconciliation.py
@@ -804,7 +808,7 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 - [_staff_revision · 30:1](../../backend/staff_directory.py#L30) — Identify the saved Staff values without including linked-account details. · Called from L86,255
 - [_is_administrator · 37:1](../../backend/staff_directory.py#L37) · Called from L87,88,140,200
-- [unique_directory_fields · 45:1](../../backend/staff_directory.py#L45) — Reject duplicate request keys rather than choosing one submitted value. · No resolved direct caller · Other refs backend/server.py:657,1035,1478,862,948,1283,1200
+- [unique_directory_fields · 46:1](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/staff_directory.py#L46) — Named live request hook; delegates to [`unique_request_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/http_security.py#L13) at line 48 with `Duplicate directory field`. · Hook refs backend/server.py:657,862,948,1035,1200,1283,1478
 - [require_directory_access · 55:1](../../backend/staff_directory.py#L55) — Check section rights before revealing whether a record exists. · Called from backend/server.py:1259; L83,120,128,148,241,303
 - [_text · 61:1](../../backend/staff_directory.py#L61) · Called from L129,170,179,316
 - [_staff_record · 68:1](../../backend/staff_directory.py#L68) · Called from L84,215,248,280,254
@@ -987,6 +991,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [CaffootHttpsServer.process_request_thread · 79:5](../../backend/tls.py#L79) — Complete the bounded TLS handshake in a worker and release the permit before handling the HTTP request. · Standard-library server callback
 
 ## interface/application.js
+
+Uses shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L40); the former local definition is no longer present.
 
 - [publicDeviceTypeName · 17:9](../../interface/application.js#L17) · Called from L337,452,1927,1959,2288,2417,2514,2582,2594,2597,2652,2715,2722,2724,2734,2806,2944,2950,2960,2986,2992,2993,3020,4607,4717,4818,5168,5181,5185,5445,5649,5654,5849,5866,5945,7296
 - [cloneDefaultData · 29:9](../../interface/application.js#L29) · Called from L268,276,278,490,524,9612,10703
@@ -1200,7 +1206,6 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [toggleSidebar · 1439:9](../../interface/application.js#L1439) · Called from L9427
 - [switchTab · 1458:9](../../interface/application.js#L1458) · Called from L2817,3786,4433,4675,5246,7445,7458,9154,9155,9157,9158,9159,9165,9167,9168,9169,9170,9171,9172,9173,9320,9321,9327,9338,9341,9342,9343,9344,9381,9382,9384,9387,9388,9389,9390,9391,9392,9406,9410,9412,9414,9431,9438,9446,9453,9457,9458,9459,9460,9461,9462,9465,9467,9468,9469,9470,9471,9472,9473,9474
 - [document.querySelectorAll(…).forEach argument 1 · 1461:79](../../interface/application.js#L1461) — Supplied to `document.querySelectorAll(…).forEach` at L1461. · Owner: switchTab@1458
-- [escapeHtml · 1493:9](../../interface/application.js#L1493) · Called from L783,787,788,795,796,797,798,799,800,806,807,808,964,1069,1073,1077,1085,1076,1282,1287,1284,1503,1705,1785,1900,1906,1915,1921,1924,1925,1927,1929,1932,1959,1970,1974,2022,2067,2161,2179,2211,2212,2213,2218,2273,2288,2292,2296,2397,2417,2419,2420,2421,2472,2473,2497,2501,2502,2517,2519,2557,2558,2559,2560,2561,2564,2582,2594,2597,2598,2599,2649,2650,2715,2717,2718,2720,2722,2724,2734,2737,2764,2765,2799,2801,2802,2803,2805,2806,2840,2841,2874,2875,2877,2891,2898,2917,2918,2919,2937,2949,2950,2960,2961,2987,2992,2993,3020,3074,3158,3159,3161,3162,3164,3200,3217,3218,3219,3202,3203,3204,3205,3207,3208,3213,3214,3216,3223,3255,3257,3318,3346,3348,3353,3356,3384,3375,3380,3383,3435,3439,3539,3844,3845,3987,3988,3991,4063,4067,4076,4129,4236,4607,4717,4818,4969,5009,5134,5135,5140,5196,5348,5382,5383,5445,5582,5654,5759,5848,5849,5866,5945,6010,6015,6089,6092,6093,6544,6713,7296,7553,7595,8349,8355,8396,8676,8677,8679,8701,8784,10272,10588,10954,10958,11151,11156,11165,11178,11189,11190,11214,11331,11355,11586,11587,11590,11610,11611,11833
 - [inlineJsArg · 1502:9](../../interface/application.js#L1502) · No resolved direct caller
 - [browserStorageWarning · 1510:9](../../interface/application.js#L1510) — Builds template markup using `"shared/browser-storage-warning-3"`, `"shared/browser-storage-warning-1"`, `"shared/browser-storage-warning-2"`. · No resolved direct caller
 - [acknowledgeBrowserStorageNotice · 1513:9](../../interface/application.js#L1513) · Called from L9373
@@ -3112,9 +3117,9 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## interface/equipment.js
 
+Uses shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L40).
+
 - [IIFE · 3:2](../../interface/equipment.js#L3) — Supplied to `<immediately invoked function>` at L3.
-- [escapeHtml · 5:20](../../interface/equipment.js#L5) · Owner: IIFE@3 · Called from L8,40,41,80,81,82,86,87,91,92,96,103,105,115,117,127,131,133,169,184,201,223,275,283
-- [String(…).replace argument 2 · 5:64](../../interface/equipment.js#L5) — Supplied to `String(…).replace` at [5](../../interface/equipment.js#L5) for `{}`. · Owner: escapeHtml@5
 - [displayDeviceType · 6:27](../../interface/equipment.js#L6) · Owner: IIFE@3 · Called from L164,283
 - [dateLabel · 7:19](../../interface/equipment.js#L7) · Owner: IIFE@3 · Called from L86,87,91,92,103,115,127,131,166
 - [button · 8:16](../../interface/equipment.js#L8) · Owner: IIFE@3 · Called from L103,104,115,127,130,132,256 · Other refs interface/screens/device-details.html:5,6,12,25,54,106,107,113,118,125,130,133,153,154,164,165,194,195,217,218,222,224,242,246; interface/screens/navigation.html:11,12,15,16,19,20,23,26,27,30,33,35,36,48; interface/screens/settings.html:1,24,25,26,27,28,29,41,45,57,64,102,110,120,122,123,138,142,143,160,161,162,164,165,174,186,202,204,218,219,232,233,234,244,267,284,301,302,315,334; interface/screens/device-inventory.html:3; interface/screens/migration.html:14,19,27; interface/screens/dashboard.html:7,15,45,55,56,57,107,111,113,116,167,181,201,227,248,249,250,251,260,275,284,287,297; interface/screens/device-management.html:4,26,27,32,33,43,44,52,56,69,70,80,81,87,95,109,110,114,124,126,130,138,139,147,156,159,165,167,177,183,191,199,200,203,213,217,220,221,223,228,230,233,235,237,242,245,246,248,267,269,271,273,275,277,281,286; interface/screens/devices.html:21,23,25,29,36,44,51,57,65,74,91,92,93,94,95,116,128,142,143,158,173,177,188,222,224,225,226,245,258,259; interface/screens/racks.html:1,14,60,66,78,91,95,101,106,108,117,119,121,123,126,143,156,165,194,212,223,224,233,249,250,259,275,280,282,285,299,303,305; interface/screens/shared.html:1,3,17,24,31,51,63,69,122,133,141,152,157,159,161,169; interface/screens/audit-trail.html:2,5,6,7,22,58; interface/screens/ipam.html:20,28,33,60,96,99,102,110,117,132,136,153,178,180,181,183,187,206,208,209,210,211,212,213,245,246,315,347,348,356,365,372,417,418,436,461,462,468,483,488,489; interface/screens/users.html:21,28,32,48; interface/screens/service-desk.html:8,53,80,81,93,96,97,112,137,138,149,155; interface/screens/my-account.html:12,14,15,17,18,34,42,47,54,56,57,58,59,64,71,72,73,74,75,76,77,78,79,80,81,84,92,96,102,111,116,121
@@ -3211,12 +3216,12 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## interface/lifecycle.js
 
+[`esc`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/lifecycle.js#L16) is a local alias for shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L40), not a separate definition.
+
 - [IIFE · 2:2](../../interface/lifecycle.js#L2) — Supplied to `<immediately invoked function>` at L2.
 - [asDate · 13:18](../../interface/lifecycle.js#L13) · Owner: IIFE@2 · Called from L22,167
 - [dateLabel · 14:21](../../interface/lifecycle.js#L14) · Owner: IIFE@2 · Called from L32,71,74,182
 - [typeLabel · 15:21](../../interface/lifecycle.js#L15) · Owner: IIFE@2 · Called from L35,71,144,151,177,181
-- [esc · 16:15](../../interface/lifecycle.js#L16) · Owner: IIFE@2 · Called from L35,45,151,181,182
-- [String(…).replace argument 2 · 17:5](../../interface/lifecycle.js#L17) — Supplied to `String(…).replace` at [16](../../interface/lifecycle.js#L16) for `{}`. · Owner: esc@16
 - [yearsLabel · 18:22](../../interface/lifecycle.js#L18) · Owner: IIFE@2 · Called from L35,71
 - [addYears · 20:3](../../interface/lifecycle.js#L20) · Owner: IIFE@2 · Called from L60,61
 - [renderDetails · 30:3](../../interface/lifecycle.js#L30) — Builds template markup using `'device-details/lifecycle-details'`. · Owner: IIFE@2 · No resolved direct caller
@@ -3259,6 +3264,8 @@ For functional journeys and security/transaction boundaries, see the [Function a
 - [setTimeout argument 1 · 202:53](../../interface/lifecycle.js#L202) — Supplied to `setTimeout` at L202. · Owner: filters.addEventListener argument 2@202
 
 ## interface/loader.js
+
+- [escapeHtml · 40:1](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L40) — Shared HTML text and quoted-attribute escaping. Used by Application, Equipment and Staff Directory and through the Stock Intake, Lifecycle and Supplier bindings; not JavaScript-argument serialisation.
 
 - [returnToExistingSignIn · 8:1](../../interface/loader.js#L8) · Called from L25,34
 - [window.fetch · 14:16](../../interface/loader.js#L14) · No resolved direct caller · Other refs interface/email-templates.js:11; interface/service-desk.js:20; interface/staff-directory.js:191; interface/suppliers.js:351; interface/application.js:7944,8064,9575,9593,9626,10267,10538,11115,11120,11195,11550,11627,11750,11822,11998; interface/sign-in.js:41,56,105; interface/equipment.js:11; interface/stock-intake.js:237
@@ -3480,9 +3487,9 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## interface/staff-directory.js
 
+Uses shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L40).
+
 - [IIFE · 4:2](../../interface/staff-directory.js#L4) — Supplied to `<immediately invoked function>` at L4.
-- [escapeHtml · 10:20](../../interface/staff-directory.js#L10) · Owner: IIFE@4 · Called from L20,23,28,29,31,34,46,53,67,80,91,95,114,129,137,138,147,333,334,336
-- [String(…).replace argument 2 · 10:64](../../interface/staff-directory.js#L10) — Supplied to `String(…).replace` at [10](../../interface/staff-directory.js#L10) for `{}`. · Owner: escapeHtml@10
 - [displayDeviceType · 11:27](../../interface/staff-directory.js#L11) · Owner: IIFE@4 · Called from L137
 - [displayName · 12:21](../../interface/staff-directory.js#L12) · Owner: IIFE@4 · Called from L28,34,129,402 · Other refs interface/screens/users.html:59; interface/screens/my-account.html:41
 - [departmentName · 13:24](../../interface/staff-directory.js#L13) · Owner: IIFE@4 · Called from L27,28,34
@@ -3607,9 +3614,9 @@ For functional journeys and security/transaction boundaries, see the [Function a
 
 ## interface/stock-intake.js
 
+[`safe`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/stock-intake.js#L10) is a local alias for shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L40), not a separate definition.
+
 - [IIFE · 3:2](../../interface/stock-intake.js#L3) — Supplied to `<immediately invoked function>` at L3.
-- [safe · 10:14](../../interface/stock-intake.js#L10) · Owner: IIFE@3 · Called from L23,24,27,30,84,96,98,102,103,127,128,130,141,145,148,176,205,215,218,225,226,506,528,554,555,607,608,610,615,617,618,623,631,632,633,648,811,854,880,898 · Other refs interface/screens/settings.html:46,61; interface/screens/migration.html:1,7; interface/screens/shared.html:53,61,161,169
-- [String(…).replace argument 2 · 10:58](../../interface/stock-intake.js#L10) — Supplied to `String(…).replace` at [10](../../interface/stock-intake.js#L10) for `{}`. · Owner: safe@10
 - [displayStockType · 12:26](../../interface/stock-intake.js#L12) · Owner: IIFE@3 · Called from L45,81,102,103,127,128,130,555,615,618
 - [canRead · 13:3](../../interface/stock-intake.js#L13) · Owner: IIFE@3 · Called from L246,250,258,264,324
 - [canEdit · 14:3](../../interface/stock-intake.js#L14) · Owner: IIFE@3 · Called from L44,84,97,99,102,145,223,259,263,268,329,373,401,405,430,431,504,523,572,583,605,618,623,624,674,714,905,975

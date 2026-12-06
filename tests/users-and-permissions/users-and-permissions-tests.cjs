@@ -26,7 +26,12 @@ async function openStaffAccount(page,username,tab='personal') {
 
 async function checkNativePermissions({page}) {
   await page.evaluate(() => switchTab('users'));
+  assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
   await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
+  const heading = page.locator("#main-content .section-heading:has(h2:text-is('Manage Roles'))");
+  await heading.waitFor({state:'visible'});
+  assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
+  assert.equal(await page.locator('#main-content .group-title').count(), 0);
   await page.locator('[data-role-command="create"]').click();
   const form = page.locator('#role-definition-form');
   await form.waitFor();

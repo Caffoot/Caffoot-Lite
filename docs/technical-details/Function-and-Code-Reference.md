@@ -1,8 +1,8 @@
 # Function And Code Reference
 
-> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification. The linked Function Index identifies its earlier source checkpoints. It is not an index of the `b20a323` candidate.
+> **v2.3.0 is unreleased.** The [#521 live JSON validation update](#shared-live-json-field-validation) describes the development branch only; v2.2.2 remains published. The [Function Index](Function-Index.md) identifies its source checkpoints and coverage limits.
 
-This guide connects user actions, browser components, API operations and SQLite writers in Caffoot Lite v2.2.1. The [Function Index](Function-Index.md) lists individual definitions, source locations, recorded callers and callback ownership. Follow its links for signatures and implementation details.
+This guide connects user actions, browser components, API operations and SQLite writers. Its earlier source baseline is recorded below. The [Function Index](Function-Index.md) lists individual definitions, source locations, recorded callers and callback ownership. Follow its links for signatures and implementation details.
 
 ## Source And Analysis Boundary
 
@@ -38,6 +38,20 @@ A normal browser write follows this sequence:
 6. The handler returns a bounded response. The browser reloads/projections or applies the returned revision, renders permitted values and reports success. A failed request preserves the relevant form and displays its explanation.
 
 A permission check in a button handler is not server authorisation. A low-level transaction helper may deliberately rely on its caller's lock/session check and must not add a nested commit. Source assignments may affect only a local variable or draft; they are not automatically database writes.
+
+### Shared Live JSON Field Validation
+
+At [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), [`http_security.unique_request_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/http_security.py#L13-L20) handles the duplicate-key check used by three existing live request hooks. It rejects a repeated key in the same JSON object, including nested objects, rather than keeping one submitted value. The named wrappers, route selection in `server.py` and existing validation messages are unchanged:
+
+| Existing hook | Duplicate-field validation message |
+| --- | --- |
+| [`staff_directory.unique_directory_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/staff_directory.py#L46-L48) | `Duplicate directory field` |
+| [`feature_settings.unique_feature_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/feature_settings.py#L11-L13) | `Duplicate feature setting field` |
+| [`ipam_linking.unique_link_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/ipam_linking.py#L17-L19) | `Duplicate Link to IPAM field` |
+
+These are the existing validation messages, not a promise that every route returns them verbatim in its HTTP response. Other request decoders are unchanged. The legacy v1.3.3 export importer still uses [`inventory._unique_object`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/inventory.py#L49-L56) when inspecting the uploaded file and raises `ImportRejected("Duplicate JSON key")`. Its file-validation and review contract is separate from live request JSON checks. See [Inventory Behaviour And v1.3.3 Migration](Inventory-and-Migration.md#supported-one-way-import).
+
+The corresponding browser helper has moved into the loader without changing how it escapes HTML. See [Modular Interface](Modular-Interface.md#module-loading-and-shared-callbacks).
 
 ## Sign In, MFA And Account Recovery
 

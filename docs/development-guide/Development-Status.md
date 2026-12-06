@@ -25,6 +25,14 @@ See the [dependency record](../technical-details/Dependencies.md) for the v2.2.2
 
 The released application’s About displays identify v2.2.2. Its Help & Guides links still use the immutable guide revision `89824cba8898a7f30a5e9697d46ff6b6251491ac`. See the [historical acceptance record](../historical/development-handovers/v2.2.2.md).
 
+## v2.3.0 Development: Shared Code Reuse
+
+In consolidated draft [PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521#issuecomment-7453722940) moved the existing HTML escaping function into the shared loader and consolidated duplicate JSON field checks without changing the live request hooks or legacy import validation. [#304](https://github.com/Caffoot/Caffoot-Lite/issues/304) closed after its planning review; no wider JavaScript restructuring was undertaken. CSS duplication remains a separate investigation for Alan.
+
+At [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), [Backend #971](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622962502) passed 66 tests and [Browser #879](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622984940) passed the six selected Chromium groups and retained Firefox/WebKit Dashboard and Devices checks. [Release Documentation #2216](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622845925) and [Security #2427](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622845921) passed. These are affected development results, not private acceptance or release verification. v2.3.0 is unreleased.
+
+## v2.2.2 Verification Record
+
 ### Coordinated Browser And Private Acceptance — 4 December 2026
 
 The [coordinated browser run](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47341218816) passed Departments, Devices, Racks, Service Desk, Settings, Staff, Stock and Users and Permissions in Chromium at `b20a323`. Firefox and WebKit passed the retained Devices, Racks, Settings and Users and Permissions checks, not all Chromium journeys. Automatic Security Checks, Release Documentation and the PR preflight passed at the application checkpoint. The full publication jobs did not run at that checkpoint.

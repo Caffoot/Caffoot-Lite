@@ -10,6 +10,16 @@ COOKIE_NAME = "caffoot_session"
 CSRF_HEADER = "X-CSRF-Token"
 
 
+def unique_request_fields(pairs, error_message):
+    """Reject duplicate JSON keys without changing the caller's error contract."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(error_message)
+        result[key] = value
+    return result
+
+
 def session_cookie(token, *, secure=True):
     """Issue a host-only, HttpOnly, SameSite=Strict cookie."""
     if not isinstance(token, str) or len(token) != 64:

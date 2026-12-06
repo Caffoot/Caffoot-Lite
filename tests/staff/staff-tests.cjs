@@ -79,6 +79,9 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('staff'));
   await page.locator('[data-staff-action="staff-details"][data-id="' + saved.id + '"]').click();
+  const heading = page.locator("#main-content .section-heading");
+  await heading.waitFor({state:'visible'});
+  assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
   await page.getByRole('button', {name: 'Edit Staff Member', exact: true}).click();
   const resolution = page.locator('#staff-resolve-firstName');
   await resolution.waitFor();

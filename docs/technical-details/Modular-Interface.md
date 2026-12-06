@@ -1,6 +1,6 @@
 # Modular Interface
 
-> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
+> **v2.3.0 is unreleased.** The shared escaping change below applies to the development branch only. Caffoot Lite v2.2.2 remains published. See [Development Status](../development-guide/Development-Status.md).
 
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Presentation-resource access does not grant API access. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
@@ -26,7 +26,11 @@ After templates and styles, the loader inserts scripts in this order:
 8. `email-templates.js`
 9. `application.js`
 
-These modules expose their existing `window.caffoot…` objects. The application configures the feature modules with current rights, CSRF proof, inventory access, modal/notification callbacks and navigation. For example, Supplier rendering already receives the application's HTML escaping callback. Equipment and Stock notify Staff views when equipment changes. Lifecycle is an existing helper object without the same configuration interface; do not assume every module has an identical bridge.
+These modules expose their existing `window.caffoot…` objects. The application configures the feature modules with current rights, CSRF proof, inventory access, modal/notification callbacks and navigation. For example, Supplier rendering already receives its HTML escaping callback from application startup. Equipment and Stock notify Staff views when equipment changes. Lifecycle is an existing helper object without the same configuration interface; do not assume every module has an identical bridge.
+
+In [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521) at [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), the existing `escapeHtml` implementation moved into [`loader.js`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L39-L47), where it is available before any feature script runs. Application, Equipment and Staff use it by name; Stock Intake and Lifecycle keep their local `safe` and `esc` aliases. Supplier callback wiring is unchanged. The helper still converts null or undefined to empty text and escapes ampersands, angle brackets and both quote characters. Template substitution, plain-text DOM writes and JavaScript-argument serialisation retain their separate responsibilities.
+
+[#304](https://github.com/Caffoot/Caffoot-Lite/issues/304) closed after its planning review; no wider JavaScript restructuring was undertaken. The loading order and CSS are unchanged by these two #521 changes.
 
 Direct listeners, delegated `data-action` handlers, bridge properties, dynamically selected routes and template hooks all invoke functions. The [Function Index](Function-Index.md) distinguishes direct lexical calls, registrations and unresolved references. An absent direct caller is not evidence of an unused callback.
 

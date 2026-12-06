@@ -181,6 +181,22 @@ class RackTests(unittest.TestCase):
         history = ' '.join(row[0] for row in self.database.execute('SELECT record_json FROM inventory_change_history'))
         self.assertNotIn('Private printer notes', history)
 
+    def test_shelf_removal_cannot_retire_a_host_with_guests(self):
+        shelf = self.accessory('host-shelf', 'shelf', 4)
+        self.save('rackAccessories', shelf)
+        host = dict(id='host', name='Host', type='Server - Physical', status='Active',
+                    mountType='Tabletop / Shelf Mounted', rackId='rack',
+                    rackShelfAccessoryId='host-shelf', face=None, rackUStart=None,
+                    rackUEnd=None, rackUHeight=None, location='Room', primaryIp='',
+                    typeDetails=dict(serverService_Hypervisor=True))
+        create_device(self.database, 1, host)
+        create_device(self.database, 1, dict(id='guest', name='Guest', type='Server - Virtual',
+                      isVirtual=True, virtualHostId='host', status='Powered Off',
+                      mountType='Not Applicable', location='Room', primaryIp=''))
+        self.rejected(ValueError, 'Migrate or delete every hosted virtual machine',
+                      remove_linked_rack_shelf, self.database, 1, 'host-shelf', shelf,
+                      [dict(deviceId='host', revision=0, action='retire')])
+
     def test_permissions_and_edit_reservations(self):
         device = self.mounted_device('switch', 2)
         self.rejected(PermissionError, 'edit permission', self.save, 'racks', dict(self.rack, name='Changed'), 2)

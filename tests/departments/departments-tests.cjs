@@ -35,6 +35,9 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.getByRole('tab', {name: 'Overview', exact: true}).waitFor();
   await page.getByRole('tab', {name: 'Staff Members', exact: true}).click();
   assert.match(await page.locator('#department-panel-staff').innerText(), /Morgan Reed/);
+  const heading = page.locator("#department-panel-staff .section-heading");
+  await heading.waitFor({state:'visible'});
+  assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.getByRole('tab', {name: 'Equipment', exact: true}).getAttribute('aria-selected'), 'true');
   // A person's own laptop is not equipment shared with their Department.

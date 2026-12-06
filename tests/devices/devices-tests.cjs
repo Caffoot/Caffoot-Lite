@@ -28,6 +28,9 @@ async function checkNativeDevices({page}) {
 async function checkInventoryAndDuplication({page}) {
   const before = await state(page);
   await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
+  assert.ok(await page.getByRole('tablist', {name: 'Device Sections'}).isVisible());
+  assert.equal(await page.locator('.device-tabs [aria-selected="true"]').count(), 1);
+  assert.equal(await page.locator('#main-content .footer').count(), 0);
   for (const [label, count] of [['Total Devices', '6'], ['With Primary IP', '5']]) {
     const metric = page.locator('.intelligence-metric').filter({has: page.getByText(label, {exact: true})});
     assert.equal(await metric.locator('.metric-number').innerText(), count);
@@ -162,8 +165,69 @@ async function checkCatalogues({page}) {
   assert.deepEqual(current.devices, before.devices);
 }
 
+// Check the existing VM editor, host choices, historical status and live power saves.
+async function checkVirtualMachines({page, context, address}) {
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-1');});
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-status').inputValue(), '__keep_legacy_status__');
+  assert.match(await page.locator('#dev-status option:checked').innerText(), /Active.*historical VM status/);
+  assert.ok(await page.locator('#dev-virtual-host').isHidden());
+  assert.equal(await page.locator('#dev-virtual-host option').count(), 1);
+  await page.locator('#dev-status').selectOption('Powered Off');
+  await page.locator('#device-editor-form').evaluate(form => form.requestSubmit());
+  const saved = await persisted(page, inventory => inventory.devices.some(item =>
+    item.id === 'visual-device-1' && item.status === 'Powered Off'), 'VM power status');
+  assert.equal(saved.devices.find(item => item.id === 'visual-device-1').virtualHostId, 'visual-device-0');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const beforeDelete = await state(page);
+  await page.evaluate(() => deleteDevice('visual-device-0'));
+  assert.equal(await page.locator('#hypervisor-selection-dialog').count(), 0);
+  assert.match(await page.locator('#toast-message').textContent(), /No other eligible Hypervisor/);
+  assert.deepEqual((await state(page)).devices, beforeDelete.devices);
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-deployment').selectOption('virtual');
+  assert.equal(await page.locator('#dev-status').inputValue(), '');
+  assert.ok(await page.locator('#dev-status').evaluate(control => control.required && !control.validity.valid));
+  assert.deepEqual(await page.locator('#dev-status option').evaluateAll(options => options.map(option => option.value)),
+    ['', 'Powered On', 'Powered Off']);
+  assert.deepEqual(await page.locator('#dev-virtual-host option').evaluateAll(options => options.map(option => option.value)),
+    ['', 'visual-device-0']);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  // A second eligible host is created in the disposable test inventory through the normal API.
+  const session = await (await context.request.get(address + '/api/session')).json();
+  const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
+  const response = await context.request.post(address + '/api/devices/create', {headers, data: {record: {
+    id: 'test-hypervisor-02', name: 'Test Hypervisor 02', type: 'Server - Physical', status: 'Active',
+    mountType: 'Desktop', location: 'Server Room', primaryIp: '',
+    typeDetails: {serverService_Hypervisor: true, hypervisorProduct: 'KVM'}
+  }}});
+  assert.equal(response.status(), 200, await response.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-1');});
+  await page.locator('#device-editor-form').waitFor();
+  assert.deepEqual(await page.locator('#dev-virtual-host option').evaluateAll(options => options.map(option => option.value)),
+    ['', 'test-hypervisor-02']);
+  await page.locator('#dev-virtual-host').selectOption('test-hypervisor-02');
+  await page.locator('#device-editor-form').evaluate(form => form.requestSubmit());
+  const migrated = await persisted(page, inventory => inventory.devices.some(item =>
+    item.id === 'visual-device-1' && item.virtualHostId === 'test-hypervisor-02'), 'VM migration');
+  const vm = migrated.devices.find(item => item.id === 'visual-device-1');
+  assert.equal(vm.status, 'Powered Off');
+  assert.equal(vm.virtualPlatform, 'KVM');
+  assert.equal(vm.previousVirtualHosts.at(-1).hostId, 'visual-device-0');
+}
+
 async function checkDevices(session) {
   const {page} = session;
+  // Use the actual shared helper loaded before the feature modules.
+  assert.deepEqual(await page.evaluate(() => [null, undefined, '', 0, '&<>"\'', '&amp;']
+    .map(value => escapeHtml(value))), ['', '', '', '0', '&amp;&lt;&gt;&quot;&#39;', '&amp;amp;']);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
   await checkCatalogues(session);
@@ -194,6 +258,7 @@ async function checkDevices(session) {
   assert.equal(await page.locator('#dev-name').inputValue(), 'Rejected name');
   assert.equal((await state(page)).devices.find(item => item.id === 'visual-device-4').name, 'Reception Renamed');
   await page.unroute('**/api/devices/edit/save');
+  await checkVirtualMachines(session);
 }
 
 module.exports.runNative = () => run(checkNativeDevices);
