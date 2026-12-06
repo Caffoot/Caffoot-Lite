@@ -1,14 +1,35 @@
-# Devices: Virtual Machines And Physical Hosts
+# Devices: Types, Mounting And Virtual Machines
 
-> **Unreleased v2.3.0 candidate.** This guide covers the virtual machine (VM) and host changes in [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537) only. Caffoot Lite v2.2.2 is the published version. For that version, use the [v2.2.2 Devices guide](../v2.2.2/Devices.md). Do not use its host-removal choices on v2.3.0.
+<a id="devices-virtual-machines-and-physical-hosts"></a>
 
-Caffoot Lite records where a VM is configured and its recorded power status. It does not start, stop, move or delete anything on your hypervisor. Make or confirm any real change on the hypervisor separately before updating your inventory.
+> **Unreleased v2.3.0 candidate.** This guide covers Device Type and mounting changes in [#554](https://github.com/Caffoot/Caffoot-Lite/issues/554), and virtual machine (VM) and host changes in [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537). Caffoot Lite v2.2.2 is the published version. For that version, use the [v2.2.2 Devices guide](../v2.2.2/Devices.md). Do not use its host-removal choices on v2.3.0.
+
+## Device Types And Mounting Defaults
+
+In **Add Device**, the built-in Device Type previously displayed as **Desktop** is now **Workstation PC**. The mounting method previously displayed as **Desktop** is now **Free Standing**. The Device Type says what the equipment is; the mounting method says how it is installed.
+
+**Workstation PC (Custom)** is a user-created Device Type with a name that matches the built-in label. The **(Custom)** suffix helps you choose the right entry. It is shown in the interface only and is not part of the saved name. Existing Device records and custom types have not been renamed or converted. Existing CSV exports, JSON backups and historical audit entries can still contain the original wording.
+
+With **Devices Edit**, open **Devices → Add Device** and choose a type. For a new physical Device, the form suggests the mounting method below while the choice is still automatic. These are starting points, not a requirement to mount the equipment that way.
+
+| Device Type | Suggested Mounting Method |
+| --- | --- |
+| Server, Switch, Layer 3 Switch, Router, Firewall, NAS, Wireless LAN Controller, PDU, UPS | Rack Mounted |
+| Workstation PC | Free Standing |
+| Tablet | Handheld |
+| Laptop, Printer, Scanner, Access Point, Unknown, or an otherwise unrecognised type such as Workstation PC (Custom) | Tabletop / Shelf Mounted |
+
+Review **General → Mounting & Rack Configuration** and select the method that fits the real equipment before you save. A valid mounting method you pick yourself is kept when the physical form refreshes. The new defaults do not replace saved mounting methods just because you open or duplicate an existing Device; review any copied mounting details before saving. If Network Racks is disabled, **Rack Mounted** is not offered and the form falls back to an available choice. For a VM, mounting is **Not Applicable** and the physical mounting controls are hidden.
+
+**Tabletop / Shelf Mounted** is separate from **Free Standing**. Use it for equipment on a table or shelf, including equipment resting on an optional recorded rack shelf. See [Network Racks: Mounting And Shelf Placement](Racks.md) before assigning a shelf.
 
 ## Record A Virtual Machine
 
+Caffoot Lite records where a VM is configured and its recorded power status. It does not start, stop, move or delete anything on your hypervisor. Make or confirm any real change on the hypervisor separately before updating your inventory.
+
 You need **Devices Edit**. First record a physical **Server** and, on **General**, tick **This physical server hosts virtual machines**. Choose **Hypervisor software**, optionally enter its version, then save. An eligible host is a non-retired physical server with VM hosting enabled.
 
-1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The virtual deployment option requires at least one eligible host.
+1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The built-in **Workstation PC** purpose replaces the former **Desktop** label. The virtual deployment option requires at least one eligible host.
 2. On **General**, choose **Physical Hypervisor Host** and explicitly set **Device Status** to **Powered On** or **Powered Off**. There is no default power status for a new VM.
 3. Record its virtual resources as appropriate: vCPUs, allocated RAM, virtual disk and network adapters. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
 4. Select **Save Device**. Reopen the VM and check the host, resources and status. Open the host's **Virtual Machines** tab to confirm the guest is listed.
