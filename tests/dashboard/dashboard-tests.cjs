@@ -138,6 +138,12 @@ async function checkDashboard(session) {
     await page.evaluate(() => switchTab('dashboard'));
     assert.ok(await page.getByRole('tab', {name: 'Overview', exact: true}).isVisible());
     assert.ok(await page.locator('#main-content footer.footer').isVisible());
+    // The universal account entry replaces the historical sidebar identity.
+    const account = page.getByRole('button', {name: 'Open My Account', exact: true});
+    assert.ok(await account.isVisible());
+    assert.deepEqual(await account.locator('.header-account-photo').evaluate(el => [el.offsetWidth, el.offsetHeight]), [32, 32]);
+    assert.equal(await account.locator('.header-account-text').isVisible(), width > 720);
+    assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
     assert.equal(await page.locator('.dashboard-tabs [aria-selected="true"]').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }

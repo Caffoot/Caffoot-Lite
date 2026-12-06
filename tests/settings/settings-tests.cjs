@@ -123,8 +123,15 @@ async function checkSettings(session) {
   await page.emulateMedia({colorScheme: 'light'});
   await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
   assert.ok(!await page.locator('html').evaluate(root => root.classList.contains('dark')));
-  await page.evaluate(() => switchTab('account'));
+  const account = page.getByRole('button', {name: 'Open My Account', exact: true});
+  await account.focus();
+  assert.ok(await account.evaluate(el => el === document.activeElement));
+  await account.press('Enter');
   const personal = page.locator('#personal-details-form [name="displayName"]');
+  await personal.waitFor({state:'visible'});
+  assert.ok(await page.locator('#profile-photo-preview').isVisible());
+  assert.ok(await page.locator('#profile-photo-preview .profile-placeholder').isVisible());
+  assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
   assert.ok(await page.getByRole('tablist', {name: 'My Account Sections'}).isVisible());
   assert.ok(await page.locator('#main-content footer.footer').isVisible());
   const savedName = await personal.inputValue();
