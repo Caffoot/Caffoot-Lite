@@ -22,6 +22,8 @@ async function checkAudit({page}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('audit'));
+  assert.equal(await page.locator('#main-content .audit-tabs [aria-selected="true"]').count(), 1);
+  assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
   const rows = page.locator('#activity-results tr[data-audit-index]');
   assert.equal(await rows.count(), 2);
   assert.equal(await page.locator('.audit-screen img').count(), 0);

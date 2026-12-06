@@ -35,6 +35,8 @@ async function openRack(page, rackId, face = 'front') {
     renderContent();
   }, {rackId, face});
   await page.locator('.rack-elevation').waitFor();
+  assert.equal(await page.locator('#main-content .racks-tabs [aria-selected="true"]').count(), 1);
+  assert.equal(await page.locator('#main-content .subnav, #main-content .footer').count(), 0);
 }
 
 async function selectOverview(page, tab) {

@@ -29,6 +29,12 @@ async function checkNativeSettings({page}) {
   await host.fill(savedHost);
   await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
   await page.locator('#support-dates-tab').click();
+  assert.equal(await page.locator('#support-dates-tab').getAttribute('aria-selected'), 'true');
+  assert.ok(await page.locator('#main-content footer.footer').isVisible());
+  const supportTabs = page.getByRole('tablist', {name: 'Service Desk Settings'});
+  await page.setViewportSize({width: 390, height: 900});
+  assert.equal(await supportTabs.evaluate(tabs => getComputedStyle(tabs).display), 'grid');
+  await page.setViewportSize({width: 1440, height: 950});
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');
   await dateText.waitFor();
@@ -116,6 +122,8 @@ async function checkSettings(session) {
   assert.ok(!await page.locator('html').evaluate(root => root.classList.contains('dark')));
   await page.evaluate(() => switchTab('account'));
   const personal = page.locator('#personal-details-form [name="displayName"]');
+  assert.ok(await page.getByRole('tablist', {name: 'My Account Sections'}).isVisible());
+  assert.ok(await page.locator('#main-content footer.footer').isVisible());
   const savedName = await personal.inputValue();
   await personal.fill('Unsaved personal details');
   await page.evaluate(() => renderContent());

@@ -26,6 +26,7 @@ async function openStaffAccount(page,username,tab='personal') {
 
 async function checkNativePermissions({page}) {
   await page.evaluate(() => switchTab('users'));
+  assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
   await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
   await page.locator('[data-role-command="create"]').click();
   const form = page.locator('#role-definition-form');

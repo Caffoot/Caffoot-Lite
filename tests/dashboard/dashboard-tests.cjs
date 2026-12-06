@@ -63,6 +63,7 @@ async function checkDashboard(session) {
   }
   await page.getByRole('button', {name: 'Network Reports', exact: true}).click();
   assert.match(await page.locator('#modal-container').innerText(), /Network Reports/);
+  assert.equal(await page.locator('#modal-container .subnav, #modal-container .footer').count(), 0);
   await page.locator('#modal-container [data-action="close-modal"]').click();
   // These are display-only checks: switching tabs and exporting cannot alter saved data.
   assert.deepEqual(await state(page), before);
@@ -135,6 +136,8 @@ async function checkDashboard(session) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(() => switchTab('dashboard'));
     assert.ok(await page.getByRole('tab', {name: 'Overview', exact: true}).isVisible());
+    assert.ok(await page.locator('#main-content footer.footer').isVisible());
+    assert.equal(await page.locator('.dashboard-tabs [aria-selected="true"]').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
 }

@@ -28,6 +28,9 @@ async function checkNativeDevices({page}) {
 async function checkInventoryAndDuplication({page}) {
   const before = await state(page);
   await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
+  assert.ok(await page.getByRole('tablist', {name: 'Device Sections'}).isVisible());
+  assert.equal(await page.locator('.device-tabs [aria-selected="true"]').count(), 1);
+  assert.equal(await page.locator('#main-content .footer').count(), 0);
   for (const [label, count] of [['Total Devices', '6'], ['With Primary IP', '5']]) {
     const metric = page.locator('.intelligence-metric').filter({has: page.getByText(label, {exact: true})});
     assert.equal(await metric.locator('.metric-number').innerText(), count);
