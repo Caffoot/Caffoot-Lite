@@ -24,6 +24,8 @@ async function checkAudit({page}) {
   await page.evaluate(() => switchTab('audit'));
   assert.equal(await page.locator('#main-content .audit-tabs [aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
+  await page.locator('.section-heading h2').filter({hasText: 'Recent activity'}).waitFor({state:'visible'});
+  assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const rows = page.locator('#activity-results tr[data-audit-index]');
   assert.equal(await rows.count(), 2);
   assert.equal(await page.locator('.audit-screen img').count(), 0);

@@ -64,6 +64,7 @@ async function checkDashboard(session) {
   await page.getByRole('button', {name: 'Network Reports', exact: true}).click();
   assert.match(await page.locator('#modal-container').innerText(), /Network Reports/);
   assert.equal(await page.locator('#modal-container .subnav, #modal-container .footer').count(), 0);
+  assert.equal(await page.locator('#main-content .group-title, #modal-container .group-title, #modal-container .section-heading').count(), 0);
   await page.locator('#modal-container [data-action="close-modal"]').click();
   // These are display-only checks: switching tabs and exporting cannot alter saved data.
   assert.deepEqual(await state(page), before);

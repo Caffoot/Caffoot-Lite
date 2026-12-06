@@ -28,6 +28,8 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#supplier-directory-rows').getByText('Fictional <img src=x> Supplier', {exact: true}).waitFor();
   const name = 'Fictional <img src=x> Supplier';
   await page.locator('#supplier-directory-rows tr').filter({hasText: name}).getByRole('button', {name: 'View', exact: true}).click();
+  await page.locator('.section-heading h2').filter({hasText: /^Supplier Overview$/}).waitFor({state:'visible'});
+  assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const supplier = (await (await context.request.get(address + '/api/suppliers')).json()).suppliers.find(item => item.name === name);
   // Archive and reactivate the same record, rather than creating another supplier.
   const dialog = page.locator('[data-supplier-dialog]');
