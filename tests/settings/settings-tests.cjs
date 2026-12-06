@@ -134,6 +134,7 @@ async function checkSettings(session) {
   assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
   assert.equal(await page.locator('.hero-tags, .hero-tag, .future-grid, .future-card, .future-label, .future-icon').count(), 0);
   assert.equal(await page.locator('.preview-entry, .accent-line, .personal-demo-note, .sample-note, .bigmetric, .grid-compact, .muted-bullet, .account-inline, .email-top, .email-grid, .cmd, .import-flow, .mini-step, .statusline, .foot-note, .field-title, .toggle-row, .swatch-main, .swatch-line').count(), 0);
+  assert.equal(await page.locator('.identity, .version, .copy, .arrow, .notice, .caption').count(), 0);
   const appearance = page.getByRole('group', {name: 'Appearance preference', exact: true});
   for (const theme of ['light', 'dark', 'system']) {
     assert.ok(await appearance.locator('button[data-theme="'+theme+'"]').isVisible());
