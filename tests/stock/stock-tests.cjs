@@ -103,6 +103,10 @@ async function checkStock({page, context, address}) {
   await page.locator('[data-stock-action="details"][data-id="' + item.id + '"]').last().click();
   const preparation = page.locator('#stock-preparation-form');
   await preparation.waitFor();
+  const heading = page.locator("#stock-item-details .section-heading");
+  await heading.waitFor({state:'visible'});
+  assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
+  assert.equal(await heading.evaluate(el => getComputedStyle(el).flexWrap), 'wrap');
   assert.equal(await preparation.evaluate(form => form.checkValidity()), false);
   await preparation.locator('[name="cleanedWorking"]').check();
   const prepared = page.waitForResponse(r => r.url() === address + '/api/it-assets/preparation' && r.request().method() === 'POST');
