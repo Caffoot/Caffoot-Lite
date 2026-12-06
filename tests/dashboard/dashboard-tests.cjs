@@ -146,6 +146,7 @@ async function checkDashboard(session) {
       assert.ok(await action.evaluate((el, variant) => el.classList.contains('btn') && el.classList.contains(variant), variant));
     }
     assert.equal(await page.locator('.quick-action, .action-title, .action-description').count(), 0);
+    assert.equal(await page.locator('.hero-tags, .hero-tag, .future-grid, .future-card, .future-label, .future-icon').count(), 0);
     assert.ok(await page.locator('#main-content footer.footer').isVisible());
     // The universal account entry replaces the historical sidebar identity.
     const account = page.getByRole('button', {name: 'Open My Account', exact: true});
