@@ -65,6 +65,17 @@ async function checkMountingDefaults({page}) {
   await form.locator('#dev-deployment').selectOption('physical');
   assert.equal(await mount.inputValue(), 'Desktop');
   assert.equal(await page.evaluate(() => publicDeviceTypeName('workstation pc')), 'workstation pc (Custom)');
+  // Returning from the existing rack-creation editor retains a deliberate non-default mount.
+  await form.locator('#dev-name').fill('Unsaved workstation draft');
+  await mount.selectOption({value: 'Rack Mounted'});
+  await form.locator('[data-action="create-rack-from-device"]').click();
+  await page.locator('form[data-form-action="rack"] [data-action="cancel-rack-from-device"]').click();
+  await form.waitFor();
+  assert.equal(await form.locator('#dev-name').inputValue(), 'Unsaved workstation draft');
+  assert.equal(await type.inputValue(), 'Desktop');
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
+  await type.selectOption({value: 'Tablet'});
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).devices, before.devices);
