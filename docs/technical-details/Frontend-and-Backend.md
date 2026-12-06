@@ -1,8 +1,6 @@
 # Frontend, Backend And API
 
-> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
-
-**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
+> **v2.3.0 is unreleased.** The current source references use [`2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2). Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for release evidence and verification limits.
 
 ## In Simple Terms
 
@@ -15,7 +13,7 @@ The frontend is the interface running in the browser; the backend is the server 
 
 ## Where To Look
 
-- [`inventory.html`](../../inventory.html) is the shared application shell. [`interface/loader.js`](../../interface/loader.js) loads the authenticated screen fragments, pinned styles and runtime; [`interface/application.js`](../../interface/application.js) owns inventory interactions.
+- [`inventory.html`](../../inventory.html) is the shared application shell. [`interface/loader.js`](../../interface/loader.js) loads the authenticated screen fragments, maintained stylesheets and runtime; [`interface/application.js`](../../interface/application.js) owns inventory interactions.
 - [`setup.html`](../../setup.html) handles first-run setup and sign-in, including the approved two-stage MFA sign-in presentation.
 - [`backend/server.py`](../../backend/server.py) contains `Handler.do_GET`, `Handler.do_POST` and the backend API dispatch.
 - [`backend/`](../../backend/) contains the write, validation, import and security functions reached by the handler.
@@ -26,14 +24,14 @@ The frontend is the interface running in the browser; the backend is the server 
 
 `initialiseInterface` in [`loader.js`](../../interface/loader.js) loads template
 markers (`interface-template`) and expands included fragments through
-`renderInterfaceTemplate`. Numbered `{{slot:…}}` placeholders receive values
+[`renderInterfaceTemplate`](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/loader.js#L49). Numbered `{{slot:…}}` placeholders receive values
 prepared by the caller. The renderer substitutes strings; it does not escape
-them automatically. Callers must escape untrusted values before interpolation.
+them automatically. Callers use the shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/loader.js#L40) for untrusted text and quoted attribute values before interpolation.
 
-The loader reads styles from `interface/styles/`, appends the existing Lifecycle
+The loader reads `pageStylesheetNames` from `interface/styles/`, appends the existing Lifecycle
 and Email Templates additions and builds combined styles for Staff, Departments,
-IT Assets, Suppliers and Purchasing. It loads the feature scripts in dependency
-order, then `application.js`. The application's final asynchronous initialisation
+IT Assets, Suppliers and Purchasing. The Staff and Stock builders and the [Supplier Issue form](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/suppliers.js#L740) use the shared `record-form-field` class. The loader starts the feature scripts in dependency
+order, then `application.js`. The Staff script’s load handler creates `equipmentScript`; its [load callback](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/loader.js#L125) starts the Stock script chain. The application’s final asynchronous initialisation
 reads `/api/session`, captures the session CSRF token, and configures feature
 modules with current permission callbacks and shared dialogue, toast, navigation
 and refresh functions. It loads the account profile, authorised account/directory
@@ -64,7 +62,9 @@ or revoke server permissions.
 
 In `interface/application.js`, find `refreshCentralInventory` for reloading shared state, `postInventory` for posting a modifying request, `applyAllowedControls` for showing actions permitted by the active user's role, `loadCentralUsers` for the administrator's user list, and `showImportReview` / `actOnImport` for the migration interface.
 
-Existing rendering such as `renderDevicesHTML` and `renderRackHubV13` is retained to preserve the inventory experience. Authenticated screen/style resources retain strict path matching. The inventory entry page additionally accepts exactly the documented `?rack-print=same-tab` trial query, with unchanged authentication, permissions and headers. Default printing remains separate.
+`renderDevicesHTML` still renders Devices; [`renderRacksWorkspaceHTML`](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/application.js#L2133) renders the Racks workspace using [`racks/workspace-body`](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/screens/racks.html#L82). [`applyNavigationVisibility`](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/application.js#L9875) checks permitted links under [`.sidebar-group-children`](https://github.com/Caffoot/Caffoot-Lite/blob/28039032b91d231854190c6bedfc20413cc5eaf2/interface/screens/navigation.html#L17); the sidebar’s existing `data-tab` navigation hooks still identify destinations. These browser bindings do not change server authorisation. Authenticated screen/style resources retain strict path matching. The inventory entry page additionally accepts exactly the documented `?rack-print=same-tab` trial query, with unchanged authentication, permissions and headers. Default printing remains separate.
+
+The [design source manifest](../../interface/design-sources.json) records approved historical designs at [`c26db4a`](https://github.com/Caffoot/Caffoot-Lite/tree/c26db4a56bbc30f95b56201e81a7a76d13c6037b). Its original labels identify that design snapshot, not necessarily current runtime bindings. Use the [Function Index](Function-Index.md) for current names and callback locations.
 
 Some functions inherited from the HTML release still exist for compatibility; **their presence does not mean browser localStorage is the database authority**. Follow the current call path before changing anything.
 
