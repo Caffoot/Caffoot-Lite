@@ -98,7 +98,7 @@ html:not(.dark) :is(#app,#modal-container) .device-search:not(:where(input,selec
 html:not(.dark) :is(#app,#modal-container) .setting-field input::placeholder {color:var(--muted);opacity:1;}
 
 /* Keep the existing semantic backgrounds and strengthen their text contrast. */
-html:not(.dark) :is(#app,#modal-container) :is(.eyebrow,.device-review-eyebrow,.db-warning,.device-status.maintenance,.ipam-chip,.ipam-legend .reserved,.ipam-overview-group .go,.rack-card-action,.rack-back,.rack-height-picker button.active,.step-index,.email-template-settings .var-token,.inline-link,.coverage-status:not(:where(.current)),.audit-warn):not(:where(#sidebar *,.rack-elevation *)) {color:#ad5010;}
+html:not(.dark) :is(#app,#modal-container) :is(.eyebrow,.device-review-eyebrow,.db-warning,.device-status.maintenance,.ipam-chip,.ipam-legend .reserved,.ipam-overview-group .go,.rack-card-action,.rack-back,.rack-height-picker button.active,.rack-modal-info.rack-warn,.step-index,.email-template-settings .var-token,.inline-link,.coverage-status:not(:where(.current)),.audit-warn):not(:where(#sidebar *,.rack-elevation *)) {color:#ad5010;}
 html:not(.dark) :is(#app,#modal-container) :is(.db-good,.device-status:not(.retired,.maintenance),.email-template-settings .chip-status.ready,.security-band,.act-badge.created,.coverage-status.current) {color:#266c52;}
 html:not(.dark) :is(#app,#modal-container) .device-detail {--theme-warning-text:#ad5010;}
 
