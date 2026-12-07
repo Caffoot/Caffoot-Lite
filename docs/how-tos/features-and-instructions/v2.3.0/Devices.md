@@ -6,7 +6,7 @@
 
 ## Device Types And Mounting Defaults
 
-**Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the new label for the old **Desktop** mounting method. Device Type describes what the equipment is; mounting describes how it is installed.
+In the physical Device Type picker in **Add Device** and **Edit Device**, selectable types are listed alphabetically by their displayed names, including available custom types. **Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the new label for the old **Desktop** mounting method. Device Type describes what the equipment is; mounting describes how it is installed.
 
 A user-created type with the same name appears as **Workstation PC (Custom)** so you can tell it apart from the built-in type. **(Custom)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
@@ -32,7 +32,7 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Virtual Machine | Not Applicable | None |
 
-While the mounting choice is automatic, changing a Device Type updates its suggestion. A valid mounting method you deliberately select is retained when the physical form refreshes. Opening or duplicating a Device does not substitute the new default for its recorded mounting; check any copied placement before saving. If Network Racks is disabled, the form hides **Rack Mounted** and uses the first available choice if needed. New VMs do not show physical mounting controls.
+While the mounting choice is automatic, changing a Device Type updates its suggestion. A valid mounting method you deliberately select is retained when the physical form refreshes. Opening an existing Device keeps its recorded mounting. **Duplicate Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value. Check or change the copy’s mounting before selecting **Save Device**. A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default; a copy of a Device linked to a rack shelf keeps the shelf association. Virtual Machines retain **Not Applicable**. The original Device keeps its recorded mounting. If Network Racks is disabled, the form hides **Rack Mounted** and uses the first available choice if needed. New VMs do not show physical mounting controls.
 
 **On A Desk**, **Under A Desk** and **On A Shelf** are distinct choices. **On A Shelf** does not require a rack, but if you choose a rack, you must select an existing shelf within it. See [Network Racks: Mounting And Shelf Placement](Racks.md).
 
@@ -81,6 +81,8 @@ Before removing a host, review its **Virtual Machines** tab. Resolve every guest
 
 Migration through the host review keeps the guests' recorded power statuses and previous host history. Reopen the relevant records to verify the result. If a destination becomes ineligible or records have changed since you opened the review, reopen it using the latest saved records rather than trying to bypass the protection.
 
+If you cancel a Device deletion, a dependency blocks it or the save is rejected, **Device Details** stays open and the Device is not removed. Read the message and resolve the stated dependency or leave the Device in place. If deletion succeeds, its Details window closes. A host’s current guests still require the linked review above.
+
 ## Rack Shelves And Device Types
 
 Shelf removal still requires **Racks Edit** and **Devices Edit** when Devices are linked to the shelf. The same protection applies when removing a rack shelf would retire a linked device that still hosts VMs. Cancel the shelf removal, migrate or resolve those guests in **Devices**, and reopen the shelf review. If the physical equipment is simply moving, use an eligible replacement shelf instead of retiring it. An in-use Device Type change that would make a host ineligible is also blocked while guests are assigned. Resolve the guests first; do not reclassify the host to work around the warning.
@@ -88,7 +90,7 @@ Shelf removal still requires **Racks Edit** and **Devices Edit** when Devices ar
 
 ## Shared Locations
 
-Devices and Network Racks now use the same Location Area list ([#561](https://github.com/Caffoot/Caffoot-Lite/issues/561)). Existing recorded Rack locations are available without re-entering them. Choose a Location Area on General or use **Add Location** to record a new name. Creating a Rack from the Device editor preselects that location; saving the Rack remains separate from saving the Device. Cancelling the Rack form returns to the unsaved Device. Selecting an existing Rack still suggests its location unless you deliberately chose another.
+Devices and Network Racks now use the same Location Area list ([#561](https://github.com/Caffoot/Caffoot-Lite/issues/561)). Existing recorded Rack locations are available without re-entering them. Choose a Location Area on General or use **Add Location** to record a new name. Creating a Rack from the Device editor preselects that location; saving the Rack remains separate from saving the Device. Cancelling the Rack form returns to the unsaved Device. Selecting an existing Rack still suggests its location unless you deliberately chose another. If a selected Location Area has been renamed or removed, reopen the Device editor and select an available location before saving.
 
 With Devices Edit, open **Locations → Manage Locations** to rename a location or delete an unused one. Renaming updates matching Devices and Racks together; Rack changes additionally require Racks Edit. Active Device edits or protected hidden placement may block the change. A location in use cannot be deleted, even if the associated records are not visible to you. Unknown remains protected. Users with Devices or Racks read access can see location names, but not records outside their section permissions. Existing distinct historic names remain unchanged until deliberately renamed. Check the affected records after saving; if a change is blocked, review the latest records and permissions rather than creating duplicates.
 
@@ -96,7 +98,7 @@ With Devices Edit, open **Locations → Manage Locations** to rename a location 
 
 On **Add Device** or **Edit Device**, open **Hardware**. Physical Servers and Workstation PCs share **Boot Storage** and **Additional Storage**. Laptops offer Boot Storage only; NAS and virtual machines retain their existing fields. Both sections are optional.
 
-- **Boot Storage:** select **Record Boot Storage** and enter the information you know. Independent drives can be recorded with No RAID, Hardware RAID (0 or 1), ZFS (Single or Mirror, with a pool name), Other, or Not Recorded. Enter the capacity and unit as labelled. For a Server or Workstation you can instead select an existing ZFS pool; the pool and its VDEVs are recorded once in Additional Storage.
+- **Boot Storage:** select **Record Boot Storage** and enter the information you know. Choose **Configuration Method**: Not Recorded, No RAID, Hardware RAID (0 or 1), ZFS (Single or Mirror, with a pool name), or Other. Enter the capacity and unit as labelled. On a Server or Workstation, choose **Use An Existing ZFS Pool** in the same dropdown to select a recorded pool instead of entering separate drive details. The pool and its VDEVs are recorded once in Additional Storage.
 - **Additional Storage:** choose the new storage configuration and select **Add Storage**. Record a name if useful, drive type/count and the recorded storage size and unit. Hardware RAID offers 0, 1, 5, 6, 10, 50 and 60. For ZFS, name the pool and record one or more VDEVs, their layout, drive count, capacity per drive, unit and drive type. Use **Add VDEV** for further VDEVs. A boot-linked pool cannot be removed until its boot reference is changed or removed.
 
 Existing general Server and Workstation storage appears in Additional Storage; existing laptop storage appears under Boot Storage with its original recorded size, not a guessed per-drive capacity. Old numbered RAID values appear as Hardware RAID. An independent boot configuration with no recorded RAID technology remains Not Recorded for the method, retaining the original configuration. Existing ZFS pool records and identities are retained. Sizes are recorded as entered; the application does not calculate raw or usable capacity or add configurations together. No storage records are converted just by opening a form or saving an unrelated edit.

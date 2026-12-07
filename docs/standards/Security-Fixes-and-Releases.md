@@ -2,7 +2,7 @@
 
 ## In Simple Terms
 
-**Current preparation: v2.2.2 is unreleased.** The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone. The verifier change for the candidate is separate.
+**Release status:** v2.2.2 is published; v2.3.0 is unreleased. The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone.
 
 This is Caffoot Lite's **short, repeatable process** for correcting security problems and publishing a release. It is written for the product owner and contributors in plain British English. Use the relevant steps once, record actual evidence, and avoid repeating a completed audit or test without a reason.
 
@@ -89,7 +89,7 @@ Exceptions are deliberate: older release notes/archives/tags, dated milestone ev
 
 Read-only candidate checks require truthful unreleased notices, the approved private image reference and versioned examples. Preserve the compatibility indexes, section anchors and earlier installation, Portainer and release-note records.
 
-For the coordinated v2.2.2 switch, retain exactly one active root Portainer stack, with an identical permanent-guide copy. Keep the previous root v2.2.1 stack and installation guide in the archive. Commit the reviewed guide content before pinning the candidate’s Help links in `interface/application.js`, `interface/screens/settings.html` and `interface/screens/my-account.html` to that same immutable guide revision. Reconcile both About version displays and their unreleased notices. Preserve the published v2.2.1 image and its pinned Help snapshot.
+The coordinated v2.2.2 switch retained exactly one active root Portainer stack, with an identical permanent-guide copy and the previous v2.2.1 stack and installation guide in the archive. For a future candidate, commit the reviewed guide content before pinning its Help links in `interface/application.js`, `interface/screens/settings.html` and `interface/screens/my-account.html` to that same immutable guide revision. Reconcile both About version displays and their unreleased notices. Preserve the published v2.2.1 image and its pinned Help snapshot.
 
 The current [release verifier](../../scripts/verify_release.py) checks the time-zone setting in the Portainer stack and in the versioned candidate Compose example. The approved editable `TZ: "Europe/London"` example is accepted for v2.2.2 and later Portainer stacks and candidate Compose examples, provided the value is a valid IANA time zone. The earlier published v2.2.1 Portainer exception remains unchanged. Missing or invalid time zones still fail preflight. A documentation ZIP is not a passing preflight.
 
@@ -126,4 +126,4 @@ This is a proportionality rule, **not** an instruction to run a full security au
 
 The [v2.0.2 security review #255](https://github.com/Caffoot/Caffoot-Lite/issues/255) is complete. The published [v2.0.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2), [release-preparation PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256), [workflow housekeeping PR #257](https://github.com/Caffoot/Caffoot-Lite/pull/257) and [historical documentation PR #258](https://github.com/Caffoot/Caffoot-Lite/pull/258) are historical examples, not steps to repeat.
 
-Use the [testing and maintenance guide](Testing-and-Maintenance.md) for technical test details and the [published v2.2.1 installation guide](../historical/installation/INSTALLATION-v2.2.1.md) for production deployment and backup instructions. Keep actionable security reports private under [SECURITY.md](../../SECURITY.md).
+Use the [testing and maintenance guide](Testing-and-Maintenance.md) for technical test details and the [published installation guide](../../INSTALLATION.md) for production deployment and backup instructions. Keep actionable security reports private under [SECURITY.md](../../SECURITY.md).

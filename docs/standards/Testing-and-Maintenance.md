@@ -85,6 +85,14 @@ The browser workflow keeps its existing Playwright and axe-core versions. `CAFFO
 
 Check changed Markdown links against the current tree. Keep historical evidence revision-pinned and published guides unchanged.
 
+## Rendered Accessibility Checks
+
+Apply [WCAG 2.2 AA text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html): at least **4.5:1** for normal text, including meaningful secondary text and placeholders, and **3:1** for qualifying large text (at least 18 pt regular or 14 pt bold). Apply [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) of at least **3:1** against adjacent colours to visual information needed to identify enabled controls, their states and meaningful graphics. Decorative elements and inactive controls are not ordinary control-boundary failures. Use visible labels or other cues alongside semantic warning, success and status colours. Preserve the approved IPAM statuses and rack elevation treatments.
+
+Use the retained Playwright fixture and axe-core text-contrast rule, then inspect rendered styles for cases that require manual measurement. Measure foreground, actual painted background, opacity and adjacent colours where applicable; do not round a failing ratio up to the threshold. Record revision, browser, viewport, theme, control and state. Test both Light and Dark Mode, including visible keyboard focus, hover, selected states and representative warning and error states. Record unmeasured gradients, external asset limitations, unavailable states and incomplete axe results as limitations, not passes.
+
+Functional browser tests confirm the exercised behaviour; they do not replace the dedicated rendered contrast check or establish WCAG compliance. Keep evidence pinned to its revision and link to the existing record rather than copying the audit.
+
 ## Historical Acceptance And Release Evidence
 
 The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, including manual same-device backup/restore testing, are recorded in [completed release tracker #218](https://github.com/Caffoot/Caffoot-Lite/issues/218). The manual restore did not prove off-host backup resilience. Subsequently, the v2.0.2 security correction and testing were tracked in [#255](https://github.com/Caffoot/Caffoot-Lite/issues/255) and its release preparation in [PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256). [Caffoot Lite v2.0.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2) was published on 2 November 2026. These records are historical evidence, not instructions to repeat completed release work.

@@ -25,11 +25,17 @@ See the [dependency record](../technical-details/Dependencies.md) for the v2.2.2
 
 The released application’s About displays identify v2.2.2. Its Help & Guides links still use the immutable guide revision `89824cba8898a7f30a5e9697d46ff6b6251491ac`. See the [historical acceptance record](../historical/development-handovers/v2.2.2.md).
 
-## v2.3.0 Development: Shared Code Reuse
+<a id="v230-development-shared-code-reuse"></a>
 
-In consolidated draft [PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521#issuecomment-7453722940) moved the existing HTML escaping function into the shared loader and consolidated duplicate JSON field checks without changing the live request hooks or legacy import validation. [#304](https://github.com/Caffoot/Caffoot-Lite/issues/304) closed after its planning review; no wider JavaScript restructuring was undertaken. CSS duplication remains a separate investigation for Alan.
+## v2.3.0 Development (Unreleased)
+
+In consolidated draft [PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521#issuecomment-7453722940) moved the existing HTML escaping function into the shared loader and consolidated duplicate JSON field checks without changing the live request hooks or legacy import validation. [#304](https://github.com/Caffoot/Caffoot-Lite/issues/304) closed after its planning review; no wider JavaScript restructuring was undertaken. Later work consolidated shared styling and common components, removed obsolete duplicates and updated names without replacing the existing architecture. See [Modular Interface](../technical-details/Modular-Interface.md).
 
 At [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), [Backend #971](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622962502) passed 66 tests and [Browser #879](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622984940) passed the six selected Chromium groups and retained Firefox/WebKit Dashboard and Devices checks. [Release Documentation #2216](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622845925) and [Security #2427](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622845921) passed. These are affected development results, not private acceptance or release verification. v2.3.0 is unreleased.
+
+The candidate includes Device and VM workflow changes, shared Locations, updated mounting and rack position selection, optional storage controls and DHCP documentation. IPAM retains deletion context and rejects stale reviews. On an application release change, users sign in again; see [Authentication and Permissions](../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate).
+
+The approved Light and Dark Mode CSS corrections are implemented. Passing development evidence for all 14 functional Chromium groups is retained in the private verification record; these are not public-branch CI results. Functional results do not establish the result of the dedicated rendered contrast re-audit or WCAG compliance. Final private ARM64, session and recovery acceptance, final screenshots, release verification and publication, and separate website publication remain outstanding.
 
 ## v2.2.2 Verification Record
 

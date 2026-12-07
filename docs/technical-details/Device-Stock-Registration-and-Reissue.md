@@ -4,7 +4,7 @@
 
 ## Registration
 
-`device_stock_sources` serves `GET /api/it-assets/device-sources` only with both Devices Edit and IT Assets Edit and both feature gates. Sources are quantity-tracked Desktop, Laptop or physical Server items with positive unregistered Ready balance and an available category. Common Manufacturer, Model and shared computer specifications can prefill the existing Add Device form; name, serial number, addresses, location, rack and assignment are not copied. `storageMedium` becomes Device `storageType`.
+`device_stock_sources` serves `GET /api/it-assets/device-sources` only with both Devices Edit and IT Assets Edit and both feature gates. Sources are quantity-tracked Desktop, Laptop or physical Server items (Desktop is the stored type shown as **Workstation PC** in the v2.3.0 candidate) with positive unregistered Ready balance and an available category. Common Manufacturer, Model and shared computer specifications can prefill the existing Add Device form; name, serial number, addresses, location, rack and assignment are not copied. `storageMedium` becomes Device `storageType`.
 
 `POST /api/it-assets/register-device` calls `register_stock_device`. Its exact fields are `operationId`, `stockItemId`, `version` and `record`. Inside `BEGIN IMMEDIATE`, it rechecks live session and both editing rights, replay digest, current stock version, compatible physical Device type, nonblank unique Device name and optional unique serial number. It then calls `create_device_in_transaction` from [device_saves.py](../../backend/device_saves.py).
 
@@ -31,6 +31,8 @@ The stock module and Device Assigned To area reuse the existing stock form and r
 The Device JSON `typeDetails.storageType` is separate from capacity/unit for physical Desktop, Laptop and Server records. Physical Server `bootStorage` and `zfsPools` describe optional boot drives, pools and constituent VDEVs. A boot pool references its existing pool once rather than duplicating drives. Changed details validate positive capacities/counts, pool identities and layout minimums. Unchanged historical details remain compatible.
 
 The unreleased v2.3.0 candidate (#557) projects these existing stock-prefill and Device summary values into a shared storage editor. Physical Desktop and Server records support `bootStorage`, `additionalStorage` and `zfsPools`; physical Laptops support `bootStorage` only. Existing boot/pool identities and capacity meanings are retained, and a legacy summary is moved into the corresponding structured field only when that storage is explicitly edited. Stock-prefill keys remain unchanged. The Device save transaction validates changed structured storage, with no new SQL tables or API routes. NAS and VM storage retain their previous fields.
+
+For the candidate editor’s actual options and prefill boundaries, see [Boot and Additional Storage](../how-tos/features-and-instructions/v2.3.0/Devices.md#record-boot-and-additional-storage). An existing ZFS pool is selected as a Boot Storage configuration choice on a supported Device, not copied into a second pool record.
 
 Legacy RAID Type, drive count and Storage Size/Unit are independently recorded; the code does not recalculate or reinterpret them. The existing Hardware tab and Details rows display these descriptions. UPS/PDU manufacturer suggestions, including Ubiquiti, retain empty-model/custom catalogue behaviour. They do not change stock, permissions or Status.
 

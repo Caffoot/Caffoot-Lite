@@ -2,7 +2,7 @@
 
 Service Desk stores equipment-linked support conversations with separate technician, personal and Department audiences. The published application uses schema 32. [service_desk.py](../../backend/service_desk.py) owns ticket projections and transaction-bound operations; [service-desk.js](../../interface/service-desk.js) integrates queues, details and forms with the shared shell. There is no separate Service Desk feature switch.
 
-In the unreleased v2.2.2 candidate, the editable IT Ticket Details footer saves an ordinary update with **Close Window**. Employee **Send Reply** and ticket lifecycle actions remain explicit. The interface retains authorised drafts across ticket tabs and distinguishes a failed write from a successful write followed by a failed refresh. Access or revision errors require fresh ticket details; the draft is not a grant of permission.
+In published v2.2.2, the editable IT Ticket Details footer saves an ordinary update with **Close Window**. Employee **Send Reply** and ticket lifecycle actions remain explicit. The interface retains authorised drafts across ticket tabs and distinguishes a failed write from a successful write followed by a failed refresh. Access or revision errors require fresh ticket details; the draft is not a grant of permission.
 
 ## Storage And Transactions
 

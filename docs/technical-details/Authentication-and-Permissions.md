@@ -1,8 +1,8 @@
 # Authentication, MFA And Permissions
 
-> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
+> **v2.3.0 is unreleased.** Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for scope and verification.
 
-**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
+The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 
 ## In Simple Terms
 
@@ -89,6 +89,32 @@ mandatory-change flag, revokes existing proofs/sessions and records the change
 atomically. It does not sign the user in. The browser clears the proof and asks
 for a fresh sign-in.
 
+### Application Release Changes — v2.3.0 Candidate
+
+When an installation moves to a different application release, users sign in again and complete MFA where required. Restarting or recreating the same release does not itself end valid sessions.
+
+The server checks its packaged release identifier before accepting requests.
+`activate_application_release` in [sessions.py](../../backend/sessions.py) uses
+SQLite's application-owned `user_version` header (not a numbered schema migration).
+A missing marker or a different release invalidates all saved sessions and records
+the new identifier in one write transaction. Normal expiry, account and MFA checks still apply.
+Inventory imports and Clean Start do not own this database header. Passwords,
+MFA enrolments, permissions, recovery proofs and inventory are not rewritten.
+The existing session-ended sign-in journey handles rejected browser sessions.
+
+A rollback must use the exact matching image and the complete stopped pre-upgrade
+backup, not a newer database with an older image. Restoring a historical snapshot
+can also restore its old session rows. For **any rollback**, revoke all sessions on
+the restored, stopped copy before starting it; this is essential for v2.2.2 and
+earlier, which do not implement this release check. Keep the original archive
+unchanged. Confirm the restored copy's mount, matching image and database path;
+using the matching image's Python/SQLite runtime, open the restored database in
+read-write-existing mode, execute `DELETE FROM account_sessions` in a transaction,
+commit and confirm the count is zero. Never apply this operation to production or
+the original archive during a test rehearsal. Verify normal password and required
+MFA sign-in after starting the restored copy. This candidate procedure requires
+acceptance testing; it does not claim an already completed recovery.
+
 ### Email Proofs And Optional Delivery
 
 `issue_email_proof` creates an eight-digit code and opaque challenge for `verify`
@@ -138,7 +164,7 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. See [Account Recovery](../development-guide/Account-Recovery.md) for the current guided flow, short-code limits and private backup/upgrade requirements.
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the current guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.2.2/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
 
 ### Related Reading
 

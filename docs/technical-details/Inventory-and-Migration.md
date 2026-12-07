@@ -45,9 +45,13 @@ The implemented route chain is:
 
 The server's `/api/import/*` routes are **live**. The protected import helper and staging transaction are called from the running HTTP service after review and confirmation. Their docstrings describe that current behaviour; the live permission checks and transaction handling remain authoritative.
 
+In the **unreleased v2.3.0 candidate**, the importer rejects an unsupported address-allocation status and protects existing DHCP-linked Devices from silent removal or changes during legacy replacement. A documented pool or DHCP Device association is not part of the v1.3.3 export format. **Clean Start** is a separate confirmed reset, not an import or a recovery method.
+
 ## What The Import Is Not
 
 There is **no application-managed ongoing backup/export and restore scheme** for the Docker version. Back up the deployed SQLite data and supporting persistent files with an existing external container/volume backup tool. Do not add pre-import snapshots, browser recovery keys or reverse-export machinery without express approval.
+
+For Docker backup and recovery, use the [published guide](../how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation). For a candidate rollback, also see [session handling across releases](Authentication-and-Permissions.md#application-release-changes--v230-candidate). That procedure still needs private acceptance.
 
 ## Draft Lifetime And Failure Behaviour
 

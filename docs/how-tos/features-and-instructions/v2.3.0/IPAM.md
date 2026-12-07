@@ -15,7 +15,15 @@ IP Address Management must be enabled and you need **IPAM Edit**. This example u
 3. **Move the existing subnet into the block.** Choose **Edit Subnet** on **Training Lab** again. In the **IP Address Block** field, select **192.0.2.0/24 — Training Networks**. Check that everything else is unchanged and select **Save Subnet**. Expand the new block and check that the subnet appears there. Use **Browse IP Addresses** to check its CIDR, gateway and any existing assignments and reservations.
 4. **Rename the block.** Select **Edit Block** on **Training Networks**. Change **IP Address Block Name** to **Training Infrastructure**, leave the CIDR and parent unchanged, and select **Save IP Address Block**. Reopen the group to check that **Training Lab** is still listed beneath it.
 
-A subnet must fit entirely inside a larger block. If the save is rejected, check the ranges, any overlap and, for a subnet with a VLAN, whether its VLAN number conflicts in the destination block. Fix the reported conflict or choose **Cancel** to leave the saved records unchanged. These edits organise your inventory without deleting or recreating the subnet. They do not reconfigure routers or switches.
+A subnet must fit entirely inside a larger block. If the save is rejected, check the ranges, any overlap and, for a subnet with a VLAN, whether its VLAN number conflicts in the destination block. Fix the reported conflict or choose **Cancel** to leave the saved records unchanged. If the subnet or its VLAN changed while you were editing or reviewing deletion, reopen the form and check the current records before saving or confirming again. These edits organise your inventory without deleting or recreating the subnet. They do not reconfigure routers or switches.
+
+## Read The Active Subnet And Address Status
+
+In **IP Addresses**, select the Active Subnet. The summary shows its name and description, CIDR and VLAN, then Purpose, Gateway, IP Address Block, Subnet Mask and Usable Range. The capacity panel describes recorded inventory, not live network activity.
+
+Use the status labels and **Allocation status** filter as well as the colours: **Available** (neutral), **Assigned** (indigo), **Reserved** (amber) and **DHCP Pool** (blue). The gateway is marked separately and is protected; use the network Device’s editor where applicable. An address on a Device recorded in basic mode is not a managed allocation but can still be excluded from **Next Available**. A status alone is not a network availability check.
+
+If a subnet deletion is blocked or cancelled, the originating editor stays open. If the subnet, VLAN or allocations changed since you opened the review, refresh the records and review the deletion again. A rejected confirmation does not delete the subnet or remove its links.
 
 ## Document A DHCP Pool
 

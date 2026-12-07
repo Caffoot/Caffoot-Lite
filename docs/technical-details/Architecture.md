@@ -1,10 +1,10 @@
 # Architecture
 
-> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification.
+> **v2.3.0 is unreleased.** Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for scope and verification.
 
 ## In Simple Terms
 
-**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
+The schema number identifies the structure of the database. The application release identifier is separate; see [session handling across application releases](Authentication-and-Permissions.md#application-release-changes--v230-candidate).
 
 Shared role tables, permission policy and MFA govern account access. Optional features have independent rules. Staff and Department equipment assignments, IT Assets, Suppliers, purchasing and Equipment Lifecycle share the same application. Service Desk adds technician/employee ticket workflows, reporting, email templates and notifications on the same server and database. Refer to [Role Permissions](Role-Permissions.md), [Optional Features](Optional-Features.md) and [Staff Directory Foundation](Staff-Directory-Foundation.md) for their established contracts.
 
@@ -12,13 +12,13 @@ The Docker version of Caffoot Lite is a small web application, not a collection 
 
 ## The Implemented Pieces
 
-The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) is the baseline here. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md).
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). Production guidance below applies to the published v2.2.2 release.
 
 | Part | Source | Responsibility |
 | --- | --- | --- |
 | Container image | [`Dockerfile`](../../Dockerfile) | Python 3.12 Alpine image, copies the backend, browser pages and selected assets; runs as UID/GID 10001 |
 | Local build/Compose | [`compose.yaml`](../../compose.yaml) | Builds the application, maps a configurable host port and mounts persistent `/data` |
-| Portainer installation example | [`portainer-v2.2.1.yaml`](../historical/portainer/portainer-v2.2.1.yaml) | Uses the published v2.2.1 image for AMD64 or ARM64; retains persistent `/data` storage and requires an IANA time zone (a named zone such as `Europe/London`) |
+| Portainer installation example | [`portainer-v2.2.2.yaml`](../../portainer-v2.2.2.yaml) | Uses the published v2.2.2 image for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. The [v2.2.1 example](../historical/portainer/portainer-v2.2.1.yaml) is retained historically. |
 | HTTP/HTTPS server | [`backend/server.py`](../../backend/server.py) | Python standard-library `ThreadingHTTPServer`, route dispatch, SQLite connections |
 | Pages | [`setup.html`](../../setup.html) and [`inventory.html`](../../inventory.html) | Account setup/sign-in and familiar inventory screens |
 | Backend domain modules | [`backend/`](../../backend/) | Authentication, authorisation, inventory operations, validation and import |
@@ -78,7 +78,7 @@ The browser still maintains temporary display/form state and personal appearance
 - `CAFFOOT_PORT` defaults to 8080 for the host-published port; the container remains on port 8080.
 - A first-start self-signed certificate is generated and persisted; installers must verify its identity/fingerprint and establish trust. A reverse proxy must also connect to the backend over HTTPS, with upstream certificate trust handled explicitly.
 
-For production see the [published v2.2.1 installation and certificate instructions](../historical/installation/INSTALLATION-v2.2.1.md).
+For production see the [published v2.2.2 installation and certificate instructions](../how-tos/features-and-instructions/v2.2.2/Installation.md).
 
 ## Boundaries Worth Preserving
 
