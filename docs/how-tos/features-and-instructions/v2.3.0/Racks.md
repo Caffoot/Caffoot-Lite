@@ -4,16 +4,18 @@
 
 ## Choose How The Device Is Installed
 
-- **Rack Mounted** is for a Device that takes up its own space in the rack. NAS now suggests this method when you add a new Device and Network Racks is enabled. Check the actual enclosure, face and free rack units before recording a placement. A default does not place the Device in a rack.
-- **Free Standing** is the new label for the old **Desktop** mounting method. It does not give the Device a rack position or link it to a rack shelf.
-- **Tabletop / Shelf Mounted** is a separate option. A Device can use it without belonging to a rack. If you link it to an existing rack shelf, its displayed rack, face and U position come from the shelf. The Device does not occupy a separate rack-unit position.
+- **Rack Mounted** gives a Device its own rack position. A NAS suggests this method in **Add Device** when Network Racks is enabled, but the default does not place it in a rack. Check the enclosure, face and free rack units before recording a position.
+- **Free Standing** is the current label for the old **Desktop** mounting method. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
+- **On A Shelf** works for equipment on a standalone shelf or an existing rack shelf. A Device linked to a rack shelf takes its displayed rack, face and U position from the shelf. It does not take up a separate position on the rack diagram.
 
 ## Record A Device On A Rack Shelf
 
 1. With **Devices Edit** and **Racks Edit**, open the Device editor and go to **General → Mounting & Rack Configuration**.
-2. Select **Tabletop / Shelf Mounted**. Use **Rack (Optional)** only if the equipment is in a rack. If you choose a rack, select the actual shelf already recorded in it; selecting the rack alone does not record a shelf.
-3. Select **Save Device** and check **Device Details → Location**. If you do not want to apply the change, leave the editor without saving and discard changes if prompted.
+2. Select **On A Shelf**. Leave **Rack (Optional)** empty for a standalone shelf. If you choose a rack, you must choose an existing shelf in that rack. Selecting the rack alone is not enough. If the shelf is missing from inventory, record it before saving the Device placement.
+3. Select **Save Device**, then check **Device Details → Location** for the recorded placement. To abandon an unsaved Device change, leave the editor and discard changes if prompted.
 
-Existing placements are not changed by the new labels or defaults. **Remove from rack** is a separate action, not a shortcut for moving equipment to another rack. It clears the recorded active rack position and uses the mounting method now displayed as **Free Standing**. To move equipment between racks, choose the destination and position in the Device editor instead.
+Existing shelf links stay in place and now display **On A Shelf**. Legacy **Tabletop / Shelf Mounted** records without a shelf link keep their original wording until deliberately changed; they are not silently assigned to a shelf.
 
-See [Device Types And Mounting Defaults](Devices.md#device-types-and-mounting-defaults) and the [existing shelf instructions](../v2.2.2/Racks.md#record-equipment-resting-on-a-shelf).
+**Remove from rack** is a separate action, not a shortcut for moving equipment to another rack. It clears a rack-mounted Device’s active rack position and uses the mounting method displayed as **Free Standing**. To move it between racks, choose the destination and position in the Device editor instead. To remove a shelf that holds equipment, use the existing shelf removal review with both Edit permissions. Check every linked Device and resolve its placement or retirement before confirming. The review does not issue, return or write off stock.
+
+See [Device Types And Mounting Defaults](Devices.md#device-types-and-mounting-defaults) and the [existing rack shelf procedures](../v2.2.2/Racks.md#record-equipment-resting-on-a-shelf). Where the published shelf procedure says **Tabletop / Shelf Mounted** for an active shelf placement, use **On A Shelf** in v2.3.0.

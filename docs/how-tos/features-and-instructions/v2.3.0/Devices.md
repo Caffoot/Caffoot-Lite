@@ -6,22 +6,47 @@
 
 ## Device Types And Mounting Defaults
 
-In **Add Device**, the built-in Device Type previously displayed as **Desktop** is now **Workstation PC**. The mounting method previously displayed as **Desktop** is now **Free Standing**. The Device Type says what the equipment is; the mounting method says how it is installed.
+**Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the new label for the old **Desktop** mounting method. Device Type describes what the equipment is; mounting describes how it is installed.
 
-**Workstation PC (Custom)** is a user-created Device Type with a name that matches the built-in label. The **(Custom)** suffix helps you choose the right entry. It is shown in the interface only and is not part of the saved name. Existing Device records and custom types have not been renamed or converted. Existing CSV exports, JSON backups and historical audit entries can still contain the original wording.
+A user-created type with the same name appears as **Workstation PC (Custom)** so you can tell it apart from the built-in type. **(Custom)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
-With **Devices Edit**, open **Devices → Add Device** and choose a type. For a new physical Device, the form suggests the mounting method below while the choice is still automatic. These are starting points, not a requirement to mount the equipment that way.
+With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Mounting & Rack Configuration** before saving. These are the starting choices for a new Device, not instructions for installing hardware.
 
-| Device Type | Suggested Mounting Method |
-| --- | --- |
-| Server, Switch, Layer 3 Switch, Router, Firewall, NAS, Wireless LAN Controller, PDU, UPS | Rack Mounted |
-| Workstation PC | Free Standing |
-| Tablet | Handheld |
-| Laptop, Printer, Scanner, Access Point, Unknown, or an otherwise unrecognised type such as Workstation PC (Custom) | Tabletop / Shelf Mounted |
+| Device Type | Default | Other Choices |
+| --- | --- | --- |
+| Server | Rack Mounted | Floor Standing, On A Shelf, On A Desk, Unknown |
+| Workstation PC | Free Standing | On A Desk, Under A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
+| Laptop | On A Desk | On A Shelf, Handheld, Vehicle Mounted, Unknown |
+| Tablet | Handheld | On A Desk, On A Shelf, Vehicle Mounted, Unknown |
+| Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
+| Layer 3 Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
+| Router | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
+| Firewall | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
+| NAS | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Floor Standing, Unknown |
+| Printer | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
+| Scanner | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
+| Access Point | Ceiling Mounted | Wall Mounted, Pole Mounted, On A Desk, On A Shelf, Unknown |
+| Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
+| PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
+| UPS | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Floor Standing, Unknown |
+| Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
+| Virtual Machine | Not Applicable | None |
 
-Review **General → Mounting & Rack Configuration** and select the method that fits the real equipment before you save. A valid mounting method you pick yourself is kept when the physical form refreshes. The new defaults do not replace saved mounting methods just because you open or duplicate an existing Device; review any copied mounting details before saving. If Network Racks is disabled, **Rack Mounted** is not offered and the form falls back to an available choice. For a VM, mounting is **Not Applicable** and the physical mounting controls are hidden.
+While the mounting choice is automatic, changing a Device Type updates its suggestion. A valid mounting method you deliberately select is retained when the physical form refreshes. Opening or duplicating a Device does not substitute the new default for its recorded mounting; check any copied placement before saving. If Network Racks is disabled, the form hides **Rack Mounted** and uses the first available choice if needed. New VMs do not show physical mounting controls.
 
-**Tabletop / Shelf Mounted** is separate from **Free Standing**. Use it for equipment on a table or shelf, including equipment resting on an optional recorded rack shelf. See [Network Racks: Mounting And Shelf Placement](Racks.md) before assigning a shelf.
+**On A Desk**, **Under A Desk** and **On A Shelf** are distinct choices. **On A Shelf** does not require a rack, but if you choose a rack, you must select an existing shelf within it. See [Network Racks: Mounting And Shelf Placement](Racks.md).
+
+### Read Historical Mounting Values
+
+- **Under-Desk Mounted** now appears as **Under A Desk**, and **Tower / Floor Standing** appears as **Floor Standing**. The saved legacy values are not automatically rewritten.
+- A historical **Tabletop / Shelf Mounted** record linked to a rack shelf, or a record already saved as **Shelf Mounted**, appears as **On A Shelf**. An old **Tabletop / Shelf Mounted** record with no shelf link keeps its original wording. The application cannot tell whether the item was on a desk or a shelf; change it only after checking where it really is.
+- **Mobile** and **Tower / Floor Standing** are not offered as separate choices for new Devices. **Not Applicable** is reserved for new VMs. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
+
+### Keep A Matching Backup Before An Upgrade
+
+**On A Desk** adds a new saved mounting value that v2.2.2 does not recognise. Before upgrading, follow the [complete stopped-volume backup procedure](../v2.2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation). To roll back, restore the full pre-upgrade snapshot with the exact image and deployment settings that wrote it. Do not point an older image at data written by a newer version. Changes made after the snapshot will not be in the restored copy.
+
+The supported **v1.3.3 JSON import** retains its existing review and validation steps. If asked to correct a legacy Access Point mounting, review and select the actual mounting before confirming. Inventory JSON is not a complete Docker backup or recovery method.
 
 ## Record A Virtual Machine
 
