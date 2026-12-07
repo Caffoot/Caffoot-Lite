@@ -218,6 +218,49 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(projected['warrantyWarning'], 'upcoming')
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails'], details)
 
+    def test_shared_storage_configurations(self):
+        boot = dict(source='independent', method='Hardware RAID', configuration='RAID 1',
+                    driveType='NVMe SSD', driveCount=2, capacity=512, unit='GB', capacityMeaning='perDrive')
+        additional = [dict(id='data', method='Hardware RAID', raidLevel='RAID 6',
+                           driveCount=4, capacity=12, unit='TB', driveType='HDD'),
+                      dict(id='ssd', method='No RAID', driveCount=1, capacity=2, unit='TB', driveType='SATA SSD')]
+        pool = dict(id='pool', name='Data', vdevs=[
+            dict(id='first', layout='Mirror', driveCount=2, capacity=2, unit='TB', driveType='HDD'),
+            dict(id='second', layout='RAIDZ2', driveCount=4, capacity=4, unit='TB', driveType='HDD')])
+        details = dict(bootStorage=boot, additionalStorage=additional, zfsPools=[pool])
+        workstation = self.device('workstation', typeDetails=details)
+        self.assertEqual(workstation['typeDetails'], details)
+        revision = self.reserve('workstation')
+        for changed in (dict(bootStorage=dict(boot, configuration='RAID 5')),
+                        dict(bootStorage=dict(boot, driveCount=1)),
+                        dict(additionalStorage=[dict(additional[0], driveCount=2)]),
+                        dict(additionalStorage=[additional[0], additional[0]]),
+                        dict(bootStorage=dict(source='pool', poolId='missing'))):
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'workstation', revision, dict(workstation, typeDetails=dict(details, **changed)))
+        linked = dict(details, bootStorage=dict(source='pool', poolId='pool'))
+        save_reserved_device(self.database, self.owner, 'workstation', revision,
+                             dict(workstation, typeDetails=linked))
+        revision = self.reserve('workstation')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'workstation', revision, dict(workstation, typeDetails=dict(linked, zfsPools=[])))
+        legacy = dict(storage='512', storageUnit='GB', storageType='NVMe SSD')
+        laptop = self.device('laptop', type='Laptop', mountType='On A Desk', typeDetails=legacy)
+        revision = self.reserve('laptop')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'laptop', revision, dict(laptop, typeDetails=details))
+        save_reserved_device(self.database, self.owner, 'laptop', revision, dict(laptop, notes='Changed'))
+        stored = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id']=='laptop')
+        self.assertEqual(stored['typeDetails'], legacy)
+        revision = self.reserve('laptop')
+        converted = dict(bootStorage=dict(source='independent', capacityMeaning='recorded',
+                                         capacity='512', unit='GB', driveType='NVMe SSD'))
+        save_reserved_device(self.database, self.owner, 'laptop', revision, dict(stored, typeDetails=converted))
+        stored = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id']=='laptop')
+        self.assertEqual(stored['typeDetails'], converted)
+        for type in ('NAS', 'Router'):
+            self.reject_unchanged(ValueError, self.device, 'unsupported-'+type, type=type, typeDetails=details)
+
     def test_shared_custody_personal_privacy_and_handover(self):
         first = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
         second = save_department(self.database, self.owner, self.token, {'name': 'Facilities'})

@@ -5227,7 +5227,8 @@ function openIpModal(ip) {
             const keys = getDetailFieldsForDeviceType(device.type);
             // Incompatible fields are displayed in the separate History tab, never as active hardware.
             const historical = [];
-            const allKeys = [...keys, ...historical];
+            const sharedStorage=usesSharedStorage(device.type,isRecordedVirtualMachine(device));
+            const allKeys = [...keys, ...historical].filter(key=>!sharedStorage||!storageSummaryKeys.includes(key));
             const flags = new Set([...booleanDeviceDetailFields, ...getAvailableServerServiceFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(x=>x.key)]);
             const serviceKeys=new Set([...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map(x=>x.key));
             const rows = allKeys.filter(key => !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
@@ -5236,7 +5237,7 @@ function openIpModal(ip) {
                     const display = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
                     return field(getDeviceDetailFieldLabel(key, device.type), display);
                 });
-            return rows.join('')+(device.type==='Server - Physical'&&!device.isVirtual?serverStorageDetailRows(details,field):'');
+            return rows.join('')+(sharedStorage?deviceStorageDetailRows(device.type,details,field):'');
         }
         // Preserve the existing authenticated modal and focus/discard/permission controls.
         // The source overlay and container are shared by Device Details and Add/Edit.
@@ -5403,7 +5404,7 @@ function openIpModal(ip) {
                 // #164: Copy VM host/platform and allocations into the editable draft.
                 // The new record still requires an eligible host on save; legacy exemptions do not carry over.
                 virtualPlatform:source.virtualPlatform || '', virtualHostId:source.virtualHostId || '',
-                typeDetails:{...(source.typeDetails||{})}
+                typeDetails:JSON.parse(JSON.stringify(source.typeDetails||{}))
             };
             if (mounted && source.rackId) {
                 const rack = appState.racks.find(r => r.id === source.rackId);
@@ -6170,80 +6171,210 @@ function openIpModal(ip) {
             }finally{if(button?.isConnected)button.disabled=false;}
         }
 
-        function serverStorageField(label,key,value='',choices=null,extra='') {
-            const id='server-storage-'+key;
-            const options=choices?[...new Set([...choices,...(value&&!choices.includes(String(value))?[String(value)]:[])])]:null;
-            return '<div class="device-review-field"><label for="'+escapeHtml(id)+'">'+label+'</label>'+(options?'<select id="'+escapeHtml(id)+'" data-server-storage-field="'+escapeHtml(key)+'" '+extra+'><option value="">Not Recorded</option>'+options.map(option=>'<option value="'+escapeHtml(option)+'" '+(String(value)===option?'selected':'')+'>'+escapeHtml(key==='boot-source'?({independent:'Independent Boot Drives (ZFS Not Required)',pool:'Use An Existing ZFS Pool'}[option]||option):key==='boot-poolId'?(deviceDetailFormValues.zfsPools||[]).find(pool=>pool.id===option)?.name||option:option)+'</option>').join('')+'</select>':'<input id="'+escapeHtml(id)+'" data-server-storage-field="'+escapeHtml(key)+'" value="'+escapeHtml(value)+'" '+extra+'>')+'</div>';
+        // Shared storage editor. Legacy values are projected into the form, not migrated on opening.
+        const storageSummaryKeys = ['storageType','storage','storageUnit','raid','driveCount'];
+        const storageMedia = ['HDD','SATA SSD','NVMe SSD','Other'];
+        const storageMethods = ['No RAID','Hardware RAID','ZFS','Other'];
+        const storageRaidLevels = ['RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','RAID 50','RAID 60'];
+        const storageLayouts = ['Single','Mirror','RAIDZ1','RAIDZ2','RAIDZ3'];
+        const storageUnits = ['GB','TB','PB'];
+        function usesSharedStorage(type, virtual=false) {
+            return !virtual && ['Server - Physical','Desktop','Laptop'].includes(type);
         }
-        function renderServerStorageFields(values) {
-            const boot=values.bootStorage||null,pools=Array.isArray(values.zfsPools)?values.zfsPools:[];
-            const media=['HDD','SATA SSD','NVMe SSD','Other'];
-            const action=(label,operation,pool='',vdev='')=>'<button type="button" class="btn btn-outline" data-action="server-storage-action" data-operation="'+operation+'" data-pool="'+escapeHtml(pool)+'" data-vdev="'+escapeHtml(vdev)+'">'+label+'</button>';
+        function storageHasValue(value) { return value!==undefined && value!==null && value!==''; }
+        function storageEditorValues(type, details) {
+            const copy=JSON.parse(JSON.stringify({bootStorage:details.bootStorage??null,
+                additionalStorage:details.additionalStorage??[],zfsPools:details.zfsPools??[]}));
+            const summary={driveType:details.storageType,capacity:details.storage,unit:details.storageUnit,driveCount:details.driveCount};
+            if(!Array.isArray(copy.additionalStorage))copy.additionalStorage=[];
+            if(!Array.isArray(copy.zfsPools))copy.zfsPools=[];
+            if(type==='Laptop'){
+                if(!copy.bootStorage&&['storageType','storage','storageUnit'].some(key=>storageHasValue(details[key])))
+                    copy.bootStorage={source:'independent',capacityMeaning:'recorded',...summary};
+            }else if(!Object.hasOwn(details,'additionalStorage')&&storageSummaryKeys.some(key=>storageHasValue(details[key]))){
+                const raid=details.raid;
+                const method=raid==='None'?'No RAID':storageRaidLevels.includes(raid)?'Hardware RAID':raid==='Other'?'Other':'';
+                copy.additionalStorage=[{id:'legacy-storage',...summary,method,...(storageRaidLevels.includes(raid)?{raidLevel:raid}:storageHasValue(raid)&&!method?{raidLevel:raid}:{})}];
+            }
+            return copy;
+        }
+        function storeStorageDraft(type,before,after) {
+            for(const key of ['bootStorage','additionalStorage','zfsPools']){
+                if(JSON.stringify(before[key])===JSON.stringify(after[key]))continue;
+                deviceDetailFormValues[key]=after[key];
+                if(type==='Laptop'&&key==='bootStorage')
+                    for(const legacyKey of ['storageType','storage','storageUnit','driveCount'])delete deviceDetailFormValues[legacyKey];
+                if(type!=='Laptop'&&key==='additionalStorage')
+                    for(const legacyKey of storageSummaryKeys)delete deviceDetailFormValues[legacyKey];
+            }
+        }
+        function deviceStorageField(label,key,value='',choices=null,extra='',optionLabel=option=>option) {
+            const id='device-storage-'+key;
+            const options=choices?[...new Set([...choices,...(storageHasValue(value)&&!choices.includes(String(value))?[String(value)]:[])])]:null;
+            return '<div class="device-review-field"><label for="'+escapeHtml(id)+'">'+escapeHtml(label)+'</label>'+
+                (options?'<select id="'+escapeHtml(id)+'" data-device-storage-field="'+escapeHtml(key)+'" '+extra+'><option value="">Not Recorded</option>'+options.map(option=>'<option value="'+escapeHtml(option)+'" '+(String(value)===option?'selected':'')+'>'+escapeHtml(optionLabel(option))+'</option>').join('')+'</select>':'<input id="'+escapeHtml(id)+'" data-device-storage-field="'+escapeHtml(key)+'" value="'+escapeHtml(value??'')+'" '+extra+'>')+'</div>';
+        }
+        function storageAction(label,operation,pool='',vdev='') {
+            return '<button type="button" class="btn btn-outline" data-action="device-storage-action" data-operation="'+operation+'" data-pool="'+escapeHtml(pool)+'" data-vdev="'+escapeHtml(vdev)+'">'+label+'</button>';
+        }
+        function storageDriveFields(entry,prefix,capacityLabel,units=storageUnits,required='') {
+            const field=(label,key,choices=null,extra='')=>deviceStorageField(label,prefix+key,entry[key],choices,extra);
+            // A historical value may predate these constraints. Keep it visible and let the backend validate actual changes.
+            const numberAttrs=(value,whole)=>!storageHasValue(value)||(Number.isFinite(Number(value))&&Number(value)>0&&(!whole||Number.isInteger(Number(value))))
+                ? 'type="number" min="'+(whole?'1':'0')+'" step="'+(whole?'1':'any')+'" '+required
+                : 'type="text" inputmode="'+(whole?'numeric':'decimal')+'" '+required;
+            return field('Drive Type','driveType',storageMedia,required)+
+                field('Number Of Drives','driveCount',null,numberAttrs(entry.driveCount,true))+
+                field(capacityLabel,'capacity',null,numberAttrs(entry.capacity,false))+
+                field('Capacity Unit','unit',units,required);
+        }
+        function renderDeviceStorageFields(type,values) {
+            const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storageEditorValues(type,values);
+            const laptop=type==='Laptop';
             let bootFields='';
             if(boot){
-                bootFields=serverStorageField('Boot Storage Source','boot-source',boot.source,['independent','pool'],'data-storage-toggle');
+                const field=(label,key,choices=null,extra='',labelFor)=>deviceStorageField(label,'boot-'+key,boot[key],choices,extra,labelFor);
+                if(!laptop)bootFields+=field('Boot Storage Source','source',['independent','pool'],'data-storage-toggle',option=>option==='pool'?'Use An Existing ZFS Pool':'Independent Boot Drives');
                 if(boot.source==='pool'){
-                    bootFields='<div class="device-review-form-grid">'+bootFields+serverStorageField('Existing ZFS Boot Pool','boot-poolId',boot.poolId,pools.map(pool=>pool.id),'required')+'</div><p class="device-review-quiet">The existing pool and its VDEVs are recorded once. No independent boot drives are added.</p>';
-                }else bootFields='<div class="device-review-form-grid">'+bootFields+serverStorageField('Boot Drive Type','boot-driveType',boot.driveType,media,'required')+serverStorageField('Number Of Boot Drives','boot-driveCount',boot.driveCount,null,'type="number" min="1" step="1" required')+serverStorageField('Capacity Per Drive','boot-capacity',boot.capacity,null,'type="number" min="0.000001" step="any" required')+serverStorageField('Capacity Unit','boot-unit',boot.unit,['GB','TB'],'required')+serverStorageField('Boot Configuration','boot-configuration',boot.configuration,['Single','Mirror','Other'],'required')+serverStorageField('Boot Pool Name (Optional)','boot-poolName',boot.poolName||'',null,'maxlength="100"')+'</div>';
-            }
-            const poolFields=pools.map((pool,index)=>'<fieldset class="device-review-panel full"><legend>ZFS Pool '+(index+1)+'</legend>'+serverStorageField('Pool Name','pool-'+pool.id+'-name',pool.name,null,'required maxlength="100"')+ '<div class="server-storage-pool-action">' +action('Remove Pool','remove-pool',pool.id)+'</div>'+pool.vdevs.map((vdev,vindex)=>'<fieldset class="device-review-panel full server-storage-vdev"><legend>VDEV '+(vindex+1)+'</legend><div class="device-review-form-grid">'+serverStorageField('VDEV Layout','vdev-'+pool.id+'-'+vdev.id+'-layout',vdev.layout,['Single','Mirror','RAIDZ1','RAIDZ2','RAIDZ3'],'required')+serverStorageField('Number Of Drives','vdev-'+pool.id+'-'+vdev.id+'-driveCount',vdev.driveCount,null,'type="number" min="1" step="1" required')+serverStorageField('Capacity Per Drive','vdev-'+pool.id+'-'+vdev.id+'-capacity',vdev.capacity,null,'type="number" min="0.000001" step="any" required')+serverStorageField('Capacity Unit','vdev-'+pool.id+'-'+vdev.id+'-unit',vdev.unit,['GB','TB'],'required')+serverStorageField('Drive Type','vdev-'+pool.id+'-'+vdev.id+'-driveType',vdev.driveType,media,'required')+'</div><div class="server-storage-vdev-action">'+action('Remove VDEV','remove-vdev',pool.id,vdev.id)+'</div></fieldset>').join('')+'<div class="server-storage-add-vdev">'+action('Add VDEV','add-vdev',pool.id)+'</div></fieldset>').join('');
-            const root='<div id="server-storage-controls" class="device-review-field full"><h4>Boot Storage (Optional)</h4><label class="device-review-checkbox server-storage-boot-toggle"><input type="checkbox" data-server-boot-enabled '+(boot?'checked':'')+'> Record Boot Storage</label>'+bootFields+'<div class="divider"></div><h4>ZFS Pools (Optional)</h4><p class="device-review-quiet">Record named pools and their VDEVs for inventory documentation.</p>'+poolFields+action('Add Pool','add-pool')+'<p class="device-review-quiet">RAID Type, Number Of Hard Drives and Storage Size / Unit remain independently recorded. These details do not recalculate those fields.</p></div>';
-            return root;
-        }
-        function captureServerStorageValues() {
-            const root=document.getElementById('server-storage-controls');
-            if(!root||document.getElementById('dev-type')?.value!=='Server - Physical')return;
-            const values=deviceDetailFormValues;
-            const pools=Array.isArray(values.zfsPools)?values.zfsPools:[];
-            const enabled=root.querySelector('[data-server-boot-enabled]').checked;
-            if(!enabled)values.bootStorage=null;
-            else if(!values.bootStorage)values.bootStorage={source:'independent'};
-            for(const input of root.querySelectorAll('[data-server-storage-field]')){
-                const key=input.dataset.serverStorageField;
-                if(key.startsWith('boot-')){if(enabled)values.bootStorage[key.slice(5)]=input.value;continue;}
-                for(const pool of pools){
-                    if(key==='pool-'+pool.id+'-name')pool.name=input.value;
-                    for(const vdev of pool.vdevs){const prefix='vdev-'+pool.id+'-'+vdev.id+'-';if(key.startsWith(prefix))vdev[key.slice(prefix.length)]=input.value;}
+                    bootFields+=field('Existing ZFS Boot Pool','poolId',pools.map(pool=>pool.id),'required',option=>pools.find(pool=>pool.id===option)?.name||option);
+                    bootFields='<div class="device-review-form-grid">'+bootFields+'</div><p class="device-review-quiet">The pool and its VDEVs are recorded once in Additional Storage.</p>';
+                }else{
+                    const recorded=boot.capacityMeaning==='recorded';
+                    const method=boot.method||'';
+                    bootFields+=storageDriveFields(boot,'boot-',recorded?'Recorded Storage Size':'Capacity Per Drive');
+                    bootFields+=field('Configuration Method','method',storageMethods,'data-storage-toggle');
+                    if(method==='Hardware RAID')bootFields+=field('RAID Level','configuration',storageRaidLevels.slice(0,2),'required');
+                    else if(method==='ZFS')bootFields+=field('ZFS Layout','configuration',storageLayouts.slice(0,2),'required');
+                    else if(!method&&storageHasValue(boot.configuration))bootFields+=field('Recorded Boot Configuration','configuration',['Single','Mirror','Other']);
+                    if(method==='ZFS'||storageHasValue(boot.poolName))bootFields+=field('Boot Pool Name','poolName',null,'maxlength="100" '+(method==='ZFS'?'required':''));
+                    if(method==='Other'||storageHasValue(boot.description))bootFields+=field('Configuration Description','description',null,'maxlength="100"');
+                    bootFields='<div class="device-review-form-grid">'+bootFields+'</div>';
                 }
             }
-            if(values.bootStorage?.source==='pool')values.bootStorage={source:'pool',poolId:values.bootStorage.poolId||''};
-            if(values.bootStorage?.source==='independent')delete values.bootStorage.poolId;
-            if(pools.length||Object.hasOwn(values,'zfsPools'))values.zfsPools=pools;
+            const bootPanel='<section class="device-review-panel"><h3>Boot Storage (Optional)</h3><label class="device-review-checkbox device-storage-boot-toggle"><input type="checkbox" data-device-boot-enabled '+(boot?'checked':'')+'> Record Boot Storage</label>'+bootFields+'</section>';
+            const additionalFields=additional.map((entry,index)=>{
+                const prefix='additional-'+index+'-';
+                const field=(label,key,choices=null,extra='')=>deviceStorageField(label,prefix+key,entry[key],choices,extra);
+                return '<section class="device-review-panel"><h3>Storage '+(index+1)+'</h3><div class="device-review-form-grid">'+
+                    field('Storage Name (Optional)','name',null,'maxlength="100"')+
+                    storageDriveFields(entry,prefix,'Recorded Storage Size')+
+                    field('Configuration Method','method',storageMethods.filter(method=>method!=='ZFS'),'data-storage-toggle')+
+                    (entry.method==='Hardware RAID'||storageHasValue(entry.raidLevel)?field('RAID Level','raidLevel',storageRaidLevels,entry.method==='Hardware RAID'?'required':''):'')+
+                    (entry.method==='Other'||storageHasValue(entry.description)?field('Configuration Description','description',null,'maxlength="100"'):'')+
+                    '</div>'+storageAction('Remove Storage','remove-storage',String(index))+'</section>';
+            }).join('');
+            const poolFields=pools.map((pool,index)=>'<fieldset class="device-review-panel full"><legend>ZFS Pool '+(index+1)+'</legend>'+
+                deviceStorageField('Pool Name','pool-'+index+'-name',pool.name,null,'required maxlength="100"')+
+                '<div class="device-storage-pool-action">'+storageAction('Remove Pool','remove-pool',pool.id)+'</div>'+
+                pool.vdevs.map((vdev,vindex)=>'<fieldset class="device-review-panel full device-storage-vdev"><legend>VDEV '+(vindex+1)+'</legend><div class="device-review-form-grid">'+
+                    deviceStorageField('VDEV Layout','vdev-'+index+'-'+vindex+'-layout',vdev.layout,storageLayouts,'required')+
+                    storageDriveFields(vdev,'vdev-'+index+'-'+vindex+'-','Capacity Per Drive',['GB','TB'],'required')+
+                    '</div><div class="device-storage-vdev-action">'+storageAction('Remove VDEV','remove-vdev',pool.id,vdev.id)+'</div></fieldset>').join('')+
+                '<div class="device-storage-add-vdev">'+storageAction('Add VDEV','add-vdev',pool.id)+'</div></fieldset>').join('');
+            const extra=laptop?'':'<section class="device-review-panel"><h3>Additional Storage (Optional)</h3><p class="device-review-quiet">Record storage configurations separately. Sizes are recorded as entered, not added together or recalculated.</p>'+
+                additionalFields+poolFields+deviceStorageField('New Storage Configuration','new-method','',storageMethods)+
+                storageAction('Add Storage','add-storage')+'</section>';
+            return '<div id="device-storage-controls" class="device-review-field full" data-storage-type="'+escapeHtml(type)+'">'+bootPanel+extra+'</div>';
         }
-        function refreshServerStorageControls() {
-            captureDeviceDetailFieldValues();
-            const root=document.getElementById('server-storage-controls');
-            if(root)root.outerHTML=renderServerStorageFields(deviceDetailFormValues);
-            const boot=deviceDetailFormValues.bootStorage;
-            if(boot?.source==='pool'){
-                const select=document.querySelector('[data-server-storage-field="boot-poolId"]');
-                for(const pool of deviceDetailFormValues.zfsPools||[]){const option=Array.from(select.options).find(option=>option.value===pool.id);if(option)option.textContent=pool.name||'Unnamed Pool';}
+        function captureDeviceStorageValues() {
+            const root=document.getElementById('device-storage-controls');
+            if(!root)return;
+            const type=root.dataset.storageType;
+            const before=storageEditorValues(type,deviceDetailFormValues);
+            const after=JSON.parse(JSON.stringify(before));
+            const enabled=root.querySelector('[data-device-boot-enabled]').checked;
+            if(!enabled)after.bootStorage=null;
+            else if(!after.bootStorage)after.bootStorage={source:'independent',capacityMeaning:'perDrive'};
+            for(const input of root.querySelectorAll('[data-device-storage-field]')){
+                const [kind,index,subindex,field]=input.dataset.deviceStorageField.split('-');
+                let target,key;
+                if(kind==='boot'){target=after.bootStorage;key=index;}
+                else if(kind==='additional'){target=after.additionalStorage[Number(index)];key=subindex;}
+                else if(kind==='pool'){target=after.zfsPools[Number(index)];key=subindex;}
+                else if(kind==='vdev'){target=after.zfsPools[Number(index)]?.vdevs[Number(subindex)];key=field;}
+                if(target&&String(target[key]??'')!==input.value)target[key]=input.value;
             }
+            if(after.bootStorage?.source==='pool')after.bootStorage={source:'pool',poolId:after.bootStorage.poolId||''};
+            if(after.bootStorage?.source==='independent'){
+                delete after.bootStorage.poolId;
+                if(before.bootStorage?.source==='pool')after.bootStorage.capacityMeaning='perDrive';
+                // A deliberately changed method replaces the old configuration, not its capacities.
+                if(before.bootStorage?.method!==after.bootStorage.method&&after.bootStorage.method){
+                    if(after.bootStorage.method==='No RAID'||after.bootStorage.method==='Other')delete after.bootStorage.configuration;
+                }
+            }
+            for(const [index,entry] of after.additionalStorage.entries()){
+                const prior=before.additionalStorage[index];
+                if(entry.method && entry.method!=='Hardware RAID' && entry.method!==prior?.method)delete entry.raidLevel;
+            }
+            storeStorageDraft(type,before,after);
         }
-        function updateServerStorage(action,poolId='',vdevId='') {
+        function refreshDeviceStorageControls() {
+            const root=document.getElementById('device-storage-controls');
+            if(root)root.outerHTML=renderDeviceStorageFields(root.dataset.storageType,deviceDetailFormValues);
+        }
+        function updateDeviceStorage(action,poolId='',vdevId='') {
+            const root=document.getElementById('device-storage-controls');
+            if(!root)return;
+            const type=root.dataset.storageType;
+            const newMethod=root.querySelector('[data-device-storage-field="new-method"]')?.value;
             captureDeviceDetailFieldValues();
-            const pools=deviceDetailFormValues.zfsPools||[];
-            const pool=pools.find(pool=>pool.id===poolId);
-            const vdev=()=>({id:crypto.randomUUID().replaceAll('-',''),layout:'',driveCount:'',capacity:'',unit:'',driveType:''});
-            if(action==='add-pool')pools.push({id:crypto.randomUUID().replaceAll('-',''),name:'',vdevs:[vdev()]});
-            if(action==='remove-pool')pools.splice(pools.findIndex(pool=>pool.id===poolId),1);
+            const before=storageEditorValues(type,deviceDetailFormValues);
+            const after=JSON.parse(JSON.stringify(before));
+            const pools=after.zfsPools,pool=pools.find(item=>item.id===poolId);
+            const identity=()=>crypto.randomUUID().replaceAll('-','');
+            const vdev=()=>({id:identity(),layout:'',driveCount:'',capacity:'',unit:'',driveType:''});
+            if(action==='add-storage'){
+                if(!storageMethods.includes(newMethod))return showToast('Choose a storage configuration first.','error');
+                if(newMethod==='ZFS')pools.push({id:identity(),name:'',vdevs:[vdev()]});
+                else after.additionalStorage.push({id:identity(),method:newMethod});
+            }
+            if(action==='remove-storage')after.additionalStorage.splice(Number(poolId),1);
+            if(action==='remove-pool'&&pool){
+                if(after.bootStorage?.source==='pool'&&after.bootStorage.poolId===pool.id)
+                    return showToast('Change or remove the Boot Storage reference before removing this pool.','error');
+                pools.splice(pools.indexOf(pool),1);
+            }
             if(action==='add-vdev'&&pool)pool.vdevs.push(vdev());
-            if(action==='remove-vdev'&&pool)pool.vdevs=pool.vdevs.filter(vdev=>vdev.id!==vdevId);
-            deviceDetailFormValues.zfsPools=pools;
-            refreshServerStorageControls();
+            if(action==='remove-vdev'&&pool)pool.vdevs=pool.vdevs.filter(item=>item.id!==vdevId);
+            storeStorageDraft(type,before,after);
+            refreshDeviceStorageControls();
         }
-        function serverStorageDetailRows(details,field) {
-            const pools=Array.isArray(details.zfsPools)?details.zfsPools:[],boot=details.bootStorage;
+        function deviceStorageDetailRows(type,details,field) {
+            const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storageEditorValues(type,details);
+            const capacity=entry=>[entry.capacity,entry.unit].filter(storageHasValue).join(' ');
+            const configuration=entry=>[entry.method,entry.configuration||entry.raidLevel,entry.poolName,entry.description].filter(storageHasValue);
+            const driveSummary=(entry,perDrive=false)=>[capacity(entry)+(capacity(entry)&&perDrive?' per drive':''),storageHasValue(entry.driveCount)?entry.driveCount+' drive(s)':'',entry.driveType,...configuration(entry)].filter(storageHasValue).join(' · ');
             let rows='';
             if(boot?.source==='pool')rows+=field('Boot Storage','Existing ZFS Pool: '+(pools.find(pool=>pool.id===boot.poolId)?.name||'Recorded Pool'));
-            else if(boot)rows+=field('Boot Storage',[boot.driveCount+' × '+boot.capacity+' '+boot.unit,boot.driveType,boot.configuration,boot.poolName].filter(Boolean).join(' · '));
-            for(const pool of pools)for(const [index,vdev] of pool.vdevs.entries())rows+=field('ZFS Pool '+pool.name+' — VDEV '+(index+1),[vdev.layout,vdev.driveCount+' × '+vdev.capacity+' '+vdev.unit,vdev.driveType].join(' · '));
+            else if(boot)rows+=field('Boot Storage',driveSummary(boot,boot.capacityMeaning!=='recorded')||'Not Recorded');
+            if(type!=='Laptop'){
+                for(const [index,entry] of additional.entries())rows+=field('Additional Storage — '+(entry.name||'Storage '+(index+1)),driveSummary(entry)||'Not Recorded');
+                for(const pool of pools)for(const [index,vdev] of pool.vdevs.entries())
+                    rows+=field('ZFS Pool '+pool.name+' — VDEV '+(index+1),[vdev.layout,vdev.driveCount+' × '+capacity(vdev),vdev.driveType].filter(storageHasValue).join(' · '));
+            }
             return rows;
         }
-        document.addEventListener('change',event=>{if(event.target.matches('[data-server-boot-enabled],[data-storage-toggle]'))refreshServerStorageControls();});
+        document.addEventListener('change',event=>{
+            if(event.target.matches('[data-device-boot-enabled],[data-storage-toggle]')){
+                captureDeviceStorageValues();
+                refreshDeviceStorageControls();
+            }else if(event.target.matches('[data-device-storage-field$="-name"]')){
+                const root=event.target.closest('#device-storage-controls');
+                if(!root||!event.target.dataset.deviceStorageField.startsWith('pool-'))return;
+                captureDeviceStorageValues();
+                const select=root.querySelector('[data-device-storage-field="boot-poolId"]');
+                for(const pool of deviceDetailFormValues.zfsPools||[]){
+                    const option=Array.from(select?.options||[]).find(item=>item.value===pool.id);
+                    if(option)option.textContent=pool.name||'Unnamed Pool';
+                }
+            }
+        });
 
-        function renderDeviceDetailFields(type, values={}, section='all') {
+        function renderDeviceDetailFields(type, values={}, section='all', virtual=isVirtualDeviceForm()) {
+            const sharedStorage=usesSharedStorage(type,virtual);
             const keys=getDetailFieldsForDeviceType(type).filter(key =>
+                !(sharedStorage&&storageSummaryKeys.includes(key)) &&
                 key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && !isSoftwareDetailField(key)) || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
             if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===a)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===a)?.label||deviceDetailFieldLabels[a]||a).localeCompare(String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===b)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===b)?.label||deviceDetailFieldLabels[b]||b),undefined,{sensitivity:'base'}));
             if (!keys.length) return '<p class="text-sm text-slate-600 dark:text-slate-300">'+(type ? 'No additional fields are configured for this type yet.' : 'Select a device type above to display its additional fields.')+'</p>';
@@ -6257,7 +6388,7 @@ function openIpModal(ip) {
                 const choices=['storageType','raid'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value?[String(value)]:[])])]:deviceDetailFieldChoices[key];
                 if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${value===opt?'selected':''}>${escapeHtml(opt)}</option>`).join('')]);
                 return renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),numericDeviceDetailFields.has(key)?'number':'text',numericDeviceDetailFields.has(key)?'min="0" step="any"':'',escapeHtml(String(value))]);
-            }).join('')+'</div>'+((section==='all'||section==='hardware')&&type==='Server - Physical'?renderServerStorageFields(values):'');
+            }).join('')+'</div>'+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
         }
         // Offline, device-type-aware platform suggestions. Names are not version claims.
         const platformOptionsByDeviceGroup = Object.freeze({
@@ -6812,7 +6943,7 @@ function openIpModal(ip) {
         }
         function captureDeviceDetailFieldValues() {
             captureSoftwarePlatformFields();
-            captureServerStorageValues();
+            captureDeviceStorageValues();
             document.querySelectorAll('[data-device-detail-field]').forEach(el=>{
                 deviceDetailFormValues[el.dataset.deviceDetailField]=el.type==='checkbox'?el.checked:el.value;
             });
@@ -6820,7 +6951,7 @@ function openIpModal(ip) {
                 document.getElementById('device-hosting-enabled')) {
                 deviceDetailFormValues.serverService_Hypervisor = isHypervisorHostingEnabledInDeviceForm();
             }
-            return {...deviceDetailFormValues};
+            return JSON.parse(JSON.stringify(deviceDetailFormValues));
         }
         function refreshDeviceDetailFields() {
             captureSoftwarePlatformFields();
@@ -7396,7 +7527,7 @@ function openIpModal(ip) {
                 }
             }, true);
             // Field labels use the pinned form's typography rather than legacy utility classes.
-            form.querySelectorAll('.device-review-field label:not(.server-storage-boot-toggle)').forEach(label=>{label.className='';});
+            form.querySelectorAll('.device-review-field label:not(.device-storage-boot-toggle)').forEach(label=>{label.className='';});
             form.querySelector('label[for="dev-mount-type"] .required-mark')?.remove();
             activate(active);
             // Use the approved dialog's fixed header/footer and scrolling body.
@@ -7470,7 +7601,7 @@ function openIpModal(ip) {
             const vmPurposes = [['Server','Server - Virtual'],[publicDeviceTypeName('Desktop'),'Desktop'],['Firewall','Firewall'],['Router','Router'],['NAS','NAS'],['Wireless LAN Controller','Wireless LAN Controller']].filter(([,type])=>selectableType(type));
             if(device && isExistingVirtual && !vmPurposes.some(([,type])=>type===currentType))
                 vmPurposes.push([currentType+' (historical)',currentType]);
-            deviceDetailFormValues = {...(draft?.typeDetails ?? device?.typeDetails ?? {})};
+            deviceDetailFormValues = JSON.parse(JSON.stringify(draft?.typeDetails ?? device?.typeDetails ?? {}));
             const sourceRecord=device||(isDuplicate?getDeviceById(draft.duplicatedFrom):null);
             deviceEditorSoftwareSource=sourceRecord?JSON.parse(JSON.stringify(sourceRecord)):null;
             // Show known legacy OS data without inferring a hypervisor or changing an explicit blank.
@@ -7496,7 +7627,7 @@ function openIpModal(ip) {
             const hostOptions = appState.devices.filter(host=>isEligiblePhysicalHypervisor(host) &&
                 host.id !== device?.id && (!device || host.id !== device.virtualHostId));
             const destinationHostId = device && retainedHostId === device.virtualHostId ? '' : retainedHostId;
-            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware'),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
+            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
             const tabbedDeviceForm = document.querySelector('[data-device-form="true"]');
             if(tabbedDeviceForm&&isDuplicate)tabbedDeviceForm.dataset.duplicateSourceId=draft.duplicatedFrom;
             if (tabbedDeviceForm && draft?.activeDeviceTab) tabbedDeviceForm.dataset.initialDeviceTab = draft.activeDeviceTab;
@@ -9436,7 +9567,7 @@ function openIpModal(ip) {
                 case 'manufacturer-none': document.querySelectorAll('input[name="catalogue-manufacturer-device-type"]:not(:disabled)').forEach(x=>x.checked=false); break;
                 case 'save-catalogue-manufacturer': saveHardwareManufacturer(name); break;
                 case 'confirm-remove-catalogue-manufacturer': saveHardwareManufacturer(name,true); break;
-                case 'server-storage-action': updateServerStorage(target.dataset.operation,target.dataset.pool,target.dataset.vdev); break;
+                case 'device-storage-action': updateDeviceStorage(target.dataset.operation,target.dataset.pool,target.dataset.vdev); break;
                 case 'open-device-modal': openDeviceModal(); break;
                 case 'edit-device': openDeviceModal(id); break;
                 case 'view-device': openDeviceDetailView(id); break;

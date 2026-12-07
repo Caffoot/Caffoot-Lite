@@ -167,32 +167,107 @@ async function checkInventoryAndDuplication({page}) {
   assert.deepEqual((await state(page)).devices, before.devices);
 }
 
-// Storage controls must preserve the draft pool and VDEV fields when rebuilding the editor.
+// Shared storage controls preserve legacy values and detached draft changes.
 async function checkStorageControls({page}) {
   const before = await state(page);
   await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-0');});
   await page.locator('#device-form-tab-hardware').click();
-  const storage = page.locator('#server-storage-controls');
-  await storage.getByRole('button', {name: 'Add Pool', exact: true}).click();
+  const storage = page.locator('#device-storage-controls');
+  await storage.getByLabel('New Storage Configuration').selectOption('ZFS');
+  await storage.getByRole('button', {name: 'Add Storage', exact: true}).click();
   const poolName = storage.getByLabel('Pool Name', {exact: true});
   await poolName.fill('Fictional Data Pool');
-  const vdevs = storage.locator('.server-storage-vdev');
+  const vdevs = storage.locator('.device-storage-vdev');
   await vdevs.first().getByLabel('VDEV Layout').selectOption('Mirror');
+  await vdevs.first().getByLabel('Number Of Drives').fill('2');
+  await vdevs.first().getByLabel('Capacity Per Drive').fill('1');
+  await vdevs.first().getByLabel('Capacity Unit').selectOption('TB');
+  await vdevs.first().getByLabel('Drive Type').selectOption('HDD');
   await storage.getByRole('button', {name: 'Add VDEV', exact: true}).click();
   assert.equal(await vdevs.count(), 2);
   assert.equal(await poolName.inputValue(), 'Fictional Data Pool');
   assert.equal(await vdevs.first().getByLabel('VDEV Layout').inputValue(), 'Mirror');
   await vdevs.last().getByRole('button', {name: 'Remove VDEV', exact: true}).click();
   assert.equal(await vdevs.count(), 1);
-  await storage.locator('[data-server-boot-enabled]').check();
+  await storage.locator('[data-device-boot-enabled]').check();
   await storage.getByLabel('Boot Storage Source').selectOption('pool');
   const bootPool = storage.getByLabel('Existing ZFS Boot Pool');
   await bootPool.selectOption({label: 'Fictional Data Pool'});
-  assert.ok(await bootPool.inputValue());
-  assert.equal(await storage.getByLabel('Number Of Boot Drives').count(), 0);
+  await poolName.fill('Renamed Data Pool');
+  await poolName.press('Tab');
+  assert.equal(await bootPool.locator('option:checked').innerText(), 'Renamed Data Pool');
+  await storage.getByRole('button', {name: 'Remove Pool', exact: true}).click();
+  assert.equal(await vdevs.count(), 1);
+  await storage.getByLabel('New Storage Configuration').selectOption('Hardware RAID');
+  await storage.getByRole('button', {name: 'Add Storage', exact: true}).click();
+  // Inspect the real rendered draft; do not mutate the originating Device record.
+  const projected=await page.evaluate(()=>{
+    const legacy={storage:'2',storageUnit:'TB',storageType:'HDD',raid:'RAID 1',driveCount:'2'};
+    const original=JSON.stringify(legacy);
+    const workstation=storageEditorValues('Desktop',legacy);
+    const laptop=storageEditorValues('Laptop',{storage:'512',storageUnit:'GB',storageType:'NVMe SSD'});
+    return {workstation,laptop,unchanged:JSON.stringify(legacy)===original,
+      source:appState.devices.find(d=>d.id==='visual-device-0').typeDetails,
+      nas:usesSharedStorage('NAS'),vm:usesSharedStorage('Desktop',true)};
+  });
+  assert.equal(projected.workstation.additionalStorage[0].method,'Hardware RAID');
+  assert.equal(projected.workstation.additionalStorage[0].raidLevel,'RAID 1');
+  assert.equal(projected.laptop.bootStorage.capacityMeaning,'recorded');
+  assert.equal(projected.laptop.bootStorage.driveCount,undefined);
+  assert.ok(projected.unchanged);
+  assert.equal(projected.nas,false);
+  assert.equal(projected.vm,false);
+  assert.deepEqual(projected.source,before.devices.find(d=>d.id==='visual-device-0').typeDetails);
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).devices, before.devices);
+
+  // Save an actual Workstation record, reopen it, then edit a detached duplicate.
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-4');});
+  await page.locator('#device-form-tab-hardware').click();
+  await storage.locator('[data-device-boot-enabled]').check();
+  await storage.locator('#device-storage-boot-driveType').selectOption('NVMe SSD');
+  await storage.locator('#device-storage-boot-driveCount').fill('1');
+  await storage.locator('#device-storage-boot-capacity').fill('512');
+  await storage.locator('#device-storage-boot-unit').selectOption('GB');
+  await storage.locator('#device-storage-boot-method').selectOption('No RAID');
+  await storage.getByLabel('New Storage Configuration').selectOption('Hardware RAID');
+  await storage.getByRole('button', {name:'Add Storage',exact:true}).click();
+  await storage.locator('#device-storage-additional-0-name').fill('Data');
+  await storage.locator('#device-storage-additional-0-driveType').selectOption('HDD');
+  await storage.locator('#device-storage-additional-0-driveCount').fill('2');
+  await storage.locator('#device-storage-additional-0-capacity').fill('2');
+  await storage.locator('#device-storage-additional-0-unit').selectOption('TB');
+  await storage.locator('#device-storage-additional-0-raidLevel').selectOption('RAID 1');
+  await storage.getByLabel('New Storage Configuration').selectOption('ZFS');
+  await storage.getByRole('button',{name:'Add Storage',exact:true}).click();
+  await storage.locator('#device-storage-pool-0-name').fill('Workstation Pool');
+  await storage.locator('#device-storage-vdev-0-0-layout').selectOption('Single');
+  await storage.locator('#device-storage-vdev-0-0-driveCount').fill('1');
+  await storage.locator('#device-storage-vdev-0-0-capacity').fill('2');
+  await storage.locator('#device-storage-vdev-0-0-unit').selectOption('TB');
+  await storage.locator('#device-storage-vdev-0-0-driveType').selectOption('HDD');
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  const saved=await persisted(page,inventory=>inventory.devices.find(item=>item.id==='visual-device-4')?.typeDetails?.bootStorage?.capacity==='512','Workstation storage');
+  const savedDetails=saved.devices.find(item=>item.id==='visual-device-4').typeDetails;
+  assert.equal(savedDetails.additionalStorage[0].raidLevel,'RAID 1');
+  assert.equal(savedDetails.zfsPools[0].name,'Workstation Pool');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-4');});
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await storage.locator('#device-storage-boot-capacity').inputValue(),'512');
+  await storage.locator('#device-storage-boot-capacity').fill('1024');
+  await storage.locator('#device-storage-additional-0-capacity').fill('4');
+  await storage.locator('#device-storage-pool-0-name').fill('Unsaved Pool Name');
+  const source=await page.evaluate(()=>{
+    captureDeviceDetailFieldValues();
+    return appState.devices.find(item=>item.id==='visual-device-4').typeDetails;
+  });
+  assert.deepEqual(source,savedDetails);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices,saved.devices);
 }
 
 // Catalogue suggestions must save independently of existing Device records.

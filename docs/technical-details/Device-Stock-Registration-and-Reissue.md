@@ -30,6 +30,8 @@ The stock module and Device Assigned To area reuse the existing stock form and r
 
 The Device JSON `typeDetails.storageType` is separate from capacity/unit for physical Desktop, Laptop and Server records. Physical Server `bootStorage` and `zfsPools` describe optional boot drives, pools and constituent VDEVs. A boot pool references its existing pool once rather than duplicating drives. Changed details validate positive capacities/counts, pool identities and layout minimums. Unchanged historical details remain compatible.
 
+The unreleased v2.3.0 candidate (#557) projects these existing stock-prefill and Device summary values into a shared storage editor. Physical Desktop and Server records support `bootStorage`, `additionalStorage` and `zfsPools`; physical Laptops support `bootStorage` only. Existing boot/pool identities and capacity meanings are retained, and a legacy summary is moved into the corresponding structured field only when that storage is explicitly edited. Stock-prefill keys remain unchanged. The Device save transaction validates changed structured storage, with no new SQL tables or API routes. NAS and VM storage retain their previous fields.
+
 Legacy RAID Type, drive count and Storage Size/Unit are independently recorded; the code does not recalculate or reinterpret them. The existing Hardware tab and Details rows display these descriptions. UPS/PDU manufacturer suggestions, including Ubiquiti, retain empty-model/custom catalogue behaviour. They do not change stock, permissions or Status.
 
 ## Source And Static Test References
