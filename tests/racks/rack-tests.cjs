@@ -206,7 +206,9 @@ async function checkRackEditor(page) {
   assert.equal(await page.locator('#rack-width').inputValue(), '600');
   assert.equal(await page.locator('#rack-depth').inputValue(), '600');
   await page.locator('#rack-name').fill('Test Rack <&>');
-  await page.locator('#rack-location').fill('Test Room');
+  assert.ok(await page.locator('#rack-location option[value="Rack Room"]').count());
+  await page.locator('#rack-location').selectOption('__caffoot_create_location__');
+  await page.locator('#rack-new-location').fill('Test Room');
   await page.locator('#rack-height').selectOption('custom');
   await page.locator('#rack-height-custom').fill('12');
   await page.locator('#rack-depth').fill('800');
@@ -216,12 +218,17 @@ async function checkRackEditor(page) {
   const rack = created.racks.find(rack => rack.name === 'Test Rack <&>');
   assert.equal(rack.heightU, 12);
   assert.equal(rack.depthMm, 800);
+  assert.equal(rack.location, 'Test Room');
+  assert.ok(created.settings.deviceLocations.includes('Test Room'));
   await page.evaluate(id => openRackModal(id), rack.id);
   for (const field of ['#rack-height', '#rack-width', '#rack-depth', '#rack-type'])
     assert.ok(await page.locator(field).isDisabled());
-  await page.locator('#rack-location').fill('Updated Room');
+  assert.equal(await page.locator('#rack-location').inputValue(), 'Test Room');
+  await page.locator('#rack-location').selectOption('__caffoot_create_location__');
+  await page.locator('#rack-new-location').fill('Updated Room');
   await submit(page, form);
-  await persisted(page, inventory => inventory.racks.some(item => item.id === rack.id && item.location === 'Updated Room'), 'Rack edit');
+  const updated=await persisted(page, inventory => inventory.racks.some(item => item.id === rack.id && item.location === 'Updated Room'), 'Rack edit');
+  assert.ok(updated.settings.deviceLocations.includes('Updated Room'));
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   return rack.id;
 }

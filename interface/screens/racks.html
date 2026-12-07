@@ -235,7 +235,8 @@
                     <form data-form-action="rack" data-rack-id="{{slot:2}}" data-correction="{{slot:3}}" class="rack-editor-form">
                         <div class="rack-form-grid">
                             <label class="rack-field">Rack Name *<input type="text" id="rack-name" required maxlength="120" value="{{slot:4}}" placeholder="e.g. Rack C - Garage"></label>
-                            <label class="rack-field">Location Room (optional)<input type="text" id="rack-location" value="{{slot:5}}" placeholder="e.g. Garage Server Room"></label>
+                            <label class="rack-field">Location Area (optional)<select id="rack-location">{{slot:5}}</select></label>
+                            <label class="rack-field" id="rack-new-location-field" hidden>New Location Area<input type="text" id="rack-new-location" maxlength="100" placeholder="Enter location name"></label>
                             <label class="rack-field">Rack Type<select id="rack-type" {{slot:6}}>{{slot:7}}</select></label>
                             <label class="rack-field">Height (U)<select id="rack-height" {{slot:8}}>{{slot:9}}<option value="custom">Custom…</option></select>
                                 <input type="number" id="rack-height-custom" min="1" max="100" step="1" placeholder="Custom U" hidden {{slot:10}}></label>

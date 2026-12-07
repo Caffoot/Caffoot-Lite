@@ -84,3 +84,10 @@ Migration through the host review keeps the guests' recorded power statuses and 
 ## Rack Shelves And Device Types
 
 Shelf removal still requires **Racks Edit** and **Devices Edit** when Devices are linked to the shelf. The same protection applies when removing a rack shelf would retire a linked device that still hosts VMs. Cancel the shelf removal, migrate or resolve those guests in **Devices**, and reopen the shelf review. If the physical equipment is simply moving, use an eligible replacement shelf instead of retiring it. An in-use Device Type change that would make a host ineligible is also blocked while guests are assigned. Resolve the guests first; do not reclassify the host to work around the warning.
+
+
+## Shared Locations
+
+Devices and Network Racks now use the same Location Area list ([#561](https://github.com/Caffoot/Caffoot-Lite/issues/561)). Existing recorded Rack locations are available without re-entering them. Choose a Location Area on General or use **Add Location** to record a new name. Creating a Rack from the Device editor preselects that location; saving the Rack remains separate from saving the Device. Cancelling the Rack form returns to the unsaved Device. Selecting an existing Rack still suggests its location unless you deliberately chose another.
+
+With Devices Edit, open **Locations → Manage Locations** to rename a location or delete an unused one. Renaming updates matching Devices and Racks together; Rack changes additionally require Racks Edit. Active Device edits or protected hidden placement may block the change. A location in use cannot be deleted, even if the associated records are not visible to you. Unknown remains protected. Users with Devices or Racks read access can see location names, but not records outside their section permissions. Existing distinct historic names remain unchanged until deliberately renamed. Check the affected records after saving; if a change is blocked, review the latest records and permissions rather than creating duplicates.

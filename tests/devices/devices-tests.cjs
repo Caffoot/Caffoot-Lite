@@ -96,11 +96,14 @@ async function checkMountingDefaults({page}) {
   await type.selectOption({value: 'Printer'});
   assert.equal(await mount.inputValue(), 'On A Desk');
   await form.locator('#dev-name').fill('Unsaved printer draft');
+  await form.locator('#dev-location').selectOption('Office');
   await mount.selectOption({value: 'Rack Mounted'});
   await form.locator('[data-action="create-rack-from-device"]').click();
+  assert.equal(await page.locator('#rack-location').inputValue(), 'Office');
   await page.locator('form[data-form-action="rack"] [data-action="cancel-rack-from-device"]').click();
   await form.waitFor();
   assert.equal(await form.locator('#dev-name').inputValue(), 'Unsaved printer draft');
+  assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
   assert.equal(await type.inputValue(), 'Printer');
   assert.equal(await mount.inputValue(), 'Rack Mounted');
   await type.selectOption({value: 'Scanner'});
@@ -233,6 +236,9 @@ async function checkCatalogues({page}) {
   assert.ok(!(await state(page)).settings.serverFunctions.find(item => item.key === service.key).archived);
 
   await page.evaluate(() => openManageLocationsModal());
+  await page.locator('[data-action="delete-device-type-or-location"][data-name="Office"]').click();
+  assert.ok(await page.locator('.device-catalogue-manager').isVisible());
+  assert.equal(await page.locator('#delete-dialog').count(), 0);
   await page.locator('[data-action="rename-device-catalogue-entry"][data-name="Office"]').click();
   const rename = page.locator('#device-catalogue-rename-value');
   await rename.fill('Unsaved Office');
@@ -242,7 +248,7 @@ async function checkCatalogues({page}) {
   await page.getByRole('button', {name: 'Done', exact: true}).click();
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
-  assert.deepEqual((await state(page)).deviceLocations, before.deviceLocations);
+  assert.deepEqual((await state(page)).settings.deviceLocations, before.settings.deviceLocations);
 
   // Inline catalogue creation selects the new suggestion without saving the Device draft.
   await page.evaluate(() => duplicateDevice('visual-device-4'));

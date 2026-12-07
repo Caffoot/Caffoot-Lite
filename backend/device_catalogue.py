@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .equipment_lifecycle import DEFAULT_LIFESPANS, VIRTUAL_TYPES
-from .inventory import reconstruct_inventory
+from .inventory import reconstruct_inventory, shared_location_names
+from .device_rack_fields import prepare_device_rack_fields
 from .device_saves import require_host_guests_resolved
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .normalisation_validation import validate_normalisation_devices
@@ -15,7 +16,7 @@ from .rack_validation import find_rack_import_conflicts
 
 
 def change_device_catalogue(connection, account_id, kind, operation, old_name,
-                            new_name, expected_devices):
+                            new_name, expected_devices, expected_racks=None):
     """Save an existing v1.3.3 manager operation and dependent devices atomically."""
     if not can_access(connection, account_id, "Devices", edit=True):
         raise PermissionError("Devices edit permission required")
@@ -29,6 +30,10 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
             any(not isinstance(item, str) for item in expected_devices) or
             len(set(expected_devices)) != len(expected_devices)):
         raise ValueError("Invalid affected device list")
+    if expected_racks is not None and (not isinstance(expected_racks, list) or
+            any(not isinstance(item, str) for item in expected_racks) or
+            len(set(expected_racks)) != len(expected_racks)):
+        raise ValueError("Invalid affected rack list")
     key = "deviceTypes" if kind == "type" else "deviceLocations"
     field = "type" if kind == "type" else "location"
     name = new_name.strip()
@@ -45,6 +50,8 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
             value for value in (*raw_list, *(device.get(field) for device in state["devices"]))
             if isinstance(value, str) and value
         ))
+        if kind == "location":
+            raw_list = available = shared_location_names(state)
         if kind == "type" and operation in ("add", "rename"):
             renamed = {original for _, original in connection.execute(
                 "SELECT name,original_name FROM equipment_lifecycle_types WHERE name<>original_name")}
@@ -62,7 +69,7 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
             if len(name) > 100:
                 raise ValueError("Name is too long.")
             if (name.lower() == "unknown" or
-                    (kind == "location" and name.lower() == "racked")) and (
+                    (kind == "location" and name.lower() in ("blank", "racked", "__caffoot_create_location__"))) and (
                     operation == "add" or name.lower() != old_name.lower()
             ):
                 raise ValueError("That name is reserved for a system value.")
@@ -78,6 +85,16 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
 
         affected = [device for device in state["devices"]
                     if operation != "add" and device.get(field) == old_name]
+        affected_racks = [rack for rack in state["racks"]
+                          if kind == "location" and operation != "add" and rack.get("location") == old_name]
+        if kind == "location":
+            if operation == "delete" and (affected or affected_racks):
+                raise ValueError("This location is in use and cannot be deleted.")
+            if affected_racks and not can_access(connection, account_id, "Racks", edit=True):
+                raise PermissionError("Location change requires additional section edit permission.")
+            if ((affected_racks and expected_racks is None) or (expected_racks is not None and
+                    set(expected_racks) != {rack["id"] for rack in affected_racks})):
+                raise ValueError("Affected records have changed. Refresh the inventory.")
         if set(expected_devices) != {device["id"] for device in affected}:
             raise ValueError("Affected devices have changed. Refresh the inventory.")
         if affected:
@@ -135,9 +152,13 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
         new_value = name if operation == "rename" else "Unknown"
         updated = {device["id"]: dict(device, **{field: new_value}) for device in affected}
         for device in affected:
+            if kind == "location":
+                prepare_device_rack_fields(connection, updated[device["id"]], device)
             require_host_guests_resolved(state["devices"], device, updated[device["id"]])
         state["devices"] = [updated.get(device["id"], device)
                             for device in state["devices"]]
+        updated_racks = {rack["id"]: dict(rack, location=new_value) for rack in affected_racks}
+        state["racks"] = [updated_racks.get(rack["id"], rack) for rack in state["racks"]]
         validate_normalisation_devices(state)
         errors = validate_detached_application_state(state)
         if errors:
@@ -152,6 +173,9 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
                 (json.dumps(updated[device["id"]], ensure_ascii=False, allow_nan=False),
                  device["id"])
             )
+        for rack in affected_racks:
+            connection.execute("UPDATE inventory_racks SET record_json=? WHERE id=?",
+                               (json.dumps(updated_racks[rack["id"]], ensure_ascii=False, allow_nan=False), rack["id"]))
         for setting in (key, "deviceTypeGraphics"):
             if setting != key and graphics == original_graphics:
                 continue
@@ -184,6 +208,9 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
              "fields": [field], **audit_subject("Device", d["id"], d["name"])}
             for d in affected
         ]
+        changes.extend({"action": "Updated", "kind": "Rack", "label": str(rack["name"])[:100],
+                        "fields": ["location"], **audit_subject("Rack", rack["id"], rack["name"])}
+                       for rack in affected_racks)
         if original_list != state[key]:
             changes.append({
                 "action": "Updated",

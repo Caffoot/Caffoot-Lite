@@ -3,7 +3,7 @@ import json
 from .audit_events import attribute_event, audit_subject
 from datetime import datetime, timezone
 
-from .inventory import SETTINGS
+from .inventory import SETTINGS, read_shared_location_names
 from .permissions import can_access
 
 SOFTWARE_SERVICE_NAME_MAX_LENGTH = 100
@@ -22,6 +22,21 @@ def save_inventory_setting(connection, account_id, key, value):
         row = connection.execute(
             "SELECT value_json FROM inventory_settings WHERE key=?", (key,)
         ).fetchone()
+        if key == "deviceLocations":
+            # Older clients can add names, but cannot bypass dependency-aware rename/delete.
+            names = read_shared_location_names(connection)
+            if not isinstance(value, list) or any(not isinstance(name, str) for name in value):
+                raise ValueError("Invalid managed locations")
+            for name in value:
+                if name in names:
+                    continue
+                if not name.strip() or name != name.strip() or len(name) > 100 or name.casefold() in ("blank", "racked", "unknown", "__caffoot_create_location__"):
+                    raise ValueError("Invalid location name")
+                if any(existing.casefold() == name.casefold() for existing in names):
+                    raise ValueError("That location already exists.")
+                names.append(name)
+            value = names
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
         if key in ("installedSoftware", "serverFunctions") and isinstance(value, list):
             previous = json.loads(row[0]) if row else []
             # Leave existing names untouched when saving other catalogue changes.

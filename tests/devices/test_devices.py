@@ -184,8 +184,12 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(change_device_catalogue(self.database, self.owner, 'location', 'rename',
                          'Office', 'Workshop', ['desktop']), 1)
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['location'], 'Workshop')
-        change_device_catalogue(self.database, self.owner, 'location', 'delete', 'Workshop', '', ['desktop'])
-        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['location'], 'Unknown')
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'location', 'delete', 'Workshop', '', ['desktop'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['location'], 'Workshop')
+        change_device_catalogue(self.database, self.owner, 'location', 'add', '', 'Unused Room', [])
+        change_device_catalogue(self.database, self.owner, 'location', 'delete', 'Unused Room', '', [])
+        self.assertNotIn('Unused Room', reconstruct_inventory(self.database)['deviceLocations'])
         change_device_catalogue(self.database, self.owner, 'type', 'archive', 'Desktop', '', ['desktop'])
         self.reject_unchanged(ValueError, self.device, 'new')
         record = reconstruct_inventory(self.database)['devices'][0]

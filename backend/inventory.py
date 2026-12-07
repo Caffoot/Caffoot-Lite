@@ -375,3 +375,35 @@ def reconstruct_inventory(connection: sqlite3.Connection):
     ):
         result[key] = json.loads(raw)
     return result
+
+
+def shared_location_names(state):
+    """Reuse saved names and recorded Device/Rack locations without rewriting records."""
+    saved = state.get("deviceLocations", [])
+    values = [*(saved if isinstance(saved, list) else []), "Unknown"]
+    for collection in ("devices", "racks"):
+        values.extend(record.get("location") for record in state.get(collection, []))
+    return list(dict.fromkeys(value for value in values
+                              if isinstance(value, str) and value.strip()
+                              and value not in ("Blank", "Racked", "__caffoot_create_location__")))
+
+
+def read_shared_location_names(connection):
+    """Read shared names without reconstructing unrelated inventory records."""
+    row = connection.execute("SELECT value_json FROM inventory_settings WHERE key='deviceLocations'").fetchone()
+    state = {"deviceLocations": json.loads(row[0]) if row else []}
+    for collection in ("devices", "racks"):
+        state[collection] = [{"location": location} for (location,) in connection.execute(
+            "SELECT json_extract(record_json,'$.location') FROM " + COLLECTIONS[collection] +
+            " WHERE json_type(record_json,'$.location')='text' ORDER BY ordinal")]
+    return shared_location_names(state)
+
+
+def retain_location_names(connection, state, previous_names):
+    """Preserve prior names and include new names within the caller's transaction."""
+    names = list(dict.fromkeys([*previous_names, *shared_location_names(state)]))
+    if state.get("deviceLocations") != names:
+        connection.execute(
+            "INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?) "
+            "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json",
+            (json.dumps(names, ensure_ascii=False, allow_nan=False),))

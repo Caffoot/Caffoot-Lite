@@ -19,3 +19,10 @@ Existing shelf links stay in place and now display **On A Shelf**. Legacy **Tabl
 **Remove from rack** is a separate action, not a shortcut for moving equipment to another rack. It clears a rack-mounted Device’s active rack position and uses the mounting method displayed as **Free Standing**. To move it between racks, choose the destination and position in the Device editor instead. To remove a shelf that holds equipment, use the existing shelf removal review with both Edit permissions. Check every linked Device and resolve its placement or retirement before confirming. The review does not issue, return or write off stock.
 
 See [Device Types And Mounting Defaults](Devices.md#device-types-and-mounting-defaults) and the [existing rack shelf procedures](../v2.2.2/Racks.md#record-equipment-resting-on-a-shelf). Where the published shelf procedure says **Tabletop / Shelf Mounted** for an active shelf placement, use **On A Shelf** in v2.3.0.
+
+
+## Shared Location Area
+
+When adding or editing a Rack with Racks Edit, choose **Location Area** from the shared list. To create a new name, choose **Add Location**, enter the name and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. Location Area remains optional for Racks, and previously unrecorded locations remain unrecorded. Existing Rack-only location names are included without rewriting them.
+
+If adding a Rack from a Device, the Device's selected location is preselected; check it rather than entering it again. A saved Rack remains saved if you later cancel the Device editor. Renaming a location across Devices and Racks requires the relevant Edit permissions; locations in use cannot be deleted. See [Shared Locations](Devices.md#shared-locations). If the Rack location has changed since opening its editor, reopen the editor before saving.

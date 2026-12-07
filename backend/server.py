@@ -1522,11 +1522,13 @@ class Handler(BaseHTTPRequestHandler):
                                     session_token=read_session_cookie(self.headers.get("Cookie")))
                     result = {"status": "reset"}
                 elif self.path == "/api/inventory/device-catalogue/change":
-                    if set(payload) != {"kind", "operation", "oldName", "newName", "expectedDevices"}:
+                    required = {"kind", "operation", "oldName", "newName", "expectedDevices"}
+                    if set(payload) != required and not (payload.get("kind") == "location" and
+                            set(payload) == required | {"expectedRacks"}):
                         raise ValueError("Invalid managed catalogue request")
                     affected = change_device_catalogue(
                         connection, actor, payload["kind"], payload["operation"],
-                        payload["oldName"], payload["newName"], payload["expectedDevices"]
+                        payload["oldName"], payload["newName"], payload["expectedDevices"], payload.get("expectedRacks")
                     )
                     result = {"status": "saved", "affectedDevices": affected}
                 elif self.path == "/api/inventory/rack-shelves/remove":
@@ -1538,11 +1540,18 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path in ("/api/inventory/record/save", "/api/inventory/record/delete"):
                     expected = ({"collection", "id", "record"}
                                 if self.path.endswith("/save") else {"collection", "id"})
-                    if set(payload) != expected:
+                    rack_location_review = (self.path.endswith("/save") and payload.get("collection") == "racks"
+                                            and set(payload) == expected | {"expectedLocation", "newLocation"})
+                    if set(payload) != expected and not rack_location_review:
                         raise ValueError("Invalid inventory request")
+                    if rack_location_review and (not isinstance(payload["expectedLocation"], str) or
+                                                 type(payload["newLocation"]) is not bool):
+                        raise ValueError("Invalid rack location review")
                     change_inventory_record(
                         connection, actor, payload["collection"], payload["id"],
                         payload["record"] if self.path.endswith("/save") else None,
+                        **({"expected_location": payload["expectedLocation"], "new_location": payload["newLocation"]}
+                           if rack_location_review else {}),
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):

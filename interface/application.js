@@ -2981,7 +2981,9 @@ function hierarchyValidateTypes(subnets) {
             const key = kind === 'type' ? 'deviceTypes' : 'deviceLocations';
             const prop = kind === 'type' ? 'type' : 'location';
             const list = Array.isArray(appState[key]) ? appState[key] : [];
-            return [...new Set([...list,...appState.devices.map(d=>d[prop])].filter(Boolean))]
+            const values=[...list,...appState.devices.map(d=>d[prop])];
+            if(kind==='location')values.push(...appState.racks.map(rack=>rack.location));
+            return [...new Set(values.filter(value=>kind==='type'?Boolean(value):typeof value==='string'&&value.trim()&&!['Blank','Racked','__caffoot_create_location__'].includes(value)))]
                 .sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
         }
         function getUniqueDeviceTypes() { return [...new Set([...getManagedDeviceTypeOrLocationNames('type'), ...defaultData.deviceTypes.filter(name=>!deviceTypeAvailability.renamed.includes(name))])].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})); }
@@ -2997,17 +2999,19 @@ function hierarchyValidateTypes(subnets) {
                 (isType && publicDeviceTypeName(n).toLowerCase().includes(search)));
             const fields=renderInterfaceTemplate("device-management/fields-14",[isType?'Device Type':'Location',isType?'device type':'location',kind,isType?'Type':'Location',isType?'device types':'locations',escapeHtml(deviceTypeLocationSearchFilters[kind]),kind,isType?'Device types':'Locations',isType?'device types':'locations',entries.length,all.length,entries.length?entries.map(name=>{
                   const count=appState.devices.filter(d=>d[isType?'type':'location']===name).length;
+                  const rackCount=isType?0:appState.racks.filter(r=>r.location===name).length;
+                  const rackHint=!isType&&rackPersistenceBridge?.canRead()?' · '+rackCount+' rack'+(rackCount===1?'':'s'):'';
                   const locked=isProtectedDeviceTypeOrLocation(kind,name);
                   const archived=isType&&deviceTypeAvailability.archived.includes(name);
                   const archiveAction=isType&&!locked&&!['Server - Virtual','Virtual Machine'].includes(name)
                     ? renderInterfaceTemplate('device-management/archive-device-type',[archived?'unarchive':'archive',escapeHtml(name),archived?'Unarchive':'Archive',escapeHtml(publicDeviceTypeName(name))]) : '';
-                  return renderInterfaceTemplate("device-management/fields-12",[escapeHtml(isType?publicDeviceTypeName(name):name),count,count===1?'':'s',locked?' · Protected':archived?' · Archived':'',kind,escapeHtml(name),locked?'disabled':'',escapeHtml(isType?publicDeviceTypeName(name):name),kind,escapeHtml(name),locked?'disabled':'',escapeHtml(isType?publicDeviceTypeName(name):name),archiveAction]);
+                  return renderInterfaceTemplate("device-management/fields-12",[escapeHtml(isType?publicDeviceTypeName(name):name),count,count===1?'':'s',rackHint+(locked?' · Protected':archived?' · Archived':''),kind,escapeHtml(name),locked?'disabled':'',escapeHtml(isType?publicDeviceTypeName(name):name),kind,escapeHtml(name),locked?'disabled':'',escapeHtml(isType?publicDeviceTypeName(name):name),archiveAction]);
                 }).join(''):renderInterfaceTemplate("device-management/fields-13",[isType?'device types':'locations'])]);
             const actions=renderInterfaceTemplate("device-management/actions-7",[]);
             openCatalogueModal(`Manage ${label}`,
-              `${all.length} configured · Changes update the existing saved device inventory.`,
+              `${all.length} configured · ${isType?'Changes update the existing saved device inventory.':'Shared by Devices and Network Racks.'}`,
               fields,actions,
-              `Unknown is protected. Deleting an in-use ${isType?'device type':'location'} requires confirmation and changes affected devices to Unknown.${isType?' Archiving a type keeps it on existing Devices and hides it from new selections.':''}`);
+              isType?'Unknown is protected. Deleting an in-use device type requires confirmation and changes affected devices to Unknown. Archiving a type keeps it on existing Devices and hides it from new selections.':'Unknown is protected. Locations used by Devices or Racks cannot be deleted.');
         }
         function openManageTypesModal(){openDeviceCatalogueManager('type');}
         function openManageLocationsModal(){openDeviceCatalogueManager('location');}
@@ -3018,6 +3022,10 @@ function hierarchyValidateTypes(subnets) {
             const prop=kind==='type'?'type':'location';
             if(isProtectedDeviceTypeOrLocation(kind,name)||!getManagedDeviceTypeOrLocationNames(kind).includes(name))return;
             const affected=appState.devices.filter(d=>d[prop]===name).length;
+            if(kind==='location' && (affected||appState.racks.some(r=>r.location===name))){
+                showToast('This location is in use and cannot be deleted.','error');
+                return;
+            }
             const content=document.getElementById('modal-content');
             if(!content)return;
             const overlay=document.createElement('div');
@@ -3028,7 +3036,7 @@ function hierarchyValidateTypes(subnets) {
             overlay.setAttribute('aria-describedby','delete-description');
             overlay.className='absolute inset-0 z-50 flex items-center justify-center p-3';
             overlay.style.background='#10283cca';
-            overlay.innerHTML=renderInterfaceTemplate("device-management/request-device-catalogue-entry-deletion-1",[kind==='type'?'Device Type':'Location',escapeHtml(kind==='type'?publicDeviceTypeName(name):name),kind==='type'?'device type':'location',affected,affected===1?'':'s',affected?'Affected devices will be changed to Unknown.':'No existing devices will be changed.']);
+            overlay.innerHTML=renderInterfaceTemplate("device-management/request-device-catalogue-entry-deletion-1",[kind==='type'?'Device Type':'Location',escapeHtml(kind==='type'?publicDeviceTypeName(name):name),kind==='type'?'device type':'location',affected,affected===1?'':'s',kind==='location'?'Deletion is allowed only if the location is unused by Devices and Racks.':affected?'Affected devices will be changed to Unknown.':'No existing devices will be changed.']);
             if(getComputedStyle(content).position==='static')content.style.position='relative';
             overlay._returnFocus=document.activeElement;
             pendingDeviceTypeLocationDeletion={kind,name};
@@ -3057,7 +3065,7 @@ function hierarchyValidateTypes(subnets) {
             if(operation!=='delete') {
                 if(!name){showToast('Enter a name first.','error');return;}
                 if(name.length>100){showToast('Name is too long.','error');return;}
-                if((name.toLowerCase()==='unknown'||(kind==='location'&&name.toLowerCase()==='racked')) && (operation==='add'||name.toLowerCase()!==oldName?.toLowerCase())){
+                if((name.toLowerCase()==='unknown'||(kind==='location'&&['blank','racked','__caffoot_create_location__'].includes(name.toLowerCase()))) && (operation==='add'||name.toLowerCase()!==oldName?.toLowerCase())){
                     showToast('That name is reserved for a system value.','error');return;
                 }
                 if(list.some(n=>n.toLowerCase()===name.toLowerCase() && (operation==='add'||n!==oldName))){showToast('That name already exists.','error');return;}
@@ -4695,7 +4703,23 @@ function openIpModal(ip) {
             const physicalEditable = !rack || correction;
             const types = Array.from(new Set([...rackTypes, details.type]));
             const heights = Array.from(new Set([...rackHeightPresets, details.height])).filter(h => Number.isInteger(h) && h > 0).sort((a,b) => a-b);
-            openModal(renderInterfaceTemplate("racks/open-rack-modal-2",[rack ? (correction ? 'Correct Rack Specifications' : 'Edit Network Rack') : 'Add Network Rack Enclosure',!rack?'Create a new enclosure with its physical dimensions.':correction?'A protected correction workflow reviews physical specifications and mounted equipment.':'Edit rack identity and placement; physical specifications remain locked.',escapeHtml(rack ? rack.id : ''),correction,rack ? escapeHtml(rack.name) : '',rack ? escapeHtml(rack.location || '') : '',physicalEditable ? '' : 'disabled',types.map(t => `<option value="${escapeHtml(t)}" ${t === details.type ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),physicalEditable ? '' : 'disabled',heights.map(h => `<option value="${h}" ${h === details.height ? 'selected' : ''}>${h}U</option>`).join(''),physicalEditable ? '' : 'disabled',Number.isFinite(details.width) ? details.width : '',physicalEditable ? '' : 'disabled',Number.isFinite(details.depth) ? details.depth : '',physicalEditable ? '' : 'disabled',rack && !correction ? renderInterfaceTemplate("racks/open-rack-modal-1",[]) : correction ? '<div class="rack-modal-info rack-warn">Changes to physical specifications must not invalidate any mounted devices or accessories.</div>' : '',correction ? 'Review Correction' : 'Save Rack']));
+            const locationNames=getUniqueDeviceLocations();
+            const draftLocation=deviceRackReturnPending?deviceFormDraft?.location:'';
+            const selectedLocation=rack ? rack.location||'' : locationNames.includes(draftLocation)?draftLocation:'';
+            const locationOptions=[...new Set(['',...locationNames,selectedLocation])].map(name=>
+                '<option value="'+escapeHtml(name)+'" '+(name===selectedLocation?'selected':'')+'>'+escapeHtml(name||'Not recorded')+'</option>').join('')
+                +'<option value="__caffoot_create_location__">+ Add Location</option>';
+            openModal(renderInterfaceTemplate("racks/open-rack-modal-2",[rack ? (correction ? 'Correct Rack Specifications' : 'Edit Network Rack') : 'Add Network Rack Enclosure',!rack?'Create a new enclosure with its physical dimensions.':correction?'A protected correction workflow reviews physical specifications and mounted equipment.':'Edit rack identity and placement; physical specifications remain locked.',escapeHtml(rack ? rack.id : ''),correction,rack ? escapeHtml(rack.name) : '',locationOptions,physicalEditable ? '' : 'disabled',types.map(t => `<option value="${escapeHtml(t)}" ${t === details.type ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),physicalEditable ? '' : 'disabled',heights.map(h => `<option value="${h}" ${h === details.height ? 'selected' : ''}>${h}U</option>`).join(''),physicalEditable ? '' : 'disabled',Number.isFinite(details.width) ? details.width : '',physicalEditable ? '' : 'disabled',Number.isFinite(details.depth) ? details.depth : '',physicalEditable ? '' : 'disabled',rack && !correction ? renderInterfaceTemplate("racks/open-rack-modal-1",[]) : correction ? '<div class="rack-modal-info rack-warn">Changes to physical specifications must not invalidate any mounted devices or accessories.</div>' : '',correction ? 'Review Correction' : 'Save Rack']));
+            const rackForm=document.querySelector('form[data-form-action="rack"]');
+            rackForm.dataset.expectedLocation=rack?.location||'';
+            const locationSelect=document.getElementById('rack-location');
+            locationSelect.addEventListener('change',()=>{
+                const adding=locationSelect.value==='__caffoot_create_location__';
+                document.getElementById('rack-new-location-field').hidden=!adding;
+                const input=document.getElementById('rack-new-location');
+                input.required=adding;
+                if(adding)input.focus();
+            });
             const heightSelect = document.getElementById('rack-height');
             if (physicalEditable && heightSelect) heightSelect.addEventListener('change', () => {
                 const custom = document.getElementById('rack-height-custom');
@@ -4711,7 +4735,16 @@ function openIpModal(ip) {
             if (rackId && !rack) return;
             const name = document.getElementById('rack-name').value.trim();
             if (!name) { showToast('Rack name is required.', 'error'); return; }
-            const location = document.getElementById('rack-location').value;
+            const rackForm=e.target.closest('form');
+            const selectedLocation=document.getElementById('rack-location').value;
+            const newLocation=selectedLocation==='__caffoot_create_location__';
+            const location=newLocation?document.getElementById('rack-new-location').value.trim():selectedLocation;
+            if(newLocation && (!location||location.length>100||['blank','racked','unknown','__caffoot_create_location__'].includes(location.toLowerCase()))){
+                showToast('Enter a valid location name (up to 100 characters).','error');return;
+            }
+            if(newLocation&&getUniqueDeviceLocations().some(name=>name.toLowerCase()===location.toLowerCase())){
+                showToast('That location already exists. Select it from the list.','error');return;
+            }
             const before = JSON.stringify(appState);
             let physical = null;
             if (!rack || correction) {
@@ -4752,7 +4785,7 @@ function openIpModal(ip) {
             }
             const savedRack = appState.racks.find(item => item.id === (rackId || selectedRackId));
             if (!rackPersistenceBridge || !savedRack ||
-                !await rackPersistenceBridge.save(savedRack.id, savedRack)) {
+                !await rackPersistenceBridge.save(savedRack.id, savedRack,{expectedLocation:rackForm.dataset.expectedLocation,newLocation})) {
                 appState = JSON.parse(before);
                 selectedRackId = previousRackSelection;
                 showToast('Rack changes were not saved. Please check the validation message.', 'error');
@@ -7674,18 +7707,13 @@ function openIpModal(ip) {
                 opt.value = newVal; opt.textContent = newVal;
                 select.insertBefore(opt, select.querySelector('option[value="__caffoot_create_location__"]'));
                 select.value = newVal;
-                const before = JSON.stringify(appState);
-                if (!Array.isArray(appState.deviceLocations)) appState.deviceLocations = [];
-                if (!appState.deviceLocations.some(l => l.toLowerCase() === newVal.toLowerCase())) appState.deviceLocations.push(newVal);
-                if (!await settingsPersistenceBridge.save('deviceLocations')) {
-                    appState = JSON.parse(before);
+                if (!await deviceCatalogueBridge.change('location','add','',newVal,false)) {
                     opt.remove();
                     select.value = '__caffoot_create_location__';
                     showToast('Location was not saved. Please try again.', 'error');
                     input.focus();
                     return;
                 }
-                showToast(`Added location: ${newVal}`);
             }
             previousDeviceLocationSelection = select.value;
             select.dataset.previousLocation = select.value;
@@ -10993,7 +11021,7 @@ void (async () => {
     }
   };
   deviceCatalogueBridge = {
-    async change(kind,operation,oldName,newName) {
+    async change(kind,operation,oldName,newName,showManager=true) {
       if (!editPermissions.Devices || pendingSave) {
         showToast('Devices edit permission required or another save is in progress.','error');
         return false;
@@ -11004,19 +11032,20 @@ void (async () => {
       pendingSave=true;
       try {
         const result=await postInventory('/api/inventory/device-catalogue/change',{
-          kind,operation,oldName,newName,expectedDevices
+          kind,operation,oldName,newName,expectedDevices,
+          ...(kind==='location'?{expectedRacks:operation==='add'?[]:appState.racks.filter(r=>r.location===oldName).map(r=>r.id)}:{})
         });
         await refreshCentralInventory(false);
         showToast(operation==='delete'
-          ? result.affectedDevices+' device(s) set to Unknown; '+kind+' deleted.'
+          ? (kind==='location'?'Location deleted.':result.affectedDevices+' device(s) set to Unknown; '+kind+' deleted.')
           : (kind==='type'?'Type':'Location')+' '+({add:'added',rename:'renamed',archive:'archived',unarchive:'unarchived'}[operation])+' successfully.','success');
-        openDeviceCatalogueManager(kind);
+        if(showManager)openDeviceCatalogueManager(kind);
         if(operation==='archive'||operation==='unarchive'){
           const button=[...document.querySelectorAll('[data-action="change-device-type-availability"]')]
             .find(item=>item.dataset.name===oldName);
           button?.focus();
         }
-        renderContent();
+        if(showManager)renderContent();
         return true;
       } catch(error) {
         showToast(error.message,'error');
@@ -11025,6 +11054,7 @@ void (async () => {
     }
   };
   rackPersistenceBridge = {
+    canRead: () => !!permissions.Racks,
     async reviewShelf(id) {
       if(!editPermissions.Devices||!editPermissions.Racks)throw Error('Devices and Racks edit permissions are required to review a linked shelf.');
       await refreshCentralInventory(false);
@@ -11078,13 +11108,13 @@ void (async () => {
         pendingSave=false;
       }
     },
-    async save(rackId, record) {
-      return this.persist('racks',rackId,record);
+    async save(rackId, record, locationReview={}) {
+      return this.persist('racks',rackId,record,locationReview);
     },
     async saveAccessory(accessoryId,record) {
       return this.persist('rackAccessories',accessoryId,record);
     },
-    async persist(collection,recordId,record) {
+    async persist(collection,recordId,record,locationReview={}) {
       if (!editPermissions.Racks || pendingSave) {
         showToast('Racks edit permission required or another save is in progress.', 'error');
         return false;
@@ -11092,7 +11122,7 @@ void (async () => {
       pendingSave=true;
       try {
         await postInventory(record ? '/api/inventory/record/save' : '/api/inventory/record/delete',
-          record ? {collection,id:recordId,record} : {collection,id:recordId});
+          record ? {collection,id:recordId,record,...locationReview} : {collection,id:recordId});
         try { await refreshCentralInventory(false); }
         catch(error) {
           showToast('Rack changes saved. Unable to refresh the latest inventory.','error');

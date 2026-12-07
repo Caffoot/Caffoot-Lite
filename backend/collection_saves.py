@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
-from .inventory import COLLECTIONS, reconstruct_inventory
+from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
 from .ipam_validation import ip_belongs_to_subnet
 from .subnet_validation import validate_subnet_mutation
@@ -18,7 +18,11 @@ SECTIONS = {"subnets": "IPAM", "vlans": "IPAM",
             "racks": "Racks", "rackAccessories": "Racks"}
 
 
-def change_inventory_record(connection, account_id, collection, record_id, record):
+UNCHANGED_LOCATION = object()
+
+
+def change_inventory_record(connection, account_id, collection, record_id, record,
+                            expected_location=UNCHANGED_LOCATION, new_location=None):
     """Create, update or delete one source-shaped record without replacing other inventory."""
     section = SECTIONS.get(collection)
     if section is None or not can_access(connection, account_id, section, edit=True):
@@ -32,8 +36,25 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         if not can_access(connection, account_id, section, edit=True):
             raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
+        previous_names = shared_location_names(state) if collection == "racks" else []
         records = state[collection]
         existing = next((item for item in records if item["id"] == record_id), None)
+        if collection == "racks" and record is not None:
+            previous_location = (existing or {}).get("location") or ""
+            if expected_location is not UNCHANGED_LOCATION and previous_location != expected_location:
+                raise ValueError("The rack location has changed. Reopen the rack editor.")
+            location = record.get("location", "")
+            if not isinstance(location, str):
+                raise ValueError("Invalid location name")
+            names = previous_names
+            if location != previous_location and location and location not in names:
+                if new_location is False:
+                    raise ValueError("The selected location has changed. Reopen the rack editor.")
+                if (not location.strip() or location != location.strip() or len(location) > 100 or
+                        location.casefold() in ("blank", "racked", "unknown", "__caffoot_create_location__")):
+                    raise ValueError("Invalid location name")
+                if any(name.casefold() == location.casefold() for name in names):
+                    raise ValueError("That location already exists. Select it from the list.")
         if (collection == "rackAccessories" and record is None and existing and
                 existing.get("type") == "shelf" and
                 any(d.get("rackShelfAccessoryId") == record_id for d in state["devices"])):
@@ -88,6 +109,9 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
                 "UPDATE " + table + " SET record_json=? WHERE id=?",
                 (json.dumps(record, ensure_ascii=False, allow_nan=False), record_id),
             )
+        if collection == "racks":
+            # Retain historic Rack-only names even after the last Rack moves or is removed.
+            retain_location_names(connection, state, previous_names)
         if existing != record:
             action = "Created" if existing is None else "Deleted" if record is None else "Updated"
             fields = ([key for key in dict.fromkeys((*existing, *record))
