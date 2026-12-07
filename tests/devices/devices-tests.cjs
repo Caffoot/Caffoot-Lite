@@ -431,6 +431,66 @@ async function checkVirtualMachines({page, context, address}) {
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 }
 
+async function checkDhcpDevice({page}) {
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const before = await state(page);
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
+  const form = page.locator('#device-editor-form');
+  await form.waitFor();
+  await form.locator('#dev-type').selectOption('Desktop');
+  await form.locator('#dev-name').fill('Fictional DHCP workstation');
+  await form.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('#dev-subnet').selectOption('net-1');
+  await form.locator('#dev-dhcp-assigned').check();
+  assert.equal(await form.locator('#dev-subnet').inputValue(), 'net-1');
+  for (const selector of ['#dev-ip', '#dev-ip-available', '#dev-ip-reserved']) {
+    assert.ok(await form.locator(selector).isDisabled());
+  }
+  await form.evaluate(element => element.requestSubmit());
+  const saved = await persisted(page, inventory => inventory.devices.some(item =>
+    item.name === 'Fictional DHCP workstation' && item.dhcpAssigned === true), 'DHCP Device');
+  const device = saved.devices.find(item => item.name === 'Fictional DHCP workstation');
+  assert.equal(device.dhcpSubnetId, 'net-1');
+  assert.equal(device.primaryIp, '');
+  assert.deepEqual(saved.ipAllocations, before.ipAllocations);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
+  const inventory = page.locator('[data-device-panel="inventory"]');
+  await inventory.locator('#device-assignment-filter').selectOption('dhcp');
+  assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), [device.name]);
+  assert.match(await inventory.innerText(), /DHCP Assigned/);
+  await inventory.locator('#device-assignment-filter').selectOption('unassigned');
+  assert.ok(!(await inventory.locator('button.device-name').allTextContents()).includes(device.name));
+  await inventory.locator('[data-action="clear-device-filters"]').click();
+  await page.evaluate(() => {activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';switchTab('devices');});
+  await page.getByRole('tab', {name:'Data Quality', exact:true}).click();
+  const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
+  assert.equal(await missing.locator('.quality-number').innerText(),
+    String(before.devices.filter(item => !item.primaryIp && item.dhcpAssigned !== true).length));
+  await page.evaluate(id => openDeviceDetailView(id), device.id);
+  assert.match(await page.locator('.device-details-dialog').innerText(), /DHCP Assigned/);
+  await page.locator('[data-action="duplicate-device-from-details"]').click();
+  await form.waitFor();
+  await page.locator('#device-form-tab-networking').click();
+  assert.ok(!(await form.locator('#dev-dhcp-assigned').isChecked()));
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(id => {switchTab('devices');openDeviceModal(id);}, device.id);
+  await form.waitFor();
+  await page.locator('#device-form-tab-networking').click();
+  assert.ok(await form.locator('#dev-dhcp-assigned').isChecked());
+  assert.equal(await form.locator('#dev-subnet').inputValue(), 'net-1');
+  await form.locator('#dev-dhcp-assigned').uncheck();
+  assert.ok(await form.locator('#dev-ip').isEnabled());
+  await form.evaluate(element => element.requestSubmit());
+  const cleared = await persisted(page, inventory => inventory.devices.some(item =>
+    item.id === device.id && !item.dhcpAssigned && !item.dhcpSubnetId), 'Clear DHCP association');
+  assert.deepEqual(cleared.ipAllocations, before.ipAllocations);
+}
+
 async function checkDevices(session) {
   const {page} = session;
   // Use the actual shared helper loaded before the feature modules.
@@ -468,6 +528,7 @@ async function checkDevices(session) {
   assert.equal((await state(page)).devices.find(item => item.id === 'visual-device-4').name, 'Reception Renamed');
   await page.unroute('**/api/devices/edit/save');
   await checkVirtualMachines(session);
+  await checkDhcpDevice(session);
 }
 
 module.exports.runNative = () => run(checkNativeDevices);

@@ -103,6 +103,10 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
         self.assertIs(state['devices'][0]['dhcpAssigned'], True)
         self.assertEqual(state['ipAllocations'], {})
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.database.backup(restored)
+        self.assertEqual(reconstruct_inventory(restored), state)
         self.reject_unchanged(ValueError, delete_subnet_with_dependencies,
                               self.database, self.owner, 'network', [], [])
         for address in ['10.64.0.100', '10.64.0.200']:

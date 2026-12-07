@@ -102,3 +102,17 @@ On **Add Device** or **Edit Device**, open **Hardware**. Physical Servers and Wo
 Existing general Server and Workstation storage appears in Additional Storage; existing laptop storage appears under Boot Storage with its original recorded size, not a guessed per-drive capacity. Old numbered RAID values appear as Hardware RAID. An independent boot configuration with no recorded RAID technology remains Not Recorded for the method, retaining the original configuration. Existing ZFS pool records and identities are retained. Sizes are recorded as entered; the application does not calculate raw or usable capacity or add configurations together. No storage records are converted just by opening a form or saving an unrelated edit.
 
 Review the fields and select **Save Device**, then reopen Device Details to check the recorded values. Cancel or discard unsaved changes to leave the original record unchanged. If a storage save is rejected, review the recorded layout, drive count and linked pool instead of guessing missing values. Use the existing complete stopped-volume backup and matching image procedure before an upgrade or rollback.
+
+## Record A DHCP-Assigned Device
+
+DHCP (Dynamic Host Configuration Protocol) lets a network supply an IP address automatically. Caffoot Lite records that a Device uses DHCP; it does not discover its current address or lease.
+
+With **Devices Edit**, open **Add Device** or **Edit Device** and select **Networking**. If IPAM is enabled and you have permission to edit its associations, select the relevant subnet if known. Tick **DHCP Assigned**. The subnet remains selected, but the individual IP address, available-address selector and reservation control are disabled. You can record DHCP without a known subnet, including when IPAM is disabled.
+
+If an existing Device has an individually recorded IP address or reservation, explicitly remove the address and resolve its protected relationships, then save before selecting DHCP. The checkbox does not release an existing assignment automatically.
+
+Select **Save Device**. Reopen Device Details and check the recorded network and **DHCP Assigned** status. Device Inventory displays DHCP Assigned instead of an individual Primary IP. Use **Network Assignment → DHCP Assigned** to find these Devices. They are not included in the missing-Primary-IP statistic or the Unassigned filter. A blank Primary IP on an older Device is not automatically treated as DHCP, and a duplicated Device starts without the DHCP selection.
+
+To stop recording DHCP, reopen Networking and clear the checkbox with the appropriate permissions. Saving clears the DHCP subnet association; you can enter a static address where permitted. Existing protected subnet associations cannot be changed when IPAM is disabled or its edit permission is unavailable. A linked DHCP Device must be explicitly reassigned or unlinked before its subnet can be deleted. Cancel or discard unsaved changes to leave the original record intact.
+
+See [IPAM: Organise Imported Networks](IPAM.md#document-a-dhcp-pool) to document a subnet's pool. The existing legacy import does not import DHCP configurations or silently remove protected DHCP subnet associations. Retain a complete matching stopped-volume backup for recovery.
