@@ -15,6 +15,8 @@ async function checkNativeIpam({page}) {
   await page.locator('#sub-purpose').selectOption('LAN');
   assert.notEqual(await page.locator('#sub-gw').getAttribute('required'), null);
   await page.locator('#modal-content [data-action="cancel-subnet-modal"]').first().click();
+  await page.locator('#discard-dialog').getByRole('button', {name: 'Discard Changes', exact: true}).click();
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
   await page.getByRole('tab', {name: 'IP Addresses', exact: true}).click();
   const summary = page.locator('#ipam-network-identity .ipam-network-details');
   await summary.waitFor();
