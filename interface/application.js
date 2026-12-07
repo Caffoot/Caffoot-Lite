@@ -1428,7 +1428,8 @@ function hierarchyValidateTypes(subnets) {
                 const first=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
                 if(!first)return;
                 const label=first.labels?.[0]?.textContent.replace('*','').trim()||first.getAttribute('aria-label')||'This field';
-                const message=form.dataset.nativeValidationMessage||label+': '+(first.validationMessage||'Please check this value.');
+                const rackPositionMessage=form.id==='rack-accessory-form'&&first.name==='startU' ? form.querySelector('#rack-position-hint')?.textContent : '';
+                const message=form.dataset.nativeValidationMessage||rackPositionMessage||label+': '+(first.validationMessage||'Please check this value.');
                 delete form.dataset.nativeValidationMessage;
                 if(form.dataset.formAction==='subnet')showSubnetFormError(message,first.id);
                 else showToast(message,'error');

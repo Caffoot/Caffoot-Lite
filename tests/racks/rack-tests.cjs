@@ -313,6 +313,9 @@ async function checkPlacement(session, rackId) {
   assert.equal(await page.locator(`${accessoryForm} [name="startU"]`).inputValue(), '');
   assert.match(await page.locator('#rack-position-hint').innerText(), /Choose another Start U/);
   await submit(page, accessoryForm);
+  await page.waitForFunction(() => document.getElementById('toast-message').textContent ===
+    'The selected U position is unavailable. Choose another Start U before saving.' &&
+    document.getElementById('toast').dataset.notificationType === 'error');
   assert.ok(await page.locator(accessoryForm).isVisible());
   assert.deepEqual(savedRecords(await state(page)), beforeShelf);
   await page.locator(`${accessoryForm} [name="startU"]`).selectOption('3');
