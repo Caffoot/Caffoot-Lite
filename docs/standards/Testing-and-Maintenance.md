@@ -93,6 +93,8 @@ Use the retained Playwright fixture and axe-core text-contrast rule, then inspec
 
 Functional browser tests confirm the exercised behaviour; they do not replace the dedicated rendered contrast check or establish WCAG compliance. Keep evidence pinned to its revision and link to the existing record rather than copying the audit.
 
+See [v2.3.0 Colour Contrast Verification](../technical-details/Accessibility-Contrast-Verification.md) for the measured results, source checkpoints and coverage limits.
+
 ## Historical Acceptance And Release Evidence
 
 The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, including manual same-device backup/restore testing, are recorded in [completed release tracker #218](https://github.com/Caffoot/Caffoot-Lite/issues/218). The manual restore did not prove off-host backup resilience. Subsequently, the v2.0.2 security correction and testing were tracked in [#255](https://github.com/Caffoot/Caffoot-Lite/issues/255) and its release preparation in [PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256). [Caffoot Lite v2.0.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2) was published on 2 November 2026. These records are historical evidence, not instructions to repeat completed release work.

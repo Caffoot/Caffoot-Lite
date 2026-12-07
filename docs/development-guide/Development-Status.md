@@ -35,7 +35,7 @@ At [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/
 
 The candidate includes Device and VM workflow changes, shared Locations, updated mounting and rack position selection, optional storage controls and DHCP documentation. IPAM retains deletion context and rejects stale reviews. On an application release change, users sign in again; see [Authentication and Permissions](../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate).
 
-The approved Light and Dark Mode CSS corrections are implemented. Passing development evidence for all 14 functional Chromium groups is retained in the private verification record; these are not public-branch CI results. Functional results do not establish the result of the dedicated rendered contrast re-audit or WCAG compliance. Final private ARM64, session and recovery acceptance, final screenshots, release verification and publication, and separate website publication remain outstanding.
+The approved Light and Dark Mode contrast corrections are implemented. All 18 follow-up live correction groups passed targeted rendered checks. The dormant Planned status was assessed by calculation only. See [v2.3.0 Colour Contrast Verification](../technical-details/Accessibility-Contrast-Verification.md) for results and coverage limits. The 14 functional Chromium groups are separate development evidence, not public-branch CI or proof of contrast or WCAG compliance. Final private ARM64, session and recovery acceptance, final screenshots, release verification and publication, and separate website publication remain outstanding.
 
 ## v2.2.2 Verification Record
 
