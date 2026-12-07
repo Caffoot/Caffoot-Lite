@@ -33,27 +33,43 @@ async function checkMountingDefaults({page}) {
   await form.waitFor();
   const type = form.locator('#dev-type');
   const mount = form.locator('#dev-mount-type');
-  const defaults = {
-    'Server - Physical': 'Rack Mounted', Desktop: 'Desktop', Laptop: 'Tabletop / Shelf Mounted',
-    Tablet: 'Handheld', Switch: 'Rack Mounted', 'Layer 3 Switch': 'Rack Mounted',
-    Router: 'Rack Mounted', Firewall: 'Rack Mounted', NAS: 'Rack Mounted',
-    Printer: 'Tabletop / Shelf Mounted', Scanner: 'Tabletop / Shelf Mounted',
-    'Access Point': 'Tabletop / Shelf Mounted', 'Wireless LAN Controller': 'Rack Mounted',
-    PDU: 'Rack Mounted', UPS: 'Rack Mounted', Unknown: 'Tabletop / Shelf Mounted',
-    'Workstation PC': 'Tabletop / Shelf Mounted'
+  const choices = {
+    'Server - Physical': ['Rack Mounted','Floor Standing','Shelf Mounted','On A Desk','Unknown'],
+    Desktop: ['Desktop','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
+    Laptop: ['On A Desk','Shelf Mounted','Handheld','Vehicle Mounted','Unknown'],
+    Tablet: ['Handheld','On A Desk','Shelf Mounted','Vehicle Mounted','Unknown'],
+    Switch: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    'Layer 3 Switch': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
+    Router: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    Firewall: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    NAS: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'],
+    Printer: ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'],
+    Scanner: ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'],
+    'Access Point': ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'],
+    'Wireless LAN Controller': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    PDU: ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
+    UPS: ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Floor Standing','Unknown'],
+    Unknown: ['Unknown','On A Desk','Shelf Mounted','Rack Mounted','Wall Mounted','Floor Standing'],
+    'Workstation PC': ['Unknown','On A Desk','Shelf Mounted','Rack Mounted','Wall Mounted','Floor Standing']
   };
-  for (const [name, expected] of Object.entries(defaults)) {
+  for (const [name, expected] of Object.entries(choices)) {
     // Select the stored key explicitly: a custom key can match another option's label.
     await type.selectOption({value: name});
     assert.equal(await type.inputValue(), name);
-    assert.equal(await mount.inputValue(), expected, name);
+    assert.equal(await mount.inputValue(), expected[0], name);
+    assert.deepEqual(await mount.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)), expected, name);
   }
   assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Custom)');
   await type.selectOption('Desktop');
   assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC');
   assert.equal(await mount.locator('option:checked').innerText(), 'Free Standing');
   assert.ok(await form.locator('#racked-options').isHidden());
-  assert.equal(await mount.locator('option[value="Tabletop / Shelf Mounted"]').count(), 1);
+  assert.equal(await mount.locator('option[value="Shelf Mounted"]').innerText(), 'On A Shelf');
+  assert.equal(await mount.locator('option[value="Under-Desk Mounted"]').innerText(), 'Under A Desk');
+  await mount.selectOption('Shelf Mounted');
+  assert.ok(await form.locator('#dev-shelf-rack').isVisible());
+  await mount.selectOption('On A Desk');
+  assert.ok(await form.locator('#dev-shelf-rack').isHidden());
   await mount.selectOption('Wall Mounted');
   await page.evaluate(() => refreshDeviceEditorContext());
   assert.equal(await mount.inputValue(), 'Wall Mounted');
@@ -65,9 +81,20 @@ async function checkMountingDefaults({page}) {
   await form.locator('#dev-deployment').selectOption('physical');
   assert.equal(await mount.inputValue(), 'Desktop');
   assert.equal(await page.evaluate(() => publicDeviceTypeName('workstation pc')), 'workstation pc (Custom)');
+  // Existing historical selections remain visible without silently replacing the stored values.
+  const historical = await page.evaluate(() => ['Tabletop / Shelf Mounted','Tower / Floor Standing','Mobile','Not Applicable'].map(value=> {
+    const select=document.createElement('select');
+    select.innerHTML=renderDeviceMountOptions('Server - Physical',value);
+    return [select.value,select.selectedOptions[0].textContent,[...select.options].filter(option=>option.textContent==='Floor Standing').length];
+  }));
+  assert.deepEqual(historical, [
+    ['Tabletop / Shelf Mounted','Tabletop / Shelf Mounted',1],
+    ['Tower / Floor Standing','Floor Standing',1],
+    ['Mobile','Mobile',1],['Not Applicable','Not Applicable',1]
+  ]);
   // Printer and Scanner both offer Rack Mounted as a non-default mounting choice.
   await type.selectOption({value: 'Printer'});
-  assert.equal(await mount.inputValue(), 'Tabletop / Shelf Mounted');
+  assert.equal(await mount.inputValue(), 'On A Desk');
   await form.locator('#dev-name').fill('Unsaved printer draft');
   await mount.selectOption({value: 'Rack Mounted'});
   await form.locator('[data-action="create-rack-from-device"]').click();

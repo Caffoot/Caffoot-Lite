@@ -121,10 +121,10 @@ class ImportAndRecoveryTests(unittest.TestCase):
         self.assertTrue(preview['requiresAccessPointMountReview'])
         with self.assertRaises(ValueError):
             drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
-        preview = drafts.choose_access_point_mounts(self.database, identity, ['Wall Mounted'], **self.proofs)
+        preview = drafts.choose_access_point_mounts(self.database, identity, ['On A Desk'], **self.proofs)
         self.assertFalse(preview['requiresAccessPointMountReview'])
         drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
-        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['mountType'], 'Wall Mounted')
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['mountType'], 'On A Desk')
         legacy = copy.deepcopy(self.backup)
         legacy['devices'][0].update(location='Racked', mountType='Rack Mounted')
         identity, preview = drafts.begin(self.database, self.raw(legacy), **self.proofs)

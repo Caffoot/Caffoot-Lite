@@ -85,6 +85,19 @@ class DeviceTests(unittest.TestCase):
         self.assertTrue(delete_reserved_device(self.database, self.owner, 'desktop', revision))
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
 
+    def test_mounting_values_preserve_existing_records(self):
+        # New desk and standalone shelf records and all retired historical values stay intact.
+        for index, mount in enumerate(('On A Desk', 'Shelf Mounted', 'Tabletop / Shelf Mounted',
+                                      'Under-Desk Mounted', 'Tower / Floor Standing', 'Mobile', 'Not Applicable')):
+            identity = 'mount-' + str(index)
+            record = self.device(identity, mountType=mount)
+            self.assertEqual(record['mountType'], mount)
+            revision = self.reserve(identity)
+            save_reserved_device(self.database, self.owner, identity, revision, dict(record, notes='Edited notes'))
+            saved = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
+            self.assertEqual(saved['mountType'], mount)
+            self.assertEqual(saved['notes'], 'Edited notes')
+
     def test_host_guest_relationships(self):
         host = self.device('host', type='Server - Physical',
                            typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM'))

@@ -127,7 +127,7 @@ def inspect_export(raw: bytes):
 
 
 RECOGNISED_MOUNTS = frozenset((
-    "Desktop", "Tabletop / Shelf Mounted", "Shelf Mounted", "Rack Mounted",
+    "Desktop", "On A Desk", "Tabletop / Shelf Mounted", "Shelf Mounted", "Rack Mounted",
     "Wall Mounted", "Ceiling Mounted", "Pole Mounted", "DIN Rail Mounted",
     "Under-Desk Mounted", "Floor Standing", "Tower / Floor Standing",
     "Handheld", "Mobile", "Vehicle Mounted", "Not Applicable", "Unknown",

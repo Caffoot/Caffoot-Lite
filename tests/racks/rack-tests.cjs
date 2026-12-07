@@ -473,6 +473,8 @@ async function checkShelfEditor(page) {
   // Creating a shelf from an open Device editor keeps the unsaved form and reservation.
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('shelf');});
   await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-mount-type option:checked').innerText(), 'On A Shelf');
+  assert.equal(await page.locator('#dev-mount-type option').filter({hasText: /^On A Shelf$/}).count(), 1);
   await page.locator('#dev-name').fill('Unsaved printer name');
   const reservations = (await state(page)).deviceEditors;
   await page.locator('[data-action="create-rack-shelf-from-device"]').click();
@@ -505,6 +507,25 @@ async function checkShelfEditor(page) {
   await persisted(page, inventory => !accessoryById(inventory, 'shelf-a') && deviceById(inventory, 'shelf').rackShelfAccessoryId === selected, 'Reviewed shelf removal');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   assert.equal(deviceById(await state(page), 'shelf').name, 'Shelf Printer');
+  // The same visible shelf choice supports standalone and rack-associated placement.
+  await page.evaluate(() => openDeviceModal('shelf'));
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-shelf-rack').selectOption('');
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  const detached = deviceById(await persisted(page, inventory=>deviceById(inventory,'shelf').mountType==='Shelf Mounted','Standalone shelf save'), 'shelf');
+  assert.equal(detached.rackId, '');
+  assert.equal(detached.rackShelfAccessoryId, '');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(() => openDeviceModal('shelf'));
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-mount-type option:checked').innerText(), 'On A Shelf');
+  await page.locator('#dev-shelf-rack').selectOption(accessoryById(await state(page),selected).rackId);
+  await page.locator('#dev-rack-shelf').selectOption(selected);
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  const attached = deviceById(await persisted(page, inventory=>deviceById(inventory,'shelf').rackShelfAccessoryId===selected,'Rack shelf save'), 'shelf');
+  assert.equal(attached.mountType, 'Tabletop / Shelf Mounted');
+  for(const field of ['face','rackUStart','rackUEnd','rackUHeight']) assert.equal(attached[field], null);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
 }
 
 async function checkAccessAndReservations(session, rackId) {

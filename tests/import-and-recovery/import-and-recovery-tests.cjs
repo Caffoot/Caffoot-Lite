@@ -24,7 +24,9 @@ async function checkImport({page}) {
   await page.locator('[data-legacy-import-action="choices"]').click();
   assert.ok(await mount.isVisible());
   assert.deepEqual(await state(page), before);
-  await mount.selectOption('Wall Mounted');
+  assert.deepEqual(await mount.locator('option').evaluateAll(options=>options.filter(option=>option.value).map(option=>option.textContent)),
+    ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','On A Shelf','Unknown']);
+  await mount.selectOption('On A Desk');
   await page.locator('[data-legacy-import-action="choices"]').click();
   await page.locator('#legacy-import-replacement-confirmation').waitFor();
   await page.locator('[data-legacy-import-action="cancel"]').click();

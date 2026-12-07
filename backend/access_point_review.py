@@ -11,8 +11,10 @@ from backend.shelf_associations import validate_device_shelf_association
 
 AP_TYPES = frozenset(("access point", "ap", "wireless access point"))
 AP_CHOICES = (
-    "Tabletop / Shelf Mounted", "Ceiling Mounted", "Wall Mounted",
-    "Pole Mounted", "Desktop",
+    "Ceiling Mounted", "Wall Mounted", "Pole Mounted", "On A Desk",
+    "Shelf Mounted", "Unknown",
+    # Retain accepted legacy correction values for compatibility.
+    "Tabletop / Shelf Mounted", "Desktop",
 )
 
 
