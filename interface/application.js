@@ -4071,12 +4071,27 @@ function openSubnetModal(subnetId = null) {
             }
             return issues;
         }
+        let subnetDeletionReview = null;
+        function openSubnetDeletionReview(markup) {
+            const content = document.getElementById('modal-content');
+            const container = document.getElementById('modal-container');
+            let editor = null;
+            if (!container.classList.contains('hidden') && content.querySelector('form[data-form-action="subnet"]')) {
+                const draft = document.createDocumentFragment();
+                editor = {draft, className: content.className, containerClass: container.className,
+                    scrollTop: content.scrollTop, trigger: document.activeElement};
+                draft.append(...content.childNodes);
+            }
+            openIpamModal(markup);
+            subnetDeletionReview = {editor, heading: content.querySelector('h2'), saving: false};
+        }
+
         function showDeletionBlockedNotice(subnet,block,rows,blockedIps){
-    openIpamModal(renderInterfaceTemplate("shared/show-deletion-blocked-notice-1",[escapeHtml(subnet.name),escapeHtml(subnet.cidr),escapeHtml(String(subnet.vlan??'None')),escapeHtml(block?.name||'Unassigned'),blockedIps.length,rows]));
+    openSubnetDeletionReview(renderInterfaceTemplate("shared/show-deletion-blocked-notice-1",[escapeHtml(subnet.name),escapeHtml(subnet.cidr),escapeHtml(String(subnet.vlan??'None')),escapeHtml(block?.name||'Unassigned'),blockedIps.length,rows]));
 }
 
         function confirmInventoryDeletion(subnet,isNetwork,block,deps,deviceRows,subId){
-    openIpamModal(renderInterfaceTemplate("shared/confirm-inventory-deletion-3",[isNetwork?'Subnet':'IP Address Block',escapeHtml(subnet.name),escapeHtml(subnet.cidr),isNetwork?renderInterfaceTemplate("shared/confirm-inventory-deletion-1",[escapeHtml(String(subnet.vlan??'Not assigned'))]):'',escapeHtml(block?.name||'Unassigned'),deps.devices.length?renderInterfaceTemplate("shared/confirm-inventory-deletion-2",[deps.devices.length,deviceRows]):'<p class="ipam-modal-note">No device assignments will be changed.</p>',escapeHtml(subId),deps.devices.length?'Move Devices & Delete Subnet':isNetwork?'Delete Subnet':'Delete IP Address Block']));
+    openSubnetDeletionReview(renderInterfaceTemplate("shared/confirm-inventory-deletion-3",[isNetwork?'Subnet':'IP Address Block',escapeHtml(subnet.name),escapeHtml(subnet.cidr),isNetwork?renderInterfaceTemplate("shared/confirm-inventory-deletion-1",[escapeHtml(String(subnet.vlan??'Not assigned'))]):'',escapeHtml(block?.name||'Unassigned'),deps.devices.length?renderInterfaceTemplate("shared/confirm-inventory-deletion-2",[deps.devices.length,deviceRows]):'<p class="ipam-modal-note">No device assignments will be changed.</p>',escapeHtml(subId),deps.devices.length?'Move Devices & Delete Subnet':isNetwork?'Delete Subnet':'Delete IP Address Block']));
 }
 
         function showSubnetDeletionBlocked(subnet, blockedIps) {
@@ -4150,15 +4165,21 @@ function openSubnetModal(subnetId = null) {
         }
 
         let pendingSubnetDeletion = null;
-        function confirmDeleteSubnet(subId) {
+        async function confirmDeleteSubnet(subId) {
+            const review = subnetDeletionReview;
+            const confirmation = document.querySelector('#modal-container:not(.hidden) [data-action="confirm-delete-subnet"]');
+            if (!review || review.saving || !confirmation || confirmation.disabled || confirmation.dataset.id !== subId) return;
             // Revalidate on confirmation: no stale or changed dependency preview may be applied.
             const subnet = appState.subnets.find(s => s.id === subId);
-            if (!subnet) { closeModal(true); return; }
-            const confirmation = document.querySelector('[data-action="confirm-delete-subnet"]');
-            if (!confirmation || confirmation.dataset.id !== subId) return;
+            if (!subnet) {
+                pendingSubnetDeletion = null;
+                confirmation.disabled = true;
+                showToast('Subnet no longer exists. Deletion cancelled; please review again.', 'error');
+                return;
+            }
             const deps = getDevicesAndIpAllocationsInSubnet(subnet);
             const domain = subnet.parentId || '__unassigned__';
-            const linked = (!subnet.kind || subnet.kind === 'network') ? appState.vlans.filter(v =>
+            const linked = (!subnet.kind || subnet.kind === 'network') && subnetHasVlan(subnet) ? appState.vlans.filter(v =>
                 Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain
             ) : [];
             const currentSignature = JSON.stringify({
@@ -4169,13 +4190,24 @@ function openSubnetModal(subnetId = null) {
             });
             if (!pendingSubnetDeletion || pendingSubnetDeletion.subId !== subId || pendingSubnetDeletion.previewSignature !== currentSignature) {
                 pendingSubnetDeletion = null;
-                closeModal(true);
+                confirmation.disabled = true;
                 showToast('Subnet or dependent records changed after preview. Deletion cancelled; please review again.', 'error');
                 return;
             }
             pendingSubnetDeletion = null;
-            closeModal(true);
-            deleteSubnetCommit(subId);
+            confirmation.disabled = true;
+            review.saving = true;
+            try {
+                if (await deleteSubnetCommit(subId)) {
+                    if (subnetDeletionReview === review && review.heading.isConnected) {
+                        subnetDeletionReview = null;
+                        closeModal(true);
+                    }
+                    renderContent();
+                }
+            } finally {
+                review.saving = false;
+            }
         }
 
         async function deleteSubnetCommit(subId) {
@@ -4200,12 +4232,13 @@ function openSubnetModal(subnetId = null) {
                 return;
             }
             const expectedDevices = deps.devices.map(device => ({id:device.id, ip:device.primaryIp}));
-            if (!ipamPersistenceBridge || !await ipamPersistenceBridge.deleteSubnet(subId, expectedDevices, deps.allocations)) {
+            if (!ipamPersistenceBridge) {
                 showToast('Subnet was not deleted; previous inventory is unchanged.', 'error');
-                return;
+                return false;
             }
+            if (!await ipamPersistenceBridge.deleteSubnet(subId, expectedDevices, deps.allocations)) return false;
             selectedSubnetId = appState.subnets[0]?.id || '';
-            renderContent();
+            return true;
         }
 
         async function deleteVlan(vId) {
@@ -4460,6 +4493,20 @@ function openIpModal(ip) {
             });
         }
         function closeModal(force = false, onClosed = null, discard = false) {
+            if (subnetDeletionReview) {
+                if (subnetDeletionReview.saving) return;
+                const {editor} = subnetDeletionReview;
+                subnetDeletionReview = pendingSubnetDeletion = null;
+                if (editor) {
+                    const content = document.getElementById('modal-content');
+                    content.replaceChildren(editor.draft);
+                    content.className = editor.className;
+                    document.getElementById('modal-container').className = editor.containerClass;
+                    content.scrollTop = editor.scrollTop;
+                    editor.trigger?.focus({preventScroll:true});
+                    return;
+                }
+            }
             if(document.querySelector('#modal-container:not(.hidden) [data-supplier-form][data-saving="true"]'))return;
             const dismissedTicket = document.querySelector('#modal-container:not(.hidden) .service-desk-dialog');
             if (dismissedTicket?.dataset.saving === 'true') return;
@@ -4541,6 +4588,7 @@ function openIpModal(ip) {
         }
 
         function openModal(htmlContent) {
+            if (subnetDeletionReview) subnetDeletionReview = pendingSubnetDeletion = null;
             const container = document.getElementById('modal-container');
             const content = document.getElementById('modal-content');
             if (container.classList.contains('hidden')) modalReturnFocus = document.activeElement;
@@ -7946,11 +7994,15 @@ function openIpModal(ip) {
             closeModal(true); renderContent();
         }
 
-        async function deleteDevice(deviceId) {
-            if (!devicePersistenceBridge) return;
+        async function deleteDevice(deviceId, origin = null) {
+            if (!devicePersistenceBridge || origin?.disabled) return;
+            const detailsOpen = () => origin?.isConnected && origin.closest('#modal-container:not(.hidden)');
+            if (origin) origin.disabled = true;
+            try {
             try { await devicePersistenceBridge.reserveForDelete(deviceId); }
             catch (error) { showToast(error.message, 'error'); return; }
             try {
+            if (origin && !detailsOpen()) return;
             const device=getDeviceById(deviceId);
             if (!device) { showToast('Device no longer exists.', 'error'); return; }
             const hostedDependants=appState.devices.filter(d=>d.id!==deviceId&&d.virtualHostId===deviceId);
@@ -7965,6 +8017,7 @@ function openIpModal(ip) {
                     return showToast('Inventory changed while reviewing guests. Please try again.','error');
                 }
             }
+            if (origin && !detailsOpen()) return;
             const related=Object.keys(appState.ipAllocations).filter(ip=>appState.ipAllocations[ip]?.deviceId===deviceId);
             const reserved=Object.keys(appState.ipAllocations).filter(ip=>appState.ipAllocations[ip]?.reservedForDeviceId===deviceId);
             const message=`Delete device ${device.name}?\n\nPrimary IP: ${device.primaryIp||'none'}\nLinked IPAM records: ${related.length}\nOther reservations: ${reserved.length}\nRack: ${device.rackId?'mounted':'not mounted'}\n\n${hostedDependants.length} hosted virtual machines will be migrated as selected.\n\nThis cannot be undone.`;
@@ -7980,8 +8033,13 @@ function openIpModal(ip) {
             }
             for(const ip of reserved)if(appState.ipAllocations[ip])appState.ipAllocations[ip].reservedForDeviceId='';
             appState.devices=appState.devices.filter(d=>d.id!==deviceId);
-            await devicePersistenceBridge.remove(before, deviceId);
+            const deleted = await devicePersistenceBridge.remove(before, deviceId);
+            if (deleted && detailsOpen()) closeModal(true);
+            return deleted;
             } finally { await devicePersistenceBridge.cancelDelete(deviceId); }
+            } finally {
+                if (origin?.isConnected) origin.disabled = false;
+            }
         }
 
         // one purpose per settings section; existing handlers remain unchanged.
@@ -9361,7 +9419,7 @@ function openIpModal(ip) {
                 case 'view-hosted-virtual-machine': openDeviceDetailView(id); break;
                 case 'edit-device-from-details': openDeviceModal(id); break;
                 case 'duplicate-device-from-details': closeModal(); duplicateDevice(id); break;
-                case 'delete-device-from-details': closeModal(); deleteDevice(id); break;
+                case 'delete-device-from-details': deleteDevice(id,target); break;
                 case 'navigate-to-device-rack': navigateToDeviceRack(id); break;
                 case 'duplicate-device': duplicateDevice(id); break;
                 case 'delete-device': deleteDevice(id); break;
@@ -10697,7 +10755,9 @@ void (async () => {
         showToast('Subnet deleted.');
         return true;
       } catch(error) {
-        showToast(error.message,'error');
+        // Refresh the inventory for a new review, but keep the failed review open.
+        try { await refreshCentralInventory(false); } catch {}
+        showToast(error.message + ' Please review the subnet again.', 'error');
         return false;
       } finally { pendingSave=false; }
     },
@@ -11055,7 +11115,11 @@ void (async () => {
     activeDelete = {deviceId,revision:reservation.revision};
   }
   async function removeDevice(beforeJson,deviceId) {
-    if (pendingSave) return false;
+    if (pendingSave) {
+      appState=JSON.parse(beforeJson);
+      showToast('Another save is in progress. Device was not deleted.', 'error');
+      return false;
+    }
     pendingSave = true;
     try {
       if (!activeDelete || activeDelete.deviceId!==deviceId)

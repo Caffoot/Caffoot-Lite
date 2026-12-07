@@ -278,10 +278,16 @@ async function checkVirtualMachines({page, context, address}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   const beforeDelete = await state(page);
-  await page.evaluate(() => deleteDevice('visual-device-0'));
+  await page.evaluate(() => {switchTab('devices'); openDeviceDetailView('visual-device-0');});
+  const details = page.locator('.device-details-dialog');
+  const deleteButton = details.locator('[data-action="delete-device-from-details"]');
+  await deleteButton.click();
+  await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('No other eligible Hypervisor'));
+  await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
   assert.equal(await page.locator('#hypervisor-selection-dialog').count(), 0);
-  assert.match(await page.locator('#toast-message').textContent(), /No other eligible Hypervisor/);
+  assert.ok(await details.isVisible());
   assert.deepEqual((await state(page)).devices, beforeDelete.devices);
+  await page.getByRole('button', {name: 'Close device details', exact: true}).click();
   await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
   await page.locator('#device-editor-form').waitFor();
   await page.locator('#dev-deployment').selectOption('virtual');
@@ -316,6 +322,32 @@ async function checkVirtualMachines({page, context, address}) {
   assert.equal(vm.status, 'Powered Off');
   assert.equal(vm.virtualPlatform, 'KVM');
   assert.equal(vm.previousVirtualHosts.at(-1).hostId, 'visual-device-0');
+
+  // Exercise the actual Details action after the guest has moved away.
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(() => openDeviceDetailView('visual-device-0'));
+  const beforeRemoval = await state(page);
+  page.once('dialog', dialog => dialog.dismiss());
+  await deleteButton.click();
+  await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
+  assert.ok(await details.isVisible());
+  assert.deepEqual((await state(page)).devices, beforeRemoval.devices);
+
+  await page.route('**/api/devices/delete', route => route.fulfill({status: 409, json: {error: 'Fictional deletion conflict'}}));
+  page.once('dialog', dialog => dialog.accept());
+  await deleteButton.click();
+  await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('Fictional deletion conflict'));
+  await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
+  assert.ok(await details.isVisible());
+  const rejected = await state(page);
+  assert.deepEqual(rejected.devices, beforeRemoval.devices);
+  assert.deepEqual(rejected.ipAllocations, beforeRemoval.ipAllocations);
+  await page.unroute('**/api/devices/delete');
+
+  page.once('dialog', dialog => dialog.accept());
+  await deleteButton.click();
+  await persisted(page, inventory => !inventory.devices.some(item => item.id === 'visual-device-0'), 'Host deletion');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
 }
 
 async function checkDevices(session) {

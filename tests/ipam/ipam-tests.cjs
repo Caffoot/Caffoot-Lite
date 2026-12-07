@@ -47,9 +47,14 @@ async function checkIpam(session) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.equal((await state(page)).ipAllocations['10.80.0.2'].status, 'Reserved');
-  await page.evaluate(id => {switchTab('ipam'); deleteSubnet(id);}, subnet.id);
+  await page.evaluate(id => {switchTab('ipam'); openSubnetModal(id);}, subnet.id);
+  await page.locator('#sub-name').fill('Unsaved subnet name');
+  await page.locator('[data-action="delete-subnet"]').click();
   assert.equal(await page.locator('[data-action="confirm-delete-subnet"]').count(), 0);
   assert.match(await page.locator('#modal-content').innerText(), /10\.80\.0\.2/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved subnet name');
+  assert.equal((await state(page)).subnets.find(item => item.id === subnet.id).name, 'Fictional LAN');
   await page.evaluate(() => closeModal(true));
   // Individual address editing keeps the notes and protects the gateway.
   await page.evaluate(() => openIpModal('10.80.0.2'));
@@ -87,6 +92,47 @@ async function checkIpam(session) {
   const vlan = batch.vlans.find(item => item.vlanId === 81);
   await page.evaluate(id => deleteVlan(id), vlan.id);
   assert.ok((await state(page)).vlans.some(item => item.id === vlan.id));
+
+  // A cancellable, empty subnet exercises the real deletion review without altering other records.
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  const emptySubnet = batch.subnets.find(item => item.cidr === '10.81.1.0/24');
+  await page.evaluate(id => openSubnetModal(id), emptySubnet.id);
+  const deleteButton = page.locator('[data-action="delete-subnet"]');
+  const confirmation = page.locator('[data-action="confirm-delete-subnet"]');
+  await page.locator('#sub-name').fill('Unsaved batch name');
+  await deleteButton.click();
+  await confirmation.waitFor();
+  await page.getByRole('button', {name: 'Cancel', exact: true}).click();
+  assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved batch name');
+  assert.deepEqual((await state(page)).subnets, batch.subnets);
+
+  await deleteButton.click();
+  await confirmation.waitFor();
+  await page.evaluate(id => {appState.subnets.find(item => item.id === id).name = 'Changed since preview';}, emptySubnet.id);
+  await confirmation.click();
+  assert.ok(await confirmation.isVisible());
+  assert.ok(await confirmation.isDisabled());
+  assert.match(await page.locator('#toast-message').textContent(), /changed after preview/);
+  assert.deepEqual((await state(page)).subnets, batch.subnets);
+  await page.evaluate(id => {appState.subnets.find(item => item.id === id).name = 'Fictional Batch 1';}, emptySubnet.id);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved batch name');
+
+  await page.route('**/api/ipam/subnets/delete', route => route.fulfill({status: 409, json: {error: 'Fictional subnet conflict'}}));
+  await deleteButton.click();
+  await confirmation.click();
+  await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('Fictional subnet conflict'));
+  assert.ok(await confirmation.isVisible());
+  assert.ok(await confirmation.isDisabled());
+  assert.deepEqual((await state(page)).subnets, batch.subnets);
+  await page.unroute('**/api/ipam/subnets/delete');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved batch name');
+
+  await deleteButton.click();
+  await confirmation.click();
+  await persisted(page, inventory => !inventory.subnets.some(item => item.id === emptySubnet.id), 'Subnet deletion');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
 }
 
 module.exports.runNative = () => run(checkNativeIpam);
