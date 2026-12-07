@@ -15,6 +15,14 @@ async function checkNativeIpam({page}) {
   await page.locator('#sub-purpose').selectOption('LAN');
   assert.notEqual(await page.locator('#sub-gw').getAttribute('required'), null);
   await page.locator('#modal-content [data-action="cancel-subnet-modal"]').first().click();
+  await page.getByRole('tab', {name: 'IP Addresses', exact: true}).click();
+  const summary = page.locator('#ipam-network-identity .ipam-network-details');
+  await summary.waitFor();
+  assert.deepEqual(await summary.locator('dt').allTextContents(), ['Purpose', 'Gateway', 'IP Address Block', 'Subnet Mask', 'Usable Range']);
+  assert.equal(await summary.locator('dd').count(), 5);
+  assert.ok((await summary.locator('dd').allTextContents()).every(value => value.trim()));
+  assert.equal(await summary.locator('dd').first().evaluate(value => getComputedStyle(value).fontSize), '14px');
+  assert.ok(await page.locator('#ipam-util [role="progressbar"]').isVisible());
 }
 
 async function checkIpam(session) {
