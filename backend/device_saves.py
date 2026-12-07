@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
-from .device_addresses import prepare_device_address, is_basic_address
+from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
 from .device_rack_fields import prepare_device_rack_fields
 from .device_storage import validate_device_storage
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
@@ -242,6 +242,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
         record = prepare_device_rack_fields(connection, record, previous)
         record = prepare_device_address(connection, account_id, record, previous)
+        record = prepare_device_dhcp(connection, account_id, record, previous, candidate)
         validate_device_storage(record, previous)
         changed = {key for key in set(previous) | set(record)
                    if previous.get(key) != record.get(key)}
@@ -393,6 +394,7 @@ def create_device_in_transaction(connection, account_id, record):
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
     candidate = reconstruct_inventory(connection)
+    record = prepare_device_dhcp(connection, account_id, record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")
     _validate_vm_record(candidate["devices"], record)

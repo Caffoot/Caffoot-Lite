@@ -3,13 +3,13 @@
 Returns diagnostics in the exact source stage order. This is not an import
 approval or persistence API.
 """
-from backend.device_addresses import is_basic_address, basic_address_errors
+from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors
 from backend.inventory import RECOGNISED_MOUNTS
 from backend.shelf_associations import validate_device_shelf_association
 from backend.ipam_validation import ip_belongs_to_subnet
 from backend.normalisation_pipeline import _valid_supported_cidr
 from backend.normalisation_validation import _number, _valid_ipv4
-from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types
+from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types, validate_dhcp_pools
 
 
 def validate_detached_application_state(candidate, *, allow_basic=False):
@@ -20,6 +20,11 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
     racks = candidate["racks"]
     errors.extend(validate_subnet_hierarchy(subnets))
     errors.extend(validate_subnet_types(subnets))
+    if allow_basic:
+        errors.extend(validate_dhcp_pools(candidate))
+    elif any("dhcpPool" in subnet for subnet in subnets) or any(
+            "dhcpAssigned" in device or "dhcpSubnetId" in device for device in devices):
+        errors.append("DHCP configuration is not supported in published v1.3.3 imports")
     subnet_ids, vlan_numbers, device_ids, primary_ips = set(), set(), set(), set()
 
     for subnet in subnets:
@@ -64,6 +69,8 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
             )
         if device.get("location") == "Blank":
             errors.append(f"Device {name} still uses the retired Blank location.")
+        if allow_basic:
+            errors.extend(dhcp_device_errors(device, candidate))
         ip = device.get("primaryIp")
         basic = allow_basic and is_basic_address(device)
         if 'primaryIpMode' in device:

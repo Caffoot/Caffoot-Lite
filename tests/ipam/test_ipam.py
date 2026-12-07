@@ -90,6 +90,45 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(state['devices'][0]['primaryIp'], '')
         self.assertEqual(state['ipAllocations'], {})
 
+    def test_documented_dhcp_pool_and_device_association(self):
+        pool = {'mode': 'custom', 'from': '10.64.0.100', 'to': '10.64.0.200'}
+        configured = dict(self.network, dhcpPool=pool)
+        record = dict(id='dhcp', name='DHCP workstation', type='Desktop',
+                      mountType='Desktop', primaryIp='', location='Office',
+                      dhcpAssigned=True, dhcpSubnetId='network')
+        self.save_subnets(configured)
+        create_device(self.database, self.owner, record)
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(state['subnets'][0]['dhcpPool'], pool)
+        self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
+        self.assertIs(state['devices'][0]['dhcpAssigned'], True)
+        self.assertEqual(state['ipAllocations'], {})
+        self.reject_unchanged(ValueError, delete_subnet_with_dependencies,
+                              self.database, self.owner, 'network', [], [])
+        for address in ['10.64.0.100', '10.64.0.200']:
+            self.reject_unchanged(ValueError, change_independent_allocation,
+                                  self.database, self.owner, address, {'status': 'Reserved'})
+        self.reject_unchanged(ValueError, change_bulk_allocations, self.database,
+                              self.owner, [dict(ip='10.64.0.150', record={'status': 'Reserved'})])
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                              dict(id='static', name='Static conflict', type='Desktop',
+                                   mountType='Desktop', location='Office', primaryIp='10.64.0.150'))
+        change_independent_allocation(self.database, self.owner, '10.64.0.150',
+                                      {'status': 'Available', 'notes': 'Keep'})
+        change_independent_allocation(self.database, self.owner, '10.64.0.20',
+                                      {'status': 'Reserved'})
+        self.reject_unchanged(ValueError, self.save_subnets,
+                              dict(self.network, dhcpPool={'mode': 'all'}))
+        for start, end in [('10.64.0.1', '10.64.0.20'), ('10.64.0.200', '10.64.0.100'),
+                           ('10.64.0.100', '10.64.1.1')]:
+            self.reject_unchanged(ValueError, self.save_subnets,
+                                  dict(self.network, dhcpPool={'mode': 'custom', 'from': start, 'to': end}))
+        self.save_subnets(self.network)
+        state = reconstruct_inventory(self.database)
+        self.assertNotIn('dhcpPool', state['subnets'][0])
+        self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
+        self.assertEqual(state['ipAllocations']['10.64.0.150']['notes'], 'Keep')
+
     def test_repair_preview_and_explicit_basic_address_link(self):
         record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Desktop',
                       primaryIp='10.64.0.10', location='Office')

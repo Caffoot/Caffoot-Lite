@@ -15,7 +15,7 @@ _DEVICE_DIFFERENCE_FIELDS = frozenset((
     "name", "type", "status", "location", "manufacturer", "model",
     "assetTag", "serialNumber", "mountType", "rackId", "rackUStart",
     "rackUEnd", "rackUHeight", "face", "rackShelfAccessoryId", "virtualHostId",
-    "virtualPlatform", "primaryIp", "ipReserved",
+    "virtualPlatform", "primaryIp", "ipReserved", "dhcpAssigned", "dhcpSubnetId",
 ))
 # Restrict new IPAM/Rack before-and-after snapshots to structural identifiers.
 # Exclude notes, descriptions, passwords, private data and arbitrary extensions.
