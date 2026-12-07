@@ -47,7 +47,7 @@ html.dark :is(#app,#modal-container) :is(.iconwrap,.stat-icon,.metric-ico,.num,.
 html.dark :is(#app,#modal-container) :is(.iconwrap.orange,.metric-ico.orange,.device-review-panel .mini-icon) {background:var(--theme-warning-bg);color:var(--theme-warning-text);}
 html.dark :is(#app,#modal-container) :is(.iconwrap.green,.metric-ico.green) {background:var(--theme-good-bg);color:var(--theme-good-text);}
 html.dark :is(#app,#modal-container) :is(.db-bar,.intelligence-track,.ipam-progress,.rack-directory-item .rack-bar,.rack-util-bar,.bartrack) {background:var(--theme-disabled);}
-html.dark :is(#app,#modal-container) :is(.device-ip,.inline-link,.textlink,.rack-back,.rack-card-action,.ipam-overview-group .go,.action-link,.device-review-eyebrow,.email-template-settings .var-token,.ipam-modal-head .eyebrow) {color:var(--theme-link);}
+html.dark :is(#app,#modal-container) :is(.device-ip,.inline-link,.textlink,.rack-back,.rack-card-action,.ipam-overview-group .go,.action-link,.device-review-eyebrow,.email-template-settings .var-token,.ipam-modal-head .eyebrow,.rack-modal-top .eyebrow,.service-desk-field > span) {color:var(--theme-link);}
 html.dark :is(#app,#modal-container) :is(.device-review-dialog,.device-review-body) {background:var(--canvas);color:var(--ink);}
 html.dark #modal-container .device-review-dialog {border-color:var(--line);}
 html.dark #modal-container :is(.ipam-modal-head,.catalog-manager-list,.catalog-manager-row) {border-color:var(--line);}
@@ -73,21 +73,22 @@ html.dark .caffoot-search-options button:is(:hover,:focus-visible,[aria-selected
 /* Readable Light Mode secondary text on the audited light surfaces. */
 html:not(.dark) :is(#app,#modal-container) :is(
  .header p,.formhint,.switch-row small,.device-review-facts dt,
+ .device-review-sub,.device-review-panel p:not(:where(.service-desk-message-text,.device-review-warning,.device-review-warning *,.device-review-danger,.device-review-danger *)),.device-review-field small,.device-review-checkbox small,
  .crumb,.footer,.sub,.section-heading p,.smalltag,.import-body,
  .db-metric small,.db-muted:not(:where([data-action="open-alert"] *)),.db-empty-note,.db-badge:not(:where(.db-good,.db-warning)),.db-progress-title strong,.db-legend>div,
  .intelligence-heading p,.intelligence-metric .metric-caption,.intelligence-card-head p,
  .device-toolbar-head p,.device-results-head p,.device-table th,.device-detail,.device-empty,.device-chip.vm,.device-status.retired,
  .catalog-intro p,.catalog-card-top p,.record-main p,.catalog-count,.catalog-aside-note,.catalog-pill:not(:where(.pill-custom,.pill-archived)),.catalog-archived>p,
- .ipam-stat small,.ipam-stat span,.ipam-card p,.ipam-util-numbers small,.ipam-result-text,.ipam-block-head small,.ipam-overview-group small,.ipam-mini-badge,.ipam-legend .available,.ipam-legend .assigned,.ipam-field small,
- .racks-hub-bar p,.rack-note,.rack-stat .metric-name,.rack-stat small,.rack-directory-item .rack-small,.rack-detail-title p,.rack-detail-controls label,.rack-elev-top .muted,.rack-card p,.rack-util-label small,.rack-kv span,.rack-other-device small,
- .list-header,.userdesc,.list-footer,.stathead,.statfoot,.photo-hint,.info-row label,.section-label,.profile-preview-note,.note-row,.modal-head p,
+ .ipam-stat small,.ipam-stat span,.ipam-card p,.ipam-util-numbers small,.ipam-result-text,.ipam-block-head small,.ipam-overview-group small,.ipam-mini-badge,.ipam-legend .available,.ipam-legend .assigned,.ipam-field small,.ipam-modal-explain:not(:where(.warn)),.ipam-modal-note,
+ .racks-hub-bar p,.rack-note,.rack-stat .metric-name,.rack-stat small,.rack-directory-item .rack-small,.rack-detail-title p,.rack-detail-controls label,.rack-elev-top .muted,.rack-card p,.rack-util-label small,.rack-kv span,.rack-other-device small,.rack-modal p:not(:where(.eyebrow,.rack-warn,.rack-warn *)),.rack-modal-info:not(:where(.rack-warn)),
+ .list-header,.userdesc,.list-footer,.stathead,.statfoot,.photo-hint,.info-row label,.section-label,.profile-preview-note,.note-row,.modal-head p,:where(#staff-record-form) .optional,
  .mini-tag,.steps p,.help-strip,.card-copy,.muted-note,.toggle-settings span:not(:where(.toggle-slider)),.future-item span,.optional-features-panel .panel-heading p,
  .personal-card .card-head p,.pill,.username-help,.locked-username span,.summary-line span,.soft-card p,.tiny,.guide-item p,
  .audit-stat .label,.audit-stat .hint,.preview-side,.audit-table th,.audit-table .secondary,.audit-table .event-note,.audit-footer,.asset-item small,.timeline .subtitle,.coverage-card p,.coverage-group p,.coverage-row small
 ):not(:where(#sidebar *,.rack-elevation *)) {color:var(--muted);}
 /* Preserve the existing active and hover treatments of navigation controls. */
 html:not(.dark) :is(#app,#modal-container) :is(
- .subnav button,.tab,.audit-tab,.ipam-tab,.racks-tab,.intelligence-pills button,.rack-subtabs button,.rack-face-control button
+ .subnav button,.tab,.audit-tab,.device-review-tab,.ipam-tab,.racks-tab,.intelligence-pills button,.rack-subtabs button,.rack-face-control button
 ):not(.active,[aria-selected=true],[aria-current=page],[aria-pressed=true]):not(:where(:disabled,.intelligence-pills button:hover)) {color:var(--muted);}
 
 /* Light Mode form boundaries: preserve focus, error and specialised control styling. */
@@ -97,7 +98,7 @@ html:not(.dark) :is(#app,#modal-container) .device-search:not(:where(input,selec
 html:not(.dark) :is(#app,#modal-container) .setting-field input::placeholder {color:var(--muted);opacity:1;}
 
 /* Keep the existing semantic backgrounds and strengthen their text contrast. */
-html:not(.dark) :is(#app,#modal-container) :is(.eyebrow,.db-warning,.device-status.maintenance,.ipam-chip,.ipam-legend .reserved,.ipam-overview-group .go,.rack-card-action,.rack-back,.rack-height-picker button.active,.step-index,.email-template-settings .var-token,.inline-link,.coverage-status:not(:where(.current)),.audit-warn):not(:where(#sidebar *,.rack-elevation *)) {color:#ad5010;}
+html:not(.dark) :is(#app,#modal-container) :is(.eyebrow,.device-review-eyebrow,.db-warning,.device-status.maintenance,.ipam-chip,.ipam-legend .reserved,.ipam-overview-group .go,.rack-card-action,.rack-back,.rack-height-picker button.active,.step-index,.email-template-settings .var-token,.inline-link,.coverage-status:not(:where(.current)),.audit-warn):not(:where(#sidebar *,.rack-elevation *)) {color:#ad5010;}
 html:not(.dark) :is(#app,#modal-container) :is(.db-good,.device-status:not(.retired,.maintenance),.email-template-settings .chip-status.ready,.security-band,.act-badge.created,.coverage-status.current) {color:#266c52;}
 html:not(.dark) :is(#app,#modal-container) .device-detail {--theme-warning-text:#ad5010;}
 

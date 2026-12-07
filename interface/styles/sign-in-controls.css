@@ -36,6 +36,7 @@ html.dark :is(.primary,#auth-live-screen .panel button):disabled {background:#34
 html.dark .form-foot a {color:#ffb77d;}
 html.dark .eyebrow {color:#ed8532;}
 html:not(.dark) .form-side :is(.subtitle,.app-version,.form-foot) {color:#4e6981;}
+html:not(.dark) .form-side #recovery-message.small:not(.status) {color:#4e6981;}
 html:not(.dark) .form-side .eyebrow {color:#ad5010;}
 html:not(.dark) .form-side :is(.field input,#auth-live-screen .panel input):not(:where(:disabled,:focus,[aria-invalid=true],[type=hidden],[type=checkbox],[type=radio],[type=file],[type=color])) {border-color:#72869a;}
 html:not(.dark) .form-side :is(.field input,#auth-live-screen .panel input)::placeholder {color:#4e6981;opacity:1;}
