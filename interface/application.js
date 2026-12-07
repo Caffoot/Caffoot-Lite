@@ -3751,6 +3751,7 @@ function openSubnetModal(subnetId = null) {
                 id: existingSubnet?.id || 'sub_' + Date.now(),
                 cidr, name, description, ...(purpose?{purpose}:{}), ...(vlanIdVal!==null?{vlan:existingSubnet&&Number(existingSubnet.vlan)===vlanIdVal?existingSubnet.vlan:vlanIdVal}:{}), ...(gateway?{gateway}:{})
             };
+            if(!gateway&&existingSubnet?.gateway!=null&&existingSubnet.gateway!=='')delete proposedSubnet.gateway;
             const dhcpPool=readSubnetDhcpPool();
             if(dhcpPool){
                 proposedSubnet.dhcpPool=dhcpPool;
@@ -3766,7 +3767,6 @@ function openSubnetModal(subnetId = null) {
                 }
             }else delete proposedSubnet.dhcpPool;
             if(vlanIdVal===null&&existingSubnet?.vlan!=null&&existingSubnet.vlan!=='')delete proposedSubnet.vlan;
-            if(!gateway&&existingSubnet?.gateway!=null&&existingSubnet.gateway!=='')delete proposedSubnet.gateway;
             if (parentId) proposedSubnet.parentId = parentId;
             else if(existingSubnet?.parentId)delete proposedSubnet.parentId;
             const proposedSubnets = appState.subnets.filter(s => s.id !== proposedSubnet.id).concat(proposedSubnet);

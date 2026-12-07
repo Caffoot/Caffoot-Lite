@@ -3,7 +3,7 @@
 Returns diagnostics in the exact source stage order. This is not an import
 approval or persistence API.
 """
-from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors
+from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors, dhcp_relationships
 from backend.inventory import RECOGNISED_MOUNTS
 from backend.shelf_associations import validate_device_shelf_association
 from backend.ipam_validation import ip_belongs_to_subnet
@@ -54,6 +54,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
             )
         vlan_numbers.add(key)
 
+    relationships = dhcp_relationships(candidate) if allow_basic and any(d.get("dhcpAssigned") is True for d in devices) else None
     for device in devices:
         identifier = device.get("id")
         name = device.get("name", "undefined")
@@ -70,7 +71,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         if device.get("location") == "Blank":
             errors.append(f"Device {name} still uses the retired Blank location.")
         if allow_basic:
-            errors.extend(dhcp_device_errors(device, candidate))
+            errors.extend(dhcp_device_errors(device, candidate, relationships))
         ip = device.get("primaryIp")
         basic = allow_basic and is_basic_address(device)
         if 'primaryIpMode' in device:

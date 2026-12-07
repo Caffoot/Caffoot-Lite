@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
+from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_catalogue import change_device_catalogue
 from backend.device_handovers import device_handover_context, reassign_device
 from backend.device_saves import DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
@@ -84,6 +85,53 @@ class DeviceTests(unittest.TestCase):
         revision = self.reserve('desktop')
         self.assertTrue(delete_reserved_device(self.database, self.owner, 'desktop', revision))
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
+
+    def test_dhcp_assignment_preserves_addresses_and_permissions(self):
+        network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
+                       cidr='10.64.0.0/24', gateway='10.64.0.1')
+        change_ipam_subnet_and_vlan_records(self.database, self.owner,
+            [dict(collection='subnets', id='network', record=network)])
+        record = self.device(primaryIp='10.64.0.20', ipReserved=True)
+        revision = self.reserve('desktop')
+        cleared = dict(record, primaryIp='', ipReserved=False)
+        dynamic = dict(cleared, dhcpAssigned=True, dhcpSubnetId='network')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'desktop', revision, dynamic)
+        save_reserved_device(self.database, self.owner, 'desktop', revision, cleared)
+        revision = self.reserve('desktop')
+        for section in ('IPAM', 'Racks'):
+            self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+                                  'desktop', revision, dynamic, section=section)
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'desktop', revision, dict(dynamic, dhcpAssigned='true'))
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'desktop', revision, dict(dynamic, dhcpSubnetId='missing'))
+        save_reserved_device(self.database, self.owner, 'desktop', revision, dynamic)
+        state = reconstruct_inventory(self.database)
+        self.assertIs(state['devices'][0]['dhcpAssigned'], True)
+        self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
+        self.assertEqual(state['devices'][0]['primaryIp'], '')
+        self.assertEqual(state['ipAllocations']['10.64.0.20']['status'], 'Available')
+        self.assertFalse(state['ipAllocations']['10.64.0.20'].get('deviceId'))
+        allocations = state['ipAllocations']
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
+        self.database.commit()
+        self.device('unlinked', dhcpAssigned=True)
+        revision = self.reserve('desktop')
+        self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+                              'desktop', revision, cleared)
+        saved = dict(state['devices'][0], notes='Preserve the hidden network')
+        save_reserved_device(self.database, self.owner, 'desktop', revision, saved)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['dhcpSubnetId'], 'network')
+        self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='ipam'")
+        self.database.commit()
+        revision = self.reserve('desktop')
+        save_reserved_device(self.database, self.owner, 'desktop', revision, cleared)
+        state = reconstruct_inventory(self.database)
+        self.assertNotIn('dhcpAssigned', state['devices'][0])
+        self.assertNotIn('dhcpSubnetId', state['devices'][0])
+        self.assertEqual(state['ipAllocations'], allocations)
+        self.assertTrue(next(d for d in state['devices'] if d['id']=='unlinked')['dhcpAssigned'])
 
     def test_mounting_values_preserve_existing_records(self):
         # New desk and standalone shelf records and all retired historical values stay intact.

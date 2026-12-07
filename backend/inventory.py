@@ -231,6 +231,9 @@ def retain_protected_devices(connection, records):
          'JOIN device_assignments a ON a.id=e.device_assignment_id'),
         ('device_suppliers', 'Supplier association', 'SELECT device_id FROM device_suppliers'),
         ('device_lifecycle', 'Equipment Lifecycle record', 'SELECT device_id FROM device_lifecycle'),
+        ('inventory_devices', 'DHCP subnet association',
+         "SELECT id FROM inventory_devices WHERE json_type(record_json,'$.dhcpAssigned')='true' "
+         "AND json_type(record_json,'$.dhcpSubnetId')='text'"),
         ('service_desk_tickets', 'Service Desk ticket history',
          'SELECT device_id FROM service_desk_tickets WHERE device_id IS NOT NULL'),
         ('service_desk_tickets', 'Service Desk ticket history',

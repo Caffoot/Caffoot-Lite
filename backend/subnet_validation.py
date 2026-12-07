@@ -268,6 +268,8 @@ def validate_dhcp_pools(state):
             continue
         if bounds:
             pools.append(bounds)
+    if not pools:
+        return errors
 
     def in_pool(ip):
         number = _ip_number(ip)
