@@ -11,7 +11,7 @@ from .device_storage import validate_device_storage
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
 from .equipment_suppliers import device_supplier_values, write_device_supplier
-from .inventory import reconstruct_inventory
+from .inventory import reconstruct_inventory, shared_location_names
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access, feature_enabled
 from .service_desk_schema import has_service_desk_storage
@@ -203,6 +203,14 @@ def _persist_related_guests(connection, updates):
     return changes
 
 
+def validate_device_location(record, previous, state):
+    """Keep an unchanged location and check new choices against the saved catalogue."""
+    location = record.get("location")
+    if location != previous.get("location") and location not in (None, ""):
+        if not isinstance(location, str) or location not in shared_location_names(state):
+            raise ValueError("The selected Location Area has changed. Reopen the Device editor and select an available location.")
+
+
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
                          *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE):
     """Commit one reserved device change only if its original revision still matches."""
@@ -266,6 +274,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if (rack_placement_changed and
                     not can_access(connection, account_id, "Racks", edit=True)):
                 raise PermissionError("Racks edit permission required for rack placement changes")
+        validate_device_location(record, previous, candidate)
         require_selectable_device_type(connection, record.get('type'), previous.get('type'))
         _validate_device_identity_change(connection, previous, record)
         _validate_vm_record(candidate["devices"], record, previous)
@@ -394,6 +403,7 @@ def create_device_in_transaction(connection, account_id, record):
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
     candidate = reconstruct_inventory(connection)
+    validate_device_location(record, {}, candidate)
     record = prepare_device_dhcp(connection, account_id, record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")

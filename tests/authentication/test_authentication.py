@@ -26,8 +26,9 @@ from backend.mfa import code_at, new_secret, provisioning_uri, verify_code
 from backend.permissions import reset_user_password
 from backend.request_auth import authorised_mutation, csrf_for_session, logout
 from backend.schema import initialise_database
-from backend.server import Handler, validate_public_origin
-from backend.sessions import (PASSWORD_CHANGE_SECONDS, SESSION_SECONDS, PasswordChangeRequired,
+from backend.server import Handler, initialise_database as initialise_server_database, validate_public_origin
+from backend.sessions import (APPLICATION_RELEASE, PASSWORD_CHANGE_SECONDS, SESSION_SECONDS, PasswordChangeRequired,
+                              activate_application_release,
                               complete_password_change, login_session, session_account)
 
 
@@ -175,6 +176,76 @@ class AuthenticationTests(unittest.TestCase):
             change_own_password(self.database, self.owner, 'wrong', 'Changed password')
         self.assertEqual(session_account(self.database, token, now=self.now), self.owner)
         change_own_password(self.database, self.owner, self.password, 'Changed personal password')
+        self.assertIsNone(session_account(self.database, token, now=self.now))
+
+    def test_release_changes_revoke_sessions_but_same_release_restarts_retain_them(self):
+        self.enrol_owner()
+        staff = self.create_staff_account()
+
+        def sign_in():
+            return (
+                login_session(self.database, 'owner', self.password,
+                              mfa_code=code_at(self.secret, self.now), now=self.now),
+                login_session(self.database, 'staff', self.password, now=self.now),
+            )
+
+        def start_release(release):
+            with patch.multiple('backend.server', DB_PATH=self.path, APPLICATION_RELEASE=release):
+                initialise_server_database()
+
+        def verify_sessions(tokens, expected):
+            for token, account in zip(tokens, expected):
+                self.assertEqual(session_account(self.database, token, now=self.now), account)
+                self.assertEqual(authorised_mutation(
+                    self.database, session_cookie(token), self.origin, self.origin,
+                    csrf_for_session(token), now=self.now), account)
+
+        # A pre-v2.3 database has no release marker, even at the same schema.
+        self.assertEqual(self.database.execute('PRAGMA user_version').fetchone()[0], 0)
+        accounts = self.database.execute('SELECT * FROM accounts ORDER BY id').fetchall()
+        schema = self.database.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()
+        tokens = sign_in()
+        verify_sessions(tokens, (self.owner, staff))
+        start_release(APPLICATION_RELEASE)
+        verify_sessions(tokens, (None, None))
+        self.assertEqual(self.database.execute('SELECT count(*) FROM account_sessions').fetchone()[0], 0)
+        self.assertIsNone(login_session(self.database, 'owner', self.password, now=self.now))
+
+        tokens = sign_in()
+        start_release(APPLICATION_RELEASE)
+        verify_sessions(tokens, (self.owner, staff))
+        start_release('v2.3.1')
+        verify_sessions(tokens, (None, None))
+        newer = sign_in()
+        start_release('v2.3.1')
+        verify_sessions(newer, (self.owner, staff))
+        start_release(APPLICATION_RELEASE)
+        verify_sessions(newer, (None, None))
+        verify_sessions(tokens, (None, None))
+        restored = sign_in()
+        start_release(APPLICATION_RELEASE)
+        verify_sessions(restored, (self.owner, staff))
+        self.assertEqual(self.database.execute('SELECT * FROM accounts ORDER BY id').fetchall(), accounts)
+        self.assertEqual(self.database.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall(), schema)
+
+    def test_release_marker_and_revocation_are_atomic(self):
+        self.enrol_owner()
+        activate_application_release(self.database, APPLICATION_RELEASE)
+        marker = self.database.execute('PRAGMA user_version').fetchone()[0]
+        token = login_session(self.database, 'owner', self.password,
+                              mfa_code=code_at(self.secret, self.now), now=self.now)
+        self.database.execute(
+            "CREATE TRIGGER block_session_delete BEFORE DELETE ON account_sessions "
+            "BEGIN SELECT RAISE(ABORT, 'Fictional write failure'); END")
+        with self.assertRaises(sqlite3.IntegrityError):
+            activate_application_release(self.database, 'v2.3.1')
+        self.assertEqual(self.database.execute('PRAGMA user_version').fetchone()[0], marker)
+        self.assertEqual(session_account(self.database, token, now=self.now), self.owner)
+        self.database.execute('DROP TRIGGER block_session_delete')
+        with self.assertRaises(ValueError):
+            activate_application_release(self.database, 'development')
+        self.assertEqual(session_account(self.database, token, now=self.now), self.owner)
+        activate_application_release(self.database, 'v2.3.1')
         self.assertIsNone(session_account(self.database, token, now=self.now))
 
     def test_temporary_password_and_required_mfa(self):

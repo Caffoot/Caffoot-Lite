@@ -42,7 +42,9 @@ with sqlite3.connect(p) as db:
  stage_inventory(db,state)
  if profile=='placement':
   from backend.permissions import create_user
-  from backend.sessions import login_session
+  from backend.sessions import APPLICATION_RELEASE, activate_application_release, login_session
+  # The fixture represents an installation already running this release.
+  activate_application_release(db, APPLICATION_RELEASE)
   from backend.request_auth import csrf_for_session
   from backend.http_security import COOKIE_NAME
   owner=user

@@ -69,6 +69,13 @@ class ImportAndRecoveryTests(unittest.TestCase):
         candidate['devices'].append(copy.deepcopy(candidate['devices'][0]))
         with self.assertRaises(ValueError):
             prepare_published_export_review(self.raw(candidate))
+        malformed_status = dict(self.backup, subnets=[dict(id='office', name='Office LAN',
+            cidr='192.0.2.0/24', gateway='192.0.2.1')], ipAllocations={
+                '192.0.2.10': {'status': 'Unexpected status', 'notes': 'Recorded note'}
+            })
+        with self.assertRaisesRegex(ValueError, 'Invalid allocation status'):
+            prepare_published_export_review(self.raw(malformed_status))
+
 
     def test_server_owned_confirmation_and_atomic_replacement(self):
         drafts = ImportDrafts()
@@ -150,7 +157,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
                        cidr='10.64.0.0/24', gateway='10.64.0.1', dhcpPool={'mode':'all'})
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
-            [dict(collection='subnets', id='network', record=network)])
+            [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
         create_device(self.database, self.owner, dict(self.backup['devices'][0],
                       dhcpAssigned=True, dhcpSubnetId='network'))
         before = list(self.database.iterdump())

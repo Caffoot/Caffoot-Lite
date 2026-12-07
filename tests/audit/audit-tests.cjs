@@ -40,7 +40,7 @@ async function checkAudit({page}) {
       });
       assert.deepEqual(actual, ['18px', '13px', '12px', '15px', '19.5px', width <= 730 ? 'wrap' : 'nowrap',
         theme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(38, 61, 85)',
-        theme === 'dark' ? 'rgb(192, 205, 221)' : 'rgb(115, 136, 154)']);
+        theme === 'dark' ? 'rgb(192, 205, 221)' : 'rgb(78, 105, 129)']);
     }
   }
   await page.setViewportSize(viewport);

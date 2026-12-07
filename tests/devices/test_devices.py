@@ -90,7 +90,7 @@ class DeviceTests(unittest.TestCase):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
                        cidr='10.64.0.0/24', gateway='10.64.0.1')
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
-            [dict(collection='subnets', id='network', record=network)])
+            [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
         record = self.device(primaryIp='10.64.0.20', ipReserved=True)
         revision = self.reserve('desktop')
         cleared = dict(record, primaryIp='', ipReserved=False)
@@ -265,6 +265,17 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(projected['plannedReplacementDate'], '2025-02-28')
         self.assertEqual(projected['warrantyWarning'], 'upcoming')
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails'], details)
+
+    def test_device_location_selection_is_checked_against_current_catalogue(self):
+        change_device_catalogue(self.database, self.owner, 'location', 'add', '', 'Previous Office', [])
+        old = self.device('current')
+        change_device_catalogue(self.database, self.owner, 'location', 'rename', 'Previous Office', 'New Office', [])
+        self.reject_unchanged(ValueError, self.device, 'stale-new', location='Previous Office')
+        revision = self.reserve('current')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'current', revision, dict(old, location='Previous Office'))
+        save_reserved_device(self.database, self.owner, 'current', revision, dict(old, location='New Office'))
+        self.assertNotIn('Previous Office', reconstruct_inventory(self.database)['deviceLocations'])
 
     def test_shared_storage_configurations(self):
         boot = dict(source='independent', method='Hardware RAID', configuration='RAID 1',

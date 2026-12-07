@@ -1,5 +1,6 @@
 name: Application Backend Tests
 
+# Select the affected application sections for manual development testing.
 on:
   workflow_dispatch:
     inputs:

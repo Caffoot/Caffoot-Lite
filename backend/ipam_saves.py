@@ -5,7 +5,13 @@ from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import reconstruct_inventory
+from .ipam_validation import IP_ALLOCATION_STATUSES, _ip_number
 from .permissions import can_access
+
+
+def gateway_addresses(subnets):
+    """Compare gateways by IPv4 value, including historical spellings."""
+    return {_ip_number(subnet.get("gateway")) for subnet in subnets} - {None}
 
 
 def change_independent_allocation(connection, account_id, ip, record):
@@ -19,6 +25,10 @@ def change_independent_allocation(connection, account_id, ip, record):
         if not can_access(connection, account_id, "IPAM", edit=True):
             raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
+        if _ip_number(ip) in gateway_addresses(state["subnets"]):
+            raise ValueError("Gateway addresses are protected. Edit the network Device instead.")
+        if record is not None and record.get("status") not in IP_ALLOCATION_STATUSES:
+            raise ValueError("Choose Available, Assigned or Reserved for the IP allocation.")
         before = state["ipAllocations"].get(ip)
         if before and before.get("deviceId"):
             if (record is None or
@@ -76,7 +86,7 @@ def change_bulk_allocations(connection, account_id, changes):
         if not can_access(connection, account_id, "IPAM", edit=True):
             raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
-        gateways = {subnet.get("gateway") for subnet in state["subnets"]}
+        gateways = gateway_addresses(state["subnets"])
         primary_ips = {device.get("primaryIp") for device in state["devices"]}
         seen = set()
         updates = []
@@ -89,7 +99,7 @@ def change_bulk_allocations(connection, account_id, changes):
                 raise ValueError("Duplicate IPAM address in bulk operation")
             seen.add(ip)
             previous = state["ipAllocations"].get(ip)
-            if (ip in gateways or ip in primary_ips or
+            if (_ip_number(ip) in gateways or ip in primary_ips or
                     (previous and (previous.get("deviceId") or previous.get("status") == "Assigned")) or
                     record.get("deviceId") or record.get("status") not in ("Reserved", "Available")):
                 raise ValueError("Protected IP address " + ip + " cannot be changed in bulk")

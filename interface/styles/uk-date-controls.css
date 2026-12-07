@@ -115,7 +115,7 @@
 .caffoot-uk-date-weekdays {
   font-size: 11px;
   font-weight: 700;
-  color: var(--theme-secondary,#627f96);
+  color: var(--theme-secondary,var(--muted,#4e6981));
   padding: 3px 0 6px;
 }
 .caffoot-uk-date-day {
@@ -135,6 +135,10 @@
 .caffoot-uk-date-day.is-outside {
   color: var(--theme-secondary,#7c91a3);
   opacity: .6;
+}
+html:not(.dark) .caffoot-uk-date-day.is-outside:not(:disabled,.is-selected) {
+  color: var(--muted,#4e6981);
+  opacity: 1;
 }
 .caffoot-uk-date-day.is-today {
   border-color: #e77e2d;

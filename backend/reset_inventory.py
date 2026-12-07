@@ -143,7 +143,7 @@ def reset_inventory(connection, account_id, *, session_token):
             changes.insert(0, {'action': 'Deleted', 'kind': 'Service Desk',
                                'label': 'Service Desk ticket data', 'fields': []})
         connection.execute("DELETE FROM device_edit_reservations")
-        _write_detached(connection, clean)
+        _write_detached(connection, clean, clean_start=True)
         if connection.execute('PRAGMA foreign_key_check').fetchone() is not None:
             raise ValueError('Clean Start could not verify the remaining relationships. No data was cleared.')
         event = {

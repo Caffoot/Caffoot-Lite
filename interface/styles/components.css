@@ -333,6 +333,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .email-verification .btn{max-width:100%;white-space:normal}
 
 #modal-content .device-review-dialog .device-review-inline-tools .device-review-field input{height:38px;min-height:38px;padding:9px 11px;line-height:normal}
+#modal-content .device-review-dialog [data-review-picker="software"] .device-review-inline-tools>.device-review-smallbtn{align-self:flex-end;height:38px;min-height:38px;box-sizing:border-box}
 
 #open-inventory-section[hidden]{display:none!important}
 

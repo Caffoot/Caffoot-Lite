@@ -7,6 +7,9 @@ The published ipBelongsToSubnet uses parseSupportedIpv4Subnet (/23 through
 import re
 
 
+IP_ALLOCATION_STATUSES = ("Available", "Assigned", "Reserved")
+
+
 def _ip_number(value):
     if not isinstance(value, str):
         return None

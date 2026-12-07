@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
 from backend.email_templates import email_template_state, mutate_email_templates, read_email_branding, sample_email
 from backend.equipment_lifecycle import read_lifecycle_settings, save_lifecycle_settings
@@ -86,7 +87,14 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             save_inventory_setting(self.database, self.owner, 'installedSoftware', [dict(key='editor', label='x' * 101)])
         self.assertEqual(list(self.database.iterdump()), before)
-        create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop', mountType='Desktop', primaryIp=''))
+        subnet = dict(id='office', name='Office LAN', kind='network', purpose='LAN',
+                      cidr='192.0.2.0/24', gateway='192.0.2.1')
+        change_ipam_subnet_and_vlan_records(self.database, self.owner, [
+            dict(collection='subnets', id=subnet['id'], record=subnet, expected=None)
+        ], expected_vlans=[])
+        create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation',
+                      type='Desktop', mountType='Desktop', primaryIp='', dhcpAssigned=True,
+                      dhcpSubnetId=subnet['id']))
         accounts = self.database.execute('SELECT * FROM accounts').fetchall()
         history = self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()
         guards = self.database.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").fetchall()
@@ -94,6 +102,7 @@ class SettingsTests(unittest.TestCase):
             reset_inventory(self.database, 999, session_token=self.token)
         reset_inventory(self.database, self.owner, session_token=self.token)
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
+        self.assertEqual(reconstruct_inventory(self.database)['subnets'], [])
         self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
         self.assertEqual(session_account(self.database, self.token), self.owner)

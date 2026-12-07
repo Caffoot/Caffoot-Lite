@@ -21,8 +21,36 @@ SECTIONS = {"subnets": "IPAM", "vlans": "IPAM",
 UNCHANGED_LOCATION = object()
 
 
+class StaleIpamReview(ValueError):
+    """The current IPAM records no longer match the user's review."""
+
+
+def require_ipam_record_match(record, expected):
+    if expected != record:
+        raise StaleIpamReview("Subnet or VLAN records changed. Refresh and review them again.")
+
+
+def related_subnet_vlans(subnets, vlans):
+    """Include matching scoped VLANs and legacy VLANs with no recorded owner."""
+    keys = {(subnet.get("parentId") or "", _number(subnet["vlan"]))
+            for subnet in subnets if subnet and subnet.get("kind") != "container"
+            and subnet.get("vlan") not in (None, "")}
+    keys.update(("", number) for _, number in tuple(keys))
+    return [vlan for vlan in vlans
+            if (vlan.get("parentId") or "", _number(vlan.get("vlanId"))) in keys]
+
+
+def require_ipam_vlan_match(vlans, expected):
+    if (not isinstance(expected, list) or
+            any(not isinstance(vlan, dict) or not isinstance(vlan.get("id"), str) for vlan in expected)):
+        raise ValueError("Invalid expected VLAN records")
+    require_ipam_record_match(sorted(vlans, key=lambda vlan: vlan["id"]),
+                              sorted(expected, key=lambda vlan: vlan["id"]))
+
+
 def change_inventory_record(connection, account_id, collection, record_id, record,
-                            expected_location=UNCHANGED_LOCATION, new_location=None):
+                            expected_location=UNCHANGED_LOCATION, new_location=None, *,
+                            expected_record=None, expected_vlans=None):
     """Create, update or delete one source-shaped record without replacing other inventory."""
     section = SECTIONS.get(collection)
     if section is None or not can_access(connection, account_id, section, edit=True):
@@ -39,7 +67,17 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         previous_names = shared_location_names(state) if collection == "racks" else []
         records = state[collection]
         existing = next((item for item in records if item["id"] == record_id), None)
+        if collection in ("subnets", "vlans"):
+            require_ipam_record_match(existing, expected_record)
+            if collection == "subnets":
+                require_ipam_vlan_match(related_subnet_vlans((existing, record), state["vlans"]),
+                                       expected_vlans)
         if collection == "racks" and record is not None:
+            height = record.get("heightU")
+            previous_height = (existing or {}).get("heightU")
+            if existing is None or type(height) is not type(previous_height) or height != previous_height:
+                if type(height) is not int or not 1 <= height <= 100:
+                    raise ValueError("Rack height must be a whole number from 1 to 100U.")
             previous_location = (existing or {}).get("location") or ""
             if expected_location is not UNCHANGED_LOCATION and previous_location != expected_location:
                 raise ValueError("The rack location has changed. Reopen the rack editor.")
@@ -137,7 +175,7 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         raise
 
 
-def change_ipam_subnet_and_vlan_records(connection, account_id, changes):
+def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expected_vlans):
     """Save the published subnet form's linked subnet/VLAN edits as one transaction."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
@@ -151,7 +189,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes):
         before = {key: list(state[key]) for key in ("subnets", "vlans")}
         seen, operations = set(), []
         for change in changes:
-            if not isinstance(change, dict) or set(change) != {"collection", "id", "record"}:
+            if not isinstance(change, dict) or set(change) != {"collection", "id", "record", "expected"}:
                 raise ValueError("Invalid subnet change")
             collection, identifier, record = (change["collection"], change["id"],
                                               change["record"])
@@ -164,6 +202,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes):
             seen.add((collection, identifier))
             records = state[collection]
             existing = next((item for item in records if item["id"] == identifier), None)
+            require_ipam_record_match(existing, change["expected"])
             if record is None:
                 if existing is None:
                     raise ValueError("Inventory record not found")
@@ -174,6 +213,10 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes):
                 state[collection] = [record if item["id"] == identifier else item
                                      for item in records]
             operations.append((collection, identifier, record, existing))
+
+        reviewed_subnets = [subnet for collection, _, record, existing in operations
+                            if collection == "subnets" for subnet in (existing, record)]
+        require_ipam_vlan_match(related_subnet_vlans(reviewed_subnets, before["vlans"]), expected_vlans)
 
         created_networks = [record for collection, _, record, existing in operations
                             if collection == "subnets" and record is not None and
@@ -283,13 +326,16 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes):
 
 
 def delete_subnet_with_dependencies(connection, account_id, subnet_id,
-                                    expected_devices, expected_ips):
+                                    expected_devices, expected_ips, *, expected_subnet,
+                                    expected_vlans, expected_allocations):
     """Published reviewed subnet deletion, including device detachment, in one save."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
     if (not isinstance(subnet_id, str) or not subnet_id or
             not isinstance(expected_devices, list) or
-            not isinstance(expected_ips, list)):
+            not isinstance(expected_ips, list) or
+            not isinstance(expected_subnet, dict) or
+            not isinstance(expected_allocations, dict)):
         raise ValueError("Invalid subnet deletion request")
     connection.execute("BEGIN IMMEDIATE")
     try:
@@ -297,8 +343,7 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
         subnet = next((s for s in state["subnets"] if s["id"] == subnet_id), None)
-        if subnet is None:
-            raise ValueError("Subnet no longer exists.")
+        require_ipam_record_match(subnet, expected_subnet)
         if any(s.get("parentId") == subnet_id for s in state["subnets"]):
             raise ValueError("Dependencies changed; deletion cancelled. Review the subnet again.")
         cidr = subnet.get("cidr")
@@ -330,6 +375,9 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
                    if _number(v.get("vlanId")) == _number(subnet.get("vlan")) and
                    (v.get("parentId") or "__unassigned__") == domain]
                   if network and subnet.get("vlan") not in (None, "") else [])
+        require_ipam_vlan_match(linked, expected_vlans)
+        if expected_allocations != {ip: state["ipAllocations"][ip] for ip in ips}:
+            raise StaleIpamReview("IP allocations changed after preview. Review the subnet again.")
         if (len(linked) > 1 or
                 (network and not linked and any(
                     _number(v.get("vlanId")) == _number(subnet.get("vlan")) and

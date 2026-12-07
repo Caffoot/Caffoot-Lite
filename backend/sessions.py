@@ -6,6 +6,7 @@ and logout; account security changes revoke affected sessions."""
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import sqlite3
 import time
@@ -15,8 +16,29 @@ from backend.audit_events import record_actor_event
 from backend.authentication import authenticate
 from backend.role_policy import evaluate_role_policy
 
+APPLICATION_RELEASE = "v2.3.0"
 SESSION_SECONDS = 12 * 60 * 60
 PASSWORD_CHANGE_SECONDS = 5 * 60
+
+
+def activate_application_release(connection, release):
+    """Revoke sessions once on a release change, including the first known release."""
+    version = re.fullmatch(r"v([1-9][0-9]{0,2})\.([0-9]{1,3})(?:\.([0-9]{1,3}))?", release)
+    if not version:
+        raise ValueError("Invalid application release identifier")
+    major, minor, patch = (int(part or 0) for part in version.groups())
+    # SQLite's application-owned header is independent of numbered migrations.
+    release_number = major * 1_000_000 + minor * 1_000 + patch
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        previous = connection.execute("PRAGMA user_version").fetchone()[0]
+        if previous != release_number:
+            connection.execute("DELETE FROM account_sessions")
+            connection.execute(f"PRAGMA user_version={release_number}")
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
 
 
 class PasswordChangeRequired(Exception):

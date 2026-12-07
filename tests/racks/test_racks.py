@@ -1,5 +1,6 @@
 """Check the saved Rack data and the rules that protect it."""
 
+import json
 import sqlite3
 import time
 import unittest
@@ -85,7 +86,7 @@ class RackTests(unittest.TestCase):
         for start, face, error in [(3, 'front', None), (1, 'front', None),
                                    (4, 'front', 'overlaps'), (5, 'front', 'overlaps'),
                                    (8, 'front', 'overlaps'), (5, 'rear', None),
-                                   (11, 'rear', None), (12, 'rear', 'capacity'),
+                                   (5, 'front', 'overlaps'), (11, 'rear', None), (12, 'rear', 'capacity'),
                                    (0, 'rear', 'position'), (1.5, 'rear', 'position'),
                                    (1, 'side', 'face')]:
             with self.subTest(start=start, face=face):
@@ -102,6 +103,22 @@ class RackTests(unittest.TestCase):
                     self.assertEqual(device['location'], 'Room')
         self.rejected(ValueError, 'capacity', self.save, 'racks', dict(self.rack, heightU=8))
         self.rejected(ValueError, 'missing rack', self.remove, 'racks', 'rack')
+
+    def test_rack_height_is_validated_without_rewriting_saved_values(self):
+        baseline = self.record('racks', 'rack')
+        for height in (0, 101, True, 4.5, 'Old height'):
+            self.rejected(ValueError, 'Rack height', self.save, 'racks',
+                          dict(baseline, id='new-rack', heightU=height))
+            self.rejected(ValueError, 'Rack height', self.save, 'racks',
+                          dict(baseline, heightU=height))
+        historical = dict(baseline, heightU='Old height')
+        self.database.execute("UPDATE inventory_racks SET record_json=? WHERE id='rack'",
+                              (json.dumps(historical),))
+        self.database.commit()
+        self.save('racks', dict(historical, name='Historical Rack'))
+        self.assertEqual(self.record('racks', 'rack')['heightU'], 'Old height')
+        self.save('racks', dict(historical, heightU=100))
+        self.assertEqual(self.record('racks', 'rack')['heightU'], 100)
 
     def test_accessory_positions(self):
         self.mounted_device('switch', 5, 2)
@@ -121,6 +138,13 @@ class RackTests(unittest.TestCase):
         ]:
             with self.subTest(accessory=candidate['id']):
                 self.rejected(ValueError, error, self.save, 'rackAccessories', candidate)
+        # Editing the face must reject a collision without moving the saved shelf or rail.
+        shelf = self.accessory('face-shelf', 'shelf', 5, face='rear')
+        self.save('rackAccessories', shelf)
+        self.rejected(ValueError, 'overlaps', self.save, 'rackAccessories', dict(shelf, face='front'))
+        self.save('rackAccessories', dict(shelf, face='front', startU=7))
+        rear_rail = self.record('rackAccessories', 'rear')
+        self.rejected(ValueError, 'overlaps', self.save, 'rackAccessories', dict(rear_rail, face='front'))
         panel = dict(self.record('rackAccessories', 'panel'), startU=8, name='Moved panel')
         self.save('rackAccessories', panel)
         self.assertEqual(self.record('rackAccessories', 'panel'), panel)

@@ -6,7 +6,7 @@ approval or persistence API.
 from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors, dhcp_relationships
 from backend.inventory import RECOGNISED_MOUNTS
 from backend.shelf_associations import validate_device_shelf_association
-from backend.ipam_validation import ip_belongs_to_subnet
+from backend.ipam_validation import IP_ALLOCATION_STATUSES, ip_belongs_to_subnet
 from backend.normalisation_pipeline import _valid_supported_cidr
 from backend.normalisation_validation import _number, _valid_ipv4
 from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types, validate_dhcp_pools
@@ -111,6 +111,10 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
     for ip, allocation in candidate["ipAllocations"].items():
         if not any(ip_belongs_to_subnet(ip, s.get("cidr")) for s in subnets):
             errors.append(f"IPAM allocation {ip} is outside all configured subnets.")
+        # Reject invalid statuses on a new import without rewriting live historical records.
+        if not allow_basic and (not isinstance(allocation, dict) or
+                                allocation.get("status") not in IP_ALLOCATION_STATUSES):
+            errors.append(f"Invalid allocation status for IP address {ip}.")
         linked = allocation.get("deviceId") if isinstance(allocation, dict) else None
         if linked:
             device = by_id.get(linked)

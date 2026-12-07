@@ -214,7 +214,7 @@ def preview_inventory_counts(candidate, current):
     return {"backup": backup, "current": current_counts}
 
 
-def retain_protected_devices(connection, records):
+def retain_protected_devices(connection, records, *, clean_start=False):
     """Check the reviewed candidate against durable Device relationships."""
     # Consult storage directly, including closed history, even with features off.
     # Edit reservations are temporary and keep their existing import behaviour.
@@ -231,15 +231,19 @@ def retain_protected_devices(connection, records):
          'JOIN device_assignments a ON a.id=e.device_assignment_id'),
         ('device_suppliers', 'Supplier association', 'SELECT device_id FROM device_suppliers'),
         ('device_lifecycle', 'Equipment Lifecycle record', 'SELECT device_id FROM device_lifecycle'),
-        ('inventory_devices', 'DHCP subnet association',
-         "SELECT id AS device_id FROM inventory_devices WHERE json_type(record_json,'$.dhcpAssigned')='true' "
-         "AND json_type(record_json,'$.dhcpSubnetId')='text'"),
         ('service_desk_tickets', 'Service Desk ticket history',
          'SELECT device_id FROM service_desk_tickets WHERE device_id IS NOT NULL'),
         ('service_desk_tickets', 'Service Desk ticket history',
          'SELECT u.device_id FROM service_desk_tickets t '
          'JOIN it_asset_stock_units u ON u.id=t.stock_unit_id WHERE u.device_id IS NOT NULL'),
     ]
+    # Clean Start deliberately clears Devices and subnets together. Legacy
+    # replacement cannot represent or silently remove a saved DHCP relationship.
+    if not clean_start:
+        dependencies.append((
+            'inventory_devices', 'DHCP subnet association',
+            "SELECT id AS device_id FROM inventory_devices WHERE json_type(record_json,'$.dhcpAssigned')='true' "
+            "AND json_type(record_json,'$.dhcpSubnetId')='text'"))
     tables = {name for name, in connection.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
     if any(column[1] == 'handover_event_id' for column in connection.execute('PRAGMA table_info(device_assignments)')):
         dependencies.append(('device_assignments', 'Device handover history',
@@ -283,9 +287,10 @@ def retain_protected_devices(connection, records):
     return set(protected)
 
 
-def _write_detached(connection: sqlite3.Connection, data):
+def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     """Replace validated inventory inside the caller's transaction."""
-    retained_devices = retain_protected_devices(connection, data.get('devices', []))
+    retained_devices = retain_protected_devices(connection, data.get('devices', []),
+                                                 clean_start=clean_start)
     if retained_devices:
         # Give retained rows temporary positions so imports can reorder them.
         # The existing names, identities and revision numbers stay intact.
