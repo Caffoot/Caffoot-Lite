@@ -18,7 +18,7 @@ Keep `main` as the only permanent stable branch. Each agreed application release
 
 1. Open one consolidated draft pull request from the release branch into `main`. Record each feature's agreed design and acceptance in its existing GitHub issue.
 2. Complete each approved feature, related documentation and affected tests on the same branch. Commit and push coherent checkpoints. Reuse valid test results; do not repeat checks without a technical reason.
-3. Prepare the complete target release on that branch, including integrated verification, version-specific documentation, release configuration and private product-owner acceptance.
+3. Prepare the complete target release on that branch, including integrated verification, version-specific documentation, release configuration and private product-owner acceptance. Before documentation acceptance, complete the full affected-guide review in the [project working instructions](../../AGENTS.md#documentation), record the evidence and limitations in the existing release pull request, and obtain technical review and product-owner documentation acceptance before website preparation from the accepted guide snapshot.
 4. Obtain explicit owner approval to merge the completed release PR into `main`. Do not merge individual features into `main` during release development.
 5. Obtain separate publication approval and follow the existing protected-main publication procedure below. Verify the public release before removing the temporary release branch.
 6. Create the next version's development branch from current `main` only when the next release is agreed and ready to start.
