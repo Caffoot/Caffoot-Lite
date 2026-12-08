@@ -7,7 +7,7 @@
 <a id="v222-candidate"></a>
 
 ## Current Boundary — v2.3.0
-Caffoot Lite v2.3.0 retains schema 32. See the [v2.3.0 release notes](../historical/release-notes/Release-Notes-v2.3.0.md), [historical preparation record](../historical/development-handovers/v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. The application’s Help & Guides use the accepted [immutable guide snapshot](https://github.com/Caffoot/Caffoot-Lite/blob/66b174d0acb3f71af44b8ffc5eadf9b4dc24407a/docs/how-tos/features-and-instructions/v2.3.0/README.md). Final workflow, image and website evidence is separate from the scoped development and ARM64/Safari evidence below.
+Caffoot Lite v2.3.0 retains schema 32. See the [v2.3.0 release notes](../historical/release-notes/Release-Notes-v2.3.0.md), [historical acceptance record](../historical/development-handovers/v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. The application’s Help & Guides use the accepted [immutable guide snapshot](https://github.com/Caffoot/Caffoot-Lite/blob/ec9c9239c90d2da2d09582842377778a1b088a02/docs/how-tos/features-and-instructions/v2.3.0/README.md). Final workflow, image and website evidence is separate from the scoped development and ARM64/Safari evidence below.
 
 <a id="current-boundary--v222-published"></a>
 

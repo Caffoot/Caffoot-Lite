@@ -61,7 +61,7 @@ Complete the repository setup before any application development begins.
 
 - Dave prepares the website from the accepted documentation and audits the whole site for accuracy, simplicity and consistency. Remove unnecessary duplication, redundant navigation and unnecessary version labels. Retain meaningful version identifiers, approved design, URLs, accessibility and privacy behaviour.
 - Alan technically reviews the consolidated offline preview. Steve reviews it using the established [Safari preview procedure](../../website/README.md#safari-website-preview): one ZIP download link, one complete copyable Terminal command and one Safari URL.
-- Steve accepts the website. Retain the offline indexing and analytics safeguards. Do not deploy at this stage.
+- Steve accepts the website. For the localhost Safari preview, serve only prepared website files on `127.0.0.1` with analytics disabled. Keep normal production indexing configuration; do not add temporary `noindex` directives or a disallow-all `robots.txt`. Include any needed renderer or verifier changes in the reviewed v2.3.1 readiness work. Never expose or deploy the preview. Production indexing checks and separate deployment approval still apply.
 
 ### 5. Final Repository Verification
 

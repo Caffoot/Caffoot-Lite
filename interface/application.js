@@ -8428,7 +8428,7 @@ function openIpModal(ip) {
                     '</div></section>';
             } else if (section === 'help') {
                 // Open the v2.3.0 user guides at their accepted immutable revision.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/66b174d0acb3f71af44b8ffc5eadf9b4dc24407a/docs/how-tos/features-and-instructions/v2.3.0/';
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/ec9c9239c90d2da2d09582842377778a1b088a02/docs/how-tos/features-and-instructions/v2.3.0/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
