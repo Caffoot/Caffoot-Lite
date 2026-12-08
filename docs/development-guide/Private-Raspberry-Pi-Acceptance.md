@@ -1,64 +1,94 @@
 # Private Raspberry Pi Acceptance — Owner Runbook
 
-**Development testing only.** Use this procedure only for an explicitly authorised private acceptance build. Confirm the existing private test environment, approved branch and exact revision before reuse. The published v2.2 baseline does not authorise an update, recovery rehearsal or production change. See [Development Status](Development-Status.md) for accepted native results and limitations.
+Use this procedure for each explicitly authorised private acceptance build. Alan and Dave follow the same sequence. Agree the scope with the product owner and explain the purpose and expected result of each test before starting it. Reuse accepted automated and manual results where they still apply. Repeat a successful test only for a technical reason, such as a change to the behaviour it covered.
 
-## Fixed Test Boundary
+**Production is outside development testing.** Read its container name, image and mounts only to confirm separation. Do not deploy, sign in to test, change configuration, copy live data or use the production volume. All unrelated stacks are out of scope.
 
-- Existing checkout: `~/caffoot-stage2-bda35d`. Verify this location before reuse. `main` is the sole permanent branch; use an explicitly agreed temporary task branch only when required. Do not invent another checkout or deployment route.
-- Existing private Portainer stack: `caffoot-test`, container `caffoot-test`, HTTPS port 8445, named volume `caffoot-test_caffoot_data` at `/data`. The private build and test host use ARM64.
-- Production: container `caffoot-lite`, published image `ghcr.io/caffoot/caffoot-lite:v2.2.1` at this checkpoint, HTTPS port 8443, named volume `caffoot-lite_caffoot_data` at `/data`. Production and every unrelated stack are out of scope.
-- The owner confirmed the private test data is disposable for authorised testing. Preserve snapshots and matching images needed for any recovery rehearsal. Never delete production data, use global Docker pruning, or reuse the production mount.
-- Keep the private stack's existing port, environment, TLS settings and data mapping when changing an image. Do not replace its definition with a generic installation template. Do not share environment secrets, IP addresses, private exports or credentials in evidence.
+<a id="fixed-test-boundary"></a>
+<a id="1-read-only-preflight"></a>
 
-## 1. Read-Only Preflight
+## 1. Confirm The Revision And Test Environment
 
-From the Pi SSH session, inspect only the relevant containers and their mounts:
+Confirm the approved branch, full 40-character commit SHA, expected schema and affected acceptance checks. Use the agreed ARM64 Raspberry Pi and existing checkout `~/caffoot-stage2-bda35d`; verify the path before reuse. `main` remains the sole permanent branch. Use the exact approved branch for this build, normally the temporary release development branch. Do not invent a new checkout or deployment route.
+
+From the Pi SSH session, batch these read-only checks. If production is present, record its image and mount for step 5; do not assume a fixed production version. If the owner confirms production is intentionally absent and the container listing agrees, record that and skip the production inspection.
 
 ```sh
 docker ps -a --filter name=caffoot --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}'
-docker inspect caffoot-test caffoot-lite --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
+docker inspect caffoot-test --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
+# Only if the container listing shows production is present:
+docker inspect caffoot-lite --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
 ```
 
-Both named volumes above were confirmed separate at the December candidate checkpoint. Repeat this check before every image update. Stop if the stack identities, mounts or isolation differ. Check available storage and retain access to the matching old image. For data that needs preservation, use the [complete stopped-volume backup procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) before updating.
+Expect the private Portainer stack and container `caffoot-test` on HTTPS port 8445, with `caffoot-test_caffoot_data` mounted at `/data`. When present, production `caffoot-lite` uses port 8443 and `caffoot-lite_caffoot_data` at `/data`. Stop if identities, mounts or isolation differ, storage is insufficient, or the approved branch or revision cannot be confirmed.
 
-## 2. The Four Familiar SSH Commands
+## 2. Back Up Test Data Where Required
 
-For an explicitly authorised build from `main`, run these commands in order, checking each result. If a temporary task branch is authorised, use that agreed branch instead of `main`; verify the checkout is on that branch before pulling. Stop if it is not.
+Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
+
+<a id="2-the-four-familiar-ssh-commands"></a>
+
+## 3. Build The Approved Candidate
+
+In the existing SSH session, check the checkout and branch before pulling. Replace `APPROVED_BRANCH` in both commands and `APPROVED_FULL_SHA` with the exact approved values. Keep the manual gates between batches.
 
 ```sh
-cd ~/caffoot-stage2-bda35d
-git status --short --branch
-git pull --ff-only origin main
-python3 scripts/build_private_acceptance.py --expected-branch main --expected-commit APPROVED_FULL_SHA
+cd ~/caffoot-stage2-bda35d && git status --short --branch
 ```
 
-**Mandatory revision gate between commands 3 and 4:** run `git rev-parse HEAD` and check the complete SHA against the explicitly authorised candidate. Confirm the checkout remains clean and on the explicitly agreed branch. Stop on any mismatch, local changes or failed fast-forward; do not reset, force-pull or build the wrong revision.
-
-Replace `APPROVED_FULL_SHA` with the owner's explicitly approved full 40-character commit SHA. For an approved temporary branch, replace `main` in both the pull command and `--expected-branch` with that exact branch name. Both helper arguments are mandatory: do not fill them automatically from the current checkout, since that would not check it against the approval. A tooling correction does not approve a combined application acceptance revision; obtain that approval separately.
-
-Before invoking Docker, the helper rejects a detached HEAD, a branch or commit mismatch, an incomplete or invalid SHA, and any tracked or untracked working-tree changes. It uses the exact committed Git archive and embeds its full revision label, then verifies the built image's revision before any optional export. Optional `--save /path/to/private-acceptance.tar` exports a private Docker archive; optional `--build-ca /path/to/trusted-ca-bundle.pem` retains the existing private build-proxy CA behaviour. It produces a local `caffoot-lite:private-<first-12-characters-of-SHA>` image. It does not push an image, update Portainer or modify data volumes.
-
-## 3. Verify The Local Image
-
-Inspect the built tag reported by the helper, substituting only the approved revision's first 12 characters:
+Continue only when the checkout is clean and on the approved branch.
 
 ```sh
-docker image inspect caffoot-lite:private-APPROVED_SHORT_SHA --format 'Architecture: {{.Architecture}} | Revision: {{index .Config.Labels "org.opencontainers.image.revision"}}'
+git pull --ff-only origin APPROVED_BRANCH && git rev-parse HEAD && git status --short --branch
 ```
 
-Compare the full returned revision with the approved commit and require `arm64`. Stop if either differs. A tag alone is not proof of a successful build.
+Compare the **full** returned SHA with the owner-approved SHA. Stop on any mismatch, local changes, detached HEAD or failed fast-forward. Do not reset, force-pull or substitute the current checkout SHA for the approved value.
 
-## 4. Update The Existing Private Stack In Portainer
+```sh
+python3 scripts/build_private_acceptance.py --expected-branch APPROVED_BRANCH --expected-commit APPROVED_FULL_SHA
+```
 
-1. Open **Stacks → caffoot-test → Editor**. Check the existing configuration and data mapping.
-2. Replace only the existing `image:` line with the exact local `caffoot-lite:private-<first-12-characters-of-approved-SHA>` tag that passed inspection.
-3. Select **Update the stack**, leaving the image re-pull option disabled; this image exists locally. If Portainer reports a registry pull error, stop and investigate rather than publishing the image or switching to another stack.
-4. After the update, inspect the containers and mounts again with the preflight commands. Verify the private image, running status, correct HTTPS endpoint and expected schema; sign in only after confirming the trusted certificate. Confirm production retains its original image and volume. Stop on migration, startup or isolation errors.
+The existing helper independently checks the branch, clean checkout and exact SHA. It builds from the committed Git archive, verifies the full image revision label and reports the image ID. It creates a local tag `caffoot-lite:private-<first-12-characters-of-SHA>` without publishing, updating Portainer or changing a volume. Only use the existing optional `--save` private archive or `--build-ca` trusted proxy CA options when required and agreed.
 
-The remembered automatic SSH stack-update command was not recovered. The fourth recovered SSH command builds the image; it does not change the stack. Manual Portainer editing is the documented route. Do not guess a Portainer API call, Compose file location or an alternative automatic deployment command.
+<a id="3-verify-the-local-image"></a>
+<a id="4-update-the-existing-private-stack-in-portainer"></a>
 
-## 5. Acceptance And Evidence
+## 4. Update Only The Test Stack Image
 
-Record the exact commit, image revision, architecture, relevant native browser/device, pass/fail results and outstanding limitations. Use fictional records and sanitised results. Do not treat the image build as proof of successful migration, Portainer operation, Safari compatibility, or recovery. Obtain separate approval for any destructive recovery procedure, application correction, merge or publication.
+Before opening Portainer, verify the local image:
 
-Authority: [approved private testing arrangement](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6891505360), [Stage 6 plan](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7020041373), [Stage 6.5 sign-off](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7133639567). The [original dated runbook](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Private-Raspberry-Pi-Acceptance.md) records the historical commands and their limits; new testing needs its own authorisation.
+```sh
+docker image inspect caffoot-lite:private-APPROVED_SHORT_SHA --format 'ID: {{.Id}} | Architecture: {{.Architecture}} | Revision: {{index .Config.Labels "org.opencontainers.image.revision"}}'
+```
+
+Require `arm64` and the approved full revision. Record the image ID for the running-container check.
+
+In **Stacks → caffoot-test → Editor**, replace only the `image:` line with the verified local tag. Keep the port, environment, TLS settings and volume mapping unchanged. Immediately before selecting **Update the stack**, confirm the editor is for `caffoot-test`, never `caffoot-lite`. Then select **Update the stack** with image re-pull disabled. Stop on a registry pull error. Do not publish the image, replace the stack definition or substitute an SSH, API or Compose deployment route.
+
+## 5. Verify The Running Container Immediately
+
+Repeat the read-only container and mount checks from step 1. Then check that the test container is running the exact local image ID inspected in step 4.
+
+```sh
+docker inspect caffoot-test --format 'Image ID: {{.Image}} | State: {{.State.Status}}{{if .State.Health}} | Health: {{.State.Health.Status}}{{end}}'
+```
+
+Require the original test volume at `/data`, the expected running state and a healthy result where a Docker health check is configured. Check the test HTTPS endpoint with its trusted certificate, application readiness and expected schema. A running container or a matching tag alone is not proof of readiness. If production was present, confirm its image and volume are unchanged. If it was intentionally absent, confirm it is still absent. Stop on an image, mount, TLS, readiness, migration or isolation mismatch.
+
+## 6. Verify Login And Session Behaviour
+
+Use the agreed native browser and test account against the verified test endpoint. Check that sign-in works as expected, including required MFA. Check the agreed session behaviour, such as the expected state of a fresh browser session or a session that should be retained or revoked. State the expected result before testing; do not treat an unexpected session as a pass. Never include credentials, tokens or private environment details in evidence.
+
+## 7. Test Affected Functionality And Existing Records
+
+Check the approved changed journeys and representative existing test records. Use fictional or sanitised data and verify that retained records still behave as expected, including after a reload where persistence matters. Reuse accepted results where they cover the approved revision or unchanged behaviour; do not rerun unrelated successful tests. Stop on an unexpected result and record what happened. Do not improvise a fix, broaden the scope or rehearse recovery.
+
+<a id="5-acceptance-and-evidence"></a>
+
+## 8. Record Results, Tidy Up And Finish
+
+Record the exact commit, image ID and revision, architecture, native browser/device, checks performed and reused, actual outcomes and remaining limitations in the existing acceptance record. Keep unrun or blocked checks separate from passes. Follow the [existing release safeguards](../standards/Security-Fixes-and-Releases.md); private acceptance does not approve release, merge, publication or production deployment.
+
+After owner approval, remove only named obsolete development images and temporary test volumes that are no longer in use or needed for recovery. Keep the active test volume and matching recovery images. Never use global Docker pruning. Stop when the agreed acceptance criteria are met and report any outstanding release gates.
+
+See [Development Status](Development-Status.md) for accepted native results and limitations. Historical references: [approved private testing arrangement](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6891505360), [Stage 6 plan](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7020041373), [Stage 6.5 sign-off](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7133639567) and the [original dated runbook](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Private-Raspberry-Pi-Acceptance.md). They record earlier decisions and do not authorise a new acceptance run.
