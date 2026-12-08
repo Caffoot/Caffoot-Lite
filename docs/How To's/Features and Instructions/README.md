@@ -1,5 +1,9 @@
 # Caffoot Lite — Versioned Guides
 
+## v2.3.0 — Infrastructure And Technical Improvements
+
+Read the [v2.3.0 guides](../../how-tos/features-and-instructions/v2.3.0/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.0/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.0.md). Verify availability on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) before installing.
+
 ## v2.2.2 — Maintenance
 
 Read the [v2.2.2 guides](../../how-tos/features-and-instructions/v2.2.2/README.md) and [release notes](../../historical/release-notes/Release-Notes-v2.2.2.md).
