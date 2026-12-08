@@ -467,6 +467,10 @@ This is the existing local recovery mechanism, not a new feature. It is restrict
 
 A session keeps a browser signed in after authentication. It expires 12 hours after creation; the application does not promise an unlimited or activity-renewed session. Relevant account, role and security changes can end it sooner. **My Account → Sign Out** ends the current session; it does not sign out every other browser.
 
+When your installation changes application release to v2.3.0, existing sessions end. Sign in again and complete MFA if required. Restarting or recreating the same release does not itself sign you out of a still-valid session; ordinary expiry, account and security checks still apply.
+
+Restoring a backup with its matching older image is different. It can restore the sessions saved in that backup. Ask an administrator to follow the [stopped-copy session and rollback safeguards](../../../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate) before starting the restored copy. The recorded upgrade prompted a fresh sign-in, but manual session revocation on the restored older database was not verified. See [recovery limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
+
 A browser page with an expired or invalid session returns to the existing sign-in page with **Your Session Has Ended** and a request to sign in again. A page opened with no session asks you to sign in. In an already-open workspace this occurs when a failed application request establishes that the session has ended; there is no immediate countdown or background-expiry alert. An ordinary permission denial while the session remains valid is a separate error.
 
 After signing in, reopen the record and check its saved state before trying the action again. Unsaved entries are not guaranteed to return. If a save's outcome was unclear because the connection failed, inspect the record or authorised history before resubmitting: the session message alone does not establish whether an earlier request saved. Do not keep working from an old screen after access has been revoked.

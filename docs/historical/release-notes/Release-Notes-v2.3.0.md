@@ -2,18 +2,22 @@
 
 v2.3.0 focuses on simplifying infrastructure records and improving consistency. Database schema 32 is unchanged. Before installing, confirm availability and platform information on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). The development evidence below does not establish publication or registry availability.
 
+## Shared Code And Interface Consistency
+
+[#521](https://github.com/Caffoot/Caffoot-Lite/issues/521) consolidates duplicate HTML escaping and live JSON request validation while retaining route-specific messages and keeping legacy import validation separate. Common CSS now supplies repeated styles for navigation, footers, headings and other shared controls, and internal names are clearer. The existing application architecture, approved layouts and permissions are retained. This is a maintenance change, not a rewrite or a performance claim.
+
 ## Devices, Stock And Racks
 
 - Physical Device forms use clearer types and mounting choices. The built-in **Desktop** label is now **Workstation PC**, and the former **Desktop** mounting displays as **Free Standing**. Existing records are not automatically relabelled or converted in storage. Historical mounting values and existing rack shelf relationships are preserved.
 - [Physical hosts and virtual machines](../../how-tos/features-and-instructions/v2.3.0/Devices.md#record-a-virtual-machine) record explicit host and power status. Resolve each guest before removing or retiring its host. Caffoot Lite does not operate the hypervisor.
 - Devices and Racks share Location Areas. Supported physical Devices can record optional boot and additional storage, including a boot reference to an existing ZFS pool. Stored sizes are inventory records, not calculated capacities.
-- [Rack placement](../../how-tos/features-and-instructions/v2.3.0/Racks.md#change-a-rack-placement) requires you to choose another Start U when the previous position no longer fits. The application does not silently move equipment to another position.
+- [Rack placement](../../how-tos/features-and-instructions/v2.3.0/Racks.md#change-a-rack-placement) requires you to choose another Start U when the previous position no longer fits. The application does not silently move equipment to another position. Rack accessory validation now gives a concise prompt instead of listing every Start U choice in the notification. A cancelled, blocked or rejected Device deletion leaves its Details window open; only a successful deletion closes it.
 
 ## IPAM
 
-- Organise imported subnets in named IP Address Blocks without deleting and recreating them. This uses existing controls.
-- Use the Active Subnet summary and labelled address states to read the recorded network. Document [DHCP pools](../../how-tos/features-and-instructions/v2.3.0/IPAM.md#document-a-dhcp-pool) and [DHCP-assigned Devices](../../how-tos/features-and-instructions/v2.3.0/Devices.md#record-a-dhcp-assigned-device) without assigning individual static addresses to those Devices. This does not operate a DHCP server or discover active leases.
-- A blocked or stale subnet deletion does not delete the record. Reopen the review against the current saved data before retrying.
+- The [#312 walkthrough](../../how-tos/features-and-instructions/v2.3.0/IPAM.md#worked-example-rename-and-group-an-imported-subnet) shows how to organise imported subnets in named IP Address Blocks without deleting or recreating them. The controls already existed; #312 did not change application behaviour.
+- Use the Active Subnet summary and labelled address states to read the recorded network. Document [DHCP pools](../../how-tos/features-and-instructions/v2.3.0/IPAM.md#document-a-dhcp-pool) and [DHCP-assigned Devices](../../how-tos/features-and-instructions/v2.3.0/Devices.md#record-a-dhcp-assigned-device) without assigning individual static addresses to those Devices. This does not operate a DHCP server or discover active leases. Only the approved DHCP pool portion of [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) is included alongside [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535); broader DNS/DHCP server documentation and honeypot design remain provisional for v2.3.2.
+- A cancelled or blocked deletion keeps the originating IPAM editor open. A stale subnet, VLAN or allocation review is rejected; reopen it against the current saved data before retrying.
 
 ## Installation, Backup And Recovery
 

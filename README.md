@@ -38,7 +38,7 @@ It runs in Docker with a shared SQLite database, HTTPS, administrator-managed ac
 ## People, Accounts And Equipment Access
 
 - **Staff Members:** record people with or without logins, their contact details, employment status and permitted equipment/history. Administrators manage linked accounts from Staff Details, resolve profile differences, reset passwords and review eligibility for administrator appointment.
-- **Departments:** maintain independent groups and share eligible Desktops, Laptops or Printers equally across several Departments. Membership grants no application permissions and does not move personal equipment.
+- **Departments:** maintain independent groups and share eligible Workstation PCs, Laptops or Printers equally across several Departments. Membership grants no application permissions and does not move personal equipment.
 - **Roles and permissions:** combine reusable roles with explicit account overrides. The baseline Staff Member role grants no general inventory access; wider access requires MFA. Section permissions and organisation-wide feature switches are separate.
 - **My Equipment:** linked employees see eligible personally assigned and current Department equipment without gaining the IT inventory, private notes or previous holders' history. Marking a person Left Company disables their linked login and ends sessions while retaining equipment and records; reactivation does not automatically re-enable sign-in.
 - **My Account:** maintain personal details, appearance and security, verify an email address and use configured password recovery. Recovery does not bypass MFA. Administrator-assisted temporary passwords require a personal replacement before workspace access.

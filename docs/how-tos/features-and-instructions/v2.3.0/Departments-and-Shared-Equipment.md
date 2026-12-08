@@ -2,7 +2,7 @@
 
 Departments group Staff Members and provide a holder for equipment used collectively, such as an Accounts printer. They are simple independent groups, without subdepartments or management trees. Membership is optional and grants no application permissions.
 
-An eligible Desktop, Laptop or Printer can be shared by several Departments in one physical custody period. Every assigned Department has equal access through its existing membership. Personally assigned equipment and standalone IT Asset issues keep their existing recipient rules.
+An eligible Workstation PC, Laptop or Printer can be shared by several Departments in one physical custody period. Every assigned Department has equal access through its existing membership. Personally assigned equipment and standalone IT Asset issues keep their existing recipient rules.
 
 ## Before You Start
 
@@ -135,7 +135,7 @@ A saved addition gives eligible Finance members access to employee-visible Devic
 
 ### An Existing Device With No Equipment History
 
-Use initial allocation for an eligible existing Desktop, Laptop or Printer that has never been assigned or recorded in equipment stock.
+Use initial allocation for an eligible existing Workstation PC, Laptop or Printer that has never been assigned or recorded in equipment stock.
 
 1. Open the original Device Details view and select **Assigned To**.
 2. Choose **Assign Device**, where the Device is eligible and you have Devices Edit.

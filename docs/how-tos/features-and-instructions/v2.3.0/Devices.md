@@ -264,7 +264,7 @@ Old, archived, hidden or out-of-context assignments remain checked under the **P
 
 Changing device type or virtual purpose refreshes the related OS, version, software and hardware choices straight away. Incompatible new standard OS/version choices are cleared; saved historical values and Custom entries remain available. Previously recorded values are marked for review and remain until you deliberately replace or remove them. Changing an OS edition or hosting product starts its version choice afresh. Cancel leaves the saved device unchanged.
 
-When adding a physical device, selecting a rack defaults **Location Area** to that rack's matching recorded area. A room already recorded on the rack is offered even if it is not yet in the Device location list; this does not create a managed location or save the draft automatically. You can override it freely; later rack changes will then leave your choice alone. Existing devices retain their saved location, and Duplicate initially keeps its copied location. If a rack has no matching area, choose the location normally.
+When adding a physical Device, selecting a Rack can suggest its recorded **Location Area** from the [shared list](#shared-locations). This does not save the Device draft. You can choose a different area, and later Rack selections will not overwrite that choice. Moving an existing Device keeps its saved Location Area, and **Duplicate Device** starts with the copied area. If the Rack has no recorded area, choose one normally.
 
 Use the labelled × control or **Close** to leave read-only details. Escape also closes the view and returns keyboard focus to the control that opened it.
 

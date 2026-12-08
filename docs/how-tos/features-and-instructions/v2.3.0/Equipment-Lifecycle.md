@@ -26,7 +26,7 @@ Enter dates as **DD/MM/YYYY**, such as **15/03/2023** for 15 March 2023. The cal
 
 All four dates are optional. Enter a valid calendar date. Purchase Date and Original In Service Date must be the current date or earlier, using the application's UTC calendar date. For second-hand equipment the service date may precede Purchase Date. If a warranty suggestion or replacement calculation starts on 29 February and the result year is not a leap year, the result is 28 February.
 
-**Example.** Your organisation buys a second-hand desktop on 15 March 2024. A commissioning record confirms it first entered service on 29 February 2024. Enter both dates. With the three-year Desktop lifespan, the calculated replacement date is 28 February 2027.
+**Example.** Your organisation buys a second-hand desktop on 15 March 2024. A commissioning record confirms it first entered service on 29 February 2024. Enter both dates. With the three-year Workstation PC lifespan, the calculated replacement date is 28 February 2027.
 
 ## Review Or Update A Device
 
@@ -110,7 +110,7 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 
 | Default Lifespan | Device Types |
 | --- | --- |
-| 3 years | Desktop, Laptop |
+| 3 years | Workstation PC, Laptop |
 | 4 years | Tablet |
 | 5 years | Server, Firewall, NAS, Printer, Scanner, Access Point, UPS |
 | 7 years | Switch, Layer 3 Switch, Router, Wireless LAN Controller, PDU |

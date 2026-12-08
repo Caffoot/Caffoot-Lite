@@ -30,7 +30,7 @@ Expected result: the form identifies the intended laptop. For a Department Devic
 
 ## 3. Submit A Support Request
 
-1. Select a suitable **Ticket Category**; use **Other / Not Listed** if no current category fits. The category starts empty. This hardware problem does not need Affected Software. For an eligible Laptop/Desktop **Software / Applications** request, that optional picker offers recorded applications and **Other / Not Listed**.
+1. Select a suitable **Ticket Category**; use **Other / Not Listed** if no current category fits. The category starts empty. This hardware problem does not need Affected Software. For a **Software / Applications** request about an eligible Laptop or Workstation PC, that optional picker offers recorded applications and **Other / Not Listed**.
 2. Enter **Subject:** `AST-LAP-014 display flickers after waking`. In **Description**, write: `After waking the laptop, the display flickers for about a minute. It started this morning and happens on battery and mains power.` Employee limits are 120 and 3,000 characters respectively.
 3. If needed, use **Attachment (Optional)** for a genuine PNG, JPEG, PDF, TXT, DOCX or XLSX, up to 10 MB per file and 100 MB retained per ticket. Keep confidential content out of it.
 4. Choose **Create Ticket** and retain the returned reference, for example `SD-0048`. If validation rejects a field/file, correct it; ticket and original attachment save together. For an uncertain connection result, look for the original request before submitting it again.

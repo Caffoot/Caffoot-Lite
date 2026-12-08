@@ -185,7 +185,7 @@ In **Stock Inventory**, choose the item's **View / Update**, then **Prepare Retu
 
 | Equipment | Required Preparation Confirmation |
 | --- | --- |
-| Desktop, Laptop, Physical Server | **Checked Working** and **Data Wiped / Reset** |
+| Workstation PC, Laptop, Physical Server | **Checked Working** and **Data Wiped / Reset** |
 | Printer | **Cleaned And Checked Working**, plus confirmation that stored documents, credentials and user data were cleared where applicable. A factory reset is not required for every printer. |
 | Monitor, Keyboard, Mouse, Docking Station | **Cleaned And Checked Working**, without a compulsory data wipe |
 | Other types | Appropriate working/condition checks and explicit confirmation of applicable data/preparation requirements. Potentially data-bearing equipment must not become Ready without that confirmation. |

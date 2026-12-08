@@ -216,7 +216,7 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 1. In **Search Equipment**, enter part of a name, type, manufacturer, model or operating system. Use **Equipment Type** or **Equipment Kind** to narrow both tables. **Clear Filters** restores the full list your account can see.
 2. On a narrow screen, scroll each table horizontally to reach **Assigned date**, **Details** and **Report A Problem**.
-3. Select **Details** for an item. Device details can include the serial number and operating system. For a Laptop or Desktop, **Recorded Installed Software** lists eligible application names recorded on that Device. The list describes the saved record and may differ from what is installed today. An IT Asset shows its outstanding quantity where applicable.
+3. Select **Details** for an item. Device details can include the serial number and operating system. For a Laptop or Workstation PC, **Recorded Installed Software** lists eligible application names recorded on that Device. The list describes the saved record and may differ from what is installed today. An IT Asset shows its outstanding quantity where applicable.
 4. Choose **Close** or press Escape to return to the table. **Report A Problem** opens the existing ticket form with the equipment selected. If the assignment changed before you opened Details, the dialogue may say the equipment is no longer available. Reopen My Equipment to refresh the list.
 
 **v2.2 illustration.**
@@ -235,13 +235,13 @@ Devices and IT Assets obey independent feature switches. Disabling one hides its
 
 ### Visibility, Empty Results And Permission Changes
 
-**No matching equipment** means the filters excluded the records already available to you: select **Clear Filters**. **No equipment available** means no current records were returned for that personal or Department section. Missing manufacturer/model/serial fields show **Not recorded**; a Laptop/Desktop with no eligible recorded software shows **No installed software is recorded for this Device.** These are recorded inventory facts, not live detection results.
+**No matching equipment** means the filters excluded the records already available to you: select **Clear Filters**. **No equipment available** means no current records were returned for that personal or Department section. Missing manufacturer/model/serial fields show **Not recorded**; a Laptop or Workstation PC with no eligible recorded software shows **No installed software is recorded for this Device.** These are recorded inventory facts, not live detection results.
 
 Details reloads authorised equipment before displaying it. A changed assignment or Department membership can produce **Equipment details could not be loaded or are no longer available.** Close it, reopen My Equipment and check with IT. Old rows in an already-open page do not preserve access; already displayed information cannot be recalled from the viewer's memory or screenshots.
 
 Removing general Devices/IT Assets Read does not, by itself, remove an active linked person's personal My Equipment access. It removes the corresponding general inventory permission; self-service still follows current custody, membership, feature switches and valid sign-in. Role/permission changes can revoke sessions, requiring a fresh sign-in. Disabling the account ends its sessions and blocks all authenticated access. Disabling Devices hides Device records and Device-linked accessories; independently issued IT Assets remain subject to IT Assets being enabled. Disabling IT Assets hides its issues while enabled Devices can remain visible.
 
-Only the permitted Device name/type, manufacturer/model, serial number, recorded operating system, assignment date and eligible Laptop/Desktop software names are returned for self-service. IT Asset rows expose their permitted description, issue date and outstanding quantity. IP/MAC addresses, network settings, licence keys, credentials, private notes, Supplier/purchase details, lifecycle records, stock totals and former-holder history are not supplied by this view. Software names come from recognised saved catalogue flags; orphan fields and **Other / Not Listed** are not presented as an installed-application inventory.
+Only the permitted Device name/type, manufacturer/model, serial number, recorded operating system, assignment date and eligible Laptop or Workstation PC software names are returned for self-service. IT Asset rows expose their permitted description, issue date and outstanding quantity. IP/MAC addresses, network settings, licence keys, credentials, private notes, Supplier/purchase details, lifecycle records, stock totals and former-holder history are not supplied by this view. Software names come from recognised saved catalogue flags; orphan fields and **Other / Not Listed** are not presented as an installed-application inventory.
 
 ### Example: A Partial Return And Department Move
 
