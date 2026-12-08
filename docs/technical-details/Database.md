@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **v2.3.0 is unreleased.** Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for scope and verification.
+> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -83,7 +83,7 @@ caller's operation; they must not commit an incomplete outer operation.
 starts a write transaction, rejects a migration version newer than 32, applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
-From the unreleased v2.3.0 candidate, the server separately uses SQLite's application-owned
+From v2.3.0, the server separately uses SQLite's application-owned
 `PRAGMA user_version` to record its release (major × 1,000,000 + minor × 1,000 + patch).
 It revokes saved sessions and changes that header in one write transaction on a
 release change, leaving schema 32 and inventory unchanged. See [Authentication and
@@ -187,8 +187,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [published v2.2.2 installation instructions](../how-tos/features-and-instructions/v2.2.2/Installation.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.0 installation instructions](../how-tos/features-and-instructions/v2.3.0/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks

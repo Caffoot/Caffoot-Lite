@@ -2,7 +2,7 @@
 
 ## In Simple Terms
 
-**Release status:** v2.2.2 is published; v2.3.0 is unreleased. The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone.
+**Release status:** See [Development Status](../development-guide/Development-Status.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for the current version and verified availability. The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone.
 
 This is Caffoot Lite's **short, repeatable process** for correcting security problems and publishing a release. It is written for the product owner and contributors in plain British English. Use the relevant steps once, record actual evidence, and avoid repeating a completed audit or test without a reason.
 

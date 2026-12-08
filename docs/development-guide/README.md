@@ -1,6 +1,6 @@
 # Caffoot Lite — Development Guide
 
-> **v2.2.2 is published.** See [v2.3.0 development status](Development-Status.md#v230-development-shared-code-reuse) for development scope and verification, and the [published v2.2.2 user guides](../how-tos/features-and-instructions/v2.2.2/README.md).
+> **v2.3.0:** See [Development Status](Development-Status.md) for scoped verification and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. Use the [v2.3.0 guides](../how-tos/features-and-instructions/v2.3.0/README.md) for this version.
 
 Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
 
@@ -57,7 +57,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 ### Practical Development And Maintenance
 
 - [Development Status](Development-Status.md): current release and approved work.
-- [v2.2.2 account recovery](../how-tos/features-and-instructions/v2.2.2/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) for the published release; [Account Recovery](Account-Recovery.md) is the historical v2.1 procedure only.
+- [v2.3.0 account recovery](../how-tos/features-and-instructions/v2.3.0/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) for v2.3.0; [Account Recovery](Account-Recovery.md) is the historical v2.1 procedure only.
 - [Private Raspberry Pi Acceptance](Private-Raspberry-Pi-Acceptance.md): isolated owner testing.
 - [Approved HTML Integration](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/development-guide/Approved-HTML-Integration.md): historical design source and acceptance record.
 - [Upgrade and Restore Rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md): historical Stage 1 procedure and its limits.

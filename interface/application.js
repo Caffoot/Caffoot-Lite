@@ -8427,8 +8427,8 @@ function openIpModal(ip) {
                     themeChoice('system','Use System Setting','fa-desktop','Follow your device appearance') +
                     '</div></section>';
             } else if (section === 'help') {
-                // Open the user guides for the published v2.2.2 release at their recorded revision.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/89824cba8898a7f30a5e9697d46ff6b6251491ac/docs/how-tos/features-and-instructions/v2.2.2/';
+                // Open the v2.3.0 user guides at their accepted immutable revision.
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/66b174d0acb3f71af44b8ffc5eadf9b4dc24407a/docs/how-tos/features-and-instructions/v2.3.0/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -8452,7 +8452,7 @@ function openIpModal(ip) {
                     '<img src="../assets/caffoot-icon-1024.png" alt="Caffoot hedgehog logo" width="76" height="76">' +
                     renderInterfaceTemplate("settings/about-summary",[]) +
                     '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.3.0</strong></div>' +
-                    '<p>v2.3.0 is an unreleased review candidate. Public image use requires verified publication of the GitHub Release, platforms and anonymous access.</p>' +
+                    '<p>Check GitHub Releases for available images and installation information.</p>' +
                     '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access.</p>' +
                     '<h4>Project & Documentation</h4><div class="settings-about-links">' +
                     renderInterfaceTemplate("settings/repository-link",[]) +

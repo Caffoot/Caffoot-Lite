@@ -1,6 +1,6 @@
 # Architecture
 
-> **v2.3.0 is unreleased.** Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for scope and verification.
+> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -78,7 +78,7 @@ The browser still maintains temporary display/form state and personal appearance
 - `CAFFOOT_PORT` defaults to 8080 for the host-published port; the container remains on port 8080.
 - A first-start self-signed certificate is generated and persisted; installers must verify its identity/fingerprint and establish trust. A reverse proxy must also connect to the backend over HTTPS, with upstream certificate trust handled explicitly.
 
-For production see the [published v2.2.2 installation and certificate instructions](../how-tos/features-and-instructions/v2.2.2/Installation.md).
+For production see the [v2.3.0 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.0/Installation.md).
 
 ## Boundaries Worth Preserving
 

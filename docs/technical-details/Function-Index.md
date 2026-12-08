@@ -2,7 +2,7 @@
 
 ## Scope And How To Read This Reference
 
-This static index describes the **unreleased v2.3.0** source at [31414de](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) in [draft PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553). The [published release is v2.2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2). Locations and links are pinned to the indexed source, not the branch head.
+This static index describes the **v2.3.0** source checkpoint at [31414de](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) in [PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553). The indexed checkpoint is not publication evidence. Locations and links are pinned to the indexed source, not the branch head.
 
 The snapshot contains **633 Python and 3,181 JavaScript definitions in 100 runtime files**, including nested functions, methods and callbacks. The index covers first-party files in `backend/` and `interface/`. Third-party scripts, tests, generated CSS, website/build tooling and historical applications are excluded.
 

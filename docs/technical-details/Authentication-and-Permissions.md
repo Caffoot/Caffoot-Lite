@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **v2.3.0 is unreleased.** Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for scope and verification.
+> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 
@@ -89,7 +89,9 @@ mandatory-change flag, revokes existing proofs/sessions and records the change
 atomically. It does not sign the user in. The browser clears the proof and asks
 for a fresh sign-in.
 
-### Application Release Changes — v2.3.0 Candidate
+<a id="application-release-changes--v230-candidate"></a>
+
+### Application Release Changes — v2.3.0
 
 When an installation moves to a different application release, users sign in again and complete MFA where required. Restarting or recreating the same release does not itself end valid sessions.
 
@@ -112,8 +114,10 @@ using the matching image's Python/SQLite runtime, open the restored database in
 read-write-existing mode, execute `DELETE FROM account_sessions` in a transaction,
 commit and confirm the count is zero. Never apply this operation to production or
 the original archive during a test rehearsal. Verify normal password and required
-MFA sign-in after starting the restored copy. This candidate procedure requires
-acceptance testing; it does not claim an already completed recovery.
+MFA sign-in after starting the restored copy. The accepted ARM64 rehearsal covered
+a restored v2.2.1 copy upgraded to v2.3.0; additional manual revocation on the older
+restored database and off-host verification were not completed. Follow the
+[recovery limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
 
 ### Email Proofs And Optional Delivery
 
@@ -164,7 +168,7 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the current guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.2.2/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the current guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.3.0/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
 
 ### Related Reading
 

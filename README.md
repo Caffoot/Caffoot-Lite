@@ -12,7 +12,7 @@ Caffoot Lite is free, self-hosted IT asset management and ticketing software tha
 
 *Simplicity in everything.*
 
-> **v2.3.0:** [Release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md). Before installing or upgrading to v2.3.0, verify its release and Docker image availability on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases).
+> **v2.3.0:** [Release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md) · [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.0). Confirm the Docker image is available for your host architecture before installing or upgrading.
 
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 
@@ -102,7 +102,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-Use **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)** to install from the same image tag, `ghcr.io/caffoot/caffoot-lite:v2.3.0`, once available. The [installation guide](INSTALLATION.md) explains the three methods and the shared time-zone, persistent storage, HTTPS and administrator setup. GitHub source archives are not needed. Developers can use the [separate source-build procedure](docs/how-tos/features-and-instructions/v2.3.0/Installation.md#build-from-source-developers).
+Use **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)** to install from the same image tag, `ghcr.io/caffoot/caffoot-lite:v2.3.0`, after verifying image availability. The [installation guide](INSTALLATION.md) explains the three methods and the shared time-zone, persistent storage, HTTPS and administrator setup. GitHub source archives are not needed. Developers can use the [separate source-build procedure](docs/how-tos/features-and-instructions/v2.3.0/Installation.md#build-from-source-developers).
 
 **Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 

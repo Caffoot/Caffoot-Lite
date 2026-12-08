@@ -1,5 +1,7 @@
 # Caffoot Lite — Public Roadmap
 
+**v2.3.0 — Infrastructure and technical improvements:** clearer Device and VM records, shared Locations, Device mounting and storage, Rack placement and DHCP documentation. See the [release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
+
 **v2.2.2 maintenance release (published 4 December 2026):** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
 
 Caffoot Lite starts with everyday IT management. Our long-term aim is a complete, simple, self-hosted business management system that connects the work of several departments. Departmental features are optional, so organisations can use only the areas they need.
@@ -55,7 +57,7 @@ The former [Milestone 09](https://github.com/Caffoot/Caffoot-Lite/milestone/28) 
 
 The version numbers and groupings are provisional, not delivery commitments. Bug fixes, security updates or changes in customer priorities may change which version includes a piece of work and shift subsequent version numbers. We’ll keep the existing three-part version numbering.
 
-For **v2.3.0**, Device mounting improvements ([#554](https://github.com/Caffoot/Caffoot-Lite/issues/554)) and Device storage simplification ([#557](https://github.com/Caffoot/Caffoot-Lite/issues/557)) are separate items. The storage work starts with a review of boot devices, RAID and ZFS; detailed design and implementation require approval. For **v2.3.2**, investigate offline IPAM network configuration import ([#558](https://github.com/Caffoot/Caffoot-Lite/issues/558)), with a preview and authorised confirmation before any records are saved.
+For **v2.3.0**, Device mounting improvements ([#554](https://github.com/Caffoot/Caffoot-Lite/issues/554)) and Device storage simplification ([#557](https://github.com/Caffoot/Caffoot-Lite/issues/557)) are separate items. The v2.3.0 work records boot and additional storage details, including an existing ZFS pool where applicable; it does not configure physical storage. For **v2.3.2**, investigate offline IPAM network configuration import ([#558](https://github.com/Caffoot/Caffoot-Lite/issues/558)), with a preview and authorised confirmation before any records are saved.
 
 **Provisional for v2.3.3:** bring forward portable, versioned JSON inventory export and investigate compatible import through the existing import workflow ([#346](https://github.com/Caffoot/Caffoot-Lite/issues/346)). Supported formats and source versions require verification. CSV work ([#288](https://github.com/Caffoot/Caffoot-Lite/issues/288)) stays in its existing Milestone 05 plan. Inventory JSON is not a complete installation backup.
 

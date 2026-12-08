@@ -1,6 +1,6 @@
 # Frontend, Backend And API
 
-> **v2.3.0 is unreleased.** The current source references use [`31414de`](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe). Caffoot Lite v2.2.2 remains the published release and uses database schema 32. See [Development Status](../development-guide/Development-Status.md) for release evidence and verification limits.
+> **v2.3.0 technical reference.** The source links use [`31414de`](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe). The indexed checkpoint is not publication evidence. Database schema remains 32. See [Development Status](../development-guide/Development-Status.md) for release evidence and verification limits.
 
 ## In Simple Terms
 
@@ -53,7 +53,7 @@ The loader's `window.fetch` wrapper preserves the original response and checks
 Only a confirmed session 401 triggers `returnToExistingSignIn`, which stops
 Service Desk unread polling and navigates to `/setup#session-ended`.
 
-The v2.3.0 candidate ends existing sessions on a release change before serving requests. A same-release restart does not itself end them. The existing session-ended sign-in journey handles the rejected session; see [Authentication and Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate) for the persistence and rollback boundaries.
+v2.3.0 ends existing sessions on a release change before serving requests. A same-release restart does not itself end them. The existing session-ended sign-in journey handles the rejected session; see [Authentication and Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate) for the persistence and rollback boundaries.
 
 On the server, `authenticated_account` resolves the session cookie through
 `session_account`. `authorised_mutation` additionally checks the exact configured
