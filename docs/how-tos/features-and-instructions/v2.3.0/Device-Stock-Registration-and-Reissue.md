@@ -40,11 +40,9 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 ## Register One Brand-New Device
 
-**v2.2 illustration.**
-
 ![Add New Device form showing the stock registration button and a Ready Unregistered Computer Stock selection](../../../development-handovers/evidence/device-stock-registration/stock/get-from-stock-desktop-light.png)
 
-*Selecting a stock source has not yet saved a Device or moved stock.*
+*Selecting a stock source does not save a Device or move stock. Before saving this example, confirm that the physical Device Type is Workstation PC.*
 
 1. Open **IT → Devices → Add Device**. In the existing **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
@@ -68,13 +66,9 @@ If the source is stale or no longer available, read the inline message beside th
 
 If a connection interruption leaves the outcome uncertain, look for the Device and its movement before opening a new registration. Do not create another permanent Device to bypass a stale selection or unknown save result.
 
-**v2.2 illustration.**
-
 ![Add Device General form for AST-LAP-014, DEMO-AST-014 and the selected Ready stock source.](../v2.2/screenshots/batch-7c/register-ast-lap-014.png)
 
 *The Device draft selects one Ready laptop from the two-unit receipt. Registration will retain one permanent AST-LAP-014 identity and will not assign it.*
-
-**v2.2 illustration.**
 
 ![Stock Inventory with two-laptop total and separate registered AST-LAP-014 row.](../v2.2/screenshots/batch-7c/registered-stock-accounting.png)
 
@@ -113,19 +107,13 @@ For an eligible Workstation PC, Laptop or Printer, select **Department** to sear
 
 A qualifying first issue of a Device registered from stock also records its **Original In Service Date** when the qualifying history is available. This happens even if Equipment Lifecycle is switched off. See [Record First Service From Stock](Equipment-Lifecycle.md#record-first-service-from-stock) for the date rules and what happens on later reissues.
 
-**v2.2 illustration.**
-
 ![Reissue Existing Device form selecting AST-LAP-014, Alex Morgan and 05/11/2026.](../v2.2/screenshots/batch-7c/reissue-to-alex.png)
 
 *This is the unsaved first issue of the already registered Ready Device to Alex. The explicit issue will reduce held/Ready by one and preserve Device identity.*
 
-**v2.2 illustration.**
-
 ![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](../v2.2/screenshots/batch-7c/alex-saved-custody.png)
 
 *Saved current custody belongs to Alex. The original Device and assignment history remain the authoritative identity; registration was a different event.*
-
-**v2.2 illustration.**
 
 ![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](../v2.2/screenshots/batch-7c/awaiting-device-not-reissuable.png)
 
@@ -153,13 +141,9 @@ To prepare a returned registered Device:
 
 Preparation preserves Physically Held and the original return. If checks are outstanding, leave the machine Awaiting Preparation. If damaged beyond reuse, use the appropriate **Write Off** procedure rather than marking it ready. **Cancel** leaves the saved preparation state unchanged. Full return, partial-return and damaged-equipment procedures are in [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md).
 
-**v2.2 illustration.**
-
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 
 *The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*
-
-**v2.2 illustration.**
 
 ![AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.](../v2.2/screenshots/batch-7c/same-device-sarah-history.png)
 

@@ -25,8 +25,6 @@ If Suppliers is missing, check the organisation's switch, the user's active role
 
 An archived supplier is still searchable. Retired categories remain visible on suppliers that already use them. Use **All Categories** to find a record whose only category is archived.
 
-**v2.2 illustration.**
-
 ![Supplier Directory with search, category filters and main office towns.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/supplier-directory-light-1440.png)
 
 *Search companies and filter their recorded categories before adding a Supplier.*
@@ -54,13 +52,9 @@ Choose company-wide scope **or** one or more locations; neither and conflicting 
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
-**v2.2 illustration.**
-
 ![Add Supplier form showing Northlight company details, Hardware category, address fields and Jo Patel contact.](../v2.2/screenshots/batch-7c/supplier-add.png)
 
 *A representative unsaved Northlight company/contact draft. The continuing journey already has its saved Northlight record; this demonstration draft is discarded, rather than creating a duplicate.*
-
-**v2.2 illustration.**
 
 ![Supplier Details Overview with company information and actions beside the heading.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/supplier-details-light-1440.png)
 
@@ -78,8 +72,6 @@ Supplier categories classify companies. Suppliers Edit can create, rename, archi
 
 Initial categories include Hardware, Software, Licensing, Networking, Telecommunications, Office Supplies, Professional Services and Other. A rename or archive is retained when the feature is switched off and back on.
 
-**v2.2 illustration.**
-
 ![Manage Supplier Categories showing Hardware, Software and other company categories with management actions.](../v2.2/screenshots/batch-7c/supplier-categories.png)
 
 *Supplier company categories have their own Archive and Reactivate controls. This catalogue is independent of Issue Categories and company lifecycle actions.*
@@ -93,8 +85,6 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 5. Review **Contacts At This Location**. The list includes company-wide people and people explicitly assigned to this location. Use a contact's name or **View** to open the same Contact Details record used elsewhere.
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
-
-**v2.2 illustration.**
 
 ![Supplier Locations showing Main Office and Leeds Branch with their current actions.](../v2.2/screenshots/batch-7c/supplier-locations.png)
 
@@ -110,8 +100,6 @@ The current primary location is protected from individual permanent deletion. A 
 6. For a person covering several locations, edit the original Contact and tick the additional locations. Future searches and notes use the same Contact record. Archived locations already assigned to that contact remain identifiable when you edit it.
 
 **Example.** Open Jo Patel's Contact Details, choose **Edit Contact**, select both Main Office and Leeds Branch, and save. Each location lists Jo once. A note on Jo's record is available wherever you open that Contact.
-
-**v2.2 illustration.**
 
 ![Add Contact form for Kim Cooper with Leeds Branch selected.](../v2.2/screenshots/batch-7c/supplier-contact.png)
 
@@ -129,13 +117,9 @@ A Supplier Note belongs to the company. A Contact Note belongs to one contact. E
 
 Only put work-related information in notes. Keep passwords, tokens, sensitive personal material and payment details in your approved systems. Supplier Read includes access to the contact details and notes stored in this section.
 
-**v2.2 illustration.**
-
 ![Add Note for Jo Patel containing a fictional delivery coordination note.](../v2.2/screenshots/batch-7c/contact-note.png)
 
 *This unsaved note belongs to Jo, rather than the company. Keep factual work information in the appropriate note owner.*
-
-**v2.2 illustration.**
 
 ![Northlight Notes showing company and Jo Patel notes, author labels and owner filter.](../v2.2/screenshots/batch-7c/supplier-notes.png)
 
@@ -153,13 +137,9 @@ Review the record and its links before confirming a lifecycle action. Read users
 
 Records with linked supply history have stronger permanent retention. Any cross-section **Disable** or **Re-enable** action requires a verified administrator and confirmation of the named affected sections. Equipment editors can confirm Supplier links on Devices and stock receipts. Existing free-text receipt names stay as originally recorded. For explicit assignments, the Supplier Equipment total and historical corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md).
 
-**v2.2 illustration.**
-
 ![Archive Supplier confirmation for Northlight, retaining its recorded history.](../v2.2/screenshots/batch-7c/supplier-archive-protection.png)
 
 *Archive is a proposed lifecycle action, retaining notes, Issues and equipment links. This confirmation is cancelled for the continuing journey.*
-
-**v2.2 illustration.**
 
 ![Disable Supplier confirmation naming Northlight, affected sections and retained associations and supply history.](../v2.2/screenshots/batch-7c/supplier-disable-impact.png)
 

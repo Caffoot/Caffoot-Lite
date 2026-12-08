@@ -76,19 +76,13 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 **Cancel** leaves an unsaved form without issuing equipment. Where a discard prompt appears, choose **Keep Editing** to retain your entries or confirm discarding them. In the final confirmation, **Back To Edit** restores the same form values; it is the route to check dates, notes or selections before saving.
 
-**v2.2 illustration.**
-
 ![Issue Equipment draft with eight keyboards, Alex Morgan and the original issue date.](../v2.2/screenshots/batch-7d/quantity-issue-draft.png)
 
 *Eight of ten Ready units are proposed for Alex from a separate twenty-keyboard demonstration receipt. Nothing is issued until the confirmation succeeds.*
 
-**v2.2 illustration.**
-
 ![Confirm Issue Equipment summary for eight Correction Training Keyboards to Alex, with Back To Edit and Confirm Issue.](../v2.2/screenshots/batch-7d/quantity-issue-confirmation.png)
 
 *Confirm Issue Equipment retains the exact equipment, quantity and recipient. Back To Edit returns to the draft; Cancel records no issue.*
-
-**v2.2 illustration.**
 
 ![Issue Equipment with the individual mouse serial/asset identity and Sarah as proposed recipient.](../v2.2/screenshots/batch-7d/individual-issue-selection.png)
 
@@ -155,19 +149,13 @@ Operational Status, IP, Rack, Location and existing history remain unchanged.
 Disabling IT Assets retains the existing Devices-only controls and denies stock
 returns without changing saved stock or Device records.
 
-**v2.2 illustration.**
-
 ![Return form for AST-LAP-014 from Alex, one returned and zero Ready or damaged.](../v2.2/screenshots/batch-7d/canonical-device-return.png)
 
 *The laptop’s real physical return closes Alex’s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*
 
-**v2.2 illustration.**
-
 ![Unsaved Return Equipment form with five of eight outstanding keyboards entered as returned, three Ready, two damaged and a write-off reason.](../v2.2/screenshots/batch-7d/partial-return-five-three-two.png)
 
 *Before selecting Record Return, enter five returned, three checked Ready and two damaged for write-off. If the return is saved successfully, three of the eight originally outstanding keyboards remain with Alex. The preview is not a saved return.*
-
-**v2.2 illustration.**
 
 ![Fixed unassigned Device return with physical-return statement and Date Returned cannot be in the future rejection.](../v2.2/screenshots/batch-7d/unassigned-return-physical-protection.png)
 
@@ -194,13 +182,9 @@ If the applicable preparation has not been completed and confirmed, leave the eq
 
 The original receipt-readiness controls cannot bypass returned-equipment checks. Receipt guidance remains in [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md).
 
-**v2.2 illustration.**
-
 ![Prepare Returned Equipment for AST-LAP-014 with working and data-preparation checks confirmed.](../v2.2/screenshots/batch-7d/returned-device-preparation.png)
 
 *The original laptop is checked working and its data wiped/reset before becoming Ready. Preparation changes readiness without adding another held unit or new Device.*
-
-**v2.2 illustration.**
 
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 
@@ -231,13 +215,9 @@ Write-off history is permanent. A genuine write-off has no general reactivation 
 
 For one missing mouse from an outstanding quantity of three, the result is two still outstanding and one written off. Physically Held and Ready do not increase: the missing mouse never came back. A physically returned broken mouse follows the return-and-damage procedure instead. See [Associated Equipment](Associated-Equipment.md) for a complete leaving-day handover example.
 
-**v2.2 illustration.**
-
 ![AST-LAP-014 return from Sarah with one damaged/write-off unit, zero Ready and a factual fictional reason.](../v2.2/screenshots/batch-7d/damaged-canonical-return.png)
 
 *AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah’s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*
-
-**v2.2 illustration.**
 
 ![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](../v2.2/screenshots/batch-7d/final-canonical-custody-history.png)
 
@@ -262,8 +242,6 @@ With independent access, Staff/Department equipment shows actual outstanding Ass
 **No Outstanding Equipment**, **No Ready Registered Devices** or **No Eligible Equipment** can mean no current selection satisfies the particular workflow. A Device being unassigned does not make it Ready. Reopen the original issue or Device, check the saved holder/state and use **Reload Stock** after a failed load. Never choose a similar item simply to make a form submit.
 
 All issue/return/preparation/write-off quantities are whole units: positive for an actual movement, zero allowed for optional Ready/damaged dispositions, and no more than the relevant current balance. Ready plus damaged cannot exceed returned. Notes and mandatory reasons allow up to 2,000 characters. Blank mandatory reasons, insufficient checks, excessive quantities, duplicate units, stale versions, ended sessions and revoked permissions reject the operation. For partial returns, check the outstanding remainder before closing the form. Returning or writing off a Device leaves its accessory issues outstanding until resolved separately.
-
-**v2.2 illustration.**
 
 ![Movement History with original receipt twenty, effective ten and appended reasoned correction records.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
 
@@ -290,6 +268,6 @@ Changing stock tabs or leaving a changed issue or return form asks whether to ke
 
 [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) · [Device Registration And Reissue](Device-Stock-Registration-and-Reissue.md) · [Associated Equipment And Direct Handover](Associated-Equipment.md) · [Correct Stock Movement](IT-Assets-Correct-Movement.md) · [IT Assets Overview And Low Stock](IT-Assets-Dashboard.md).
 
-[Roles And MFA](Roles-Section-Permissions-and-MFA.md) · [← v2.3.0 Guides](README.md)
+[Roles And MFA](Roles-Section-Permissions-and-MFA.md) · [← Guide Index](README.md)
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

@@ -1,6 +1,6 @@
 # Roles, Section Permissions And MFA
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 Caffoot Lite links a person’s sign-in account to their Staff directory record. The account controls sign-in and access. The Staff record holds their Department, Staff status and equipment relationships. A receptionist may need only their own equipment list; a technician may edit Devices; an administrator manages accounts and organisation settings. Roles let an administrator reuse a set of permissions, while individual overrides provide deliberate exceptions for one person.
 
@@ -110,15 +110,11 @@ Check **Feature Disabled** beside a section: configured rights remain subject to
 4. **Close** or Escape offers **Keep Editing** or **Discard Changes** for changed details. Keep Editing retains the draft; Discard Changes loses only unsaved personal details. Already confirmed account changes remain effective. Drafts do not survive a reload or ended session.
 5. A changed email clears prior verification and outstanding proofs. Ask the owner to verify it in My Account before password recovery. My Account retains its own **Save Personal Details** control.
 
-See [Personal Details](Personal-Details.md) for field limits, examples, cancellation, error handling and both approved v2.2.1 screenshots.
-
-**v2.2 illustration.**
+See [Personal Details](Personal-Details.md) for field limits, examples, cancellation, error handling and screenshots.
 
 ![Morgan Reed Roles tab with protected Staff Member selected, IT Staff unchecked, Close and Done.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-roles-1440-light.png)
 
 *Morgan’s saved membership: protected Staff Member selected, IT Staff unchecked. This is not a subsequent membership change.*
-
-**v2.2 illustration.**
 
 ![Morgan Reed Permissions tab with eight Inherit selectors, inherited and effective No Access, and Suppliers Feature Disabled.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-permissions-1440-light.png)
 
@@ -145,8 +141,6 @@ Staff Member cannot be removed. An additional role may be assigned before MFA en
 
 An Edit override may increase access above the roles, so it needs the same care as granting a role. A Read override can intentionally limit inherited Edit. Other sections keep their own permissions; changing Devices does not grant Staff Members, IPAM or IT Assets rights.
 
-**v2.2 illustration.**
-
 ![Review Access Change for dave.example showing before and after section access, one affected account, two sessions to end, Cancel and Confirm Change.](../v2.2/screenshots/batch-7b/access-change-review.png)
 
 *Dave’s proposed Racks change replaces the Read override with Inherit, giving effective Edit. One account and two stored sessions would be affected. This preview was cancelled.*
@@ -162,13 +156,9 @@ An Edit override may increase access above the roles, so it needs the same care 
 5. Select **Confirm Change** to create it, or **Cancel** to save nothing.
 6. Assign it to the intended accounts separately. A new role starts enabled and unassigned; creating it alone grants no account access. Every assigned enabled additional role requires MFA.
 
-**v2.2 illustration.**
-
 ![Manage Roles directory showing protected Staff Member with no section grants, and enabled IT Staff with Devices, IPAM, Racks and IT Assets Edit.](../v2.2/screenshots/batch-7b/roles-directory.png)
 
 *Manage Roles shows the protected Staff Member baseline and the enabled IT Staff definition.*
-
-**v2.2 illustration.**
 
 ![Create Role dialogue with Equipment Auditors, Enabled selected, IT Assets Read and all other section grants set to No Access.](../v2.2/screenshots/batch-7b/role-configuration.png)
 
@@ -205,13 +195,9 @@ Account controls are separate from role previews. Check the account identity bef
 
 You cannot disable, demote or delete your own signed-in administrator account, and the last active administrator is protected. Deleting a login does not delete its Staff directory identity or return its equipment; review those separately in the [Staff lifecycle](Staff-Members.md). These controls do not provide an administrator bypass for a forgotten password or authenticator.
 
-**v2.2 illustration.**
-
 ![Morgan Reed Account Controls with Active employment, Disable Login and unavailable Make admin, plus Reset Password and Delete User.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-controls-1440-light.png)
 
 *Morgan’s initial Active employment/login controls; promotion unavailable. This is not Alex’s later eligibility or offboarding result.*
-
-**v2.2 illustration.**
 
 ![Sarah Lewis Account Controls with Disabled badge, Active Employment Status and the red Enable Login panel.](../v2.2/screenshots/batch-7b/account-login-disabled.png)
 
@@ -245,13 +231,9 @@ If **Make admin** stays disabled, check the guidance beside it. If an email addr
 
 On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](#recover-administrator-access) remains available to the system operator when its conditions are met.
 
-**v2.2 illustration.**
-
 ![Alex Morgan Account Controls with Authenticator Enrolled, Email Address Verified and an available Make admin button.](../v2.2/screenshots/batch-7b/account-administrator-eligible.png)
 
 *Alex’s authenticator is enrolled and email verified, so Make admin is available. No promotion has been applied.*
-
-**v2.2 illustration.**
 
 ![Your administrator account, Account Controls tab, with the self-protection warning and disabled Disable Login, Remove admin, Reset Password and Delete User controls.](../v2.2/screenshots/batch-7b/account-administrator-protected.png)
 
@@ -268,8 +250,6 @@ Use an assisted reset when a non-administrator needs a temporary password. You n
 5. Give Jamie the temporary password using a secure channel outside Caffoot Lite. The person must still complete their own authenticator checks and choose a new password. Confirm that they can complete a fresh sign-in without asking them to disclose their new password.
 
 Caffoot Lite records the administrator, affected account and change in the audit trail. Passwords and authenticator values stay out of the audit record.
-
-**v2.2 illustration.**
 
 ![Reset Password dialogue for jamie.taylor with empty Temporary Password and Confirm Temporary Password, session warning, Cancel and Reset Password.](../v2.2/screenshots/batch-7b/account-reset-password.png)
 
@@ -306,19 +286,13 @@ Once enrolled, MFA remains required at sign-in even if a role is disabled or rem
 
 Removal is unavailable for Administrators, accounts with any enabled additional role, or accounts with wider effective Read/Edit access. The server rechecks eligibility and credentials before saving. Losing an authenticator does not make required MFA optional; contact the administrator and use maintained recovery guidance where applicable.
 
-**v2.2 illustration.**
-
 ![My Account Security for a baseline Staff Member, with empty current, new and confirm password fields, MFA not yet enrolled and Start MFA enrolment.](../v2.2/screenshots/batch-7b/account-security-voluntary.png)
 
 *Jamie has the baseline Staff Member role and no wider grants. Security shows the empty password-change form and safe voluntary MFA starting screen; enrolment has not begun.*
 
-**v2.2 illustration.**
-
 ![My Account Security with MFA Enabled, expanded Remove MFA, empty Current Password and Current Authenticator Code fields and Confirm MFA Removal.](../v2.2/screenshots/batch-7b/account-mfa-removal-eligible.png)
 
 *Priya’s enrolled MFA is optional for her baseline-only access. The expanded removal form has empty password and authenticator fields; no removal has been submitted.*
-
-**v2.2 illustration.**
 
 ![Administrator My Account Security showing Administrator account role and MFA Enabled, with no Remove MFA control.](../v2.2/screenshots/batch-7b/account-mfa-removal-protected.png)
 
@@ -360,13 +334,9 @@ If you try to leave with changes you haven’t saved, select **Keep Editing** to
 3. Enter **Email Confirmation Code (8 Digits)**, retaining any leading zeroes, then select **Verify Email Address**.
 4. Check that the address shows **Verified**. Changing the saved address removes verification. **Cancel** clears verification password/code fields without verifying the address.
 
-**v2.2 illustration.**
-
 ![My Account Overview with jamie.taylor@example.invalid, Not Verified status and Verify Email.](../v2.2/screenshots/batch-7b/account-email-unverified.png)
 
 *Jamie’s saved fictional address is Not Verified. Save Personal Details alone does not verify an address.*
-
-**v2.2 illustration.**
 
 ![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](../v2.2/screenshots/batch-7b/account-email-verification.png)
 
@@ -389,19 +359,13 @@ Select **Back To Sign In** from either step to clear recovery and restore the pr
 
 If no email arrives, check the junk folder and ask your administrator to check your verification and outgoing mail privately. The request message confirms neither eligibility nor delivery. If confirmation is rejected, the highlighted error panel distinguishes the message from neutral instructions. Check that the recovery code is current and that you used the correct authenticator. For delivery and administrator troubleshooting, see [Account Recovery](../../../development-guide/Account-Recovery.md).
 
-**v2.2 illustration.**
-
 ![Request a Recovery Code on desktop, with empty Username and Request Recovery Code. ](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-request-desktop.png)
 
 *Request step, with recovery prerequisites and administrator fallback.*
 
-**v2.2 illustration.**
-
 ![Reset Your Password on desktop, with empty recovery fields and Reset Password.](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-reset-desktop.png)
 
 *Reset step, showing the neutral request response and Reset Password.*
-
-**v2.2 illustration.**
 
 ![Invalid or expired confirmation in desktop light mode, highlighted with an exclamation indicator.](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-rejected-desktop-light.png)
 

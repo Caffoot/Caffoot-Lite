@@ -19,13 +19,9 @@ For example, filter by location and device type to find the switch in a fictiona
 
 The Devices section also provides **Device Types**, **Locations**, **Manufacturers**, **Models**, **Software** and **Server Services** tabs. These support the catalogue of choices used when recording equipment; see the catalogue instructions below.
 
-**v2.2 illustration.**
-
 ![Device Inventory listing eight training devices with type, location, primary IP, status and hardware columns.](../v2.2/screenshots/batch-7a/devices-inventory.png)
 
 *Recorded fictional Device Inventory; these are saved records, not discovery results.*
-
-**v2.2 illustration.**
 
 ![Device Inventory with Switch and Training Equipment Room filters selected and one matching switch.](../v2.2/screenshots/batch-7a/devices-combined-filters.png)
 
@@ -133,19 +129,13 @@ The **Details** action opens the read-only Device view. Opening and viewing a De
 
 Available tabs and fields depend on type, recorded information, enabled features and effective access. Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history. See the [virtual and physical Device examples](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
 
-**v2.2 illustration.**
-
 ![Read-only Device Details Overview for training-switch-01, including its active status, managed primary IP and recorded location.](../v2.2/screenshots/batch-7a/devices-details-overview.png)
 
 *The saved training-switch-01 Overview, viewed with Devices Read.*
 
-**v2.2 illustration.**
-
 ![Device Details Hardware tab for training-switch-01 with fictional manufacturer, model and serial number.](../v2.2/screenshots/batch-7a/devices-details-hardware.png)
 
 *Hardware records describe the fictional switch; they do not discover its specification.*
-
-**v2.2 illustration.**
 
 ![Read-only Network tab for training-basic-printer showing primary IP 192.0.2.30 and subnet 192.0.2.0/24 after explicit linking.](../v2.2/screenshots/batch-7a/devices-details-network.png)
 
@@ -163,8 +153,6 @@ If another user already has the reservation, the read-only screen remains availa
 **Cross-section permissions:** Devices Edit permits ordinary Device fields and eligible basic addresses, but managed-IP changes require IPAM Edit, and Rack movements require Racks Edit. Disabled features cannot be bypassed. If Network Racks is disabled, an existing mounted or shelf-associated Device retains its protected placement and Location Area; unrelated permitted edits remain possible. See [Rack preservation](Optional-Features-and-Link-To-IPAM.md#preserve-devices-when-network-racks-is-off).
 
 A recorded assignment or stock unit protects the Device's type and physical/virtual identity even when related features are hidden. If the server refuses a change to that identity, keep the original identity and edit only permitted fields. Do not create another Device to conceal its history.
-
-**v2.2 illustration.**
 
 ![Edit Device General form for training-switch-01 showing its saved identity, Active status and the start of Mounting & Rack Configuration.](../v2.2/screenshots/batch-7a/devices-edit-form.png)
 
@@ -311,8 +299,6 @@ These lists provide reusable classifications and location names. A Location is d
 
 Names must be non-empty, at most 100 characters and unique without case differences. **Unknown** is protected; **Racked** is not a valid new managed Location. A catalogue rename is a shared inventory change, so use it for a real correction rather than to move one Device. Ordinary Device identity protection remains in force for individual edits; do not assume a catalogue action is an authorised way to convert assigned equipment into a different kind of item.
 
-**v2.2 illustration.**
-
 ![Manage Device Types filtered to Server, showing Server and Virtual Machine entries and the warning that in-use deletion changes affected Devices to Unknown.](../v2.2/screenshots/batch-7a/devices-manage-types.png)
 
 *Manage Device Types filtered to Server shows affected counts and shared catalogue actions. Unknown remains protected.*
@@ -330,13 +316,9 @@ Names must be non-empty, at most 100 characters and unique without case differen
 
 Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. Selections in the **Previously recorded** section marked **review** remain saved until deliberately unticked. A failed catalogue save restores the prior catalogue state; check feedback and reopen before retrying. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
 
-**v2.2 illustration.**
-
 ![Manufacturers catalogue filtered to Training Instruments, marked Recorded, with View Devices and Edit actions.](../v2.2/screenshots/batch-7a/devices-representative-catalogue.png)
 
 *The manufacturer catalogue is a representative example; software and service catalogues have their own written procedures.*
-
-**v2.2 illustration.**
 
 ![Remove Software confirmation naming Training Tools and training-host-01, explaining that the in-use software cannot be removed until its assignments are updated.](../v2.2/screenshots/batch-7a/devices-blocked-removal.png)
 
@@ -381,4 +363,4 @@ For example, a returned laptop retains the original Device identity and its prev
 | Save refused | Review the field/revision error, duplicate address, incompatible placement, protected identity or dependency. Keep the original record and retry only after resolving the stated problem. |
 | Colleague sees old details | Reopen the device or navigate to the section; no continuous background polling |
 
-Related: [Optional Features and Link to IPAM](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [v2.3.0 guide index](README.md). See also [IPAM](IPAM.md) and [Network Racks](Racks.md) for complete network and placement procedures.
+Related: [Optional Features and Link to IPAM](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Guide Index](README.md). See also [IPAM](IPAM.md) and [Network Racks](Racks.md) for complete network and placement procedures.

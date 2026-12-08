@@ -46,8 +46,6 @@ Use separate stock items for materially different recorded specifications. Five 
 
 Shared fields must describe every unit represented by the item. Do not put an employee name, unique computer name, serial number, IP address or rack position into a shared specification. Unknown optional values can remain blank. When entering a capacity, use a positive number with its correct unit; do not enter zero as a substitute for unknown.
 
-**v2.2 illustration.**
-
 ![Receive Stock with Mouse, Individually Tracked, fictional serial and asset tag, quantity one and receipt checks.](../v2.2/screenshots/batch-7c/receive-individual.png)
 
 *A separate individually tracked demonstration mouse is an unsaved one-unit receipt. It is additional to the journey’s two quantity-based mice.*
@@ -79,8 +77,6 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 
 **Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. If validation rejects the form, read the message and correct the relevant value; the receipt is saved as a complete operation or not saved at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
-**v2.2 illustration.**
-
 ![Receive Stock laptop draft with quantity two, checked Ready two and Northlight selected.](../v2.2/screenshots/batch-7c/receive-laptops.png)
 
 *The unsaved receipt records two checked, Ready laptops with an explicitly selected Northlight link. The summary is a proposal, not saved stock.*
@@ -95,8 +91,6 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 6. In Receipt History, verify that this is a separate delivery with its own date, quantity, Supplier and account.
 
 The existing item's common specifications remain unchanged. Earlier receipts, registered Devices and assignments keep their own identity and history. An identical **New Stock Entry** is rejected with a message directing you to **Receive More Of An Existing Item**. A genuinely different specification needs a new item instead.
-
-**v2.2 illustration.**
 
 ![Receive More Of An Existing Item for Aster Travel 14, with immutable item summary and unsaved extra quantity one.](../v2.2/screenshots/batch-7c/receive-existing.png)
 
@@ -125,13 +119,9 @@ The receiving form requires Model / Description (up to 120 characters), a recogn
 
 Shared specifications and tracking are not a general editable catalogue in this screen. There is no **Edit Specifications** action in this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; refer other factual metadata problems to the administrator with the receipt reference.
 
-**v2.2 illustration.**
-
 ![Read-only USB Keyboard stock details with held fifty and Ready eight, without a readiness editor.](../v2.2/screenshots/batch-7c/read-only-stock-details.png)
 
 *IT Assets Read can inspect stock details and recorded checks, but cannot change readiness or receive or issue stock.*
-
-**v2.2 illustration.**
 
 ![Stock Inventory with two-laptop total and separate registered AST-LAP-014 row.](../v2.2/screenshots/batch-7c/registered-stock-accounting.png)
 
@@ -152,8 +142,6 @@ For example, fictional Aster Services receives ten identical keyboards and check
 
 The quantity form cannot change the registered Ready portion of a computer item's balance. Use the relevant individual Device workflow for registered machines. It also cannot bypass preparation requirements for returned units. A rejected change leaves the saved readiness intact. **Cancel**, changing stock tabs or leaving the changed form may prompt you to **Keep Editing** or **Discard Changes**. Neither choice saves a readiness change; use **Save Readiness Change** to do that.
 
-**v2.2 illustration.**
-
 ![Keyboard Stock Item Details with held fifty, Ready eight, awaiting forty-two and minimum stock level ten.](../v2.2/screenshots/batch-7c/readiness-eight-of-fifty.png)
 
 *Fifty keyboards are physically held; only eight are Ready against minimum ten. The minimum compares Ready units, rather than the full held quantity.*
@@ -168,8 +156,6 @@ If equipment previously marked ready needs checking again:
 4. Check the summary and select **Save Readiness Change**.
 
 The held total does not change. Equipment that has not been returned moves back to Awaiting Checks; equipment with a recorded return follows the applicable preparation state. This records a dated readiness change, not a delivery, physical return or Write Off. If equipment has actually been issued or permanently disposed of, use the corresponding movement workflow instead.
-
-**v2.2 illustration.**
 
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 
@@ -206,8 +192,6 @@ Use [Movement History and Correct Movement](IT-Assets-Correct-Movement.md) to in
 | A read-only account cannot record a receipt | Read access intentionally permits viewing; request the appropriate authorised Edit grant |
 
 Keep notes factual and relevant to equipment handling. Supplier names, serials, asset tags and staff-related movement information may be sensitive; avoid passwords or unrelated personal information. The server checks permission and stock state again when saving, so an open form does not preserve rights that have since been removed.
-
-**v2.2 illustration.**
 
 ![Receipt History showing DEMO-104 two-laptop delivery, checks and Northlight association.](../v2.2/screenshots/batch-7c/receipt-history.png)
 

@@ -34,13 +34,9 @@ Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with conf
 
 The laptop stock now has two Physically Held and two Ready units; the separate mice item has its own two. No Device or employee assignment exists yet. **Cancel** before saving abandons the proposed receipt; a saved receipt remains in history. [Receive Stock and readiness](IT-Assets-Stock-Intake.md)
 
-**v2.2 illustration.**
-
 ![Receive Stock laptop draft with quantity two, checked Ready two and Northlight selected.](../v2.2/screenshots/batch-7c/receive-laptops.png)
 
 *The unsaved receipt records two checked, Ready laptops with an explicitly selected Northlight link. The summary is a proposal, not saved stock.*
-
-**v2.2 illustration.**
 
 ![Receive Stock with Mouse, Individually Tracked, fictional serial and asset tag, quantity one and receipt checks.](../v2.2/screenshots/batch-7c/receive-individual.png)
 
@@ -55,8 +51,6 @@ The laptop stock now has two Physically Held and two Ready units; the separate m
 5. A receipt's Supplier association is not automatically copied onto the Device. If Aster also wants a Device association, use **Edit device → General → Supplier (Optional)**, explicitly choose Northlight and save. Its Supplied Equipment view can then list the stock-derived Device without adding another unit to the original receipt quantity.
 
 Registration has not issued anything, declared a first-service date, returned equipment or configured the real machine. Do the actual setup and preparation work required by your organisation. [Device registration](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device) · [Supplier associations](Equipment-Supplier-Integration.md) · [Lifecycle dates](Equipment-Lifecycle.md)
-
-**v2.2 illustration.**
 
 ![Stock Inventory with two-laptop total and separate registered AST-LAP-014 row.](../v2.2/screenshots/batch-7c/registered-stock-accounting.png)
 
@@ -73,8 +67,6 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 [Issue And Stock History](IT-Assets-Issue-Return-and-Write-Off.md) · [Reissue And Eligibility](Device-Stock-Registration-and-Reissue.md#reissue-an-existing-ready-device) · [Explicit Accessories](Associated-Equipment.md)
 
-**v2.2 illustration.**
-
 ![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](../v2.2/screenshots/batch-7c/alex-saved-custody.png)
 
 *Saved current custody belongs to Alex. The original Device and assignment history remain the authoritative identity; registration was a different event.*
@@ -87,8 +79,6 @@ Registration has not issued anything, declared a first-service date, returned eq
 4. In the Department alternative, eligible current members see the laptop under **Shared with My Department**. If Alex moves from Accounts to Sales, the next request follows the new membership; it does not move the Accounts laptop. A saved shared Department selection also controls which current members can see the same Device.
 
 If Alex leaves, an authorised administrator with Staff Members Edit uses **Mark As Left Company**, atomically disabling the linked login and revoking sessions/proofs while keeping equipment outstanding. **Reactivate** on a later return does not re-enable that login. An administrator separately reviews access and uses **Enable Login**. This employment action creates no stock return. [My Equipment safeguards](Device-Assignments-and-My-Equipment.md#my-equipment) · [Employment and login](Staff-Members.md#mark-as-left-company-or-reactivate)
-
-**v2.2 illustration.**
 
 ![Alex’s My Equipment with personal laptop and mouse and shared Accounts printer.](../v2.2/screenshots/batch-7c/alex-before-handover.png)
 
@@ -107,19 +97,13 @@ For this example, Alex's laptop and mouse physically return on **12/11/2026**.
 
 Do not perform both alternatives for the same physical event. A recording mistake belongs in **Correct Movement** where supported; never manufacture a receipt or return to repair a displayed balance. Individual Device quantity changes are unsupported. [Return/preparation](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) · [Direct handover](Associated-Equipment.md#reassign-a-workstation-directly) · [Quantity corrections](IT-Assets-Correct-Movement.md)
 
-**v2.2 illustration.**
-
 ![Return form for AST-LAP-014 from Alex, one returned and zero Ready or damaged.](../v2.2/screenshots/batch-7d/canonical-device-return.png)
 
 *The laptop’s real physical return closes Alex’s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*
 
-**v2.2 illustration.**
-
 ![Prepare Returned Equipment for AST-LAP-014 with working and data-preparation checks confirmed.](../v2.2/screenshots/batch-7d/returned-device-preparation.png)
 
 *The original laptop is checked working and its data wiped/reset before becoming Ready. Preparation changes readiness without adding another held unit or new Device.*
-
-**v2.2 illustration.**
 
 ![AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.](../v2.2/screenshots/batch-7c/same-device-sarah-history.png)
 
@@ -134,8 +118,6 @@ Do not perform both alternatives for the same physical event. A recording mistak
 A warning is information for review. It sends no automated renewal request and does not change readiness, custody or operational status. Reissue has not restarted the three-year lifespan. [Lifecycle calculations, warnings and exceptions](Equipment-Lifecycle.md)
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
-
-**v2.2 illustration.**
 
 ![Lifecycle Dashboard with warning counters, named date-boundary examples and Include Retired showing historical AST-LAP-014.](../v2.2/screenshots/batch-7d/lifecycle-boundaries-and-retired.png)
 
@@ -153,13 +135,9 @@ Suppose the laptop later suffers irreparable damage and physically comes back on
 
 [Write-Off And Retention](IT-Assets-Issue-Return-and-Write-Off.md#write-off-equipment) · [Device Management](Devices.md) · [Retired Lifecycle Review](Equipment-Lifecycle.md#use-the-it-dashboard)
 
-**v2.2 illustration.**
-
 ![AST-LAP-014 return from Sarah with one damaged/write-off unit, zero Ready and a factual fictional reason.](../v2.2/screenshots/batch-7d/damaged-canonical-return.png)
 
 *AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah’s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*
-
-**v2.2 illustration.**
 
 ![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](../v2.2/screenshots/batch-7d/final-canonical-custody-history.png)
 
@@ -180,6 +158,6 @@ Suppose the laptop later suffers irreparable damage and physically comes back on
 
 The saved balances describe what has been recorded. Verify uncertain saves by inspecting original references before repeating an operation.
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 For a support request while Alex holds AST-LAP-014, follow the [Connected Service Desk Journey](Connected-Service-Desk-Journey.md). It uses the same fictional organisation and equipment and preserves the custody boundary on later handover.

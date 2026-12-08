@@ -4,7 +4,7 @@
 
 # v2.3.0 User And Administrator Guides
 
-The four v2.3.0 images are used in the relevant guides. Older illustrations retain their original version and provenance; use the written steps for current control labels.
+Use the screenshots alongside the written steps, which give the current control names.
 
 <a id="draft-v22-user-and-administrator-guides"></a>
 
@@ -16,13 +16,9 @@ Start with the task you need to complete. Each feature guide explains its permis
 
 On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom. For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
 
-**v2.2 illustration.**
-
 ![IT Assets Overview with the expanded sidebar scrolled to Settings & Data and Collapse Menu.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/sidebar-it-assets-overview-light.png)
 
 *Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport.*
-
-**v2.2 illustration.**
 
 ![Device Inventory with the same sidebar scrolled to the bottom and Settings & Data and Collapse Menu visible.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/sidebar-device-inventory-light.png)
 

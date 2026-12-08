@@ -10,8 +10,6 @@
 
 An employee needs no general inventory, directory or Service Desk grant for these personal views. An active linked Staff record lets the employee open **My Tickets** while an equipment feature is enabled. Current assignment determines which tickets and options appear. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
-**v2.2 illustration.**
-
 ![Employee Department Tickets in Purchasing with its current shared-equipment support requests.](../../../development-handovers/evidence/employee-service-desk/department-tickets-desktop-light.png)
 
 *Verify the view using an employee’s signed-in account. The Department name identifies the active shared audience.*
@@ -26,8 +24,6 @@ Sign in as an administrator using your authenticator. Check that the prospective
 4. Confirm the change when the preview is correct or cancel it to keep the current permissions. Review any individual **No Access** override if an expected inherited permission is missing. The application applies its existing account, MFA and session rules to the change.
 
 Ordinary Staff use equipment-scoped access through their Staff account link. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
-
-**v2.2 illustration.**
 
 ![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-permissions-1440-light.png)
 
@@ -67,8 +63,6 @@ The **Ticket Created** email alerts IT when someone raises a request for their o
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
 6. Use the [Ticket Created template instructions](Email-Templates-and-Company-Branding.md#edit-and-publish-ticket-created) to review or publish the wording. In a test installation with a mailbox you control, have a Staff Member create one ticket for a personal item and one for a shared Department item. Check the references in the IT mailbox and open each link with an authorised technician account. Creating a ticket from **IT → Service Desk** creates a queue entry without that alert.
 
-**v2.2 illustration.**
-
 ![Email Settings with an example IT Support Email Address beneath Sender Identity.](../../../development-handovers/evidence/service-desk-notifications/email-settings-desktop-light.png)
 
 *The mailbox field uses the existing outgoing email configuration and Save Email Settings button.*
@@ -106,8 +100,6 @@ New installations start with **Monday to Friday 09:00–17:00**, **Saturday and 
 3. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours** to save. A rejected time needs correcting before you can save. Choose **Cancel** to restore the last saved schedule. If you leave Settings with an unsaved Service Desk form, confirm whether to keep editing or discard the input; moving away does not save it. If another administrator has saved changes while the form was open, reopen **Service Desk** settings and review their schedule before trying again.
 4. Check the saved values by reopening the settings. Administrators can look in **Audit Trail** for the person and effective time of the save.
 
-**v2.2 illustration.**
-
 ![Weekly Support Schedule and schedule preview in Caffoot Lite v2.2.](../../../development-handovers/evidence/service-desk-reporting/working-hours-desktop-light.png)
 
 *An administrator can open or close each day independently and preview the schedule before saving.*
@@ -122,8 +114,6 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 2. Under **Add Excluded Date**, choose the **Excluded Date**, enter a short **Reason** such as *Christmas shutdown*, then choose **Add Excluded Date**. Check the date and reason in **Registered Excluded Dates**. Each date can appear once.
 3. To remove a date, choose **Remove** on its row. Review **Remove Excluded Date** and choose **Remove Date** to confirm or **Cancel** to keep the date. Check the list after saving.
 
-**v2.2 illustration.**
-
 ![An excluded Christmas shutdown date listed with its reason and Remove action.](../../../development-handovers/evidence/service-desk-reporting/excluded-dates-desktop-light.png)
 
 *Registered dates appear in chronological order and each retains its reason.*
@@ -134,8 +124,6 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 2. Find the category under **Existing Ticket Categories**. Choose **Rename**, edit **Category Name** and choose **Save Category**. Choose **Cancel**, the header close button or Escape to leave the editor. If the name changed, confirm whether to keep editing or discard it. Names must be unique, ignoring case, including hidden categories.
 3. Choose **Hide** and confirm **Hide Category** to withdraw a choice from ticket forms. To bring it back, choose **Restore** and confirm **Restore Category**. Cancelling leaves the category’s current visibility in place.
 4. Open **Create Ticket** to check the active choices. They are alphabetical with **Other / Not Listed** always available at the end. That fixed category cannot be renamed or hidden.
-
-**v2.2 illustration.**
 
 ![The Ticket Categories settings page with alphabetical entries and Rename and Hide actions.](../../../development-handovers/evidence/service-desk-reporting/ticket-categories-desktop-light.png)
 
@@ -162,8 +150,6 @@ For reporting periods, attribution and display examples, see [Read Service Desk 
 4. Use the organisation’s rules for offline handling and backups. Ticket attachment bytes are stored in the SQLite database; protect the complete persistent installation when backing up. Caffoot Lite checks file contents and sizes and serves them as downloads. Caffoot Lite does not scan attachments for malware. Follow your organisation’s file-security procedures.
 
 Up to 10 MB is allowed per file and 100 MB retained per ticket. If two technicians upload at the same time and their combined files would exceed the limit, only the first update that fits is saved. The rejected technician can retry after reducing the selection or after an authorised removal. [Technician instructions](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
-
-**v2.2 illustration.**
 
 ![Service Desk Ticket History showing attributed lifecycle and attachment changes.](../../../development-handovers/evidence/it-service-desk/history-desktop-light.png)
 
@@ -194,31 +180,21 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 
 [Historical Access On Upgrade](Legacy-Import-and-Docker-Upgrade.md#historical-associated-equipment-tickets)
 
-**v2.2 illustration.**
-
 ![Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.](../v2.2/screenshots/batch-7e/priya-membership-before.png)
 
 *Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*
-
-**v2.2 illustration.**
 
 ![Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.](../v2.2/screenshots/batch-7e/priya-membership-after.png)
 
 *Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role.*
 
-**v2.2 illustration.**
-
 ![Employee ticket window showing the former personal ticket is not available, without its historical content.](../v2.2/screenshots/batch-7e/former-personal-ticket-unavailable.png)
 
 *Alex’s old AST-LAP-014 ticket is unavailable after that custody ended. An old reference does not grant employee access to retained IT history or the next holder’s records.*
 
-**v2.2 illustration.**
-
 ![IT-only AST-LAP-014 Associated Equipment showing no current association and retained historical Office Mouse issue and return.](../v2.2/screenshots/batch-7e/it-only-former-accessory-history.png)
 
 *Sam’s authorised IT view retains the former mouse association after AST-LAP-014 custody ends. The current association is empty; the old mouse belongs to historical IT records, not Sarah’s or Alex’s employee equipment access.*
-
-**v2.2 illustration.**
 
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 
@@ -265,8 +241,6 @@ Service Desk original-request and message read receipts are cleared with their t
 
 The reset is one database operation, including ticket attachments. An error rolls back the entire operation. Equipment assignments and returns are part of the reset. Ordinary deletion and legacy inventory import continue to protect referenced equipment. [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md)
 
-**v2.2 illustration.**
-
 ![System Maintenance shows Review Clear System with an explanation that the operation clears operational records and restores default catalogues.](../../../development-handovers/evidence/service-desk-foundation/clean-start-1440.png)
 
 *System Maintenance shows the reset scope before you open the confirmation.*
@@ -282,4 +256,4 @@ The reset is one database operation, including ticket attachments. An error roll
 
 For employee-facing explanations, see [Service Desk Tickets](Service-Desk-Tickets.md).
 
-[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.3.0 Guides](README.md)
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)

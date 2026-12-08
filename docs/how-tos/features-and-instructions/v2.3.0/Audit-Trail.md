@@ -15,8 +15,6 @@ Sign in using an active account and complete any required MFA. An administrator 
 
 For example, a Staff Member named Casey Reed may later be renamed Casey Morgan. The older saved event remains Casey Reed if that name was captured, while the subsequent event displays Casey Morgan. Searching for the original name can still find the earlier recorded change.
 
-**v2.2 illustration.**
-
 ![All Activity with search and filter controls and saved Staff events for Alex Reed and Alex Morgan.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/audit-all-activity-desktop-light.png)
 
 *Search and filter saved events, then choose View Details on the relevant row.*
@@ -28,8 +26,6 @@ Select **View Details** beside an event. The dialogue retains the original actor
 - **Displayed record:** the name or original reference used in the list.
 - **Recorded field changes:** understandable field labels and genuinely different recorded values. A missing value is **Not recorded**; an explicit null or empty value is identified separately, unless the event's known meaning establishes **Not assigned**. If a before-and-after pair is not available, the saved field names describe the event without claiming an exact difference. **No paired before-and-after values are available for this event** means the values are not available in your view; they may not have been recorded or may be withheld by your permissions.
 - **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original recorded label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
-
-**v2.2 illustration.**
 
 ![Device Activity Details showing previous and new Primary IP Address and Asset Tag values.](../../../development-handovers/evidence/milestone-01-audit-details/audit-device-changes.png)
 
@@ -45,23 +41,17 @@ For example, a Device is linked to fictional supplier Northlight Ltd. The new ev
 
 Older Staff records may contain only an internal identifier. That is not a fault in the current Staff directory. The Audit Trail cannot reconstruct an unrecorded name using today's record, and does not guess. Older Department names can be shown from trustworthy saved event values, including a deleted Department's recorded name. Use **Close** or Escape to return to the event list without changing history.
 
-**v2.2 illustration.**
-
 ![Activity Details showing Supplier Northlight Ltd and the previous value Not assigned.](../../../development-handovers/evidence/milestone-01-audit-details/audit-supplier-name.png)
 
 *The Supplier row shows the company name recorded at the time of the association change.*
 
 Expand **Technical Details** to inspect recorded references and permitted values in readable rows.
 
-**v2.2 illustration.**
-
 ![Firewall Activity Details with expanded Technical Details showing a historical Supplier reference whose name was not recorded.](../v2.2/screenshots/stage-6-7-approved/audit-legacy-technical-light.png)
 
 *The older event retains Supplier reference 1 and identifies its missing historical name without substituting the current directory name.*
 
 Unavailable values are not disclosed by expanding **Technical Details**.
-
-**v2.2 illustration.**
 
 ![Restricted Firewall Activity Details showing no paired before-and-after values and expanded Technical Details without Supplier values.](../v2.2/screenshots/stage-6-7-approved/audit-values-unavailable-light.png)
 
@@ -77,15 +67,11 @@ In **All Activity**, find the account or role and select **View Details**. The e
 
 For example, fictional technician Morgan inherits Read access to Devices. An administrator confirms an individual Edit override. The event shows the override changing from **Inherit from roles** to **Edit**, and effective access changing from **Read** to **Edit**. It does not list the unchanged role as newly assigned. The event describes the saved decision at that time, not a live permission check.
 
-**v2.2 illustration.**
-
 ![Activity Details showing an individual Devices override and effective access changing to Edit.](../../../development-handovers/evidence/milestone-01-final-native-corrections/audit/audit-final-permissions.png)
 
 *Individual choices and their recorded effective access appear separately.*
 
 For **Device Departments changed**, the comparison shows **Department added** and **Department removed**. **Not assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. When a recorded name is available, the ordinary comparison shows only that name; its internal reference remains available in **Technical Details**. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
-
-**v2.2 illustration.**
 
 ![Test Shared Printer Activity Details showing Department added, from Not assigned to Test Shared Department 2.](../v2.2/screenshots/stage-6-7-approved/audit-department-name-light.png)
 
@@ -101,8 +87,6 @@ If your access does not permit the original values, the existing **No paired bef
 2. Enter a saved name or permanent record reference in **Find a record**. Earlier recorded names can match the history.
 3. Select the record in the list. The timeline shows its saved changes and the name attached to each event; **View event details** opens the same detail dialogue.
 4. When the history can be reliably linked to the same record, the group uses the latest recorded name. Different people with the same name are not grouped together. When the link cannot be verified, the change is shown separately with **Identity not verified** and **No verified link to other events**. Reused inventory or movement identifiers, imported inventory and Clean Start are reasons to avoid treating an identical identifier as proof of the same historical record.
-
-**v2.2 illustration.**
 
 ![Asset History showing Alex Reed and Alex Morgan as recorded names on one verified Staff timeline.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/audit-asset-history-desktop-light.png)
 
@@ -141,4 +125,4 @@ If you cannot find a change, clear filters, check the date in UTC and verify per
 
 Related: [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Staff Members](Staff-Members.md), [Legacy Import And Docker Upgrade](Legacy-Import-and-Docker-Upgrade.md).
 
-[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.3.0 Guides](README.md)
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)

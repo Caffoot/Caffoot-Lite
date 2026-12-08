@@ -24,25 +24,17 @@ If the form reports a problem, correct the highlighted or named field and submit
 
 Keep the reference shown after you submit. A new personal or Department request can alert the configured IT mailbox. The confirmation means the request was saved. You can look it up in Caffoot Lite whether or not an email arrived.
 
-**v2.2 illustration.**
-
 ![Create Ticket showing a Laptop and Microsoft Teams selected under Affected Software.](../../../development-handovers/evidence/employee-service-desk/create-ticket-desktop-light.png)
 
 *The optional software picker uses the selected computer’s recorded applications.*
-
-**v2.2 illustration.**
 
 ![Create Ticket form with AST-LAP-014, category, subject and fictional description.](../v2.2/screenshots/batch-7e/personal-ticket-draft.png)
 
 *Report A Problem preselects Alex’s laptop. The support request remains unsaved until Create Ticket; Cancel abandons this draft.*
 
-**v2.2 illustration.**
-
 ![My Tickets showing Alex’s saved AST-LAP-014 request and ticket reference.](../v2.2/screenshots/batch-7e/personal-ticket-saved.png)
 
 *The saved request has one ticket reference and starts Open, Medium and Unassigned. My Tickets follows Alex’s eligible current equipment access.*
-
-**v2.2 illustration.**
 
 ![Create Ticket draft with equipment-access rejection after Accounts was removed from the shared printer.](../v2.2/screenshots/batch-7e/changed-equipment-ticket-rejected.png)
 
@@ -58,19 +50,13 @@ The Device’s current Departments can read new associated accessory tickets rai
 
 A physical return, reassignment, write-off or reissue ends the previous employee audience. Fully returning an accessory issue also ends employee access to its tickets. Authorised IT can still review the previous ticket. Internal IT notes and their attachments remain in the technician workspace. [Assignment and ticket privacy](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
 
-**v2.2 illustration.**
-
 ![Create Ticket for shared AST-PRN-01 with Department confidentiality warning before the writing fields.](../v2.2/screenshots/batch-7e/department-confidentiality-warning.png)
 
 *The Department confidentiality warning appears before Subject and Description. Current eligible members of the displayed Department share this request; never enter or attach confidential, personal or sensitive information.*
 
-**v2.2 illustration.**
-
 ![Shared AST-PRN-01 Create Ticket warning naming Accounts and Sales before Subject and Description.](../v2.2/screenshots/batch-7e/equal-department-audience-warning.png)
 
 *The same physical printer is now shared equally with Accounts and Sales. Sarah sees both current Department audiences before any sensitive writing; adding a Department does not create another issue.*
-
-**v2.2 illustration.**
 
 ![Create Ticket for the printer’s associated Office Mouse with shared-Device Department confidentiality warning.](../v2.2/screenshots/batch-7e/associated-accessory-confidentiality.png)
 
@@ -84,13 +70,9 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
 5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
-**v2.2 illustration.**
-
 ![Department Tickets in Purchasing showing the status cards and the seven-column ticket list.](../../../development-handovers/evidence/employee-service-desk/department-tickets-desktop-light.png)
 
 *Department Tickets shows requests for Purchasing’s current shared equipment.*
-
-**v2.2 illustration.**
 
 ![Alex’s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician.](../v2.2/screenshots/batch-7e/department-tickets-unread.png)
 
@@ -112,19 +94,13 @@ For example, Casey and Jordan are both current members of a Department with a sh
 
 If your Department membership or equipment custody changes, the same existing access rules determine which tickets and replies can appear. An unread badge cannot provide access to an earlier holder's conversation. See [Who Can See A Ticket?](#who-can-see-a-ticket) and [Unread Reply Administration](Service-Desk-Administration.md#understand-unread-indicators).
 
-**v2.2 illustration.**
-
 ![Department Tickets with an unread count beside My Tickets, the Department Tickets tab and the ticket number.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/unread-department-tickets-desktop-light.png)
 
 *The sidebar and tab count tickets. The number beside the ticket reference counts replies on that ticket.*
 
-**v2.2 illustration.**
-
 ![Employee ticket Overview with Updates unread badge still present and the current shared-equipment request.](../v2.2/screenshots/batch-7e/overview-retains-unread.png)
 
 *Opening Overview leaves Alex’s unread reply outstanding. The Updates badge is not an automatic acknowledgement.*
-
-**v2.2 illustration.**
 
 ![Employee Updates showing the IT question and Reply To IT after Alex’s own unread acknowledgement.](../v2.2/screenshots/batch-7e/updates-acknowledges-own-read.png)
 
@@ -143,25 +119,17 @@ Switching between the ticket tabs keeps your unsent reply and selected attachmen
 
 For Department tickets, other authorised current members can read your replies and download their attachments. Employee replies are shared with the ticket’s audience. If **Send Reply** is rejected because the ticket has since closed, review its current details and reopen it before retrying. If a file is rejected, choose a valid file or send the reply without it.
 
-**v2.2 illustration.**
-
 ![Ticket Conversation with a shared technician reply and an employee Reply To IT field.](../../../development-handovers/evidence/employee-service-desk/ticket-updates-desktop-light.png)
 
 *Updates shows the shared conversation and the reply form for an active ticket.*
-
-**v2.2 illustration.**
 
 ![Employee Updates with Alex’s sent reply, fictional-printer-steps.txt download and the Reply To IT form.](../v2.2/screenshots/batch-7e/employee-reply-and-safe-file.png)
 
 *Alex’s employee reply and the fictional text attachment are saved in the permitted conversation. Reply To IT is available for another message; attachments share the same current Department audience.*
 
-**v2.2 illustration.**
-
 ![Closed employee ticket with rejected stale reply message, no active reply form and Reopen Ticket.](../v2.2/screenshots/batch-7e/closed-ticket-reply-protection.png)
 
 *IT closed this ticket while the reply draft was open. The stale send is rejected; the refreshed Closed conversation requires Reopen Ticket before another employee reply or file.*
-
-**v2.2 illustration.**
 
 ![Reopened shared printer ticket History retaining its original creation, technician assignment, messages, closure and reopen.](../v2.2/screenshots/batch-7e/reopened-ticket-retained-history.png)
 
@@ -174,8 +142,6 @@ For Department tickets, other authorised current members can read your replies a
 3. Select **Open Ticket in Caffoot Lite**. Sign in and complete any required authenticator step. The link opens the permitted ticket view. Use **Updates** to see the conversation and download any file you can access there.
 4. If the link no longer opens the ticket, check you signed in with the right account. You can also go to **My Tickets**, choose the personal or Department tab and use **Clear Filters** to find the reference. If your Department or the equipment assignment has changed, ask IT to review the original ticket.
 5. When you reply, Caffoot Lite can alert the current technician. If the ticket is unassigned, your reply is saved for the shared IT queue. Reopening can alert the retained technician. To check whether an action was recorded, look at the conversation or history.
-
-**v2.2 illustration.**
 
 ![A Department ticket opened from an email link after the employee signs in.](../../../development-handovers/evidence/service-desk-notifications/department-email-link.png)
 
@@ -229,8 +195,6 @@ The IT **Current Workload** and **Ticket Queue** refresh automatically every 30 
 
 If a temporary refresh failure occurs, the last successful results remain visible and the queue shows **Automatic refresh failed. Retrying…**. These results may be out of date until the next successful refresh. If access is withdrawn or the session ends, inaccessible results are cleared or the application returns you to sign-in. The automatic queue refresh does not reload historical reporting or the employee ticket lists.
 
-**v2.2 illustration.**
-
 ![The IT ticket queue with Search Tickets, Status, Priority, Assignment, Assigned Technician and Sort By controls.](../../../development-handovers/evidence/milestone-01-service-desk-corrections/queue-auto-created.png)
 
 *Use the queue filters to narrow the list, then open a ticket from its row.*
@@ -247,13 +211,9 @@ Authorised technicians use **IT → Service Desk**, with effective Read access t
 4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are acknowledged for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
 5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-**v2.2 illustration.**
-
 ![Desktop light-mode Ticket Queue showing fictional tickets SD-0005 and SD-0006 with one unread item each, and six unread tickets beside Service Desk in the sidebar.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png)
 
 *SD-0005 and SD-0006 each show 1 unread item; the latter includes an original attachment. The sidebar shows 6 distinct unread tickets in this example, including tickets outside the Open filter. The example installation time zone is Europe/London.*
-
-**v2.2 illustration.**
 
 ![IT Updates with the prominent Device / Asset: Reception Laptop header, the original request, an employee-visible reply and file, and an internal IT note.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
 
@@ -273,8 +233,6 @@ With authorised **Service Desk** and equipment access, open **IT → Service Des
 2. Under **Service Desk Activity**, choose **Today**, **Last 7 Days**, **Last 30 Days**, **This Month**, **This Year** or **Custom Date Range** in **Reporting Period**. The first visit uses **This Month**. The app remembers each technician’s selection and last valid custom dates, including both visible **From** and **To** values after signing out and back in. The rolling periods include today and the preceding 6 or 29 calendar days.
 3. For **Custom Date Range**, enter both **From** and **To**. Both dates are included, and **To** must be on or after **From**. The figures update when both dates are valid. Reporting dates follow the installation time zone.
 4. Read **Tickets Created**, **Closure Events**, **Tickets Reopened** and **Average Resolution Time**. Then read **Technician Activity** for **Work Started** and **Tickets Closed** in the same period.
-
-**v2.2 illustration.**
 
 ![Service Desk showing Current Workload, a Custom Date Range, activity totals and Technician Activity.](../../../development-handovers/evidence/milestone-01-service-desk-corrections/restored-populated-dates.png)
 
@@ -301,8 +259,6 @@ You need **Service Desk Edit** and access to the Device or IT Asset you want to 
 
 If the equipment disappears or the category is unavailable, reopen the form and select a current option. Ask IT to correct an equipment assignment rather than choosing a different item. If the server rejects a file, change the selection and submit again. The form saves the ticket and its files together.
 
-**v2.2 illustration.**
-
 ![Create Ticket with the required Device or Asset, category, subject and description fields and the optional attachment picker.](../../../development-handovers/evidence/it-service-desk/create-desktop-light.png)
 
 *The integrated Create Ticket form starts with no category selected.*
@@ -318,13 +274,9 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-**v2.2 illustration.**
-
 ![IT Ticket Details Overview with Device / Asset: Reception Laptop beneath the ticket number and subject, smaller requester/status/priority metadata, and the Equipment & Requester panel.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-overview.png)
 
 *Overview retains the three tabs, Equipment & Requester panel and footer actions. Priority and category are corrected within Ticket Information.*
-
-**v2.2 illustration.**
 
 ![IT Ticket Details History retaining the same Reception Laptop equipment header above the attributed ticket events.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-history.png)
 
@@ -361,8 +313,6 @@ If a save is rejected, read the message and review the retained draft if you sti
 
 Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
-**v2.2.2 illustration.**
-
 ![Service Desk Ticket Details Updates tab showing the update text field, employee visibility checkbox, optional attachments and orange Close Window button.](../v2.2.2/screenshots/service-desk-ticket-updates.png)
 
 *Select **Close Window** to save your update and any selected attachments. Updates remain internal to IT unless you explicitly make them visible to the employee.*
@@ -375,12 +325,10 @@ Capture provenance: owner-supplied and approved, 4 December 2026; [v2.2.2 `b20a3
 - In **IT → IT Assets → Stock Inventory**, open the stock item and find **Linked Tickets** in **Stock Item Details**. Individually tracked stock can show tickets for its non-Device units. For equipment registered as a Device, use the Device’s own details.
 - The Device **Tickets** tab and stock item **Linked Tickets** section require Service Desk Read as well as access to the equipment. If the list is empty, check the equipment record before asking an administrator to review access.
 
-**v2.2 illustration.**
-
 ![Printer-015 Device Details with the Tickets tab selected and ticket-reference buttons and Open status badges.](../../../development-handovers/evidence/it-service-desk/device-linked-tickets-desktop-light.png)
 
 *Open a linked ticket from the Device’s Tickets tab; closing it returns to the equipment view.*
 
 The [administrator guide](Service-Desk-Administration.md) covers access, historical privacy and retention.
 
-[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [v2.3.0 Guides](README.md)
+[Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)

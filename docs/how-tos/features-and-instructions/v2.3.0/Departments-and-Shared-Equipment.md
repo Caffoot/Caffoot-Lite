@@ -24,13 +24,9 @@ Open **Staff → Departments** to see the list, including **Active** and **Archi
 
 Details can show **No Staff Members In This Department** or **No Recorded Activity Available**. Equipment has its own empty and restricted states. A missing permission or failed load is not evidence that there are no members or equipment. Check the selected tab, feature switches and relevant access, then reopen Details to retry.
 
-**v2.2 illustration.**
-
 ![Department directory showing Accounts, Sales and IT with active status, current membership and management actions.](../v2.2/screenshots/batch-7d/department-directory.png)
 
 *Accounts, Sales and IT are independent flat Departments. Membership grants no security role, and Archive preserves current/history associations.*
-
-**v2.2 illustration.**
 
 ![Accounts Department Overview with Staff and equipment Not Available for the Departments-only reader.](../v2.2/screenshots/batch-7d/department-permission-boundary.png)
 
@@ -67,8 +63,6 @@ An authorised Staff editor receives the limited Department names needed for this
 
 Moving someone from Accounts to Sales changes their Department-shared equipment visibility on the next My Equipment request. It does not move the Accounts printer, transfer their laptop or alter either Department's equipment assignments. Use the relevant equipment workflow to change an actual holder.
 
-**v2.2 illustration.**
-
 ![Edit Priya Shah with Department Sales selected while the saved Accounts membership is unchanged until Save.](../v2.2/screenshots/batch-7d/priya-department-change.png)
 
 *Priya’s unsaved Staff edit selects Sales instead of Accounts. Saving membership changes shared visibility but does not assign or move a Device or change her baseline security role.*
@@ -95,19 +89,13 @@ After a successful equipment assignment, change of shared Departments, reassignm
 
 If a panel could not load, reopen Details to retry. Check your access before interpreting a missing count or panel. Devices and IT Assets follow their own switches: disabling one hides its information without removing relationships or preventing authorised use of the other.
 
-**v2.2 illustration.**
-
 ![Department Details Equipment tab showing a fictional Department's outstanding dock quantity and genuine issue and return history](../../../development-handovers/evidence/stock-circulation/screenshots/department-equipment-light-1440.png)
 
 *The dock remains assigned to the Department once; the history records its original issue and partial return. Personally assigned Staff equipment is excluded from this view.*
 
-**v2.2 illustration.**
-
 ![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
 
 *Authorised Staff Members Read exposes the Department’s current people. Personally held equipment is not the Department’s shared stock.*
-
-**v2.2 illustration.**
 
 ![Accounts Equipment tab showing shared AST-PRN-01 and its original assignment history.](../v2.2/screenshots/batch-7d/department-current-equipment.png)
 
@@ -119,13 +107,9 @@ Open **Device Details → Assigned To → Manage Departments** with **Devices Ed
 
 A saved addition gives eligible Finance members access to employee-visible Device tickets and new associated accessory tickets from the current custody period. Earlier accessory tickets with unverifiable audiences stay with authorised IT. Removing Finance ends that access on the next request. Previous custody-period tickets remain restricted to authorised IT. If Finance is later added back during the same custody period, current-period access resumes. [Manage Departments](Device-Assignments-and-My-Equipment.md#change-the-departments-sharing-a-device) · [Ticket confidentiality](Service-Desk-Tickets.md#shared-device-ticket-confidentiality)
 
-**v2.2 illustration.**
-
 ![Sales Department Equipment listing the original Main Office Printer](../../../development-handovers/evidence/stage-6-4/screenshots/department-equipment-desktop-light.png)
 
 *The Sales row opens the same Main Office Printer that Accounts uses.*
-
-**v2.2 illustration.**
 
 ![Manage Departments with no selected Department and Select at least one Department rejection.](../v2.2/screenshots/batch-7d/department-selection-protection.png)
 
@@ -180,8 +164,6 @@ Archive changes status after its own confirmation; it does not save a changed De
 
 Archiving keeps Staff membership, equipment holders, movement dates and history. It does not move members, return stock, close assignments, disable accounts or change permissions. Existing archived membership can remain during an unrelated Staff edit. Shared equipment stays linked to the archived Department; archive does not manufacture personal assignments for its members.
 
-**v2.2 illustration.**
-
 ![Manage Accounts Department with name, Archive and save/cancel actions and protected deletion policy.](../v2.2/screenshots/batch-7d/department-protected-management.png)
 
 *Accounts has membership/equipment history. The management dialog explains retention; permanent deletion is unavailable where associations must remain. This draft is cancelled.*
@@ -221,6 +203,6 @@ The server rechecks permissions, status and associations at save time. A button 
 - [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md)
 - [Associated Equipment](Associated-Equipment.md)
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 [Connected Equipment Example: Supplier, Stock, Assignment And Later Use](Connected-Equipment-Journey.md).

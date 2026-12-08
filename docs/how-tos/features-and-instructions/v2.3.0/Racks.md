@@ -2,7 +2,7 @@
 
 <a id="network-racks--enclosures-elevations-and-equipment-placement"></a>
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 ## What Network Racks Records
 
@@ -39,19 +39,13 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 
 **Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. A 12U rack has 12 physical U and 24 face-U; 3U occupied at the same height on each face is 3 occupied numbered U in the inventory card and 6 occupied face-U in the combined figure. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
 
-**v2.2 illustration.**
-
 ![Read-only Rack Inventory with Training Rack, its 12U height, Training Equipment Room, 5 occupied numbered U, two mounted Devices and four accessories.](../v2.2/screenshots/batch-7a/racks-inventory.png)
 
 *Rack Inventory records enclosure dimensions and occupied numbered U across both faces.*
 
-**v2.2 illustration.**
-
 ![Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7–U8 and two shelves.](../v2.2/screenshots/batch-7a/racks-front-read-only.png)
 
 *Front elevation under Racks Read: inspect saved equipment and capacity without placement or drag controls.*
-
-**v2.2 illustration.**
 
 ![Read-only Training Rack Rear elevation with Training Patch Panel at U10 and Training Rear PDU on the right 0U rail.](../v2.2/screenshots/batch-7a/racks-rear-read-only.png)
 
@@ -82,8 +76,6 @@ Imagine a fictional 12U *Training Rack*, 600 mm wide and 600 mm deep, in *Traini
 
 Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s Location Area uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
 
-**v2.2 illustration.**
-
 ![Add Network Rack Enclosure form with Training Expansion Rack, Training Equipment Room, Wall-mounted cabinet, 12U and 600 mm width and depth.](../v2.2/screenshots/batch-7a/racks-enclosure-form.png)
 
 *The enclosure form records measured physical dimensions. This new Training Expansion Rack draft is unsaved.*
@@ -101,13 +93,9 @@ For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *tr
 
 A Rack placement obtains the existing Device edit reservation and checks its revision. Another user's active edit, a changed record, hidden occupant or new collision rejects the move and restores the original placement. A successful save followed by an unsuccessful refresh is reported separately: refresh and inspect the saved record before retrying.
 
-**v2.2 illustration.**
-
 ![Place Device / Horizontal Accessory at U11 with training-switch-01, Front, Start U11 and read-only height 1U.](../v2.2/screenshots/batch-7a/racks-device-placement.png)
 
 *Place an existing Device at a free Front position. Its recorded 1U height is read-only in this form; the proposed move is unsaved.*
-
-**v2.2 illustration.**
 
 ![Horizontal Accessory form with height 12U, no available Start U positions and No available positions for this type, height and face warning.](../v2.2/screenshots/batch-7a/racks-collision-warning.png)
 
@@ -141,8 +129,6 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 5. Select **Place Equipment**, then reopen the elevation and equipment list. Cancel saves nothing. Collisions, invalid height/ports or a failed save leave the previous inventory unchanged.
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
-
-**v2.2 illustration.**
 
 ![Horizontal Accessory placement for Training Additional Patch Panel at Front U1, height 1U and 24 patch-panel ports.](../v2.2/screenshots/batch-7a/racks-accessory-placement.png)
 
@@ -195,8 +181,6 @@ A separately saved shelf remains if you cancel the Device draft. **Duplicate** c
 
 The server rechecks the exact shelf preview, full linked-Device set, revisions, permissions, destinations and active edit reservations. A changed record or another editor blocks removal without applying a subset. Resolve the reported reason and reopen a fresh review. Do not delete the parent rack to bypass it.
 
-**v2.2 illustration.**
-
 ![Remove Rack Shelf review for training-printer-01 with reassignment to Training Rack Shelf U5 selected and Confirm Shelf Removal available.](../v2.2/screenshots/batch-7a/racks-shelf-removal-review.png)
 
 *Review the replacement shelf for training-printer-01 before removing its current shelf; no removal has been confirmed.*
@@ -210,8 +194,6 @@ The server rechecks the exact shelf preview, full linked-Device set, revisions, 
 
 Correcting a measurement is different from recording a physically replaced enclosure or moving equipment. It does not transfer Devices automatically and does not override collision, type or relationship safeguards.
 
-**v2.2 illustration.**
-
 ![Confirm Rack Specification Correction dialog warning that mounted equipment will not be moved, above the Training Rack correction draft.](../v2.2/screenshots/batch-7a/racks-specification-correction.png)
 
 *Review a proposed width correction from 600 to 650 mm. Mounted equipment will not move; this correction has not been confirmed.*
@@ -224,8 +206,6 @@ Correcting a measurement is different from recording a physically replaced enclo
 2. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
 3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 4. Check the inventory afterwards. A rejected or failed save restores the previous record. Do not treat a network interruption as evidence of successful deletion; refresh before retrying.
-
-**v2.2.1 illustration.**
 
 ![Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.](../v2.2.1/screenshots/rack-confirmation-candidate.png)
 
@@ -271,6 +251,6 @@ Related: [Devices](Devices.md), [IPAM](IPAM.md), [Optional Features](Optional-Fe
 
 ## Appearance And Accessory Removal
 
-Use the current [vertical rail instructions](#add-and-maintain-vertical-0u-accessories), [removal steps](#remove-an-accessory-or-empty-rack) and [prerequisites](#before-you-start-features-and-permissions). The [v2.2.2 Rack guide](../v2.2.2/Racks.md#appearance-and-accessory-removal) retains earlier test evidence for [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525) and [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526). See the [v2.2.1 rail illustration](../v2.2.1/screenshots/rack-rails-candidate.png) for its historical appearance.
+Use the current [vertical rail instructions](#add-and-maintain-vertical-0u-accessories), [removal steps](#remove-an-accessory-or-empty-rack) and [prerequisites](#before-you-start-features-and-permissions). The [v2.2.2 Rack guide](../v2.2.2/Racks.md#appearance-and-accessory-removal) retains earlier test evidence for [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525) and [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526). See the [rail illustration](../v2.2.1/screenshots/rack-rails-candidate.png) for its historical appearance.
 
 <a id="network-racks--v221-unreleased-corrections"></a>

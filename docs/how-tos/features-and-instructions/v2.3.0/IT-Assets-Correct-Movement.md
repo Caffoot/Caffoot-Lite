@@ -4,8 +4,6 @@ Use **Correct Movement** when a receipt, issue, return or write-off quantity was
 
 This changes a recorded quantity, not what physically happened. Use [Return Equipment](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) for an actual return and **Write Off** for genuinely missing or unusable equipment. Correct Movement does not provide a physical stocktake, edit Device identity or silently adjust later transactions to make a desired total fit.
 
-**v2.2 illustration.**
-
 ![Correct Stock Movement form showing original receipt details, corrected quantity and required reason beside a calculated Before and After stock-impact table, with Cancel and Save Correction actions at the bottom.](../../../development-handovers/evidence/stock-corrections/complete-correction-form-light-1440.png)
 
 *A fictional receipt correction from 20 to 18. The original record and preview remain visible together.*
@@ -43,8 +41,6 @@ Read-only users can view permitted original records and correction history but c
 
 A successful save appends the correction and updates calculated balances together. The original transaction, its recorded Supplier information, original holder and later chronological records remain. The correction does not change a movement's equipment, event date, recipient, specifications or preparation checks.
 
-**v2.2 illustration.**
-
 ![Correct Movement showing original twenty, proposed ten, reason, impact balances and readiness to save.](../v2.2/screenshots/batch-7d/correction-twenty-to-ten.png)
 
 *The original receipt remains twenty. This preview proposes effective quantity ten with a reason and before/after balances; Save Correction is still required.*
@@ -68,8 +64,6 @@ All data is fictional. Harbour View Library received ten keyboards, but the tech
 4. Morgan saves the correction, then checks the original quantity still reads 20 and the effective quantity is ten. The ten real keyboards still need their normal receipt checks before issue.
 
 If 12 keyboards had already been checked or issued from that receipt, reducing it to ten could make the intervening history impossible. A current apparent surplus from a later delivery does not repair that earlier inconsistency. The correction is blocked rather than rewriting the later checks, issues or assignments.
-
-**v2.2 illustration.**
 
 ![Movement History with original receipt twenty, effective ten and appended reasoned correction records.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
 
@@ -106,8 +100,6 @@ The application replays the subsequent saved movement sequence in publication or
 
 A blocked preview is not an instruction to invent compensating movements. Check whether you selected the wrong original entry or entered the difference instead of the correct total. If the supported correction is still irreconcilable with recorded history, stop and give the administrator the movement and entry references, factual evidence and exact explanation. Do not delete records, alter the database or use fictitious receipts/returns to bypass the safeguard.
 
-**v2.2 illustration.**
-
 ![Correct Movement blocked preview where the proposed quantity conflicts with later dependent stock history.](../v2.2/screenshots/batch-7d/correction-dependent-history-blocked.png)
 
 *Five would contradict later issue/return history, so the correction is blocked. Do not invent a compensating receipt or delete the original movement.*
@@ -119,8 +111,6 @@ A blocked preview is not an instruction to invent compensating movements. Check 
 If another technician changes stock, Device details, assignments or equipment links while the form is open, the save is rejected and requires a fresh preview. Cancel, reload **Movement History**, reopen the original entry and review current information before retrying. The failed operation does not partly change quantities or later records.
 
 If a Device edit reservation blocks a cross-feature correction, let the existing edit finish or be cancelled, then reload. If your session ends or permissions change, sign in and check your effective access before reopening the workflow. A connection failure should be followed by a check of **Correction History** and movement references before starting a separate correction.
-
-**v2.2 illustration.**
 
 ![Correct Movement showing stock-history-changed rejection after a concurrent correction.](../v2.2/screenshots/batch-7d/correction-stale-rejected.png)
 
@@ -134,6 +124,6 @@ The supported kinds are an original Received, Issued, Returned or Written Off qu
 
 [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md) · [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) · [Associated Equipment](Associated-Equipment.md) · [IT Assets Overview](IT-Assets-Dashboard.md).
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

@@ -45,8 +45,6 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
-**v2.2 illustration.**
-
 ![AST-LAP-014 Hardware lifecycle editor with dates, original first service and administrator replacement override draft.](../v2.2/screenshots/batch-7d/lifecycle-date-editor.png)
 
 *Purchase and evidenced Warranty Expiry are proposed alongside the retained first-service date. A manual replacement override is shown as an unsaved example, then cleared before saving the calculated-date journey.*
@@ -63,8 +61,6 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 **Duplicate** opens a new Device record with independent dates. The new Device starts without the source's dates, replacement override or history. **Add Device** and **Duplicate Device** have no lifecycle date fields. Use Edit Device after creating the physical record.
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
-
-**v2.2 illustration.**
 
 ![AST-LAP-016 Reissue Existing Device showing future first-service date rejection with Lifecycle disabled.](../v2.2/screenshots/batch-7d/first-service-future-rejected-while-off.png)
 
@@ -88,13 +84,9 @@ For example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 whi
 
 With a 90-day warranty warning, a warranty expiring in exactly 90 days appears under **Warranty Expiring Soon**. One expiring in 91 days appears when it reaches the threshold. A zero-day replacement period shows replacements due today and still shows overdue dates. An old expired warranty can continue to appear for an in-use Device. Review the record and confirm its warranty before deciding what action to take.
 
-**v2.2 illustration.**
-
 ![Desktop light Lifecycle Dashboard showing the four warning counters, filters and a retired historical row](../../../development-handovers/evidence/stage-4-batch-44-corrected/lifecycle/dashboard-light-1440.png)
 
 *The Dashboard with Include Retired Devices selected. The Former Reception PC appears in the list for historical review.*
-
-**v2.2 illustration.**
 
 ![Lifecycle Dashboard with warning counters, named date-boundary examples and Include Retired showing historical AST-LAP-014.](../v2.2/screenshots/batch-7d/lifecycle-boundaries-and-retired.png)
 
@@ -119,8 +111,6 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 **Example.** Set Warranty Expiry to 30 days and Planned Replacement to 90 days. Clear the custom Test Equipment lifespan if the team plans those replacements individually. Existing manual dates remain available for those Devices.
 
 To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecycle Settings entry, Equipment Lifecycle date controls and Dashboard tab are hidden until re-enabled. Settings and dates are retained. Authorised stock transactions continue to capture eligible first-service dates.
-
-**v2.2 illustration.**
 
 ![Lifecycle Settings showing warranty and replacement warning days, per-type lifespans, Save Settings and Cancel.](../v2.2/screenshots/batch-7d/lifecycle-settings.png)
 

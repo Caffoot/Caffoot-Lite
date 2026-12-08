@@ -35,13 +35,9 @@ Use this route when the accessory is physically available and has not yet been i
 
 The issue and association save together. For example, issue a keyboard for an Accounts and Sales workstation through **Issue And Associate**. One stock issue and one explicit association are recorded. If Sales later stops sharing that workstation, the issue and associated quantity stay with the same custody period. For two newly issued keyboards, held and Ready stock each reduce by two, and their original issue is explicitly associated with this Device's holder. If validation fails, neither the issue nor its link is saved. The separate ordinary **Issue Equipment** confirmation is described in [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md); this combined action retains its **Add Equipment** submission.
 
-**v2.2 illustration.**
-
 ![Add Equipment form selecting one Office Mouse for Alex’s AST-LAP-014.](../v2.2/screenshots/batch-7d/associate-mouse-draft.png)
 
 *Issue And Associate will give one Ready mouse to the laptop’s existing Alex custody. The holder is derived from that custody and cannot be freely changed here.*
-
-**v2.2 illustration.**
 
 ![AST-LAP-014 Associated Equipment showing the saved current Office Mouse issue.](../v2.2/screenshots/batch-7d/associated-mouse-saved.png)
 
@@ -60,8 +56,6 @@ Use this route when the right equipment has already been issued to this exact ho
 The entire outstanding original issue is linked. If three mice remain outstanding on that issue, this action links that issue's three; it is not a way to select one mouse from the line or move it to another person. No further stock is issued or deducted. If the list says **No Eligible Issued Equipment**, check the original recipient, outstanding balance and existing associations rather than creating a second issue.
 
 In both routes, **Cancel** abandons unsaved work; a discard prompt lets you keep editing. A stale or failed save leaves existing records unchanged. Reload after a holder or stock change and select the equipment again using current information.
-
-**v2.2 illustration.**
 
 ![Add Equipment showing the original two-unit outstanding keyboard issue and No Stock Deduction.](../v2.2/screenshots/batch-7d/associate-entire-existing-issue.png)
 
@@ -88,8 +82,6 @@ Partial returns leave the remaining quantity outstanding with its original holde
 
 Every explicitly associated outstanding accessory must be resolved before a prepared Device can be reissued from stock or reassigned directly, including accessories linked during a former assignment. Real accessory actions are separate saved events: cancelling a later workstation handover does not undo them.
 
-**v2.2 illustration.**
-
 ![AST-LAP-014 current Alex custody with outstanding-accessory handover protection.](../v2.2/screenshots/batch-7d/handover-blocked-by-accessory.png)
 
 *Alex still holds the laptop. Outstanding associated equipment prevents direct reassignment until each accessory is resolved; changing a person’s Department does not resolve it.*
@@ -114,13 +106,9 @@ For Workstation PC, Laptop and physical Server, preparation requires **Checked W
 
 Direct reassignment requires effective **Devices Edit**. A Device with recorded stock history additionally requires enabled **IT Assets** and **IT Assets Edit**. Devices-only reassignment remains available for eligible Devices without stock history when IT Assets is off. Switching IT Assets off never bypasses outstanding accessory resolution or grants stock access. Read-only users cannot reassign.
 
-**v2.2 illustration.**
-
 ![Reassignment Details for AST-LAP-014 with current-holder protection and preparation checks.](../v2.2/screenshots/batch-7d/direct-handover-checks.png)
 
 *This separate direct-handover draft leaves Sarah as current holder until the complete save succeeds. Working and data-preparation checks are mandatory. It is cancelled, so no new handover is recorded.*
-
-**v2.2 illustration.**
 
 ![AST-LAP-015 showing current Sarah custody and retained ended Alex assignment after confirmed preparation and reassignment.](../v2.2/screenshots/batch-7d/direct-handover-saved.png)
 
@@ -162,6 +150,6 @@ If step 5 fails, Alex stays the workstation's recorded holder. The accessory ret
 
 [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md) · [Device Registration And Reissue](Device-Stock-Registration-and-Reissue.md) · [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) · [Departments And Shared Equipment](Departments-and-Shared-Equipment.md).
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

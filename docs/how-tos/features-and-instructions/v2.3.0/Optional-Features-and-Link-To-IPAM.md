@@ -29,8 +29,6 @@ Open **Settings & Data → Optional Features**. The cards are grouped as follows
 | Additional Features | **Equipment Lifecycle** | Physical Device dates, warranty and replacement warnings and lifespan settings in [Equipment Lifecycle](Equipment-Lifecycle.md) |
 | Additional Features | **IT Assets** | Stock receipts, inventory, readiness checks, equipment issue and return, write-offs and related stock reporting |
 
-**v2.2 illustration.**
-
 ![Optional Features showing Devices, IP Address Management, Network Racks, Suppliers, Equipment Lifecycle and IT Assets enabled.](../v2.2/screenshots/batch-7a/optional-six-feature-cards.png)
 
 *All six Optional Features are enabled in this fictional example; enabling a feature does not grant account permissions.*
@@ -163,8 +161,6 @@ The Device association and IPAM allocation save together. **Cancel** changes nei
 
 After successful linking, the existing managed-IP permissions apply. Disabling IPAM later preserves the managed relationship and makes its address read-only; it does not unlink it or turn it back into basic mode.
 
-**v2.2 illustration.**
-
 ![Link to IPAM dialog for training-basic-printer at 192.0.2.30 with Lab Network 192.0.2.0/24 selected and Cancel or Link to IPAM actions.](../v2.2/screenshots/batch-7a/optional-existing-subnet-chooser.png)
 
 *Link to IPAM deliberately selects an existing containing subnet for the exact saved basic address. No link has been confirmed.*
@@ -187,13 +183,11 @@ The saved mount type, Rack reference, U position/span, face, shelf association a
 
 When Rack information is unavailable, related views may show **Rack information is not available with your current access.** Do not recreate a rack or shelf merely because its details are hidden. To deliberately move or unmount equipment, re-enable Network Racks and use the existing placement workflow with the required permissions.
 
-**v2.2 illustration.**
-
 ![Edit Device General form for training-printer-01 with protected Training Equipment Room Location Area and Rack placement controls hidden while Network Racks is off.](../v2.2/screenshots/batch-7a/optional-racks-off-location.png)
 
 *With Network Racks off, the saved shelf relationship protects Location Area during unrelated Device editing. Hidden controls do not mean a detached Device.*
 
-*Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show the feature-on relationship retained while Racks is disabled.*
+*Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show the relationship retained while Racks is disabled. A Device linked to a rack shelf displays **On A Shelf**.*
 
 ## Troubleshooting And Safe Recovery
 
@@ -224,4 +218,4 @@ Feature and permission restrictions apply to direct requests as well as visible 
 - [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md): circulate equipment and preserve stock history.
 - [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md): when stock work also needs access to individual Device records.
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)

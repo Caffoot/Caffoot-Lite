@@ -20,8 +20,6 @@ For example, change fictional colleague Morgan Reed’s display name to “Morga
 
 Changing an email address removes its previous verification. The account owner must verify the new address through My Account. Saving details never changes the sign-in username, grants access or bypasses account security. My Account retains its own existing save controls.
 
-**v2.2.1 illustration.**
-
 ![Manage alex.morgan in the desktop light theme, showing the Personal Details fields, optional email verification status and orange Done button.](../v2.2.1/screenshots/personal-details.png)
 
 *Done saves changed Personal Details before closing. Other account controls continue to save separately.*
@@ -34,8 +32,6 @@ Select **Close** or press Escape. When personal details are unchanged the dialog
 - **Discard Changes** closes and discards only the unsaved personal details. Already saved role, permission and account changes remain in effect.
 
 Escape in a nested role or password dialogue acts on that dialogue first. Mandatory session termination still takes precedence; a personal draft cannot keep an ended session open. Unsaved drafts are held in the open dialogue, not a recovery store; do not rely on them surviving page reload or session termination.
-
-**v2.2.1 illustration.**
 
 ![Unsaved Personal Details confirmation over Manage alex.morgan, offering Keep Editing and Discard Changes and warning that continuing will lose the personal edits.](../v2.2.1/screenshots/unsaved-personal-details.png)
 

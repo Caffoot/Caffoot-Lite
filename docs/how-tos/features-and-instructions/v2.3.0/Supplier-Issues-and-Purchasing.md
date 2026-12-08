@@ -29,8 +29,6 @@ Supplier access is independent of Devices and IT Assets. To see the infrastructu
 
 On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. In the full Issues list, scroll within the table to reach columns that extend beyond the visible area. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
 
-**v2.2 illustration.**
-
 ![Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.](../v2.2/screenshots/batch-7c/purchasing-journey.png)
 
 *The connected journey has one active Supplier Issue. Purchasing totals concern Suppliers and their Issues, not an employee Service Desk queue.*
@@ -46,13 +44,9 @@ You need Suppliers Edit. First check the company's Issues list for an existing r
 5. Under **Associated Contacts**, tick any of the company's active contacts who are handling the issue. You can select none, one or several.
 6. Choose **Add Issue**. The saved record starts **Open**. If validation rejects a field, fix the reported problem and save again. The footer **Cancel**, header close button and **Escape** use the standard discard confirmation when there are unsaved changes. Choose **Keep Editing** to continue or **Discard Changes** to leave without saving the Issue.
 
-**v2.2 illustration.**
-
 ![Desktop light Add Supplier Issue dialog with Issue Title, Issue Category, Main Description and Associated Contacts](../../../development-handovers/evidence/stage-4-batch-42/images/add-issue-light-1440.png)
 
 The creation form sets Open automatically. It lets you link active contacts and leave the category blank.
-
-**v2.2 illustration.**
 
 ![Add Supplier Issue with title, description, Jo Patel and Delivery Documentation category.](../v2.2/screenshots/batch-7c/supplier-issue-add.png)
 
@@ -89,19 +83,13 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 3. Choose **Save Issue Changes**. The Issue keeps the same record and complete history.
 4. Open **Contacts**, select the new contact and look under **Associated Supplier Issues**. Choose **View Supplier Issue** to confirm it opens the same record. The outgoing contact no longer lists that Issue after removal. That person's ordinary notes remain under **Contact Notes**.
 
-**v2.2 illustration.**
-
 ![Supplier Issue Details showing In Progress, Jo Patel and a dated update.](../v2.2/screenshots/batch-7c/supplier-issue-update.png)
 
 *Saved In Progress Issue with a dated update. The status belongs to Supplier work; it is separate from employee tickets and stock.*
 
-**v2.2 illustration.**
-
 ![Supplier Issue Details with Kim Cooper selected and the corrected dated update attribution.](../v2.2/screenshots/batch-7c/supplier-issue-handover.png)
 
 *Kim is now the linked contact. The corrected update retains its original author/date and a correction attribution; earlier contact notes are not transferred.*
-
-**v2.2 illustration.**
 
 ![Northlight Supplier Issues list with In Progress Mouse delivery query, Kim Cooper and retired Delivery Documentation category.](../v2.2/screenshots/batch-7c/supplier-issues.png)
 
@@ -118,8 +106,6 @@ The Issue Category catalogue classifies Issues. Supplier company Categories are 
 
 The same catalogue keeps retired categories visible for review and reactivation.
 
-**v2.2 illustration.**
-
 ![Manage Issue Categories showing Delivery Documentation Retired with Rename and Reactivate.](../v2.2/screenshots/batch-7c/issue-category-retired.png)
 
 *Retiring Delivery Documentation retains the existing Issue and offers Reactivate. It is not Supplier company-category archiving.*
@@ -129,8 +115,6 @@ The same catalogue keeps retired categories visible for review and reactivation.
 Issue Title is required and allows up to 160 characters. Main Description and each dated Issue Update allow up to 12,000 characters; the description and a corrected update cannot be blank. A new dated update is optional when saving other Issue changes. Issue Category names allow up to 70 characters. New category/contact assignments must be active and contacts must belong to the same Supplier. There is no Issue deletion, move-to-another-company or update-deletion control.
 
 **No Issues Match These Filters** is different from **No Active Supplier Issues** on the recent Dashboard. Clear both status/category filters to inspect completed records. **No Contacts Available.** does not prevent an otherwise valid Issue with no contact links. **No Updates Yet.** is valid before a dated update is added. Cancelling an unsaved Issue or update leaves saved records unchanged, while an inline category already saved remains in its separate catalogue. Reopen after a stale-save rejection and review the current version before reapplying text; do not create another Issue to bypass it.
-
-**v2.2 illustration.**
 
 ![Supplier Issue form showing a changed-record rejection while the unsaved update remains visible.](../v2.2/screenshots/batch-7c/supplier-issue-stale-rejected.png)
 
@@ -149,8 +133,6 @@ Issue Title is required and allows up to 160 characters. Main Description and ea
 | A Contact or category is unavailable | Check that it belongs to the right catalogue or company and is active. Existing archived contact links and retired category assignments can remain on the Issue. |
 | The Issue is absent from Recent Supplier Issues | Check **View All Issues** and clear the filters. Resolved and Closed appear in the full list and status counts. |
 | A save reports that someone else changed the record | Reopen the latest record and check its fields before reapplying your intended correction. |
-
-**v2.2 illustration.**
 
 ![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)
 

@@ -45,13 +45,9 @@ For a separate source checkout, the [Docker Compose example](compose-v2.3.0.yaml
 2. Open **Settings & Data → Service Desk → Working Hours**. Under **Weekly Schedule Preview**, check that **Installation Time Zone** shows the IANA name you entered. A warning at the top of the settings panel means the app could not apply a valid zone.
 3. Open **IT → Service Desk**. Check that **Service Desk Activity** can show period totals and **Technician Activity** again. The average may still be unavailable for a period containing a closure with incomplete working-time history. See [how the dashboard presents each case](Service-Desk-Tickets.md#read-service-desk-activity).
 
-**v2.2 illustration.**
-
 ![Working Hours showing the weekly support schedule and Installation Time Zone in Weekly Schedule Preview.](../../../development-handovers/evidence/service-desk-reporting/working-hours-desktop-light.png)
 
 *Check Installation Time Zone in the preview after applying the deployment setting.*
-
-**v2.2 illustration.**
 
 ![Administrator warning in Working Hours when the deployment time zone is missing.](../../../development-handovers/evidence/service-desk-reporting/missing-timezone-desktop-light.png)
 

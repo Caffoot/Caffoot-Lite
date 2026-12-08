@@ -4,8 +4,6 @@ The IT Assets **Overview** brings together the organisation's current equipment 
 
 The dashboard reports the existing stock records; opening it does not receive, issue, prepare or write off equipment. Use its links to reach the established stock workflows when you need to act.
 
-**v2.2 illustration.**
-
 ![IT Assets Overview in the light theme, with current stock cards, category distribution, readiness, held-stock classification, minimum-stock attention items and movement history reporting.](../../../development-handovers/evidence/stock-dashboard/dashboard-light-1440.png)
 
 *Overview shows a viewer with IT Assets and Devices access. Classification and available actions depend on permissions; figures describe fictional stock.*
@@ -39,19 +37,13 @@ The switch and permissions are separate. The built-in **IT Staff** role defaults
 
 If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks / Preparation, there are 25 held units altogether. Adding the Ready and awaiting figures explains the held figure; adding all three would count the same equipment twice.
 
-**v2.2 illustration.**
-
 ![Empty IT Assets Overview before any stock has been received.](../v2.2/screenshots/batch-7c/stock-empty.png)
 
 *Before the first receipt, this example has no stock. Check filters and history before repeating a delivery.*
 
-**v2.2 illustration.**
-
 ![Keyboard Stock Item Details with held fifty, Ready eight, awaiting forty-two and minimum stock level ten.](../v2.2/screenshots/batch-7c/readiness-eight-of-fifty.png)
 
 *Fifty keyboards are physically held; only eight are Ready against minimum ten. The minimum compares Ready units, rather than the full held quantity.*
-
-**v2.2 illustration.**
 
 ![IT Assets Overview with mixed stock, classifications, reporting controls and low-stock attention.](../v2.2/screenshots/batch-7c/stock-mixed-overview.png)
 
@@ -86,8 +78,6 @@ With the required Devices access:
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
 
-**v2.2 illustration.**
-
 ![Read-only USB Keyboard stock details with held fifty and Ready eight, without a readiness editor.](../v2.2/screenshots/batch-7c/read-only-stock-details.png)
 
 *IT Assets Read can inspect stock details and recorded checks, but cannot change readiness or receive or issue stock.*
@@ -114,8 +104,6 @@ A blank minimum means no warning. Zero is a configured minimum; a valid non-nega
 
 A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
 
-**v2.2 illustration.**
-
 ![Filtered Stock Inventory with USB Keyboards Low Stock and Clear Dashboard Filters.](../v2.2/screenshots/batch-7c/low-stock-drill.png)
 
 *The Low Stock drill-down identifies the eight-Ready keyboard item below minimum ten. Clear Dashboard Filters returns to the full stock list.*
@@ -127,8 +115,6 @@ IT Assets-only viewers receive complete organisation-wide stock totals and corre
 That aggregate permission does not disclose Device identities, Device-specific histories, a Device-only count or the three-way **Held Stock Classification** breakdown. For IT Assets-only viewers, aggregate cards/category displays are informational, while authorised stock-item warnings can still open their stock details. The separate individual Device list is permission-filtered and need not account for every unit included in the complete aggregate.
 
 Read-only access offers no stock-changing controls. Changing a feature switch or permission does not erase records; subsequent requests apply the current access rules. **My Equipment** remains a separate safe personal/shared view, not access to organisation-wide stock reporting.
-
-**v2.2 illustration.**
 
 ![IT Assets-only Overview with complete totals and restricted Device classification guidance.](../v2.2/screenshots/batch-7c/assets-only-protected.png)
 
@@ -152,6 +138,6 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) · [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md) · [Device Registration And Reissue](Device-Stock-Registration-and-Reissue.md) · [Correct Stock Movement](IT-Assets-Correct-Movement.md).
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

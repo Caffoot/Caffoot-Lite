@@ -32,13 +32,9 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 
 **No Department**, **No Email Recorded** and **Name Not Recorded** describe missing details. Administrators see linked usernames and **Linked Login** or **No Login** beside the Staff status. Account status, authenticator enrolment and assigned roles appear in the administrator’s Caffoot Login card.
 
-**v2.2 illustration.**
-
 ![Administrator Staff Members directory with linked usernames, Linked Login or No Login badges, Staff Status, View Details and Edit.](../v2.2/screenshots/batch-7b/staff-directory-administrator.png)
 
 *Administrator view: usernames and login badges help distinguish Staff identities, including a migrated record whose name is not recorded.*
-
-**v2.2 illustration.**
 
 ![Non-administrator Staff Members directory showing names, Departments, job titles, employment status and View Details, without login badges or Edit.](../v2.2/screenshots/batch-7b/staff-directory-non-administrator.png)
 
@@ -70,8 +66,6 @@ Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Loca
 
 For a fictional example, create **Alex Morgan**, select **Accounts**, enter `alex.morgan@example.org`, leave Create Caffoot Login off and save. Alex can now receive eligible equipment but has no credentials and cannot open My Equipment. Department membership has granted no application access.
 
-**v2.2 illustration.**
-
 ![Add Staff Member form with Jordan Rivers, Accounts Department, Service Coordinator job title, Create Caffoot Login off, Cancel and Save Staff Member.](../v2.2/screenshots/batch-7b/staff-add-form.png)
 
 *An unsaved Add Staff Member draft using fictional Jordan Rivers. Create Caffoot Login is off; no new Staff record has been saved from this draft.*
@@ -96,8 +90,6 @@ When their Staff link and current equipment make them eligible, linked users can
 
 The Staff form offers no general merge or relink control for existing accounts. If an account is already linked to a different record, refer the discrepancy to an administrator; do not create a duplicate login or rewrite names to disguise the conflict.
 
-**v2.2 illustration.**
-
 ![Edit Staff Member for Jordan Rivers with Create Caffoot Login on, jordan.rivers username, empty Initial Password and Confirm Initial Password, and Staff Member default role.](../v2.2/screenshots/batch-7b/staff-create-login.png)
 
 *The existing Jordan record has an unsaved optional login draft. The two initial password fields are empty and the default role is Staff Member.*
@@ -117,8 +109,6 @@ A Staff email with a blank account email still needs an administrator’s decisi
 
 Changing Department, job title or location does not change account permissions or move equipment. **Left Company** disables a linked login and revokes sessions/proofs; **Reactivate** leaves it disabled, as explained below. Account owners can edit shared names and email in **My Account → Overview → Personal Details → Save Personal Details**. Account display name and photo belong to My Account. The sign-in username stays fixed.
 
-**v2.2 illustration.**
-
 ![Edit Staff Member for Jordan Rivers with Accounts, Service Coordinator, Training Office, Active status and Create Caffoot Login off.](../v2.2/screenshots/batch-7b/staff-edit-form.png)
 
 *Edit Staff Member displays Jordan’s existing Department, job title and location. This illustration does not claim an edit has been saved.*
@@ -132,8 +122,6 @@ Changing Department, job title or location does not change account permissions o
 5. If the account email changed, ask its owner to verify the saved address in My Account. Previous verification and outstanding verification or recovery codes are cleared. Choosing the existing account address preserves its verification status and outstanding codes.
 
 For example, the Staff record for fictional Taylor Cole might still show Taylor while the account shows Tay. After confirming the preferred name, choose **Keep Account Value** for First Name. Leave an unrelated email difference unresolved until Taylor confirms the address. If My Account asks the user to contact an administrator about a field, they can still save other personal details by leaving that field at its saved account value.
-
-**v2.2 illustration.**
 
 ![Edit Staff Member showing Staff Taylor versus Account Tay, different saved emails and separate Resolve Difference selectors set to Leave Both Values Unchanged.](../v2.2/screenshots/batch-7b/staff-resolve-differences.png)
 
@@ -170,8 +158,6 @@ For example, fictional Alex leaves with a laptop and two adapters recorded again
 
 During an upgrade, existing Left Company/inactive Staff with enabled logins are reconciled to disabled logins with session and proof revocation. If this would disable every active administrator, startup stops and rolls back the transaction for product owner approval. Verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery. See [upgrade safeguards](Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation).
 
-**v2.2 illustration.**
-
 ![Alex Morgan Staff Details showing Left Company, Disabled Caffoot Login, MFA and roles retained, Reactivate, outstanding AC-LAP-07 and its assignment history.](../v2.2/screenshots/batch-7b/staff-left-company-retained.png)
 
 *Saved offboarding result: Alex is Left Company, the linked login is Disabled and AC-LAP-07 remains assigned. No equipment return has been recorded.*
@@ -182,17 +168,11 @@ From Alex’s Staff Details, the browser-native confirmation reads **“Mark As 
 
 In **Add Staff Member** or **Edit Staff Member**, the **Equipment And Ticket Access** guidance follows the selected Staff Status. For Active, it explains that equipment can be assigned to eligible Staff and that ticket access depends on the linked account and its permissions. For Left Company, it explains that existing assignments remain for tracking and return, and new assignments are unavailable. Changing the selection updates the guidance immediately; it does not change saved status, equipment custody or login access until the existing Save and confirmation workflow succeeds. Use **Return Equipment** to record actual physical returns. Cancel leaves the saved record unchanged.
 
-**v2.2 illustration.**
-
 ![Edit Staff Member for Alex Morgan with Active selected and equipment eligibility and ticket access guidance.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/staff-active-light.png)
 
 *Active Staff guidance.*
 
-**v2.2 illustration.**
-
 ![Edit Staff Member for Alex Morgan with Left Company selected and guidance about retained equipment and unavailable new assignments.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/staff-left-company-light.png)
-
-**v2.2 illustration.**
 
 ![Staff Details for a staff member who has left the company, showing retained equipment and the message that new assignments are unavailable.](../v2.2/screenshots/milestone-01-native-followups/staff-details-left-company.png)
 
@@ -224,6 +204,6 @@ A linked person opens **My Equipment** for limited personal/shared information w
 - [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md)
 - [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md)
 
-[← v2.3.0 Guides](README.md)
+[← Guide Index](README.md)
 
 [Connected Equipment Example: Supplier, Stock, Assignment And Later Use](Connected-Equipment-Journey.md).
