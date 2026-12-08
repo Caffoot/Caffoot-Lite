@@ -17,6 +17,24 @@ cp ../caffoot-website-public/assets/favicon.ico ../caffoot-website-public/favico
 
 Set the renderer’s public guide revision only after confirming the approved guide snapshot and verified publication. For private offline review use `--private-preview`, keep indexing disabled across the output, and do not deploy it. Review the public output, including links, images and privacy controls, and run `node --test website/test_privacy_runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the approved analytics route/event list current when public addresses change. Never serve the repository source, template, scripts or private configuration.
 
+## Safari Website Preview
+
+For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.
+
+Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the actual ZIP filename before handing the command to the owner. Verify the archive layout: the example serves a public-only flat archive; if the prepared website is inside `site/`, use `cd "$REVIEW/site"` instead. Serve only the prepared website, never repository source, review materials or private configuration.
+
+```sh
+(
+  set -e
+  REVIEW=$(mktemp -d "$HOME/Downloads/caffoot-review.XXXXXX")
+  unzip -q "$HOME/Downloads/EXACT-PREVIEW-FILENAME.zip" -d "$REVIEW"
+  cd "$REVIEW"
+  python3 -m http.server 8765 --bind 127.0.0.1
+)
+```
+
+Retain the fresh temporary directory, loopback binding, offline indexing safeguards and disabled analytics. Do not deploy the preview. Use this same procedure for subsequent releases rather than introducing alternative setup steps. Website acceptance and deployment approvals remain unchanged.
+
 ## Production Hosting
 
 The existing production website uses an Nginx container behind Nginx Proxy Manager. Serve only the prepared public directory from `/usr/share/nginx/html`, and persist the website server configuration at `/etc/nginx/conf.d/default.conf`. Keep host paths, private backups and credentials in the owner's private hosting records.
