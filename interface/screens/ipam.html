@@ -91,6 +91,7 @@
                 <span class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700">Available</span>
                 <span class="px-3 py-2 rounded-lg bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">Assigned</span>
                 <span class="px-3 py-2 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">Reserved (including device IPs)</span>
+                <span class="px-3 py-2 rounded-lg bg-blue-700 text-white">DHCP Pool</span>
             </div><!-- /interface-template -->
 
 <!-- interface-template:ipam/ipam-overview-cards-1 --><button type="button" class="ipam-address-card {{slot:0}}"
@@ -116,12 +117,18 @@
         <label>Active Subnet<select class="ipam-select" id="ipam-select-network">{{slot:0}}</select></label>
         <div class="ipam-toolset"><button class="btn btn-outline" data-action="select-ipam-tab" data-tab="manage">Subnet Tools</button><button class="btn btn-primary" id="ipam-next-free" data-action="select-next-available-ip-address" data-ip="{{slot:1}}" {{slot:2}}>{{slot:3}}</button></div>
       </div>
-      <div class="ipam-network-summary"><div id="ipam-network-identity"><div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><h2>{{slot:4}}</h2><span class="ipam-chip">VLAN {{slot:5}}</span></div><p class="ipam-network-meta" style="margin:4px 0">{{slot:6}} — {{slot:7}}</p><div class="ipam-network-meta"><b>Purpose:</b> {{slot:29}} &nbsp;·&nbsp; <b>Gateway:</b> {{slot:8}} &nbsp;·&nbsp; <b>Usable range:</b> {{slot:9}} – {{slot:10}}<div><b>IP Address Block:</b> {{slot:11}} &nbsp;·&nbsp; <b>Subnet mask:</b> {{slot:12}}</div></div></div><div class="ipam-util" id="ipam-util"><h3>Subnet capacity &amp; availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Assigned</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div></div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
+      <div class="ipam-network-summary"><div id="ipam-network-identity"><div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><h2>{{slot:4}}</h2><span class="ipam-chip">VLAN {{slot:5}}</span></div><p class="ipam-network-meta" style="margin:4px 0">{{slot:6}} — {{slot:7}}</p><dl class="ipam-network-details grid grid-cols-2 gap-3">
+        <div><dt>Purpose</dt><dd>{{slot:29}}</dd></div>
+        <div><dt>Gateway</dt><dd>{{slot:8}}</dd></div>
+        <div><dt>IP Address Block</dt><dd>{{slot:11}}</dd></div>
+        <div><dt>Subnet Mask</dt><dd>{{slot:12}}</dd></div>
+        <div class="col-span-full"><dt>Usable Range</dt><dd>{{slot:9}} – {{slot:10}}</dd></div>
+      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet capacity &amp; availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Assigned</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
     </div>
     <div class="ipam-card">
       <div class="ipam-address-header"><div><h2>IP Address Allocations</h2><p class="ipam-subtitle" id="ipam-range-caption">Showing {{slot:21}} in {{slot:22}}</p></div><div class="ipam-range" id="ipam-ranges">{{slot:23}}</div></div>
       <div class="ipam-alloc-toolbar">
-        <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Assigned</span><span class="reserved">Reserved (including device IPs)</span></div>
+        <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Assigned</span><span class="reserved">Reserved (including device IPs)</span><span class="dhcp-pool">DHCP Pool</span></div>
         <div class="ipam-alloc-controls"><label>Find an address<input type="search" id="ipam-address-search" value="{{slot:24}}" autocomplete="off" placeholder="IP or device name"/></label><label>Allocation status<select id="ipam-status-filter">{{slot:25}}</select></label></div>
       </div>
       <div class="ipam-address-grid" id="ipam-address-grid" aria-live="polite">{{slot:26}}</div>
@@ -399,6 +406,19 @@
                         <input type="text" id="sub-gw" required value="{{slot:8}}" placeholder="192.168.10.1">
                         <small id="sub-gw-hint" aria-live="polite">Enter a network CIDR to suggest a gateway.</small>
                     </label>
+                    <fieldset class="wide ipam-dhcp-fields" data-network-only>
+                        <legend>DHCP Configuration</legend>
+                        <label class="device-review-checkbox"><input id="sub-dhcp-enabled" type="checkbox" {{slot:13}}><span>DHCP Enabled<small>Document the DHCP pool; this does not configure a DHCP server.</small></span></label>
+                        <div id="sub-dhcp-controls">
+                            <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="all" {{slot:14}}><span>All eligible host addresses</span></label>
+                            <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="custom" {{slot:15}}><span>Custom DHCP range</span></label>
+                            <div id="sub-dhcp-range" class="ipam-form-grid">
+                                <label class="ipam-field" for="sub-dhcp-from">From IP Address<input id="sub-dhcp-from" type="text" inputmode="decimal" value="{{slot:16}}"></label>
+                                <label class="ipam-field" for="sub-dhcp-to">To IP Address<input id="sub-dhcp-to" type="text" inputmode="decimal" value="{{slot:17}}"></label>
+                            </div>
+                            <small id="sub-dhcp-hint" class="ipam-hint" aria-live="polite"></small>
+                        </div>
+                    </fieldset>
                     <label class="ipam-field wide" for="sub-parent">IP Address Block
                         <select id="sub-parent">
                             <option value="">None (Top Level)</option>
@@ -488,3 +508,5 @@
 <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>3. Review Subnets</h2><p class="ipam-modal-note">{{slot:0}}</p></div><button type="button" class="ipam-modal-close app-modal-close" data-action="close-modal" aria-label="Close dialog">Close ×</button></div>
 <form id="subnet-batch-preview" data-ipam-subnet-creation novalidate><div class="ipam-modal-body" tabindex="0" aria-label="Subnet preview rows"><table class="ipam-subnet-preview-table"><caption class="sr-only">Review every subnet. All rows must be valid before saving.</caption><thead><tr><th scope="col">Subnet CIDR</th><th scope="col">Name / Description</th><th scope="col">Purpose</th><th scope="col">VLAN (Optional)</th><th scope="col">Gateway</th></tr></thead><tbody>{{slot:1}}</tbody></table></div><div class="form-error ipam-preview-feedback" data-form-error role="alert"></div><footer class="ipam-modal-actions"><button type="button" class="btn btn-outline" id="subnet-batch-back">Back</button><button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Save {{slot:2}}</button></footer></form>
 <!-- /interface-template -->
+
+<!-- interface-template:ipam/dhcp-pool-count --><div class="ipam-pool-count"><strong>{{slot:0}}</strong><small>DHCP Pool</small></div><!-- /interface-template -->

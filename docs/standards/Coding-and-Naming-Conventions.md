@@ -77,6 +77,10 @@ Names and comments work together: use descriptive identifiers, then use plain-la
 
 Apply the public-facing comment standard above to source comments and docstrings. Correct stale descriptions when the source shows that a module serves live requests.
 
+## Shared Styling And Theme States
+
+Use semantic component and state names and existing shared classes and theme tokens. Keep specialist layout rules in their owning stylesheet. Preserve readable labels, ordinary and selected controls, hover and keyboard focus in Light and Dark Mode. Do not rely on colour alone or override the approved IPAM and rack palettes as a side effect of a shared rule. See [Rendered Accessibility Checks](Testing-and-Maintenance.md#rendered-accessibility-checks) for measurement and evidence.
+
 ## Acceptance And Review
 
 Contributions that do not meet these standards **must not be merged** until corrected, or a strictly necessary compatibility exception is explicitly documented and approved. Apply a proportionate combination of automated checks and human review; automated naming patterns alone cannot judge descriptive quality.

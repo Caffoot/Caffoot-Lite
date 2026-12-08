@@ -232,6 +232,62 @@ def validate_subnet_types(subnets):
     return errors
 
 
+def dhcp_pool_bounds(subnet):
+    """Return inclusive numeric bounds and excluded gateway, or no pool."""
+    if "dhcpPool" not in subnet:
+        return None
+    pool = subnet["dhcpPool"]
+    network = parse_hierarchy_cidr(subnet.get("cidr"), 23, 30)
+    if subnet.get("kind", "network") != "network" or not network or not network["aligned"]:
+        raise ValueError("DHCP pools require a valid addressable subnet")
+    if not isinstance(pool, dict):
+        raise ValueError("Invalid DHCP pool configuration")
+    gateway = _ip_number(subnet.get("gateway"))
+    first, last = network["start"] + 1, network["end"] - 1
+    if pool == {"mode": "all"}:
+        return first, last, gateway
+    if set(pool) != {"mode", "from", "to"} or pool["mode"] != "custom":
+        raise ValueError("Choose all eligible addresses or a custom DHCP range")
+    start, end = _ip_number(pool["from"]), _ip_number(pool["to"])
+    if start is None or end is None or not first <= start <= end <= last:
+        raise ValueError("DHCP range must be in ascending order within usable subnet addresses")
+    if gateway is not None and start <= gateway <= end:
+        raise ValueError("Custom DHCP range must exclude the gateway")
+    return start, end, gateway
+
+
+def validate_dhcp_pools(state):
+    """Check pool conflicts against actual inventory without creating allocations."""
+    errors = []
+    pools = []
+    for subnet in state["subnets"]:
+        try:
+            bounds = dhcp_pool_bounds(subnet)
+        except ValueError as error:
+            errors.append(str(error))
+            continue
+        if bounds:
+            pools.append(bounds)
+    if not pools:
+        return errors
+
+    def in_pool(ip):
+        number = _ip_number(ip)
+        return number is not None and any(
+            start <= number <= end and number != gateway for start, end, gateway in pools)
+
+    for device in state["devices"]:
+        ip = device.get("primaryIp")
+        if in_pool(ip):
+            errors.append("Recorded Device address " + str(ip) + " conflicts with a DHCP pool")
+    for ip, allocation in state["ipAllocations"].items():
+        if in_pool(ip) and (not isinstance(allocation, dict) or
+                allocation.get("status") not in (None, "", "Available") or
+                allocation.get("deviceId") or allocation.get("reservedForDeviceId")):
+            errors.append("IPAM assignment or reservation " + ip + " conflicts with a DHCP pool")
+    return errors
+
+
 def validate_subnet_mutation(record, existing, state):
     """Require explicit choices for new networks without rewriting older records.
 

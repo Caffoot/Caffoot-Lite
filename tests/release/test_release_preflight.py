@@ -511,6 +511,13 @@ class CandidatePreflightTests(unittest.TestCase):
                             (self.root / name).unlink()
                         variable = "CAFFOOT_V" + version[1:].replace(".", "") + "_PREVIEW_IMAGE"
                         self.write(target, content.replace("v2.2", version).replace("CAFFOOT_V22_PREVIEW_IMAGE", variable))
+                    if version == 'v3.1.4':
+                        with self.assertRaisesRegex(ReleasePreflightError, "Missing release file: backend/sessions.py"):
+                            check_repository_files(self.root)
+                        self.write('backend/sessions.py', 'APPLICATION_RELEASE = "v2.3.0"\n')
+                        with self.assertRaisesRegex(ReleasePreflightError, "session release identifier"):
+                            check_repository_files(self.root)
+                        self.write('backend/sessions.py', f'APPLICATION_RELEASE = "{version}"\n')
                     before = {p.relative_to(self.root): p.read_bytes()
                               for p in self.root.rglob("*") if p.is_file()}
                     self.assertEqual(check_repository_files(self.root), version)

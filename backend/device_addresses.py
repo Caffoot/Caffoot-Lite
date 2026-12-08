@@ -7,6 +7,52 @@ def is_basic_address(device):
     return device.get('primaryIpMode') == 'basic'
 
 
+def dhcp_relationships(state):
+    """Index existing network and allocation relationships for DHCP validation."""
+    networks = {s.get("id") for s in state["subnets"] if s.get("kind", "network") == "network"}
+    linked = {identifier for allocation in state["ipAllocations"].values()
+              if isinstance(allocation, dict)
+              for identifier in (allocation.get("deviceId"), allocation.get("reservedForDeviceId"))
+              if isinstance(identifier, str) and identifier}
+    return networks, linked
+
+
+def dhcp_device_errors(device, state, relationships=None):
+    """DHCP is a recorded attribute, never an individual IPAM assignment."""
+    if "dhcpAssigned" in device and type(device["dhcpAssigned"]) is not bool:
+        return ["DHCP Assigned must be a boolean"]
+    subnet_id = device.get("dhcpSubnetId")
+    if "dhcpSubnetId" in device and (not isinstance(subnet_id, str) or not subnet_id):
+        return ["Invalid DHCP subnet reference"]
+    if not device.get("dhcpAssigned"):
+        return ["DHCP subnet requires DHCP Assigned"] if subnet_id else []
+    if device.get("primaryIp") or device.get("ipReserved"):
+        return ["DHCP Assigned cannot have an individual Primary IP or reservation"]
+    networks, linked = relationships if relationships is not None else dhcp_relationships(state)
+    if subnet_id and subnet_id not in networks:
+        return ["DHCP subnet no longer exists; explicitly reassign or unlink the Device"]
+    if device.get("id") in linked:
+        return ["Resolve existing IPAM relationships before selecting DHCP Assigned"]
+    return []
+
+
+def prepare_device_dhcp(connection, account_id, record, previous, state):
+    """Apply existing permissions and protect persisted IP relationships."""
+    relationships = dhcp_relationships(state) if record.get("dhcpAssigned") is True else None
+    if relationships is not None and not previous.get("dhcpAssigned"):
+        if previous.get("primaryIp") or previous.get("ipReserved") or record.get("id") in relationships[1]:
+            raise ValueError("Save the explicit removal of the existing address or reservation before selecting DHCP Assigned")
+    if previous.get("dhcpSubnetId") != record.get("dhcpSubnetId") and not can_access(
+            connection, account_id, "IPAM", edit=True):
+        raise PermissionError("IPAM edit permission required to change the DHCP subnet")
+    errors = dhcp_device_errors(record, state, relationships)
+    if errors:
+        raise ValueError(errors[0])
+    if record.get("dhcpAssigned") is False:
+        record.pop("dhcpAssigned")
+    return record
+
+
 def prepare_device_address(connection, account_id, record, previous=None):
     """Preserve address ownership; a normal save can never link a basic address."""
     record = dict(record)

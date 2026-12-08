@@ -333,6 +333,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .email-verification .btn{max-width:100%;white-space:normal}
 
 #modal-content .device-review-dialog .device-review-inline-tools .device-review-field input{height:38px;min-height:38px;padding:9px 11px;line-height:normal}
+#modal-content .device-review-dialog [data-review-picker="software"] .device-review-inline-tools>.device-review-smallbtn{align-self:flex-end;height:38px;min-height:38px;box-sizing:border-box}
 
 #open-inventory-section[hidden]{display:none!important}
 
@@ -477,12 +478,12 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 .optional-features-panel .iconwrap.green{background:#e8f6f0;color:#3c917b}
 .optional-features-panel .iconwrap svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .optional-features-panel .feature-title{font-size:15px;font-weight:800;margin:0 0 6px;color:var(--theme-text,#28435b);letter-spacing:-.2px}
-.optional-features-panel .description{font-size:11.5px;color:var(--theme-secondary,#70859a);line-height:1.65;margin:0;min-height:57px}
+.optional-features-panel .description{font-size:11.5px;color:var(--theme-secondary,#4e6981);line-height:1.65;margin:0;min-height:57px}
 .optional-features-panel .separator{height:1px;background:var(--theme-border,#e9eef2);margin:18px 0 15px}
 .optional-features-panel .feature-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.optional-features-panel .status{font-size:10px;font-weight:800;padding:7px 10px;border-radius:99px;color:var(--theme-secondary,#788ca1);background:var(--theme-disabled,#f0f3f6)}
+.optional-features-panel .status{font-size:10px;font-weight:800;padding:7px 10px;border-radius:99px;color:var(--theme-secondary,#4e6981);background:var(--theme-disabled,#f0f3f6)}
 .optional-features-panel .status.enabled{color:var(--theme-good-text,#27735f);background:var(--theme-good-bg,#e8f6f0)}
-.optional-features-panel .status.planned{color:var(--theme-warning-text,#8b6c38);background:var(--theme-warning-bg,#fff4dd);border:1px solid var(--theme-warning-border,#f5dfb5)}
+.optional-features-panel .status.planned{color:var(--theme-warning-text,#ad5010);background:var(--theme-warning-bg,#fff4dd);border:1px solid var(--theme-warning-border,#f5dfb5)}
 .optional-features-panel .toggle-label{display:inline-flex;align-items:center;gap:9px;font-weight:750;font-size:11px;color:var(--theme-secondary,#405b72);cursor:pointer}
 .optional-features-panel .switch{appearance:none;position:relative;width:40px;height:23px;background:var(--theme-disabled,#cbd6e0);border:0;border-radius:40px;transition:background .15s;margin:0;cursor:pointer;flex:none}
 .optional-features-panel .switch:after{content:"";position:absolute;width:17px;height:17px;background:#fff;left:3px;top:3px;border-radius:50%;box-shadow:0 1px 3px #0e274a29;transition:transform .15s}
@@ -495,29 +496,89 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 @media(max-width:720px){.optional-features-panel .panel-heading{flex-direction:column}.optional-features-panel .card-padded{padding:17px}}
 @media(prefers-reduced-motion:reduce){.optional-features-panel .switch,.optional-features-panel .switch:after{transition:none}}
 
-/* Stage 3 grouped sidebar: the existing v2.1 links remain authoritative. */
-#sidebar .preview-nav-group{display:grid;gap:3px}
-#sidebar .preview-group-toggle{width:100%}
-#sidebar .preview-group-children{display:grid;gap:3px;padding-left:11px}
-#sidebar .preview-group-chevron{margin-left:auto;font-size:19px;line-height:1}
-#sidebar .preview-group-toggle[aria-expanded="true"] .preview-group-chevron{transform:rotate(90deg)}
-#sidebar .preview-group-children .nav-item{width:100%}
-#sidebar.collapsed .preview-group-children,#app.collapsed #sidebar .preview-group-children{padding-left:0}
-#sidebar.collapsed .preview-group-chevron,#app.collapsed #sidebar .preview-group-chevron{display:none}
-@media(max-width:720px){#sidebar .preview-group-children{padding-left:0}#sidebar .preview-group-chevron{display:none}}
+/* Lay out sidebar groups in the expanded and collapsed sidebar and on narrow screens. */
+#sidebar .sidebar-group {
+  display: grid;
+  gap: 3px
+}
+#sidebar .sidebar-group-toggle {
+  width: 100%
+}
+#sidebar .sidebar-group-children {
+  display: grid;
+  gap: 3px;
+  padding-left: 11px
+}
+#sidebar .sidebar-group-chevron {
+  margin-left: auto;
+  font-size: 19px;
+  line-height: 1
+}
+#sidebar .sidebar-group-toggle[aria-expanded="true"] .sidebar-group-chevron {
+  transform: rotate(90deg)
+}
+#sidebar .sidebar-group-children .nav-item {
+  width: 100%
+}
+#sidebar.collapsed .sidebar-group-children,#app.collapsed #sidebar .sidebar-group-children {
+  padding-left: 0
+}
+#sidebar.collapsed .sidebar-group-chevron,#app.collapsed #sidebar .sidebar-group-chevron {
+  display: none
+}
+@media(max-width:720px) {
+  #sidebar .sidebar-group-children {
+    padding-left: 0
+  }
+  #sidebar .sidebar-group-chevron {
+    display: none
+  }
+}
 
 /* Direct reassignment opens on Devices, without the Staff or IT Assets page styles. */
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] .staff-main-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] .stock-card-stack,.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .staff-side-stack{display:grid;gap:17px;min-width:0}
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] .staff-fields{display:grid;grid-template-columns:minmax(0,1fr);row-gap:21px}
-.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field{display:flex;flex-direction:column;gap:9px;min-width:0}
-.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field>label{font-size:12px;line-height:18px;min-height:18px;margin:0}
-.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field>.input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:10px 11px;margin:0;font-size:12px;line-height:20px}
-.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-form-field>textarea.input{height:auto;min-height:78px;resize:vertical}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .record-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0
+}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .record-form-field>label {
+  font-size: 12px;
+  line-height: 18px;
+  min-height: 18px;
+  margin: 0
+}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .record-form-field>.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 11px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px
+}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .record-form-field>textarea.input {
+  height: auto;
+  min-height: 78px;
+  resize: vertical
+}
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] .stock-check{display:flex;align-items:center;gap:9px;margin:12px 0;line-height:1.5}
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] .stock-check input{flex:none}
-.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-details-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:22px}
-.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .preview-details-actions .btn{min-height:42px;padding:10px 18px}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .record-details-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 22px
+}
+.equipment-dialog #stock-reissue-form[data-direct-handover="true"] .record-details-actions .btn {
+  min-height: 42px;
+  padding: 10px 18px
+}
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] > .assignment-modal-actions{display:flex;justify-content:flex-end;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px;padding:18px 0 0;border-top:1px solid var(--line)}
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] > .assignment-modal-actions .btn{min-height:42px;padding:10px 18px}
 

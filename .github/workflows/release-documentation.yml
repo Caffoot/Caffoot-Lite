@@ -1,5 +1,6 @@
 name: Release Documentation
 
+# Run repository documentation and standards verification.
 # Keep the required 'release-documentation' branch check unchanged.
 # A reusable check also protects manual releases, without version-specific edits.
 on:

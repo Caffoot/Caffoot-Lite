@@ -1,8 +1,6 @@
 # Frontend, Backend And API
 
-> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
-
-**Current application:** Caffoot Lite v2.2.1 uses database schema 32. The schema number identifies the structure of the database. See [Development Status](../development-guide/Development-Status.md) for release and verification information.
+> **v2.3.0 technical reference.** The source links use [`31414de`](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe). The indexed checkpoint is not publication evidence. Database schema remains 32. See [Development Status](../development-guide/Development-Status.md) for release evidence and verification limits.
 
 ## In Simple Terms
 
@@ -15,7 +13,7 @@ The frontend is the interface running in the browser; the backend is the server 
 
 ## Where To Look
 
-- [`inventory.html`](../../inventory.html) is the shared application shell. [`interface/loader.js`](../../interface/loader.js) loads the authenticated screen fragments, pinned styles and runtime; [`interface/application.js`](../../interface/application.js) owns inventory interactions.
+- [`inventory.html`](../../inventory.html) is the shared application shell. [`interface/loader.js`](../../interface/loader.js) loads the authenticated screen fragments, maintained stylesheets and runtime; [`interface/application.js`](../../interface/application.js) owns inventory interactions.
 - [`setup.html`](../../setup.html) handles first-run setup and sign-in, including the approved two-stage MFA sign-in presentation.
 - [`backend/server.py`](../../backend/server.py) contains `Handler.do_GET`, `Handler.do_POST` and the backend API dispatch.
 - [`backend/`](../../backend/) contains the write, validation, import and security functions reached by the handler.
@@ -26,14 +24,14 @@ The frontend is the interface running in the browser; the backend is the server 
 
 `initialiseInterface` in [`loader.js`](../../interface/loader.js) loads template
 markers (`interface-template`) and expands included fragments through
-`renderInterfaceTemplate`. Numbered `{{slot:…}}` placeholders receive values
+[`renderInterfaceTemplate`](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/loader.js#L49). Numbered `{{slot:…}}` placeholders receive values
 prepared by the caller. The renderer substitutes strings; it does not escape
-them automatically. Callers must escape untrusted values before interpolation.
+them automatically. Callers use the shared [`escapeHtml`](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/loader.js#L40) for untrusted text and quoted attribute values before interpolation.
 
-The loader reads styles from `interface/styles/`, appends the existing Lifecycle
+The loader reads `pageStylesheetNames` from `interface/styles/`, appends the existing Lifecycle
 and Email Templates additions and builds combined styles for Staff, Departments,
-IT Assets, Suppliers and Purchasing. It loads the feature scripts in dependency
-order, then `application.js`. The application's final asynchronous initialisation
+IT Assets, Suppliers and Purchasing. The Staff and Stock builders and the [Supplier Issue form](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/suppliers.js#L740) use the shared `record-form-field` class. The loader starts the feature scripts in dependency
+order, then `application.js`. The Staff script’s load handler creates `equipmentScript`; its [load callback](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/loader.js#L125) starts the Stock script chain. The application’s final asynchronous initialisation
 reads `/api/session`, captures the session CSRF token, and configures feature
 modules with current permission callbacks and shared dialogue, toast, navigation
 and refresh functions. It loads the account profile, authorised account/directory
@@ -55,6 +53,8 @@ The loader's `window.fetch` wrapper preserves the original response and checks
 Only a confirmed session 401 triggers `returnToExistingSignIn`, which stops
 Service Desk unread polling and navigates to `/setup#session-ended`.
 
+v2.3.0 ends existing sessions on a release change before serving requests. A same-release restart does not itself end them. The existing session-ended sign-in journey handles the rejected session; see [Authentication and Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate) for the persistence and rollback boundaries.
+
 On the server, `authenticated_account` resolves the session cookie through
 `session_account`. `authorised_mutation` additionally checks the exact configured
 origin and a session-derived CSRF proof. Domain functions apply their own access
@@ -64,7 +64,11 @@ or revoke server permissions.
 
 In `interface/application.js`, find `refreshCentralInventory` for reloading shared state, `postInventory` for posting a modifying request, `applyAllowedControls` for showing actions permitted by the active user's role, `loadCentralUsers` for the administrator's user list, and `showImportReview` / `actOnImport` for the migration interface.
 
-Existing rendering such as `renderDevicesHTML` and `renderRackHubV13` is retained to preserve the inventory experience. Authenticated screen/style resources retain strict path matching. The inventory entry page additionally accepts exactly the documented `?rack-print=same-tab` trial query, with unchanged authentication, permissions and headers. Default printing remains separate.
+`renderDevicesHTML` still renders Devices; [`renderRacksWorkspaceHTML`](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/application.js#L2160) renders the Racks workspace using [`racks/workspace-body`](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/screens/racks.html#L82). [`applyNavigationVisibility`](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/application.js#L10321) checks permitted links under [`.sidebar-group-children`](https://github.com/Caffoot/Caffoot-Lite/blob/31414de197d3e2282d120ce71ab775067ec58ebe/interface/screens/navigation.html#L17); the sidebar’s existing `data-tab` navigation hooks still identify destinations. These browser bindings do not change server authorisation. Authenticated screen/style resources retain strict path matching. The inventory entry page additionally accepts exactly the documented `?rack-print=same-tab` trial query, with unchanged authentication, permissions and headers. Default printing remains separate.
+
+Rack placement editors recompute available Start U choices when the Device, accessory, face or height changes. An unavailable selected position is cleared instead of being replaced automatically. The browser requests an explicit available choice; the server still checks permissions and placement when saving. See [Racks, Accessories, Shelves and Printing](Function-and-Code-Reference.md#racks-accessories-shelves-and-printing) for the related handlers.
+
+The [design source manifest](../../interface/design-sources.json) records approved historical designs at [`c26db4a`](https://github.com/Caffoot/Caffoot-Lite/tree/c26db4a56bbc30f95b56201e81a7a76d13c6037b). Its original labels identify that design snapshot, not necessarily current runtime bindings. Use the [Function Index](Function-Index.md) for names and callback locations at the same pinned candidate checkpoint as this guide.
 
 Some functions inherited from the HTML release still exist for compatibility; **their presence does not mean browser localStorage is the database authority**. Follow the current call path before changing anything.
 
@@ -116,6 +120,8 @@ The live route list is defined by the conditions in `Handler.do_GET` and `Handle
 | v1.3.3 import | `/api/import/preview`, `/api/import/access-point-choices`, `/api/import/confirm`, `/api/import/cancel` |
 
 v2.2 integrates mandatory enrolment and eligible MFA removal into the existing sign-in and My Account screens. See the [exact fields and security contract](Role-Permissions.md#existing-account-mfa-operations). Authenticated `/account` serves the existing interface for own-account operations without inventory grants; `/api/session` reports server-derived `mfa_removal_eligible`. Static interface resources contain templates/code only; inventory and administrator data still require their established API permissions. The [administrator role contract](Role-Permissions.md#administrator-role-operations) covers server-computed previews and atomic confirmation. The old direct-permission route returns HTTP 410 and cannot mutate access. These routes use the same HTTPS server, not a second service. The backend derives the user from the validated session rather than trusting a browser-supplied user ID. The exact JSON request/response fields should always be read from the handler and its matching UI caller.
+
+The IPAM batch save compares each original record and the relevant VLANs. Subnet deletion also compares the reviewed subnet, VLAN and allocations under the write lock. A changed review returns HTTP 409 so the editor can retain its context and the user can review the current records.
 
 ## Example: Editing A Device
 

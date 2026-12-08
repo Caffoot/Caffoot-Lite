@@ -1,5 +1,7 @@
 # Caffoot Lite — Public Roadmap
 
+**v2.3.0 — Infrastructure and technical improvements:** clearer Device and VM records, shared Locations, Device mounting and storage, Rack placement and DHCP documentation. See the [release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
+
 **v2.2.2 maintenance release (published 4 December 2026):** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
 
 Caffoot Lite starts with everyday IT management. Our long-term aim is a complete, simple, self-hosted business management system that connects the work of several departments. Departmental features are optional, so organisations can use only the areas they need.
@@ -46,14 +48,18 @@ The former [Milestone 09](https://github.com/Caffoot/Caffoot-Lite/milestone/28) 
 
 | Version | Release focus | GitHub issues |
 | --- | --- | --- |
-| v2.3.0 | Infrastructure & Technical Improvements | [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521), [#312](https://github.com/Caffoot/Caffoot-Lite/issues/312) |
+| v2.3.0 | Infrastructure & Technical Improvements | [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521), [#312](https://github.com/Caffoot/Caffoot-Lite/issues/312), [#554](https://github.com/Caffoot/Caffoot-Lite/issues/554), [#557](https://github.com/Caffoot/Caffoot-Lite/issues/557), [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535) (record DHCP-assigned devices), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (document subnet DHCP pools only) |
 | v2.3.1 | Sales & Customer Foundations | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432), [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307), [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339) |
-| v2.3.2 | Advanced Networking | [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231), [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319), [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291) |
-| v2.3.3 | General Improvements | [#473](https://github.com/Caffoot/Caffoot-Lite/issues/473), [#502](https://github.com/Caffoot/Caffoot-Lite/issues/502), [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487), [#474](https://github.com/Caffoot/Caffoot-Lite/issues/474) |
+| v2.3.2 | Advanced Networking | [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (remaining DNS/DHCP server documentation and honeypot proposals), [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291), [#558](https://github.com/Caffoot/Caffoot-Lite/issues/558) |
+| v2.3.3 | General Improvements | [#473](https://github.com/Caffoot/Caffoot-Lite/issues/473), [#502](https://github.com/Caffoot/Caffoot-Lite/issues/502), [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487), [#474](https://github.com/Caffoot/Caffoot-Lite/issues/474), [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) (provisional) |
 | v2.3.4 | Everyday Productivity | [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289), [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) |
 | v2.3.5 | Connected Infrastructure | [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235), [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315), [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314), [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313) |
 
 The version numbers and groupings are provisional, not delivery commitments. Bug fixes, security updates or changes in customer priorities may change which version includes a piece of work and shift subsequent version numbers. We’ll keep the existing three-part version numbering.
+
+For **v2.3.0**, Device mounting improvements ([#554](https://github.com/Caffoot/Caffoot-Lite/issues/554)) and Device storage simplification ([#557](https://github.com/Caffoot/Caffoot-Lite/issues/557)) are separate items. The v2.3.0 work records boot and additional storage details, including an existing ZFS pool where applicable; it does not configure physical storage. For **v2.3.2**, investigate offline IPAM network configuration import ([#558](https://github.com/Caffoot/Caffoot-Lite/issues/558)), with a preview and authorised confirmation before any records are saved.
+
+**Provisional for v2.3.3:** bring forward portable, versioned JSON inventory export and investigate compatible import through the existing import workflow ([#346](https://github.com/Caffoot/Caffoot-Lite/issues/346)). Supported formats and source versions require verification. CSV work ([#288](https://github.com/Caffoot/Caffoot-Lite/issues/288)) stays in its existing Milestone 05 plan. Inventory JSON is not a complete installation backup.
 
 ### Customer and Departmental Work
 
@@ -97,7 +103,7 @@ Keep customer and supplier quotations distinct. Reuse relevant receipt safeguard
 | Version | Provisional focus | GitHub issues |
 | --- | --- | --- |
 | v2.6.0 | Full, filtered and single-device print/PDF reports | [#290](https://github.com/Caffoot/Caffoot-Lite/issues/290) |
-| v2.6.1 | Permission-filtered CSV and versioned inventory-only JSON exports | [#288](https://github.com/Caffoot/Caffoot-Lite/issues/288), [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) |
+| v2.6.1 | Permission-filtered CSV exports | [#288](https://github.com/Caffoot/Caffoot-Lite/issues/288) |
 | v2.6.2 | One practical HR workflow, using existing Staff identities | [#435](https://github.com/Caffoot/Caffoot-Lite/issues/435) |
 | v2.6.3 | Asset labels with stable device links and normal access checks | [#287](https://github.com/Caffoot/Caffoot-Lite/issues/287) |
 | v2.6.4 | Optional, resumable physical stocktakes without automatic inventory changes | [#322](https://github.com/Caffoot/Caffoot-Lite/issues/322) |
@@ -145,4 +151,4 @@ Please [report security vulnerabilities privately](SECURITY.md), not in public i
 
 ---
 
-*Updated: 4 December 2026.*
+*Updated: 7 December 2026.*

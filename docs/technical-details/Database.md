@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **v2.2.2 is unreleased.** See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current scope and verification.
+> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -9,7 +9,7 @@ SQLite stores the application's shared data in one file, normally
 accepted together or rolled back together. The database survives container
 replacement only when the installation retains its persistent `/data` mount.
 
-The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) uses schema 32. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531), merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), changes backend behaviour but does not change the schema. A matching schema number does not establish image compatibility, a successful upgrade or recovery.
+The published [v2.2.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) uses schema 32, as did [v2.2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1). [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531), merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), changes backend behaviour but does not change the schema. A matching schema number does not establish image compatibility, a successful upgrade or recovery.
 
 ## Current Tables And Responsibilities
 
@@ -83,6 +83,13 @@ caller's operation; they must not commit an incomplete outer operation.
 starts a write transaction, rejects a migration version newer than 32, applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
+From v2.3.0, the server separately uses SQLite's application-owned
+`PRAGMA user_version` to record its release (major × 1,000,000 + minor × 1,000 + patch).
+It revokes saved sessions and changes that header in one write transaction on a
+release change, leaving schema 32 and inventory unchanged. See [Authentication and
+Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate)
+for the rollback procedure.
+
 Existing schema markers are not proof that every table, index and trigger is
 correct: stock, assignment, association, handover, shared-custody and read-receipt
 validators inspect their actual definitions and relationships.
@@ -180,8 +187,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [published v2.2.1 installation instructions](../historical/installation/INSTALLATION-v2.2.1.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.0 installation instructions](../how-tos/features-and-instructions/v2.3.0/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks

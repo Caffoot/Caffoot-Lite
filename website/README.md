@@ -15,7 +15,27 @@ python -B website/render_guides.py --output ../caffoot-website-public
 cp ../caffoot-website-public/assets/favicon.ico ../caffoot-website-public/favicon.ico
 ```
 
-Set the renderer’s public guide revision only after confirming the approved guide snapshot and verified publication. For private offline review use `--private-preview`, keep indexing disabled across the output, and do not deploy it. Review the public output, including links, images and privacy controls, and run `node --test website/test_privacy_runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the approved analytics route/event list current when public addresses change. Never serve the repository source, template, scripts or private configuration.
+Set the renderer’s public guide revision only after confirming the approved guide snapshot and verified publication. The v2.3.0 review source uses `--private-preview` and the normal production indexing configuration for localhost-only review. It is not a public build. Do not switch the public source or deploy the site until publication has been verified and the owner has separately approved the website switch. Review the public output, including links, images and privacy controls, and run `node --test website/test_privacy_runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the approved analytics route/event list current when public addresses change. Never serve the repository source, template, scripts or private configuration.
+
+## Safari Website Preview
+
+For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.
+
+Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the actual ZIP filename before handing the command to the owner. Verify the archive layout: the example serves a public-only flat archive; if the prepared website is inside `site/`, use `cd "$REVIEW/site"` instead. Serve only the prepared website, never repository source, review materials or private configuration.
+
+```sh
+(
+  set -e
+  REVIEW=$(mktemp -d "$HOME/Downloads/caffoot-review.XXXXXX")
+  unzip -q "$HOME/Downloads/EXACT-PREVIEW-FILENAME.zip" -d "$REVIEW"
+  cd "$REVIEW"
+  python3 -m http.server 8765 --bind 127.0.0.1
+)
+```
+
+Retain the fresh temporary directory and bind only to `127.0.0.1`. Serve only the prepared website files, keep analytics disabled and never deploy or publicly expose the offline preview.
+
+For v2.3.0 and subsequent releases, a Safari preview served only on localhost uses the normal production indexing configuration: do not add temporary `noindex` directives or a disallow-all `robots.txt`. The existing website acceptance, public indexing checks and separate deployment approval still apply.
 
 ## Production Hosting
 

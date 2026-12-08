@@ -14,7 +14,7 @@ from urllib.parse import urlsplit, parse_qs, quote
 from .device_saves import UNCHANGED_SUPPLIER, DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
 from .ipam_linking import link_device_to_ipam, unique_link_fields
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
-from .collection_saves import (change_inventory_record, remove_linked_rack_shelf,
+from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
 from .settings_saves import save_inventory_setting
@@ -71,7 +71,8 @@ from .request_auth import login, logout, sign_in_throttle_feedback, THROTTLE
 from .permissions import (can_access, feature_enabled, create_user,
                           set_account_active, set_administrator, delete_user,
                           reset_user_password)
-from .sessions import PasswordChangeRequired, complete_password_change
+from .sessions import (APPLICATION_RELEASE, PasswordChangeRequired, activate_application_release,
+                       complete_password_change)
 from .role_policy import evaluate_role_policy
 from .roles import (preview_role_change, confirm_role_change, role_catalogue,
                     account_access_details)
@@ -160,6 +161,7 @@ def initialise_database():
     with connect() as connection:
         migrate_database(connection)
         reconcile_saved_staff_profiles(connection)
+        activate_application_release(connection, APPLICATION_RELEASE)
 
 
 def profile_email_notice_recipients(connection, account_id):
@@ -1522,11 +1524,13 @@ class Handler(BaseHTTPRequestHandler):
                                     session_token=read_session_cookie(self.headers.get("Cookie")))
                     result = {"status": "reset"}
                 elif self.path == "/api/inventory/device-catalogue/change":
-                    if set(payload) != {"kind", "operation", "oldName", "newName", "expectedDevices"}:
+                    required = {"kind", "operation", "oldName", "newName", "expectedDevices"}
+                    if set(payload) != required and not (payload.get("kind") == "location" and
+                            set(payload) == required | {"expectedRacks"}):
                         raise ValueError("Invalid managed catalogue request")
                     affected = change_device_catalogue(
                         connection, actor, payload["kind"], payload["operation"],
-                        payload["oldName"], payload["newName"], payload["expectedDevices"]
+                        payload["oldName"], payload["newName"], payload["expectedDevices"], payload.get("expectedRacks")
                     )
                     result = {"status": "saved", "affectedDevices": affected}
                 elif self.path == "/api/inventory/rack-shelves/remove":
@@ -1538,11 +1542,23 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path in ("/api/inventory/record/save", "/api/inventory/record/delete"):
                     expected = ({"collection", "id", "record"}
                                 if self.path.endswith("/save") else {"collection", "id"})
-                    if set(payload) != expected:
+                    rack_location_review = (self.path.endswith("/save") and payload.get("collection") == "racks"
+                                            and set(payload) == expected | {"expectedLocation", "newLocation"})
+                    if payload.get("collection") in ("subnets", "vlans"):
+                        expected |= {"expectedRecord"}
+                        if payload["collection"] == "subnets":
+                            expected |= {"expectedVlans"}
+                    if set(payload) != expected and not rack_location_review:
                         raise ValueError("Invalid inventory request")
+                    if rack_location_review and (not isinstance(payload["expectedLocation"], str) or
+                                                 type(payload["newLocation"]) is not bool):
+                        raise ValueError("Invalid rack location review")
                     change_inventory_record(
                         connection, actor, payload["collection"], payload["id"],
                         payload["record"] if self.path.endswith("/save") else None,
+                        **({"expected_location": payload["expectedLocation"], "new_location": payload["newLocation"]}
+                           if rack_location_review else {}),
+                        expected_record=payload.get("expectedRecord"), expected_vlans=payload.get("expectedVlans"),
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
@@ -1555,18 +1571,21 @@ class Handler(BaseHTTPRequestHandler):
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/delete":
-                    if set(payload) != {"subnetId", "expectedDevices", "expectedIps"}:
+                    if set(payload) != {"subnetId", "expectedDevices", "expectedIps",
+                                        "expectedSubnet", "expectedVlans", "expectedAllocations"}:
                         raise ValueError("Invalid subnet deletion request")
                     delete_subnet_with_dependencies(
                         connection, actor, payload["subnetId"],
-                        payload["expectedDevices"], payload["expectedIps"]
+                        payload["expectedDevices"], payload["expectedIps"],
+                        expected_subnet=payload["expectedSubnet"], expected_vlans=payload["expectedVlans"],
+                        expected_allocations=payload["expectedAllocations"],
                     )
                     result = {"status": "deleted"}
                 elif self.path == "/api/ipam/subnets/save":
-                    if set(payload) != {"changes"}:
+                    if set(payload) != {"changes", "expectedVlans"}:
                         raise ValueError("Invalid subnet save request")
                     change_ipam_subnet_and_vlan_records(
-                        connection, actor, payload["changes"]
+                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/allocation/bulk":
@@ -1809,6 +1828,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         except StaleProfileEdit as exc:
             self.respond(409, {"error": str(exc), "code": "stale_profile_edit"})
+            return
+        except StaleIpamReview as exc:
+            self.respond(409, {"error": str(exc)})
             return
         except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
             message = str(exc)

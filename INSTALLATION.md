@@ -1,14 +1,16 @@
-# Caffoot Lite v2.2.2 — Docker / SQLite Installation
+# Caffoot Lite v2.3.0 — Docker / SQLite Installation
 
-The published Docker image is `ghcr.io/caffoot/caffoot-lite:v2.2.2` for AMD64 and ARM64. Check your Docker host’s architecture and verify the image against the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) before deployment.
+Confirm the [v2.3.0 GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.0) and image availability for your host before installing. If you are upgrading from v2.2.2, follow the isolated rehearsal and matching-image recovery guidance below. To keep using v2.2.2, follow its [version-specific installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md).
 
-- **New installation:** follow the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md), and choose **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)**. All three use the same published image and share the storage, trusted HTTPS, first-administrator and backup instructions. GitHub source archives are not needed.
-- **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.2.2/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
-- **Time zone:** change `TZ: "Europe/London"` in your stack or Compose file, or change `TZ=Europe/London` in the Docker CLI command, if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.2.2/Service-Desk-Time-Zone.md).
+- **New installation:** follow the [v2.3.0 installation guide](docs/how-tos/features-and-instructions/v2.3.0/Installation.md), and choose **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)**. All three use the same Docker image and share the storage, trusted HTTPS, first-administrator and backup instructions. GitHub source archives are not needed.
+- **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
+- **Time zone:** change `TZ: "Europe/London"` in your stack or Compose file, or change `TZ=Europe/London` in the Docker CLI command, if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.3.0/Service-Desk-Time-Zone.md).
 
-**Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.2.2/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
+**Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.3.0/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
 
 ## Earlier Installation Guides
+
+- [Published v2.2.2 installation](docs/how-tos/features-and-instructions/v2.2.2/Installation.md)
 
 - [Published v2.2.1 installation](docs/historical/installation/INSTALLATION-v2.2.1.md)
 - [Published v2.2 installation](docs/historical/installation/INSTALLATION-v2.2.md)
@@ -16,6 +18,8 @@ The published Docker image is `ghcr.io/caffoot/caffoot-lite:v2.2.2` for AMD64 an
 - [Archived v2.1 guides](docs/historical/features-and-instructions/v2.1/README.md)
 
 ## Earlier Section Links
+
+<a id="caffoot-lite-v222--docker--sqlite-installation"></a>
 
 These links retain the section addresses from the previous root guide.
 
@@ -40,4 +44,4 @@ These links retain the section addresses from the previous root guide.
 <a id="confirm-startup-and-persistence"></a>
 <a id="troubleshoot-without-discarding-data"></a>
 
-For the original instructions, use the [archived v2.2.1 guide](docs/historical/installation/INSTALLATION-v2.2.1.md). For the current procedure, use the [v2.2.2 installation guide](docs/how-tos/features-and-instructions/v2.2.2/Installation.md).
+For the original instructions, use the [archived v2.2.1 guide](docs/historical/installation/INSTALLATION-v2.2.1.md). For the current procedure, use the [v2.3.0 installation guide](docs/how-tos/features-and-instructions/v2.3.0/Installation.md).

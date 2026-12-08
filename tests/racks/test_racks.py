@@ -1,11 +1,14 @@
 """Check the saved Rack data and the rules that protect it."""
 
+import json
 import sqlite3
 import time
 import unittest
 
 from backend.collection_saves import change_inventory_record, remove_linked_rack_shelf
 from backend.device_saves import create_device, save_reserved_device
+from backend.device_catalogue import change_device_catalogue
+from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
 from backend.inventory_projection import project_inventory_response
 from backend.schema import initialise_database
@@ -83,7 +86,7 @@ class RackTests(unittest.TestCase):
         for start, face, error in [(3, 'front', None), (1, 'front', None),
                                    (4, 'front', 'overlaps'), (5, 'front', 'overlaps'),
                                    (8, 'front', 'overlaps'), (5, 'rear', None),
-                                   (11, 'rear', None), (12, 'rear', 'capacity'),
+                                   (5, 'front', 'overlaps'), (11, 'rear', None), (12, 'rear', 'capacity'),
                                    (0, 'rear', 'position'), (1.5, 'rear', 'position'),
                                    (1, 'side', 'face')]:
             with self.subTest(start=start, face=face):
@@ -100,6 +103,22 @@ class RackTests(unittest.TestCase):
                     self.assertEqual(device['location'], 'Room')
         self.rejected(ValueError, 'capacity', self.save, 'racks', dict(self.rack, heightU=8))
         self.rejected(ValueError, 'missing rack', self.remove, 'racks', 'rack')
+
+    def test_rack_height_is_validated_without_rewriting_saved_values(self):
+        baseline = self.record('racks', 'rack')
+        for height in (0, 101, True, 4.5, 'Old height'):
+            self.rejected(ValueError, 'Rack height', self.save, 'racks',
+                          dict(baseline, id='new-rack', heightU=height))
+            self.rejected(ValueError, 'Rack height', self.save, 'racks',
+                          dict(baseline, heightU=height))
+        historical = dict(baseline, heightU='Old height')
+        self.database.execute("UPDATE inventory_racks SET record_json=? WHERE id='rack'",
+                              (json.dumps(historical),))
+        self.database.commit()
+        self.save('racks', dict(historical, name='Historical Rack'))
+        self.assertEqual(self.record('racks', 'rack')['heightU'], 'Old height')
+        self.save('racks', dict(historical, heightU=100))
+        self.assertEqual(self.record('racks', 'rack')['heightU'], 100)
 
     def test_accessory_positions(self):
         self.mounted_device('switch', 5, 2)
@@ -119,6 +138,13 @@ class RackTests(unittest.TestCase):
         ]:
             with self.subTest(accessory=candidate['id']):
                 self.rejected(ValueError, error, self.save, 'rackAccessories', candidate)
+        # Editing the face must reject a collision without moving the saved shelf or rail.
+        shelf = self.accessory('face-shelf', 'shelf', 5, face='rear')
+        self.save('rackAccessories', shelf)
+        self.rejected(ValueError, 'overlaps', self.save, 'rackAccessories', dict(shelf, face='front'))
+        self.save('rackAccessories', dict(shelf, face='front', startU=7))
+        rear_rail = self.record('rackAccessories', 'rear')
+        self.rejected(ValueError, 'overlaps', self.save, 'rackAccessories', dict(rear_rail, face='front'))
         panel = dict(self.record('rackAccessories', 'panel'), startU=8, name='Moved panel')
         self.save('rackAccessories', panel)
         self.assertEqual(self.record('rackAccessories', 'panel'), panel)
@@ -181,6 +207,22 @@ class RackTests(unittest.TestCase):
         history = ' '.join(row[0] for row in self.database.execute('SELECT record_json FROM inventory_change_history'))
         self.assertNotIn('Private printer notes', history)
 
+    def test_shelf_removal_cannot_retire_a_host_with_guests(self):
+        shelf = self.accessory('host-shelf', 'shelf', 4)
+        self.save('rackAccessories', shelf)
+        host = dict(id='host', name='Host', type='Server - Physical', status='Active',
+                    mountType='Tabletop / Shelf Mounted', rackId='rack',
+                    rackShelfAccessoryId='host-shelf', face=None, rackUStart=None,
+                    rackUEnd=None, rackUHeight=None, location='Room', primaryIp='',
+                    typeDetails=dict(serverService_Hypervisor=True))
+        create_device(self.database, 1, host)
+        create_device(self.database, 1, dict(id='guest', name='Guest', type='Server - Virtual',
+                      isVirtual=True, virtualHostId='host', status='Powered Off',
+                      mountType='Not Applicable', location='Room', primaryIp=''))
+        self.rejected(ValueError, 'Migrate or delete every hosted virtual machine',
+                      remove_linked_rack_shelf, self.database, 1, 'host-shelf', shelf,
+                      [dict(deviceId='host', revision=0, action='retire')])
+
     def test_permissions_and_edit_reservations(self):
         device = self.mounted_device('switch', 2)
         self.rejected(PermissionError, 'edit permission', self.save, 'racks', dict(self.rack, name='Changed'), 2)
@@ -203,6 +245,52 @@ class RackTests(unittest.TestCase):
         self.assertEqual(self.record('devices', 'switch')['rackUStart'], 3)
         self.rejected(ValueError, 'no longer valid', save_reserved_device,
                       self.database, 3, 'switch', revision, candidate, section='Racks')
+
+    def test_shared_locations(self):
+        # Simulate an old Rack-only name missing from the managed list.
+        self.database.execute("DELETE FROM inventory_settings WHERE key='deviceLocations'")
+        self.database.commit()
+        self.mounted_device('switch', 2)
+        for account in (2, 3):
+            visible = project_inventory_response(self.database, account, {
+                'devices': self.inventory()['devices'], 'racks': self.inventory()['racks'],
+                'settings': {'installedSoftware': [{'label': 'Private software'}]}})
+            self.assertNotIn('devices', visible)
+            self.assertEqual(set(visible['settings']), {'deviceLocations'})
+            self.assertIn('Room', visible['settings']['deviceLocations'])
+        self.database.execute("INSERT INTO accounts(id,username,password_hash,mfa_secret,mfa_confirmed) VALUES(4,'device-editor','test','test',1)")
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(4,'Devices','edit')")
+        self.database.commit()
+        self.rejected(PermissionError, 'additional section', change_device_catalogue,
+                      self.database, 4, 'location', 'rename', 'Room', 'New Room', ['switch'], [])
+        self.rejected(PermissionError, 'Devices edit', change_device_catalogue,
+                      self.database, 3, 'location', 'rename', 'Room', 'New Room', ['switch'], ['rack'])
+        self.rejected(ValueError, 'in use', change_device_catalogue,
+                      self.database, 1, 'location', 'delete', 'Room', '', ['switch'], ['rack'])
+        self.rejected(ValueError, 'Affected records', change_device_catalogue,
+                      self.database, 1, 'location', 'rename', 'Room', 'New Room', ['switch'], [])
+        self.reserve('switch')
+        self.rejected(ValueError, 'being edited', change_device_catalogue,
+                      self.database, 1, 'location', 'rename', 'Room', 'New Room', ['switch'], ['rack'])
+        self.database.execute('DELETE FROM device_edit_reservations')
+        self.database.commit()
+        change_device_catalogue(self.database, 1, 'location', 'rename', 'Room', 'New Room', ['switch'], ['rack'])
+        self.assertEqual(self.record('devices', 'switch')['location'], 'New Room')
+        self.assertEqual(self.record('racks', 'rack')['location'], 'New Room')
+        self.assertNotIn('Room', self.inventory()['deviceLocations'])
+        self.rejected(ValueError, 'rack location has changed', change_inventory_record,
+                      self.database, 3, 'racks', 'rack', self.rack,
+                      expected_location='Room', new_location=False)
+        change_inventory_record(self.database, 3, 'racks', 'rack',
+                                dict(self.rack, location='Rack-only Room'),
+                                expected_location='New Room', new_location=True)
+        self.assertIn('Rack-only Room', self.inventory()['deviceLocations'])
+        self.assertEqual(self.record('devices', 'switch')['location'], 'New Room')
+        self.rejected(PermissionError, 'Inventory edit', save_inventory_setting,
+                      self.database, 3, 'deviceLocations', ['Other'])
+        save_inventory_setting(self.database, 1, 'deviceLocations', ['Other'])
+        self.assertIn('Rack-only Room', self.inventory()['deviceLocations'])
+        self.assertIn('New Room', self.inventory()['deviceLocations'])
 
     def test_disabled_racks_preserve_saved_placement(self):
         device = self.mounted_device('switch', 2)

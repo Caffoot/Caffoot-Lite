@@ -415,6 +415,13 @@ def _check_common_release_files(root, version, documents, stack, *, candidate=Fa
     if (root / "docs/development-guide/Current-Development-Status.md").exists():
         raise ReleasePreflightError("Archive the current development handover before publication.")
     _check_installed_about(root, version, candidate=candidate)
+    # Session invalidation starts with v2.3.0; earlier published layouts stay valid.
+    if tuple(map(int, version[1:].split("."))) >= (2, 3):
+        sessions = _read_required(root, "backend/sessions.py")
+        identifiers = re.findall(r'^APPLICATION_RELEASE = "([^"]+)"$', sessions, re.M)
+        if (identifiers != [version] or
+                not re.fullmatch(r"v[1-9][0-9]{0,2}\.[0-9]{1,3}(?:\.[0-9]{1,3})?", version)):
+            raise ReleasePreflightError("Release version does not match the session release identifier")
     check_compatibility_files(root, version)
     if tuple(map(int, version[1:].split("."))) >= (2, 2):
         allow_literal = (tuple(map(int, version[1:].split("."))) >= (2, 2, 2)

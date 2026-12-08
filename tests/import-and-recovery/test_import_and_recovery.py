@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password
 from backend.device_assignments import assign_devices
+from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
 from backend.http_security import session_cookie
 from backend.import_drafts import ImportDrafts
@@ -59,7 +60,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
         for field, value in [('caffootBackup', {}), ('devices', [None]), ('vlans', None), ('ipAllocations', [])]:
             with self.subTest(field=field), self.assertRaises((ValueError, ImportRejected)):
                 inspect_export(self.raw(dict(self.backup, **{field: value})))
-        for change in [dict(primaryIp='192.0.2.12'), dict(mountType='Unsupported'), dict(id='')]:
+        for change in [dict(primaryIp='192.0.2.12'), dict(mountType='Unsupported'), dict(id=''), dict(dhcpAssigned=True)]:
             candidate = copy.deepcopy(self.backup)
             candidate['devices'][0].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):
@@ -68,6 +69,13 @@ class ImportAndRecoveryTests(unittest.TestCase):
         candidate['devices'].append(copy.deepcopy(candidate['devices'][0]))
         with self.assertRaises(ValueError):
             prepare_published_export_review(self.raw(candidate))
+        malformed_status = dict(self.backup, subnets=[dict(id='office', name='Office LAN',
+            cidr='192.0.2.0/24', gateway='192.0.2.1')], ipAllocations={
+                '192.0.2.10': {'status': 'Unexpected status', 'notes': 'Recorded note'}
+            })
+        with self.assertRaisesRegex(ValueError, 'Invalid allocation status'):
+            prepare_published_export_review(self.raw(malformed_status))
+
 
     def test_server_owned_confirmation_and_atomic_replacement(self):
         drafts = ImportDrafts()
@@ -121,10 +129,10 @@ class ImportAndRecoveryTests(unittest.TestCase):
         self.assertTrue(preview['requiresAccessPointMountReview'])
         with self.assertRaises(ValueError):
             drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
-        preview = drafts.choose_access_point_mounts(self.database, identity, ['Wall Mounted'], **self.proofs)
+        preview = drafts.choose_access_point_mounts(self.database, identity, ['On A Desk'], **self.proofs)
         self.assertFalse(preview['requiresAccessPointMountReview'])
         drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
-        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['mountType'], 'Wall Mounted')
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['mountType'], 'On A Desk')
         legacy = copy.deepcopy(self.backup)
         legacy['devices'][0].update(location='Racked', mountType='Rack Mounted')
         identity, preview = drafts.begin(self.database, self.raw(legacy), **self.proofs)
@@ -143,6 +151,19 @@ class ImportAndRecoveryTests(unittest.TestCase):
         before = list(self.database.iterdump())
         with self.assertRaises(ProtectedDeviceConflict):
             drafts.begin(self.database, self.raw(dict(self.backup, devices=[])), **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_legacy_replacement_cannot_remove_dhcp_subnet_association(self):
+        network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
+                       cidr='10.64.0.0/24', gateway='10.64.0.1', dhcpPool={'mode':'all'})
+        change_ipam_subnet_and_vlan_records(self.database, self.owner,
+            [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
+        create_device(self.database, self.owner, dict(self.backup['devices'][0],
+                      dhcpAssigned=True, dhcpSubnetId='network'))
+        before = list(self.database.iterdump())
+        with self.assertRaises(ProtectedDeviceConflict) as error:
+            ImportDrafts().begin(self.database, self.raw(), **self.proofs)
+        self.assertIn('DHCP subnet association', str(error.exception))
         self.assertEqual(list(self.database.iterdump()), before)
 
     def test_http_import_rechecks_new_protected_dependency_after_preview(self):

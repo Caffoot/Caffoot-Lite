@@ -4,7 +4,7 @@ import ipaddress
 from .equipment_lifecycle import device_type_availability, project_device_lifecycle
 from .equipment_suppliers import read_device_suppliers
 from .permissions import can_access, feature_enabled
-from .inventory import SETTINGS
+from .inventory import SETTINGS, read_shared_location_names
 
 
 def project_inventory_response(connection, account_id, result):
@@ -33,6 +33,9 @@ def project_inventory_response(connection, account_id, result):
                      if key != "hostname" or not (allocation.get("deviceId") or allocation.get("reservedForDeviceId"))}
                 for ip, allocation in result["ipAllocations"].items()
             }
+    if "settings" in result and (sections["Devices"] or sections["Racks"]):
+        # Share names only, never the other section's inventory or settings.
+        result["settings"]["deviceLocations"] = read_shared_location_names(connection)
     if sections["Devices"] and "devices" in result and feature_enabled(connection, "Suppliers"):
         result["deviceSuppliers"] = read_device_suppliers(connection, account_id)
     if sections['Devices'] and 'devices' in result:

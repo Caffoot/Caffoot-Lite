@@ -4,6 +4,7 @@ import time
 
 from .application_integrity import validate_live_application_state
 from .audit_events import record_actor_event
+from .http_security import unique_request_fields
 from .device_addresses import is_basic_address, basic_address_errors
 from .device_saves import _check_primary_ip_claim
 from .inventory import reconstruct_inventory
@@ -15,12 +16,7 @@ from .sessions import session_account
 
 def unique_link_fields(pairs):
     """Reject repeated JSON fields in an explicit linking request."""
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('Duplicate Link to IPAM field')
-        result[key] = value
-    return result
+    return unique_request_fields(pairs, "Duplicate Link to IPAM field")
 
 
 def link_device_to_ipam(connection, account_id, session_token, payload):

@@ -2,7 +2,7 @@
 
 ## In Simple Terms
 
-**Current preparation: v2.2.2 is unreleased.** The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone. The verifier change for the candidate is separate.
+**Release status:** See [Development Status](../development-guide/Development-Status.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for the current version and verified availability. The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone.
 
 This is Caffoot Lite's **short, repeatable process** for correcting security problems and publishing a release. It is written for the product owner and contributors in plain British English. Use the relevant steps once, record actual evidence, and avoid repeating a completed audit or test without a reason.
 
@@ -16,14 +16,79 @@ Keep `main` as the only permanent stable branch. Each agreed application release
 
 *Example: one temporary development branch per release, merged only following approval. The issue numbers illustrate the planned v2.3.0 grouping.*
 
+For v2.3.0, retain the following agreed branch procedure. From v2.3.1 onwards follow the [eight-stage application release procedure](#application-release-procedure-from-v231-onwards) below.
+
 1. Open one consolidated draft pull request from the release branch into `main`. Record each feature's agreed design and acceptance in its existing GitHub issue.
 2. Complete each approved feature, related documentation and affected tests on the same branch. Commit and push coherent checkpoints. Reuse valid test results; do not repeat checks without a technical reason.
-3. Prepare the complete target release on that branch, including integrated verification, version-specific documentation, release configuration and private product-owner acceptance.
+3. Prepare the complete target release on that branch, including integrated verification, version-specific documentation, release configuration and private product-owner acceptance. Before documentation acceptance, complete the full affected-guide review in the [project working instructions](../../AGENTS.md#documentation), record the evidence and limitations in the existing release pull request, and obtain technical review and product-owner documentation acceptance before website preparation from the accepted guide snapshot.
 4. Obtain explicit owner approval to merge the completed release PR into `main`. Do not merge individual features into `main` during release development.
 5. Obtain separate publication approval and follow the existing protected-main publication procedure below. Verify the public release before removing the temporary release branch.
 6. Create the next version's development branch from current `main` only when the next release is agreed and ready to start.
 
 Approved standalone documentation-only changes may use temporary task branches, deleted after accepted merges. Security-sensitive work still requires private or coordinated preparation when necessary. No changes to existing security, verification, disclosure or publication safeguards are implied.
+
+## Application Release Procedure From v2.3.1 Onwards
+
+This is the authoritative sequence for application releases from v2.3.1 onwards, implementing the mandatory repository-readiness rule in [AGENTS.md](../../AGENTS.md#development). Complete v2.3.0 using its already agreed procedure. The existing security-fix route, protected-main controls, publication safeguards and separate owner approvals remain in force. The legacy candidate-validation instructions below describe the existing verifier; the approved workflow, verifier and affected test changes must be reviewed and implemented before the next release's readiness gate. Do not weaken strict publication checks.
+
+### 1. Repository Preparation
+
+Complete the repository setup before any application development begins.
+
+- Agree the target version and milestone scope. Create the version-specific development branch from published `main` and open one consolidated draft PR.
+- Dave prepares the entire repository for the target version: README, installation and recovery instructions, root and versioned Portainer YAML files, Docker Compose and Docker CLI installation instructions, development and private testing configurations, user and administrator guides, technical documentation, documentation indexes, release-note structure, About screens, Help & Guides references and relevant website preparation.
+- Prepare all three public installation methods at branch setup using the intended target image tag. The root Portainer YAML must be byte-identical to its maintained versioned guide example. Maintain these throughout development; verify rather than create them at finalisation. Keep private testing configuration separate. Public image creation occurs only during authorised publication; do not promote or use the public examples before verifying the release and image availability.
+- Preserve historical documentation, compatibility and previous release configurations.
+- Alan ensures the workflows and verifier support the agreed process, with the specific changes reviewed and approved before implementation. Preserve all publication safeguards.
+- Alan technically reviews the complete repository setup and records readiness evidence in the existing release PR. Steve explicitly approves repository readiness.
+
+**No application development begins until Steve approves the complete repository setup. No exceptions.**
+
+### 2. Application Development
+
+- Follow approved GitHub specifications and designs. Reuse and simplify existing code within the approved scope.
+- Maintain documentation and all three installation methods alongside application changes.
+- Test affected functionality using the existing test procedures; reuse valid accepted evidence. Commit coherent batches, not fragmented corrections.
+- Record development status in the existing draft PR and development records, not in repeated candidate, draft or unreleased notices throughout normal user documentation. Do not claim unimplemented features or public image availability.
+
+### 3. Application And Documentation Acceptance
+
+- Complete the required functional, security and accessibility verification, private Raspberry Pi and browser acceptance, and applicable backup, upgrade and recovery testing. Use the existing [private Pi acceptance runbook](../development-guide/Private-Raspberry-Pi-Acceptance.md).
+- Dave reviews the affected documentation against the tested application using the full review requirements in [AGENTS.md](../../AGENTS.md#documentation). Alan technically reviews the documentation and records evidence and limitations in the existing release PR.
+- Steve accepts the application and documentation before website preparation. Do not repeat accepted testing without a genuine technical reason.
+
+### 4. Website Preparation And Acceptance
+
+- Dave prepares the website from the accepted documentation and audits the whole site for accuracy, simplicity and consistency. Remove unnecessary duplication, redundant navigation and unnecessary version labels. Retain meaningful version identifiers, approved design, URLs, accessibility and privacy behaviour.
+- Alan technically reviews the consolidated offline preview. Steve reviews it using the established [Safari preview procedure](../../website/README.md#safari-website-preview): one ZIP download link, one complete copyable Terminal command and one Safari URL.
+- Steve accepts the website. For the localhost Safari preview, serve only prepared website files on `127.0.0.1` with analytics disabled. Keep normal production indexing configuration; do not add temporary `noindex` directives or a disallow-all `robots.txt`. Include any needed renderer or verifier changes in the reviewed v2.3.1 readiness work. Never expose or deploy the preview. Production indexing checks and separate deployment approval still apply.
+
+### 5. Final Repository Verification
+
+- Verify existing version references, root and versioned Portainer file equality, Docker Compose and Docker CLI instructions, documentation and links. Pin Help & Guides to the accepted immutable documentation revision.
+- Finalise release notes, archive the completed development handover and record actual owner acceptance. Do not record completion before acceptance.
+- Apply any remaining approved corrections as one coherent batch. Verify the complete preparation against the existing release requirements before committing; do not use successive failing Actions to discover individual errors.
+- Complete mandatory release verification against the final revision, including the strict publication preflight, required CI and the publication notice, link and version scan described below. Record actual results and limitations.
+
+**This stage is for verification and finalisation of an already prepared repository, not preparation from scratch.**
+
+### 6. Merge And Publication
+
+- Steve explicitly approves merging into `main` after the required checks pass. Merge through the existing protected PR process.
+- Steve separately approves publication. Use the existing [Publish Release procedure](#publish-release-in-one-controlled-run) from protected `main`.
+- Build and publish the AMD64 and ARM64 Docker images; verify both architectures, anonymous registry access and the GitHub Release. Do not announce availability before verification.
+
+### 7. Website Deployment
+
+- Steve approves website deployment. Deploy the accepted website following [website/README.md](../../website/README.md#publishing-updates). Restore approved production analytics settings and matching privacy wording only after separate analytics authorisation.
+- Verify live pages, installation instructions, links, historical redirects and analytics as applicable. Confirm the existing security and privacy safeguards remain intact.
+
+### 8. Release Completion
+
+- Complete and verify the production installation. Record actual release results, close completed issues and preserve historical release records.
+- Remove the temporary development branch after verified publication. Start the next release only after its scope is agreed, repeating the repository-readiness gate.
+
+Prepare everything possible at the beginning, maintain it throughout development and verify everything required at the end. Follow approved GitHub instructions without deviation, never weaken verification to obtain passing Actions and never repeat accepted work unnecessarily.
 
 ## The Straightforward Route
 
@@ -89,7 +154,7 @@ Exceptions are deliberate: older release notes/archives/tags, dated milestone ev
 
 Read-only candidate checks require truthful unreleased notices, the approved private image reference and versioned examples. Preserve the compatibility indexes, section anchors and earlier installation, Portainer and release-note records.
 
-For the coordinated v2.2.2 switch, retain exactly one active root Portainer stack, with an identical permanent-guide copy. Keep the previous root v2.2.1 stack and installation guide in the archive. Commit the reviewed guide content before pinning the candidate’s Help links in `interface/application.js`, `interface/screens/settings.html` and `interface/screens/my-account.html` to that same immutable guide revision. Reconcile both About version displays and their unreleased notices. Preserve the published v2.2.1 image and its pinned Help snapshot.
+The coordinated v2.2.2 switch retained exactly one active root Portainer stack, with an identical permanent-guide copy and the previous v2.2.1 stack and installation guide in the archive. For a future candidate, commit the reviewed guide content before pinning its Help links in `interface/application.js`, `interface/screens/settings.html` and `interface/screens/my-account.html` to that same immutable guide revision. Reconcile both About version displays and their unreleased notices. Preserve the published v2.2.1 image and its pinned Help snapshot.
 
 The current [release verifier](../../scripts/verify_release.py) checks the time-zone setting in the Portainer stack and in the versioned candidate Compose example. The approved editable `TZ: "Europe/London"` example is accepted for v2.2.2 and later Portainer stacks and candidate Compose examples, provided the value is a valid IANA time zone. The earlier published v2.2.1 Portainer exception remains unchanged. Missing or invalid time zones still fail preflight. A documentation ZIP is not a passing preflight.
 
@@ -126,4 +191,4 @@ This is a proportionality rule, **not** an instruction to run a full security au
 
 The [v2.0.2 security review #255](https://github.com/Caffoot/Caffoot-Lite/issues/255) is complete. The published [v2.0.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.2), [release-preparation PR #256](https://github.com/Caffoot/Caffoot-Lite/pull/256), [workflow housekeeping PR #257](https://github.com/Caffoot/Caffoot-Lite/pull/257) and [historical documentation PR #258](https://github.com/Caffoot/Caffoot-Lite/pull/258) are historical examples, not steps to repeat.
 
-Use the [testing and maintenance guide](Testing-and-Maintenance.md) for technical test details and the [published v2.2.1 installation guide](../historical/installation/INSTALLATION-v2.2.1.md) for production deployment and backup instructions. Keep actionable security reports private under [SECURITY.md](../../SECURITY.md).
+Use the [testing and maintenance guide](Testing-and-Maintenance.md) for technical test details and the [published installation guide](../../INSTALLATION.md) for production deployment and backup instructions. Keep actionable security reports private under [SECURITY.md](../../SECURITY.md).

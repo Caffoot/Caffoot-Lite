@@ -1,5 +1,6 @@
 """Durable organisation-wide feature choices, separate from inventory settings."""
 from backend.audit_events import record_actor_event
+from backend.http_security import unique_request_fields
 from backend.permissions import _admin
 from backend.sessions import session_account
 
@@ -9,12 +10,7 @@ AVAILABLE_FEATURES = frozenset(('devices', 'ipam', 'racks', 'it_assets', 'suppli
 
 def unique_feature_fields(pairs):
     """Reject repeated JSON fields instead of silently choosing one value."""
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Duplicate feature setting field")
-        result[key] = value
-    return result
+    return unique_request_fields(pairs, "Duplicate feature setting field")
 
 
 def read_feature_settings(connection, account_id):

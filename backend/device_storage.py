@@ -19,6 +19,79 @@ def storage_number(value, label, *, whole=False, minimum=0):
     return number
 
 
+RAID_MINIMUMS = {'RAID 0': 2, 'RAID 1': 2, 'RAID 5': 3, 'RAID 6': 4,
+                 'RAID 10': 4, 'RAID 50': 6, 'RAID 60': 8}
+STORAGE_METHODS = ('', 'No RAID', 'Hardware RAID', 'ZFS', 'Other')
+STORAGE_UNITS = ('GB', 'TB', 'PB')
+
+
+def validate_drive_fields(entry, label, *, required=False, previous=None):
+    """Validate recorded values without inventing missing historic capacities."""
+    previous = previous or {}
+    for key, name in (('driveType', 'Drive Type'), ('name', 'Storage Name'),
+                      ('description', 'Configuration Description'), ('poolName', 'Boot Pool Name')):
+        value = entry.get(key)
+        if (key == 'driveType' and required) or (value not in (None, '') and value != previous.get(key)):
+            storage_text(value, label + ' ' + name)
+    for key, name, whole in (('driveCount', 'Drive Count', True), ('capacity', 'Capacity', False)):
+        value = entry.get(key)
+        if required or value not in (None, '') and value != previous.get(key):
+            storage_number(value, label + ' ' + name, whole=whole)
+    unit = entry.get('unit')
+    if (required or unit not in (None, '') and unit != previous.get('unit')) and unit not in STORAGE_UNITS:
+        raise ValueError('Choose a ' + label + ' Capacity Unit')
+
+
+def validate_raid_count(entry, level, label):
+    if entry.get('driveCount') in (None, ''):
+        return
+    storage_number(entry['driveCount'], label + ' Drive Count', whole=True,
+                   minimum=RAID_MINIMUMS[level])
+
+
+def legacy_storage_values(details):
+    return {field: details[key] for field, key in (
+        ('driveType', 'storageType'), ('capacity', 'storage'),
+        ('unit', 'storageUnit'), ('driveCount', 'driveCount')) if key in details}
+
+
+def validate_additional_storage(entries, before):
+    if not isinstance(entries, list) or len(entries) > 100:
+        raise ValueError('Enter a valid Additional Storage list')
+    previous = before.get('additionalStorage')
+    old = {item.get('id'): item for item in previous if isinstance(item, dict)} if isinstance(previous, list) else {}
+    if 'additionalStorage' not in before and any(before.get(key) not in (None, '') for key in
+            ('storageType', 'storage', 'storageUnit', 'driveCount', 'raid')):
+        raid = before.get('raid')
+        hardware = isinstance(raid, str) and raid in RAID_MINIMUMS
+        prior = dict(legacy_storage_values(before), id='legacy-storage',
+                     method='Hardware RAID' if hardware else 'No RAID' if raid == 'None' else 'Other' if raid == 'Other' else '')
+        if hardware or (raid not in (None, '') and not prior['method']):
+            prior['raidLevel'] = raid
+        old['legacy-storage'] = prior
+    seen = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError('Enter valid Additional Storage')
+        storage_text(entry.get('id'), 'Storage identity')
+        if entry['id'] in seen:
+            raise ValueError('Storage identities must be unique within the Device')
+        seen.add(entry['id'])
+        prior = old.get(entry['id'], {})
+        if entry == prior:
+            continue
+        validate_drive_fields(entry, 'Additional Storage', previous=prior)
+        method = entry.get('method', '')
+        if method not in STORAGE_METHODS or method == 'ZFS':
+            raise ValueError('Choose an Additional Storage configuration; record ZFS as a pool')
+        if method == 'Hardware RAID':
+            level = entry.get('raidLevel')
+            if not isinstance(level, str) or level not in RAID_MINIMUMS:
+                raise ValueError('Choose a Hardware RAID level')
+            if any(entry.get(key) != prior.get(key) for key in ('method', 'raidLevel', 'driveCount')):
+                validate_raid_count(entry, level, 'Hardware RAID')
+
+
 def validate_device_storage(record, previous=None):
     """Check newly changed details while retaining unrelated and historic values."""
     details = record.get('typeDetails')
@@ -32,13 +105,17 @@ def validate_device_storage(record, previous=None):
         if not physical:
             raise ValueError('Storage Type applies to physical Desktop, Laptop and Server Devices')
         storage_text(medium, 'Storage Type')
-    pools, boot = details.get('zfsPools'), details.get('bootStorage')
-    if pools == before.get('zfsPools') and boot == before.get('bootStorage'):
+    pools, boot, additional = (details.get(key) for key in ('zfsPools', 'bootStorage', 'additionalStorage'))
+    if (pools, boot, additional) == tuple(before.get(key) for key in ('zfsPools', 'bootStorage', 'additionalStorage')):
         return
-    if record.get('type') != 'Server - Physical' or record.get('isVirtual'):
-        if pools or boot:
-            raise ValueError('Boot Storage and ZFS details apply to physical Servers only')
+    if not physical:
+        if pools or boot or additional:
+            raise ValueError('Structured storage applies to physical Servers, Workstations and Laptops only')
         return
+    if record.get('type') == 'Laptop' and (pools or additional):
+        raise ValueError('Laptops support Boot Storage only')
+    if additional is not None:
+        validate_additional_storage(additional, before)
     if pools is None:
         pools = []
     if not isinstance(pools, list) or len(pools) > 100:
@@ -89,14 +166,31 @@ def validate_device_storage(record, previous=None):
             raise ValueError('A linked Boot Pool must not duplicate independent boot drives')
     elif boot.get('source') == 'independent':
         if boot != before.get('bootStorage'):
-            storage_text(boot.get('driveType'), 'Boot Drive Type')
-            storage_number(boot.get('driveCount'), 'Number Of Boot Drives', whole=True)
-            storage_number(boot.get('capacity'), 'Boot Capacity Per Drive')
-            if boot.get('unit') not in ('GB', 'TB') or boot.get('configuration') not in ('Single', 'Mirror', 'Other'):
-                raise ValueError('Choose the Boot Capacity Unit and Boot Configuration')
-            if boot.get('configuration') == 'Mirror' and float(boot['driveCount']) < 2:
-                raise ValueError('Mirror Boot Storage needs at least two drives')
-            if boot.get('poolName'):
-                storage_text(boot['poolName'], 'Boot Pool Name')
+            prior = before.get('bootStorage')
+            prior = prior if isinstance(prior, dict) else {}
+            if not prior and record.get('type') == 'Laptop' and boot.get('capacityMeaning') == 'recorded':
+                prior = legacy_storage_values(before)
+            method = boot.get('method', '')
+            meaning = boot.get('capacityMeaning')
+            if method not in STORAGE_METHODS or meaning not in (None, 'perDrive', 'recorded'):
+                raise ValueError('Choose a Boot Storage configuration and capacity meaning')
+            legacy = 'method' not in boot and meaning is None
+            validate_drive_fields(boot, 'Boot Storage', required=legacy and not prior, previous=prior)
+            configuration = boot.get('configuration')
+            if method == 'Hardware RAID':
+                if configuration not in ('RAID 0', 'RAID 1'):
+                    raise ValueError('Choose RAID 0 or RAID 1 for Boot Storage')
+                if any(boot.get(key) != prior.get(key) for key in ('method', 'configuration', 'driveCount')):
+                    validate_raid_count(boot, configuration, 'Boot Hardware RAID')
+            elif method == 'ZFS':
+                if configuration not in ('Single', 'Mirror'):
+                    raise ValueError('Choose Single or Mirror for ZFS Boot Storage')
+                storage_text(boot.get('poolName'), 'Boot Pool Name')
+            elif not method and ((legacy and not prior) or configuration not in (None, '')):
+                if configuration not in ('Single', 'Mirror', 'Other'):
+                    raise ValueError('Choose a recorded Boot Configuration')
+            if (configuration == 'Mirror' and boot.get('driveCount') not in (None, '') and
+                    any(boot.get(key) != prior.get(key) for key in ('method', 'configuration', 'driveCount'))):
+                storage_number(boot['driveCount'], 'Boot Drive Count', whole=True, minimum=2)
     else:
         raise ValueError('Choose independent boot drives or an existing ZFS Pool')

@@ -63,6 +63,8 @@ async function checkDashboard(session) {
   }
   await page.getByRole('button', {name: 'Network Reports', exact: true}).click();
   assert.match(await page.locator('#modal-container').innerText(), /Network Reports/);
+  assert.equal(await page.locator('#modal-container .subnav, #modal-container .footer').count(), 0);
+  assert.equal(await page.locator('#main-content .group-title, #modal-container .group-title, #modal-container .section-heading').count(), 0);
   await page.locator('#modal-container [data-action="close-modal"]').click();
   // These are display-only checks: switching tabs and exporting cannot alter saved data.
   assert.deepEqual(await state(page), before);
@@ -135,6 +137,26 @@ async function checkDashboard(session) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(() => switchTab('dashboard'));
     assert.ok(await page.getByRole('tab', {name: 'Overview', exact: true}).isVisible());
+    // Current quick actions use the shared buttons, not the retired card styles.
+    await page.getByRole('tab', {name: 'Overview', exact: true}).click();
+    await waitForDashboardTab(page, 'overview');
+    for (const [name, variant] of [['Add Device', 'btn-primary'], ['Add Rack', 'btn-outline'], ['Open IPAM', 'btn-outline']]) {
+      const action = page.locator('.db-actionrow').getByRole('button', {name, exact: true});
+      assert.ok(await action.isVisible());
+      assert.ok(await action.evaluate((el, variant) => el.classList.contains('btn') && el.classList.contains(variant), variant));
+    }
+    assert.equal(await page.locator('.quick-action, .action-title, .action-description').count(), 0);
+    assert.equal(await page.locator('.hero-tags, .hero-tag, .future-grid, .future-card, .future-label, .future-icon').count(), 0);
+    assert.equal(await page.locator('.preview-entry, .accent-line, .personal-demo-note, .sample-note, .bigmetric, .grid-compact, .muted-bullet, .account-inline, .email-top, .email-grid, .cmd, .import-flow, .mini-step, .statusline, .foot-note, .field-title, .toggle-row, .swatch-main, .swatch-line').count(), 0);
+    assert.equal(await page.locator('.identity, .version, .copy, .arrow, .notice, .caption').count(), 0);
+    assert.ok(await page.locator('#main-content footer.footer').isVisible());
+    // The universal account entry replaces the historical sidebar identity.
+    const account = page.getByRole('button', {name: 'Open My Account', exact: true});
+    assert.ok(await account.isVisible());
+    assert.deepEqual(await account.locator('.header-account-photo').evaluate(el => [el.offsetWidth, el.offsetHeight]), [32, 32]);
+    assert.equal(await account.locator('.header-account-text').isVisible(), width > 720);
+    assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
+    assert.equal(await page.locator('.dashboard-tabs [aria-selected="true"]').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
 }

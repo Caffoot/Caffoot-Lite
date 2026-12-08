@@ -1,6 +1,6 @@
 // Check receipt controls, exact stock summaries and accessible report drill-downs.
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {run, state} = require('../fixtures/browser-session.cjs');
 
 async function checkStock({page, context, address}) {
   const session = await (await context.request.get(address + '/api/session')).json();
@@ -13,6 +13,7 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-tab-receive').click();
   const form = page.locator('#stock-receipt-form');
   await form.waitFor();
+  assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   await page.locator('#stock-category').selectOption('Mouse');
   await page.locator('#stock-model').fill('Fictional Mouse');
   await page.locator('#stock-quantity').fill('5');
@@ -103,6 +104,10 @@ async function checkStock({page, context, address}) {
   await page.locator('[data-stock-action="details"][data-id="' + item.id + '"]').last().click();
   const preparation = page.locator('#stock-preparation-form');
   await preparation.waitFor();
+  const heading = page.locator("#stock-item-details .section-heading");
+  await heading.waitFor({state:'visible'});
+  assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
+  assert.equal(await heading.evaluate(el => getComputedStyle(el).flexWrap), 'wrap');
   assert.equal(await preparation.evaluate(form => form.checkValidity()), false);
   await preparation.locator('[name="cleanedWorking"]').check();
   const prepared = page.waitForResponse(r => r.url() === address + '/api/it-assets/preparation' && r.request().method() === 'POST');
@@ -153,6 +158,37 @@ async function checkStock({page, context, address}) {
   const final = await stock();
   assert.equal(final.movements.find(row => row.entryId === original.entryId).quantity, 2);
   assert.equal(final.movements.find(row => row.entryId === original.entryId).effectiveQuantity, 3);
+
+  // Receive one ready workstation and verify the actual stock-to-Device draft.
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => switchTab('it-assets'));
+  await page.locator('#stock-tab-receive').click();
+  await form.waitFor();
+  await page.locator('#stock-category').selectOption({value: 'Desktop'});
+  await page.locator('#stock-model').fill('Fictional Workstation');
+  await form.locator('[name="itemsChecked"]').check();
+  await form.locator('[name="conditionChecked"]').check();
+  await page.locator('#stock-readyQuantity').fill('1');
+  await form.locator('[type="submit"]').click();
+  await form.waitFor({state: 'detached'});
+  const beforeRegistration = await stock();
+  const workstation = beforeRegistration.items.find(row => row.model === 'Fictional Workstation');
+  assert.ok(workstation);
+  assert.equal(workstation.balances.readyToIssue, 1);
+  const inventoryBefore = await state(page);
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
+  const editor = page.locator('#device-editor-form');
+  await editor.waitFor();
+  await editor.locator('#device-get-from-stock').click();
+  await editor.locator('#device-stock-source').selectOption({value: String(workstation.id)});
+  assert.equal(await editor.locator('#dev-type').inputValue(), 'Desktop');
+  assert.equal(await editor.locator('#dev-type option:checked').innerText(), 'Workstation PC');
+  assert.equal(await editor.locator('#dev-mount-type').inputValue(), 'Desktop');
+  assert.equal(await editor.locator('#dev-mount-type option:checked').innerText(), 'Free Standing');
+  assert.equal(await editor.locator('#dev-model').inputValue(), 'Fictional Workstation');
+  assert.deepEqual(await stock(), beforeRegistration);
+  assert.deepEqual((await state(page)).devices, inventoryBefore.devices);
 }
 
 if (require.main === module) run(checkStock).catch(error => {console.error(error); process.exitCode = 1;});

@@ -5,7 +5,9 @@ import time
 import unittest
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
-from backend.collection_saves import change_ipam_subnet_and_vlan_records, delete_subnet_with_dependencies
+from backend.collection_saves import (
+    StaleIpamReview, change_ipam_subnet_and_vlan_records, delete_subnet_with_dependencies, related_subnet_vlans,
+)
 from backend.device_saves import create_device
 from backend.inventory import reconstruct_inventory
 from backend.ipam_linking import link_device_to_ipam
@@ -32,13 +34,25 @@ class IpamTests(unittest.TestCase):
         self.save_subnets(self.network)
 
     def save_subnets(self, *records):
-        change_ipam_subnet_and_vlan_records(self.database, self.owner,
-            [dict(collection='subnets', id=record['id'], record=record) for record in records])
+        state = reconstruct_inventory(self.database)
+        previous = {subnet['id']: subnet for subnet in state['subnets']}
+        changes = [dict(collection='subnets', id=record['id'], record=record,
+                        expected=previous.get(record['id'])) for record in records]
+        reviewed = [subnet for change in changes for subnet in (change['expected'], change['record'])]
+        change_ipam_subnet_and_vlan_records(self.database, self.owner, changes,
+                                           expected_vlans=related_subnet_vlans(reviewed, state['vlans']))
 
-    def reject_unchanged(self, exception, operation, *arguments):
+    def delete_subnet(self, subnet_id, devices, ips):
+        state = reconstruct_inventory(self.database)
+        subnet = next(item for item in state['subnets'] if item['id'] == subnet_id)
+        delete_subnet_with_dependencies(self.database, self.owner, subnet_id, devices, ips,
+                                        expected_subnet=subnet, expected_vlans=[],
+                                        expected_allocations={ip: state['ipAllocations'][ip] for ip in ips})
+
+    def reject_unchanged(self, exception, operation, *arguments, **keywords):
         before = list(self.database.iterdump())
         with self.assertRaises(exception):
-            operation(*arguments)
+            operation(*arguments, **keywords)
         self.assertEqual(list(self.database.iterdump()), before)
 
     def test_subnet_hierarchy_batch_validation_and_dependencies(self):
@@ -56,11 +70,10 @@ class IpamTests(unittest.TestCase):
                 self.reject_unchanged(ValueError, self.save_subnets, candidate)
         vpn = dict(id='vpn', name='Remote Access', kind='network', purpose='VPN', cidr='10.65.0.0/24')
         self.save_subnets(vpn)
-        self.reject_unchanged(ValueError, delete_subnet_with_dependencies,
-                              self.database, self.owner, 'block', [], [])
+        self.reject_unchanged(ValueError, self.delete_subnet, 'block', [], [])
         self.reject_unchanged(PermissionError, change_ipam_subnet_and_vlan_records,
-                              self.database, 999, [dict(collection='subnets', id='network', record=None)])
-        delete_subnet_with_dependencies(self.database, self.owner, 'vpn', [], [])
+                              self.database, 999, [dict(collection='subnets', id='network', record=None)], expected_vlans=[])
+        self.delete_subnet('vpn', [], [])
         self.assertNotIn('vpn', [item['id'] for item in reconstruct_inventory(self.database)['subnets']])
 
     def test_bulk_and_device_owned_addresses(self):
@@ -84,11 +97,99 @@ class IpamTests(unittest.TestCase):
         self.reject_unchanged(ValueError, self.save_subnets, dict(self.network, cidr='10.64.2.0/24', gateway='10.64.2.1'))
         change_independent_allocation(self.database, self.owner, '10.64.0.20', None)
         change_independent_allocation(self.database, self.owner, '10.64.0.21', None)
-        delete_subnet_with_dependencies(self.database, self.owner, 'network',
-                                        [dict(id='desktop', ip='10.64.0.10')], ['10.64.0.10'])
+        self.delete_subnet('network', [dict(id='desktop', ip='10.64.0.10')], ['10.64.0.10'])
         state = reconstruct_inventory(self.database)
         self.assertEqual(state['devices'][0]['primaryIp'], '')
         self.assertEqual(state['ipAllocations'], {})
+
+    def test_single_allocation_status_and_gateway_protection(self):
+        for status in (None, 'Unexpected status', 'DHCP Pool', ['Reserved']):
+            self.reject_unchanged(ValueError, change_independent_allocation, self.database,
+                                  self.owner, '10.64.0.10', {'status': status})
+        for status in ('Available', 'Assigned', 'Reserved'):
+            change_independent_allocation(self.database, self.owner, '10.64.0.10', {'status': status})
+        for gateway in ('10.64.0.1', '10.64.0.001'):
+            self.reject_unchanged(ValueError, change_independent_allocation, self.database,
+                                  self.owner, gateway, {'status': 'Reserved'})
+            self.reject_unchanged(ValueError, change_independent_allocation, self.database,
+                                  self.owner, gateway, None)
+            self.reject_unchanged(ValueError, change_bulk_allocations, self.database,
+                                  self.owner, [dict(ip=gateway, record={'status': 'Reserved'})])
+        router = dict(id='router', name='Office router', type='Router', mountType='On A Desk',
+                      location='Office', primaryIp='10.64.0.1')
+        create_device(self.database, self.owner, router)
+        self.assertEqual(reconstruct_inventory(self.database)['ipAllocations']['10.64.0.1']['deviceId'],
+                         'router')
+
+    def test_subnet_and_vlan_reviews_reject_intervening_writes(self):
+        original = dict(self.network, vlan=7)
+        vlan = dict(id='office-vlan', vlanId=7, name='Office LAN')
+        change_ipam_subnet_and_vlan_records(self.database, self.owner, [
+            dict(collection='subnets', id=original['id'], record=original, expected=self.network),
+            dict(collection='vlans', id=vlan['id'], record=vlan, expected=None),
+        ], expected_vlans=[])
+        current = dict(original, dhcpPool={'mode': 'all'})
+        self.save_subnets(current)
+        stale = dict(collection='subnets', id=original['id'], expected=original,
+                     record=dict(original, description='Stale edit'))
+        self.reject_unchanged(StaleIpamReview, change_ipam_subnet_and_vlan_records,
+                              self.database, self.owner, [stale], expected_vlans=[vlan])
+        self.reject_unchanged(StaleIpamReview, delete_subnet_with_dependencies,
+                              self.database, self.owner, original['id'], [], [],
+                              expected_subnet=original, expected_vlans=[vlan], expected_allocations={})
+
+        newer_vlan = dict(vlan, description='Updated in another editor')
+        change_ipam_subnet_and_vlan_records(self.database, self.owner, [
+            dict(collection='vlans', id=vlan['id'], record=newer_vlan, expected=vlan),
+        ], expected_vlans=[])
+        stale['expected'] = current
+        self.reject_unchanged(StaleIpamReview, change_ipam_subnet_and_vlan_records,
+                              self.database, self.owner, [stale], expected_vlans=[vlan])
+        self.reject_unchanged(StaleIpamReview, delete_subnet_with_dependencies,
+                              self.database, self.owner, current['id'], [], [],
+                              expected_subnet=current, expected_vlans=[vlan], expected_allocations={})
+
+    def test_documented_dhcp_pool_and_device_association(self):
+        pool = {'mode': 'custom', 'from': '10.64.0.100', 'to': '10.64.0.200'}
+        configured = dict(self.network, dhcpPool=pool)
+        record = dict(id='dhcp', name='DHCP workstation', type='Desktop',
+                      mountType='Desktop', primaryIp='', location='Office',
+                      dhcpAssigned=True, dhcpSubnetId='network')
+        self.save_subnets(configured)
+        create_device(self.database, self.owner, record)
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(state['subnets'][0]['dhcpPool'], pool)
+        self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
+        self.assertIs(state['devices'][0]['dhcpAssigned'], True)
+        self.assertEqual(state['ipAllocations'], {})
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.database.backup(restored)
+        self.assertEqual(reconstruct_inventory(restored), state)
+        self.reject_unchanged(ValueError, self.delete_subnet, 'network', [], [])
+        for address in ['10.64.0.100', '10.64.0.200']:
+            self.reject_unchanged(ValueError, change_independent_allocation,
+                                  self.database, self.owner, address, {'status': 'Reserved'})
+        self.reject_unchanged(ValueError, change_bulk_allocations, self.database,
+                              self.owner, [dict(ip='10.64.0.150', record={'status': 'Reserved'})])
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                              dict(id='static', name='Static conflict', type='Desktop',
+                                   mountType='Desktop', location='Office', primaryIp='10.64.0.150'))
+        change_independent_allocation(self.database, self.owner, '10.64.0.150',
+                                      {'status': 'Available', 'notes': 'Keep'})
+        change_independent_allocation(self.database, self.owner, '10.64.0.20',
+                                      {'status': 'Reserved'})
+        self.reject_unchanged(ValueError, self.save_subnets,
+                              dict(self.network, dhcpPool={'mode': 'all'}))
+        for start, end in [('10.64.0.1', '10.64.0.20'), ('10.64.0.200', '10.64.0.100'),
+                           ('10.64.0.100', '10.64.1.1')]:
+            self.reject_unchanged(ValueError, self.save_subnets,
+                                  dict(self.network, dhcpPool={'mode': 'custom', 'from': start, 'to': end}))
+        self.save_subnets(self.network)
+        state = reconstruct_inventory(self.database)
+        self.assertNotIn('dhcpPool', state['subnets'][0])
+        self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
+        self.assertEqual(state['ipAllocations']['10.64.0.150']['notes'], 'Keep')
 
     def test_repair_preview_and_explicit_basic_address_link(self):
         record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Desktop',

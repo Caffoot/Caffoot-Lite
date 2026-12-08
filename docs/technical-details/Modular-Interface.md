@@ -1,6 +1,6 @@
 # Modular Interface
 
-> **v2.2.2 is unreleased.** The published v2.2.1 behaviour remains the baseline here. See [Development Status](../development-guide/Development-Status.md#v222-candidate) for current changes and verification.
+> **v2.3.0 technical reference.** Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
 
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Presentation-resource access does not grant API access. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
@@ -26,7 +26,11 @@ After templates and styles, the loader inserts scripts in this order:
 8. `email-templates.js`
 9. `application.js`
 
-These modules expose their existing `window.caffoot…` objects. The application configures the feature modules with current rights, CSRF proof, inventory access, modal/notification callbacks and navigation. For example, Supplier rendering already receives the application's HTML escaping callback. Equipment and Stock notify Staff views when equipment changes. Lifecycle is an existing helper object without the same configuration interface; do not assume every module has an identical bridge.
+These modules expose their existing `window.caffoot…` objects. The application configures the feature modules with current rights, CSRF proof, inventory access, modal/notification callbacks and navigation. For example, Supplier rendering already receives its HTML escaping callback from application startup. Equipment and Stock notify Staff views when equipment changes. Lifecycle is an existing helper object without the same configuration interface; do not assume every module has an identical bridge.
+
+In [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521) at [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), the existing `escapeHtml` implementation moved into [`loader.js`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/interface/loader.js#L39-L47), where it is available before any feature script runs. Application, Equipment and Staff use it by name; Stock Intake and Lifecycle keep their local `safe` and `esc` aliases. Supplier callback wiring is unchanged. The helper still converts null or undefined to empty text and escapes ampersands, angle brackets and both quote characters. Template substitution, plain-text DOM writes and JavaScript-argument serialisation retain their separate responsibilities.
+
+[#304](https://github.com/Caffoot/Caffoot-Lite/issues/304) closed after its planning review; no wider JavaScript restructuring was undertaken. Those two helper changes did not alter the loading order or CSS; later v2.3.0 work separately consolidated shared styling.
 
 Direct listeners, delegated `data-action` handlers, bridge properties, dynamically selected routes and template hooks all invoke functions. The [Function Index](Function-Index.md) distinguishes direct lexical calls, registrations and unresolved references. An absent direct caller is not evidence of an unused callback.
 
@@ -35,6 +39,8 @@ Direct listeners, delegated `data-action` handlers, bridge properties, dynamical
 The inventory document links `utilities.css`, `shared.css`, `components.css`, `dialogs.css`, the initial Dashboard stylesheet, `themes.css` and `uk-date-controls.css`. Font Awesome 6.4.0 and Inter are external presentation requests. Sign In uses its own local sign-in styles and theme handling. The local QRCode script generates authenticator QR codes without an external QR service. See [Dependencies](Dependencies.md) for licences and version evidence.
 
 The loader retrieves section styles and appends Lifecycle additions to Dashboard, Settings, Device Details and Device Management; it also appends Email Template settings styles. Equipment, Suppliers and Service Desk styles are mounted globally. Staff and Departments combine Users and Staff styles; IT Assets adds Stock; Suppliers combines inventory-table, Staff, Stock and Supplier rules; Purchasing combines Dashboard and Supplier rules. Service Desk queue uses Device Inventory styling. These combinations and cascade order matter when assessing apparently duplicated rules.
+
+In v2.3.0, shared application styles provide component defaults and theme tokens; `themes.css` supplies consolidated Light and Dark Mode overrides. Reuse shared form fields, headings, tabs, feedback and status treatments rather than copying section rules. Section styles still own specialised layouts such as rack elevations. Sign In retains its separate `sign-in-controls.css` treatment. See [Testing And Maintenance](../standards/Testing-and-Maintenance.md#rendered-accessibility-checks) for the contrast method and verification boundary.
 
 [design-sources.json](../../interface/design-sources.json) records twelve approved source designs, their revision and original CSS/HTML digests, template files and entry functions. The original source revision is `c26db4a56bbc30f95b56201e81a7a76d13c6037b`. This provenance is not a claim that every current stylesheet is byte-identical: approved integration, theme, form, tab and Rack amendments exist. The manifest's My Account entry still names `nextHydrateAccount`; the current runtime binding is `hydrateAccount` in `application.js`. Treat that field as a provenance-era identifier, not a verified current definition. Generated Tailwind utility CSS and third-party code are separate from first-party components. Historical designs remain in Git history rather than a live `future-design` application.
 
@@ -62,7 +68,7 @@ The picker uses UTC arithmetic for date-only movement, but its Today default use
 
 Search/filter/sort controls, unsaved form values, catalogue suggestions, tab scroll positions, navigation and print views can operate entirely in the browser over authorised data. They do not write SQLite simply because the screen redraws. Settings, inventory and domain writes require their explicit API operation.
 
-Main's Lifecycle Clear Filters listener defers its refresh with `queueMicrotask`. The development checkpoint changes only this callback to `setTimeout(..., 0)`. The correction passed the Chromium Dashboard journey in [Browser #860](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47194847145); it is not published or owner-accepted.
+Published v2.2.2 defers the Lifecycle **Clear Filters** refresh with `setTimeout(..., 0)`. The [historical Chromium Dashboard journey](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47194847145) verifies that scoped correction, not broader browser acceptance.
 
 ## Device And Rack Compatibility Controls
 

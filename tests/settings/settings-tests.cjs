@@ -29,6 +29,12 @@ async function checkNativeSettings({page}) {
   await host.fill(savedHost);
   await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
   await page.locator('#support-dates-tab').click();
+  assert.equal(await page.locator('#support-dates-tab').getAttribute('aria-selected'), 'true');
+  assert.ok(await page.locator('#main-content footer.footer').isVisible());
+  const supportTabs = page.getByRole('tablist', {name: 'Service Desk Settings'});
+  await page.setViewportSize({width: 390, height: 900});
+  assert.equal(await supportTabs.evaluate(tabs => getComputedStyle(tabs).display), 'grid');
+  await page.setViewportSize({width: 1440, height: 950});
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');
   await dateText.waitFor();
@@ -110,12 +116,32 @@ async function checkSettings(session) {
     await page.evaluate(theme => caffootSetTheme(theme), theme);
     assert.equal(await page.evaluate(() => localStorage.getItem('caffoot_theme_preference')), theme);
   }
+  // System theme changes are delivered asynchronously by the media-query change event.
   await page.emulateMedia({colorScheme: 'dark'});
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
   assert.ok(await page.locator('html').evaluate(root => root.classList.contains('dark')));
   await page.emulateMedia({colorScheme: 'light'});
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
   assert.ok(!await page.locator('html').evaluate(root => root.classList.contains('dark')));
-  await page.evaluate(() => switchTab('account'));
+  const account = page.getByRole('button', {name: 'Open My Account', exact: true});
+  await account.focus();
+  assert.ok(await account.evaluate(el => el === document.activeElement));
+  await account.press('Enter');
   const personal = page.locator('#personal-details-form [name="displayName"]');
+  await personal.waitFor({state:'visible'});
+  assert.ok(await page.locator('#profile-photo-preview').isVisible());
+  assert.ok(await page.locator('#profile-photo-preview .profile-placeholder').isVisible());
+  assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
+  assert.equal(await page.locator('.hero-tags, .hero-tag, .future-grid, .future-card, .future-label, .future-icon').count(), 0);
+  assert.equal(await page.locator('.preview-entry, .accent-line, .personal-demo-note, .sample-note, .bigmetric, .grid-compact, .muted-bullet, .account-inline, .email-top, .email-grid, .cmd, .import-flow, .mini-step, .statusline, .foot-note, .field-title, .toggle-row, .swatch-main, .swatch-line').count(), 0);
+  assert.equal(await page.locator('.identity, .version, .copy, .arrow, .notice, .caption').count(), 0);
+  const appearance = page.getByRole('group', {name: 'Appearance preference', exact: true});
+  for (const theme of ['light', 'dark', 'system']) {
+    assert.ok(await appearance.locator('button[data-theme="'+theme+'"]').isVisible());
+  }
+  assert.equal(await page.locator('.lower, .feature-row, .email-actions, .grow, .settings-value, .theme-option, .theme-swatch, .optionname, .optiondetail, .future-compact, .tab-intro').count(), 0);
+  assert.ok(await page.getByRole('tablist', {name: 'My Account Sections'}).isVisible());
+  assert.ok(await page.locator('#main-content footer.footer').isVisible());
   const savedName = await personal.inputValue();
   await personal.fill('Unsaved personal details');
   await page.evaluate(() => renderContent());

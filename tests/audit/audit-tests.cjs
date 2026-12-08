@@ -22,6 +22,31 @@ async function checkAudit({page}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('audit'));
+  assert.equal(await page.locator('#main-content .audit-tabs [aria-selected="true"]').count(), 1);
+  assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
+  await page.locator('.section-heading h2').filter({hasText: 'Recent activity'}).waitFor({state:'visible'});
+  // Shared heading typography and spacing, with the existing narrow wrapping and theme colours.
+  const heading = page.locator('.section-heading').filter({has: page.getByRole('heading', {name: 'Recent activity', exact: true})});
+  const viewport = page.viewportSize();
+  const originalTheme = await page.evaluate(() => caffootThemePreference());
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => caffootSetTheme(theme), theme);
+    await heading.waitFor({state:'visible'});
+    for (const width of [731, 730]) {
+      await page.setViewportSize({width, height: viewport.height});
+      const actual = await heading.evaluate(el => {
+        const box = getComputedStyle(el), title = getComputedStyle(el.querySelector('h2')), description = getComputedStyle(el.querySelector('p'));
+        return [title.fontSize, description.fontSize, box.gap, box.marginBottom, description.lineHeight, box.flexWrap, title.color, description.color];
+      });
+      assert.deepEqual(actual, ['18px', '13px', '12px', '15px', '19.5px', width <= 730 ? 'wrap' : 'nowrap',
+        theme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(38, 61, 85)',
+        theme === 'dark' ? 'rgb(192, 205, 221)' : 'rgb(78, 105, 129)']);
+    }
+  }
+  await page.setViewportSize(viewport);
+  await page.evaluate(theme => caffootSetTheme(theme), originalTheme);
+  await heading.waitFor({state:'visible'});
+  assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const rows = page.locator('#activity-results tr[data-audit-index]');
   assert.equal(await rows.count(), 2);
   assert.equal(await page.locator('.audit-screen img').count(), 0);

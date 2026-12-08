@@ -1,6 +1,19 @@
 // Check the real Device editor, browser controls and central saves without historical captures.
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+
+async function checkSoftwareAlignment(page) {
+  await page.locator('#device-form-tab-software').click();
+  const picker=page.locator('[data-review-picker="software"]');
+  const search=picker.locator('[data-review-search="software"]');
+  const add=picker.getByRole('button',{name:'+ Add Software',exact:true});
+  assert.ok(await search.isVisible());
+  assert.ok(await add.isVisible());
+  const [input,button]=await Promise.all([search.boundingBox(),add.boundingBox()]);
+  assert.ok(Math.abs(input.y-button.y)<=1,'Search and Add Software must align');
+  assert.ok(Math.abs(input.height-button.height)<=1,'Search and Add Software must have equal heights');
+}
 
 async function checkNativeDevices({page}) {
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-4');});
@@ -14,6 +27,7 @@ async function checkNativeDevices({page}) {
   assert.equal(await general.getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#dev-name').inputValue(), 'Reception-PC');
   assert.ok(await page.locator('#dev-type').isDisabled());
+  await checkSoftwareAlignment(page);
   await general.click();
   const mount = page.locator('#dev-mount-type');
   await mount.selectOption('Wall Mounted');
@@ -24,14 +38,116 @@ async function checkNativeDevices({page}) {
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 }
 
+// Check fresh defaults without modifying saved inventory or the user's deliberate selection.
+async function checkMountingDefaults({page}) {
+  const before = await state(page);
+  // A fictional in-memory custom type exercises the display collision without saving it.
+  await page.evaluate(() => {appState.deviceTypes.push('Workstation PC'); switchTab('devices'); openDeviceModal();});
+  const form = page.locator('#device-editor-form');
+  await form.waitFor();
+  const type = form.locator('#dev-type');
+  const mount = form.locator('#dev-mount-type');
+  const labels=await type.locator('option').evaluateAll(options=>options.filter(option=>option.value&&!option.hidden).map(option=>option.textContent));
+  assert.deepEqual(labels,[...labels].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})));
+  const choices = {
+    'Server - Physical': ['Rack Mounted','Floor Standing','Shelf Mounted','On A Desk','Unknown'],
+    Desktop: ['Desktop','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
+    Laptop: ['On A Desk','Shelf Mounted','Handheld','Vehicle Mounted','Unknown'],
+    Tablet: ['Handheld','On A Desk','Shelf Mounted','Vehicle Mounted','Unknown'],
+    Switch: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    'Layer 3 Switch': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
+    Router: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    Firewall: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    NAS: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'],
+    Printer: ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'],
+    Scanner: ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'],
+    'Access Point': ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'],
+    'Wireless LAN Controller': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
+    PDU: ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
+    UPS: ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Floor Standing','Unknown'],
+    Unknown: ['Unknown','On A Desk','Shelf Mounted','Rack Mounted','Wall Mounted','Floor Standing'],
+    'Workstation PC': ['Unknown','On A Desk','Shelf Mounted','Rack Mounted','Wall Mounted','Floor Standing']
+  };
+  for (const [name, expected] of Object.entries(choices)) {
+    // Select the stored key explicitly: a custom key can match another option's label.
+    await type.selectOption({value: name});
+    assert.equal(await type.inputValue(), name);
+    assert.equal(await mount.inputValue(), expected[0], name);
+    assert.deepEqual(await mount.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)), expected, name);
+  }
+  assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Custom)');
+  await type.selectOption('Desktop');
+  assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC');
+  assert.equal(await mount.locator('option:checked').innerText(), 'Free Standing');
+  await checkSoftwareAlignment(page);
+  await page.locator('#device-form-tab-general').click();
+  assert.ok(await form.locator('#racked-options').isHidden());
+  assert.equal(await mount.locator('option[value="Shelf Mounted"]').innerText(), 'On A Shelf');
+  assert.equal(await mount.locator('option[value="Under-Desk Mounted"]').innerText(), 'Under A Desk');
+  await mount.selectOption('Shelf Mounted');
+  assert.ok(await form.locator('#dev-shelf-rack').isVisible());
+  await mount.selectOption('On A Desk');
+  assert.ok(await form.locator('#dev-shelf-rack').isHidden());
+  await mount.selectOption('Wall Mounted');
+  await page.evaluate(() => refreshDeviceEditorContext());
+  assert.equal(await mount.inputValue(), 'Wall Mounted');
+  await form.locator('#dev-deployment').selectOption('virtual');
+  assert.equal(await mount.inputValue(), 'Not Applicable');
+  assert.ok(await form.locator('#device-form-mounting-options').isHidden());
+  await form.locator('#dev-vm-purpose').selectOption('Desktop');
+  assert.equal(await form.locator('#dev-vm-purpose option:checked').innerText(), 'Workstation PC');
+  await form.locator('#dev-deployment').selectOption('physical');
+  assert.equal(await mount.inputValue(), 'Desktop');
+  assert.equal(await page.evaluate(() => publicDeviceTypeName('workstation pc')), 'workstation pc (Custom)');
+  // Existing historical selections remain visible without silently replacing the stored values.
+  const historical = await page.evaluate(() => ['Tabletop / Shelf Mounted','Tower / Floor Standing','Mobile','Not Applicable'].map(value=> {
+    const select=document.createElement('select');
+    select.innerHTML=renderDeviceMountOptions('Server - Physical',value);
+    return [select.value,select.selectedOptions[0].textContent,[...select.options].filter(option=>option.textContent==='Floor Standing').length];
+  }));
+  assert.deepEqual(historical, [
+    ['Tabletop / Shelf Mounted','Tabletop / Shelf Mounted',1],
+    ['Tower / Floor Standing','Floor Standing',1],
+    ['Mobile','Mobile',1],['Not Applicable','Not Applicable',1]
+  ]);
+  // Printer and Scanner both offer Rack Mounted as a non-default mounting choice.
+  await type.selectOption({value: 'Printer'});
+  assert.equal(await mount.inputValue(), 'On A Desk');
+  await form.locator('#dev-name').fill('Unsaved printer draft');
+  await form.locator('#dev-location').selectOption('Office');
+  await mount.selectOption({value: 'Rack Mounted'});
+  await form.locator('[data-action="create-rack-from-device"]').click();
+  assert.equal(await page.locator('#rack-location').inputValue(), 'Office');
+  await page.locator('form[data-form-action="rack"] [data-action="cancel-rack-from-device"]').click();
+  await form.waitFor();
+  assert.equal(await form.locator('#dev-name').inputValue(), 'Unsaved printer draft');
+  assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
+  assert.equal(await type.inputValue(), 'Printer');
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
+  await type.selectOption({value: 'Scanner'});
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices, before.devices);
+}
+
 // Check inventory figures, filtering and duplication using the existing six-Device fixture.
 async function checkInventoryAndDuplication({page}) {
   const before = await state(page);
   await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
+  assert.ok(await page.getByRole('tablist', {name: 'Device Sections'}).isVisible());
+  assert.equal(await page.locator('.device-tabs [aria-selected="true"]').count(), 1);
+  assert.equal(await page.locator('#main-content .footer').count(), 0);
   for (const [label, count] of [['Total Devices', '6'], ['With Primary IP', '5']]) {
     const metric = page.locator('.intelligence-metric').filter({has: page.getByText(label, {exact: true})});
     assert.equal(await metric.locator('.metric-number').innerText(), count);
   }
+  const workstation = page.locator('[data-action="device-intelligence-drilldown"][data-kind="type"][data-value="Desktop"]');
+  assert.match(await workstation.innerText(), /Workstation PC/);
+  await workstation.click();
+  assert.deepEqual(await page.locator('[data-device-panel="inventory"] button.device-name').allTextContents(), ['Reception-PC']);
+  await page.locator('[data-device-panel="inventory"] [data-action="clear-device-filters"]').click();
+  await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
   await page.getByRole('tab', {name: 'Data Quality', exact: true}).click();
   const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
   assert.equal(await missing.locator('.quality-number').innerText(), '1');
@@ -40,6 +156,8 @@ async function checkInventoryAndDuplication({page}) {
   const names = inventory.locator('button.device-name');
   assert.deepEqual(await names.allTextContents(), ['Legacy-Test-01']);
   await inventory.locator('[data-action="clear-device-filters"]').click();
+  await inventory.locator('#device-search').fill('Workstation PC');
+  assert.deepEqual(await names.allTextContents(), ['Reception-PC']);
   await inventory.locator('#device-search').fill('WS-0920');
   assert.deepEqual(await names.allTextContents(), ['Reception-PC']);
   await inventory.locator('[data-action="clear-device-filters"]').click();
@@ -60,38 +178,150 @@ async function checkInventoryAndDuplication({page}) {
   assert.equal(await form.getAttribute('data-duplicate-source-id'), 'visual-device-4');
   for (const field of ['name', 'serial', 'ip']) assert.equal(await form.locator('#dev-' + field).inputValue(), '');
   assert.equal(await form.locator('#dev-type').inputValue(), 'Desktop');
+  assert.equal(await form.locator('#dev-mount-type').inputValue(), before.devices.find(item => item.id === 'visual-device-4').mountType);
   assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).devices, before.devices);
 }
 
-// Storage controls must preserve the draft pool and VDEV fields when rebuilding the editor.
+// Shared storage controls preserve legacy values and detached draft changes.
 async function checkStorageControls({page}) {
   const before = await state(page);
   await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-0');});
   await page.locator('#device-form-tab-hardware').click();
-  const storage = page.locator('#server-storage-controls');
-  await storage.getByRole('button', {name: 'Add Pool', exact: true}).click();
+  const storage = page.locator('#device-storage-controls');
+  await storage.getByLabel('New Storage Configuration').selectOption('ZFS');
+  await storage.getByRole('button', {name: 'Add Storage', exact: true}).click();
   const poolName = storage.getByLabel('Pool Name', {exact: true});
   await poolName.fill('Fictional Data Pool');
-  const vdevs = storage.locator('.server-storage-vdev');
+  const vdevs = storage.locator('.device-storage-vdev');
   await vdevs.first().getByLabel('VDEV Layout').selectOption('Mirror');
+  await vdevs.first().getByLabel('Number Of Drives').fill('2');
+  await vdevs.first().getByLabel('Capacity Per Drive').fill('1');
+  await vdevs.first().getByLabel('Capacity Unit').selectOption('TB');
+  await vdevs.first().getByLabel('Drive Type').selectOption('HDD');
   await storage.getByRole('button', {name: 'Add VDEV', exact: true}).click();
   assert.equal(await vdevs.count(), 2);
   assert.equal(await poolName.inputValue(), 'Fictional Data Pool');
   assert.equal(await vdevs.first().getByLabel('VDEV Layout').inputValue(), 'Mirror');
   await vdevs.last().getByRole('button', {name: 'Remove VDEV', exact: true}).click();
   assert.equal(await vdevs.count(), 1);
-  await storage.locator('[data-server-boot-enabled]').check();
-  await storage.getByLabel('Boot Storage Source').selectOption('pool');
+  await storage.locator('[data-device-boot-enabled]').check();
+  const bootMethod=storage.locator('#device-storage-boot-method');
+  assert.equal(await storage.getByLabel('Boot Storage Source').count(),0);
+  assert.deepEqual(await bootMethod.locator('option').allTextContents(),
+    ['Not Recorded','No RAID','Hardware RAID','ZFS','Use An Existing ZFS Pool','Other']);
+  await bootMethod.selectOption('pool');
   const bootPool = storage.getByLabel('Existing ZFS Boot Pool');
   await bootPool.selectOption({label: 'Fictional Data Pool'});
-  assert.ok(await bootPool.inputValue());
-  assert.equal(await storage.getByLabel('Number Of Boot Drives').count(), 0);
+  await poolName.fill('Renamed Data Pool');
+  await poolName.press('Tab');
+  assert.equal(await bootPool.locator('option:checked').innerText(), 'Renamed Data Pool');
+  assert.equal(await storage.locator('#device-storage-boot-driveType').count(),0);
+  await bootMethod.selectOption('Hardware RAID');
+  assert.equal(await bootPool.count(),0);
+  assert.ok(await storage.locator('#device-storage-boot-configuration').isVisible());
+  await bootMethod.selectOption('ZFS');
+  assert.ok(await storage.locator('#device-storage-boot-poolName').isVisible());
+  await bootMethod.selectOption('pool');
+  await bootPool.selectOption({label:'Renamed Data Pool'});
+  await storage.getByRole('button', {name: 'Remove Pool', exact: true}).click();
+  assert.equal(await vdevs.count(), 1);
+  await storage.getByLabel('New Storage Configuration').selectOption('Hardware RAID');
+  await storage.getByRole('button', {name: 'Add Storage', exact: true}).click();
+  // Inspect the real rendered draft; do not mutate the originating Device record.
+  const projected=await page.evaluate(()=>{
+    const legacy={storage:'2',storageUnit:'TB',storageType:'HDD',raid:'RAID 1',driveCount:'2'};
+    const original=JSON.stringify(legacy);
+    const workstation=storageEditorValues('Desktop',legacy);
+    const laptop=storageEditorValues('Laptop',{storage:'512',storageUnit:'GB',storageType:'NVMe SSD'});
+    return {workstation,laptop,unchanged:JSON.stringify(legacy)===original,
+      source:appState.devices.find(d=>d.id==='visual-device-0').typeDetails,
+      nas:usesSharedStorage('NAS'),vm:usesSharedStorage('Desktop',true)};
+  });
+  assert.equal(projected.workstation.additionalStorage[0].method,'Hardware RAID');
+  assert.equal(projected.workstation.additionalStorage[0].raidLevel,'RAID 1');
+  assert.equal(projected.laptop.bootStorage.capacityMeaning,'recorded');
+  assert.equal(projected.laptop.bootStorage.driveCount,undefined);
+  assert.ok(projected.unchanged);
+  assert.equal(projected.nas,false);
+  assert.equal(projected.vm,false);
+  assert.deepEqual(projected.source,before.devices.find(d=>d.id==='visual-device-0').typeDetails);
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).devices, before.devices);
+
+  // Save an actual Workstation record, reopen it, then edit a detached duplicate.
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-4');});
+  await page.locator('#device-form-tab-hardware').click();
+  await storage.locator('[data-device-boot-enabled]').check();
+  await storage.locator('#device-storage-boot-driveType').selectOption('NVMe SSD');
+  await storage.locator('#device-storage-boot-driveCount').fill('1');
+  await storage.locator('#device-storage-boot-capacity').fill('512');
+  await storage.locator('#device-storage-boot-unit').selectOption('GB');
+  await storage.locator('#device-storage-boot-method').selectOption('No RAID');
+  await storage.getByLabel('New Storage Configuration').selectOption('Hardware RAID');
+  await storage.getByRole('button', {name:'Add Storage',exact:true}).click();
+  await storage.locator('#device-storage-additional-0-name').fill('Data');
+  await storage.locator('#device-storage-additional-0-driveType').selectOption('HDD');
+  await storage.locator('#device-storage-additional-0-driveCount').fill('2');
+  await storage.locator('#device-storage-additional-0-capacity').fill('2');
+  await storage.locator('#device-storage-additional-0-unit').selectOption('TB');
+  await storage.locator('#device-storage-additional-0-raidLevel').selectOption('RAID 1');
+  await storage.getByLabel('New Storage Configuration').selectOption('ZFS');
+  await storage.getByRole('button',{name:'Add Storage',exact:true}).click();
+  await storage.locator('#device-storage-pool-0-name').fill('Workstation Pool');
+  await storage.locator('#device-storage-vdev-0-0-layout').selectOption('Single');
+  await storage.locator('#device-storage-vdev-0-0-driveCount').fill('1');
+  await storage.locator('#device-storage-vdev-0-0-capacity').fill('2');
+  await storage.locator('#device-storage-vdev-0-0-unit').selectOption('TB');
+  await storage.locator('#device-storage-vdev-0-0-driveType').selectOption('HDD');
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  const saved=await persisted(page,inventory=>inventory.devices.find(item=>item.id==='visual-device-4')?.typeDetails?.bootStorage?.capacity==='512','Workstation storage');
+  const savedDetails=saved.devices.find(item=>item.id==='visual-device-4').typeDetails;
+  assert.equal(savedDetails.additionalStorage[0].raidLevel,'RAID 1');
+  assert.equal(savedDetails.zfsPools[0].name,'Workstation Pool');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-4');});
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await storage.locator('#device-storage-boot-capacity').inputValue(),'512');
+  await storage.locator('#device-storage-boot-capacity').fill('1024');
+  await storage.locator('#device-storage-additional-0-capacity').fill('4');
+  await storage.locator('#device-storage-pool-0-name').fill('Unsaved Pool Name');
+  const source=await page.evaluate(()=>{
+    captureDeviceDetailFieldValues();
+    return appState.devices.find(item=>item.id==='visual-device-4').typeDetails;
+  });
+  assert.deepEqual(source,savedDetails);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices,saved.devices);
+
+  // A linked boot pool is saved and reopened without duplicating its VDEVs.
+  await page.evaluate(()=>openDeviceModal('visual-device-4'));
+  await page.locator('#device-form-tab-hardware').click();
+  await bootMethod.selectOption('pool');
+  await bootPool.selectOption({label:'Workstation Pool'});
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  const linked=await persisted(page,inventory=>inventory.devices.find(item=>item.id==='visual-device-4')?.typeDetails?.bootStorage?.source==='pool','Linked boot pool');
+  const linkedDetails=linked.devices.find(item=>item.id==='visual-device-4').typeDetails;
+  assert.deepEqual(linkedDetails.bootStorage,{source:'pool',poolId:savedDetails.zfsPools[0].id});
+  assert.deepEqual(linkedDetails.zfsPools,savedDetails.zfsPools);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>openDeviceModal('visual-device-4'));
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await bootMethod.inputValue(),'pool');
+  assert.equal(await bootPool.inputValue(),savedDetails.zfsPools[0].id);
+  await bootMethod.selectOption('No RAID');
+  assert.ok(await storage.locator('#device-storage-boot-driveType').isVisible());
+  assert.deepEqual(await page.evaluate(()=>{captureDeviceStorageValues();return deviceDetailFormValues.bootStorage;}),
+    {source:'independent',method:'No RAID',capacityMeaning:'perDrive'});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).devices,linked.devices);
 }
 
 // Catalogue suggestions must save independently of existing Device records.
@@ -135,6 +365,9 @@ async function checkCatalogues({page}) {
   assert.ok(!(await state(page)).settings.serverFunctions.find(item => item.key === service.key).archived);
 
   await page.evaluate(() => openManageLocationsModal());
+  await page.locator('[data-action="delete-device-type-or-location"][data-name="Office"]').click();
+  assert.ok(await page.locator('.device-catalogue-manager').isVisible());
+  assert.equal(await page.locator('#delete-dialog').count(), 0);
   await page.locator('[data-action="rename-device-catalogue-entry"][data-name="Office"]').click();
   const rename = page.locator('#device-catalogue-rename-value');
   await rename.fill('Unsaved Office');
@@ -144,7 +377,7 @@ async function checkCatalogues({page}) {
   await page.getByRole('button', {name: 'Done', exact: true}).click();
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
-  assert.deepEqual((await state(page)).deviceLocations, before.deviceLocations);
+  assert.deepEqual((await state(page)).settings.deviceLocations, before.settings.deviceLocations);
 
   // Inline catalogue creation selects the new suggestion without saving the Device draft.
   await page.evaluate(() => duplicateDevice('visual-device-4'));
@@ -162,8 +395,162 @@ async function checkCatalogues({page}) {
   assert.deepEqual(current.devices, before.devices);
 }
 
+// Check the existing VM editor, host choices, historical status and live power saves.
+async function checkVirtualMachines({page, context, address}) {
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-1');});
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-status').inputValue(), '__keep_legacy_status__');
+  assert.match(await page.locator('#dev-status option:checked').innerText(), /Active.*historical VM status/);
+  assert.ok(await page.locator('#dev-virtual-host').isHidden());
+  assert.equal(await page.locator('#dev-virtual-host option').count(), 1);
+  await page.locator('#dev-status').selectOption('Powered Off');
+  await page.locator('#device-editor-form').evaluate(form => form.requestSubmit());
+  const saved = await persisted(page, inventory => inventory.devices.some(item =>
+    item.id === 'visual-device-1' && item.status === 'Powered Off'), 'VM power status');
+  assert.equal(saved.devices.find(item => item.id === 'visual-device-1').virtualHostId, 'visual-device-0');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const beforeDelete = await state(page);
+  await page.evaluate(() => {switchTab('devices'); openDeviceDetailView('visual-device-0');});
+  const details = page.locator('.device-details-dialog');
+  const deleteButton = details.locator('[data-action="delete-device-from-details"]');
+  await deleteButton.click();
+  await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('No other eligible Hypervisor'));
+  await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
+  assert.equal(await page.locator('#hypervisor-selection-dialog').count(), 0);
+  assert.ok(await details.isVisible());
+  assert.deepEqual((await state(page)).devices, beforeDelete.devices);
+  await page.getByRole('button', {name: 'Close device details', exact: true}).click();
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-deployment').selectOption('virtual');
+  assert.equal(await page.locator('#dev-status').inputValue(), '');
+  assert.ok(await page.locator('#dev-status').evaluate(control => control.required && !control.validity.valid));
+  assert.deepEqual(await page.locator('#dev-status option').evaluateAll(options => options.map(option => option.value)),
+    ['', 'Powered On', 'Powered Off']);
+  assert.deepEqual(await page.locator('#dev-virtual-host option').evaluateAll(options => options.map(option => option.value)),
+    ['', 'visual-device-0']);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  // A second eligible host is created in the disposable test inventory through the normal API.
+  const session = await (await context.request.get(address + '/api/session')).json();
+  const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
+  const response = await context.request.post(address + '/api/devices/create', {headers, data: {record: {
+    id: 'test-hypervisor-02', name: 'Test Hypervisor 02', type: 'Server - Physical', status: 'Active',
+    mountType: 'Desktop', location: 'Server Room', primaryIp: '',
+    typeDetails: {serverService_Hypervisor: true, hypervisorProduct: 'KVM'}
+  }}});
+  assert.equal(response.status(), 200, await response.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-1');});
+  await page.locator('#device-editor-form').waitFor();
+  assert.deepEqual(await page.locator('#dev-virtual-host option').evaluateAll(options => options.map(option => option.value)),
+    ['', 'test-hypervisor-02']);
+  await page.locator('#dev-virtual-host').selectOption('test-hypervisor-02');
+  await page.locator('#device-editor-form').evaluate(form => form.requestSubmit());
+  const migrated = await persisted(page, inventory => inventory.devices.some(item =>
+    item.id === 'visual-device-1' && item.virtualHostId === 'test-hypervisor-02'), 'VM migration');
+  const vm = migrated.devices.find(item => item.id === 'visual-device-1');
+  assert.equal(vm.status, 'Powered Off');
+  assert.equal(vm.virtualPlatform, 'KVM');
+  assert.equal(vm.previousVirtualHosts.at(-1).hostId, 'visual-device-0');
+
+  // Exercise the actual Details action after the guest has moved away.
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(() => openDeviceDetailView('visual-device-0'));
+  const beforeRemoval = await state(page);
+  page.once('dialog', dialog => dialog.dismiss());
+  await deleteButton.click();
+  await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
+  assert.ok(await details.isVisible());
+  assert.deepEqual((await state(page)).devices, beforeRemoval.devices);
+
+  await page.route('**/api/devices/delete', route => route.fulfill({status: 409, json: {error: 'Fictional deletion conflict'}}));
+  page.once('dialog', dialog => dialog.accept());
+  await deleteButton.click();
+  await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('Fictional deletion conflict'));
+  await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
+  assert.ok(await details.isVisible());
+  const rejected = await state(page);
+  assert.deepEqual(rejected.devices, beforeRemoval.devices);
+  assert.deepEqual(rejected.ipAllocations, beforeRemoval.ipAllocations);
+  await page.unroute('**/api/devices/delete');
+
+  page.once('dialog', dialog => dialog.accept());
+  await deleteButton.click();
+  await persisted(page, inventory => !inventory.devices.some(item => item.id === 'visual-device-0'), 'Host deletion');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+}
+
+async function checkDhcpDevice({page}) {
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const before = await state(page);
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
+  const form = page.locator('#device-editor-form');
+  await form.waitFor();
+  await form.locator('#dev-type').selectOption('Desktop');
+  await form.locator('#dev-name').fill('Fictional DHCP workstation');
+  await form.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('#dev-subnet').selectOption('net-1');
+  await form.locator('#dev-dhcp-assigned').check();
+  assert.equal(await form.locator('#dev-subnet').inputValue(), 'net-1');
+  for (const selector of ['#dev-ip', '#dev-ip-available', '#dev-ip-reserved']) {
+    assert.ok(await form.locator(selector).isDisabled());
+  }
+  await form.evaluate(element => element.requestSubmit());
+  const saved = await persisted(page, inventory => inventory.devices.some(item =>
+    item.name === 'Fictional DHCP workstation' && item.dhcpAssigned === true), 'DHCP Device');
+  const device = saved.devices.find(item => item.name === 'Fictional DHCP workstation');
+  assert.equal(device.dhcpSubnetId, 'net-1');
+  assert.equal(device.primaryIp, '');
+  assert.deepEqual(saved.ipAllocations, before.ipAllocations);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
+  const inventory = page.locator('[data-device-panel="inventory"]');
+  await inventory.locator('#device-assignment-filter').selectOption('dhcp');
+  assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), [device.name]);
+  assert.match(await inventory.innerText(), /DHCP Assigned/);
+  await inventory.locator('#device-assignment-filter').selectOption('unassigned');
+  assert.ok(!(await inventory.locator('button.device-name').allTextContents()).includes(device.name));
+  await inventory.locator('[data-action="clear-device-filters"]').click();
+  await page.evaluate(() => {activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';switchTab('devices');});
+  await page.getByRole('tab', {name:'Data Quality', exact:true}).click();
+  const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
+  assert.equal(await missing.locator('.quality-number').innerText(),
+    String(before.devices.filter(item => !item.primaryIp && item.dhcpAssigned !== true).length));
+  await page.evaluate(id => openDeviceDetailView(id), device.id);
+  assert.match(await page.locator('.device-details-dialog').innerText(), /DHCP Assigned/);
+  await page.locator('[data-action="duplicate-device-from-details"]').click();
+  await form.waitFor();
+  await page.locator('#device-form-tab-networking').click();
+  assert.ok(!(await form.locator('#dev-dhcp-assigned').isChecked()));
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(id => {switchTab('devices');openDeviceModal(id);}, device.id);
+  await form.waitFor();
+  await page.locator('#device-form-tab-networking').click();
+  assert.ok(await form.locator('#dev-dhcp-assigned').isChecked());
+  assert.equal(await form.locator('#dev-subnet').inputValue(), 'net-1');
+  await form.locator('#dev-dhcp-assigned').uncheck();
+  assert.ok(await form.locator('#dev-ip').isEnabled());
+  await form.evaluate(element => element.requestSubmit());
+  const cleared = await persisted(page, inventory => inventory.devices.some(item =>
+    item.id === device.id && !item.dhcpAssigned && !item.dhcpSubnetId), 'Clear DHCP association');
+  assert.deepEqual(cleared.ipAllocations, before.ipAllocations);
+}
+
 async function checkDevices(session) {
   const {page} = session;
+  // Use the actual shared helper loaded before the feature modules.
+  assert.deepEqual(await page.evaluate(() => [null, undefined, '', 0, '&<>"\'', '&amp;']
+    .map(value => escapeHtml(value))), ['', '', '', '0', '&amp;&lt;&gt;&quot;&#39;', '&amp;amp;']);
+  await checkMountingDefaults(session);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
   await checkCatalogues(session);
@@ -194,6 +581,55 @@ async function checkDevices(session) {
   assert.equal(await page.locator('#dev-name').inputValue(), 'Rejected name');
   assert.equal((await state(page)).devices.find(item => item.id === 'visual-device-4').name, 'Reception Renamed');
   await page.unroute('**/api/devices/edit/save');
+  await checkVirtualMachines(session);
+  await checkDhcpDevice(session);
+  // Copy a historical physical Device with a retired mounting value.
+  session.python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.mountType','Mobile') WHERE id='visual-device-5'")
+`, [path.join(session.tmp, 'inventory.sqlite3')]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const original = (await state(page)).devices.find(device => device.id === 'visual-device-5');
+  await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-5');});
+  await page.locator('#device-editor-form').waitFor();
+  const mount = page.locator('#dev-mount-type');
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
+  assert.equal(await mount.locator('option[value="Mobile"]').count(), 0);
+  await mount.selectOption('Floor Standing');
+  await page.locator('#dev-name').fill('Copy with current mounting');
+  await page.locator('#device-editor-form').evaluate(form => form.requestSubmit());
+  const copied = await persisted(page, inventory => inventory.devices.some(device =>
+    device.name === 'Copy with current mounting' && device.mountType === 'Floor Standing'), 'Copy with current mounting');
+  assert.deepEqual(copied.devices.find(device => device.id === original.id), original);
+
+  // An unlinked legacy combined value is also historical-only on a new copy.
+  session.python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.mountType','Tabletop / Shelf Mounted') WHERE id='visual-device-5'")
+`, [path.join(session.tmp, 'inventory.sqlite3')]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const historical = (await state(page)).devices.find(device => device.id === 'visual-device-5');
+  assert.ok(!historical.rackShelfAccessoryId);
+  await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-5');});
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
+  assert.equal(await mount.locator('option[value="Tabletop / Shelf Mounted"]').count(), 0);
+  assert.deepEqual((await state(page)).devices.find(device => device.id === historical.id), historical);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+
+  // An occupied Rack must not select a conflicting placement or change the mounting.
+  await page.evaluate(() => {
+    const source = appState.devices.find(device => device.id === 'visual-device-2');
+    source.rackUHeight = appState.racks.find(rack => rack.id === source.rackId).heightU;
+    duplicateDevice(source.id);
+  });
+  assert.equal(await mount.inputValue(), 'Rack Mounted');
+  assert.equal(await page.locator('#dev-rack-id').inputValue(), '');
 }
 
 module.exports.runNative = () => run(checkNativeDevices);

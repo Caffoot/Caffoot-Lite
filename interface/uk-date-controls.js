@@ -70,7 +70,7 @@
   }
 
   function fieldLabel(native) {
-    const parent = native.closest('.device-review-field,.preview-form-field');
+    const parent = native.closest('.device-review-field,.record-form-field');
     const label = parent ? parent.querySelector('label') : null;
     return label ? label.textContent.trim() : native.getAttribute('aria-label') || 'Date';
   }

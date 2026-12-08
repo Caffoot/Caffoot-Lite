@@ -2,7 +2,7 @@
 .email-template-settings {
     --email-ink: #223b53;
     --email-heading: #1f3850;
-    --email-muted: #637c92;
+    --email-muted: var(--muted);
     --email-line: #e1e8ee;
     --email-white: #fff;
     --email-orange: #ed8532;
