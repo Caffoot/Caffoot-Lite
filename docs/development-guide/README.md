@@ -72,7 +72,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 - [`backend/schema.py`](../../backend/schema.py): SQLite tables and schema upgrades.
 - [`backend/`](../../backend/): permissions, saves, import and validation modules.
 - [`tests/`](../../tests/): backend and browser compatibility checks.
-- [`compose.yaml`](../../compose.yaml), [`portainer-v2.2.2.yaml`](../../portainer-v2.2.2.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
+- [`compose.yaml`](../../compose.yaml), [`portainer-v2.3.0.yaml`](../../portainer-v2.3.0.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
 - [`app/caffoot-lite.html` at v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html): **published** inventory behaviour to preserve.
 
 Use the [root installation page](../../INSTALLATION.md) for published installation and recovery guidance. Candidate development does not change the production installation instructions.

@@ -18,7 +18,7 @@ The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/
 | --- | --- | --- |
 | Container image | [`Dockerfile`](../../Dockerfile) | Python 3.12 Alpine image, copies the backend, browser pages and selected assets; runs as UID/GID 10001 |
 | Local build/Compose | [`compose.yaml`](../../compose.yaml) | Builds the application, maps a configurable host port and mounts persistent `/data` |
-| Portainer installation example | [`portainer-v2.2.2.yaml`](../../portainer-v2.2.2.yaml) | Uses the published v2.2.2 image for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. The [v2.2.1 example](../historical/portainer/portainer-v2.2.1.yaml) is retained historically. |
+| Portainer installation example | [`portainer-v2.3.0.yaml`](../../portainer-v2.3.0.yaml) | Uses the v2.3.0 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. The [v2.2.1 example](../historical/portainer/portainer-v2.2.1.yaml) is retained historically. |
 | HTTP/HTTPS server | [`backend/server.py`](../../backend/server.py) | Python standard-library `ThreadingHTTPServer`, route dispatch, SQLite connections |
 | Pages | [`setup.html`](../../setup.html) and [`inventory.html`](../../inventory.html) | Account setup/sign-in and familiar inventory screens |
 | Backend domain modules | [`backend/`](../../backend/) | Authentication, authorisation, inventory operations, validation and import |
