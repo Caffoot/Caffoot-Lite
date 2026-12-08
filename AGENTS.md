@@ -2,6 +2,8 @@
 
 The product owner decides what is built, how it behaves and when it is released. Read the approved GitHub issue, relevant source and tests before changing anything.
 
+**Naming convention:** Refer to Steve by name in all public-facing documentation, website content, GitHub issues, pull requests and development records. Use “Steve requested” or “Steve approved” rather than “owner-requested”, “the owner” or “product-owner decision” when referring to Steve personally. The formal Product Owner role may still be used in general procedures that describe responsibilities rather than refer to Steve personally.
+
 ## Development
 
 - Build upon the existing application. Before developing any issue, audit the relevant frontend, backend, database, permissions, documentation, tests and previous approved decisions. Identify what already exists, what genuinely needs changing and what must remain untouched. Record focused findings and the smallest necessary proposed change in the existing GitHub issue; obtain product-owner design and implementation approval before changing code. Reuse working code wherever appropriate and verify important business rules and security safeguards on the backend as well as the frontend. Do not turn a focused issue review into a full repository audit, duplicate audit documents or unrelated testing.
