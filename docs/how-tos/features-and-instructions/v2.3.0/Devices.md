@@ -102,12 +102,6 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 
 The application refuses invalid addresses, incompatible rack positions and other relationship errors; follow the message rather than attempting to force the save. A rejected save is not a successful partial creation. Check the saved record before retrying after an unclear connection failure.
 
-**v2.2 illustration.**
-
-![Add New Device General form with training-new-switch, physical Switch type, Training Equipment Room and Tabletop / Shelf Mounted selected.](../v2.2/screenshots/batch-7a/devices-add-form.png)
-
-*Add New Device: a fictional unsaved switch draft. Duplicate uses this editor with a new identity.*
-
 ### Choose The Right Address Workflow
 
 | Situation | What To Do |
@@ -156,12 +150,6 @@ Available tabs and fields depend on type, recorded information, enabled features
 ![Read-only Network tab for training-basic-printer showing primary IP 192.0.2.30 and subnet 192.0.2.0/24 after explicit linking.](../v2.2/screenshots/batch-7a/devices-details-network.png)
 
 *After deliberate linking, training-basic-printer retains 192.0.2.30 and now shows its managed subnet. Compare the earlier chooser for the same saved address.*
-
-**v2.2 illustration.**
-
-![Read-only Location tab for training-printer-01 showing Tabletop / Shelf Mounted and Training Rack, Shelf U3, Front.](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png)
-
-*The saved printer derives its Front U3 location from Training Printer Shelf; it occupies no separate U footprint.*
 
 ## Edit, Save And Cancel
 
@@ -242,11 +230,11 @@ If you cancel a Device deletion, a dependency blocks it or the save is rejected,
 
 The editor uses **General**, **Hardware**, **Networking**, **Software** and **Notes** where relevant; physical-only controls are unavailable for virtual machines.
 
-For an eligible physical server, **General** shows **This physical server hosts virtual machines** immediately beneath its type. Tick it to use the dedicated **Hypervisor software** and **Hypervisor version (optional)** controls. The ordinary OS card is hidden while hosting is enabled; unticking restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed. When changing recorded hypervisor software, review the affected guest records. When disabling hosting, choose the permitted outcome for each guest (reassign to an eligible host, unassign while preserving history, or retire). **Keep Editing** cancels that review; confirm only after checking each choice. These are inventory changes, not physical VM migration or a change to the guest OS.
+For an eligible physical server, **General** shows **This physical server hosts virtual machines** immediately beneath its type. Tick it to use the dedicated **Hypervisor software** and **Hypervisor version (optional)** controls. The ordinary OS card is hidden while hosting is enabled; unticking restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed. When changing recorded hypervisor software, review the affected guest records. When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
 
 For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical mounting and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
 
-**Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Validation messages appear above the footer and reveal the relevant tab or field. Duplicate uses its subtitle to explain the new record; it requires a unique name and a unique address if one is supplied, and preserves the original. Some inherited dialog text still mentions a unique IP; the actual v2.2.1 address field is optional.
+**Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Validation messages appear above the footer and reveal the relevant tab or field. Duplicate uses its subtitle to explain the new record; it requires a unique name and a unique address if one is supplied, and preserves the original. The editor subtitle mentions a unique IP, but the address is optional.
 
 ## Shelves And Recorded Software
 

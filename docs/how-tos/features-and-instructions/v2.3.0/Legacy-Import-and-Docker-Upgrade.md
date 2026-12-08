@@ -5,6 +5,7 @@ Choose the procedure for the installation you already have.
 | Starting Point | Procedure |
 | --- | --- |
 | The standalone v1.3.3 HTML application | Export its inventory with **Download Backup**, then use [Import legacy inventory](#import-legacy-inventory). This is a one-way transfer of inventory into Docker. |
+| An existing Caffoot Lite v2.2.2 Docker installation | Identify the exact v2.2.2 image, settings and actual `/data` mount. Follow [Version And Recovery Limits](#version-and-recovery-limits) and verify this path on isolated test storage before changing the live installation. A direct v2.2.2 to v2.3.0 upgrade is not covered by the recorded rehearsal. |
 | An existing Caffoot Lite v2.2.1 Docker installation | Follow [Rehearse An Upgrade From v2.2.1](#rehearse-an-upgrade-from-v221) on isolated test storage. Verify your isolated upgrade and matching-image recovery before changing a live installation. |
 | An existing Caffoot Lite v2.2 Docker installation | Start with the [published v2.2 to v2.2.1 guide](../v2.2.1/Legacy-Import-and-Docker-Upgrade.md#upgrade-v22-to-the-v221-candidate). This guide does not claim a direct v2.2 to v2.3.0 upgrade. |
 | An existing v2.1 Docker installation | Read the retained [v2.1 → v2.2 migration reference](#upgrade-a-v21-docker-installation) and published v2.2 guidance; no direct v2.1 to v2.3.0 rehearsal is claimed. |
@@ -15,7 +16,13 @@ Choose the procedure for the installation you already have.
 
 ## Version And Recovery Limits
 
-The [8 December ARM64 acceptance record](https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428) covers restoring v2.3.0 records and restoring a v2.2.1 backup with its matching image before upgrading that restored copy to v2.3.0. Safari required sign-in again after the release change. Additional manual session revocation on the restored older database, off-host backup verification and other recovery cases were not completed. A Rack notification also differed in the temporary recovery environment; the cause was not established. These results do not establish a direct upgrade from other versions or verify your own installation.
+The [8 December ARM64 acceptance record](https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428) covers restoring v2.3.0 records and restoring a v2.2.1 backup with its matching image before upgrading that restored copy to v2.3.0. Safari required sign-in again after the release change. Additional manual session revocation on the restored older database, off-host backup verification and other recovery cases were not completed. A Rack notification also differed in the temporary recovery environment; the cause was not established. These results do not establish a direct upgrade from v2.2.2 or other versions, or verify your own installation.
+
+For a v2.2.2 source, retain the exact image, settings and actual `/data` mapping. [Back up the complete stopped installation](#back-up-a-complete-installation) and [restore it onto separate empty test storage](#restore-a-complete-installation) with its original image. Confirm the restored source works before rehearsing the change to the verified v2.3.0 image. Keep the original backup and image available for recovery. Never use a new-install example over an existing mount or run an older image against data written by a newer release.
+
+### Earlier Release Evidence
+
+The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) covers the v2.2 to v2.2.1 ARM64 Portainer rehearsal. Earlier AMD64 testing covered v2.1 to v2.2. These tests do not prove that every installation can be recovered or that a backup taken while the application is writing data is safe. Recovery after server failure or a crash, recovery using tools on another host, SQLite journal and related database files, graceful shutdown, full record comparisons and real production legacy exports were not fully verified. Follow the stopped-backup and matching-image safeguards and verify the records and any ticket attachments you rely on in your own isolated restore.
 
 ## Import Legacy Inventory
 

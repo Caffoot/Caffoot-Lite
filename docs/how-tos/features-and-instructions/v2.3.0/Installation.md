@@ -16,9 +16,7 @@ Install a new copy of Caffoot Lite v2.3.0 with **Portainer**, **Docker Compose**
 | Existing Docker installation with data you want to retain | Identify its image and actual `/data` first; use [upgrade, backup and recovery](Legacy-Import-and-Docker-Upgrade.md). Never paste a new-install example over its settings. |
 | Published standalone v1.3.3 HTML inventory | Prepare the destination first, then use [one-way legacy import](Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory). Its JSON is not a Docker installation backup. |
 
-The published [v2.2.1 release testing record](../../../historical/development-handovers/v2.2.1.md) covers the earlier v2.2 to v2.2.1 ARM64 Portainer rehearsal. The recorded ARM64 upgrade from v2.2.1 to v2.3.0 and stopped-volume recovery are described in [Version And Recovery Limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
-
-Earlier testing covered an upgrade from v2.1 to v2.2 on AMD64. These tests do not prove that every installation can be recovered, or that backups taken while the application is writing data are safe. Recovery after a server failure or crash, recovery using tools on another host, SQLite journal and related database files, graceful shutdown, complete record comparisons and real production legacy exports were not fully verified. Keep a complete backup and its matching Docker image. With authorisation, practise upgrading and restoring your own installation in a separate test environment before changing the live system. Keep the matching source image available before any rehearsal.
+Before upgrading an existing installation, keep a complete stopped backup and the matching Docker image. With authorisation, rehearse the upgrade and restore on isolated storage before changing the live system. See [Version And Recovery Limits](Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the paths tested and their limits.
 
 ## Prerequisites And Preparation
 

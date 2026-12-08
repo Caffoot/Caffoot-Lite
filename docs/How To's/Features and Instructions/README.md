@@ -22,6 +22,10 @@ Read the [v2.2.2 guides](../../how-tos/features-and-instructions/v2.2.2/README.m
 
 **[Read the complete v2.1 archive](../../historical/features-and-instructions/v2.1/README.md).** Use these version-specific instructions for published v2.1 installations. Older application links remain available through the section links below.
 
+## Standalone v1.3.3
+
+[Open the published standalone v1.3.3 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3). This version runs in a browser without Docker.
+
 ## Original v2.1 Sections
 
 <a id="caffoot-lite--features-and-instructions"></a>

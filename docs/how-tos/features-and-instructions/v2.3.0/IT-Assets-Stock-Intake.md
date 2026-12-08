@@ -62,12 +62,6 @@ To register an eligible, unregistered Ready computer, use **Get From Stock** wit
 
 ## Record The First Receipt
 
-**v2.2 illustration.**
-
-![Accepted Receive Stock screen showing a new Desktop stock entry, shared specifications, receipt details and checks](../../../development-handovers/evidence/stage-4-batch-44-corrected/stock/stock-receive-new-light-1440.png)
-
-*Review the Supplier, quantity and preparation checks before confirming the receipt.*
-
 Have the actual equipment, delivery information and any completed checks available before submitting the form.
 
 1. Open **IT → IT Assets → Receive Stock**.

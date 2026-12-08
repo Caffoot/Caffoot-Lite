@@ -148,7 +148,11 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 
 *A horizontal patch panel uses central U space on the selected face; this placement is an unsaved draft.*
 
+<a id="read-and-use-the-vertical-rails"></a>
+
 ## Add And Maintain Vertical 0U Accessories
+
+Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
 1. In **Rack View**, choose the intended face. Use its left or right rail's **Add vertical 0U accessory** control; these accessories are not added through the central horizontal placement dialog.
 2. In **Add Vertical 0U Accessory**, choose **Vertical Accessory Type → Vertical PDU** or **Vertical Cable Manager**. Enter a useful **Name**.
@@ -181,12 +185,6 @@ Use a shelf for supported physical **On A Shelf** equipment. An actual **Rack sh
 
 A separately saved shelf remains if you cancel the Device draft. **Duplicate** can copy an eligible shelf association, but creates a separate Device identity; check actual equipment before saving. Read [Devices](Devices.md#shelves-and-recorded-software) for the complete Device-side context.
 
-**v2.2 illustration.**
-
-![Read-only Location tab for training-printer-01 showing Tabletop / Shelf Mounted and Training Rack, Shelf U3, Front.](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png)
-
-*The saved printer derives its Front U3 location from Training Printer Shelf; it occupies no separate U footprint.*
-
 ### Remove A Shelf That Holds Devices
 
 1. Open the shelf's accessory editor and choose **Remove**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
@@ -218,12 +216,20 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 *Review a proposed width correction from 600 to 650 mm. Mounted equipment will not move; this correction has not been confirmed.*
 
+<a id="remove-an-independent-accessory"></a>
+
 ## Remove An Accessory Or Empty Rack
 
-1. For an ordinary unlinked accessory, use its editor's **Remove** action. Review **Remove rack accessory?**. **Keep accessory** cancels; **Remove accessory** deletes the named accessory only. Linked shelves use the dedicated review above.
-2. To delete a rack, first move/unmount every linked Device, including shelf-associated equipment, and remove/relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
+1. For an ordinary unlinked accessory, open its editor and check the name, rack, face and position. Select **Remove accessory** and read **Remove rack accessory?**. **Keep accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep accessory** or press Escape to cancel; focus returns to the control that opened it. Confirm **Remove accessory** to delete only the named saved record, not physically remove equipment. The actions wrap on narrow screens. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+2. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
 3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 4. Check the inventory afterwards. A rejected or failed save restores the previous record. Do not treat a network interruption as evidence of successful deletion; refresh before retrying.
+
+**v2.2.1 illustration.**
+
+![Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.](../v2.2.1/screenshots/rack-confirmation-candidate.png)
+
+*Dated example of the **Keep accessory** and **Remove accessory** choices for a fictional vertical accessory.*
 
 ## Print Or Save A PDF
 
@@ -232,6 +238,8 @@ Correcting a measurement is different from recording a physically replaced enclo
 3. Choose the printer or the browser's PDF destination, check pagination and paper size, and print/save. Cancel the print dialog to leave inventory unchanged.
 
 Printed records reflect saved data visible to your account at that time. They may include equipment names, rooms and positions, so store/share them with appropriate care. Check the print preview before saving or printing, as page layout can vary by browser.
+
+<a id="if-something-looks-wrong"></a>
 
 ## Protected Relationships And Troubleshooting
 
@@ -255,60 +263,14 @@ Related: [Devices](Devices.md), [IPAM](IPAM.md), [Optional Features](Optional-Fe
 
 <a id="v221-appearance-and-accessory-removal"></a>
 
-## Appearance And Accessory Removal
-
-These improvements first appeared in v2.2.2 and are retained. The illustrations are from v2.2.1:
-
-- [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525): draft #536 keeps keyboard focus inside the removal confirmation, including when opened from the accessory editor. The affected Chromium journey passed; see [Development Status](../../../development-guide/Development-Status.md#v222-candidate) for scope.
-- [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526): the Rack header wraps at viewport widths of 360 px or less so the action button stays in view. Rack placement, geometry and collision rules are unchanged. The coordinated Chromium checks covered 16 combinations of width, theme and rack face, and the 360/361 px breakpoint.
-
-
 <a id="what-changes"></a>
 
-## Existing v2.2.1 Behaviour
+<a id="existing-v221-behaviour"></a>
 
-The accessory removal confirmation uses the standard secondary **Keep accessory** and destructive **Remove accessory** button treatments, with visible keyboard focus in light and dark themes. The actions wrap when the screen is too narrow to show them side by side.
+<a id="before-you-start"></a>
 
-Both vertical 0U rails have contrasting slate shading and a boundary at every U position, including while the pointer is over an empty rail. These marks align with the central U positions, including alongside equipment spanning several U. Occupied vertical accessories retain their existing colours. A rail boundary marks recorded height; it does not prove that equipment will physically fit.
+## Appearance And Accessory Removal
 
-## Before You Start
-
-An administrator must enable **Network Racks** in Optional Features. You need the required MFA enrolment and **Racks Read** to inspect racks, or **Racks Edit** to maintain independent accessories. Read-only users can inspect recorded positions without placement or removal controls. Device visibility still follows Devices access; an apparently empty position is not proof that it is available. See the [permissions and prerequisites](Racks.md#before-you-start-features-and-permissions).
-
-## Read And Use The Vertical Rails
-
-1. Open **IT → Network Racks → Rack Inventory** and select the intended enclosure.
-2. In **Rack View**, choose **Front** or **Rear**. Left and right are as viewed from that selected face. U1 is at the bottom.
-3. Read the rail boundaries against the central U labels. A 0U accessory uses a side rail rather than central rack space, but its **Start U** and **Vertical Span (U)** still describe its height.
-4. To add one, use the intended rail's **Add vertical 0U accessory** control. Choose **Vertical PDU** or **Vertical Cable Manager**, enter a **Name**, then review **Face**, **0U Rail Side**, **Start U** and **Vertical Span (U)** before **Place accessory**. Use **Cancel** to leave the draft unsaved.
-5. Select an occupied accessory to review or edit its placement. Existing drag-and-drop controls still show valid or invalid placement previews. A valid drop saves immediately; an overlapping position or a span outside the rack is rejected. On a narrow screen, scroll the rack elevation to inspect other heights.
-
-For example, a fictional Rear Right PDU spanning U10–U17 occupies eight units on the rear right rail. It does not occupy the central U10–U17 positions. Check its real mounting, power, depth and clearance separately. See [full vertical accessory instructions](Racks.md#add-and-maintain-vertical-0u-accessories).
-
-**v2.2.1 illustration.**
-
-![Light-theme Rack A front elevation showing slate boundaries aligned with central U positions, a Fictional Panel at U30–U31, Fictional Rail Blocker on the left rail and Fictional Right PDU on the right.](../v2.2.1/screenshots/rack-rails-candidate.png)
-
-*Front rack elevation with visible U boundaries beside a 2U panel and occupied left and right rails.*
-
-## Remove An Independent Accessory
-
-1. Select the accessory and check its name, rack, face and position in the editor. Choose **Remove accessory**.
-2. Read **Remove rack accessory?** and check the named item. The confirmation states that other equipment will not be changed. **Keep accessory** receives initial keyboard focus.
-3. Use Tab or Shift+Tab to move between the confirmation choices without going back into the editor. Choose **Keep accessory**, press Enter while it has focus, or press Escape to cancel. The saved inventory stays unchanged and focus returns to the control that opened the confirmation.
-4. To proceed, choose **Remove accessory** in the confirmation. Only that accessory is removed from the saved rack record. This does not physically remove equipment.
-5. If saving fails, the application restores the previous inventory and reports that the accessory could not be removed. Check the saved rack before retrying; ask your administrator to check your access or the connection if the problem continues.
-
-**v2.2.1 illustration.**
-
-![Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.](../v2.2.1/screenshots/rack-confirmation-candidate.png)
-
-*Removal confirmation for the fictional vertical PDU, with Keep accessory initially focused.*
-
-The same confirmation styling applies to independent horizontal accessories. A shelf holding Devices continues to use its separate [linked shelf removal review](Racks.md#remove-a-shelf-that-holds-devices), with its existing permission and reassignment requirements.
-
-## If Something Looks Wrong
-
-Check the selected rack and **Front**/**Rear** face first. Empty rail marks are height guides, while coloured blocks are recorded accessories. If a proposed placement is rejected, check the span, face, side and existing occupants rather than creating a duplicate. Ask an administrator about missing controls or access. Use the [complete rack troubleshooting guidance](Racks.md#protected-relationships-and-troubleshooting) for existing workflows.
+Use the current [vertical rail instructions](#add-and-maintain-vertical-0u-accessories), [removal steps](#remove-an-accessory-or-empty-rack) and [prerequisites](#before-you-start-features-and-permissions). The [v2.2.2 Rack guide](../v2.2.2/Racks.md#appearance-and-accessory-removal) retains earlier test evidence for [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525) and [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526). See the [v2.2.1 rail illustration](../v2.2.1/screenshots/rack-rails-candidate.png) for its historical appearance.
 
 <a id="network-racks--v221-unreleased-corrections"></a>

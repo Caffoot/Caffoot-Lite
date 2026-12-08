@@ -35,7 +35,7 @@ IP Address Management (IPAM) records planned address space and saved allocations
 
 ![Lab Network IP Addresses showing the .1–.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards.](../v2.2/screenshots/batch-7a/ipam-address-grid.png)
 
-*The selected .1–.32 range shows the protected Reserved gateway, an Assigned Device address and Available cards; other ranges have their own controls.*
+*This older example shows range browsing and a protected gateway. For the current summary and DHCP Pool legend, see [Read The Active Subnet And Address Status](#read-the-active-subnet-and-address-status).*
 
 ### Read Address States And Totals
 
