@@ -11,17 +11,16 @@ from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
-CURRENT = '2.2.2'
-VERSIONS = ('2.2', '2.2.1', CURRENT)
-# Review hold: set only to a verified, approved public documentation revision.
-PUBLISHED_GUIDE_REVISION = '8b0447feb0a04f2a4fd5fed048df521f68fc488a'
-PREVIEW_GUIDE_REVISION = 'ec9c9239c90d2da2d09582842377778a1b088a02'
-PREVIEW_ARCHIVE_REVISION = '9b97863891702f38ffe7c285bfd3164359bb7a0b'
+CURRENT = '2.3.0'
+VERSIONS = ('2.2', '2.2.1', '2.2.2', CURRENT)
+# Set this only after publication and approval of the public website switch.
+PUBLISHED_GUIDE_REVISION = 'ec9c9239c90d2da2d09582842377778a1b088a02'
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
 ARCHIVE_REVISIONS = {
     '2.2': '4197126a4cde4e48c0b9333087fd9bc585e3c3b1',
     '2.2.1': '0fa4335b368d6e0ffa6489380f7db8d101295294',
+    '2.2.2': '9b97863891702f38ffe7c285bfd3164359bb7a0b',
 }
 
 def archived_guide(version, source=None):
@@ -101,12 +100,7 @@ def current_guide_title(guide):
 
 
 def render(repo, output, *, private_preview=False):
-    global CURRENT, VERSIONS, ARCHIVE_REVISIONS
-    if private_preview:
-        CURRENT = '2.3.0'
-        VERSIONS = ('2.2', '2.2.1', '2.2.2', CURRENT)
-        ARCHIVE_REVISIONS = {**ARCHIVE_REVISIONS, '2.2.2': PREVIEW_ARCHIVE_REVISION}
-    guide_revision = PREVIEW_GUIDE_REVISION if private_preview else PUBLISHED_GUIDE_REVISION
+    guide_revision = PUBLISHED_GUIDE_REVISION
     if not private_preview and not re.fullmatch(r'[0-9a-f]{40}', PUBLISHED_GUIDE_REVISION):
         raise ValueError('Set the approved, published guide revision before rendering')
     def source_file(name):
@@ -184,10 +178,9 @@ def render(repo, output, *, private_preview=False):
         target.write_bytes(content)
 
     public_links = {'https://www.iana.org/time-zones'} | {
-        GITHUB+'releases/tag/v'+version for version in ('1.3.3', '2.2', '2.2.1', CURRENT)
+        GITHUB+'releases/tag/v'+version for version in ('1.3.3', *VERSIONS)
     } | {GITHUB+'issues/'+issue for issue in ('525', '526', '532', '534', '538')} | {GITHUB+'commit/b20a323984372f98e732a8ef1a2895dfc246adc5'}
-    if private_preview:
-        public_links.update(['https://github.com/Caffoot/Caffoot-Lite/issues/561', 'https://github.com/Caffoot/Caffoot-Lite/releases', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428', 'https://github.com/Caffoot/Caffoot-Lite/commit/540e28d877351f12317b6d48571cddedc751752f', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7522817517'])
+    public_links.update(['https://github.com/Caffoot/Caffoot-Lite/issues/561', 'https://github.com/Caffoot/Caffoot-Lite/releases', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428', 'https://github.com/Caffoot/Caffoot-Lite/commit/540e28d877351f12317b6d48571cddedc751752f', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7522817517'])
     home_installation = None
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
@@ -210,6 +203,9 @@ def render(repo, output, *, private_preview=False):
             if u.scheme or u.netloc:
                 if t.type == 'image' or value not in public_links:
                     raise ValueError(f'Unsafe remote link: {source}: {value}')
+                if not private_preview and page == '/documentation/installation/' and value == GITHUB+'releases':
+                    value = GITHUB+'releases/tag/v'+CURRENT
+                    t.attrSet(attr, value)
                 if value in {GITHUB+'releases/tag/v1.3.3', GITHUB+'releases/tag/v'+CURRENT}:
                     t.attrSet('data-analytics-event', 'download_link_click')
                 continue
@@ -217,10 +213,10 @@ def render(repo, output, *, private_preview=False):
             if target.startswith(('../', '/')) or u.query or '\\' in target:
                 raise ValueError(f'Unsafe local link: {value}')
             fragment = unquote(u.fragment)
-            if private_preview and t.type == 'link_open' and target == BASE + 'README.md' and not fragment:
+            if t.type == 'link_open' and target == BASE + 'README.md' and not fragment:
                 t.attrSet(attr, '/documentation/')
                 continue
-            if private_preview and t.type == 'link_open' and target == 'docs/technical-details/Authentication-and-Permissions.md' and fragment == 'application-release-changes--v230-candidate':
+            if t.type == 'link_open' and target == 'docs/technical-details/Authentication-and-Permissions.md' and fragment == 'application-release-changes--v230-candidate':
                 source_file(target)
                 t.attrSet(attr, GITHUB + 'blob/' + guide_revision + '/' + target + '#' + fragment)
                 continue
@@ -249,8 +245,7 @@ def render(repo, output, *, private_preview=False):
                 current_notes = f'docs/historical/release-notes/Release-Notes-v{v}.md'
                 allowed = {BASE+f'v{v}/'+name for name in (f'portainer-v{v}.yaml', f'compose-v{v}.yaml', 'screenshots/README.md')} | {'docs/development-guide/Account-Recovery.md', 'docs/Release-Notes-v2.2.1.md', 'docs/historical/release-notes/Release-Notes-v2.2.1.md', 'docs/historical/development-handovers/v2.2.1.md', current_notes}
                 allowed.add("docs/development-guide/Development-Status.md")
-                if private_preview:
-                    allowed.add('docs/historical/release-notes/Release-Notes-v2.2.2.md')
+                allowed.add('docs/historical/release-notes/Release-Notes-v2.2.2.md')
                 archived_assets = {BASE + f'v{version}/' + name: rev for version, rev in ARCHIVE_REVISIONS.items() for name in (f'portainer-v{version}.yaml', f'compose-v{version}.yaml', 'screenshots/README.md')}
                 if t.type != 'image' and target in archived_assets and not fragment:
                     source_file(target)
@@ -258,11 +253,14 @@ def render(repo, output, *, private_preview=False):
                     continue
                 if t.type == 'image' or target not in allowed or not source_file(target).is_file():
                     raise ValueError(f'Missing local source: {target}')
-                if private_preview and target == 'docs/historical/release-notes/Release-Notes-v2.2.2.md' and not fragment:
+                if target == 'docs/historical/release-notes/Release-Notes-v2.2.2.md' and not fragment:
                     t.attrSet(attr, GITHUB + 'blob/' + ARCHIVE_REVISIONS['2.2.2'] + '/' + target)
                     continue
                 if not private_preview and target == BASE + f'v{v}/portainer-v{v}.yaml' and not fragment:
-                    t.attrSet(attr, '/#install')
+                    t.attrSet(attr, GITHUB + f'blob/v{v}/portainer-v{v}.yaml')
+                    continue
+                if not private_preview and target == current_notes and not fragment:
+                    t.attrSet(attr, GITHUB + f'blob/v{v}/' + current_notes)
                     continue
                 revision = '2f92aaf0993bc2a61690ae0a54000314c8b6ac37'  # Reviewed source for non-guide links.
                 if target.startswith(BASE + f'v{v}/') or target == current_notes or target == 'docs/development-guide/Development-Status.md':
@@ -280,15 +278,14 @@ def render(repo, output, *, private_preview=False):
         if not h1:
             raise ValueError(f'Missing guide heading: {source}')
         top_anchors = html[:h1.start()]
-        if private_preview:
-            legacy_anchor = {
-                '/documentation/guides/': 'v222-user-and-administrator-guides',
-                '/documentation/installation/': 'install-caffoot-lite-v222',
-                '/documentation/personal-details/': 'personal-details-in-manage-permissions--v222',
-                '/documentation/sign-in-throttling/': 'temporary-sign-in-restrictions--v222',
-            }.get(page)
-            if legacy_anchor and legacy_anchor not in anchors[source]:
-                top_anchors += f'<a id="{legacy_anchor}"></a>'
+        legacy_anchor = {
+            '/documentation/guides/': 'v222-user-and-administrator-guides',
+            '/documentation/installation/': 'install-caffoot-lite-v222',
+            '/documentation/personal-details/': 'personal-details-in-manage-permissions--v222',
+            '/documentation/sign-in-throttling/': 'temporary-sign-in-restrictions--v222',
+        }.get(page)
+        if legacy_anchor and legacy_anchor not in anchors[source]:
+            top_anchors += f'<a id="{legacy_anchor}"></a>'
         body = html[h1.end():]
         if page == "/documentation/installation/":
             body, home_installation = installation_panels(body)
@@ -335,8 +332,6 @@ def render(repo, output, *, private_preview=False):
                             if selected else intro)
         values = dict(title=escape(page_title), description=escape(page_description), route=page, root='/', robots='index,follow', hero=hero, content=content, sidebar=sidebar)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
-        if private_preview:
-            result = result.replace('Current Release: v2.2.2', 'Version: v2.3.0')
         if page == '/documentation/installation/':
             result = installation_assets(result)
         write(page+'index.html', result.encode())
@@ -346,6 +341,17 @@ def render(repo, output, *, private_preview=False):
         raise ValueError('Missing homepage installation selector')
     home = installation_assets(home.replace(marker, home_installation, 1))
     write('index.html', home.encode())
+    # Publish the approved 404 document without the old review robots directive.
+    # The hosting configuration still returns HTTP 404 for missing pages.
+    not_found = output / '404.html'
+    if not_found.is_file():
+        if not_found.is_symlink():
+            raise ValueError('Unsafe copied 404 document')
+        original = not_found.read_bytes()
+        final = original.replace(b'<meta name="robots" content="noindex,nofollow">',
+                                 b'<meta name="robots" content="index,follow"/>', 1)
+        if final != original:
+            not_found.write_bytes(final)
     print(f'Rendered {len(metadata[CURRENT]["guides"]) + 1} current guide pages.')
 
 
@@ -354,8 +360,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--private-preview', action='store_true', help='Unreleased local review only; never deploy')
     args = parser.parse_args()
-    if not args.private_preview:
-        parser.error('This review overlay is private-preview only; do not use it for publication.')
     repo = Path(__file__).resolve().parents[1]
     output = args.output.resolve()
     if output.is_relative_to(repo) or not output.is_dir():

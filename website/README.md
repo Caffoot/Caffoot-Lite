@@ -15,7 +15,7 @@ python -B website/render_guides.py --output ../caffoot-website-public
 cp ../caffoot-website-public/assets/favicon.ico ../caffoot-website-public/favicon.ico
 ```
 
-Set the renderer’s public guide revision only after confirming the approved guide snapshot and verified publication. The v2.3.0 review source uses `--private-preview` and the normal production indexing configuration for localhost-only review. It is not a public build. Do not switch the public source or deploy the site until publication has been verified and the owner has separately approved the website switch. Review the public output, including links, images and privacy controls, and run `node --test website/test_privacy_runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the approved analytics route/event list current when public addresses change. Never serve the repository source, template, scripts or private configuration.
+Set the renderer’s public guide revision only after confirming the approved guide snapshot and verified publication. The public renderer uses the accepted v2.3.0 guide revision. Use `--private-preview` only for localhost review, never for deployment. Do not switch versions or deploy until publication has been verified and the owner has separately approved the website switch. Review the public output, including links, images and privacy controls, and run `node --test website/test_privacy_runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the approved analytics route/event list current when public addresses change. Never serve the repository source, template, scripts or private configuration.
 
 ## Safari Website Preview
 
