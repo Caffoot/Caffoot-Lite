@@ -1903,7 +1903,7 @@ function hierarchyValidateTypes(subnets) {
                 const x=calculateSubnetUtilisationSummary(n);
                 return {name:n.name||'',cidr:n.cidr||'',supported:x.supported,
                     assigned:x.assigned,reserved:x.reserved,available:x.available,
-                    utilisation:x.utilisation,capacity:x.capacity};
+                    utilisation:x.utilisation,capacity:x.capacity,reservation:x.reservation||0,dhcp:x.dhcp||0};
             });
             return {devices,locations:[...locationCounts].sort((a,b)=>b[1]-a[1]),
                 racks:rackRows,subnets:subnetRows};
@@ -1920,7 +1920,7 @@ function hierarchyValidateTypes(subnets) {
                 devices: [
                     ['Hostname','Primary IP','Status','Type','Location','Manufacturer','Model','Serial Number','Rack','U Start','U End','IP Reserved','Address Type','PDU Mounting Orientation','Side Rail'],
                     ...data.devices.map(d=>[d.name,d.primaryIp,recordedDeviceStatus(d),d.type,d.location,d.manufacturer,d.model,d.serialNumber,
-                        appState.racks.find(r=>r.id===d.rackId)?.name||'',d.rackUStart,d.rackUEnd,d.ipReserved?'Yes':'No',d.dhcpReservation?'DHCP Reservation':d.dhcpAssigned?'DHCP Assigned':d.primaryIp?'Static Address':'Not Recorded',d.pduMountingOrientation||'Not Recorded',d.rackSide||''])
+                        appState.racks.find(r=>r.id===d.rackId)?.name||'',d.rackUStart,d.rackUEnd,d.ipReserved?'Yes':'No',d.dhcpAssigned?'DHCP Assigned':d.primaryIp?publicIpStatus(recordedAllocationStatus(d)):'Not Recorded',d.pduMountingOrientation||'Not Recorded',d.rackSide||''])
                 ],
                 subnets: [
                     ['Name','CIDR','Static Address','Reserved','Available','Capacity','Utilisation %','Supported /24','DHCP Reservation','DHCP Pool'],
@@ -5367,10 +5367,13 @@ function openIpModal(ip) {
             }
             const currentIp = ipInput.value.trim();
             const editingId = document.querySelector('[data-device-form="true"]')?.dataset.deviceId || '';
+            const editingDevice=editingId?appState.devices.find(d=>d.id===editingId):null;
+            const ownReservation=fixed&&editingDevice?.dhcpReservation===true?editingDevice.primaryIp:'';
             const used = new Set(Object.keys(appState.ipAllocations || {}));
             appState.devices.forEach(d => { if (d.primaryIp && d.id !== editingId) used.add(d.primaryIp); });
             const available = [];
             let count = 0;
+            let includedOwnReservation=false;
             for (let n = range.first; n <= range.lastHost; n++) {
                 const ip = formatIpv4Address(n);
                 if(ip===subnet.gateway&&ip!==currentIp)continue;
@@ -5378,8 +5381,17 @@ function openIpModal(ip) {
                     if(!isDhcpPoolAddress(subnet,ip))continue;
                     const allocation=appState.ipAllocations[ip];
                     if(appState.devices.some(d=>d.id!==editingId&&parseIpv4AddressToNumber(d.primaryIp)===n))continue;
-                    if(allocation&&!(allocation.deviceId===editingId||!allocation.deviceId&&['Available','DHCP Reservation'].includes(allocation.status)&&(!allocation.reservedForDeviceId||allocation.reservedForDeviceId===editingId)))continue;
-                    count++;if(available.length<50)available.push(ip);continue;
+                    const ownsFixed=!!editingId&&ip===ownReservation&&allocation?.deviceId===editingId&&allocation.status==='DHCP Reservation';
+                    const unownedEligible=allocation&&!allocation.deviceId&&['Available','DHCP Reservation'].includes(allocation.status)&&(!allocation.reservedForDeviceId||allocation.reservedForDeviceId===editingId);
+                    if(allocation&&!(ownsFixed||unownedEligible))continue;
+                    if(ip===ownReservation&&!ownsFixed)continue;
+                    count++;
+                    if(available.length<50)available.push(ip);
+                    else if(ownsFixed){
+                        available[available.length-1]=ip;
+                        includedOwnReservation=true;
+                    }
+                    continue;
                 }
                 if(isDhcpPoolAddress(subnet,ip))continue;
                 if (!used.has(ip) || (ip === currentIp && appState.devices.some(d => d.id === editingId && d.primaryIp === ip))) {
@@ -5392,7 +5404,7 @@ function openIpModal(ip) {
             select.disabled = available.length === 0;
             ipInput.disabled = false;
             ipInput.placeholder = 'Enter an IP or choose above';
-            if (hint) hint.textContent = `${subnet.name || subnet.cidr} · ${count} available · showing first ${available.length} · gateway excluded${fixed?' · DHCP Reservation pool addresses only':subnet.dhcpPool?' · DHCP pool excluded from static suggestions; deliberately type an in-pool static IP to confirm it':''}`;
+            if (hint) hint.textContent = `${subnet.name || subnet.cidr} · ${count} available · showing ${includedOwnReservation?available.length+' including current reservation':'first '+available.length} · gateway excluded${fixed?' · DHCP Reservation pool addresses only':subnet.dhcpPool?' · DHCP pool excluded from static suggestions; deliberately type an in-pool static IP to confirm it':''}`;
         }
 
         function handleDeviceIpSelection() {
