@@ -32,7 +32,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 1. Open **IT → Devices → Device Inventory** and open the relevant Device Details. You can also open the Device from a Lifecycle Dashboard result.
 2. Select **Hardware**. In **Hardware & Lifecycle**, find **Equipment Lifecycle**. Review the four dates and the **Calculated** or **Manual override** label. A blank date is shown as **Not recorded**.
-3. Choose **Edit device**, select **Hardware**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
+3. Choose **Edit Device**, select **Hardware**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
 4. Choose **Save Device**. If the application rejects a date, check the message and correct it before trying again. Use **Back to Details** or close the editor to leave without saving. If prompted, **Keep Editing** retains the draft or **Discard Changes** returns to the last saved values.
 
 **Example.** A supplier confirms that a laptop bought on 6 October 2026 has three years of cover. Enter the confirmed 6 October 2029 Warranty Expiry instead of accepting the 12-month suggestion. For a commissioned router with an unknown purchase date, enter the known Original In Service Date and leave Purchase Date blank.

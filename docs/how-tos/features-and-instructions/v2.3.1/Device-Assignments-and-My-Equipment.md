@@ -189,8 +189,8 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 1. Sign in using your own linked login.
 2. Open **My Account → Overview**, then select **Open My Equipment** in the **My Equipment** card. The same destination is available from **Workspace → My Equipment** in the sidebar. If the card is missing, ask your administrator to check that your login is linked to an active Staff Member and that Devices or IT Assets is enabled.
-3. Read **Assigned to Me** for Devices and outstanding IT Assets assigned directly to you.
-4. Read **Shared with My Department** for equipment assigned to your current Department. Viewing it does not make you the personal holder.
+3. Read **Assigned To Me** for Devices and outstanding IT Assets assigned directly to you.
+4. Read **Shared With My Department** for equipment assigned to your current Department. Viewing it does not make you the personal holder.
 5. Report an incorrect item or quantity to an authorised IT user, using its name and the relevant facts. This personal screen has no Issue, Return, Reassign or Write Off controls.
 6. To ask IT for help with listed equipment, select **Report A Problem** on the item. Confirm the preselected **Device / Asset**. On a Department Device or its associated accessory, read the confidentiality warning before completing **Subject**, **Description** or adding a file. Complete **Ticket Category** and the required fields. Add a permitted file if helpful. Select **Create Ticket** to save, or **Cancel** to return to My Equipment. Follow the saved reference in **My Tickets** for personal equipment or **Department Tickets** for shared equipment. [Full ticket instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
@@ -201,7 +201,7 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 *Open My Equipment brings you to the personal and Department lists.*
 
 1. In **Search Equipment**, enter part of a name, type, manufacturer, model or operating system. Use **Equipment Type** or **Equipment Kind** to narrow both tables. **Clear Filters** restores the full list your account can see.
-2. On a narrow screen, scroll each table horizontally to reach **Assigned date**, **Details** and **Report A Problem**.
+2. On a narrow screen, scroll each table horizontally to reach **Assigned Date**, **Details** and **Report A Problem**.
 3. Select **Details** for an item. Device details can include the serial number and operating system. For a Laptop or Workstation PC, **Recorded Installed Software** lists eligible application names recorded on that Device. The list describes the saved record and may differ from what is installed today. An IT Asset shows its outstanding quantity where applicable.
 4. Choose **Close** or press Escape to return to the table. **Report A Problem** opens the existing ticket form with the equipment selected. If the assignment changed before you opened Details, the dialogue may say the equipment is no longer available. Reopen My Equipment to refresh the list.
 
@@ -229,7 +229,7 @@ Only the permitted Device name/type, manufacturer/model, serial number, recorded
 
 ### Example: A Partial Return And Department Move
 
-This example is fictional. **Priya Shah** in Accounts holds one laptop and two quantity-tracked adapters. Accounts holds a shared printer. Assigned to Me shows Priya's laptop and **Quantity: 2** adapters; Shared with My Department shows the printer.
+This example is fictional. **Priya Shah** in Accounts holds one laptop and two quantity-tracked adapters. Accounts holds a shared printer. Assigned To Me shows Priya's laptop and **Quantity: 2** adapters; Shared With My Department shows the printer.
 
 IT records one adapter's actual return. Priya's next My Equipment request shows one outstanding adapter, rather than the original two. If Priya moves to Sales, the Accounts printer disappears from the shared list. The remaining adapter and laptop stay personally assigned to Priya, and the printer remains assigned to Accounts. Nothing is duplicated or physically returned by the membership change.
 
@@ -265,7 +265,7 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 
-*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared with My Department rather than Assigned to Me.*
+*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me.*
 
 ![Equipment Details displaying Equipment details could not be loaded or are no longer available after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
 

@@ -89,7 +89,7 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 
 1. Open **IT → Devices → Device Inventory** and select **Add Device**. The dialog heading is **Add New Device**.
 2. Enter a unique **Device Name**, such as *lab-switch-01*. On **General**, select the physical deployment and supported device type under **Device Identity**. The new record starts **Active**; an existing record offers **Device Status** (Active, Maintenance or Retired).
-3. On **Hardware**, under **Hardware & Lifecycle**, supply manufacturer, model and serial number if known. **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
+3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number (Optional)** if known. **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
 4. Complete any relevant **Additional details for this device type**, such as hardware properties, installed software or supported service flags. These vary by device type.
 5. On **General**, choose **Location Area** under **Device Identity**, then **Device Mounting** under **Mounting & Rack Configuration**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Use a free position for the entire height.
 6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **Primary IP Address (Optional)**. For this example use `192.0.2.10`. If the subnet isn't listed, set **IP Address Block (Optional)** to **All Address Blocks / Standalone Subnets** to clear the filter. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
@@ -144,7 +144,7 @@ Available tabs and fields depend on type, recorded information, enabled features
 
 ## Edit, Save And Cancel
 
-1. Open the device details and choose **Edit device**, if you have permission.
+1. Open the device details and choose **Edit Device**, if you have permission.
 2. Caffoot first requests a temporary exclusive edit reservation on that device. The editing form opens only if the reservation is granted.
 3. Change only the permitted fields and select **Save Device**. The server checks permissions, current revision, references and validations before storing the change.
 4. Choose **Back to Details** to leave the editor. If prompted, choose **Discard Changes** to abandon unsaved edits and release the reservation, or **Keep Editing** to continue.
@@ -167,9 +167,9 @@ Use the established **Duplicate** action on an existing record to start a *new* 
 
 Use **Device Status** to record a supported operational state such as Active, Maintenance or Retired. Retirement does not automatically release its primary IP or rack position. It does not by itself return equipment to stock, end custody or erase support history.
 
-1. Open **Details** and use **Edit device** to review the status and related records. Record the actual status and save; check the result.
+1. Open **Details** and use **Edit Device** to review the status and related records. Record the actual status and save; check the result.
 2. Use the appropriate assignment, physical return or write-off procedure if equipment custody or stock has actually changed. Review associated equipment and linked tickets separately.
-3. For permanent removal of an eligible record, open **Details → Delete device**. Review the confirmation, including linked IPAM records, reservations, Rack and any hosted guests. Cancel if it is not the intended record or the impact is unclear.
+3. For permanent removal of an eligible record, open **Details → Delete Device**. Review the confirmation, including linked IPAM records, reservations, Rack and any hosted guests. Cancel if it is not the intended record or the impact is unclear.
 4. Confirm only when permanent deletion is appropriate and all dependencies are resolved. A Device with assignment history or protected Service Desk history cannot be deleted. Hidden Rack/IPAM relationships also prevent destructive removal; do not disable features to bypass safeguards.
 
 If a deletion is rejected, retain the record, read the reason and investigate using the authorised workflow. Do not remove a record merely to free its IP.
@@ -180,7 +180,7 @@ If a deletion is rejected, retain the record, read the reason and investigate us
 
 Caffoot Lite records where a VM is configured and its recorded power status. It does not start, stop, move or delete anything on your hypervisor. Make or confirm any real change on the hypervisor separately before updating your inventory.
 
-You need **Devices Edit**. First record a physical **Server** and, on **General**, tick **This physical server hosts virtual machines**. Choose **Hypervisor software**, optionally enter its version, then save. An eligible host is a non-retired physical server with VM hosting enabled.
+You need **Devices Edit**. First record a physical **Server** and, on **General**, tick **This physical server hosts virtual machines**. Choose **Hypervisor Software**, optionally enter its version, then save. An eligible host is a non-retired physical server with VM hosting enabled.
 
 1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The built-in **Workstation PC** purpose replaces the former **Desktop** label. The virtual deployment option requires at least one eligible host.
 2. On **General**, choose **Physical Hypervisor Host** and explicitly set **Device Status** to **Powered On** or **Powered Off**. There is no default power status for a new VM.
@@ -193,7 +193,7 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 ## Update A VM's Power Status Or Host
 
-Open the VM's details, choose **Edit device** and use **General**:
+Open the VM's details, choose **Edit Device** and use **General**:
 
 - **Device Status** records the actual power state. **Powered Off** leaves the VM configured on its host and keeps its allocated virtual hardware. It does not retire or detach the VM. Physical Devices still use **Active**, **Maintenance** and **Retired**.
 - To record a migration, select another eligible **Physical Hypervisor Host**. The current host is not a destination; **Keep current host** leaves the relationship unchanged. If there is no eligible alternative, the destination selector is not offered for an existing VM. Migration retains previous host history and uses the destination's recorded platform when available, retaining the previous platform in history if it changes.
@@ -207,9 +207,9 @@ Use the **Status** filter in Device Inventory to find **Powered On**, **Powered 
 
 Before removing a host, review its **Virtual Machines** tab. Resolve every guest, including VMs recorded as **Powered Off**. You cannot detach a VM or retire it as an alternative to migrating or deleting it.
 
-- **To disable hosting or retire the host:** choose **Edit device**, clear **This physical server hosts virtual machines** or set its **Device Status** to **Retired**, then select **Save Device**. In **Resolve hosted virtual machines**, choose another eligible hypervisor for each guest and select **Confirm Guest Decisions**. **Keep Editing** cancels the review without saving it.
-- **To delete the host:** choose **Delete device** from the host's details. If guests remain, select an eligible destination for each in the same review, then review the separate permanent deletion confirmation. Cancel if you are unsure. If confirmed, the host removal and the reviewed guest migrations save together, or neither is applied.
-- **If no other eligible host exists:** the application blocks the host action while it has guests. Record another eligible host if it reflects the real inventory, or, if a VM record genuinely needs removing, cancel and use **Delete device** on that VM individually. Deletion requires **Devices Edit** and still respects existing permissions and protections for linked history and records. Never delete a guest just to bypass a warning.
+- **To disable hosting or retire the host:** choose **Edit Device**, clear **This physical server hosts virtual machines** or set its **Device Status** to **Retired**, then select **Save Device**. In **Resolve hosted virtual machines**, choose another eligible hypervisor for each guest and select **Confirm Guest Decisions**. **Keep Editing** cancels the review without saving it.
+- **To delete the host:** choose **Delete Device** from the host's details. If guests remain, select an eligible destination for each in the same review, then review the separate permanent deletion confirmation. Cancel if you are unsure. If confirmed, the host removal and the reviewed guest migrations save together, or neither is applied.
+- **If no other eligible host exists:** the application blocks the host action while it has guests. Record another eligible host if it reflects the real inventory, or, if a VM record genuinely needs removing, cancel and use **Delete Device** on that VM individually. Deletion requires **Devices Edit** and still respects existing permissions and protections for linked history and records. Never delete a guest just to bypass a warning.
 
 Migration through the host review keeps the guests' recorded power statuses and previous host history. Reopen the relevant records to verify the result. If a destination becomes ineligible or records have changed since you opened the review, reopen it using the latest saved records rather than trying to bypass the protection.
 
@@ -219,7 +219,7 @@ If you cancel a Device deletion, a dependency blocks it or the save is rejected,
 
 The editor uses **General**, **Hardware**, **Networking**, **Software & Firmware** and **Notes** where relevant; physical-only controls are unavailable for virtual machines.
 
-For an eligible physical server, **General** shows **This physical server hosts virtual machines** immediately beneath its type. Tick it to use the dedicated **Hypervisor software** and **Hypervisor version (optional)** controls. The ordinary OS card is hidden while hosting is enabled; unticking restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed. When changing recorded hypervisor software, review the affected guest records. When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
+For an eligible physical server, **General** shows **This physical server hosts virtual machines** immediately beneath its type. Tick it to use the dedicated **Hypervisor Software** and **Hypervisor Version (Optional)** controls. The ordinary OS card is hidden while hosting is enabled; unticking restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed. When changing recorded hypervisor software, review the affected guest records. When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
 
 For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical mounting and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
 
@@ -318,9 +318,9 @@ Changing the total never silently reduces a recorded PoE count. Correct an inval
 
 Changing away from **Some Ports Support PoE** hides the optional count. Switching back before saving restores your draft count. **Save Device** removes an obsolete count when another capability is selected. Close the editor and choose **Discard Changes** to keep the saved record. A duplicate starts a separate Device draft with the recorded capability; provide a unique name and check all other fields before saving. The source Device is unchanged.
 
-All four supported physical types use the same port-total entry, PoE rules and derived Hardware Details. Router retains its WAN connection field; physical Firewall shows the port total alongside its other network fields. A physical Layer 3 Switch also offers network card and connection fields. Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewall does not gain the new physical port field; unrelated virtual detail fields remain recorded and existing virtual Router port behaviour is unchanged. When changing a new draft’s type or deployment, physical PoE fields are kept in the unsaved draft if you switch back, but are not added to an unsupported saved Device. Existing Devices retain their protected type and physical/virtual identity. The Audit Trail retains its existing Device update event; this feature does not add PoE field-level differences or per-port history. For missing controls, check physical/virtual deployment, Device type, feature availability and effective permission before creating another record. For example, a fictional physical branch Router can record 24 total ports and 8 PoE output ports (16 non-PoE); a physical Firewall with 8 ports and All Ports Support PoE shows 8 PoE and 0 non-PoE. A virtual version of either Device has no physical PoE editor.
+All four supported physical types use the same port-total entry, PoE rules and derived Hardware Details. Record **Network Card** and **Network Connection Method** if known. Router retains its WAN connection field; physical Firewall shows the port total alongside its other network fields. A physical Layer 3 Switch also offers network card and connection fields. Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewall does not gain the new physical port field; unrelated virtual detail fields remain recorded and existing virtual Router port behaviour is unchanged. When changing a new draft’s type or deployment, physical PoE fields are kept in the unsaved draft if you switch back, but are not added to an unsupported saved Device. Existing Devices retain their protected type and physical/virtual identity. The Audit Trail retains its existing Device update event; this feature does not add PoE field-level differences or per-port history. For missing controls, check physical/virtual deployment, Device type, feature availability and effective permission before creating another record. For example, a fictional physical branch Router can record 24 total ports and 8 PoE output ports (16 non-PoE); a physical Firewall with 8 ports and All Ports Support PoE shows 8 PoE and 0 non-PoE. A virtual version of either Device has no physical PoE editor.
 
-![Switch Hardware form showing Number of Ports set to 10, Some Ports Support PoE and three PoE ports.](screenshots/4d5a5f7-review/573-switch-hardware-light-1440.png)
+![Switch Hardware form showing Number of Ports set to 10, Some Ports Support PoE and three PoE ports.](screenshots/0c8d85d-wording/573-switch-hardware-light-1440.png)
 
 *Record the actual Ethernet port total and, when known, the number capable of supplying PoE.*
 

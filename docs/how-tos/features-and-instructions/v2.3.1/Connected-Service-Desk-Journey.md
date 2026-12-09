@@ -15,10 +15,10 @@ Use a factual problem description and a harmless sample file only if needed. Nev
 ## 1. Identify The Equipment
 
 1. Alex signs in and opens **My Equipment** from the employee navigation, or **My Account → Overview → Open My Equipment**.
-2. Under **Assigned to Me**, find AST-LAP-014. Use **Search Equipment** or **Details** if necessary to distinguish it from another laptop.
+2. Under **Assigned To Me**, find AST-LAP-014. Use **Search Equipment** or **Details** if necessary to distinguish it from another laptop.
 3. If it is absent, stop the request and ask IT to check Alex's account link and actual assignment. Do not choose someone else's equipment as a substitute.
 
-Expected result: Alex sees permitted equipment information, without gaining general inventory or earlier-holder access. Shared Department equipment instead appears under **Shared with My Department**. [My Equipment](Device-Assignments-and-My-Equipment.md#my-equipment)
+Expected result: Alex sees permitted equipment information, without gaining general inventory or earlier-holder access. Shared Department equipment instead appears under **Shared With My Department**. [My Equipment](Device-Assignments-and-My-Equipment.md#my-equipment)
 
 ## 2. Open Report A Problem
 

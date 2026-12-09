@@ -5,7 +5,7 @@
 A service ticket records a problem or a piece of support work on an existing Device or IT Asset. A laptop might be assigned directly to you, while a shared printer might be assigned to your Department.
 
 1. Sign in with the account linked to your active Staff Member record. Complete any multi-factor authentication (MFA) that your account requires. An enabled Devices or IT Assets feature is needed for the corresponding equipment. [Access and feature checks](Service-Desk-Administration.md#verify-employee-access)
-2. Open **My Equipment**. Check **Assigned to Me** for your own equipment and **Shared with My Department** for equipment held by your current Department.
+2. Open **My Equipment**. Check **Assigned To Me** for your own equipment and **Shared With My Department** for equipment held by your current Department.
 3. Check that the item in the list is the one you use. If it is missing, ask IT to check its assignment, your Staff account link and your Department membership. IT can arrange a genuine assignment if appropriate.
 4. Choose **Report A Problem** on the equipment row, or open **My Tickets → Create Ticket** and select the equipment there. Both open the same form. If you started in **My Equipment**, check the preselected item.
 
@@ -229,13 +229,13 @@ If the conversation fails to load, its original request is unavailable, or the w
 
 For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
 
-![IT Service Desk ticket Overview for a fictional keyboard, with Keyboard in the Device / Asset header and as the separate Equipment Type.](screenshots/4d5a5f7-review/502-it-ticket-light-1440.png)
+![IT Service Desk ticket Overview for a fictional keyboard, with Keyboard in the Device / Asset header and as the separate Equipment Type.](screenshots/4d5a5f7-viewport/502-it-ticket-light-1440.png)
 
 *The IT ticket shows the asset's name and recorded category without changing its original link.*
 
 In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
 
-![Service Desk Updates displaying the original request and a visible progress update, with a profile illustration next to the recorded author of each.](screenshots/4d5a5f7-review/473-ticket-conversation-light-1440.png)
+![Service Desk Updates showing the morgan.reed original request and a separate reply from the fictional IT owner, with the recorded author beside each.](screenshots/4d5a5f7-viewport/473-ticket-conversation-light-1440.png)
 
 *Each conversation entry identifies its own author. A photograph never replaces the name.*
 

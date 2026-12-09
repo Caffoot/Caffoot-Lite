@@ -235,7 +235,7 @@ For one missing mouse from an outstanding quantity of three, the result is two s
 
 **Movement History** includes genuine receipts, issues, returns, readiness changes, registration, reassignment, write-offs and corrections. **Receipt History** retains original Supplier, specifications, quantities and checks. Later events do not rewrite earlier facts. Supplier means the purchasing source, separately from Manufacturer. The event date describes when the action happened; the recorded time identifies when it was entered.
 
-With independent access, Staff/Department equipment shows actual outstanding Asset quantities and original Device relationships. **My Equipment** shows only the signed-in person's safe personal equipment and **Shared with My Department**, including remaining quantities. It grants no stock, directory or Device administration rights. Membership changes and independent feature switches apply on the next request; disabling a feature retains its data and history.
+With independent access, Staff/Department equipment shows actual outstanding Asset quantities and original Device relationships. **My Equipment** shows only the signed-in person's safe personal equipment and **Shared With My Department**, including remaining quantities. It grants no stock, directory or Device administration rights. Membership changes and independent feature switches apply on the next request; disabling a feature retains its data and history.
 
 ### Empty Choices And Rejected Operations
 

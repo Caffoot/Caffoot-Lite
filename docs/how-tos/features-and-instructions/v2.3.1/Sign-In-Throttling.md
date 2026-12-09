@@ -12,7 +12,7 @@ You need your existing Caffoot Lite username, password and any required authenti
 4. When sign-in is restricted, the existing feedback area shows **Sign-In Temporarily Restricted**, followed by a message such as **Too many unsuccessful sign-in attempts. Please try again in 12 minutes.** Wait for the indicated period before trying again. The message also appears on the failure that reaches the limit.
 5. Try again with the correct password and a fresh authenticator code when required. Expiry permits another attempt; all normal account and MFA checks still apply. Successful sign-in clears the counted failures for that peer and username.
 
-**Back to Sign In** leaves an authenticator challenge or required enrolment and clears its local fields. It does not remove a server restriction. Closing the tab or switching browsers also does not clear it. Never share a password, authenticator code or setup key in a support ticket.
+**Back To Sign In** leaves an authenticator challenge or required enrolment and clears its local fields. It does not remove a server restriction. Closing the tab or switching browsers also does not clear it. Never share a password, authenticator code or setup key in a support ticket.
 
 ![Caffoot Lite sign-in in the desktop light theme, showing Sign-In Temporarily Restricted and a server-calculated wait of 15 minutes for a fictional username.](../v2.2.1/screenshots/sign-in-restricted-candidate.png)
 

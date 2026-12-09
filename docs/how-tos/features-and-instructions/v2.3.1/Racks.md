@@ -123,7 +123,7 @@ For new Racks or a change to an existing Rack’s height, enter a whole number f
 
 1. In Rack View, use the mounted item's **Edit placement** action to choose another offered face/start position and save with **Mount Device**. Check the result before making another change. Cancel leaves the prior position.
 2. Alternatively drag a mounted Device to a new valid U position. Review the footprint/target preview before dropping. A drop is a save action; there is no later page-wide Save. Invalid or colliding targets are rejected with the original position retained.
-3. For another rack, use **Device Details → Edit device → General → Mounting & Rack Configuration** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not use **Remove from rack** as a shortcut to the destination's placement chooser: unmounting sets the mounting method to Free Standing, which is ineligible for that chooser. If already unmounted, restore an eligible **Rack Mounted** configuration and select the destination rack and position together in the Device editor.
+3. For another rack, use **Device Details → Edit Device → General → Mounting & Rack Configuration** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not use **Remove from rack** as a shortcut to the destination's placement chooser: unmounting sets the mounting method to Free Standing, which is ineligible for that chooser. If already unmounted, restore an eligible **Rack Mounted** configuration and select the destination rack and position together in the Device editor.
 4. **Remove from rack** removes the current placement immediately when permitted; it has no separate confirmation dialog in Caffoot Lite. Check the named item before using it. It clears the active rack/U position and displays the mounting method as Free Standing while preserving Location Area. It does not delete the Device, release its IP, end custody or physically move equipment.
 
 If removal is rejected by type/mounting validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack mounting method with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation.
@@ -149,7 +149,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
 1. In **Rack View**, choose the intended face. Use its left or right rail's **Add vertical 0U accessory** control; these accessories are not added through the central horizontal placement dialog.
-2. In **Add Vertical 0U Accessory**, choose **Vertical Accessory Type → Vertical PDU** or **Vertical Cable Manager**. Enter a useful **Name**.
+2. In **Place Equipment On The 0U Rail**, select **Add Vertical PDU Accessory** or **Add Vertical Cable Manager**. The **Add Vertical 0U Accessory** editor opens with the corresponding **Vertical Accessory Type**. Enter a useful **Name**. If the item already has a PDU Device record, use **Place Existing PDU Device** instead.
 3. Choose **Face**, **0U Rail Side** (Left or Right), **Start U** and **Vertical Span (U)**. Left/right is as viewed from that face, not from the opposite face.
 4. Select **Place accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
 5. Open an existing rail item to edit and **Save changes**, or drag it to an available position on the intended rail using the preview. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
@@ -162,13 +162,13 @@ Use **Place Existing PDU Device** from a rail's add control when the physical PD
 
 1. Open **Rack View**, select the intended face and open the target rail's add control. Choose **Place Existing PDU Device**.
 2. Select the eligible Device and explicitly check the **Face**, rail side, start position and vertical span. Left and right are as seen from the selected face. Check that the whole span fits and does not overlap another item on that rail.
-3. Save the placement and check the elevation and **Device Details → Location**. The PDU uses the rail only and does not reduce available central U. Use the Device editor for an orientation change or a move to another rack; removing the rail placement does not delete the PDU Device.
+3. Select **Save Placement** and check the elevation and **Device Details → Location**. The PDU uses the rail only and does not reduce available central U. Use the Device editor for an orientation change or a move to another rack. To remove a placement, open the mounted PDU on its rail, choose **Unmount Device** and confirm. This keeps the Device, orientation and Location Area.
 
 From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
 
-![Fictional rack elevation with a vertical PDU Device on the right side rail, next to the central rack positions and capacity panel.](screenshots/4d5a5f7-review/573-vertical-pdu-light-1440.png)
+![Fictional rack elevation with a vertical PDU Device on the right side rail, next to the central rack positions and capacity panel.](screenshots/4d5a5f7-viewport/573-vertical-pdu-light-1440.png)
 
-*The vertical PDU occupies the side rail, not the numbered central U.*
+*The same fictional PDU occupies the front-right rail from U2 to U9 in both the elevation and Device Location review captures. It does not use numbered central U.*
 
 ## Record A Device On A Rack Shelf
 
@@ -224,14 +224,14 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 ## Remove An Accessory Or Empty Rack
 
-1. For an ordinary unlinked accessory, open its editor and check the name, rack, face and position. Select **Remove accessory** and read **Remove rack accessory?**. **Keep accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep accessory** or press Escape to cancel; focus returns to the control that opened it. Confirm **Remove accessory** to delete only the named saved record, not physically remove equipment. The actions wrap on narrow screens. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+1. For an ordinary unlinked accessory, open its editor and check the name, rack, face and position. Select **Remove Accessory** and read **Remove rack accessory?**. **Keep Accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep Accessory** or press Escape to cancel; focus returns to the control that opened it. Confirm **Remove Accessory** to delete only the named saved record, not physically remove equipment. The actions wrap on narrow screens. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
 2. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
 3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 4. Check the inventory afterwards. A rejected or failed save restores the previous record. Do not treat a network interruption as evidence of successful deletion; refresh before retrying.
 
 ![Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.](../v2.2.1/screenshots/rack-confirmation-candidate.png)
 
-*Dated example of the **Keep accessory** and **Remove accessory** choices for a fictional vertical accessory.*
+*Dated example of the **Keep Accessory** and **Remove Accessory** choices for a fictional vertical accessory.*
 
 ## Print Or Save A PDF
 

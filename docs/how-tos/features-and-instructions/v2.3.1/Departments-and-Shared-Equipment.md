@@ -144,8 +144,8 @@ For a registered Device, use its specific registration/reissue route with both e
 This example is fictional. **Accounts** holds printer **AC-PRN-01** and two issued adapters. **Priya Shah**, a member of Accounts, personally holds laptop **AC-LAP-07**.
 
 - Accounts → Equipment shows the printer and two outstanding adapters. It excludes Priya's laptop.
-- Priya's My Equipment → **Assigned to Me** shows the laptop.
-- **Shared with My Department** shows the Department printer and adapters, subject to their feature switches. Priya does not become their individual holder.
+- Priya's My Equipment → **Assigned To Me** shows the laptop.
+- **Shared With My Department** shows the Department printer and adapters, subject to their feature switches. Priya does not become their individual holder.
 - If Priya moves to Sales, the Accounts shared items disappear from Priya's next personal request. The printer and adapters remain assigned to Accounts; the laptop remains assigned to Priya.
 
 Membership changes create no stock receipt, stock issue or duplicate Device.

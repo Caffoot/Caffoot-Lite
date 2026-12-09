@@ -8,10 +8,10 @@ Sign in using an active account and complete any required MFA. An administrator 
 
 ## Find An Event
 
-1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records.
+1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **People Represented** summarise the visible history.
 2. Enter a name, original reference, actor or event wording in **Search actor, record or event**.
-3. Select **Area**, **Action** or **Performed by** to narrow the results. The Area choices reflect visible saved history. Staff Member and Department changes appear under Staff; role changes under Users. The Service Desk area covers the existing Clean Start ticket-data summary if visible to you, not ticket conversations.
-4. Select **Clear filters** to return to the unfiltered list. If no events match, revise or clear the filters.
+3. Select **Area**, **Action** or **Performed By** to narrow the results. The Area choices reflect visible saved history. Staff Member and Department changes appear under Staff; role changes under Users. The Service Desk area covers the existing Clean Start ticket-data summary if visible to you, not ticket conversations.
+4. Select **Clear Filters** to return to the unfiltered list. If no events match, revise or clear the filters.
 
 For example, a Staff Member named Casey Reed may later be renamed Casey Morgan. The older saved event remains Casey Reed if that name was captured, while the subsequent event displays Casey Morgan. Searching for the original name can still find the earlier recorded change.
 
@@ -84,15 +84,15 @@ If your access does not permit the original values, the existing **No paired bef
 ## Follow History By Record
 
 1. Open **Asset History**.
-2. Enter a saved name or permanent record reference in **Find a record**. Earlier recorded names can match the history.
-3. Select the record in the list. The timeline shows its saved changes and the name attached to each event; **View event details** opens the same detail dialogue.
+2. Enter a saved name or permanent record reference in **Find A Record**. Earlier recorded names can match the history.
+3. Select the record in the list. The timeline shows its saved changes and the name attached to each event; **View Event Details** opens the same detail dialogue.
 4. When the history can be reliably linked to the same record, the group uses the latest recorded name. Different people with the same name are not grouped together. When the link cannot be verified, the change is shown separately with **Identity not verified** and **No verified link to other events**. Reused inventory or movement identifiers, imported inventory and Clean Start are reasons to avoid treating an identical identifier as proof of the same historical record.
 
-![Audit Trail History by record showing a selected fictional record on the left and its recorded event with View event details on the right.](screenshots/4d5a5f7-review/474-history-by-record-light-1440.png)
+![Audit Trail History By Record showing a selected fictional record and the View Event Details action.](screenshots/0c8d85d-wording/474-history-by-record-light-1440.png)
 
 *Select a record on the left to inspect its events and open their details.*
 
-Each event shows its heading, actor, time in UTC and recorded label. Use **View event details** to inspect the saved entry. On a wide screen the button sits to the right; on a narrow screen it appears below the event text. Search, event counts and historical grouping are unchanged.
+Each event shows its heading, actor, time in UTC and recorded label. Use **View Event Details** to inspect the saved entry. On a wide screen the button sits to the right; on a narrow screen it appears below the event text. Search, event counts and historical grouping are unchanged.
 
 ## Optional Feature Names
 
@@ -125,7 +125,7 @@ Rejected public credential proofs are recorded as **Failed** and throttled attem
 
 Public failures show **Unauthenticated**, without claiming an actor account. For a failed normal sign-in, **Target account** in Activity Details shows the saved username at the time of the lookup if an account matched, including attempts rejected for an incorrect password, a disabled account or an incorrect MFA code after a correct password. This identifies the targeted account, not the person supplying credentials, and does not count the target as someone who performed an action. **Unknown account** means that lookup recorded no matching account. Older generic events retain their original display; a missing lookup result is not retrospectively labelled Unknown account. Only authorised administrator history views and exports disclose these targets. Blocked attempts and other credential observations do not use this target field. Other events identify an affected account only where it was independently established. Raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
 
-To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed by**, **Result** and, for rejected normal sign-ins with a lookup result, **Target account**.
+To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed By**, **Result** and, for rejected normal sign-ins with a lookup result, **Target account**.
 
 ![Failed sign-in Activity Details showing Unauthenticated, Result Failed and Target account Morgan.Reed.](../../../development-handovers/evidence/audit-account-security/rejected-sign-in-details-light-1440.png)
 

@@ -32,7 +32,7 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 
 **No Department**, **No Email Recorded** and **Name Not Recorded** describe missing details. Administrators see linked usernames and **Linked Login** or **No Login** beside the Staff status. Account status, authenticator enrolment and assigned roles appear in the administrator’s Caffoot Login card.
 
-![Staff Members list with a fictional profile illustration beside Morgan Reed and an initial on a row without a photograph.](screenshots/4d5a5f7-review/473-staff-directory-light-1440.png)
+![Staff Members list with a fictional profile illustration beside Morgan Reed and an R initial beside Riley Shaw.](screenshots/5fa28db-presentation/473-staff-directory-light-1440.png)
 
 *The directory keeps the name visible whether it displays a profile photograph or an initial.*
 
@@ -190,9 +190,9 @@ In **Add Staff Member** or **Edit Staff Member**, the **Equipment And Ticket Acc
 
 **Assigned Equipment** shows Devices and outstanding IT Assets assigned directly to the person, according to your access. For an IT Asset, the **Equipment** column shows the issued name and, when recorded, its original issue category on a second line. **Tracking** still shows **IT Asset · Quantity: N**. A missing category is not inferred. **Assignment History** retains the original relationships and responsible accounts.
 
-![Staff Details for fictional Asset Reader showing a Keyboard category on the second line of the Equipment cell and IT Asset quantity two in Tracking.](screenshots/4d5a5f7-review/502-staff-equipment-light-1440.png)
+![Staff Details for fictional Morgan Reed showing a Keyboard category on the second line of the Equipment cell and IT Asset quantity two in Tracking.](screenshots/5fa28db-presentation/502-staff-equipment-light-1440.png)
 
-*Assigned Equipment shows the category recorded on issue; the quantity stays in Tracking.*
+*Assigned Equipment shows the category recorded on issue; the quantity stays in Tracking. **No Device assignment history.** means that no Device assignment is recorded here. Stock issue entries can still appear below it.*
 
 With Devices Edit, **Assign Equipment** records an eligible initial Device allocation to an active person. With IT Assets Edit, **Issue Equipment** opens stock issue for them. **Return Equipment** beside outstanding stock remains available for Staff who have left. Device returns require both relevant equipment permissions. Follow [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) and the linked stock guides for the full checks.
 

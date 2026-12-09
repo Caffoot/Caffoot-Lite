@@ -24,13 +24,13 @@ Records first setup, completed sign-ins and approved rejected credential proofs 
 
 ### IPAM And Hardware Inventory
 
-- Record fixed DHCP reservations inside a documented pool, keep static exceptions only after review, and distinguish static, reserved and DHCP addresses by their labels. Caffoot Lite records these details without configuring your DHCP server ([#572](https://github.com/Caffoot/Caffoot-Lite/issues/572)).
+- Record fixed DHCP reservations inside a documented pool, keep static exceptions only after review, and distinguish static, reserved and DHCP addresses by their labels. The Dashboard now shows the same five recorded address states and includes fixed DHCP reservations in utilisation. Caffoot Lite records these details without configuring your DHCP server ([#572](https://github.com/Caffoot/Caffoot-Lite/issues/572)).
 - Record more accurate Ethernet port totals and type-specific hardware specifications. Place a tracked vertical PDU Device on a rack side rail without using central rack units, separately from ordinary rack accessories ([#573](https://github.com/Caffoot/Caffoot-Lite/issues/573)).
 
 ### Equipment Identification, Record History And Profile Photographs
 
 - IT Asset tickets show the recorded asset name and category where available. Staff assigned-equipment lists show the category recorded when the item was issued ([#502](https://github.com/Caffoot/Caffoot-Lite/issues/502)).
-- Audit Trail **History by record** is easier to scan on desktop and narrow screens, without changing recorded events ([#474](https://github.com/Caffoot/Caffoot-Lite/issues/474)).
+- Audit Trail **History By Record** is easier to scan on desktop and narrow screens, without changing recorded events ([#474](https://github.com/Caffoot/Caffoot-Lite/issues/474)).
 - Current profile photographs appear in authorised Staff Members and Service Desk views, including beside the actual authors in a ticket conversation. Names remain visible, with initials when a photograph is unavailable or the Staff Member has left ([#473](https://github.com/Caffoot/Caffoot-Lite/issues/473)).
 
 ## Installation And Documentation

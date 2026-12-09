@@ -13,7 +13,7 @@ Devices Read lets a colleague see the recorded Supplier name on Device Details w
 
 ## Record A Supplier On One Device
 
-1. Open **IT → Devices → Device Inventory**. Select **Add Device**, or open a Device and select **Edit device**.
+1. Open **IT → Devices → Device Inventory**. Select **Add Device**, or open a Device and select **Edit Device**.
 2. In the opening **Device Identity** card, find **Supplier (Optional)**. Enter part of a company name. Select an available result with the pointer, or use the arrow keys and press **Enter** to confirm the highlighted company.
 3. If the company is unlisted, type its name and leave the field without selecting a result. Caffoot Lite saves that text with the Device. A typed name that exactly matches a company is also text until you explicitly select the result.
 4. Complete the other Device fields as normal. Select **Save Device** to save. Open Device Details to check the recorded name. If you have Suppliers Read and the Device has a confirmed company association, **View Supplier** opens that company.
