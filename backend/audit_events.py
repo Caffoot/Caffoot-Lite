@@ -218,10 +218,35 @@ def is_authentication_observation(event):
             and 'before' not in changes[0] and 'after' not in changes[0])
 
 
-def record_credential_observation(connection, code, *, subject_id=None, actor_id=None, now=None):
+_UNRECORDED_SIGN_IN_TARGET = object()
+
+
+def sign_in_target_metadata(target):
+    """Keep only a canonical lookup snapshot or an explicitly recorded missing account.
+
+    Absence of this metadata in older events never means a lookup found no account.
+    The target does not identify or authenticate the person making the attempt.
+    """
+    if target is None:
+        return {'targetAccount': None}
+    if not isinstance(target, dict) or set(target) != {'id', 'username'}:
+        return {}
+    identity, username = target['id'], target['username']
+    if type(identity) is int:
+        identity = str(identity)
+    if (not isinstance(identity, str) or len(identity) > 19 or not identity.isascii() or not identity.isdecimal()
+            or not 0 < int(identity) <= 2**63-1 or str(int(identity)) != identity
+            or not isinstance(username, str) or not username.strip() or len(username) > 256):
+        return {}
+    return {'targetAccount': {'id': identity, 'username': username}}
+
+
+def record_credential_observation(connection, code, *, subject_id=None, actor_id=None, now=None,
+                                  sign_in_target=_UNRECORDED_SIGN_IN_TARGET):
     """Append a rejected proof after rollback, with a durable shared public budget.
 
-    The caller supplies only independently verified account IDs. Public failures
+    Subjects require independently verified account IDs; failed sign-in targets
+    are canonical snapshots from the ordinary account lookup. Public failures
     never claim a signed-in actor. Database errors leave authentication, throttling
     and notification decisions unchanged; only a fixed diagnostic is emitted.
     """
@@ -266,6 +291,8 @@ def record_credential_observation(connection, code, *, subject_id=None, actor_id
             subject = connection.execute('SELECT username FROM accounts WHERE id=?', (subject_id,)).fetchone()
             if subject:
                 change.update(audit_subject('Account', subject_id, subject[0]))
+        if code == 'sign_in_failed' and sign_in_target is not _UNRECORDED_SIGN_IN_TARGET:
+            change.update(sign_in_target_metadata(sign_in_target))
         event['changes'] = [change]
         connection.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)',
                            (json.dumps(event, ensure_ascii=False),))

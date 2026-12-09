@@ -80,6 +80,7 @@ def login_session(connection, username, password, *, mfa_code=None, now=None,
                   report_password_change=False):
     """Issue a fresh session only after credential and MFA verification."""
     rejected_proofs = []
+    sign_in_targets = []
     connection.execute("BEGIN IMMEDIATE")
     try:
         now = time.time() if now is None else now
@@ -88,12 +89,13 @@ def login_session(connection, username, password, *, mfa_code=None, now=None,
         account_id = authenticate(
             connection, username, password, mfa_code=mfa_code, timestamp=now,
             report_enrolment=report_enrolment, report_mfa_challenge=report_mfa_challenge,
-            on_rejected_proof=rejected_proofs.append,
+            on_rejected_proof=rejected_proofs.append, on_account_lookup=sign_in_targets.append,
         )
         if account_id is None:
             connection.rollback()
             if rejected_proofs:
-                record_credential_observation(connection, 'sign_in_failed', subject_id=rejected_proofs[-1], now=now)
+                record_credential_observation(connection, 'sign_in_failed', subject_id=rejected_proofs[-1],
+                                              sign_in_target=sign_in_targets[-1], now=now)
             return None
         pending = password_change_state_available(connection) and connection.execute(
             'SELECT must_change_password FROM accounts WHERE id=?', (account_id,)

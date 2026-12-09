@@ -10,7 +10,7 @@ The [reserved-name implementation](Authentication-and-Permissions.md#reserved-ac
 
 ## Audit Account And Authentication Coverage — v2.3.1
 
-`audit_events.is_authentication_observation` recognises only the fixed observation catalogue. `record_credential_observation` owns the separate bounded failure transaction; `record_actor_event` continues to write successful operations inside their existing transaction. Authentication verification supplies rejected-proof callbacks without changing its result or challenge contracts. Existing account, role, permission and security writers retain ownership of their successful changes. See [the recording and projection boundaries](Authentication-and-Permissions.md#authentication-audit-observations--v231) and the focused Function Index addition.
+`audit_events.is_authentication_observation` recognises only the fixed observation catalogue. `record_credential_observation` owns the separate bounded failure transaction; `record_actor_event` continues to write successful operations inside their existing transaction. Authentication verification supplies rejected-proof callbacks without changing its result or challenge contracts. For failed sign-ins only, its account-lookup callback supplies canonical target metadata; `sign_in_target_metadata` sanitises its stored/projected shape and `auditSignInTarget` reads it for the existing Activity Details row. An explicit no-match result is separate from absent historical metadata. Existing account, role, permission and security writers retain ownership of their successful changes. See [the recording and projection boundaries](Authentication-and-Permissions.md#authentication-audit-observations--v231) and the focused Function Index addition.
 
 ## Source And Analysis Boundary
 

@@ -131,7 +131,7 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(len(self.recorded_history()), before)
         for username, password, code, subject in [
                 ('supplied-identity-do-not-store', 'supplied-password-do-not-store', '123456', False),
-                ('owner', 'supplied-password-do-not-store', '123456', False),
+                (' OwNeR ', 'supplied-password-do-not-store', '123456', False),
                 ('owner', self.password, 'invalid', True)]:
             status, result, _ = self.post('/api/login', dict(username=username, password=password, mfa_code=code))
             self.assertEqual(status, 401, result)
@@ -139,8 +139,11 @@ class AuthenticationTests(unittest.TestCase):
             self.assertEqual((event['actor'], event['outcome'], event['changes'][0]['action']), ('Unauthenticated', 'Failed', 'Failed'))
             self.assertNotIn('actorId', event)
             self.assertEqual('recordSubject' in event['changes'][0], subject)
+            self.assertIn('targetAccount',event['changes'][0])
+            self.assertEqual(event['changes'][0]['targetAccount'],None if username.startswith('supplied-') else
+                             {'id':str(self.owner),'username':'owner'})
         raw = json.dumps(self.recorded_history())
-        for private in ('supplied-identity-do-not-store', 'supplied-password-do-not-store', '127.0.0.1', self.password, self.secret, '123456'):
+        for private in ('supplied-identity-do-not-store', 'supplied-password-do-not-store', ' OwNeR ', '127.0.0.1', self.password, self.secret, '123456'):
             self.assertNotIn(private, raw)
         status, result, _ = self.post('/api/login', dict(username='owner', password=self.password,
                                                         mfa_code=code_at(self.secret, time.time())))
@@ -154,6 +157,26 @@ class AuthenticationTests(unittest.TestCase):
         status, result, _ = self.post('/api/login', dict(username='owner', password=self.password))
         self.assertEqual((status, result), (401, {'error':'invalid credentials'}))
         self.assertEqual(self.recorded_history()[-1]['outcome'], 'Failed')
+        self.assertEqual(self.recorded_history()[-1]['changes'][0]['targetAccount'],{'id':str(self.owner),'username':'owner'})
+        status,result,_=self.post('/api/login',dict(username=' OWNER ',password='incorrect'))
+        self.assertEqual((status,result),(401,{'error':'invalid credentials'}))
+        self.assertEqual(self.recorded_history()[-1]['changes'][0]['targetAccount'],{'id':str(self.owner),'username':'owner'})
+        self.assertNotIn('actorId',self.recorded_history()[-1])
+
+    def test_failed_sign_in_target_keeps_the_canonical_lookup_snapshot(self):
+        from backend.audit_events import record_credential_observation
+        def rename_before_observation(connection,code,**kwargs):
+            with connection:
+                connection.execute("UPDATE accounts SET username='Later name' WHERE id=?",(self.owner,))
+            return record_credential_observation(connection,code,**kwargs)
+        with patch('backend.sessions.record_credential_observation',side_effect=rename_before_observation):
+            self.assertIsNone(login_session(self.database,' OWNER ','incorrect password'))
+        event=self.recorded_history()[-1]
+        self.assertEqual(event['changes'][0]['targetAccount'],{'id':str(self.owner),'username':'owner'})
+        self.assertEqual(event['actor'],'Unauthenticated')
+        self.assertNotIn('actorId',event)
+        self.assertNotIn('recordSubject',event['changes'][0])
+        self.assertNotIn(' OWNER ',json.dumps(event))
 
     def test_required_mfa_and_setup_failure_catalogue_and_blocked_deduplication(self):
         self.start_http()

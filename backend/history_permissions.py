@@ -5,7 +5,8 @@ changes apply immediately without a schema migration or history rewrite.
 """
 import json
 
-from .audit_events import audit_subject, is_authentication_observation, AUTHENTICATION_OBSERVATIONS
+from .audit_events import (audit_subject, is_authentication_observation, sign_in_target_metadata,
+                           AUTHENTICATION_OBSERVATIONS)
 from .email_templates import EMAIL_SETTINGS_AUDIT_REASONS
 from .equipment_lifecycle import DEVICE_AUDIT_REASON, FIRST_SERVICE_AUDIT_REASON, SETTINGS_AUDIT_REASON
 from .equipment_suppliers import SUPPLIER_AUDIT_REASON
@@ -181,8 +182,12 @@ def visible_change_history(connection, account_id):
                 subject_kind = metadata.get('kind') if isinstance(metadata, dict) else None
                 subject = (audit_subject(subject_kind, metadata.get('id'), metadata.get('name'))
                            if isinstance(subject_kind, str) and subject_kind in compatible else {})
+                target = (sign_in_target_metadata(change['targetAccount'])
+                          if is_admin and is_authentication_observation(event)
+                          and event.get('authenticationObservation') == 'sign_in_failed'
+                          and 'targetAccount' in change else {})
                 changes.append({
-                    **subject,
+                    **subject, **target,
                     "kind": kind,
                     "action": change.get("action") if isinstance(change.get("action"), str) else "",
                     "label": change.get("label") if isinstance(change.get("label"), str) else "",

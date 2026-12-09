@@ -14,7 +14,7 @@ New usernames, including the first administrator, and new or changed display nam
 
 ### Audit Trail Account And Security Coverage
 
-Records first setup, completed sign-ins and approved rejected credential proofs alongside existing account, role, permission and security changes. Public failures have a shared 100-observation budget per fixed UTC 15-minute period plus one suppression marker, with fixed descriptions and no supplied identities or credentials. Recording Coverage reflects the implemented scope; missing historical results/actions remain Not recorded, and operation actors do not inflate people totals. Existing navigation, permissions, historical records and schema 32 are preserved. See [Audit Trail](../../how-tos/features-and-instructions/v2.3.1/Audit-Trail.md).
+Records first setup, completed sign-ins and approved rejected credential proofs alongside existing account, role, permission and security changes. Public failures have a shared 100-observation budget per fixed UTC 15-minute period plus one suppression marker, with fixed descriptions and no supplied identities or credentials. Recording Coverage reflects the implemented scope; missing historical results/actions remain Not recorded, and operation actors do not inflate people totals. Failed sign-in details distinguish the Unauthenticated actor from the canonical target account, even for an incorrect password; an explicitly unmatched lookup shows Unknown account without retaining raw submitted names. Older generic events are not relabelled. Existing navigation, permissions, historical records and schema 32 are preserved. See [Audit Trail](../../how-tos/features-and-instructions/v2.3.1/Audit-Trail.md).
 
 ## Installation And Documentation
 

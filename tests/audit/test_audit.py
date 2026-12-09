@@ -44,7 +44,8 @@ class AuditTests(unittest.TestCase):
         def observe(index):
             with closing(sqlite3.connect(path, timeout=20)) as db:
                 return record_credential_observation(db, ['sign_in_failed', 'setup_blocked',
-                                                     'required_mfa_failed', 'email_recovery_failed'][index % 4], now=period+1)
+                                                     'required_mfa_failed', 'email_recovery_failed'][index % 4],
+                                                     sign_in_target={'id':2,'username':'reader'}, now=period+1)
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             self.assertEqual(sum(pool.map(observe, range(140))), 101)
@@ -53,6 +54,8 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(len(events), 101)
             self.assertEqual(sum(event['authenticationObservation'] == 'suppressed' for event in events), 1)
             self.assertTrue(all(is_authentication_observation(event) for event in events))
+            marker=next(event for event in events if event['authenticationObservation']=='suppressed')
+            self.assertNotIn('targetAccount',marker['changes'][0])
             self.assertFalse(record_credential_observation(db, 'sign_in_failed', now=period+899))
             self.assertTrue(record_credential_observation(db, 'sign_in_failed', actor_id=1, subject_id=1, now=period+899))
             self.assertTrue(record_credential_observation(db, 'sign_in_failed', now=period+900))
@@ -75,6 +78,34 @@ class AuditTests(unittest.TestCase):
         latest=json.loads(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()[0])
         self.assertEqual(latest['authenticationObservation'],'suppressed')
         self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_change_history').fetchone()[0],101)
+
+    def test_failed_sign_in_targets_are_admin_only_and_legacy_absence_is_retained(self):
+        target={'id':2,'username':'reader'}
+        record_credential_observation(self.database,'sign_in_failed',sign_in_target=target)
+        record_credential_observation(self.database,'sign_in_failed',sign_in_target=None)
+        record_credential_observation(self.database,'sign_in_failed')
+        record_credential_observation(self.database,'required_mfa_failed',sign_in_target=target)
+        full=visible_change_history(self.database,1)
+        self.assertEqual(full[0]['changes'][0]['targetAccount'],{'id':'2','username':'reader'})
+        self.assertIsNone(full[1]['changes'][0]['targetAccount'])
+        self.assertNotIn('targetAccount',full[2]['changes'][0])
+        self.assertNotIn('targetAccount',full[3]['changes'][0])
+        self.assertTrue(all(event['actor']=='Unauthenticated' and 'actorId' not in event for event in full))
+        self.assertTrue(all(is_authentication_observation(event) for event in full))
+        with self.database:
+            self.database.execute('UPDATE organisation_features SET enabled=0')
+        restricted=visible_change_history(self.database,1)
+        self.assertEqual([event['changes'][0].get('targetAccount','absent') for event in restricted],
+                         [{'id':'2','username':'reader'},None,'absent','absent'])
+        for level in ('read','edit'):
+            with self.database:
+                self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='devices'")
+                self.database.execute('UPDATE account_permission_overrides SET level=? WHERE account_id=2',(level,))
+            self.assertEqual(visible_change_history(self.database,2),[])
+        # Extra supplied payload properties cannot enter a restricted projection.
+        from backend.audit_events import sign_in_target_metadata
+        self.assertEqual(sign_in_target_metadata(dict(target,password='private')), {})
+        self.assertEqual(sign_in_target_metadata(dict(target,id='9'*10000)), {})
 
     def test_restricted_admin_keeps_safe_observations_and_legacy_blocked_only(self):
         record_credential_observation(self.database, 'sign_in_failed', subject_id=2)
@@ -231,10 +262,11 @@ class AuditTests(unittest.TestCase):
         with closing(sqlite3.connect(path)) as db:
             db.execute('UPDATE organisation_features SET enabled=0')
             db.commit()
-            record_credential_observation(db,'sign_in_failed')
+            record_credential_observation(db,'sign_in_failed',sign_in_target={'id':2,'username':'reader'})
         for endpoint in endpoints:
             status, body = history(endpoint,owner_token)
             self.assertEqual(status,200,body)
+            self.assertEqual(body['changeHistory'][-1]['changes'][0]['targetAccount'],{'id':'2','username':'reader'})
             self.assertEqual(body['changeHistory'][-1]['outcome'],'Failed')
             self.assertEqual(body['changeHistory'][-1]['reason'],'Sign-in credentials rejected')
             self.assertEqual(body['changeHistory'][-1]['changes'][0]['kind'],'Security')

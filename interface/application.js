@@ -763,6 +763,17 @@ function hierarchyValidateTypes(subnets) {
             labelSource:source,verifiedIdentity:stable,
             recordKey:stable?JSON.stringify([recordKind,id]):'unlinked-'+index};
         }
+        function auditSignInTarget(change, event){
+          if(change.kind!=='Security'||change.action!=='Failed'||event.reason!=='Sign-in credentials rejected'||
+            !Object.hasOwn(change,'targetAccount'))return undefined;
+          const target=change.targetAccount;
+          if(target===null)return null;
+          if(!target||typeof target!=='object'||Array.isArray(target)||
+            Object.keys(target).sort().join(',')!=='id,username'||
+            typeof target.id!=='string'||!/^[1-9][0-9]{0,18}$/.test(target.id)||
+            typeof target.username!=='string'||!target.username.trim()||target.username.length>256)return undefined;
+          return target;
+        }
         function auditVisibleRows(){
           const rows=[];
           for(let i=auditHistory.length-1;i>=0;i--){
@@ -782,6 +793,7 @@ function hierarchyValidateTypes(subnets) {
                 personActor:Number.isInteger(ev.actorId)&&ev.actorId>0||!['Unauthenticated','Initial setup','Setup operation','Local host operator','Application upgrade'].includes(ev.actor),
                 area,kind,action:String(change.action||'Not recorded'),...auditRecordPresentation(change, ev.reason, rows.length),
                 reason:String(ev.reason||'Recorded change'),outcome:String(ev.outcome||'Not recorded'),
+                signInTarget:auditSignInTarget(change,ev),
                 fields:Array.isArray(change.fields)?change.fields.filter(x=>typeof x==='string'):[],
                 before:change.before,after:change.after});
             }
@@ -1096,9 +1108,9 @@ function hierarchyValidateTypes(subnets) {
             '<p class="detail-description">No field-level differences were captured for this event.</p>';
           if(supplierAssociation&&row.kind==='IT Assets')fields+='<p class="detail-description">This change concerns the linked Supplier, not the original receipt text.</p>';
           const identity='<h3 class="detail-section">Affected record</h3><dl class="identity-grid">'+
-            '<div><dt>Displayed record</dt><dd>'+escapeHtml(row.label)+'</dd></div></dl>';
+            '<div><dt>'+(row.signInTarget===undefined?'Displayed record':'Target account')+'</dt><dd>'+escapeHtml(row.signInTarget===undefined?row.label:row.signInTarget?.username||'Unknown account')+'</dd></div></dl>';
           const technicalIdentity='<dl class="identity-grid">'+
-            [['Internal Record ID',row.canonicalId],['Record Name Source',row.labelSource],['Original recorded label',row.originalLabel]]
+            [['Internal Record ID',row.signInTarget?.id||row.canonicalId],['Record Name Source',row.signInTarget===undefined?row.labelSource:row.signInTarget===null?'No matching account in recorded lookup':'Canonical account from sign-in lookup; credentials not verified'],['Original recorded label',row.originalLabel]]
               .map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join('')+'</dl>';
           const originalFields=row.fields.length?'<p class="detail-description">Recorded fields: '+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p>':'';
           const contextRows=pair?keys.flatMap(key=>auditReadableRows(auditFieldLabel(key,row),auditOwnValue(before,key),auditOwnValue(after,key),row,true,[key])):

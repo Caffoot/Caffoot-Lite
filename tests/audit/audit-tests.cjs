@@ -6,6 +6,8 @@ const {run} = require('../fixtures/browser-session.cjs');
 async function checkAudit({page, context, address}) {
   // Recorded names must be shown safely even after the live record has changed.
   const events = [
+    {at:'2026-12-01T09:00:00Z',actor:'Unauthenticated',outcome:'Failed',reason:'Sign-in credentials rejected',
+      changes:[{kind:'Security',action:'Failed',label:'Sign In',fields:[]}]},
     {at: '2026-12-03T10:00:00Z', actor: 'Recorded owner', outcome: 'Succeeded', reason: 'Inventory saved',
       changes: [{kind: 'Device', action: 'Updated', label: 'Old label', fields: ['name', 'status'],
         recordSubject: {kind: 'Device', id: 'reusable-id', name: '<img src=x onerror=alert(1)>'},
@@ -52,12 +54,18 @@ async function checkAudit({page, context, address}) {
   await heading.waitFor({state:'visible'});
   assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const rows = page.locator('#activity-results tr[data-audit-index]');
-  assert.equal(await rows.count(), 4);
+  assert.equal(await rows.count(), 5);
   assert.equal(await page.locator('#stat-actors').innerText(),'1');
   await page.getByLabel('Performed by').selectOption('Unauthenticated');
-  assert.equal(await rows.filter({visible:true}).count(),1);
-  await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
+  assert.equal(await rows.filter({visible:true}).count(),2);
+  await rows.filter({visible:true}).first().getByRole('button',{name:'View Details'}).click();
   assert.match(await page.getByRole('dialog').innerText(),/Blocked/);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="audit-reset-filters"]').click();
+  await page.getByLabel('Action',{exact:true}).selectOption('Failed');
+  await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
+  assert.ok(!await page.getByRole('dialog').getByText('Target account',{exact:true}).count());
+  assert.ok(!await page.getByRole('dialog').getByText('Unknown account',{exact:true}).count());
   await page.keyboard.press('Escape');
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Action',{exact:true}).selectOption('Not recorded');
@@ -108,6 +116,14 @@ async function checkAudit({page, context, address}) {
   assert.ok(Number.isFinite(Date.parse(exported.exportedAt)));
   // Exercise real server events and the authorised download as well as legacy rendering.
   await page.unroute('**/api/inventory/state');
+  const current=await (await context.request.get(address+'/api/session')).json();
+  const created=await context.request.post(address+'/api/users/create',{headers:{Origin:address,'X-CSRF-Token':current.csrf_token},
+    data:{username:'Morgan.Reed',password:'Fictional target password'}});
+  assert.equal(created.status(),200);
+  const targetId=(await created.json()).id;
+  const known=await context.request.post(address+'/api/login',{headers:{Origin:address},
+    data:{username:' MORGAN.REED ',password:'untrusted-attempted-password'}});
+  assert.equal(known.status(),401);
   const rejection=await context.request.post(address+'/api/login',{headers:{Origin:address},
     data:{username:'untrusted-attempted-name',password:'untrusted-attempted-password'}});
   assert.equal(rejection.status(),401);
@@ -117,16 +133,28 @@ async function checkAudit({page, context, address}) {
   await page.locator('#tab-activity').click();
   await page.getByLabel('Area',{exact:true}).selectOption('Security');
   await page.getByLabel('Action',{exact:true}).selectOption('Failed');
-  await page.locator('#activity-results tr[data-audit-index]').filter({visible:true}).first().getByRole('button',{name:'View Details'}).click();
-  assert.match(await page.getByRole('dialog').innerText(),/Sign-in credentials rejected/);
-  assert.match(await page.getByRole('dialog').innerText(),/Result[\s\S]*Failed/);
-  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#stat-actors').innerText(),'1');
+  const failed=page.locator('#activity-results tr[data-audit-index]').filter({visible:true});
+  assert.equal(await failed.count(),2);
+  for(const [index,target] of ['Unknown account','Morgan.Reed'].entries()){
+    await failed.nth(index).getByRole('button',{name:'View Details'}).click();
+    const dialog=page.getByRole('dialog');
+    assert.match(await dialog.innerText(),/Sign-in credentials rejected/);
+    assert.match(await dialog.innerText(),/Result[\s\S]*Failed/);
+    assert.match(await dialog.innerText(),/Performed by[\s\S]*Unauthenticated/);
+    assert.ok(await dialog.getByText('Target account',{exact:true}).isVisible());
+    assert.ok(await dialog.getByText(target,{exact:true}).isVisible());
+    await page.keyboard.press('Escape');
+  }
   const liveDownload=page.waitForEvent('download');
   await page.locator('[data-action="export-audit"]').click();
   const liveExport=JSON.parse(await fs.readFile(await (await liveDownload).path(),'utf8'));
   assert.ok(liveExport.events.some(event=>event.authenticationObservation==='sign_in'));
   assert.ok(liveExport.events.some(event=>event.authenticationObservation==='sign_in_failed'));
-  for(const privateValue of ['untrusted-attempted-name','untrusted-attempted-password','127.0.0.1'])
+  const failures=liveExport.events.filter(event=>event.authenticationObservation==='sign_in_failed');
+  assert.deepEqual(failures.map(event=>event.changes[0].targetAccount),[{id:String(targetId),username:'Morgan.Reed'},null]);
+  assert.ok(failures.every(event=>event.actor==='Unauthenticated'&&!Object.hasOwn(event,'actorId')));
+  for(const privateValue of ['untrusted-attempted-name','untrusted-attempted-password',' MORGAN.REED ','127.0.0.1'])
     assert.ok(!JSON.stringify(liveExport.events).includes(privateValue));
 }
 
