@@ -1,0 +1,17 @@
+# Caffoot Lite v2.3.1 — Release Notes
+
+See [Development Status](../../development-guide/Development-Status.md) for current evidence and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified availability.
+
+## What's Changed
+
+The agreed scope is Sales and Customer foundations: Customers, multiple customer locations, Contacts, Opportunities, Sales Activities, Customer Quotations and an actionable Sales Pipeline dashboard ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)). It also includes the agreed work tracked in [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307) and [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339), and the public website reconciliation in [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566). This is scope, not a record of delivered changes.
+
+## Installation And Documentation
+
+Caffoot Lite is distributed as a Docker container image. The source code archives automatically provided by GitHub are not required for installation. Confirm both the GitHub release and image availability for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.1/Installation.md). Refer to the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.1/README.md) for day-to-day use.
+
+Keep your exact `/data` mount, settings and matching image. Take a complete stopped backup and rehearse recovery in isolation before upgrading. See [upgrade, backup and recovery](../../how-tos/features-and-instructions/v2.3.1/Legacy-Import-and-Docker-Upgrade.md).
+
+## Verification And Known Limitations
+
+Record only the exact source revision, image and platform evidence, accepted functional and accessibility results, tested upgrade and recovery paths and any remaining limitations after verification. Previous releases' results do not establish v2.3.1 acceptance.
