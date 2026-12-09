@@ -6,7 +6,17 @@
 
 <a id="v222-candidate"></a>
 
-## Current Boundary — v2.3.0
+## Current Boundary — v2.3.1
+
+Steve approved repository preparation for v2.3.1. The agreed scope is in the [roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan); v2.3.0 remains the published application and website baseline. The v2.3.1 image and release are not yet available. Verify both before promoting or using the installation examples.
+
+Alan coordinates the separately approved release verifier changes. Application development starts only after Alan's technical review of the complete repository setup and Steve's explicit readiness approval. Final source and guide pins, release/registry checks, acceptance and website publication evidence belong to their later release stages.
+
+<a id="current-boundary--v230"></a>
+
+## v2.3.0 Published Record
+
+v2.3.0 was published from [`58c693d`](https://github.com/Caffoot/Caffoot-Lite/commit/58c693df4f8bdb12d00e1ca87d53ba61509efbbe). All nine jobs in [Publish Release](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48146970831) passed, including publication and anonymous registry verification for AMD64 and ARM64. See the [published release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.0). Exact runtime versions and package inventories are separate evidence.
 Caffoot Lite v2.3.0 retains schema 32. See the [v2.3.0 release notes](../historical/release-notes/Release-Notes-v2.3.0.md), [historical acceptance record](../historical/development-handovers/v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. The application’s Help & Guides use the accepted [immutable guide snapshot](https://github.com/Caffoot/Caffoot-Lite/blob/ec9c9239c90d2da2d09582842377778a1b088a02/docs/how-tos/features-and-instructions/v2.3.0/README.md). Final workflow, image and website evidence is separate from the scoped development and ARM64/Safari evidence below.
 
 <a id="current-boundary--v222-published"></a>
@@ -40,9 +50,9 @@ In consolidated draft [PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553
 
 At [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), [Backend #971](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622962502) passed 66 tests and [Browser #879](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622984940) passed the six selected Chromium groups and retained Firefox/WebKit Dashboard and Devices checks. [Release Documentation #2216](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622845925) and [Security #2427](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47622845921) passed. These are affected development results, not private acceptance or final release verification.
 
-v2.3.0 includes Device and VM workflow changes, shared Locations, updated mounting and rack position selection, optional storage controls and DHCP documentation. IPAM retains deletion context and rejects stale reviews. On an application release change, users sign in again; see [Authentication and Permissions](../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate).
+v2.3.0 includes Device and VM workflow changes, shared Locations, updated mounting and rack position selection, optional storage controls and DHCP documentation. IPAM retains deletion context and rejects stale reviews. On an application release change, users sign in again; see [Authentication and Permissions](../technical-details/Authentication-and-Permissions.md#application-release-changes--v230).
 
-The approved Light and Dark Mode contrast corrections are implemented. All 18 follow-up live correction groups passed targeted rendered checks. The dormant Planned status was assessed by calculation only. See [v2.3.0 Colour Contrast Verification](../technical-details/Accessibility-Contrast-Verification.md) for results and coverage limits. The 14 functional Chromium groups are separate development evidence, not public-branch CI or proof of contrast or WCAG compliance. Steve [accepted the scoped ARM64/Safari, session and recovery results with recorded limitations](https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428). The four approved original screenshots are referenced in the [v2.3.0 guide index](../how-tos/features-and-instructions/v2.3.0/README.md#v230-screenshot-provenance). Final release verification, publication and separate website publication are not complete.
+The approved Light and Dark Mode contrast corrections are implemented. All 18 follow-up live correction groups passed targeted rendered checks. The dormant Planned status was assessed by calculation only. See [v2.3.0 Colour Contrast Verification](../technical-details/Accessibility-Contrast-Verification.md) for results and coverage limits. The 14 functional Chromium groups are separate development evidence, not public-branch CI or proof of contrast or WCAG compliance. Steve [accepted the scoped ARM64/Safari, session and recovery results with recorded limitations](https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428). The four approved original screenshots are referenced in the [v2.3.0 guide index](../how-tos/features-and-instructions/v2.3.0/README.md#v230-screenshot-provenance). This is scoped development and acceptance evidence; the later publication results are recorded above.
 
 ## v2.2.2 Verification Record
 
