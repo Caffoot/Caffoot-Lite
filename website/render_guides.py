@@ -99,7 +99,26 @@ def current_guide_title(guide):
     return re.sub(r'(?<!^)\b(?:And|In|Or|The)\b', lambda word: word[0].lower(), guide['seoTitle'])
 
 
+def check_public_release_boundary(repo):
+    """Require completed public acceptance even when guides have no notices."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from verify_release import check_release_files, development_baseline, _heading_version, _read_required
+
+    target = _heading_version(_read_required(repo, 'INSTALLATION.md'), 'INSTALLATION.md')
+    baseline = development_baseline(repo, target)
+    if baseline and baseline != 'v' + CURRENT:
+        raise ValueError('Development guides cannot replace the published website baseline')
+    if target == 'v' + CURRENT:
+        check_release_files(repo, target)
+    acceptance = _read_required(repo, f'docs/historical/development-handovers/v{CURRENT}.md')
+    if 'Release acceptance: complete' not in acceptance:
+        raise ValueError('Public website requires completed archived release acceptance')
+
+
 def render(repo, output, *, private_preview=False):
+    if not private_preview:
+        check_public_release_boundary(repo)
     guide_revision = PUBLISHED_GUIDE_REVISION
     if not private_preview and not re.fullmatch(r'[0-9a-f]{40}', PUBLISHED_GUIDE_REVISION):
         raise ValueError('Set the approved, published guide revision before rendering')
@@ -130,7 +149,7 @@ def render(repo, output, *, private_preview=False):
     for source in routes:
         raw = source_file(source).read_text(encoding='utf-8')
         if not private_preview and source.startswith(BASE + f'v{CURRENT}/') and re.search(
-                rf'\bv{re.escape(CURRENT)} is unreleased\b|\bCAFFOOT_V222_PREVIEW_IMAGE\b',
+                rf'\bv{re.escape(CURRENT)} is unreleased\b|\bCAFFOOT_V[0-9]+_PREVIEW_IMAGE\b',
                 raw, flags=re.IGNORECASE):
             raise ValueError(f'Unreleased guide cannot be published: {source}')
         tokens = md.parse(raw)

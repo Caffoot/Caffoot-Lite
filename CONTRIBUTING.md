@@ -4,7 +4,7 @@ Thank you for helping improve Caffoot Lite. Whether you report a problem, sugges
 
 ## Start With An Agreed Scope
 
-For v2.3.0 release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
+v2.3.1 is the development target; v2.3.0 remains the published baseline. For release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 
