@@ -102,6 +102,22 @@ class ImportAndRecoveryTests(unittest.TestCase):
             drafts.confirm(self.database,identity,replacement_confirmed=True,**self.proofs)
         self.assertEqual(list(self.database.iterdump()),before)
 
+    def test_legacy_replacement_preserves_confirmed_static_pool_claim(self):
+        from backend.ipam_saves import change_independent_allocation
+        network=dict(id='network',name='Office LAN',kind='network',purpose='LAN',
+                     cidr='10.64.0.0/24',gateway='10.64.0.1',dhcpPool={'mode':'all'})
+        change_ipam_subnet_and_vlan_records(self.database,self.owner,
+            [dict(collection='subnets',id='network',record=network,expected=None)],expected_vlans=[])
+        change_independent_allocation(self.database,self.owner,'10.64.0.100',
+            dict(status='Assigned',notes='Fictional static address'),
+            confirmation={'confirmed':True,'staticAcknowledged':True})
+        before=list(self.database.iterdump())
+        drafts=ImportDrafts()
+        with self.assertRaises(ValueError):
+            identity,_=drafts.begin(self.database,self.raw(),**self.proofs)
+            drafts.confirm(self.database,identity,replacement_confirmed=True,**self.proofs)
+        self.assertEqual(list(self.database.iterdump()),before)
+
     def test_import_format_and_integrity_gates(self):
         # Untrusted JSON must be rejected before a draft or database write is possible.
         malformed = [b'[]', b'{', b'{"devices":[],"devices":[]}', b'{"__proto__":{}}', b'{"x":NaN}']

@@ -92,13 +92,29 @@ const defaultData = {
         function publicIpStatus(status) { return status==='Assigned'?'Static Address':status; }
         function effectiveIpStatus(subnet,ip,state=appState) {
             const allocation=state.ipAllocations[ip],status=allocation?.status;
-            const owner=state.devices.find(d=>d.primaryIpMode!=='basic'&&d.primaryIp===ip);
+            const owners=state.devices.filter(d=>d.primaryIp===ip);
+            const owner=owners.find(d=>d.primaryIpMode!=='basic');
             if(ip===subnet.gateway)return status==='Assigned'||owner?'Assigned':'Reserved';
+            if(Object.hasOwn(state.ipAllocations,ip)&&(!allocation||typeof allocation!=='object'||Array.isArray(allocation)))return 'Unknown';
+            const marker=allocation&&Object.hasOwn(allocation,'staticInDhcpPoolConfirmed');
             if(isDhcpPoolAddress(subnet,ip)){
-                if(status==='DHCP Reservation'&&(!allocation.deviceId||owner?.dhcpReservation===true))return status;
-                if(status==='Assigned'&&allocation.staticInDhcpPoolConfirmed===true)return status;
-                return 'DHCP Pool';
+                // An IPAM-only reader cannot inspect hidden Device identities. Use
+                // recorded intent in that projection without disclosing those identities.
+                const devicesVisible=inventoryIntegrityRepairBridge?.canViewSection('Devices')!==false;
+                const validOwner=!devicesVisible||(
+                    owners.length<=1&&(!allocation?.deviceId
+                        ? !owners.length
+                        : owner?.id===allocation.deviceId&&recordedAllocationStatus(owner)===status&&
+                          !owner.dhcpAssigned&&!owner.dhcpSubnetId&&!(owner.dhcpReservation&&owner.ipReserved))&&
+                    (!allocation?.reservedForDeviceId||state.devices.some(d=>d.id===allocation.reservedForDeviceId)));
+                if(validOwner&&status==='DHCP Reservation'&&!marker)return status;
+                if(validOwner&&status==='Assigned'&&allocation.staticInDhcpPoolConfirmed===true)return status;
+                if(!owners.length&&!allocation?.deviceId&&!allocation?.reservedForDeviceId&&!marker&&
+                    (status==null||status===''||status==='Available'))return 'DHCP Pool';
+                // Do not turn unsupported historical claims into dynamic addresses.
+                return 'Unknown';
             }
+            if(marker)return 'Unknown';
             return ['Assigned','Reserved','Available'].includes(status)?status:status?'Unknown':owner?'Assigned':'Available';
         }
         const dhcpStaticWarning='The real DHCP server must exclude this manually assigned address from dynamic allocation to avoid conflicts. Caffoot Lite only documents this confirmation; it does not configure, verify or enforce DHCP exclusions.';
@@ -1049,7 +1065,9 @@ function hierarchyValidateTypes(subnets) {
           const rows=[];
           if(!matching||kind==='value'||left===undefined||right===undefined||
             (kind!=='value'&&(!Object.keys(left||{}).length||!Object.keys(right||{}).length))){
-            rows.push(auditDiffRow(label,auditReadableValue(left,path),auditReadableValue(right,path)));
+            const readable=value=>row.kind==='IPAM'&&path.length===1&&path[0]==='status'&&value==='Assigned'
+              ?publicIpStatus(value):auditReadableValue(value,path);
+            rows.push(auditDiffRow(label,readable(left),readable(right)));
           }
           if(matching)return rows.concat(children(left,right,kind));
           return rows.concat(children(left,undefined,a),children(undefined,right,b));
@@ -3292,7 +3310,7 @@ function hierarchyValidateTypes(subnets) {
                 const arr=owners.get(d.primaryIp)||[];arr.push(d.name||d.id);owners.set(d.primaryIp,arr);
             }
             const duplicates=[...owners].filter(([,a])=>a.length>1).map(([ip,owners])=>({ip,owners}));
-            let assigned=0,reserved=0,dhcp=0,reservation=0,inPoolStatic=0,next=null;
+            let assigned=0,reserved=0,dhcp=0,reservation=0,inPoolStatic=0,available=0,unknown=0,next=null;
             for(let n=range.first;n<=range.lastHost;n++) {
                 const ip=formatIpv4Address(n), alloc=appState.ipAllocations[ip];
                 const status=effectiveIpStatus(subnet,ip);
@@ -3300,10 +3318,13 @@ function hierarchyValidateTypes(subnets) {
                 else if(status==='Assigned'){assigned++;if(isDhcpPoolAddress(subnet,ip))inPoolStatic++;}
                 else if(status==='DHCP Reservation')reservation++;
                 else if(status==='DHCP Pool')dhcp++;
-                else if(next===null&&status==='Available'&&!owners.has(ip)&&!basicIps.has(ip))next=ip;
+                else if(status==='Available'){
+                    available++;
+                    if(next===null&&!owners.has(ip)&&!basicIps.has(ip))next=ip;
+                }else unknown++;
             }
             return {supported:true,cidr:subnet.cidr,capacity:range.capacity,assigned,reserved,
-                dhcp,reservation,inPoolStatic,poolTotal:dhcp+reservation+inPoolStatic,available:range.capacity-assigned-reserved-dhcp-reservation,next,
+                dhcp,reservation,inPoolStatic,poolTotal:dhcpPoolBounds(subnet)?.count||0,available,unknown,next,
                 utilisation:Math.round((assigned+reserved+reservation)/range.capacity*100),duplicates};
         }
 
@@ -3404,13 +3425,13 @@ function hierarchyValidateTypes(subnets) {
             if (activeIpamTab === 'overview') {
                 const blocks = appState.subnets.filter(s => s.kind === 'container');
                 const networks = appState.subnets.filter(s => (s.kind || 'network') === 'network');
-                let capacity = 0, available = 0, dhcp = 0, reservation = 0;
+                let capacity = 0, available = 0, dhcp = 0, reservation = 0, unknown = 0;
                 for (const network of networks) {
                     const summary = calculateSubnetUtilisationSummary(network);
                     if (!summary.supported) continue;
                     capacity += summary.capacity;
                     available += summary.available;
-                    dhcp += summary.dhcp;reservation += summary.reservation||0;
+                    dhcp += summary.dhcp;reservation += summary.reservation||0;unknown += summary.unknown||0;
                 }
                 const overviewStats = [
                     ['IP Address Blocks', blocks.length],
@@ -3419,6 +3440,7 @@ function hierarchyValidateTypes(subnets) {
                     ['Available Addresses', available]
                 ];
                 if(networks.some(n=>n.dhcpPool))overviewStats.push(['DHCP Pool Addresses',dhcp],['DHCP Reservations',reservation]);
+                if(unknown)overviewStats.push(['Historical Addresses Requiring Review',unknown]);
                 if(typeof window.nextBasicIpsOutsideSubnets==='number')overviewStats.push(['Basic IPs Outside Subnets',window.nextBasicIpsOutsideSubnets]);
                 // Native disclosure elements keep large inventories compact and keyboard-accessible.
                 const groups = blocks.map(block => ({block, networks: networks.filter(n => String(n.parentId || '') === String(block.id))}));
@@ -3487,9 +3509,10 @@ function hierarchyValidateTypes(subnets) {
                 ['VLAN ID', subnet.vlan ?? 'Not assigned'],
                 ['Parent IP Address Block', networkParent ? networkParent.name + ' (' + networkParent.cidr + ')' : 'None'],
                 ['Usable Addresses', activeSubnetUtilisationSummary.capacity],
-                ['Assigned', activeSubnetUtilisationSummary.assigned],
+                ['Static Address', activeSubnetUtilisationSummary.assigned],
                 ['Reserved', activeSubnetUtilisationSummary.reserved],
                 ['Available', activeSubnetUtilisationSummary.available],
+                ...(activeSubnetUtilisationSummary.unknown?[['Historical Addresses Requiring Review',activeSubnetUtilisationSummary.unknown]]:[]),
                 ...(subnet.dhcpPool?[['DHCP Reservation',activeSubnetUtilisationSummary.reservation,'text-teal-800 dark:text-teal-200'],['DHCP Pool',activeSubnetUtilisationSummary.dhcp]]:[])
             ];
             const networkInformationPanel = renderInterfaceTemplate("ipam/network-information-panel-2",[networkInfoItems.map(([label,value]) => renderInterfaceTemplate("ipam/network-information-panel-1",[escapeHtml(String(label)),escapeHtml(String(value))])).join('')]);
@@ -3516,11 +3539,11 @@ function hierarchyValidateTypes(subnets) {
                     const reservedDevice = alloc?.reservedForDeviceId ? getDeviceById(alloc.reservedForDeviceId) : null;
                     const missingReservedDevice = Boolean(alloc?.reservedForDeviceId && !reservedDevice);
                     
-                    const statusBadgeClasses = 'ipam-status '+(allocationStatusClasses.get(status)||'available');
+                    const statusBadgeClasses = 'ipam-status '+(allocationStatusClasses.get(status)||'');
 
                     if (ipamStatusFilter !== 'All' && status !== ipamStatusFilter) continue;
                     if (ipamAddressSearch.trim() && ![ip, alloc?.hostname, reservedDevice?.name].some(v => String(v || '').toLowerCase().includes(ipamAddressSearch.trim().toLowerCase()))) continue;
-                    const allocationOwner = status==='DHCP Pool'?'Documented dynamic range':missingReservedDevice ? 'Missing reserved device' :
+                    const allocationOwner = status==='Unknown'?'Recorded address requires review':status==='DHCP Pool'?'Documented dynamic range':missingReservedDevice ? 'Missing reserved device' :
                         reservedDevice && status==='Reserved' ? 'For: '+reservedDevice.name :
                         gatewayProtected ? (status==='Assigned'?'Assigned to Network Device':'Reserved') :
                         alloc ? (alloc.hostname||'Assigned IP') : 'Available';
@@ -3531,7 +3554,7 @@ function hierarchyValidateTypes(subnets) {
             }
 
             if(activeIpamTab==='addresses'){
-                return renderInterfaceTemplate("ipam/render-ipam-html-6",[availableNetworks.map(n=>'<option value="'+escapeHtml(n.id)+'" '+(n.id===subnet.id?'selected':'')+'>'+escapeHtml(n.cidr)+' — '+escapeHtml(n.name||'Network')+' (VLAN '+escapeHtml(n.vlan??'Not assigned')+')</option>').join(''),escapeHtml(activeSubnetUtilisationSummary.next||''),!activeSubnetUtilisationSummary.next?'disabled':'',activeSubnetUtilisationSummary.next?'Next Available: '+escapeHtml(activeSubnetUtilisationSummary.next):'No Available Addresses',escapeHtml(subnet.cidr),escapeHtml(subnet.vlan??'Not assigned'),escapeHtml(subnet.name||'Network'),escapeHtml(subnet.description||'No description'),escapeHtml(subnet.gateway||'Not configured'),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.first)),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.lastHost)),escapeHtml(networkParent?.name||'Unassigned'),escapeHtml(networkMask),activeSubnetUtilisationSummary.assigned,activeSubnetUtilisationSummary.reserved,activeSubnetUtilisationSummary.available,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.capacity,(activeSubnetUtilisationSummary.duplicates.length?'<p class="ipam-result-text">Duplicate device IP warning: '+activeSubnetUtilisationSummary.duplicates.map(d=>escapeHtml(d.ip)+' ('+d.owners.map(escapeHtml).join(', ')+')').join('; ')+'</p>':'')+(subnet.dhcpPool?`<p class="device-help ipam-pool-explanation">Configured pool total: ${activeSubnetUtilisationSummary.poolTotal}. DHCP Pool counts remaining dynamic-range slots, not live free leases.</p>`:''),isIpAddressGridPaginated?formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber):'.'+startHost+' – .'+endHost,escapeHtml(subnet.cidr),isIpAddressGridPaginated?'<span class="ipam-result-text">Page '+(ipAddressGridPage+1)+' of '+ipAddressGridPageCount+'</span><button type="button" data-action="show-previous-ip-address-grid-page" '+(ipAddressGridPage===0?'disabled':'')+'>Previous</button><button type="button" data-action="show-next-ip-address-grid-page" '+(ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'')+'>Next</button>':[['1-32','.1–.32'],['33-64','.33–.64'],['65-128','.65–.128'],['129-192','.129–.192'],['193-254','.193–.254'],['all','Show All']].map(([id,label])=>'<button type="button" data-action="ip-range-'+id+'" class="'+(ipViewRange===id?'active':'')+'" aria-pressed="'+(ipViewRange===id)+'">'+label+'</button>').join(''),escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(s=>'<option value="'+s+'" '+(ipamStatusFilter===s?'selected':'')+'>'+(s==='All'?'All statuses':publicIpStatus(s))+'</option>').join(''),ipamAddressCards||'<p class="ipam-empty">No addresses to display for this range or filter.</p>',ipamAddressCount,isIpAddressGridPaginated?'page':'host range',escapeHtml(subnet.purpose||'Not assigned'),subnet.dhcpPool?renderInterfaceTemplate('ipam/dhcp-pool-count',[activeSubnetUtilisationSummary.dhcp])+`<div><strong>${activeSubnetUtilisationSummary.reservation}</strong><small>DHCP Reservation</small></div>`:'']);
+                return renderInterfaceTemplate("ipam/render-ipam-html-6",[availableNetworks.map(n=>'<option value="'+escapeHtml(n.id)+'" '+(n.id===subnet.id?'selected':'')+'>'+escapeHtml(n.cidr)+' — '+escapeHtml(n.name||'Network')+' (VLAN '+escapeHtml(n.vlan??'Not assigned')+')</option>').join(''),escapeHtml(activeSubnetUtilisationSummary.next||''),!activeSubnetUtilisationSummary.next?'disabled':'',activeSubnetUtilisationSummary.next?'Next Available: '+escapeHtml(activeSubnetUtilisationSummary.next):'No Available Addresses',escapeHtml(subnet.cidr),escapeHtml(subnet.vlan??'Not assigned'),escapeHtml(subnet.name||'Network'),escapeHtml(subnet.description||'No description'),escapeHtml(subnet.gateway||'Not configured'),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.first)),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.lastHost)),escapeHtml(networkParent?.name||'Unassigned'),escapeHtml(networkMask),activeSubnetUtilisationSummary.assigned,activeSubnetUtilisationSummary.reserved,activeSubnetUtilisationSummary.available,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.capacity,(activeSubnetUtilisationSummary.duplicates.length?'<p class="ipam-result-text">Duplicate device IP warning: '+activeSubnetUtilisationSummary.duplicates.map(d=>escapeHtml(d.ip)+' ('+d.owners.map(escapeHtml).join(', ')+')').join('; ')+'</p>':'')+(subnet.dhcpPool?`<p class="device-help ipam-pool-explanation">Configured pool total: ${activeSubnetUtilisationSummary.poolTotal}. DHCP Pool counts remaining dynamic-range slots, not live free leases.</p>`:'')+(activeSubnetUtilisationSummary.unknown?`<p class="ipam-warning">${activeSubnetUtilisationSummary.unknown} historical address(es) require review and are not counted as Available or dynamic pool addresses.</p>`:''),isIpAddressGridPaginated?formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber):'.'+startHost+' – .'+endHost,escapeHtml(subnet.cidr),isIpAddressGridPaginated?'<span class="ipam-result-text">Page '+(ipAddressGridPage+1)+' of '+ipAddressGridPageCount+'</span><button type="button" data-action="show-previous-ip-address-grid-page" '+(ipAddressGridPage===0?'disabled':'')+'>Previous</button><button type="button" data-action="show-next-ip-address-grid-page" '+(ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'')+'>Next</button>':[['1-32','.1–.32'],['33-64','.33–.64'],['65-128','.65–.128'],['129-192','.129–.192'],['193-254','.193–.254'],['all','Show All']].map(([id,label])=>'<button type="button" data-action="ip-range-'+id+'" class="'+(ipViewRange===id?'active':'')+'" aria-pressed="'+(ipViewRange===id)+'">'+label+'</button>').join(''),escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(s=>'<option value="'+s+'" '+(ipamStatusFilter===s?'selected':'')+'>'+(s==='All'?'All statuses':publicIpStatus(s))+'</option>').join(''),ipamAddressCards||'<p class="ipam-empty">No addresses to display for this range or filter.</p>',ipamAddressCount,isIpAddressGridPaginated?'page':'host range',escapeHtml(subnet.purpose||'Not assigned'),subnet.dhcpPool?renderInterfaceTemplate('ipam/dhcp-pool-count',[activeSubnetUtilisationSummary.dhcp])+`<div><strong>${activeSubnetUtilisationSummary.reservation}</strong><small>DHCP Reservation</small></div>`:'']);
             }
 
             return renderInterfaceTemplate("ipam/render-ipam-html-24",[activeIpamTab==='manage'?'':'hidden',ipamManageBlockFilter !== null ? renderInterfaceTemplate("ipam/render-ipam-html-7",[escapeHtml(ipamManageBlockFilter === '' ? 'Unassigned Networks' : (appState.subnets.find(s => String(s.id) === String(ipamManageBlockFilter))?.name || 'Selected IP Address Block'))]) : '',(() => {
@@ -4511,11 +4534,15 @@ function openIpModal(ip) {
     const primaryDevice = findDeviceUsingIp(ip);
     const deviceOwned = Boolean(primaryDevice || alloc.deviceId);
     const orphanedReservation = alloc.reservedForDeviceId && !getDeviceById(alloc.reservedForDeviceId);
-    openIpamModal(renderInterfaceTemplate("ipam/open-ip-modal-3",[escapeHtml(ip),escapeHtml(ip),deviceOwned ? renderInterfaceTemplate("ipam/open-ip-modal-1",[escapeHtml(ip),escapeHtml(primaryDevice?.name || alloc.hostname || alloc.deviceId)]) : poolAddress?'<div class="ipam-modal-explain">DHCP Pool: this address is documented for dynamic allocation. Edit the subnet to change the pool; no individual address is assigned.</div>':'<div class="ipam-modal-explain">Configure the selected address using the existing Available, Assigned and Reserved states.</div>',orphanedReservation ? renderInterfaceTemplate("ipam/open-ip-modal-2",[]) : '',deviceOwned ? 'disabled' : '',alloc.status === 'Available' ? 'selected' : '',alloc.status === 'Assigned' ? 'selected' : '',alloc.status === 'Reserved' ? 'selected' : '',escapeHtml(alloc.hostname || ''),deviceOwned ? 'disabled' : '',escapeHtml(alloc.notes || '')]));
+    openIpamModal(renderInterfaceTemplate("ipam/open-ip-modal-3",[escapeHtml(ip),escapeHtml(ip),deviceOwned ? renderInterfaceTemplate("ipam/open-ip-modal-1",[escapeHtml(ip),escapeHtml(primaryDevice?.name || alloc.hostname || alloc.deviceId)]) : poolAddress?'<div class="ipam-modal-explain">This address is within the documented DHCP pool. Record its address type or release an existing individual claim; this does not configure the DHCP server.</div>':'<div class="ipam-modal-explain">Configure the selected address using the existing Available, Static Address and Reserved states.</div>',orphanedReservation ? renderInterfaceTemplate("ipam/open-ip-modal-2",[]) : '',deviceOwned ? 'disabled' : '',alloc.status === 'Available' ? 'selected' : '',alloc.status === 'Assigned' ? 'selected' : '',alloc.status === 'Reserved' ? 'selected' : '',escapeHtml(alloc.hostname || ''),deviceOwned ? 'disabled' : '',escapeHtml(alloc.notes || '')]));
     const statusField=document.getElementById('ip-status');
     if(poolAddress){
         statusField.innerHTML=['Available','Assigned','DHCP Reservation'].map(status=>`<option value="${status}">${publicIpStatus(status)}${status==='Available'?' (release to DHCP Pool)':''}</option>`).join('');
-        statusField.value=alloc.status==='DHCP Reservation'?'DHCP Reservation':alloc.status==='Assigned'?'Assigned':'Available';
+        const subnet=appState.subnets.find(s=>isDhcpPoolAddress(s,ip));
+        if(effectiveIpStatus(subnet,ip)==='Unknown'){
+            statusField.insertAdjacentHTML('afterbegin','<option value="">Choose an address type</option>');
+            statusField.value='';statusField.required=true;
+        }else statusField.value=alloc.status==='DHCP Reservation'?'DHCP Reservation':alloc.status==='Assigned'?'Assigned':'Available';
         statusField.disabled=deviceOwned;
         document.getElementById('ip-hostname').disabled=deviceOwned;
         const warning=document.createElement('p');warning.className='device-help';warning.textContent=dhcpStaticWarning;statusField.after(warning);
@@ -11456,7 +11483,9 @@ void (async () => {
       const pool=appState.subnets.some(s=>isDhcpPoolAddress(s,ip));
       const notesOnly=previous&&record&&Object.keys({...previous,...record}).every(key=>key==='notes'||previous[key]===record[key]);
       if((pool||previous?.status==='DHCP Reservation')&&!previous?.deviceId&&!notesOnly){
-        if(!confirm('Confirm '+ip+': '+publicIpStatus(previous?.status||'Available')+' → '+publicIpStatus(record?.status||'Available')+'. '+(record?.status==='Assigned'?dhcpStaticWarning:'Release returns the address to the documented DHCP Pool; notes are retained.')))return false;
+        const consequence=record?.status==='Assigned'?dhcpStaticWarning:record?.status==='DHCP Reservation'
+          ?'Record a fixed DHCP reservation; this does not configure the DHCP server.':'Release returns the address to the documented DHCP Pool; notes are retained.';
+        if(!confirm('Confirm '+ip+': '+publicIpStatus(previous?.status||'Available')+' → '+publicIpStatus(record?.status||'Available')+'. '+consequence))return false;
         confirmation={confirmed:true,staticAcknowledged:record?.status==='Assigned'};
       }
       try {

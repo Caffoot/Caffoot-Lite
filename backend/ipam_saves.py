@@ -37,7 +37,15 @@ def change_independent_allocation(connection, account_id, ip, record, *, expecte
         if record and record.get('status') == RESERVATION and record.get('reservedForDeviceId') and not any(d['id'] == record['reservedForDeviceId'] for d in state['devices']):
             raise ValueError('DHCP Reservation references an unavailable Device')
         special = bool(pool_networks(state,ip) or before and before.get('status') == RESERVATION)
-        if special and not (record and record.get('status') == 'Available' and not record.get('deviceId') and not record.get('reservedForDeviceId') and not (before or {}).get('status') == RESERVATION) and not (before and record and {key for key in set(before)|set(record) if before.get(key)!=record.get(key)} <= {'notes'}):
+        notes_only = bool(before and record and {key for key in set(before)|set(record)
+                                                 if before.get(key)!=record.get(key)} <= {'notes'})
+        def unclaimed(value):
+            return (not value or value.get('status') in (None, '', 'Available') and
+                    not value.get('deviceId') and not value.get('reservedForDeviceId') and
+                    STATIC_CONFIRMATION not in value)
+        note_only_available = bool(record and record.get('status') == 'Available' and
+                                   unclaimed(record) and unclaimed(before))
+        if special and not note_only_available and not notes_only:
             if before != expected or not isinstance(confirmation,dict) or confirmation.get('confirmed') is not True:
                 raise ValueError('Review and confirm this individual pool address before saving')
             if record and record.get('status') == 'Assigned' and confirmation.get('staticAcknowledged') is not True:
@@ -58,7 +66,7 @@ def change_independent_allocation(connection, account_id, ip, record, *, expecte
             raise ValueError("Device-linked IP assignments must be edited through the device")
         if record is not None and not record.get('deviceId'):
             record = dict(record)
-            if special and record.get('status') == 'Assigned':
+            if special and record.get('status') == 'Assigned' and not notes_only:
                 record[STATIC_CONFIRMATION] = True
             elif record.get('status') != 'Assigned' or not pool_networks(state,ip):
                 record.pop(STATIC_CONFIRMATION,None)

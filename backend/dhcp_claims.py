@@ -88,7 +88,7 @@ def reviewed_pool_rows(connection, account_id, state, previous, proposed):
                        allocation and allocation.get('reservedForDeviceId') and not any(d['id'] == allocation['reservedForDeviceId'] for d in state['devices']))
         if allocation and allocation.get('status') not in ('Available', 'Assigned', 'Reserved', RESERVATION):
             blocked = True
-        if owner and allocation.get('reservedForDeviceId') not in (None, '', owner['id']):
+        if owner and allocation and allocation.get('reservedForDeviceId') not in (None, '', owner['id']):
             blocked = True
         snapshots = []
         for d in owners:
@@ -164,7 +164,13 @@ def require_address_review(state, previous, record, review):
     new = state['ipAllocations'].get(new_ip)
     changed = any(previous.get(k) != record.get(k) for k in ('primaryIp','ipReserved','dhcpReservation'))
     standalone = bool(new and new.get('status') == RESERVATION and not new.get('deviceId'))
-    pool_static = bool(new_ip and pool_networks(state,new_ip) and not record.get('dhcpReservation'))
+    in_documented_pool = bool(new_ip and pool_networks(state,new_ip))
+    pool_static = in_documented_pool and not record.get('dhcpReservation')
+    if changed and in_documented_pool and new:
+        if new.get('status') not in (None, '', 'Available', 'Assigned', 'Reserved', RESERVATION):
+            raise ValueError('Resolve the unrecognised recorded address status before claiming it')
+        if old_ip != new_ip and record.get('dhcpReservation') and new.get('status') in ('Assigned', 'Reserved'):
+            raise ValueError('Choose an eligible DHCP Reservation address, not an existing static or ordinary Reserved claim')
     needs_review = (changed and (previous.get('dhcpReservation') or record.get('dhcpReservation') or pool_static or old and old.get(STATIC_CONFIRMATION))) or standalone
     if not needs_review:
         return

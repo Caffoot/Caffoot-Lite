@@ -34,6 +34,59 @@ async function checkDhcpReservations({page,context,address}) {
   assert.match(subnetCsv,/"DHCP Reservation","DHCP Pool"/);
   assert.ok(subnetCsv.split('\r\n').some(row=>row.includes('"10.0.10.0/24"')&&row.endsWith(',"1","9"')));
   assert.equal(summary.assigned+summary.reserved+summary.reservation+summary.dhcp+summary.available,254);
+  // Exercise all supported CIDRs with fictional in-memory display state only.
+  // Unknown historical records must not silently become Available or DHCP Pool.
+  const partitions=await page.evaluate(()=>{
+    const original=appState, results=[];
+    try{
+      for(let prefix=23;prefix<=30;prefix++){
+        const subnet={id:'count-test',kind:'network',cidr:'192.0.2.0/'+prefix,gateway:'192.0.2.1',
+          dhcpPool:{mode:'custom',from:'192.0.2.2',to:prefix===30?'192.0.2.2':'192.0.2.4'}};
+        appState={...original,devices:[],subnets:[subnet],ipAllocations:prefix===30
+          ?{'192.0.2.2':{status:'DHCP Reservation'}}
+          :{'192.0.2.2':{status:'Assigned',staticInDhcpPoolConfirmed:true},'192.0.2.3':{status:'DHCP Reservation'},'192.0.2.5':{status:'Reserved'}}};
+        const valid=calculateSubnetUtilisationSummary(subnet);
+        appState.ipAllocations['192.0.2.2']={status:'Historical status'};
+        if(prefix!==30)appState.ipAllocations['192.0.2.6']={status:'Historical status'};
+        const invalid=calculateSubnetUtilisationSummary(subnet);
+        results.push({prefix,valid,invalid,inPool:effectiveIpStatus(subnet,'192.0.2.2'),
+          outside:prefix===30?null:effectiveIpStatus(subnet,'192.0.2.6')});
+      }
+    }finally{appState=original;}
+    return results;
+  });
+  for(const {prefix,valid,invalid,inPool,outside} of partitions){
+    const capacity=2**(32-prefix)-2;
+    assert.equal(valid.capacity,capacity);
+    assert.equal(valid.assigned+valid.reserved+valid.reservation+valid.dhcp+valid.available,capacity);
+    assert.equal(valid.poolTotal,prefix===30?1:3);
+    assert.equal(invalid.poolTotal,valid.poolTotal);
+    assert.equal(invalid.unknown,prefix===30?1:2);
+    assert.equal(invalid.assigned+invalid.reserved+invalid.reservation+invalid.dhcp+invalid.available+invalid.unknown,capacity);
+    assert.equal(inPool,'Unknown');
+    if(outside!==null){assert.equal(outside,'Unknown');assert.equal(invalid.available,valid.available-1);}
+  }
+  const renderedHistory=await page.evaluate(()=>{
+    const original=appState.ipAllocations;
+    try{
+      appState.ipAllocations={...original,'10.0.10.103':{status:'Historical status'}};
+      renderContent();
+      const card=[...document.querySelectorAll('.ipam-address-card')].find(e=>e.textContent.includes('10.0.10.103'));
+      return {text:card?.textContent,classes:card?.className,warning:document.querySelector('#ipam-util .ipam-warning')?.textContent};
+    }finally{appState.ipAllocations=original;renderContent();}
+  });
+  assert.match(renderedHistory.text,/Unknown/);assert.doesNotMatch(renderedHistory.classes,/\b(?:available|dhcp-pool)\b/);
+  assert.match(renderedHistory.warning,/not counted as Available or dynamic pool addresses/);
+  const audit=await page.evaluate(()=>{
+    const change={kind:'IPAM',before:{status:'Assigned'},after:{status:'DHCP Reservation'}};
+    const rows=auditReadableRows('Status',change.before.status,change.after.status,change,false,['status']);
+    const unrelated=auditReadableRows('Status','Assigned','Available',{kind:'Device'},false,['status']);
+    return {rows,unrelated,original:change.before.status};
+  });
+  assert.match(audit.rows.join(''),/Static Address/);
+  assert.match(audit.rows.join(''),/DHCP Reservation/);
+  assert.match(audit.unrelated.join(''),/>Assigned</);
+  assert.equal(audit.original,'Assigned');
   const numbers=page.locator('#ipam-util .ipam-util-numbers');
   const explanation=page.locator('#ipam-util > .ipam-pool-explanation');
   assert.equal(await numbers.locator(':scope > div').count(),5);
@@ -114,6 +167,30 @@ async function checkDeviceAddressModes({page,context,address}){
   assert.equal((await state(page)).ipAllocations['10.0.10.165'].status,'Available');
   await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-assigned').check();await page.locator('#dev-subnet').selectOption('net-0');await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   d=(await state(page)).devices.find(x=>x.id===d.id);assert.equal(d.dhcpAssigned,true);assert.equal(d.primaryIp,'');assert.ok(!d.dhcpReservation);
-  console.log('#572 Device new fixed reservation, safe duplicate, explicit same-IP static conversion, reviewed release and dynamic DHCP Assigned passed.');
+  // Delete a fixed Device through its real Details action; cancellation must
+  // retain both records, then confirmation must release only the active link.
+  await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Deletion Device');
+  await page.locator('#dev-type').selectOption('Printer');await page.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();await page.locator('#dev-subnet').selectOption('net-0');
+  await page.locator('#dev-dhcp-reservation').check();await page.locator('#dev-ip').fill('10.0.10.166');
+  page.once('dialog',dialog=>dialog.accept());await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const deletionState=await state(page),deleting=deletionState.devices.find(x=>x.name==='Fictional Deletion Device');
+  await page.evaluate(id=>openDeviceDetailView(id),deleting.id);
+  const deleteButton=page.locator('.device-details-dialog [data-action="delete-device-from-details"]');
+  let dialogs=0;
+  const cancelRelease=async dialog=>{dialogs++;if(dialogs===1)await dialog.accept();else await dialog.dismiss();};
+  page.on('dialog',cancelRelease);await deleteButton.click();
+  await page.waitForFunction(()=>!document.querySelector('[data-action="delete-device-from-details"]').disabled);
+  page.off('dialog',cancelRelease);assert.equal(dialogs,2);
+  assert.deepEqual((await state(page)).ipAllocations['10.0.10.166'],deletionState.ipAllocations['10.0.10.166']);
+  assert.ok((await state(page)).devices.some(x=>x.id===deleting.id));
+  const messages=[];
+  const acceptRelease=async dialog=>{messages.push(dialog.message());await dialog.accept();};
+  page.on('dialog',acceptRelease);await deleteButton.click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});page.off('dialog',acceptRelease);
+  assert.equal(messages.length,2);assert.match(messages[1],/Released address returns to the documented DHCP Pool/);
+  const afterDelete=await state(page);assert.ok(!afterDelete.devices.some(x=>x.id===deleting.id));
+  assert.equal(afterDelete.ipAllocations['10.0.10.166'].status,'Available');
+  console.log('#572 Device new fixed reservation, safe duplicate, explicit same-IP static conversion, reviewed release, dynamic DHCP Assigned and reviewed deletion passed.');
 }
 module.exports.checkDeviceAddressModes=checkDeviceAddressModes;

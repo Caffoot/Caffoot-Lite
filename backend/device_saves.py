@@ -366,13 +366,24 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 if old_allocation.get("reservedForDeviceId") == device_id:
                     old_allocation["reservedForDeviceId"] = ""
         if new_ip and not is_basic_address(record) and feature_enabled(connection, "IPAM"):
+            in_pool = bool(pool_networks(candidate, new_ip))
+            address_changed = any(previous.get(k) != record.get(k)
+                                  for k in ("primaryIp", "ipReserved", "dhcpReservation"))
+            if in_pool and not address_changed:
+                # Never infer fixed/static intent from an unrelated Device edit.
+                existing = allocations.get(new_ip)
+                if (not existing or existing.get("deviceId") != device_id or
+                        existing.get("status") != expected_status(record) or
+                        (existing.get("status") == "Assigned" and existing.get(STATIC_CONFIRMATION) is not True)):
+                    raise ValueError("Resolve the recorded in-pool address explicitly before changing it")
             allocation = allocations.setdefault(new_ip, {
                 "status": "Assigned", "deviceId": "", "hostname": "", "notes": ""
             })
             allocation["deviceId"] = device_id
             allocation["status"] = expected_status(record)
-            if pool_networks(candidate,new_ip) and allocation["status"] == "Assigned":
-                allocation[STATIC_CONFIRMATION] = True
+            if in_pool and allocation["status"] == "Assigned":
+                if address_changed:
+                    allocation[STATIC_CONFIRMATION] = True
             else:
                 allocation.pop(STATIC_CONFIRMATION, None)
             allocation["hostname"] = record["name"]

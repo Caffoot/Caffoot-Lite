@@ -176,6 +176,14 @@ async function checkStock({page, context, address}) {
   const workstation = beforeRegistration.items.find(row => row.model === 'Fictional Workstation');
   assert.ok(workstation);
   assert.equal(workstation.balances.readyToIssue, 1);
+  const beforePool=await state(page),previous=beforePool.subnets.find(s=>s.id==='net-0');
+  const pool={...previous,dhcpPool:{mode:'custom',from:'10.0.10.100',to:'10.0.10.110'}};
+  const poolResult=await context.request.post(address+'/api/ipam/subnets/save',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{
+      changes:[{collection:'subnets',id:previous.id,expected:previous,record:pool}],
+      expectedVlans:beforePool.vlans.filter(v=>Number(v.vlanId)===Number(previous.vlan))}});
+  assert.equal(poolResult.status(),200,await poolResult.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   const inventoryBefore = await state(page);
   await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
   const editor = page.locator('#device-editor-form');
@@ -189,6 +197,21 @@ async function checkStock({page, context, address}) {
   assert.equal(await editor.locator('#dev-model').inputValue(), 'Fictional Workstation');
   assert.deepEqual(await stock(), beforeRegistration);
   assert.deepEqual((await state(page)).devices, inventoryBefore.devices);
+  await editor.locator('#dev-name').fill('Fictional Stock DHCP Workstation');
+  await editor.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();
+  await editor.locator('#dev-subnet').selectOption('net-0');
+  await editor.locator('#dev-dhcp-reservation').check();await editor.locator('#dev-ip').fill('10.0.10.105');
+  page.once('dialog',dialog=>dialog.accept());
+  const registration=page.waitForResponse(r=>r.url()===address+'/api/it-assets/register-device'&&r.request().method()==='POST');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  assert.equal((await registration).status(),200);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const registered=await state(page),device=registered.devices.find(d=>d.name==='Fictional Stock DHCP Workstation');
+  assert.ok(device);assert.equal(device.dhcpReservation,true);assert.equal(device.primaryIp,'10.0.10.105');
+  assert.equal(registered.ipAllocations[device.primaryIp].deviceId,device.id);
+  assert.equal(registered.ipAllocations[device.primaryIp].status,'DHCP Reservation');
+  assert.equal((await stock()).items.find(row=>row.id===workstation.id).balances.readyToIssue,0);
 }
 
 async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
