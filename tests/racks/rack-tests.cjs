@@ -455,8 +455,67 @@ async function checkRackNavigation(page, rackId) {
   assert.deepEqual(savedRecords(await state(page)), before);
 }
 
+async function checkRackViewport({page,context,address}) {
+  for(const heightU of [12,18]) {
+    const record={id:'viewport-'+heightU,name:'Fictional '+heightU+'U Cabinet',heightU,location:'Office'};
+    await post(context,address,'/api/inventory/record/save',{collection:'racks',id:record.id,record});
+  }
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  for(const [width,height] of [[1440,950],[1280,800],[390,844]])for(const theme of ['light','dark'])for(const face of ['front','rear'])for(const units of [12,18,42]) {
+    await page.setViewportSize({width,height});await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    await openRack(page,units===42?'rack-0':'viewport-'+units,face);
+    const pane=page.locator('[data-rack-scroll="true"]');
+    const metrics=await pane.evaluate(e=>({height:e.clientHeight,content:e.scrollHeight,max:parseFloat(getComputedStyle(e).maxHeight),overflow:e.dataset.rackScrollable,below:e.dataset.moreBelow,unit:e.querySelector('.rack-empty')?.getBoundingClientRect().height}));
+    assert.equal(metrics.max,Math.max(width<=700?310:350,height-48));
+    assert.ok(metrics.height<=metrics.max+1);assert.equal(metrics.unit,40);
+    assert.equal(metrics.overflow,String(metrics.content-metrics.height>3));
+    if(units===12 || (units===18&&height===950))assert.ok(metrics.content<=metrics.height+1,'Short elevation fits naturally');
+    if(units===42)assert.equal(metrics.overflow,'true');
+    await pane.focus();await page.keyboard.press('End');
+    await page.waitForFunction(()=>{const e=document.querySelector('[data-rack-scroll="true"]');return e.scrollHeight-e.clientHeight-e.scrollTop<4&&e.dataset.moreBelow==='false';});
+    assert.equal(await pane.getAttribute('data-more-below'),'false');
+    const scroll=await pane.evaluate(e=>e.scrollTop);
+    await page.evaluate(()=>renderRackViewPreservingScrollPosition());
+    assert.ok(Math.abs(await pane.evaluate(e=>e.scrollTop)-scroll)<=1);
+    console.log('Rack viewport',JSON.stringify({width,viewportHeight:height,theme,face,units,...metrics}));
+  }
+  // Exercise the existing drag listener at the viewport intersection, not just the pane's off-screen bottom.
+  await page.setViewportSize({width:1440,height:950});await openRack(page,'rack-0');
+  await page.evaluate(()=>{
+    const pane=document.querySelector('[data-rack-scroll="true"]');
+    window.scrollTo(0,Math.max(0,pane.getBoundingClientRect().top+scrollY-180));pane.scrollTop=200;
+  });
+  const pane=page.locator('[data-rack-scroll="true"]');
+  const before=await pane.evaluate(e=>e.scrollTop);
+  await page.evaluate(()=>{
+    const pane=document.querySelector('[data-rack-scroll="true"]'),source=document.querySelector('[data-rack-device]');
+    const box=pane.getBoundingClientRect(),from=source.getBoundingClientRect();
+    window.rackViewportTransfer=new DataTransfer();
+    source.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:window.rackViewportTransfer,clientX:from.x+20,clientY:from.y+5}));
+    pane.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:window.rackViewportTransfer,clientX:box.x+box.width/2,clientY:Math.min(box.bottom,innerHeight-24)-5}));
+  });
+  await page.waitForFunction(before=>document.querySelector('[data-rack-scroll="true"]').scrollTop>before+20,before);
+  await page.evaluate(()=>{
+    const pane=document.querySelector('[data-rack-scroll="true"]'),box=pane.getBoundingClientRect();
+    stopRackDragAutoScroll();pane.scrollTop=300;
+    pane.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:window.rackViewportTransfer,clientX:box.x+box.width/2,clientY:Math.max(box.top,0)+5}));
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-rack-scroll="true"]').scrollTop<280);
+  await page.evaluate(()=>{
+    document.querySelector('[data-rack-device]').dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:window.rackViewportTransfer}));delete window.rackViewportTransfer;
+  });
+  // A narrower height recalculates the overflow cue, and browser clamping remains intact.
+  await openRack(page,'viewport-18');await page.setViewportSize({width:1440,height:700});
+  await page.waitForFunction(()=>document.querySelector('[data-rack-scroll="true"]').dataset.rackScrollable==='true');
+  await page.setViewportSize({width:1440,height:950});
+  await page.waitForFunction(()=>document.querySelector('[data-rack-scroll="true"]').dataset.rackScrollable==='false');
+  console.log('Rack viewport and native drag autoscroll: bottom/top visible boundaries, resize, U1 keyboard and scroll preservation passed');
+}
+
 // Check the full Rack page, not the intentionally scrollable elevation or table.
-async function checkRackLayout({page, context, address}) {
+async function checkRackLayout(session) {
+  const {page,context,address}=session;
+  await checkRackViewport(session);
   // Reproduce #526 with the original 42U demonstration inventory and accessory contents.
   const rackId = 'rack-0';
   for (const face of ['front', 'rear']) for (const accessory of [
@@ -736,9 +795,11 @@ with sqlite3.connect(sys.argv[1]) as db:
 
 // Firefox and WebKit run the checks that depend on their native form controls.
 // Chromium also checks the remaining Rack interface, including print output.
-module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'});
+module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
   run(checkRacks, {profile: 'placement'})
     .then(() => run(checkRackLayout))
     .catch(error => {console.error(error); process.exitCode = 1;});
 }
+
+module.exports.checkRackViewport=checkRackViewport;

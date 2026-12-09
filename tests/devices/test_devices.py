@@ -78,6 +78,48 @@ class DeviceTests(unittest.TestCase):
                 save_inventory_setting(self.database,self.owner,field,[dict(key='fictional',label='x'*101)])
             self.assertEqual(list(self.database.iterdump()),before)
 
+    def test_switch_poe_saves_validation_permissions_and_audit_boundary(self):
+        from backend.audit_events import safe_device_differences
+        from backend.device_saves import validate_device_poe
+        for kind in ('Switch', 'Layer 3 Switch'):
+            for index, details in enumerate(({}, {'poeSupport': 'all'}, {'poeSupport': 'none'},
+                    {'poeSupport': 'some'}, {'portCount': '10', 'poeSupport': 'some', 'poePortCount': 3})):
+                identity = f'{kind}-{index}'
+                record = self.device(identity, type=kind, typeDetails=dict(details, legacyNote='Retain'))
+                self.assertEqual(record['typeDetails'], dict(details, legacyNote='Retain'))
+                revision = self.reserve(identity)
+                self.reject_unchanged(PermissionError, save_reserved_device, self.database, 2,
+                                      identity, revision, dict(record, typeDetails={'poeSupport': 'all'}))
+                save_reserved_device(self.database, self.owner, identity, revision, dict(record, notes='Changed'))
+        blank = self.device('blank-poe', type='Switch', typeDetails={'portCount': '24'})
+        blank_revision = self.reserve('blank-poe')
+        for details in ({'portCount': '24', 'poeSupport': None},
+                        {'portCount': '24', 'poePortCount': None}):
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'blank-poe', blank_revision, dict(blank, typeDetails=details))
+        original = self.device('poe', type='Switch', typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
+        revision = self.reserve('poe')
+        invalid = [{'poeSupport': 'unexpected'}, {'poeSupport': ''}, {'poeSupport': 'all', 'poePortCount': 8},
+                   {'poeSupport': 'none', 'poePortCount': 0}]
+        invalid += [dict(portCount='24', poeSupport='some', poePortCount=count)
+                    for count in (0, -1, 1.5, 8.0, True, '8', 24, 25, 9007199254740992)]
+        invalid += [dict(portCount=total, poeSupport='some', poePortCount=8)
+                    for total in ('', None, '7', '8', 8.5, True, 'not recorded')]
+        for details in invalid:
+            with self.subTest(details=details):
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      'poe', revision, dict(original, typeDetails=details))
+                self.reject_unchanged(ValueError, self.device, 'invalid', type='Switch', typeDetails=details)
+        self.reject_unchanged(ValueError, self.device, 'unrelated', type='Desktop', typeDetails={'poeSupport': 'all'})
+        # Unchanged historical values are preserved on ordinary edits, not silently repaired.
+        legacy = dict(original, typeDetails={'portCount': '10', 'poeSupport': 'legacy', 'poePortCount': -1})
+        validate_device_poe(dict(legacy, notes='Changed'), legacy)
+        self.assertEqual(safe_device_differences(original, dict(original, typeDetails={'poeSupport': 'none'})), {})
+        save_reserved_device(self.database, self.owner, 'poe', revision,
+                             dict(original, typeDetails={'portCount': '24', 'poeSupport': 'none'}))
+        self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']=='poe')
+                         ['typeDetails'], {'portCount': '24', 'poeSupport': 'none'})
+
     def test_reserved_edit_and_deletion(self):
         record = self.device()
         # Wrong owners, expired forms and stale revisions cannot replace a saved Device.

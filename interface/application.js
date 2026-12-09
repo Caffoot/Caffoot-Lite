@@ -1595,6 +1595,7 @@ function hierarchyValidateTypes(subnets) {
         }
         window.addEventListener('resize',()=>{
             revealActiveSectionTabs();
+            updateRackScrollHints();
             const selected=document.querySelector('.device-details-tab[aria-selected="true"]');
             if(selected)revealSectionTab(selected.parentElement,selected);
         });
@@ -1687,16 +1688,25 @@ function hierarchyValidateTypes(subnets) {
                 strip.scrollLeft=previousStrips[index]||0;
             });
             revealActiveSectionTabs(container);
+            rackScrollResizeObserver?.disconnect();
             const rackScroll = container.querySelector('[data-rack-scroll="true"]');
             if (rackScroll) {
-                const updateScrollHint = () => {
-                    rackScroll.dataset.moreBelow = String(rackScroll.scrollHeight - rackScroll.scrollTop - rackScroll.clientHeight > 3);
-                };
-                rackScroll.addEventListener('scroll', updateScrollHint, {passive:true});
-                updateScrollHint();
+                rackScroll.addEventListener('scroll', updateRackScrollHints, {passive:true});
+                rackScrollResizeObserver?.observe(rackScroll);
+                updateRackScrollHints();
             }
         }
 
+
+        // Measure the actual pane so short cabinets and resized windows have truthful cues.
+        function updateRackScrollHints() {
+            const pane = document.querySelector('[data-rack-scroll="true"]');
+            if (!pane) return;
+            pane.dataset.rackScrollable = String(pane.scrollHeight - pane.clientHeight > 3);
+            pane.dataset.moreBelow = String(pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3);
+        }
+        const rackScrollResizeObserver = typeof ResizeObserver === 'function'
+            ? new ResizeObserver(updateRackScrollHints) : null;
 
         // conservative repair planner. Never changes source data during preview.
         let inventoryIntegrityRepairPreview = null;
@@ -2337,7 +2347,7 @@ function hierarchyValidateTypes(subnets) {
                 }
             }
 
-            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',Number(currentRack.heightU) > 12 ? 'true' : 'false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Server Room'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not recorded'],['Physical rack height',currentRack.heightU+'U'],['Front mounted devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear mounted devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected face occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[positions.length,positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',ds.length,rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack name',currentRack.name],['Location',currentRack.location||'Not set'],['Rack type',currentRack.type||'Not recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
+            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Server Room'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not recorded'],['Physical rack height',currentRack.heightU+'U'],['Front mounted devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear mounted devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected face occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[positions.length,positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',ds.length,rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack name',currentRack.name],['Location',currentRack.location||'Not set'],['Rack type',currentRack.type||'Not recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
         }
 
         function changeRack(id) {
@@ -5412,8 +5422,9 @@ function openIpModal(ip) {
             const allKeys = [...keys, ...historical].filter(key=>!sharedStorage||!storageSummaryKeys.includes(key));
             const flags = new Set([...booleanDeviceDetailFields, ...getAvailableServerServiceFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(x=>x.key)]);
             const serviceKeys=new Set([...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map(x=>x.key));
-            const rows = allKeys.filter(key => !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
+            const rows = allKeys.filter(key => key==='poeSupport' || key!=='poePortCount' && !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
                 .map(key => {
+                    if(key==='poeSupport')return devicePoeDetailRows(device.type,details,field);
                     const value = details[key];
                     const display = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
                     return field(getDeviceDetailFieldLabel(key, device.type), display);
@@ -5957,7 +5968,7 @@ function openIpModal(ip) {
             if(!await settingsPersistenceBridge.save('installedSoftware')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);showToast('Could not save the change.','error');return;}
             openConfiguredSoftwareCatalogueManager();
         }
-        const deviceDetailFieldLabels = {"portCount":"Number of ports","networkCard":"Network card","networkConnection":"Network connection method","printerColour":"Printer colour type","printerDesign":"Printer design type","windowsLicence":"Windows licence","os":"Operating system","processor":"Processor","graphics":"Graphics card","memory":"Memory size","memoryUnit":"Memory unit","storage":"Storage size","storageUnit":"Storage unit","storageType":"Storage Type (Optional)","raid":"RAID type","driveCount":"Number of hard drives","handsetCount":"Number of handsets","powerOutlets":"UPS power outlets","serialPort":"UPS serial port","usbPort":"UPS USB port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
+        const deviceDetailFieldLabels = {poeSupport:'PoE Support',poePortCount:'Number of PoE Ports (Optional)',"portCount":"Number of ports","networkCard":"Network card","networkConnection":"Network connection method","printerColour":"Printer colour type","printerDesign":"Printer design type","windowsLicence":"Windows licence","os":"Operating system","processor":"Processor","graphics":"Graphics card","memory":"Memory size","memoryUnit":"Memory unit","storage":"Storage size","storageUnit":"Storage unit","storageType":"Storage Type (Optional)","raid":"RAID type","driveCount":"Number of hard drives","handsetCount":"Number of handsets","powerOutlets":"UPS power outlets","serialPort":"UPS serial port","usbPort":"UPS USB port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
         const deviceTypeDetailGroups = {
             'switch':'switch','router':'router','firewall':'network','print servers':'network',
             'printer':'printer','scanner':'printer',
@@ -6082,6 +6093,8 @@ function openIpModal(ip) {
         }
         function getDetailFieldsForDeviceType(type) {
             const group=deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
+            if(type==='Layer 3 Switch')return ['portCount','poeSupport','poePortCount',...getSoftwareFieldsForDeviceType(type)];
+            if(group==='switch')return ['portCount','poeSupport','poePortCount',...deviceDetailFieldProfiles.switch.filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
             if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)),...getSoftwareFieldsForDeviceType(type)];
             if(group==='server')return [...(type==='Server - Physical'?['storageType']:[]),...deviceDetailFieldProfiles.server.filter(k=>!legacyServerServiceFieldKeys.includes(k)),...getAvailableServerServiceFieldKeys(),...getSoftwareFieldsForDeviceType(type)];
             return [...(deviceDetailFieldProfiles[group] || []),...getSoftwareFieldsForDeviceType(type)];
@@ -6627,14 +6640,51 @@ function openIpModal(ip) {
             return '<div class="device-review-form-grid">'+keys.map(key=>{
                 const label=(deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]==='router'&&key==='networkConnection')?'WAN connection method':(getAvailableServerServiceCatalogueEntries().find(x=>x.key===key)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===key)?.label||deviceDetailFieldLabels[key]||key);
                 const value=values[key]??'';
+                if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poeSupport">PoE Support</label><select id="device-detail-poeSupport" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power over Ethernet (PoE) supplies power through network ports. Save removes any recorded PoE count unless Some Ports Support PoE is selected. Cancel or discard keeps the original record.</p></div>`;
+                if(key==='poePortCount')return `<div class="device-review-field" data-device-poe-count ${values.poeSupport==='some'?'':'hidden'}><label class="form-label" for="device-detail-poePortCount">Number of PoE Ports (Optional)</label><input id="device-detail-poePortCount" data-device-detail-field="poePortCount" type="number" min="1" step="1" ${values.poeSupport==='some'?'':'disabled'} value="${escapeHtml(String(value))}" aria-describedby="device-poe-count-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700"><p id="device-poe-count-help" class="device-review-quiet">Leave blank if unknown. An entered count must be a positive whole number below the recorded total number of ports.</p></div>`;
                 if(booleanDeviceDetailFields.has(key)||getAvailableServerServiceFieldKeys().includes(key)||getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) {
                     const tile = section === 'services' || section === 'installed';
                     return tile ? renderInterfaceTemplate("devices/render-device-detail-fields-1",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]) : renderInterfaceTemplate("devices/render-device-detail-fields-2",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]);
                 }
-                const choices=['storageType','raid'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value?[String(value)]:[])])]:deviceDetailFieldChoices[key];
-                if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${value===opt?'selected':''}>${escapeHtml(opt)}</option>`).join('')]);
+                const choices=['storageType','raid','portCount'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value!==''?[String(value)]:[])])]:deviceDetailFieldChoices[key];
+                if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${String(value)===opt?'selected':''}>${escapeHtml(opt)}</option>`).join('')]);
                 return renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),numericDeviceDetailFields.has(key)?'number':'text',numericDeviceDetailFields.has(key)?'min="0" step="any"':'',escapeHtml(String(value))]);
             }).join('')+'</div>'+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
+        }
+        document.addEventListener('change',event=>{
+            if(event.target.id!=='device-detail-poeSupport')return;
+            const count=document.querySelector('[data-device-poe-count]');
+            if(count)count.hidden=event.target.value!=='some';
+            const input=document.getElementById('device-detail-poePortCount');
+            if(input)input.disabled=event.target.value!=='some';
+        });
+        function devicePoeDetailRows(type,details,field) {
+            if(!['Switch','Layer 3 Switch'].includes(type))return '';
+            const support=details.poeSupport;
+            const total=Number(details.portCount);
+            const knownTotal=/^\d+$/.test(String(details.portCount))&&Number.isSafeInteger(total)&&total>0;
+            const recordedCount=details.poePortCount;
+            const count=support==='none'?0:support==='all'&&knownTotal?total:
+                support==='some'&&Number.isSafeInteger(recordedCount)&&recordedCount>0&&knownTotal&&recordedCount<total?recordedCount:null;
+            return field('PoE Support',({none:'No PoE Ports',all:'All Ports Support PoE',some:'Some Ports Support PoE'})[support]||'Not Recorded')+
+                field('Number of PoE Ports',count===null?'Not Recorded':String(count))+
+                (knownTotal&&count!==null?field('Number of Non-PoE Ports',String(total-count)):'');
+        }
+        function prepareDevicePoeDetails(type,details) {
+            if(!['Switch','Layer 3 Switch'].includes(type))return true;
+            const support=details.poeSupport;
+            if(support && !['none','all','some'].includes(support)) {
+                showDeviceEditorFeedback('Select a valid PoE capability.','device-detail-poeSupport');return false;
+            }
+            if(support==='some'&&String(details.poePortCount??'').trim()!=='') {
+                const raw=String(details.poePortCount).trim(),total=Number(details.portCount),count=Number(raw);
+                if(!/^\d+$/.test(raw)||!Number.isSafeInteger(count)||count<1||!/^\d+$/.test(String(details.portCount))||!Number.isSafeInteger(total)||total<1||count>=total) {
+                    showDeviceEditorFeedback('Enter a positive whole PoE count below a known total number of ports, or leave the count blank.','device-detail-poePortCount');return false;
+                }
+                details.poePortCount=count;
+            }else delete details.poePortCount;
+            if(!support)delete details.poeSupport;
+            return true;
         }
         // Offline, device-type-aware platform suggestions. Names are not version claims.
         const platformOptionsByDeviceGroup = Object.freeze({
@@ -7192,6 +7242,8 @@ function openIpModal(ip) {
             captureSoftwarePlatformFields();
             captureDeviceStorageValues();
             document.querySelectorAll('[data-device-detail-field]').forEach(el=>{
+                if(el.dataset.deviceDetailField==='portCount'&&
+                    ((el.value===''&&deviceDetailFormValues.portCount==null)||String(deviceDetailFormValues.portCount)===el.value))return;
                 deviceDetailFormValues[el.dataset.deviceDetailField]=el.type==='checkbox'?el.checked:el.value;
             });
             if (document.getElementById('dev-type')?.value === 'Server - Physical' &&
@@ -8125,7 +8177,7 @@ function openIpModal(ip) {
             const known = new Set([...Object.values(deviceDetailFieldProfiles).flat(), ...legacySoftwareFieldKeys,
                 ...legacyServerServiceFieldKeys, ...getAvailableServerServiceFieldKeys(),
                 ...getConfiguredSoftwareCatalogueFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(item=>item.key),
-                'softwarePlatform','softwareVersion','windowsLicence']);
+                'softwarePlatform','softwareVersion','windowsLicence','poeSupport','poePortCount']);
             const allowed = new Set([...getDetailFieldsForDeviceType(newType),'os']);
             if (['computer','server'].includes(deviceTypeDetailGroups[String(newType||'').toLowerCase().trim()])) {
                 allowed.add('softwarePlatform'); allowed.add('softwareVersion'); allowed.add('windowsLicence');
@@ -8291,6 +8343,7 @@ function openIpModal(ip) {
                 return showToast('Invalid device status.', 'error');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
+            if(!prepareDevicePoeDetails(type,typeDetails))return;
             // #164: Optional VM allocations must be whole, positive numbers when supplied.
             // Historical imports may omit these fields and remain unchanged.
             if (isVirtualServer) {
@@ -9509,6 +9562,7 @@ function openIpModal(ip) {
             renderContent();
             const next = document.querySelector('[data-rack-scroll="true"]');
             if (next) next.scrollTop = scrollTop;
+            updateRackScrollHints();
         }
         // drag near the top/bottom of the rack viewport to scroll its
         // contents, not the surrounding page. Never alter rack placement rules.

@@ -51,6 +51,32 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def raw(self, value=None):
         return json.dumps(self.backup if value is None else value).encode()
 
+    def test_optional_switch_details_import_and_sqlite_recovery(self):
+        # The historical import keeps optional details; it is not a new JSON export.
+        details = [{}, {'portCount': '10', 'legacyNote': 'Keep fictional detail'},
+                   {'poeSupport': 'all'}, {'portCount': '24', 'poeSupport': 'none'},
+                   {'poeSupport': 'some'},
+                   {'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8}]
+        self.backup['devices'] = [dict(id=f'switch-{index}', name=f'Fictional switch {index}',
+            type=device_type, mountType='Desktop', location='Office', primaryIp='',
+            typeDetails=copy.deepcopy(value))
+            for index, (device_type, value) in enumerate(
+                (kind, value) for kind in ('Switch', 'Layer 3 Switch') for value in details)]
+        expected = [item['typeDetails'] for item in self.backup['devices']]
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(self.database)['devices']], expected)
+        # Exercise SQLite serialisation and a separate restored database, not just an in-memory copy.
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / 'inventory.sqlite3'
+            with closing(sqlite3.connect(destination)) as backup:
+                self.database.backup(backup)
+            with closing(sqlite3.connect(destination)) as restored:
+                initialise_database(restored)
+                self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+                self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(restored)['devices']], expected)
+
     def test_import_format_and_integrity_gates(self):
         # Untrusted JSON must be rejected before a draft or database write is possible.
         malformed = [b'[]', b'{', b'{"devices":[],"devices":[]}', b'{"__proto__":{}}', b'{"x":NaN}']

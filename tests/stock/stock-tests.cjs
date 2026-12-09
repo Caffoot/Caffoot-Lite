@@ -191,4 +191,76 @@ async function checkStock({page, context, address}) {
   assert.deepEqual((await state(page)).devices, inventoryBefore.devices);
 }
 
-if (require.main === module) run(checkStock).catch(error => {console.error(error); process.exitCode = 1;});
+async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
+  const labels={registered:'Device Registered',issued:'Equipment Issued',reassigned:'Device Reassigned',returned:'Equipment Returned',readiness_changed:'Equipment Prepared',written_off:'Equipment Written Off'};
+  for(const id of ['history-device','physical-history','poe-switch','department-device']) {
+    const response=await context.request.get(address+'/api/equipment/assignments?deviceId='+id);
+    assert.equal(response.status(),200);const data=await response.json();
+    for(const width of [1440,390])for(const theme of ['light','dark']) {
+      await page.setViewportSize({width,height:width===390?844:950});await page.evaluate(theme=>caffootSetTheme(theme),theme);
+      await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);selectDeviceDetailsTab('assigned');},id);
+      const panel=page.locator('#device-details-panel-assigned');await panel.locator('.assignment-bar').waitFor();
+      const region=panel.getByRole('region',{name:'Equipment Movement History',exact:true});
+      if(!data.stockHistory.length)assert.equal(await region.count(),0);
+      else {
+        assert.deepEqual(await region.locator('th').allTextContents(),['Date','Movement','Device / Equipment','Quantity','Recorded By']);
+        assert.deepEqual(await region.locator('tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells).map(c=>c.textContent))),
+          data.stockHistory.map(item=>[new Date(item.date).toLocaleDateString('en-GB'),labels[item.kind]||'Equipment Movement',item.name,String(item.quantity),item.actor]));
+        assert.equal(await region.locator('th[scope="col"]').count(),5);
+        await region.focus();await page.keyboard.press('ArrowRight');
+        assert.ok(await region.evaluate(e=>document.activeElement===e));
+        if(await region.evaluate(e=>e.scrollWidth>e.clientWidth))await page.waitForFunction(()=>document.querySelector('[aria-label="Equipment Movement History"]').scrollLeft>0);
+        if(process.env.CAFFOOT_AXE_SOURCE) {
+          await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE});
+          const result=await page.evaluate(()=>axe.run('[aria-label="Equipment Movement History"]',{runOnly:['color-contrast']}));
+          assert.deepEqual(result.violations,[]);assert.deepEqual(result.incomplete,[]);
+        }
+      }
+      // Physical custody and department tables still use the original headings.
+      if(data.history.length)assert.match(await panel.innerText(),/Physical Assignment History/);
+      if(data.departmentChanges.length)assert.deepEqual(await panel.locator('table').filter({has:page.getByRole('columnheader',{name:'Department',exact:true})}).locator('th').allTextContents(),['Department','Date / Time','Change','Recorded By']);
+      await page.evaluate(()=>closeModal(true));
+    }
+  }
+  // Exercise all published labels, escaping and source order without changing canonical data.
+  const endpoint='**/api/equipment/assignments?deviceId=poe-switch';
+  const original=await(await context.request.get(address+'/api/equipment/assignments?deviceId=poe-switch')).json();
+  const movements=[...Object.keys(labels),'unknown'].map((kind,i)=>({kind,date:'2026-12-01',name:'Historical <equipment> '+i,quantity:i+1,actor:'Fictional <actor>'}));
+  await page.route(endpoint,route=>route.fulfill({json:{...original,stockHistory:movements}}));
+  await page.evaluate(()=>{openDeviceDetailView('poe-switch');selectDeviceDetailsTab('assigned');});
+  const region=page.getByRole('region',{name:'Equipment Movement History',exact:true});await region.waitFor();
+  assert.deepEqual(await region.locator('tbody tr td:nth-child(2)').allTextContents(),[...Object.values(labels),'Equipment Movement']);
+  assert.deepEqual(await region.locator('tbody tr td:nth-child(3)').allTextContents(),movements.map(m=>m.name));
+  assert.equal(await region.locator('equipment,actor').count(),0);
+  await page.evaluate(()=>closeModal(true));await page.unroute(endpoint);
+  const identities=JSON.parse(require('node:fs').readFileSync(require('node:path').join(tmp,'movement-sessions.json')));
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>switchTab('staff'));
+  await page.locator('[data-staff-action="staff-details"][data-id="'+identities.staffId+'"]').click();
+  const staff=page.locator('[data-equipment-staff]');await staff.locator('.staff-history-list').first().waitFor();
+  assert.equal(await staff.getByRole('region',{name:'Equipment Movement History',exact:true}).count(),0);
+  assert.ok(await staff.locator('.staff-history-list').count()>0);
+  for(const name of ['movement-reader','movement-denied']) {
+    const restricted=await browser.newContext({ignoreHTTPSErrors:true});
+    await restricted.addCookies([{name:identities.cookie,value:identities[name],url:address}]);
+    const result=await restricted.request.get(address+'/api/equipment/assignments?deviceId=history-device');
+    assert.equal(result.status(),name==='movement-reader'?200:403);
+    if(name==='movement-reader') {
+      const data=await result.json();assert.equal(data.canAssign,false);assert.equal(data.canReturn,false);
+      const view=await restricted.newPage();
+      await view.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//,route=>route.abort());
+      await view.goto(address+'/inventory');await view.locator('#app[aria-busy="false"]').waitFor();
+      await view.evaluate(()=>{switchTab('devices');openDeviceDetailView('history-device');selectDeviceDetailsTab('assigned');});
+      const panel=view.locator('#device-details-panel-assigned');await panel.getByRole('region',{name:'Equipment Movement History',exact:true}).waitFor();
+      assert.equal(await panel.locator('button').count(),0);
+    }
+    await restricted.close();
+  }
+  console.log('Device movements: canonical ordinary/physical return, empty, source order, labels, escaped history, mobile keyboard scrolling, both themes and scoped contrast passed');
+}
+async function prepareSwitchMovements(session) {
+  session.python(require('node:fs').readFileSync(require('node:path').join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
+}
+
+if (require.main === module) run(checkStock).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+
+module.exports.checkDeviceMovementHistory=checkDeviceMovementHistory;

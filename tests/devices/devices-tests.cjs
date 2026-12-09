@@ -875,11 +875,130 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await page.locator('#dev-rack-id').inputValue(), '');
 }
 
+async function checkSwitchPoe({page,context,address}) {
+  const save=async()=>{
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  };
+  const close=async()=>{
+    await page.evaluate(()=>closeModal(true));
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  };
+  const open=async id=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await page.locator('#device-editor-form').waitFor();
+    await page.locator('#device-form-tab-hardware').click();
+  };
+  const saved=async id=>(await state(page)).devices.find(d=>d.id===id);
+  for(const id of ['poe-switch','layer-switch']) {
+    const original=await saved(id);
+    await open(id);
+    assert.equal(await page.locator('#device-detail-portCount').inputValue(),original.typeDetails.portCount);
+    const hardware=await page.locator('#device-detail-fields-panel [data-device-detail-field]').evaluateAll(fields=>fields.map(f=>f.dataset.deviceDetailField));
+    assert.deepEqual(hardware.slice(0,3),['portCount','poeSupport','poePortCount']);
+    if(id==='layer-switch')assert.deepEqual(hardware,['portCount','poeSupport','poePortCount']);
+    const support=page.locator('#device-detail-poeSupport'),count=page.locator('#device-detail-poePortCount');
+    assert.equal(await support.inputValue(),'');
+    assert.equal(await count.isVisible(),false);
+    await support.selectOption('some');await count.fill('3');
+    await support.selectOption('all');assert.equal(await count.isVisible(),false);
+    await support.selectOption('some');assert.equal(await count.inputValue(),'3');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    assert.deepEqual(await saved(id),original);
+    await open(id);await support.selectOption('some');await count.fill('3');
+    await save();
+    assert.equal((await saved(id)).typeDetails.poePortCount,3);
+    assert.equal((await saved(id)).typeDetails.legacyNote,'Preserve');
+    await open(id);
+    await page.locator('#device-detail-portCount').selectOption('4');
+    await count.fill('4');
+    const before=await saved(id);
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await page.waitForFunction(()=>document.getElementById('device-detail-poePortCount').getAttribute('aria-invalid')==='true');
+    assert.match(await page.locator('[data-device-editor-feedback]').innerText(),/positive whole PoE count/);
+    assert.deepEqual(await saved(id),before);
+    for(const invalid of ['-1','1.5','9007199254740992']) {
+      await count.fill(invalid);
+      await page.locator('button[form="device-editor-form"][type="submit"]').click();
+      assert.deepEqual(await saved(id),before);
+    }
+    await count.fill('2');await save();
+    // Capability changes remove obsolete counts only on Save.
+    await open(id);await support.selectOption('none');await save();
+    assert.equal((await saved(id)).typeDetails.poeSupport,'none');
+    assert.equal(Object.hasOwn((await saved(id)).typeDetails,'poePortCount'),false);
+    await open(id);await support.selectOption('all');await save();
+    await page.evaluate(id=>{openDeviceDetailView(id);selectDeviceDetailsTab('hardware');},id);
+    const text=await page.locator('#device-details-panel-hardware').innerText();
+    assert.match(text,/All Ports Support PoE/);assert.match(text,/Number of Non-PoE Ports/);
+    await close();
+    await page.evaluate(id=>duplicateDevice(id),id);await page.locator('#device-editor-form').waitFor();
+    await page.locator('#dev-name').fill('Fictional duplicate '+id);await save();
+    const duplicate=(await state(page)).devices.find(d=>d.name==='Fictional duplicate '+id);
+    assert.equal(duplicate.typeDetails.poeSupport,'all');assert.equal(duplicate.typeDetails.portCount,'4');
+  }
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  // An absent legacy total stays absent after an ordinary edit and after recording unknown capability.
+  const record={id:'unknown-ports',name:'Fictional Unknown Ports',type:'Switch',mountType:'Desktop',location:'Office',primaryIp:'',status:'Active',typeDetails:{legacyNote:'Unknown total'}};
+  const created=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+  assert.equal(created.status(),200,await created.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await open(record.id);await page.locator('#device-form-tab-notes').click();await page.locator('#dev-notes').fill('Preserve missing total');await save();
+  assert.equal(Object.hasOwn((await saved(record.id)).typeDetails,'portCount'),false);
+  for(const capability of ['some','all','none','']) {
+    await open(record.id);await page.locator('#device-detail-poeSupport').selectOption(capability);await save();
+    const details=(await saved(record.id)).typeDetails;
+    assert.equal(Object.hasOwn(details,'portCount'),false);assert.equal(Object.hasOwn(details,'poePortCount'),false);
+    await page.evaluate(id=>{openDeviceDetailView(id);selectDeviceDetailsTab('hardware');},record.id);
+    const text=await page.locator('#device-details-panel-hardware').innerText();
+    assert.match(text,capability==='none'?/No PoE Ports/:capability==='all'?/All Ports Support PoE/:capability==='some'?/Some Ports Support PoE/:/Not Recorded/);
+    assert.equal(text.includes('Number of Non-PoE Ports'),false);
+    await close();
+  }
+  for(const total of [null,0]) {
+    const legacy={...record,id:'legacy-total-'+String(total),name:'Fictional Legacy Total '+String(total),typeDetails:{portCount:total}};
+    const response=await context.request.post(address+'/api/devices/create',{headers,data:{record:legacy}});
+    assert.equal(response.status(),200,await response.text());
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await open(legacy.id);
+    assert.equal(await page.locator('#device-detail-portCount').inputValue(),total===null?'':'0');
+    await page.locator('#device-form-tab-notes').click();await page.locator('#dev-notes').fill('Keep historical total');await save();
+    assert.equal((await saved(legacy.id)).typeDetails.portCount,total);
+  }
+  for(const id of ['poe-switch','layer-switch'])for(const width of [1440,390])for(const theme of ['light','dark']) {
+    await page.setViewportSize({width,height:width===390?844:950});
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);await open(id);
+    await page.locator('#device-detail-poeSupport').selectOption('some');
+    await page.locator('#device-detail-poePortCount').fill('2');
+    assert.ok(await page.locator('#device-detail-poePortCount').isVisible());
+    const panel=page.locator('#device-detail-fields-panel');
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    if(process.env.CAFFOOT_AXE_SOURCE) {
+      await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE});
+      const result=await page.evaluate(()=>axe.run('#device-detail-fields-panel',{runOnly:['color-contrast']}));
+      assert.deepEqual(result.violations,[]);assert.deepEqual(result.incomplete,[]);
+    }
+    await close();
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await open('visual-device-4');assert.equal(await page.locator('#device-detail-poeSupport').count(),0);await close();
+  console.log('Switch PoE: both types, legacy/unknown totals, draft/discard, save/reopen, duplicate, validation, responsive themes and scoped contrast passed');
+}
+async function prepareSwitchMovements(session) {
+  session.python(require('node:fs').readFileSync(path.join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
+}
+
 module.exports.runNative = () => run(checkNativeDevices);
-if (require.main === module) run(checkDevices).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDevices).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 
 module.exports.checkServerSoftwareQuickAdd=checkServerSoftwareQuickAdd;
 
 module.exports.checkServerQuickAddContrast=checkServerQuickAddContrast;
+
+module.exports.checkSwitchPoe=checkSwitchPoe;
+module.exports.prepareSwitchMovements=prepareSwitchMovements;

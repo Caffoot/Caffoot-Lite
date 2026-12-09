@@ -42,6 +42,40 @@ def _is_vm(record):
     return bool(record.get("isVirtual")) or record.get("type") in ("Server - Virtual", "Virtual Machine")
 
 
+def validate_device_poe(record, previous=None):
+    """Check changed PoE details without rewriting historical or imported records."""
+    details = record.get('typeDetails') if isinstance(record.get('typeDetails'), dict) else {}
+    older = previous.get('typeDetails') if previous and isinstance(previous.get('typeDetails'), dict) else {}
+    keys = ('poeSupport', 'poePortCount')
+    if (previous is not None and record.get('type') == previous.get('type')
+            and all((key in details, type(details.get(key)), details.get(key)) ==
+                    (key in older, type(older.get(key)), older.get(key))
+                    for key in (*keys, 'portCount'))):
+        return
+    if not any(key in details for key in keys):
+        return
+    if record.get('type') not in ('Switch', 'Layer 3 Switch'):
+        if previous is not None and all(
+                (key in details, type(details.get(key)), details.get(key)) ==
+                (key in older, type(older.get(key)), older.get(key)) for key in keys):
+            return
+        raise ValueError('PoE details are only available for Switch and Layer 3 Switch.')
+    support = details.get('poeSupport')
+    if support not in ('none', 'all', 'some'):
+        raise ValueError('Select a valid PoE capability, or leave it Not Recorded.')
+    if 'poePortCount' not in details:
+        return
+    if support != 'some':
+        raise ValueError('A recorded PoE count requires Some Ports Support PoE.')
+    count, total = details['poePortCount'], details.get('portCount')
+    # Existing port choices are strings; a PoE count is stored as an integer.
+    if isinstance(total, str) and total.isascii() and total.isdigit():
+        total = int(total)
+    if (type(count) is not int or not 0 < count <= 9007199254740991
+            or type(total) is not int or not 0 < total <= 9007199254740991 or count >= total):
+        raise ValueError('Enter a positive whole PoE count below a known total number of ports, or leave the count blank.')
+
+
 def _hosting_enabled(record):
     details = record.get("typeDetails")
     return ((isinstance(details, dict) and details.get("serverService_Hypervisor") is True)
@@ -252,6 +286,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         record = prepare_device_address(connection, account_id, record, previous)
         record = prepare_device_dhcp(connection, account_id, record, previous, candidate)
         validate_device_storage(record, previous)
+        validate_device_poe(record, previous)
         changed = {key for key in set(previous) | set(record)
                    if previous.get(key) != record.get(key)}
         if changed.intersection({"primaryIp", "ipReserved"}) and (is_basic_address(previous) or is_basic_address(record)) and not can_access(connection, account_id, "Devices", edit=True):
@@ -397,6 +432,7 @@ def create_device_in_transaction(connection, account_id, record):
     record = prepare_device_rack_fields(connection, record)
     record = prepare_device_address(connection, account_id, record)
     validate_device_storage(record)
+    validate_device_poe(record)
     if record.get("primaryIp") and not is_basic_address(record) and not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required for managed address changes")
     if (record.get("rackId") or record.get("mountType") == "Rack Mounted") and not can_access(
