@@ -298,6 +298,37 @@ def read_profile_photo(connection, actor_id, target_id=None):
     ).fetchone()
 
 
+# Only contextual readers that have already checked the Staff/ticket audience
+# may use this projection. Do not use it for arbitrary client account IDs.
+_CONTEXT_PHOTO_FROM = """
+    FROM account_profiles profile JOIN accounts account ON account.id=profile.account_id
+    JOIN staff_members staff ON staff.account_id=account.id
+    WHERE account.active=1 AND staff.active=1 AND profile.photo_data IS NOT NULL
+"""
+
+
+def context_photo_available_sql(account_expression):
+    """Build an EXISTS expression using a fixed, server-owned account reference."""
+    return f"EXISTS(SELECT 1 {_CONTEXT_PHOTO_FROM} AND account.id={account_expression})"
+
+
+def context_photo_available(connection, account_id):
+    return bool(connection.execute(
+        "SELECT " + context_photo_available_sql("?"), (account_id,)
+    ).fetchone()[0])
+
+
+def read_context_profile_photo(connection, account_id):
+    """Read a current photograph only after the caller authorised its context."""
+    row = connection.execute(
+        "SELECT profile.photo_mime,profile.photo_data " + _CONTEXT_PHOTO_FROM + " AND account.id=?",
+        (account_id,),
+    ).fetchone()
+    if row is None:
+        raise LookupError("Photo not found.")
+    return row
+
+
 def remove_profile_photo(connection, actor_id, target_id=None):
     target_id = actor_id if target_id is None else target_id
     connection.execute("BEGIN IMMEDIATE")

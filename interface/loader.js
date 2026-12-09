@@ -46,6 +46,21 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+// A contextual image is decorative; keep the recorded name and initials even
+// if the image is missing, removed or no longer authorised.
+function contextualProfileAvatar(name, photoUrl, initial) {
+    const letter = initial || Array.from(String(name || '').trim())[0] || '?';
+    return '<span class="initial context-profile-avatar" aria-hidden="true"><span>' +
+        escapeHtml(letter) + '</span>' + (photoUrl ?
+        '<img data-context-profile-photo alt="" loading="lazy" src="' + escapeHtml(photoUrl) + '">' : '') + '</span>';
+}
+document.addEventListener('load', event => {
+    if (event.target.matches?.('img[data-context-profile-photo]')) event.target.classList.add('loaded');
+}, true);
+document.addEventListener('error', event => {
+    if (event.target.matches?.('img[data-context-profile-photo]')) event.target.remove();
+}, true);
+
 function renderInterfaceTemplate(name, values = []) {
     if (!interfaceTemplates.has(name)) throw new Error('Missing interface template: ' + name);
     const template = interfaceTemplates.get(name).replace(/<!-- interface-include:([^ ]+) -->/g, (_, child) => {

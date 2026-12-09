@@ -613,3 +613,8 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
  .account-management-footer{padding:12px 16px;gap:12px}
  .account-management-modal .manage-meta .badge{white-space:normal}
 }
+
+/* Private contextual avatars retain initials beneath the image. */
+:is(#app,#modal-container) .context-profile-avatar {position:relative;overflow:hidden;flex:none;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:var(--theme-disabled,#e8f0f5);color:var(--muted);font-size:12px;font-weight:850;}
+:is(#app,#modal-container) .context-profile-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden;}
+:is(#app,#modal-container) .context-profile-avatar img.loaded {visibility:visible;}

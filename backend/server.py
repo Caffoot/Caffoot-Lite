@@ -42,7 +42,7 @@ from .device_catalogue import change_device_catalogue
 from .reset_inventory import reset_inventory
 from .service_desk import (read_ticket, read_ticket_assignment_choices, read_ticket_attachment,
                            read_ticket_categories, read_ticket_equipment_choices, read_ticket_list,
-                           read_ticket_software_choices, require_ticket, save_ticket_request)
+                           read_ticket_software_choices, read_ticket_photo, require_ticket, save_ticket_request)
 from .service_desk_access import linked_ticket_staff, ticket_scope_filter
 from .service_desk_reads import (acknowledge_conversation, conversation_read_proof,
                                  read_unread_counts)
@@ -92,7 +92,7 @@ from .device_assignments import (assignment_recipients, assignment_device_choice
 from .equipment_associations import read_equipment_associations, add_associated_equipment
 from .device_handovers import reassign_device
 from .staff_directory import (require_directory_access, list_directory,
-                               read_staff_member, read_department,
+                               read_staff_member, read_staff_photo, read_department,
                                save_staff_member, save_department, unique_directory_fields,
                                DuplicateStaffLoginUsername, StaleStaffEdit,
                                list_staff_department_choices)
@@ -1011,9 +1011,9 @@ class Handler(BaseHTTPRequestHandler):
                 or (collection not in ('tickets', 'report') and not reading)
                 or (collection == 'report' and scope != 'it')
                 or (collection == 'software' and scope == 'it')
-                or (reading and resource not in (None, 'messages', 'history', 'attachments', 'technicians'))
+                or (reading and resource not in (None, 'messages', 'history', 'attachments', 'technicians', 'creatorphoto', 'messagephoto'))
                 or (resource == 'technicians' and scope != 'it')
-                or (reading and bool(child_id) != (resource == 'attachments'))
+                or (reading and bool(child_id) != (resource in ('attachments', 'messagephoto')))
                 or (not reading and ticket_id and resource not in
                     ('messages', 'assign', 'hold', 'resume', 'close', 'reopen', 'priority', 'category', 'attachments', 'read'))
                 or (not reading and child_id and resource not in ('messages', 'attachments'))
@@ -1117,6 +1117,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = read_ticket_assignment_choices(connection, actor_id, ticket_id)
                 elif reading and resource == 'attachments':
                     result = read_ticket_attachment(connection, actor_id, scope, ticket_id, child_id)
+                elif reading and resource in ('creatorphoto', 'messagephoto'):
+                    result = read_ticket_photo(connection, actor_id, scope, ticket_id, child_id)
                 elif reading:
                     result = read_ticket(connection, actor_id, scope, ticket_id, resource)
                     if resource == 'messages':
@@ -1154,7 +1156,9 @@ class Handler(BaseHTTPRequestHandler):
                 notification = result.pop('notification', None)
                 if notification is not None:
                     queue_ticket_email(DB_PATH, PUBLIC_ORIGIN, ticket_id or result['id'], notification)
-            if reading and resource == 'attachments':
+            if reading and resource in ('creatorphoto', 'messagephoto'):
+                self.send_context_photo(result)
+            elif reading and resource == 'attachments':
                 filename, contents = result
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/octet-stream')
@@ -1251,14 +1255,26 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError) as exc:
             self.respond(400, {'error': str(exc)})
 
+    def send_context_photo(self, photo):
+        """Send an already authorised contextual profile image without caching."""
+        mime, data = photo
+        self.send_response(200)
+        self.send_header('Content-Type', mime)
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'private, no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(data)
+
     def handle_directory_request(self):
         """Protect directory reads and saves with the established request checks."""
         parsed = urlsplit(self.path)
         parts = parsed.path.strip('/').split('/')
         section = {'staff-members': 'Staff Members', 'departments': 'Departments'}.get(parts[1] if len(parts) > 1 else '')
         action = parts[3] if len(parts) == 4 else None
+        photo = self.command == 'GET' and section == 'Staff Members' and action == 'photo'
         if (section is None or len(parts) not in (2, 3, 4)
-                or (len(parts) == 4 and (self.command != 'POST' or action !=
+                or (len(parts) == 4 and not photo and (self.command != 'POST' or action !=
                     ('login' if section == 'Staff Members' else 'delete')))
                 or parsed.path.endswith('/') or (self.command == 'POST' and parsed.query)):
             self.respond(404, {'error': 'not found'})
@@ -1290,6 +1306,11 @@ class Handler(BaseHTTPRequestHandler):
                     parameters = parse_qs(parsed.query, keep_blank_values=True)
                     if set(parameters) - {'query', 'limit', 'offset'} or any(len(value) != 1 for value in parameters.values()):
                         raise ValueError('Invalid search parameters')
+                    if photo:
+                        if parameters or choices:
+                            raise ValueError('Invalid photo request')
+                        self.send_context_photo(read_staff_photo(connection, actor, record_id))
+                        return
                     if choices:
                         if parameters:
                             raise ValueError('No search parameters for Department choices')

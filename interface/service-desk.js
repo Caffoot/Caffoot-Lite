@@ -179,12 +179,29 @@ window.caffootServiceDesk = (() => {
         return renderInterfaceTemplate('service-desk/employee-queue', [ticketOptions(statuses, 'Open')]);
     }
 
+    function ticketCreator(ticket, scope) {
+        return '<span class="service-desk-person">' +
+            contextualProfileAvatar(ticket.author, ticket.creatorHasPhoto ?
+                apiRoot + scope + '/tickets/' + ticket.id + '/creatorphoto' : '') +
+            '<span>' + escapeHtml(ticket.author) + '</span></span>';
+    }
+
+    function ticketEquipmentType(ticket) {
+        return typeof ticket.equipmentType === 'string' && ticket.equipmentType.trim() ? ticket.equipmentType : '';
+    }
+
+    function ticketEquipmentHeading(ticket) {
+        const name = ticket.equipmentLabel || ticket.equipmentId;
+        const type = ticket.equipmentKind !== 'device' && ticketEquipmentType(ticket);
+        return type ? name + ' — ' + type : name;
+    }
+
     function renderTicketRows(tickets, scope) {
         const employee = scope !== 'it';
         const assignment = scope === 'personal' ? 'Assigned to Me' : 'Shared with My Department';
         return tickets.map(ticket => `<tr>
           <td><div class="ticket-number-line"><button class="device-name" type="button" data-ticket-open="${ticket.id}">${ticketNumber(ticket.id)}</button>${unreadBadge(ticket.unreadCount, scope === 'it' ? 'item' : 'reply', `data-unread-ticket="${ticket.id}" data-unread-scope="${scope}"`)}</div><div class="device-detail">${escapeHtml(ticket.subject)}</div></td>
-          <td>${escapeHtml(ticket.employee || ticket.author)}</td><td>${escapeHtml(ticket.equipmentLabel || ticket.equipmentId)}
+          <td>${escapeHtml(ticket.employee || ticket.author)}<div class="service-desk-created-by"><span>Created By</span>${ticketCreator(ticket, scope)}</div></td><td>${escapeHtml(ticket.equipmentLabel || ticket.equipmentId)}
             ${employee ? `<div class="device-detail">${assignment}</div>` : ''}</td>
           <td>${ticketTag(ticket.priority)}</td><td>${ticketTag(ticket.status)}</td>
           <td>${escapeHtml(ticket.technician || 'Unassigned')}</td>${employee ? '' : '<td>' + ticketDate(ticket.updatedAt) + '</td>'}
@@ -1004,7 +1021,7 @@ window.caffootServiceDesk = (() => {
             dialog.ticket = ticket;
             if (!dialog.employee && !ticket.canEdit) dialog.updateForm = null;
             dialog.root.querySelector('h2').textContent = ticketNumber(ticket.id) + ' — ' + ticket.subject;
-            const equipment = ticket.equipmentLabel || ticket.equipmentId;
+            const equipment = ticketEquipmentHeading(ticket);
             if (!dialog.employee) {
                 let equipmentLine = dialog.root.querySelector('[data-ticket-equipment]');
                 if (!equipmentLine) {
@@ -1032,12 +1049,16 @@ window.caffootServiceDesk = (() => {
         return `<div><dt${edit ? ' class="service-desk-edit-heading"' : ''}>${label}${edit}</dt><dd>${escapeHtml(value)}</dd></div>`;
     }
 
+    function ticketCreatorFact(ticket, scope) {
+        return '<div><dt>Created By</dt><dd>' + ticketCreator(ticket, scope) + '</dd></div>';
+    }
+
     function renderTicketOverview(ticket) {
         const edit = (key, label) => ticket.canEdit ? ` <button type="button" class="device-review-smallbtn" data-ticket-edit-field="${key}" aria-label="Edit ${label}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1z"/></svg> Edit</button>` : '';
         return `<div class="device-review-grid">
           <section class="device-review-panel"><h3>Ticket Information</h3><p>Current support request and classification.</p>
             <dl class="device-review-facts">
-              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketFact('Status', ticket.status)}
+              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketCreatorFact(ticket, 'it')}${ticketFact('Status', ticket.status)}
               ${ticketFact('Ticket Category', ticket.category, edit('category', 'Ticket Category'))}
               ${ticket.affectedSoftware ? ticketFact('Affected Software', ticket.affectedSoftware) : ''}
               ${ticketFact('Priority', ticket.priority, edit('priority', 'Priority'))}
@@ -1045,7 +1066,7 @@ window.caffootServiceDesk = (() => {
             </dl><div data-ticket-classification></div></section>
           <section class="device-review-panel"><h3>Equipment &amp; Requester</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
             <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
-              ${ticketFact('Requester', ticket.employee || ticket.author)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
+              ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
               ${ticketFact('Ticket Audience', 'Derived from verified equipment assignment')}</dl></section>
           <section class="device-review-panel full"><h3>Original Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
           </div>`;
@@ -1061,7 +1082,7 @@ window.caffootServiceDesk = (() => {
         return `<div class="device-review-grid">
           <section class="device-review-panel"><h3>Ticket Information</h3><p>Current status and the people involved in your support request.</p>
             <dl class="device-review-facts">
-              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketFact('Requester', ticket.employee || ticket.author)}
+              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketCreatorFact(ticket, scope)}
               ${ticketFact('Status', ticket.status)}${ticketFact('Priority', ticket.priority)}
               ${ticketFact('Assigned To', ticket.technician || 'Unassigned')}${ticketFact('Category', ticket.category)}
               ${ticket.affectedSoftware ? ticketFact('Affected Software', ticket.affectedSoftware) : ''}
@@ -1069,7 +1090,7 @@ window.caffootServiceDesk = (() => {
           <section class="device-review-panel"><h3>Linked Equipment</h3><p>Each ticket remains linked to its original Device or IT Asset.</p>
             <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
               ${ticketFact('Assignment', scope === 'personal' ? 'Assigned to Me' : 'Shared with My Department')}
-              ${ticketFact('Equipment Type', ticket.equipmentType || '—')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
+              ${ticketFact('Equipment Type', ticket.equipmentKind === 'device' ? ticket.equipmentType || '—' : ticketEquipmentType(ticket) || 'Not Recorded')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl></section>
           <section class="device-review-panel full"><h3>Reported Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
           ${notice}</div>`;
@@ -1090,9 +1111,12 @@ window.caffootServiceDesk = (() => {
         const entries = conversation.map(message => {
             const files = attachments.filter(attachment => attachment.messageId === message.id);
             const label = employee || ['Resolution Note','Original Request'].includes(message.kind) ? ' · ' + message.kind : '';
+            const original = message.kind === 'Original Request';
+            const photo = original ? ticket.creatorHasPhoto && 'creatorphoto' : message.hasPhoto && 'messagephoto/' + message.id;
+            const avatar = contextualProfileAvatar(message.author, photo ? apiRoot + scope + '/tickets/' + ticket.id + '/' + photo : '');
             return `<article class="service-desk-message">
-              <div class="service-desk-message-head"><div><strong>${escapeHtml(message.author + label)}</strong>
-              <small>${ticketDate(message.createdAt)}${message.editedAt ? ' · Edited (Audited)' : ''}</small></div>
+              <div class="service-desk-message-head"><div class="service-desk-person">${avatar}<div><strong>${escapeHtml(message.author + label)}</strong>
+              <small>${ticketDate(message.createdAt)}${message.editedAt ? ' · Edited (Audited)' : ''}</small></div></div>
               ${ticket.canEdit && message.editable ? `<button type="button" class="device-review-smallbtn" data-ticket-edit-message="${message.id}">Edit</button>` : ''}</div>
               <p class="service-desk-message-text">${escapeHtml(message.body)}</p>
               ${employee ? '' : `<div class="service-desk-visibility" data-internal="${!message.employeeVisible}">${message.employeeVisible ? '◉ Employee Visible' : '▣ Internal · IT Only'}</div>`}

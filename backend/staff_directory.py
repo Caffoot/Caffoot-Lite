@@ -7,7 +7,7 @@ from backend.audit_events import record_actor_event
 from backend.http_security import unique_request_fields
 from backend.permissions import can_access, _admin, create_user_in_transaction
 from backend.profiles import (FIELD_LABELS, read_personal_details, validate_profile_details,
-                              write_personal_details)
+                              write_personal_details, context_photo_available, read_context_profile_photo)
 from backend.staff_identity import (SHARED_PROFILE_FIELDS, fill_shared_profile_blanks,
                                     shared_profile_conflicts, staff_history_revision)
 from backend.sessions import session_account
@@ -79,6 +79,7 @@ def read_staff_member(connection, actor_id, staff_id, *, include_conflicts=True)
     require_directory_access(connection, actor_id, 'Staff Members')
     record = _staff_record(connection, staff_id)
     record['active'] = bool(record['active'])
+    record['hasPhoto'] = context_photo_available(connection, record['accountId'])
     record['revision'] = _staff_revision(connection, record)
     record['canChangeEmploymentStatus'] = (record['accountId'] is None or _is_administrator(connection, actor_id))
     if not _is_administrator(connection, actor_id):
@@ -91,6 +92,14 @@ def read_staff_member(connection, actor_id, staff_id, *, include_conflicts=True)
             if conflicts:
                 record['profileConflicts'] = conflicts
     return record
+
+
+def read_staff_photo(connection, actor_id, staff_id):
+    require_directory_access(connection, actor_id, 'Staff Members')
+    record = _staff_record(connection, staff_id)
+    if not record['active']:
+        raise LookupError('Photo not found.')
+    return read_context_profile_photo(connection, record['accountId'])
 
 
 def department_has_associations(connection, department_id):

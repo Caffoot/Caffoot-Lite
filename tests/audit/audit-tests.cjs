@@ -107,6 +107,25 @@ async function checkAudit({page, context, address}) {
   await page.getByLabel('Find a record').fill('Recorded reader');
   assert.equal(await page.locator('#asset-list .asset-item').count(), 1);
   assert.match(await page.locator('#asset-timeline').innerText(), /Recorded reader/);
+  const timeline=page.locator('#asset-timeline .timeline-entry');
+  const detailAction=timeline.getByRole('button',{name:'View event details'});
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:950});
+      await timeline.waitFor();
+      assert.equal(await timeline.evaluate(el=>getComputedStyle(el).flexDirection),width===390?'column':'row');
+      assert.equal(await timeline.evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
+      await detailAction.focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog').waitFor();
+      assert.match(await page.getByRole('dialog').innerText(),/Recorded reader/);
+      await page.keyboard.press('Escape');
+      assert.ok(await detailAction.evaluate(el=>el===document.activeElement));
+    }
+  }
+  await page.setViewportSize(viewport);
+  await page.evaluate(theme=>caffootSetTheme(theme),originalTheme);
   const downloadPromise = page.waitForEvent('download');
   await page.locator('[data-action="export-audit"]').click();
   const download = await downloadPromise;
