@@ -5415,7 +5415,7 @@ function openIpModal(ip) {
         }
         function buildDeviceDetailRows(device, field) {
             const details = device.typeDetails && typeof device.typeDetails === 'object' ? device.typeDetails : {};
-            const keys = getDetailFieldsForDeviceType(device.type);
+            const keys = getDetailFieldsForDeviceType(device.type,isRecordedVirtualMachine(device));
             // Incompatible fields are displayed in the separate History tab, never as active hardware.
             const historical = [];
             const sharedStorage=usesSharedStorage(device.type,isRecordedVirtualMachine(device));
@@ -5424,7 +5424,7 @@ function openIpModal(ip) {
             const serviceKeys=new Set([...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map(x=>x.key));
             const rows = allKeys.filter(key => key==='poeSupport' || key!=='poePortCount' && !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
                 .map(key => {
-                    if(key==='poeSupport')return devicePoeDetailRows(device.type,details,field);
+                    if(key==='poeSupport')return devicePoeDetailRows(device.type,details,field,isRecordedVirtualMachine(device));
                     const value = details[key];
                     const display = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
                     return field(getDeviceDetailFieldLabel(key, device.type), display);
@@ -5457,7 +5457,7 @@ function openIpModal(ip) {
             const section = (title, icon, body, full=false, subtitle='', rawBody=false) => renderInterfaceTemplate("devices/section-3",[full?' full':'',icon,escapeHtml(title),subtitle?renderInterfaceTemplate("devices/section-1",[escapeHtml(subtitle)]):'',rawBody?body:renderInterfaceTemplate("devices/section-2",[body])]);
             const status = recordedDeviceStatus(d);
             const detailRows = buildDeviceDetailRows(d, field);
-            const activeFields = new Set(getDetailFieldsForDeviceType(d.type));
+            const activeFields = new Set(getDetailFieldsForDeviceType(d.type,isRecordedVirtualMachine(d)));
             const suggestedSoftware=new Set(getDeviceSoftwareSuggestions(d.type,d.typeDetails||{}).map(item=>item.key));
             const softwareEntries=getDeviceSoftwareCatalogueEntries(d,d.typeDetails||{}).filter(item=>isDeviceSoftwareSelected(item.key,d.typeDetails||{},d));
             const installedSoftware=softwareEntries.sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),undefined,{sensitivity:'base'})).map(x=>renderInterfaceTemplate("device-management/installed-software-2",[safe(x.label)+(!suggestedSoftware.has(x.key)?' <small>Previously recorded — review</small>':''),x.archived?renderInterfaceTemplate("device-management/installed-software-1",[safe(d.id),safe(x.key)]):''])).join('');
@@ -6091,10 +6091,13 @@ function openIpModal(ip) {
         function getSoftwareFieldsForDeviceType(type){
             return getAvailableSoftwareCatalogueEntries().filter(x=>(!Array.isArray(x.deviceTypes)||!x.deviceTypes.length||x.deviceTypes.some(t=>t.toLowerCase()===String(type||'').toLowerCase()))&&(!x.builtin||!isSoftwareHiddenForDeviceType(x.label,type))).map(x=>x.key);
         }
-        function getDetailFieldsForDeviceType(type) {
+        function supportsPhysicalDevicePoe(type,virtual=false) {
+            return !virtual && ['Switch','Layer 3 Switch','Router','Firewall'].includes(type);
+        }
+        function getDetailFieldsForDeviceType(type,virtual=false) {
             const group=deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
-            if(type==='Layer 3 Switch')return ['portCount','poeSupport','poePortCount',...getSoftwareFieldsForDeviceType(type)];
-            if(group==='switch')return ['portCount','poeSupport','poePortCount',...deviceDetailFieldProfiles.switch.filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
+            if(supportsPhysicalDevicePoe(type,virtual))return ['portCount','poeSupport','poePortCount',
+                ...(deviceDetailFieldProfiles[group]||[]).filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
             if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)),...getSoftwareFieldsForDeviceType(type)];
             if(group==='server')return [...(type==='Server - Physical'?['storageType']:[]),...deviceDetailFieldProfiles.server.filter(k=>!legacyServerServiceFieldKeys.includes(k)),...getAvailableServerServiceFieldKeys(),...getSoftwareFieldsForDeviceType(type)];
             return [...(deviceDetailFieldProfiles[group] || []),...getSoftwareFieldsForDeviceType(type)];
@@ -6632,7 +6635,7 @@ function openIpModal(ip) {
 
         function renderDeviceDetailFields(type, values={}, section='all', virtual=isVirtualDeviceForm()) {
             const sharedStorage=usesSharedStorage(type,virtual);
-            const keys=getDetailFieldsForDeviceType(type).filter(key =>
+            const keys=getDetailFieldsForDeviceType(type,virtual).filter(key =>
                 !(sharedStorage&&storageSummaryKeys.includes(key)) &&
                 key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && !isSoftwareDetailField(key)) || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
             if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===a)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===a)?.label||deviceDetailFieldLabels[a]||a).localeCompare(String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===b)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===b)?.label||deviceDetailFieldLabels[b]||b),undefined,{sensitivity:'base'}));
@@ -6640,14 +6643,16 @@ function openIpModal(ip) {
             return '<div class="device-review-form-grid">'+keys.map(key=>{
                 const label=(deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]==='router'&&key==='networkConnection')?'WAN connection method':(getAvailableServerServiceCatalogueEntries().find(x=>x.key===key)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===key)?.label||deviceDetailFieldLabels[key]||key);
                 const value=values[key]??'';
-                if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poeSupport">PoE Support</label><select id="device-detail-poeSupport" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power over Ethernet (PoE) supplies power through network ports. Save removes any recorded PoE count unless Some Ports Support PoE is selected. Cancel or discard keeps the original record.</p></div>`;
+                if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poeSupport">PoE Support</label><select id="device-detail-poeSupport" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power over Ethernet (PoE) records power supplied by the ports, not power received by this device. Save removes any recorded PoE count unless Some Ports Support PoE is selected. Cancel or discard keeps the original record.</p></div>`;
                 if(key==='poePortCount')return `<div class="device-review-field" data-device-poe-count ${values.poeSupport==='some'?'':'hidden'}><label class="form-label" for="device-detail-poePortCount">Number of PoE Ports (Optional)</label><input id="device-detail-poePortCount" data-device-detail-field="poePortCount" type="number" min="1" step="1" ${values.poeSupport==='some'?'':'disabled'} value="${escapeHtml(String(value))}" aria-describedby="device-poe-count-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700"><p id="device-poe-count-help" class="device-review-quiet">Leave blank if unknown. An entered count must be a positive whole number below the recorded total number of ports.</p></div>`;
                 if(booleanDeviceDetailFields.has(key)||getAvailableServerServiceFieldKeys().includes(key)||getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) {
                     const tile = section === 'services' || section === 'installed';
                     return tile ? renderInterfaceTemplate("devices/render-device-detail-fields-1",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]) : renderInterfaceTemplate("devices/render-device-detail-fields-2",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]);
                 }
-                const choices=['storageType','raid','portCount'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value!==''?[String(value)]:[])])]:deviceDetailFieldChoices[key];
-                if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${String(value)===opt?'selected':''}>${escapeHtml(opt)}</option>`).join('')]);
+                const physicalPortCount=key==='portCount'&&supportsPhysicalDevicePoe(type,virtual);
+                const choices=physicalPortCount?[...new Set([...deviceDetailFieldChoices.portCount,...(value!==''?[String(value)]:[])])]:
+                    ['storageType','raid'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value?[String(value)]:[])])]:deviceDetailFieldChoices[key];
+                if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${(physicalPortCount?String(value)===opt:value===opt)?'selected':''}>${escapeHtml(opt)}</option>`).join('')]);
                 return renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),numericDeviceDetailFields.has(key)?'number':'text',numericDeviceDetailFields.has(key)?'min="0" step="any"':'',escapeHtml(String(value))]);
             }).join('')+'</div>'+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
         }
@@ -6658,8 +6663,8 @@ function openIpModal(ip) {
             const input=document.getElementById('device-detail-poePortCount');
             if(input)input.disabled=event.target.value!=='some';
         });
-        function devicePoeDetailRows(type,details,field) {
-            if(!['Switch','Layer 3 Switch'].includes(type))return '';
+        function devicePoeDetailRows(type,details,field,virtual=false) {
+            if(!supportsPhysicalDevicePoe(type,virtual))return '';
             const support=details.poeSupport;
             const total=Number(details.portCount);
             const knownTotal=/^\d+$/.test(String(details.portCount))&&Number.isSafeInteger(total)&&total>0;
@@ -6670,8 +6675,13 @@ function openIpModal(ip) {
                 field('Number of PoE Ports',count===null?'Not Recorded':String(count))+
                 (knownTotal&&count!==null?field('Number of Non-PoE Ports',String(total-count)):'');
         }
-        function prepareDevicePoeDetails(type,details) {
-            if(!['Switch','Layer 3 Switch'].includes(type))return true;
+        function prepareDevicePoeDetails(type,details,virtual=false,previousDetails={}) {
+            if(!supportsPhysicalDevicePoe(type,virtual)){
+                // Keep unrelated recorded data, but do not save physical fields introduced by another draft type.
+                const keys=['poeSupport','poePortCount',...(virtual&&type==='Firewall'?['portCount']:[])];
+                for(const key of keys)if(!Object.hasOwn(previousDetails,key))delete details[key];
+                return true;
+            }
             const support=details.poeSupport;
             if(support && !['none','all','some'].includes(support)) {
                 showDeviceEditorFeedback('Select a valid PoE capability.','device-detail-poeSupport');return false;
@@ -7242,7 +7252,7 @@ function openIpModal(ip) {
             captureSoftwarePlatformFields();
             captureDeviceStorageValues();
             document.querySelectorAll('[data-device-detail-field]').forEach(el=>{
-                if(el.dataset.deviceDetailField==='portCount'&&
+                if(el.dataset.deviceDetailField==='portCount'&&supportsPhysicalDevicePoe(document.getElementById('dev-type')?.value,isVirtualDeviceForm())&&
                     ((el.value===''&&deviceDetailFormValues.portCount==null)||String(deviceDetailFormValues.portCount)===el.value))return;
                 deviceDetailFormValues[el.dataset.deviceDetailField]=el.type==='checkbox'?el.checked:el.value;
             });
@@ -7266,7 +7276,7 @@ function openIpModal(ip) {
             syncHostingFieldVisibility();
             const installedFields = document.getElementById('device-form-installed-software-fields');
             if(installedFields) installedFields.innerHTML=renderInlineDevicePicker('software',type,deviceDetailFormValues);
-            document.getElementById('details-section')?.classList.toggle('hidden',!getDetailFieldsForDeviceType(type).some(key=>!isSoftwareDetailField(key)));
+            document.getElementById('details-section')?.classList.toggle('hidden',!getDetailFieldsForDeviceType(type,isVirtualDeviceForm()).some(key=>!isSoftwareDetailField(key)));
             document.getElementById('server-services-section')?.classList.toggle('hidden',deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]!=='server');
             const serviceWrapper=document.querySelector('#device-editor-form .device-server-services');
             if(serviceWrapper)serviceWrapper.hidden=deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]!=='server';
@@ -7784,7 +7794,7 @@ function openIpModal(ip) {
                 installedSection.querySelector('#device-form-installed-software-fields').innerHTML = renderInlineDevicePicker('software', type, deviceDetailFormValues);
                 servicesSection.classList.toggle('hidden', group !== 'server');serviceWrapper.hidden=group!=='server';
                 installedSection.classList.remove('hidden');
-                hardwareDetails.classList.toggle('hidden', !getDetailFieldsForDeviceType(type).some(key => !isSoftwareDetailField(key)));
+                hardwareDetails.classList.toggle('hidden', !getDetailFieldsForDeviceType(type,isVirtualDeviceForm()).some(key => !isSoftwareDetailField(key)));
             }
             let active = form.dataset.initialDeviceTab || 'general';
             function activate(id, focusButton = false) {
@@ -7931,7 +7941,7 @@ function openIpModal(ip) {
             const hostOptions = appState.devices.filter(host=>isEligiblePhysicalHypervisor(host) &&
                 host.id !== device?.id && (!device || host.id !== device.virtualHostId));
             const destinationHostId = device && retainedHostId === device.virtualHostId ? '' : retainedHostId;
-            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
+            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Configure a physical device or VM with the existing Caffoot fields.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Virtual disk (GB)'],['vmNicCount','Virtual network adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType,isExistingVirtual).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select a network rack...' : 'No network racks created yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
             const tabbedDeviceForm = document.querySelector('[data-device-form="true"]');
             if(tabbedDeviceForm&&isDuplicate)tabbedDeviceForm.dataset.duplicateSourceId=draft.duplicatedFrom;
             if (tabbedDeviceForm && draft?.activeDeviceTab) tabbedDeviceForm.dataset.initialDeviceTab = draft.activeDeviceTab;
@@ -8173,12 +8183,12 @@ function openIpModal(ip) {
         // and custom keys are retained so historical backups remain recoverable.
         // Only populated, recognised fields that are not valid for the destination
         // are archived. Unknown legacy fields remain untouched for backup compatibility.
-        function findObsoleteDeviceFieldsForTypeChange(oldType, newType, details) {
+        function findObsoleteDeviceFieldsForTypeChange(oldType, newType, details, virtual=false) {
             const known = new Set([...Object.values(deviceDetailFieldProfiles).flat(), ...legacySoftwareFieldKeys,
                 ...legacyServerServiceFieldKeys, ...getAvailableServerServiceFieldKeys(),
                 ...getConfiguredSoftwareCatalogueFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(item=>item.key),
                 'softwarePlatform','softwareVersion','windowsLicence','poeSupport','poePortCount']);
-            const allowed = new Set([...getDetailFieldsForDeviceType(newType),'os']);
+            const allowed = new Set([...getDetailFieldsForDeviceType(newType,virtual),'os']);
             if (['computer','server'].includes(deviceTypeDetailGroups[String(newType||'').toLowerCase().trim()])) {
                 allowed.add('softwarePlatform'); allowed.add('softwareVersion'); allowed.add('windowsLicence');
             }
@@ -8343,7 +8353,7 @@ function openIpModal(ip) {
                 return showToast('Invalid device status.', 'error');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
-            if(!prepareDevicePoeDetails(type,typeDetails))return;
+            if(!prepareDevicePoeDetails(type,typeDetails,isVirtualServer,originalDevice?.typeDetails||{}))return;
             // #164: Optional VM allocations must be whole, positive numbers when supplied.
             // Historical imports may omit these fields and remain unchanged.
             if (isVirtualServer) {

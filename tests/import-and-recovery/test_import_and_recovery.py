@@ -51,7 +51,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def raw(self, value=None):
         return json.dumps(self.backup if value is None else value).encode()
 
-    def test_optional_switch_details_import_and_sqlite_recovery(self):
+    def test_optional_network_details_import_and_sqlite_recovery(self):
         # The historical import keeps optional details; it is not a new JSON export.
         details = [{}, {'portCount': '10', 'legacyNote': 'Keep fictional detail'},
                    {'poeSupport': 'all'}, {'portCount': '24', 'poeSupport': 'none'},
@@ -61,7 +61,14 @@ class ImportAndRecoveryTests(unittest.TestCase):
             type=device_type, mountType='Desktop', location='Office', primaryIp='',
             typeDetails=copy.deepcopy(value))
             for index, (device_type, value) in enumerate(
-                (kind, value) for kind in ('Switch', 'Layer 3 Switch') for value in details)]
+                (kind, value) for kind in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') for value in details)]
+        self.backup['devices'] += [dict(id='import-host', name='Fictional import host', type='Server - Physical',
+            mountType='Desktop', location='Office', primaryIp='', status='Active',
+            typeDetails={'serverService_Hypervisor': True, 'hypervisorProduct': 'KVM'})]
+        self.backup['devices'] += [dict(id='virtual-'+kind, name='Fictional virtual '+kind, type=kind,
+            isVirtual=True, virtualHostId='import-host', virtualPlatform='KVM', status='Powered Off',
+            mountType='Not Applicable', location='Office', primaryIp='',
+            typeDetails={'legacyNote': 'Unrelated virtual detail', 'portCount': 10}) for kind in ('Router', 'Firewall')]
         expected = [item['typeDetails'] for item in self.backup['devices']]
         drafts = ImportDrafts()
         identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)

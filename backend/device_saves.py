@@ -47,19 +47,25 @@ def validate_device_poe(record, previous=None):
     details = record.get('typeDetails') if isinstance(record.get('typeDetails'), dict) else {}
     older = previous.get('typeDetails') if previous and isinstance(previous.get('typeDetails'), dict) else {}
     keys = ('poeSupport', 'poePortCount')
-    if (previous is not None and record.get('type') == previous.get('type')
+    # Firewall port totals are new physical fields. Keep unrelated legacy VM data,
+    # but do not add or change that physical field through a virtual Firewall save.
+    if (record.get('type') == 'Firewall' and _is_vm(record) and 'portCount' in details
+            and (previous is None or 'portCount' not in older or
+                 type(details['portCount']) is not type(older['portCount']) or details['portCount'] != older['portCount'])):
+        raise ValueError('New Firewall port fields are only available for physical devices.')
+    if (previous is not None and record.get('type') == previous.get('type') and _is_vm(record) == _is_vm(previous)
             and all((key in details, type(details.get(key)), details.get(key)) ==
                     (key in older, type(older.get(key)), older.get(key))
                     for key in (*keys, 'portCount'))):
         return
     if not any(key in details for key in keys):
         return
-    if record.get('type') not in ('Switch', 'Layer 3 Switch'):
-        if previous is not None and record.get('type') == previous.get('type') and all(
+    if record.get('type') not in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') or _is_vm(record):
+        if previous is not None and record.get('type') == previous.get('type') and _is_vm(record) == _is_vm(previous) and all(
                 (key in details, type(details.get(key)), details.get(key)) ==
                 (key in older, type(older.get(key)), older.get(key)) for key in keys):
             return
-        raise ValueError('PoE details are only available for Switch and Layer 3 Switch.')
+        raise ValueError('PoE output details are only available for physical Switch, Layer 3 Switch, Router and Firewall devices.')
     support = details.get('poeSupport')
     if support not in ('none', 'all', 'some'):
         raise ValueError('Select a valid PoE capability, or leave it Not Recorded.')

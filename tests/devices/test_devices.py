@@ -81,7 +81,7 @@ class DeviceTests(unittest.TestCase):
     def test_switch_poe_saves_validation_permissions_and_audit_boundary(self):
         from backend.audit_events import safe_device_differences
         from backend.device_saves import validate_device_poe
-        for kind in ('Switch', 'Layer 3 Switch'):
+        for kind in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall'):
             for index, details in enumerate(({}, {'poeSupport': 'all'}, {'poeSupport': 'none'},
                     {'poeSupport': 'some'}, {'portCount': '10', 'poeSupport': 'some', 'poePortCount': 3})):
                 identity = f'{kind}-{index}'
@@ -100,7 +100,7 @@ class DeviceTests(unittest.TestCase):
         original = self.device('poe', type='Switch', typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
         revision = self.reserve('poe')
         self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
-                              'poe', revision, dict(original, type='Router'))
+                              'poe', revision, dict(original, type='Desktop'))
         invalid = [{'poeSupport': 'unexpected'}, {'poeSupport': ''}, {'poeSupport': 'all', 'poePortCount': 8},
                    {'poeSupport': 'none', 'poePortCount': 0}]
         invalid += [dict(portCount='24', poeSupport='some', poePortCount=count)
@@ -121,6 +121,51 @@ class DeviceTests(unittest.TestCase):
                              dict(original, typeDetails={'portCount': '24', 'poeSupport': 'none'}))
         self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']=='poe')
                          ['typeDetails'], {'portCount': '24', 'poeSupport': 'none'})
+
+    def test_physical_network_poe_virtual_exclusions_and_type_changes(self):
+        self.device('poe-host', type='Server - Physical',
+                    typeDetails={'serverService_Hypervisor': True, 'hypervisorProduct': 'KVM'})
+        for kind in ('Router', 'Firewall'):
+            physical = self.device('physical-'+kind, type=kind,
+                typeDetails={'portCount': 10, 'poeSupport': 'some', 'poePortCount': 3, 'legacyNote': 'Retain'})
+            revision = self.reserve(physical['id'])
+            for change in ({'poeSupport': 'invalid'}, {'poePortCount': 0}, {'poePortCount': -1},
+                           {'poePortCount': 1.5}, {'poePortCount': True}, {'poePortCount': '3'},
+                           {'poePortCount': 9007199254740992}, {'poePortCount': 10},
+                           {'portCount': 3}, {'portCount': ''}, {'poeSupport': 'all'}):
+                details = dict(physical['typeDetails'], **change)
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      physical['id'], revision, dict(physical, typeDetails=details))
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+kind, type=kind, typeDetails=details)
+            copy = dict(physical, id='copy-'+kind, name='Copy '+kind)
+            create_device(self.database, self.owner, copy)
+            self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices']
+                                  if d['id']==copy['id'])['typeDetails'], physical['typeDetails'])
+            vm = self.device('virtual-'+kind, type=kind, isVirtual=True, status='Powered Off',
+                             virtualHostId='poe-host', virtualPlatform='KVM', mountType='Not Applicable',
+                             typeDetails={'legacyNote': 'Retain virtual data'})
+            vm_revision = self.reserve(vm['id'])
+            for details in ({'poeSupport': 'all'}, {'poeSupport': 'none'}, {'poeSupport': 'some'},
+                            {'portCount': '8', 'poeSupport': 'some', 'poePortCount': 2}):
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      vm['id'], vm_revision, dict(vm, typeDetails=details))
+                self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                                      dict(vm, id='invalid-vm-'+kind, name='Invalid virtual '+kind, typeDetails=details))
+            if kind == 'Firewall':
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      vm['id'], vm_revision, dict(vm, typeDetails={'portCount': '8'}))
+            save_reserved_device(self.database, self.owner, vm['id'], vm_revision, dict(vm, notes='Unrelated edit'))
+        record = self.device('type-change-poe', type='Switch',
+                             typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
+        for kind in ('Layer 3 Switch', 'Router', 'Firewall'):
+            revision = self.reserve(record['id'])
+            record = dict(record, type=kind)
+            save_reserved_device(self.database, self.owner, record['id'], revision, record)
+        revision = self.reserve(record['id'])
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              record['id'], revision, dict(record, type='Desktop'))
+        save_reserved_device(self.database, self.owner, record['id'], revision,
+                             dict(record, type='Desktop', typeDetails={'legacyNote': 'Retained after type change'}))
 
     def test_reserved_edit_and_deletion(self):
         record = self.device()

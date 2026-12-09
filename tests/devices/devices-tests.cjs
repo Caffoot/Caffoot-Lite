@@ -890,7 +890,16 @@ async function checkSwitchPoe({page,context,address}) {
     await page.locator('#device-form-tab-hardware').click();
   };
   const saved=async id=>(await state(page)).devices.find(d=>d.id===id);
-  for(const id of ['poe-switch','layer-switch']) {
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  for(const type of ['Router','Firewall']) {
+    const record={id:'poe-'+type.toLowerCase(),name:'Fictional '+type,type,mountType:'Desktop',location:'Office',primaryIp:'',status:'Active',
+      typeDetails:{portCount:'10',networkCard:'Fictional Ethernet',networkConnection:'Ethernet',legacyNote:'Preserve'}};
+    const response=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+    assert.equal(response.status(),200,await response.text());
+  }
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  for(const id of ['poe-switch','layer-switch','poe-router','poe-firewall']) {
     const original=await saved(id);
     await open(id);
     assert.equal(await page.locator('#device-detail-portCount').inputValue(),original.typeDetails.portCount);
@@ -939,8 +948,6 @@ async function checkSwitchPoe({page,context,address}) {
     const duplicate=(await state(page)).devices.find(d=>d.name==='Fictional duplicate '+id);
     assert.equal(duplicate.typeDetails.poeSupport,'all');assert.equal(duplicate.typeDetails.portCount,'4');
   }
-  const session=await(await context.request.get(address+'/api/session')).json();
-  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   // An absent legacy total stays absent after an ordinary edit and after recording unknown capability.
   const record={id:'unknown-ports',name:'Fictional Unknown Ports',type:'Switch',mountType:'Desktop',location:'Office',primaryIp:'',status:'Active',typeDetails:{legacyNote:'Unknown total'}};
   const created=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
@@ -968,7 +975,7 @@ async function checkSwitchPoe({page,context,address}) {
     await page.locator('#device-form-tab-notes').click();await page.locator('#dev-notes').fill('Keep historical total');await save();
     assert.equal((await saved(legacy.id)).typeDetails.portCount,total);
   }
-  for(const id of ['poe-switch','layer-switch'])for(const width of [1440,390])for(const theme of ['light','dark']) {
+  for(const id of ['poe-switch','layer-switch','poe-router','poe-firewall'])for(const width of [1440,390])for(const theme of ['light','dark']) {
     await page.setViewportSize({width,height:width===390?844:950});
     await page.evaluate(theme=>caffootSetTheme(theme),theme);await open(id);
     await page.locator('#device-detail-poeSupport').selectOption('some');
@@ -985,8 +992,82 @@ async function checkSwitchPoe({page,context,address}) {
   }
   await page.setViewportSize({width:1440,height:950});
   await open('visual-device-4');assert.equal(await page.locator('#device-detail-poeSupport').count(),0);await close();
-  console.log('Switch PoE: both types, legacy/unknown totals, draft/discard, save/reopen, duplicate, validation, responsive themes and scoped contrast passed');
+  await checkPhysicalPoeScope({page,context,address});
+  console.log('Physical network PoE: all four types, legacy/unknown totals, draft/discard, save/reopen, duplicate, validation, responsive themes and scoped contrast passed');
 }
+async function checkPhysicalPoeScope({page,context,address}) {
+  const rendered=await page.evaluate(()=>{
+    const inspect=(type,values,virtual=false)=>{
+      const root=document.createElement('div');root.innerHTML=renderDeviceDetailFields(type,values,'hardware',virtual);
+      const choices=key=>{const input=root.querySelector('#device-detail-'+key);return input?{value:input.value,options:Array.from(input.options).map(o=>o.value)}:null;};
+      return {port:choices('portCount'),raid:choices('raid'),storageType:choices('storageType'),poe:!!root.querySelector('#device-detail-poeSupport')};
+    };
+    return {raidZero:inspect('NAS',{raid:0}),raidNumber:inspect('NAS',{raid:1}),raidLegacy:inspect('NAS',{raid:'Historical RAID'}),
+      storageZero:inspect('Desktop',{storageType:0},true),storageLegacy:inspect('Desktop',{storageType:'Historical SSD'},true),
+      physicalRouter:inspect('Router',{portCount:8}),virtualRouter:inspect('Router',{portCount:8},true),virtualFirewall:inspect('Firewall',{},true),
+      otherTypes:['Desktop','NAS','Printer','UPS'].map(type=>inspect(type,{})),
+      eligible:findObsoleteDeviceFieldsForTypeChange('Switch','Router',{portCount:'24',poeSupport:'some',poePortCount:8}),
+      excluded:findObsoleteDeviceFieldsForTypeChange('Router','Desktop',{portCount:'24',poeSupport:'some',poePortCount:8})};
+  });
+  assert.equal(rendered.raidZero.raid.options.includes('0'),false);assert.equal(rendered.raidZero.raid.value,'');
+  assert.ok(rendered.raidNumber.raid.options.includes('1'));assert.equal(rendered.raidNumber.raid.value,'');
+  assert.equal(rendered.raidLegacy.raid.value,'Historical RAID');
+  assert.equal(rendered.storageZero.storageType.options.includes('0'),false);
+  assert.equal(rendered.storageLegacy.storageType.value,'Historical SSD');
+  assert.equal(rendered.physicalRouter.port.value,'8');assert.equal(rendered.virtualRouter.port.value,'');
+  assert.equal(rendered.virtualRouter.poe,false);assert.equal(rendered.virtualFirewall.poe,false);assert.equal(rendered.virtualFirewall.port,null);
+  assert.ok(rendered.otherTypes.every(item=>!item.poe&&item.port===null));
+  assert.deepEqual(rendered.eligible,[]);assert.deepEqual(rendered.excluded.sort(),['poePortCount','poeSupport','portCount']);
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  for(const type of ['Router','Firewall']) {
+    const record={id:'poe-virtual-'+type,name:'Fictional Virtual '+type,type,isVirtual:true,virtualHostId:'visual-device-0',virtualPlatform:'VMware ESXi',
+      status:'Powered Off',mountType:'Not Applicable',location:'Office',primaryIp:'',typeDetails:{legacyNote:'Preserve VM data',...(type==='Router'?{portCount:8}:{})}};
+    const response=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+    assert.equal(response.status(),200,await response.text());
+    const before=await state(page);
+    for(const details of [{poeSupport:'all'},{poeSupport:'some',portCount:'8',poePortCount:2},...(type==='Firewall'?[{portCount:'8'}]:[])]) {
+      const rejected=await context.request.post(address+'/api/devices/create',{headers,data:{record:{...record,id:'rejected-'+type,name:'Rejected '+type,typeDetails:details}}});
+      assert.equal(rejected.ok(),false);assert.deepEqual((await state(page)).devices,before.devices);
+    }
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},record.id);await page.locator('#device-editor-form').waitFor();
+    assert.equal(await page.locator('#device-detail-poeSupport').count(),0);
+    assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
+    if(type==='Firewall')assert.equal(await page.locator('#device-detail-portCount').count(),0);
+    if(type==='Router') {
+      assert.equal(await page.locator('#device-detail-portCount').inputValue(),'');
+      assert.equal(await page.evaluate(()=>captureDeviceDetailFieldValues().portCount),'');
+    }
+    await page.locator('#device-form-tab-notes').click();await page.locator('#dev-notes').fill('Unrelated VM edit');
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+    const saved=(await state(page)).devices.find(d=>d.id===record.id);assert.equal(saved.typeDetails.legacyNote,'Preserve VM data');
+    assert.equal(Object.hasOwn(saved.typeDetails,'poeSupport'),false);
+    await page.evaluate(id=>duplicateDevice(id),record.id);await page.locator('#device-editor-form').waitFor();
+    assert.equal(await page.locator('#device-detail-poeSupport').count(),0);if(type==='Firewall')assert.equal(await page.locator('#device-detail-portCount').count(),0);
+    await page.evaluate(()=>closeModal(true));
+    assert.equal(await page.evaluate(id=>buildDeviceDetailRows(appState.devices.find(d=>d.id===id),(name,value)=>name+': '+value),record.id).then(text=>text.includes('PoE')),false);
+  }
+  for(const type of ['Router','Firewall']) {
+    await page.evaluate(()=>openDeviceModal());await page.locator('#device-editor-form').waitFor();
+    await page.locator('#dev-name').fill('Fictional Draft Virtual '+type);await page.locator('#dev-type').selectOption(type);
+    await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-portCount').selectOption('8');
+    await page.locator('#device-detail-poeSupport').selectOption('some');await page.locator('#device-detail-poePortCount').fill('2');
+    await page.locator('#device-form-tab-general').click();
+    await page.locator('#dev-type').selectOption(type==='Router'?'Firewall':'Router');
+    await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-poePortCount').inputValue(),'2');
+    await page.locator('#device-form-tab-general').click();await page.locator('#dev-deployment').selectOption('virtual');
+    await page.locator('#dev-vm-purpose').selectOption(type);await page.locator('#dev-virtual-host').selectOption('visual-device-0');
+    await page.locator('#dev-status').selectOption('Powered Off');
+    assert.equal(await page.locator('#device-detail-poeSupport').count(),0);
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+    const record=(await state(page)).devices.find(d=>d.name==='Fictional Draft Virtual '+type);
+    assert.equal(record.isVirtual,true);assert.equal(Object.hasOwn(record.typeDetails,'poeSupport'),false);assert.equal(Object.hasOwn(record.typeDetails,'poePortCount'),false);
+    if(type==='Firewall')assert.equal(Object.hasOwn(record.typeDetails,'portCount'),false);
+  }
+  console.log('Physical PoE scope: Router/Firewall VM creation, save and duplicate exclusions; direct API rejection; original generic RAID/storage/dropdown and VM port capture passed');
+}
+
 async function prepareSwitchMovements(session) {
   session.python(require('node:fs').readFileSync(path.join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
 }
@@ -1002,3 +1083,5 @@ module.exports.checkServerQuickAddContrast=checkServerQuickAddContrast;
 
 module.exports.checkSwitchPoe=checkSwitchPoe;
 module.exports.prepareSwitchMovements=prepareSwitchMovements;
+
+module.exports.checkPhysicalPoeScope=checkPhysicalPoeScope;
