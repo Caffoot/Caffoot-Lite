@@ -420,6 +420,7 @@ async function checkAccessories(page, rackId) {
   await persisted(page, inventory => accessoryById(inventory, panel.id).startU === 8, 'Horizontal accessory movement');
   await page.locator(`${panelSelector}[data-rack-drop-u="8"]`).waitFor();
   await page.locator('.vertical-rack-accessory-rail[data-side="left"] [data-action="add-vertical-rack-accessory"]').click();
+  await page.locator('#rail-add-pdu').click();
   const form = '#rack-accessory-form';
   await page.locator(`${form} [name="name"]`).fill('Test Vertical PDU');
   await page.keyboard.press('Escape');

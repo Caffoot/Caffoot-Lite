@@ -78,6 +78,32 @@ class DeviceTests(unittest.TestCase):
                 save_inventory_setting(self.database,self.owner,field,[dict(key='fictional',label='x'*101)])
             self.assertEqual(list(self.database.iterdump()),before)
 
+    def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
+        from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware
+        for key, (kind, choices) in HARDWARE_CHOICES.items():
+            for index, value in enumerate(choices):
+                record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value, 'custom':'Retain'})
+                self.assertEqual(record['typeDetails'][key], value)
+            for value in ('', None, True, 'Unexpected'):
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, typeDetails={key:value})
+            self.reject_unchanged(ValueError, self.device, 'unsupported-'+key, type='Desktop', typeDetails={key:choices[0]})
+            old = dict(type=kind, typeDetails={key:'Historical custom value'})
+            validate_device_hardware(dict(old, notes='Unrelated edit'), old)
+        for key, (kind, whole) in HARDWARE_NUMBERS.items():
+            for index, value in enumerate(('12', 12, '12.5') if not whole else ('12', 12)):
+                record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value})
+                revision = self.reserve(record['id'])
+                save_reserved_device(self.database,self.owner,record['id'],revision,dict(record,typeDetails={}))
+                self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])['typeDetails'],{})
+            for value in (0,-1,True,None,'', 'invalid','NaN','Infinity', *([1.5,9007199254740992] if whole else [])):
+                self.reject_unchanged(ValueError,self.device,'bad-'+key,type=kind,typeDetails={key:value})
+        for kind in ('Switch','Layer 3 Switch','Router','Firewall'):
+            for value in (0,True,1.5,'0','1.5','１２','-2','1e2',9007199254740992):
+                self.reject_unchanged(ValueError,self.device,'invalid-port',type=kind,typeDetails={'portCount':value})
+            self.device('ports-'+kind,type=kind,typeDetails={'portCount':'10'})
+        self.device('sas-nas',type='NAS',typeDetails={'storageType':'SAS HDD'})
+        self.reject_unchanged(ValueError,self.device,'structured-nas',type='NAS',typeDetails={'bootStorage':{'source':'independent'}})
+
     def test_switch_poe_saves_validation_permissions_and_audit_boundary(self):
         from backend.audit_events import safe_device_differences
         from backend.device_saves import validate_device_poe

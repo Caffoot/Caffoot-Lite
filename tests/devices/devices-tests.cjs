@@ -905,7 +905,7 @@ async function checkSwitchPoe({page,context,address}) {
     assert.equal(await page.locator('#device-detail-portCount').inputValue(),original.typeDetails.portCount);
     const hardware=await page.locator('#device-detail-fields-panel [data-device-detail-field]').evaluateAll(fields=>fields.map(f=>f.dataset.deviceDetailField));
     assert.deepEqual(hardware.slice(0,3),['portCount','poeSupport','poePortCount']);
-    if(id==='layer-switch')assert.deepEqual(hardware,['portCount','poeSupport','poePortCount']);
+    if(id==='layer-switch')assert.deepEqual(hardware,['portCount','poeSupport','poePortCount','networkCard','networkConnection']);
     const support=page.locator('#device-detail-poeSupport'),count=page.locator('#device-detail-poePortCount');
     assert.equal(await support.inputValue(),'');
     assert.equal(await count.isVisible(),false);
@@ -921,7 +921,7 @@ async function checkSwitchPoe({page,context,address}) {
     assert.equal((await saved(id)).typeDetails.poePortCount,3);
     assert.equal((await saved(id)).typeDetails.legacyNote,'Preserve');
     await open(id);
-    await page.locator('#device-detail-portCount').selectOption('4');
+    await page.locator('#device-detail-portCount').fill('4');
     await count.fill('4');
     const before=await saved(id);
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
@@ -999,7 +999,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
   const rendered=await page.evaluate(()=>{
     const inspect=(type,values,virtual=false)=>{
       const root=document.createElement('div');root.innerHTML=renderDeviceDetailFields(type,values,'hardware',virtual);
-      const choices=key=>{const input=root.querySelector('#device-detail-'+key);return input?{value:input.value,options:Array.from(input.options).map(o=>o.value)}:null;};
+      const choices=key=>{const input=root.querySelector('#device-detail-'+key);return input?{value:input.value,options:Array.from(input.options||[]).map(o=>o.value)}:null;};
       return {port:choices('portCount'),raid:choices('raid'),storageType:choices('storageType'),poe:!!root.querySelector('#device-detail-poeSupport')};
     };
     return {raidZero:inspect('NAS',{raid:0}),raidNumber:inspect('NAS',{raid:1}),raidLegacy:inspect('NAS',{raid:'Historical RAID'}),
@@ -1051,7 +1051,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
   for(const type of ['Router','Firewall']) {
     await page.evaluate(()=>openDeviceModal());await page.locator('#device-editor-form').waitFor();
     await page.locator('#dev-name').fill('Fictional Draft Virtual '+type);await page.locator('#dev-type').selectOption(type);
-    await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-portCount').selectOption('8');
+    await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-portCount').fill('8');
     await page.locator('#device-detail-poeSupport').selectOption('some');await page.locator('#device-detail-poePortCount').fill('2');
     await page.locator('#device-form-tab-general').click();
     await page.locator('#dev-type').selectOption(type==='Router'?'Firewall':'Router');

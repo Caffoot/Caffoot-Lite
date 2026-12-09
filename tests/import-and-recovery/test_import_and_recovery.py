@@ -84,6 +84,24 @@ class ImportAndRecoveryTests(unittest.TestCase):
                 self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
                 self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(restored)['devices']], expected)
 
+    def test_legacy_import_rejects_new_reservation_intent_before_repair(self):
+        for key, value in [('dhcpReservation',True)]:
+            candidate=copy.deepcopy(self.backup);candidate['devices'][0][key]=value
+            with self.assertRaisesRegex(ValueError,'DHCP reservation'):
+                prepare_published_export_review(self.raw(candidate))
+        for record in ({'status':'DHCP Reservation'},{'status':'Assigned','staticInDhcpPoolConfirmed':True}):
+            candidate=copy.deepcopy(self.backup);candidate['ipAllocations']={'192.0.2.10':record}
+            with self.assertRaisesRegex(ValueError,'DHCP reservation'):
+                prepare_published_export_review(self.raw(candidate))
+        self.database.execute("INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?)",('192.0.2.10',json.dumps({'status':'DHCP Reservation'})))
+        self.database.commit()
+        before=list(self.database.iterdump())
+        drafts=ImportDrafts()
+        with self.assertRaises(ValueError):
+            identity,_=drafts.begin(self.database,self.raw(),**self.proofs)
+            drafts.confirm(self.database,identity,replacement_confirmed=True,**self.proofs)
+        self.assertEqual(list(self.database.iterdump()),before)
+
     def test_import_format_and_integrity_gates(self):
         # Untrusted JSON must be rejected before a draft or database write is possible.
         malformed = [b'[]', b'{', b'{"devices":[],"devices":[]}', b'{"__proto__":{}}', b'{"x":NaN}']

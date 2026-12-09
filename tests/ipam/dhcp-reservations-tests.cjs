@@ -1,0 +1,86 @@
+// Approved #572, including Steve's superseding in-pool static amendment.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');
+const {run,state}=require('../fixtures/browser-session.cjs');
+async function checkDhcpReservations({page,context,address}) {
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async(url,data)=>{const r=await context.request.post(address+url,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
+  await post('/api/ipam/allocation/save',{ip:'10.0.10.100',record:{status:'Reserved',hostname:'Fictional static equipment',notes:'Retain fictional address note'}});
+  await post('/api/devices/create',{record:{id:'fixed-printer',name:'Fictional Fixed Printer',type:'Printer',mountType:'On A Desk',location:'Office',primaryIp:'10.0.10.101'}});
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('ipam');openSubnetModal('net-0');});
+  await page.locator('#sub-purpose').selectOption('LAN');
+  await page.locator('#sub-dhcp-enabled').check();await page.locator('[name="sub-dhcp-mode"][value="custom"]').check();
+  await page.locator('#sub-dhcp-from').fill('10.0.10.100');await page.locator('#sub-dhcp-to').fill('10.0.10.110');
+  const save=page.locator('form[data-form-action="subnet"] button[type="submit"]');
+  await save.click();await page.locator('#dhcp-pool-review').waitFor();
+  assert.deepEqual(await page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value)),['','']);
+  assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
+  await page.locator('#pool-action-0').selectOption('Assigned');await page.locator('#pool-action-1').selectOption('DHCP Reservation');
+  await save.click();assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
+  await page.locator('#pool-static-ack-0').check();await save.click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  let saved=await state(page);
+  assert.equal(saved.ipAllocations['10.0.10.100'].staticInDhcpPoolConfirmed,true);
+  assert.equal(saved.devices.find(d=>d.id==='fixed-printer').dhcpReservation,true);
+  await page.evaluate(()=>{selectedSubnetId='net-0';activeIpamTab='addresses';ipViewRange='all';renderContent();});
+  const summary=await page.evaluate(()=>calculateSubnetUtilisationSummary(appState.subnets.find(s=>s.id==='net-0')));
+  assert.equal(summary.reservation,1);assert.equal(summary.inPoolStatic,1);assert.equal(summary.dhcp,9);assert.equal(summary.poolTotal,11);
+  assert.equal(summary.assigned+summary.reserved+summary.reservation+summary.dhcp+summary.available,254);
+  assert.ok(!summary.next.startsWith('10.0.10.10'));
+  await page.locator('#ipam-status-filter').selectOption('DHCP Reservation');
+  assert.equal(await page.locator('.ipam-address-card').count(),1);
+  assert.match(await page.locator('.ipam-address-card').innerText(),/DHCP Reservation/);
+  await page.locator('#ipam-status-filter').selectOption('All');
+  // Individual address editor: explicit fixed reservation and release; native confirmation is deliberate.
+  await page.evaluate(()=>openIpModal('10.0.10.102'));
+  await page.locator('#ip-status').selectOption('DHCP Reservation');await page.locator('#ip-hostname').fill('Fictional standalone reservation');
+  page.once('dialog',dialog=>dialog.accept());await page.locator('form[data-form-action="ip"] button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  saved=await state(page);assert.equal(saved.ipAllocations['10.0.10.102'].status,'DHCP Reservation');assert.ok(!saved.ipAllocations['10.0.10.102'].deviceId);
+  const palette={available:['rgb(241, 245, 249)','rgb(71, 85, 105)'],assigned:['rgb(243, 232, 255)','rgb(107, 33, 168)'],reserved:['rgb(254, 243, 199)','rgb(133, 77, 14)'],'dhcp-pool':['rgb(219, 234, 254)','rgb(30, 64, 175)'],'dhcp-reservation':['rgb(204, 251, 241)','rgb(17, 94, 89)']};
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    const rendered=await page.locator('.ipam-address-card').evaluateAll(es=>es.map(e=>({classes:e.className,bg:getComputedStyle(e).backgroundColor,fg:getComputedStyle(e).color,text:e.innerText})));
+    for(const [key,expected] of Object.entries(palette)){
+      const card=rendered.find(c=>c.classes.split(' ').includes(key));assert.ok(card,'Missing '+key);
+      if(theme==='light')assert.deepEqual([card.bg,card.fg],expected,key);
+      assert.ok(card.text.trim());
+    }
+    await page.locator('.ipam-address-card').first().focus();assert.ok(await page.locator('.ipam-address-card').first().evaluate(e=>e===document.activeElement));
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:950});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal page overflow');
+      if(process.env.CAFFOOT_CAPTURE_DIR){fs.mkdirSync(process.env.CAFFOOT_CAPTURE_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CAFFOOT_CAPTURE_DIR,`572-address-statuses-${theme}-${width}.png`),fullPage:true});}
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>{caffootSetTheme('light');openIpModal('10.0.10.102');});
+  await page.locator('#ip-status').selectOption('Available');page.once('dialog',d=>d.accept());await page.locator('form[data-form-action="ip"] button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.equal((await state(page)).ipAllocations['10.0.10.102'].status,'Available');
+  console.log('#572 mixed pool review, unchecked choices/acknowledgement, exact counts, filter, independent reservation/release, rendered palette and responsive keyboard checks passed.');
+}
+if(require.main===module)run(checkDhcpReservations).then(()=>run(checkDeviceAddressModes)).catch(e=>{console.error(e);process.exitCode=1});
+module.exports={checkDhcpReservations};
+
+async function checkDeviceAddressModes({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json();const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const old=(await state(page)).subnets.find(s=>s.id==='net-0'),pool={...old,dhcpPool:{mode:'custom',from:'10.0.10.100',to:'10.0.10.110'}};
+  const vlans=(await state(page)).vlans.filter(v=>Number(v.vlanId)===Number(old.vlan));
+  const r=await context.request.post(address+'/api/ipam/subnets/save',{headers,data:{changes:[{collection:'subnets',id:old.id,record:pool,expected:old}],expectedVlans:vlans}});assert.equal(r.status(),200,await r.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});await page.locator('#dev-name').fill('Fictional DHCP Device');await page.locator('#dev-type').selectOption('Printer');await page.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();await page.locator('#dev-subnet').selectOption('net-0');await page.locator('#dev-dhcp-reservation').check();await page.locator('#dev-ip').fill('10.0.10.100');
+  const submit=()=>page.locator('button[form="device-editor-form"][type="submit"]').click();
+  page.once('dialog',d=>d.accept());await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  let d=(await state(page)).devices.find(d=>d.name==='Fictional DHCP Device');assert.equal(d.dhcpReservation,true);
+  await page.evaluate(id=>duplicateDevice(id),d.id);await page.locator('#device-form-tab-networking').click();assert.equal(await page.locator('#dev-ip').inputValue(),'');assert.equal(await page.locator('#dev-dhcp-reservation').isChecked(),false);await page.evaluate(()=>closeModal(true));
+  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-reservation').uncheck();
+  page.once('dialog',dialog=>{assert.match(dialog.message(),/real DHCP server/);return dialog.accept();});await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.equal((await state(page)).ipAllocations['10.0.10.100'].staticInDhcpPoolConfirmed,true);
+  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-ip').fill('');page.once('dialog',dialog=>dialog.accept());await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.equal((await state(page)).ipAllocations['10.0.10.100'].status,'Available');
+  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-assigned').check();await page.locator('#dev-subnet').selectOption('net-0');await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  d=(await state(page)).devices.find(x=>x.id===d.id);assert.equal(d.dhcpAssigned,true);assert.equal(d.primaryIp,'');assert.ok(!d.dhcpReservation);
+  console.log('#572 Device new fixed reservation, safe duplicate, explicit same-IP static conversion, reviewed release and dynamic DHCP Assigned passed.');
+}
+module.exports.checkDeviceAddressModes=checkDeviceAddressModes;

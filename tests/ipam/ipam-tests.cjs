@@ -31,8 +31,8 @@ async function checkNativeIpam({page}) {
 async function checkAllocationColours(page, subnetId) {
   const originalTheme=await page.evaluate(()=>localStorage.getItem('caffoot_theme_preference')||'system');
   const palettes={
-    light:{available:['rgb(245, 247, 249)','rgb(72, 98, 120)'],assigned:['rgb(236, 243, 252)','rgb(53, 92, 131)'],reserved:['rgb(255, 244, 231)','rgb(147, 98, 46)'],'dhcp-pool':['rgb(37, 99, 235)','rgb(255, 255, 255)']},
-    dark:{available:['rgb(52, 72, 92)','rgb(192, 205, 221)'],assigned:['rgb(8, 47, 73)','rgb(186, 230, 253)'],reserved:['rgb(80, 59, 40)','rgb(253, 230, 138)'],'dhcp-pool':['rgb(29, 78, 216)','rgb(255, 255, 255)']}
+    light:{available:['rgb(241, 245, 249)','rgb(71, 85, 105)'],assigned:['rgb(243, 232, 255)','rgb(107, 33, 168)'],reserved:['rgb(254, 243, 199)','rgb(133, 77, 14)'],'dhcp-pool':['rgb(219, 234, 254)','rgb(30, 64, 175)']},
+    dark:{available:['rgb(51, 65, 85)','rgb(226, 232, 240)'],assigned:['rgb(88, 28, 135)','rgb(243, 232, 255)'],reserved:['rgb(113, 63, 18)','rgb(254, 243, 199)'],'dhcp-pool':['rgb(30, 58, 138)','rgb(219, 234, 254)']}
   };
   const selectSubnet=id=>page.evaluate(id=>{
     switchTab('ipam');selectedSubnetId=id;activeIpamTab='addresses';ipViewRange='all';
@@ -91,8 +91,9 @@ async function checkIpam(session) {
   await poolCard.waitFor();
   assert.match(await poolCard.innerText(), /DHCP Pool/);
   await poolCard.click();
-  assert.ok(await page.locator('#ip-status').isDisabled());
-  assert.ok(await page.locator('#ip-hostname').isDisabled());
+  assert.ok(await page.locator('#ip-status').isEnabled());
+  assert.ok(await page.locator('#ip-hostname').isEnabled());
+  assert.deepEqual(await page.locator('#ip-status option').evaluateAll(es=>es.map(e=>e.value)),['Available','Assigned','DHCP Reservation']);
   assert.deepEqual((await state(page)).ipAllocations, before.ipAllocations);
   await page.evaluate(() => closeModal(true));
   await page.locator('#ipam-status-filter').selectOption('All');
@@ -142,7 +143,8 @@ async function checkIpam(session) {
   assert.equal(await page.locator('#sub-dhcp-from').inputValue(), '10.80.0.100');
   await page.locator('input[name="sub-dhcp-mode"][value="all"]').check();
   await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
-  assert.match(await page.locator('#modal-content [data-form-error]').innerText(), /DHCP pool conflicts/);
+  await page.locator('#dhcp-pool-review').waitFor();
+  assert.ok((await page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value))).every(v=>v===''));
   assert.deepEqual((await state(page)).subnets, beforeGateway.subnets);
   await page.locator('#sub-dhcp-enabled').uncheck();
   await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());

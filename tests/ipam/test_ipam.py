@@ -149,6 +149,104 @@ class IpamTests(unittest.TestCase):
                               self.database, self.owner, current['id'], [], [],
                               expected_subnet=current, expected_vlans=[vlan], expected_allocations={})
 
+    def test_pool_review_permission_boundary_and_forged_markers(self):
+        from backend.permissions import create_user
+        from backend.dhcp_claims import reviewed_pool_rows
+        record=dict(id='private',name='Fictional hidden identity',type='Printer',mountType='Desktop',location='Office',primaryIp='10.64.0.100')
+        create_device(self.database,self.owner,record)
+        actor=create_user(self.database,self.owner,'ipam-reviewer','Fictional password')
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','edit')",(actor,));self.database.commit()
+        previous=reconstruct_inventory(self.database)['subnets'][0]
+        proposed=dict(previous,dhcpPool={'mode':'custom','from':'10.64.0.100','to':'10.64.0.110'})
+        with self.assertRaisesRegex(PermissionError,'unavailable with your current access') as error:
+            reviewed_pool_rows(self.database,actor,reconstruct_inventory(self.database),previous,proposed)
+        self.assertNotIn(record['name'],str(error.exception))
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",(actor,));self.database.commit()
+        rows=reviewed_pool_rows(self.database,actor,reconstruct_inventory(self.database),previous,proposed)
+        review=dict(rows=rows,actions=[dict(ip='10.64.0.100',status='Assigned',staticAcknowledged=True)])
+        changes=[dict(collection='subnets',id='network',expected=previous,record=proposed)]
+        self.database.execute("UPDATE account_permission_overrides SET level='none' WHERE account_id=? AND section='Devices'",(actor,));self.database.commit()
+        self.reject_unchanged(PermissionError,change_ipam_subnet_and_vlan_records,self.database,actor,changes,expected_vlans=[],pool_reviews={'network':review})
+        self.database.execute("UPDATE account_permission_overrides SET level='read' WHERE account_id=? AND section='Devices'",(actor,));self.database.commit()
+        change_ipam_subnet_and_vlan_records(self.database,actor,changes,expected_vlans=[],pool_reviews={'network':review})
+        self.assertTrue(reconstruct_inventory(self.database)['ipAllocations']['10.64.0.100']['staticInDhcpPoolConfirmed'])
+        self.reject_unchanged(ValueError,change_independent_allocation,self.database,self.owner,'10.64.0.20',dict(status='Assigned',staticInDhcpPoolConfirmed=True))
+        self.reject_unchanged(ValueError,create_device,self.database,self.owner,dict(record,id='invalid',name='Invalid',primaryIp='10.64.0.105',dhcpReservation=False))
+
+    def test_reviewed_pool_mixed_claims_staleness_and_reversal(self):
+        from backend.dhcp_claims import reviewed_pool_rows
+        from backend.device_saves import save_reserved_device
+        from unittest.mock import patch
+        device=dict(id='fixed',name='Fictional printer',type='Printer',location='Office',mountType='Desktop',primaryIp='10.64.0.100')
+        create_device(self.database,self.owner,device)
+        change_independent_allocation(self.database,self.owner,'10.64.0.101',dict(status='Reserved',notes='Preserve address note',hostname='Fictional static'))
+        before=reconstruct_inventory(self.database)
+        previous=before['subnets'][0]
+        proposed=dict(previous,dhcpPool=dict(mode='custom',**{'from':'10.64.0.100','to':'10.64.0.110'}))
+        rows=reviewed_pool_rows(self.database,self.owner,before,previous,proposed)
+        self.assertEqual([r['ip'] for r in rows],['10.64.0.100','10.64.0.101'])
+        review=dict(rows=rows,actions=[dict(ip=r['ip'],status='DHCP Reservation' if r['ip'].endswith('100') else 'Assigned',staticAcknowledged=True) for r in rows])
+        changes=[dict(collection='subnets',id=previous['id'],record=proposed,expected=previous)]
+        self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[])
+        forged=json.loads(json.dumps(review));forged['actions'][1]['staticAcknowledged']=False
+        self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[],pool_reviews={'network':forged})
+        self.database.execute('UPDATE inventory_devices SET revision=revision+1 WHERE id=?',('fixed',));self.database.commit()
+        self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[],pool_reviews={'network':review})
+        review['rows']=reviewed_pool_rows(self.database,self.owner,reconstruct_inventory(self.database),previous,proposed)
+        change_ipam_subnet_and_vlan_records(self.database,self.owner,changes,expected_vlans=[],pool_reviews={'network':review})
+        saved=reconstruct_inventory(self.database)
+        self.assertTrue(saved['devices'][0]['dhcpReservation'])
+        self.assertEqual(saved['ipAllocations']['10.64.0.101']['notes'],'Preserve address note')
+        self.assertTrue(saved['ipAllocations']['10.64.0.101']['staticInDhcpPoolConfirmed'])
+        self.assertEqual(plan_ipam_repairs(saved),[])
+        self.reject_unchanged(ValueError,self.delete_subnet,'network',[],[])
+        review=dict(rows=reviewed_pool_rows(self.database,self.owner,saved,proposed,previous))
+        review['actions']=[dict(ip=r['ip'],status='Reserved' if r['status']=='DHCP Reservation' else r['status'],staticAcknowledged=False) for r in review['rows']]
+        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',('fixed',self.owner,int(time.time())+300,1));self.database.commit()
+        reverse=[dict(collection='subnets',id='network',record=previous,expected=proposed)]
+        self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,reverse,expected_vlans=[],pool_reviews={'network':review})
+        self.database.execute('DELETE FROM device_edit_reservations');self.database.commit()
+        with patch('backend.collection_saves.persist_pool_claims',side_effect=sqlite3.OperationalError('Failure')):
+            self.reject_unchanged(sqlite3.OperationalError,change_ipam_subnet_and_vlan_records,self.database,self.owner,reverse,expected_vlans=[],pool_reviews={'network':review})
+        change_ipam_subnet_and_vlan_records(self.database,self.owner,reverse,expected_vlans=[],pool_reviews={'network':review})
+        saved=reconstruct_inventory(self.database)
+        self.assertNotIn('dhcpReservation',saved['devices'][0]);self.assertTrue(saved['devices'][0]['ipReserved'])
+        self.assertNotIn('staticInDhcpPoolConfirmed',saved['ipAllocations']['10.64.0.101'])
+        self.assertEqual(saved['ipAllocations']['10.64.0.101']['status'],'Assigned')
+
+    def test_fixed_device_review_claim_release_and_sqlite_recovery(self):
+        from backend.device_saves import save_reserved_device, delete_reserved_device
+        from backend.dhcp_claims import STATIC_CONFIRMATION
+        pool=dict(self.network,dhcpPool=dict(mode='custom',**{'from':'10.64.0.100','to':'10.64.0.110'}))
+        self.save_subnets(pool)
+        ip='10.64.0.100'
+        fixed=dict(status='DHCP Reservation',hostname='Fictional standalone',notes='Retain')
+        self.reject_unchanged(ValueError,change_independent_allocation,self.database,self.owner,ip,fixed)
+        change_independent_allocation(self.database,self.owner,ip,fixed,expected=None,confirmation={'confirmed':True})
+        device=dict(id='new-fixed',name='Fictional Device',type='Printer',mountType='Desktop',location='Office',primaryIp=ip,dhcpReservation=True)
+        self.reject_unchanged(ValueError,create_device,self.database,self.owner,device)
+        review=dict(oldIp='',newIp=ip,expectedOld=None,expectedNew=fixed,confirmed=True,claimReservation=True)
+        create_device(self.database,self.owner,device,address_review=review)
+        state=reconstruct_inventory(self.database)
+        self.assertEqual(state['ipAllocations'][ip]['notes'],'Retain')
+        self.reject_unchanged(ValueError,change_bulk_allocations,self.database,self.owner,[dict(ip=ip,record={'status':'Available'})])
+        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',('new-fixed',self.owner,int(time.time())+300,0));self.database.commit()
+        self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'new-fixed',0,dict(device,dhcpReservation=None))
+        static=dict(device);static.pop('dhcpReservation')
+        review=dict(oldIp=ip,newIp=ip,expectedOld=state['ipAllocations'][ip],expectedNew=state['ipAllocations'][ip],confirmed=True,staticAcknowledged=True)
+        save_reserved_device(self.database,self.owner,'new-fixed',0,static,address_review=review)
+        state=reconstruct_inventory(self.database)
+        self.assertTrue(state['ipAllocations'][ip][STATIC_CONFIRMATION])
+        restored=sqlite3.connect(':memory:');self.addCleanup(restored.close);self.database.backup(restored);initialise_database(restored)
+        self.assertEqual(reconstruct_inventory(restored),state)
+        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',('new-fixed',self.owner,int(time.time())+300,1));self.database.commit()
+        self.reject_unchanged(ValueError,delete_reserved_device,self.database,self.owner,'new-fixed',1)
+        review=dict(oldIp=ip,newIp='',expectedOld=state['ipAllocations'][ip],expectedNew=None,confirmed=True)
+        delete_reserved_device(self.database,self.owner,'new-fixed',1,address_review=review)
+        saved=reconstruct_inventory(self.database)['ipAllocations'][ip]
+        self.assertEqual(saved['status'],'Available');self.assertEqual(saved['notes'],'Retain');self.assertEqual(saved['hostname'],'')
+        self.assertNotIn(STATIC_CONFIRMATION,saved)
+
     def test_documented_dhcp_pool_and_device_association(self):
         pool = {'mode': 'custom', 'from': '10.64.0.100', 'to': '10.64.0.200'}
         configured = dict(self.network, dhcpPool=pool)
