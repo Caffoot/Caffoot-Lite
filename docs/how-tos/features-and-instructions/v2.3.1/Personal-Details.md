@@ -8,6 +8,8 @@ Sign in as an administrator with access to Staff Members. Open **Staff Members**
 
 Your own administrator account is protected here. Use **My Account** for your own personal details and security settings. Wider account changes still require the existing permissions, MFA and email eligibility checks.
 
+The optional profile photograph is managed in **My Account → Overview → Personal Details**, not in Manage Permissions. Choose **Upload Profile Image** for a JPG, PNG or WEBP up to 5 MB, or **Remove Photo** to take it down. The current photo can appear in authorised Staff Members and Service Desk views. For viewers without access, the photograph is not made available through those views.
+
 ## Edit And Save
 
 1. Open **Personal Details**. Check **Sign-in Username**, which is read-only and cannot be changed here.

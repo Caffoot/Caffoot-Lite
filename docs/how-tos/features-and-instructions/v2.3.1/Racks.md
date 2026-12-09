@@ -154,7 +154,21 @@ Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each si
 4. Select **Place accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
 5. Open an existing rail item to edit and **Save changes**, or drag it to an available position on the intended rail using the preview. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
 
-For example, a fictional Rear Right PDU spanning U1–U12 uses that 0U rail, leaving central rear U available in the diagram. Check actual depth and power suitability separately.
+For example, a fictional independent Rear Right PDU accessory spanning U1–U12 uses that 0U rail, leaving central rear U available in the diagram. Check actual depth and power suitability separately.
+
+## Place A Vertical PDU Device
+
+Use **Place Existing PDU Device** from a rail's add control when the physical PDU already has a Device record. Use **Add Vertical PDU Accessory** only for a separate item tracked as an accessory, or **Add Vertical Cable Manager** for a cable manager. Do not create both records for the same physical PDU.
+
+1. Open **Rack View**, select the intended face and open the target rail's add control. Choose **Place Existing PDU Device**.
+2. Select the eligible Device and explicitly check the **Face**, rail side, start position and vertical span. Left and right are as seen from the selected face. Check that the whole span fits and does not overlap another item on that rail.
+3. Save the placement and check the elevation and **Device Details → Location**. The PDU uses the rail only and does not reduce available central U. Use the Device editor for an orientation change or a move to another rack; removing the rail placement does not delete the PDU Device.
+
+From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
+
+![Fictional rack elevation with a vertical PDU Device on the right side rail, next to the central rack positions and capacity panel.](screenshots/4d5a5f7-review/573-vertical-pdu-light-1440.png)
+
+*The vertical PDU occupies the side rail, not the numbered central U.*
 
 ## Record A Device On A Rack Shelf
 

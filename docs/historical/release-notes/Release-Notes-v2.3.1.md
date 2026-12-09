@@ -1,12 +1,10 @@
-# Caffoot Lite v2.3.1 — Release Notes
+# Caffoot Lite v2.3.1 — IT Infrastructure Consolidation & General Improvements
 
 See [Development Status](../../development-guide/Development-Status.md) for current evidence and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified availability.
 
 ## What's Changed
 
 v2.3.1 consolidates the existing IT platform. Its scope includes reserved account names ([#307](https://github.com/Caffoot/Caffoot-Lite/issues/307)), Audit Trail coverage ([#339](https://github.com/Caffoot/Caffoot-Lite/issues/339)), General Improvements and mandatory website reconciliation ([#566](https://github.com/Caffoot/Caffoot-Lite/issues/566)) as a separate release step. The initial Sales & CRM delivery ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)) [moves to v2.4.0, Milestone 03](https://github.com/Caffoot/Caffoot-Lite/issues/432#issuecomment-7549895198); it is not part of v2.3.1.
-
-The [approved Milestone 02 plan](../../../ROADMAP.md#provisional-milestone-02-release-plan) also schedules DHCP reservations and status presentation ([#572](https://github.com/Caffoot/Caffoot-Lite/issues/572)), subject to detailed design approval, and lists conditional refinements. These are planned, not delivered changes.
 
 ### Device Movements, Rack Elevations And Physical Network PoE
 
@@ -23,6 +21,17 @@ Records first setup, completed sign-ins and approved rejected credential proofs 
 ### Device Editor Storage And Server Software
 
 [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) separates the action buttons from nearby fields in [Additional Storage](../../how-tos/features-and-instructions/v2.3.1/Devices.md#record-boot-and-additional-storage) without changing stored data. [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) puts the three [server Software & Firmware panels](../../how-tos/features-and-instructions/v2.3.1/Devices.md#server-software-and-firmware) side by side when space allows, with fewer columns on smaller screens or when the OS panel is hidden. Add Software and Add Server Service open above the panels. **Add & Select** saves the catalogue entry; **Save Device** still saves the Device's selections.
+
+### IPAM And Hardware Inventory
+
+- Record fixed DHCP reservations inside a documented pool, keep static exceptions only after review, and distinguish static, reserved and DHCP addresses by their labels. Caffoot Lite records these details without configuring your DHCP server ([#572](https://github.com/Caffoot/Caffoot-Lite/issues/572)).
+- Record more accurate Ethernet port totals and type-specific hardware specifications. Place a tracked vertical PDU Device on a rack side rail without using central rack units, separately from ordinary rack accessories ([#573](https://github.com/Caffoot/Caffoot-Lite/issues/573)).
+
+### Equipment Identification, Record History And Profile Photographs
+
+- IT Asset tickets show the recorded asset name and category where available. Staff assigned-equipment lists show the category recorded when the item was issued ([#502](https://github.com/Caffoot/Caffoot-Lite/issues/502)).
+- Audit Trail **History by record** is easier to scan on desktop and narrow screens, without changing recorded events ([#474](https://github.com/Caffoot/Caffoot-Lite/issues/474)).
+- Current profile photographs appear in authorised Staff Members and Service Desk views, including beside the actual authors in a ticket conversation. Names remain visible, with initials when a photograph is unavailable or the Staff Member has left ([#473](https://github.com/Caffoot/Caffoot-Lite/issues/473)).
 
 ## Installation And Documentation
 

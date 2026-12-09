@@ -78,6 +78,8 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 
 *Department Tickets follows the current shared printer custody. All Tickets exposes its In Progress request, with a per-ticket unread reply badge and separate navigation ticket counts.*
 
+In a ticket list or **Overview**, **Created By** is the person who opened the ticket. **Requester** is separate and may name someone else. A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
+
 ## Recognise And Read New Replies
 
 The orange numbers help you find replies you have not yet read. They belong to your signed-in account, not to the computer or Department.
@@ -224,6 +226,18 @@ For example, Alex raises a laptop ticket. Sam and Dave can both read that equipm
 Tickets already present also contribute an original-request unread item for eligible IT accounts until acknowledged. Previously saved message receipts remain intact. Original submissions are counted separately from reply messages; no extra reply is created. Status-only changes and edits do not create new unread items. A reply arriving after a loaded conversation snapshot stays unread until you load Updates again.
 
 If the conversation fails to load, its original request is unavailable, or the window changes before display, no acknowledgement is made. If you see **Unable to mark items as read**, reopen **Updates** after checking your connection. Badges refresh on return, navigation, relevant successful ticket actions, acknowledgement and every 30 seconds while the application is visible; background refresh does not read conversations. Account-specific receipts survive signing out and restarting. Changes to permissions, equipment features or current custody are rechecked when each request is made; ask an administrator to check access rather than widening it just to remove a badge.
+
+For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
+
+![IT Service Desk ticket Overview for a fictional keyboard, with Keyboard in the Device / Asset header and as the separate Equipment Type.](screenshots/4d5a5f7-review/502-it-ticket-light-1440.png)
+
+*The IT ticket shows the asset's name and recorded category without changing its original link.*
+
+In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
+
+![Service Desk Updates displaying the original request and a visible progress update, with a profile illustration next to the recorded author of each.](screenshots/4d5a5f7-review/473-ticket-conversation-light-1440.png)
+
+*Each conversation entry identifies its own author. A photograph never replaces the name.*
 
 ## Read Service Desk Activity
 

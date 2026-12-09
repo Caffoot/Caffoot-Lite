@@ -8,7 +8,7 @@
 
 An **IP Address Block** is an optional folder for IP ranges. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an address grid. You can use a subnet on its own or explicitly put it inside a larger block.
 
-New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. LAN and Management need a usable gateway; VPN may omit one. Existing subnets without a purpose display **Not assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Assigned** and **Reserved** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
+New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. LAN and Management need a usable gateway; VPN may omit one. Existing subnets without a purpose display **Not assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
 
 You need **IPAM Edit** to create/update networks or change independent address allocations. A Devices editor with only IPAM Read cannot alter a primary IP through the device form.
 
@@ -31,47 +31,41 @@ IP Address Management (IPAM) records planned address space and saved allocations
 
 *Manage Subnets shows the two standalone fictional networks and their network actions.*
 
-![Lab Network IP Addresses showing the .1–.32 range, protected gateway 192.0.2.1, Assigned training-switch-01 at .10 and Available address cards.](../v2.2/screenshots/batch-7a/ipam-address-grid.png)
-
-*Browse the address range and identify the protected gateway. For the Active Subnet summary and the DHCP Pool count and legend, see [Read The Active Subnet And Address Status](#read-the-active-subnet-and-address-status).*
-
 ### Read Address States And Totals
 
-| State | Meaning And Consequence |
+| Status | What It Means |
 | --- | --- |
-| Available | No managed Assigned/Reserved allocation is shown. This is not proof that the address is unused on the physical network or absent from basic Device records. |
-| Assigned | A managed Device primary IP or an independent allocation records the address as in use. An independent hostname does not create a Device relationship. |
-| Reserved | The address is held for a purpose, or by a Device reservation. Check its owner/reason before releasing it. |
-| Gateway · Reserved / Assigned | The subnet gateway is protected. Change the network or its eligible network Device, rather than editing it as a spare address. |
+| Available | No managed allocation is recorded outside the DHCP pool. Check the real network before using it. |
+| Static Address | A Device's managed primary IP or an independent static address. An independent hostname does not create a Device relationship. |
+| Reserved | An ordinary address held for a purpose or a Device. This is not a DHCP reservation. |
+| DHCP Pool | An address in the documented DHCP range without an individual managed allocation. It is not proof of an active lease. |
+| DHCP Reservation | A fixed address delivered by the real DHCP service, recorded inside the documented pool. It can stand alone or belong to a Device. |
 
-Usable capacity excludes network/broadcast addresses. Utilisation includes Assigned and Reserved addresses; an unallocated gateway is counted as reserved without creating an allocation record. Basic Device addresses are excluded from next-available suggestions, but are not counted as managed assignments. Therefore a basic address can still look Available in the grid, and an Available total is not an allocation guarantee.
+The gateway is protected and shown separately. Usable capacity excludes the network and broadcast addresses. The configured pool size includes the full documented range, while the **DHCP Pool** count excludes individually recorded addresses. A basic Device IP is not a managed allocation, but can be excluded from **Next Available**. Review any flagged historical records rather than treating them as free.
 
 ## Read The Active Subnet And Address Status
 
-In **IP Addresses**, select the Active Subnet. The summary shows its name and description, CIDR and VLAN, then Purpose, Gateway, IP Address Block, Subnet Mask and Usable Range. The capacity panel describes recorded inventory, not live network activity.
+In **IP Addresses**, select the Active Subnet. Its summary includes CIDR, VLAN, Purpose, Gateway, IP Address Block, Subnet Mask and Usable Range. Use the **Allocation status** filter and text labels, not colour alone. Available is neutral, Static Address purple, Reserved amber, DHCP Pool blue and DHCP Reservation teal. These figures describe saved inventory, not live traffic.
 
-Use the status labels and **Allocation status** filter as well as the colours: **Available** (neutral), **Assigned** (indigo), **Reserved** (amber) and **DHCP Pool** (blue). The gateway is marked separately and is protected; use the network Device’s editor where applicable. An address on a Device recorded in basic mode is not a managed allocation but can still be excluded from **Next Available**. A status alone is not a network availability check.
+If a subnet deletion is blocked or cancelled, the editor stays open. If its records changed while you were reviewing, refresh and review again. A rejected confirmation does not delete the subnet or remove its links.
 
-If a subnet deletion is blocked or cancelled, the originating editor stays open. If the subnet, VLAN or allocations changed since you opened the review, refresh the records and review the deletion again. A rejected confirmation does not delete the subnet or remove its links.
+![Active Subnet capacity and the five status labels above a fictional IPv4 address grid.](screenshots/4d5a5f7-review/572-address-statuses-light-1440.png)
 
-![Active Subnet summary with network details and the DHCP Pool count and legend](../v2.3.0/screenshots/ipam-active-subnet.png)
-
-*The DHCP Pool count and legend describe recorded allocations, not live leases. Individual pool cards are below the visible area.*
+*Use the status labels and the capacity summary together; a pool count is not a count of observed leases.*
 
 ## Document A DHCP Pool
 
-With IPAM enabled and **IPAM Edit**, choose **Add Single Subnet** or **Edit Subnet** on an existing network. Enter or retain its subnet details and gateway. Below the gateway, tick **DHCP Enabled**, then choose:
+With **IPAM Edit**, open **Add Single Subnet** or **Edit Subnet** and tick **DHCP Enabled**. Use all eligible hosts or enter an inclusive **Custom DHCP range** inside the subnet. The network address, broadcast address and gateway are not eligible. For a fictional `192.0.2.0/24` lab with gateway `192.0.2.1`, `192.0.2.100` to `192.0.2.110` is an 11-address pool.
 
-- **All eligible host addresses** to document the usable hosts, excluding the gateway.
-- **Custom DHCP range** to enter an inclusive From and To IPv4 address within the usable host range. For example, a fictional network of `192.0.2.0/24` with gateway `192.0.2.1` and custom range `192.0.2.100` to `192.0.2.200` contains 101 DHCP pool addresses. The network address, broadcast address and gateway are not eligible.
+1. Review the count and select **Save Subnet**. If the change affects recorded allocations, review every affected address. No choice is confirmed for you. An inaccessible Device or a conflicting basic address can block the save; ask someone with the appropriate access to check it.
+2. Choose **DHCP Reservation** only for an address actually reserved on the DHCP server. Keep **Static Address** only as an explicit exception and confirm that the real DHCP server excludes the address from dynamic assignment. Review the current records again if you change the range.
+3. Check the resulting address labels and counts. For example, one fixed reservation and one confirmed static exception in the 11-address range leave nine addresses shown as **DHCP Pool**. The configured range still contains 11 addresses.
 
-Review the displayed count and choose **Save Subnet**. A pool cannot overlap recorded Device IPs or assigned or reserved addresses. Resolve existing conflicts explicitly or choose a different range; the editor never silently releases existing allocations. Cancel or discard changes if the configuration is not correct.
+To record a standalone fixed reservation, open an eligible address in the pool, select **DHCP Reservation** and enter the optional hostname or address notes. The Device editor can link an eligible standalone reservation after you review its recorded details. A Device-linked allocation is edited through its Device. A reviewed release returns an address to **DHCP Pool** or **Available**, as applicable; it does not silently create another allocation. Address notes belong to the IP and are not Device notes.
 
-In **IP Addresses**, the pool appears in blue with the **DHCP Pool** status, legend and allocation-status filter. Pool addresses are counted separately from assigned, reserved and available static addresses. They are excluded from Next Available and from static assignment or reservation, including bulk operations. A pool describes an address range, not active DHCP leases or individual Device allocations. It does not start a DHCP server or change router settings.
+Use [DHCP Assigned](Devices.md#record-a-dhcp-assigned-device) when a Device uses dynamic DHCP and has no fixed address to record. It does not occupy an individual IP in Caffoot Lite. A pool describes the real configuration but never writes to a router or DHCP server. When shortening or removing a pool, deal with affected fixed allocations in the review rather than assuming they will survive unchanged.
 
-A Device can be [recorded as DHCP Assigned](Devices.md#record-a-dhcp-assigned-device) on this subnet, without consuming an individual address. Its subnet can be recorded even before a pool has been documented. Clearing **DHCP Enabled** and saving removes the documented pool without unlinking its Devices or deleting existing allocation notes. A subnet with DHCP Device associations cannot be deleted until those Devices are explicitly reassigned or unlinked.
-
-The multiple-subnet creation workflow remains unchanged; document pools through individual subnet editing. IP Address Blocks are organisational containers and do not have DHCP pools. The existing legacy JSON import does not support the new DHCP configuration. Retain a complete matching stopped-volume backup before an upgrade or rollback.
+Document pools through individual subnet editing. An IP Address Block has no DHCP pool. Legacy JSON import is not a complete transfer method for DHCP configuration; keep a matching stopped-volume backup.
 
 ## Worked Example: Add One Subnet
 
@@ -160,17 +154,17 @@ On an independent, unassigned address, select **Reserved**, write why it is rese
 2. On **Networking → Network Identity**, choose the subnet by name and CIDR. If it is missing, set **IP Address Block (Optional)** to **All Address Blocks / Standalone Subnets** to clear the filter. To see only standalone choices, select **Networks Without an IP Address Block**. A block groups the choices; you cannot assign an address from a block alone. The read-only **VLAN** comes from the selected subnet or shows **Not assigned**.
 3. Use **Choose an Available IP Address**, or enter the exact address in **Primary IP Address (Optional)**. Both set the same saved primary address. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
 4. For the fictional Training Management subnet above, choose or enter **203.0.113.70** for **training-mgmt-switch-01**, provided the address is available and matches the switch's configuration. Do not choose the gateway, an address in the DHCP pool or someone else's allocation. Complete the other Device fields and choose **Save Device**.
-5. Reopen **Device Details → Network** and the subnet's **IP Addresses** grid. Check the saved subnet and that `.70` is **Assigned** to the Device. If you reserve that same Device IP, it shows **Reserved** instead. Cancelling or discarding unsaved changes leaves both saved records unchanged.
+5. Reopen **Device Details → Network** and the subnet's **IP Addresses** grid. Check the saved subnet and that `.70` shows **Static Address** for the Device. If you reserve that same Device IP, it shows **Reserved** instead. Cancelling or discarding unsaved changes leaves both saved records unchanged.
 
-Marking an address **Assigned** in **Configure IP** can record independent use; typing the Device's name there does not link the address to its Device record. Use the Device editor to make that link.
+Marking an address **Static Address** in **Configure IP** can record independent use; typing the Device's name there does not link the address to its Device record. Use the Device editor to make that link.
 
 A managed-IP change requires IPAM Edit even if started in Devices. The established IPAM-owned edit route does not grant permission to change unrelated Device properties. If IPAM is disabled or your account lacks IPAM Edit, existing managed addresses are protected; ordinary unrelated Device edits may still be saved. See [Devices](Devices.md) for its full editor, duplicate, protected identity and cancellation procedures.
 
 ### Reserve The Same Managed Primary IP
 
 1. In the authorised Device editor's **Networking** tab, keep the intended managed primary IP and tick **Reserve this IP address for this device**.
-2. Select **Save Device** and reopen IPAM. The same address remains linked to the same Device, but displays **Reserved** instead of Assigned. This does not request a second IP address or make it available to somebody else.
-3. To return that same allocation to Assigned, untick the control in the authorised Device editor and save. To release/change the primary address, change or clear it there with IPAM Edit and enabled IPAM, then save and check both records. Cancel/discard leaves the existing allocation unchanged.
+2. Select **Save Device** and reopen IPAM. The same address remains linked to the same Device, but displays **Reserved** instead of **Static Address**. This does not request a second IP address or make it available to somebody else.
+3. To return that same allocation to **Static Address**, untick the control in the authorised Device editor and save. To release/change the primary address, change or clear it there with IPAM Edit and enabled IPAM, then save and check both records. Cancel/discard leaves the existing allocation unchanged.
 
 Changing or clearing a managed primary IP releases its previous Device ownership and clears the Device-derived hostname when saved; address-specific IPAM Notes are retained. A separately retained reservation/reference still needs investigation. This differs from changing an independent spare address's status in Configure IP, and is not available for a basic IPv4 record.
 
@@ -178,7 +172,7 @@ Changing or clearing a managed primary IP releases its previous Device ownership
 
 A Device can have no primary IP. A new basic IPv4 address is entered with IPAM off and Devices Edit; it has no allocation or subnet link. An existing basic record stays basic after enabling IPAM, even inside a newly created subnet. Ordinary Device Save never converts it.
 
-Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address): both features enabled and both Edit grants; saved Device **Details → Network → Network Identity → IPAM Association → Link to IPAM**; choose an existing containing managed subnet; check conflicts; deliberately confirm. **No suitable existing subnet** disables submission. Cancel changes nothing. Linking saves the Device association and Assigned allocation together, retaining existing address notes. Finish/cancel any Device edit first. Stale address/revision, active edit or allocation conflict saves neither part.
+Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address): both features enabled and both Edit grants; saved Device **Details → Network → Network Identity → IPAM Association → Link to IPAM**; choose an existing containing managed subnet; check conflicts; deliberately confirm. **No suitable existing subnet** disables submission. Cancel changes nothing. Linking saves the Device association and **Static Address** allocation together, retaining existing address notes. Finish/cancel any Device edit first. Stale address/revision, active edit or allocation conflict saves neither part.
 
 **Basic IPs Outside Subnets** on **IPAM → Overview** is visible only with both Devices Read and IPAM Read. It counts non-empty basic addresses outside all managed network ranges. A basic address inside a network is excluded; an Address Block alone is not a managed network. Zero does not mean all addresses are linked. Network/broadcast boundaries count as inside for this statistic even though they are unusable for managed linking. Inspect the exact association instead of treating the count as a conversion tool.
 
@@ -195,7 +189,7 @@ This works inside one subnet; it does not create networks or assign Device ident
 1. In **Manage Subnets**, select the intended network context and **Bulk Edit Range**. Check the dialog's IP Address Block, network and VLAN.
 2. Enter **From IP Address** and **To IP Address** as usable addresses in ascending order within that network. The maximum is 512 addresses per operation.
 3. Choose **Allocation Status → Reserve unassigned addresses** or **Release unowned allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
-4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device primary addresses and conflicting assignments stay protected. Zero eligible changes disables confirmation.
+4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device primary addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
 5. Use **Back to editing** to correct the range, or **Apply [number] changes** to save the eligible set together. Reopen the network and check the results. Cancel/close without applying saves nothing.
 
 For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *training-spare* adds the subnet host offsets (such as *training-spare-40*). Read the preview rather than assuming every address is free. The server rechecks current permissions, conflicts and validity and rolls back the submitted set on rejection. Refresh and preview again after a conflict; the old preview is not a permanent reservation.

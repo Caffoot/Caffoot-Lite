@@ -88,9 +88,11 @@ If your access does not permit the original values, the existing **No paired bef
 3. Select the record in the list. The timeline shows its saved changes and the name attached to each event; **View event details** opens the same detail dialogue.
 4. When the history can be reliably linked to the same record, the group uses the latest recorded name. Different people with the same name are not grouped together. When the link cannot be verified, the change is shown separately with **Identity not verified** and **No verified link to other events**. Reused inventory or movement identifiers, imported inventory and Clean Start are reasons to avoid treating an identical identifier as proof of the same historical record.
 
-![Asset History showing Alex Reed and Alex Morgan as recorded names on one verified Staff timeline.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/audit-asset-history-desktop-light.png)
+![Audit Trail History by record showing a selected fictional record on the left and its recorded event with View event details on the right.](screenshots/4d5a5f7-review/474-history-by-record-light-1440.png)
 
-*Select a record to follow its saved events; each event retains its recorded name.*
+*Select a record on the left to inspect its events and open their details.*
+
+Each event shows its heading, actor, time in UTC and recorded label. Use **View event details** to inspect the saved entry. On a wide screen the button sits to the right; on a narrow screen it appears below the event text. Search, event counts and historical grouping are unchanged.
 
 ## Optional Feature Names
 
