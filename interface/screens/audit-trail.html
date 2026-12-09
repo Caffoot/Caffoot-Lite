@@ -13,23 +13,23 @@
    <div class="card audit-stat"><span class="label">People represented</span><span class="value" id="stat-actors">0</span><span class="hint">Account names actually recorded</span></div>
   </section>
   <section id="pane-activity" class="audit-pane" role="tabpanel" aria-labelledby="tab-activity">
-    <div class="section-heading"><div><h2>Recent activity</h2><p>A searchable, chronological record of meaningful system changes.</p></div><span class="preview-side">Saved events</span></div>
+    <div class="section-heading"><div><h2>Recent Activity</h2><p>A searchable, chronological record of meaningful system changes.</p></div><span class="preview-side">Saved events</span></div>
     <div class="card audit-toolbar">
       <div class="field search"><label for="q">Search actor, record or event</label><input class="input" id="q" type="search" placeholder="Search actor, event or record"></div>
       <div class="field"><label for="area">Area</label><select class="input" id="area"><option value="">All areas</option><!--AUDIT_AREAS--></select></div>
       <div class="field short"><label for="action">Action</label><select class="input" id="action"><option value="">All actions</option><!--AUDIT_ACTIONS--></select></div>
-      <div class="field short"><label for="actor">Performed by</label><select class="input" id="actor"><option value="">Anyone</option><!--AUDIT_ACTORS--><option value="unknown">Unknown</option></select></div>
-      <button class="btn slim" type="button" id="reset-filters" data-action="audit-reset-filters">Clear filters</button>
+      <div class="field short"><label for="actor">Performed By</label><select class="input" id="actor"><option value="">Anyone</option><!--AUDIT_ACTORS--><option value="unknown">Unknown</option></select></div>
+      <button class="btn slim" type="button" id="reset-filters" data-action="audit-reset-filters">Clear Filters</button>
     </div>
-    <div class="card"><div class="audit-table-wrap"><table class="audit-table"><thead><tr><th style="width:13%">When (UTC)</th><th style="width:13%">Performed by</th><th style="width:26%">Event</th><th style="width:11%">Action</th><th style="width:24%">Affected record</th><th style="width:13%">Details</th></tr></thead><tbody id="activity-results"></tbody></table></div><div class="audit-footer"><span id="result-count">0 saved events</span><span>Showing newest first · UTC</span></div></div>
+    <div class="card"><div class="audit-table-wrap"><table class="audit-table"><thead><tr><th style="width:13%">When (UTC)</th><th style="width:13%">Performed By</th><th style="width:26%">Event</th><th style="width:11%">Action</th><th style="width:24%">Affected Record</th><th style="width:13%">Details</th></tr></thead><tbody id="activity-results"></tbody></table></div><div class="audit-footer"><span id="result-count">0 saved events</span><span>Showing newest first · UTC</span></div></div>
   </section>
   <section id="pane-assets" class="audit-pane" role="tabpanel" aria-labelledby="tab-assets" hidden>
-    <div class="section-heading"><div><h2>History by record</h2><p>Follow an individual device, IP address, rack, user or catalogue entry through its changes.</p></div></div>
-    <div class="audit-asset-search"><div class="field"><label for="asset-search">Find a record</label><input id="asset-search" class="input" type="search" placeholder="Search saved records"></div></div>
+    <div class="section-heading"><div><h2>History By Record</h2><p>Follow an individual device, IP address, rack, user or catalogue entry through its changes.</p></div></div>
+    <div class="audit-asset-search"><div class="field"><label for="asset-search">Find A Record</label><input id="asset-search" class="input" type="search" placeholder="Search saved records"></div></div>
     <div class="asset-layout"><div class="card asset-list" id="asset-list"></div><div class="card timeline" id="asset-timeline"></div></div>
   </section>
   <section id="pane-coverage" class="audit-pane" role="tabpanel" aria-labelledby="tab-coverage" hidden>
-    <div class="section-heading"><div><h2>Audit recording coverage</h2><p>Existing recording and approved additional coverage.</p></div></div>
+    <div class="section-heading"><div><h2>Audit Recording Coverage</h2><p>See what the Audit Trail records and where coverage is limited.</p></div></div>
     <div class="coverage-top">
 <div class="card coverage-card"><div class="big">Existing inventory events</div><p>Saved device, IPAM, rack and settings changes. Older records keep the information originally recorded.</p></div>
 <div class="card coverage-card"><div class="big">Accountable changes</div><p>New events record the actor and outcome where known. Older records retain the information originally recorded.</p></div>

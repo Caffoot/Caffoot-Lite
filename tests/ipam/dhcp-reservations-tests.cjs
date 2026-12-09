@@ -69,14 +69,20 @@ async function checkDhcpReservations({page,context,address}) {
   const renderedHistory=await page.evaluate(()=>{
     const original=appState.ipAllocations;
     try{
-      appState.ipAllocations={...original,'10.0.10.103':{status:'Historical status'}};
+      appState.ipAllocations={...original,'10.0.10.103':{status:'Historical status'},
+        '10.0.10.104':{status:'DHCP Reservation'},'10.0.10.111':{status:'Reserved',reservedForDeviceId:'missing-device'},
+        '10.0.10.1':{status:'Assigned'}};
       renderContent();
       const card=[...document.querySelectorAll('.ipam-address-card')].find(e=>e.textContent.includes('10.0.10.103'));
-      return {text:card?.textContent,classes:card?.className,warning:document.querySelector('#ipam-util .ipam-warning')?.textContent};
+      const label=ip=>[...document.querySelectorAll('.ipam-address-card')]
+        .find(e=>e.dataset.ip===ip)?.querySelector('.ipam-owner')?.textContent;
+      return {text:card?.textContent,classes:card?.className,warning:document.querySelector('#ipam-util .ipam-warning')?.textContent,
+        labels:['10.0.10.103','10.0.10.104','10.0.10.105','10.0.10.111','10.0.10.1'].map(label)};
     }finally{appState.ipAllocations=original;renderContent();}
   });
   assert.match(renderedHistory.text,/Unknown/);assert.doesNotMatch(renderedHistory.classes,/\b(?:available|dhcp-pool)\b/);
   assert.match(renderedHistory.warning,/not counted as Available or dynamic pool addresses/);
+  assert.deepEqual(renderedHistory.labels,['Address Requires Review','No Hostname Recorded','Dynamic Range','Missing Reserved Device','Assigned To Network Device']);
   const audit=await page.evaluate(()=>{
     const change={kind:'IPAM',before:{status:'Assigned'},after:{status:'DHCP Reservation'}};
     const rows=auditReadableRows('Status',change.before.status,change.after.status,change,false,['status']);
@@ -120,6 +126,9 @@ async function checkDhcpReservations({page,context,address}) {
     for(const width of [1440,390]){
       await page.setViewportSize({width,height:950});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal page overflow');
+      const dynamicLabel=page.locator('.ipam-address-card.dhcp-pool .ipam-owner').first();
+      assert.equal(await dynamicLabel.innerText(),'Dynamic Range');
+      assert.ok(await dynamicLabel.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),'Dynamic Range label clipped');
       if(process.env.CAFFOOT_CAPTURE_DIR){fs.mkdirSync(process.env.CAFFOOT_CAPTURE_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CAFFOOT_CAPTURE_DIR,`572-address-statuses-${theme}-${width}.png`),fullPage:true});}
     }
   }

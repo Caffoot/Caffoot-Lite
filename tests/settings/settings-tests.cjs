@@ -54,6 +54,28 @@ async function checkNativeSettings({page}) {
 
 async function checkSettings(session) {
   const {page} = session;
+  await page.evaluate(() => switchTab('settings'));
+  // The existing badge headings must remain readable without changing their titles.
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [390,1440]){
+      await page.setViewportSize({width,height:950});
+      for(const [tab,title] of [['data','Database Backup Guide'],['email','Outgoing Email Settings'],['maintenance','Inventory Safety Check']]){
+        await page.locator('button[role="tab"][data-action="select-settings-tab"][data-tab="'+tab+'"]').click();
+        const card=page.locator('.settings-badge-heading').filter({has:page.getByRole('heading',{name:title,exact:true})});
+        await card.waitFor({state:'visible'});
+        const layout=await card.evaluate(el=>{
+          const heading=el.querySelector('.heading-fill'),badge=el.querySelector('.mini-tag');
+          const h=heading.getBoundingClientRect(),b=badge.getBoundingClientRect(),outer=el.getBoundingClientRect();
+          return {fits:heading.scrollWidth<=heading.clientWidth+1&&heading.scrollHeight<=heading.clientHeight+1&&b.right<=outer.right+1,
+            below:b.top>=h.bottom-1};
+        });
+        assert.ok(layout.fits,title+' is clipped in '+theme+' at '+width);
+        if(width===390)assert.ok(layout.below,title+' badge does not wrap beneath its heading');
+      }
+    }
+  }
+  await page.evaluate(()=>caffootSetTheme('light'));
   await checkNativeSettings(session);
   await page.locator('#support-categories-tab').click();
   await page.locator('[data-support-action="rename-category"]').first().click();

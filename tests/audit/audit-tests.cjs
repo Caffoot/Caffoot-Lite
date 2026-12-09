@@ -30,9 +30,9 @@ async function checkAudit({page, context, address}) {
   await page.evaluate(() => switchTab('audit'));
   assert.equal(await page.locator('#main-content .audit-tabs [aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
-  await page.locator('.section-heading h2').filter({hasText: 'Recent activity'}).waitFor({state:'visible'});
+  await page.locator('.section-heading h2').filter({hasText: 'Recent Activity'}).waitFor({state:'visible'});
   // Shared heading typography and spacing, with the existing narrow wrapping and theme colours.
-  const heading = page.locator('.section-heading').filter({has: page.getByRole('heading', {name: 'Recent activity', exact: true})});
+  const heading = page.locator('.section-heading').filter({has: page.getByRole('heading', {name: 'Recent Activity', exact: true})});
   const viewport = page.viewportSize();
   const originalTheme = await page.evaluate(() => caffootThemePreference());
   for (const theme of ['light', 'dark']) {
@@ -56,7 +56,7 @@ async function checkAudit({page, context, address}) {
   const rows = page.locator('#activity-results tr[data-audit-index]');
   assert.equal(await rows.count(), 5);
   assert.equal(await page.locator('#stat-actors').innerText(),'1');
-  await page.getByLabel('Performed by').selectOption('Unauthenticated');
+  await page.getByLabel('Performed By').selectOption('Unauthenticated');
   assert.equal(await rows.filter({visible:true}).count(),2);
   await rows.filter({visible:true}).first().getByRole('button',{name:'View Details'}).click();
   assert.match(await page.getByRole('dialog').innerText(),/Blocked/);
@@ -92,7 +92,7 @@ async function checkAudit({page, context, address}) {
   assert.equal(await rows.filter({visible: true}).count(), 1);
   assert.match(await rows.filter({visible: true}).innerText(), /Recorded reader/);
   await page.locator('[data-action="audit-reset-filters"]').click();
-  await page.getByLabel('Performed by').selectOption('unknown');
+  await page.getByLabel('Performed By').selectOption('unknown');
   assert.equal(await rows.filter({visible: true}).count(), 1);
   await page.locator('#tab-coverage').click();
   const coverage=page.locator('#pane-coverage');
@@ -104,11 +104,11 @@ async function checkAudit({page, context, address}) {
   assert.match(await coverage.innerText(),/100 observations per fixed UTC 15-minute period/);
   await page.locator('#tab-assets').click();
   assert.equal(await page.locator('#tab-assets').getAttribute('aria-selected'), 'true');
-  await page.getByLabel('Find a record').fill('Recorded reader');
+  await page.getByLabel('Find A Record').fill('Recorded reader');
   assert.equal(await page.locator('#asset-list .asset-item').count(), 1);
   assert.match(await page.locator('#asset-timeline').innerText(), /Recorded reader/);
   const timeline=page.locator('#asset-timeline .timeline-entry');
-  const detailAction=timeline.getByRole('button',{name:'View event details'});
+  const detailAction=timeline.getByRole('button',{name:'View Event Details'});
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
     for(const width of [1440,390]){

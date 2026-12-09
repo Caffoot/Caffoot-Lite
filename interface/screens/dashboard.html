@@ -16,7 +16,7 @@
                 </div><!-- /interface-template -->
 
 <!-- interface-template:dashboard/dashboard-activity-filter-controls-html-1 --><div class="db-filters">
-              <label class="db-muted" for="activity-filter">Activity type</label>
+              <label class="db-muted" for="activity-filter">Activity Type</label>
               <select id="activity-filter" data-dashboard-filter="activity">
                 <option value="all" {{slot:0}}>All Changes</option>
                 <option value="devices" {{slot:1}}>Devices</option>
@@ -37,11 +37,9 @@
 <!-- interface-template:dashboard/network-snapshot-1 --><div class="card db-card" data-dashboard-sections="IPAM">
               <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-network"></use></svg></span><div><h3>Network Allocation Overview</h3><p class="sub">A summary of your stored addressing data.</p></div></div>
               <div class="divider"></div>
-              <div class="db-legend">
-                <div><span class="db-dot blue"></span><span>Assigned</span><strong>{{slot:0}}</strong></div>
-                <div><span class="db-dot"></span><span>Reserved</span><strong>{{slot:1}}</strong></div>
-                <div><span class="db-dot green"></span><span>Available</span><strong>{{slot:2}}</strong></div>
-              </div>
+              <div class="db-legend db-ipam-legend">{{slot:0}}</div>
+              <p class="db-muted">DHCP Pool counts documented dynamic-range slots, not live DHCP leases.</p>
+              {{slot:1}}
               <div class="db-allocation-action"><button type="button" data-action="tab-ipam" class="btn btn-outline">View IP Allocations</button></div>
             </div><!-- /interface-template -->
 
@@ -79,32 +77,34 @@
                 <div class="divider"></div>
                 <div class="db-stat-number">{{slot:0}}%</div>
                 <div class="db-bar" role="progressbar" aria-label="IP address utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:1}}"><span style="width:{{slot:2}}%;background:#7197b9"></span></div>
-                <div class="db-legend"><div><span class="db-dot blue"></span><span>Assigned</span><strong>{{slot:3}}</strong></div><div><span class="db-dot"></span><span>Reserved</span><strong>{{slot:4}}</strong></div><div><span class="db-dot green"></span><span>Available</span><strong>{{slot:5}}</strong></div></div>
+                <div class="db-legend db-ipam-legend">{{slot:3}}</div>
+                <p class="db-muted">DHCP Pool counts documented dynamic-range slots, not live DHCP leases.</p>
+                {{slot:8}}
               </div>
               <div class="card db-card" data-dashboard-sections="Devices">
                 <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-box"></use></svg></span><div><h3>Device Status</h3><p class="sub">Status distribution in the saved inventory.</p></div></div>
                 <div class="divider"></div>
-                <div class="db-stat-number">{{slot:6}} <span class="db-muted">devices</span></div>
-                <div class="db-legend">{{slot:7}}</div>
+                <div class="db-stat-number">{{slot:4}} <span class="db-muted">devices</span></div>
+                <div class="db-legend">{{slot:5}}</div>
               </div>
               <div class="card db-card" data-dashboard-sections="Devices">
                 <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-box"></use></svg></span><div><h3>Hardware Distribution</h3><p class="sub">Device categories by inventory count.</p></div></div>
                 <div class="divider"></div>
-                {{slot:8}}
+                {{slot:6}}
               </div>
               <div class="card db-card" data-dashboard-sections="Devices Racks">
                 <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Capacity by Face</h3><p class="sub">Front and rear U occupancy, including accessories.</p></div></div>
                 <div class="divider"></div>
-                {{slot:9}}
+                {{slot:7}}
               </div>
             </div><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-1 --><section id="next-dashboard-mfa-notice" role="note" class="rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/30 p-4 sm:p-5">
                         <div class="flex flex-col sm:flex-row sm:items-center gap-4">
                             <i class="fa-solid fa-shield-halved text-blue-700 dark:text-sky-300 text-xl" aria-hidden="true"></i>
-                            <div class="flex-1 min-w-0"><h3 class="font-bold text-slate-900 dark:text-white">Authenticator setup</h3>
+                            <div class="flex-1 min-w-0"><h3 class="font-bold text-slate-900 dark:text-white">Authenticator Setup</h3>
                             <p class="text-sm text-slate-700 dark:text-slate-200 mt-1">Editing inventory requires two-factor authentication. Read-only access does not. Set up your authenticator in My account before an administrator can grant editing permissions.</p></div>
-                            <button type="button" data-action="select-account-section" data-section="security" class="self-start sm:self-auto shrink-0 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold px-4 py-2.5">Set up MFA</button>
+                            <button type="button" data-action="select-account-section" data-section="security" class="self-start sm:self-auto shrink-0 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold px-4 py-2.5">Set Up MFA</button>
                         </div>
                     </section><!-- /interface-template -->
 

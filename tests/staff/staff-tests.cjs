@@ -80,6 +80,18 @@ with sqlite3.connect(sys.argv[1]) as db:
       const size=await avatar.boundingBox();
       // Browser transforms can introduce tiny fractional differences in rendered bounds.
       assert.ok(Math.abs(size.width-37)<0.1 && Math.abs(size.height-37)<0.1,JSON.stringify(size));
+      // Check long and missing-name labels in the real cell without saving invented Staff data.
+      const nameFits=await staffRow.locator('.directory-record-name').evaluate(el=>{
+        const original=el.textContent;
+        try{
+          return ['Fictional Long Staff Member Name','Name Not Recorded'].every(name=>{
+            el.textContent=name;
+            return el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
+              el.getBoundingClientRect().right<=el.closest('.who').getBoundingClientRect().right+1;
+          });
+        }finally{el.textContent=original;}
+      });
+      assert.ok(nameFits,'Staff name clipped in '+theme+' at '+width);
     }
   }
   await page.setViewportSize({width:1440,height:950});

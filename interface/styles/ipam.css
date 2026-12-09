@@ -275,3 +275,6 @@ html.dark .ipam-address-card.dhcp-reservation,html.dark .ipam-legend .dhcp-reser
 .ipam-review-address {border:1px solid #64748b;border-radius:10px;padding:12px;margin:12px 0;display:grid;gap:8px}
 .ipam-review-address .device-review-checkbox {align-items:flex-start;font-size:13px}
 .ipam-review-address select {width:100%;min-height:44px}
+
+/* System-generated address descriptions must remain readable on narrow cards. */
+.ipam-address-card .ipam-owner.ipam-owner-label{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}

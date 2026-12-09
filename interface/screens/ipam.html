@@ -22,7 +22,7 @@
       <div id="ipam-managed-blocks">{{slot:4}}</div>
       <p class="ipam-notice">The published application protects assigned device addresses, gateway addresses and referenced subnets. These protections remain unchanged.</p>
     </div>
-    <div class="ipam-card"><div class="ipam-card-title"><h2>VLAN Ownership Check</h2><span class="ipam-chip">{{slot:5}}</span></div><p class="ipam-subtitle">{{slot:6}} {{slot:7}} VLAN(s) are in the Unassigned VLAN Domain, which is permitted.</p>{{slot:8}}{{slot:9}}</div>
+    <div class="ipam-card"><div class="ipam-card-title"><h2>VLAN Ownership Check</h2><span class="ipam-chip">{{slot:5}}</span></div><p class="ipam-subtitle">{{slot:6}} VLANs In The Unassigned VLAN Domain: {{slot:7}}. This is permitted.</p>{{slot:8}}{{slot:9}}</div>
   </section><!-- /interface-template -->
 
 <!-- interface-template:ipam/network-groups-1 --><button type="button" data-action="ipam-open-block" data-id="{{slot:0}}" data-ipam-network-group data-search="{{slot:1}}" class="ipam-overview-group">
@@ -97,7 +97,7 @@
 <!-- interface-template:ipam/ipam-overview-cards-1 --><button type="button" class="ipam-address-card {{slot:0}}"
                         data-action="open-ip" data-ip="{{slot:1}}" aria-label="View {{slot:2}}, {{slot:3}}">
                         <span class="ipam-card-top"><span class="address">{{slot:4}}</span><span class="status">{{slot:5}}</span></span>
-                        <span class="ipam-owner" title="{{slot:6}}">{{slot:7}}</span></button><!-- /interface-template -->
+                        <span class="ipam-owner {{slot:8}}" title="{{slot:6}}">{{slot:7}}</span></button><!-- /interface-template -->
 
 <!-- interface-template:ipam/ip-list-html-1 -->
                         <button type="button" data-action="open-ip" data-ip="{{slot:0}}" aria-label="View {{slot:1}}, {{slot:2}}" class="ipam-address-card p-3 rounded-xl border {{slot:3}} cursor-pointer hover:shadow-md transition flex flex-col justify-between space-y-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
@@ -123,13 +123,13 @@
         <div><dt>IP Address Block</dt><dd>{{slot:11}}</dd></div>
         <div><dt>Subnet Mask</dt><dd>{{slot:12}}</dd></div>
         <div class="col-span-full"><dt>Usable Range</dt><dd>{{slot:9}} – {{slot:10}}</dd></div>
-      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet capacity &amp; availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Static Address</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
+      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet Capacity &amp; Availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Static Address</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
     </div>
     <div class="ipam-card">
       <div class="ipam-address-header"><div><h2>IP Address Allocations</h2><p class="ipam-subtitle" id="ipam-range-caption">Showing {{slot:21}} in {{slot:22}}</p></div><div class="ipam-range" id="ipam-ranges">{{slot:23}}</div></div>
       <div class="ipam-alloc-toolbar">
         <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Static Address</span><span class="reserved">Reserved</span><span class="dhcp-pool">DHCP Pool</span><span class="dhcp-reservation">DHCP Reservation</span></div>
-        <div class="ipam-alloc-controls"><label>Find an address<input type="search" id="ipam-address-search" value="{{slot:24}}" autocomplete="off" placeholder="IP or device name"/></label><label>Allocation status<select id="ipam-status-filter">{{slot:25}}</select></label></div>
+        <div class="ipam-alloc-controls"><label>Find An Address<input type="search" id="ipam-address-search" value="{{slot:24}}" autocomplete="off" placeholder="IP or device name"/></label><label>Allocation Status<select id="ipam-status-filter">{{slot:25}}</select></label></div>
       </div>
       <div class="ipam-address-grid" id="ipam-address-grid" aria-live="polite">{{slot:26}}</div>
       <div class="ipam-bottom-row"><span class="ipam-result-text" id="ipam-address-count">Showing {{slot:27}} addresses in the selected {{slot:28}}.</span><span class="ipam-result-text">Select an address to view or edit its allocation.</span></div>
@@ -138,14 +138,14 @@
 
 <!-- interface-template:ipam/render-ipam-html-7 --><div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/30 px-4 py-3"><div><strong class="text-sm text-slate-900 dark:text-white">Filtered Manage Subnets</strong><p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Showing {{slot:0}} only.</p></div><button type="button" data-action="ipam-show-all-blocks" class="rounded-lg border border-indigo-300 dark:border-indigo-700 px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-200">Show All IP Address Blocks</button></div><!-- /interface-template -->
 
-<!-- interface-template:ipam/render-ipam-html-8 --><p class="mt-2 text-amber-800 dark:text-amber-200">{{slot:0}} VLAN(s) match multiple subnets; {{slot:1}} have no matching subnet. Review these before updating ownership.</p><!-- /interface-template -->
+<!-- interface-template:ipam/render-ipam-html-8 --><p class="mt-2 text-amber-800 dark:text-amber-200">VLANs With Multiple Matching Subnets: {{slot:0}}; VLANs Without A Matching Subnet: {{slot:1}}. Review these before updating ownership.</p><!-- /interface-template -->
 
 <!-- interface-template:ipam/render-ipam-html-9 --><button type="button" data-action="reconcile-legacy-vlans" class="mt-3 px-3 py-2 rounded-lg bg-indigo-600 text-white font-semibold">Update VLAN Ownership ({{slot:0}})</button><!-- /interface-template -->
 
 <!-- interface-template:ipam/render-ipam-html-10 --><div class="rounded-xl border {{slot:0}} p-4 text-sm text-slate-800 dark:text-slate-200">
                             <strong>VLAN Ownership Check</strong>
                             <p class="mt-1">VLANs can belong to an IP Address Block or remain unassigned. Older inventory records may need updating to identify their block.</p>
-                            <p class="mt-2">{{slot:1}} {{slot:2}} VLAN(s) are in the Unassigned VLAN Domain; this is allowed and needs no action.</p>
+                            <p class="mt-2">{{slot:1}} VLANs In The Unassigned VLAN Domain: {{slot:2}}. This is allowed and needs no action.</p>
                             {{slot:3}}
                             {{slot:4}}
                         </div><!-- /interface-template -->
@@ -172,7 +172,7 @@
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <summary class="cursor-pointer flex-1 min-w-0">
                                             <span class="font-bold text-slate-900 dark:text-white"><i class="fa-solid fa-network-wired text-orange-600 dark:text-amber-400 mr-2"></i>{{slot:1}}</span>
-                                            <span class="block text-xs text-slate-600 dark:text-slate-300 mt-1">{{slot:2}} · {{slot:3}} VLAN(s)</span>
+                                            <span class="block text-xs text-slate-600 dark:text-slate-300 mt-1">{{slot:2}} · VLANs: {{slot:3}}</span>
                                         </summary>
                                         {{slot:4}}
                                     </div>
@@ -243,7 +243,7 @@
 
                         <section class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4" aria-label="Subnet utilisation">
                             <div class="flex items-center justify-between gap-3 flex-wrap">
-                                <h4 class="font-bold text-slate-900 dark:text-white">Subnet capacity &amp; availability</h4>
+                                <h4 class="font-bold text-slate-900 dark:text-white">Subnet Capacity &amp; Availability</h4>
                                 {{slot:10}}
                             </div>
                             {{slot:11}}
@@ -266,10 +266,10 @@
                             <div class="ipam-alloc-toolbar">
                                 {{slot:16}}
                                 <div class="ipam-alloc-controls">
-                                    <label for="ipam-address-search" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Find an address
+                                    <label for="ipam-address-search" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Find An Address
                                         <input id="ipam-address-search" type="search" value="{{slot:17}}" placeholder="IP or device name" class="block w-full mt-1 rounded-xl border border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
                                     </label>
-                                    <label for="ipam-status-filter" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Allocation status
+                                    <label for="ipam-status-filter" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Allocation Status
                                         <select id="ipam-status-filter" class="block w-full mt-1 rounded-xl border border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
                                             {{slot:18}}
                                         </select>
@@ -360,7 +360,7 @@
 <!-- interface-template:ipam/confirm-ipam-bulk-assignment-1 --><p class="ipam-modal-note">Protected examples: {{slot:0}}</p><!-- /interface-template -->
 
 <!-- interface-template:ipam/confirm-ipam-bulk-assignment-2 -->
-      <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>Confirm bulk {{slot:0}}</h2></div><button type="button" class="ipam-modal-close app-modal-close" aria-label="Back to editing" data-action="return-from-bulk-ip-assignment">Close ×</button></div>
+      <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>Confirm bulk {{slot:0}}</h2></div><button type="button" class="ipam-modal-close app-modal-close" aria-label="Back To Editing" data-action="return-from-bulk-ip-assignment">Close ×</button></div>
       <div class="ipam-modal-body">
         <div class="ipam-modal-explain warn">Review changes before applying. Gateways, device-owned IPs and conflicting records remain protected.</div>
         <p>{{slot:1}} address(es) will change; {{slot:2}} protected address(es) will be skipped.</p>
@@ -369,7 +369,7 @@
         {{slot:5}}
         <p class="ipam-modal-note">All changes are saved together to the central inventory.</p>
       </div>
-      <footer class="ipam-modal-actions"><button type="button" class="btn btn-outline" data-action="return-from-bulk-ip-assignment">Back to editing</button><button type="button" class="btn btn-primary" data-action="apply-bulk-ip-assignment" {{slot:6}}>Apply {{slot:7}} changes</button></footer>
+      <footer class="ipam-modal-actions"><button type="button" class="btn btn-outline" data-action="return-from-bulk-ip-assignment">Back To Editing</button><button type="button" class="btn btn-primary" data-action="apply-bulk-ip-assignment" {{slot:6}}>Apply {{slot:7}} changes</button></footer>
     <!-- /interface-template -->
 
 <!-- interface-template:ipam/open-subnet-modal-1 -->
@@ -410,8 +410,8 @@
                         <legend>DHCP Configuration</legend>
                         <label class="device-review-checkbox"><input id="sub-dhcp-enabled" type="checkbox" {{slot:13}}><span>DHCP Enabled<small>Document the DHCP pool; this does not configure a DHCP server.</small></span></label>
                         <div id="sub-dhcp-controls">
-                            <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="all" {{slot:14}}><span>All eligible host addresses</span></label>
-                            <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="custom" {{slot:15}}><span>Custom DHCP range</span></label>
+                            <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="all" {{slot:14}}><span>All Eligible Host Addresses</span></label>
+                            <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="custom" {{slot:15}}><span>Custom DHCP Range</span></label>
                             <div id="sub-dhcp-range" class="ipam-form-grid">
                                 <label class="ipam-field" for="sub-dhcp-from">From IP Address<input id="sub-dhcp-from" type="text" inputmode="decimal" value="{{slot:16}}"></label>
                                 <label class="ipam-field" for="sub-dhcp-to">To IP Address<input id="sub-dhcp-to" type="text" inputmode="decimal" value="{{slot:17}}"></label>
@@ -447,7 +447,7 @@
 
 <!-- interface-template:ipam/open-ip-modal-1 --><div class="ipam-modal-explain warn">{{slot:0}} is the primary IP of <b>{{slot:1}}</b>. Only IPAM notes may be edited here; change the address assignment on the Device form.</div><!-- /interface-template -->
 
-<!-- interface-template:ipam/open-ip-modal-2 --><div class="ipam-modal-explain warn" role="status">This IP has a historical reservation for a device no longer in the inventory. Editing its hostname or notes preserves that reference. Use Release historical reservation to remove it.</div><label class="ipam-field wide"><span><input id="ip-release-orphan" type="checkbox" style="width:auto;min-height:auto"> Release historical reservation when saving</span></label><!-- /interface-template -->
+<!-- interface-template:ipam/open-ip-modal-2 --><div class="ipam-modal-explain warn" role="status">This IP has a historical reservation for a device no longer in the inventory. Editing its hostname or notes preserves that reference. Use Release historical reservation to remove it.</div><label class="ipam-field wide"><span><input id="ip-release-orphan" type="checkbox" style="width:auto;min-height:auto"> Release Historical Reservation When Saving</span></label><!-- /interface-template -->
 
 <!-- interface-template:ipam/open-ip-modal-3 -->
         <div class="ipam-modal-head">

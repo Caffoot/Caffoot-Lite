@@ -907,7 +907,7 @@ function hierarchyValidateTypes(subnets) {
           const chosen=assets.find(([key])=>key===selectedAuditAsset)?.[1];
           const timeline=chosen?assetGroups.get(selectedAuditAsset):[];
           const timelineHtml=timeline.length?'<h3>'+escapeHtml(chosen.label)+'</h3><p class="subtitle">'+timeline.length+' saved changes'+(chosen.verifiedIdentity?' · Latest recorded label':' · No verified link to other events')+'</p>' +
-            '<div class="timeline-list">'+timeline.map(r=>'<div class="timeline-entry"><div class="timeline-entry-text"><strong>'+escapeHtml(r.kind+' '+r.action.toLowerCase())+'</strong><p>'+escapeHtml(r.actor)+' · '+escapeHtml(auditDate(r.at))+' UTC<br>'+escapeHtml(r.label)+' · '+escapeHtml(r.labelSource)+'</p></div><button type="button" class="audit-row-button" data-action="audit-view-detail" data-index="'+r.index+'">View event details</button></div>').join('')+'</div>':
+            '<div class="timeline-list">'+timeline.map(r=>'<div class="timeline-entry"><div class="timeline-entry-text"><strong>'+escapeHtml(r.kind+' '+r.action.toLowerCase())+'</strong><p>'+escapeHtml(r.actor)+' · '+escapeHtml(auditDate(r.at))+' UTC<br>'+escapeHtml(r.label)+' · '+escapeHtml(r.labelSource)+'</p></div><button type="button" class="audit-row-button" data-action="audit-view-detail" data-index="'+r.index+'">View Event Details</button></div>').join('')+'</div>':
             '<p class="audit-empty">Select a record to view its history.</p>';
           return {list,timelineHtml};
         }
@@ -2033,15 +2033,31 @@ function hierarchyValidateTypes(subnets) {
             // use each subnet's real usable host capacity (/23 through /30).
             const subnetStats = subnets.map(subnet => {
                 const summary = calculateSubnetUtilisationSummary(subnet);
-                return { ...subnet, used: summary.assigned + summary.reserved,
+                return { ...subnet, used: summary.assigned + summary.reserved + (summary.reservation || 0),
                     assigned: summary.assigned, reserved: summary.reserved,
+                    dhcp: summary.dhcp || 0, reservation: summary.reservation || 0,
+                    available: summary.available, unknown: summary.unknown || 0,
                     capacity: summary.capacity, percentage: summary.utilisation,
                     supported: summary.supported };
             });
             const totalSubnetCapacity = subnetStats.reduce((sum, subnet) => sum + subnet.capacity, 0);
             const subnetAssigned = subnetStats.reduce((sum, subnet) => sum + subnet.assigned, 0);
             const subnetReserved = subnetStats.reduce((sum, subnet) => sum + subnet.reserved, 0);
-            const ipUtilisation = totalSubnetCapacity ? Math.min(100, Math.round(((subnetAssigned + subnetReserved) / totalSubnetCapacity) * 100)) : 0;
+            const subnetDhcpPool = subnetStats.reduce((sum, subnet) => sum + subnet.dhcp, 0);
+            const subnetDhcpReservations = subnetStats.reduce((sum, subnet) => sum + subnet.reservation, 0);
+            const subnetAvailable = subnetStats.reduce((sum, subnet) => sum + subnet.available, 0);
+            const subnetUnknown = subnetStats.reduce((sum, subnet) => sum + subnet.unknown, 0);
+            // Use the same five recorded address states as IPAM. The dynamic range is
+            // not a record of live leases; only individual claims count as used.
+            const ipUtilisation = totalSubnetCapacity ? Math.min(100, Math.round(((subnetAssigned + subnetReserved + subnetDhcpReservations) / totalSubnetCapacity) * 100)) : 0;
+            const allocationLegend = [
+                ['ipam-static', 'Static Address', subnetAssigned],
+                ['ipam-reserved', 'Reserved', subnetReserved],
+                ['ipam-pool', 'DHCP Pool', subnetDhcpPool],
+                ['ipam-reservation', 'DHCP Reservation', subnetDhcpReservations],
+                ['ipam-available', 'Available', subnetAvailable]
+            ].map(entry => renderInterfaceTemplate("dashboard/network-insights-1",entry)).join('');
+            const historicalAddressNote = subnetUnknown ? '<p class="db-muted">Addresses Requiring Review: '+subnetUnknown+'. These addresses are not counted as available or used.</p>' : '';
             const reservedDeviceCount = devices.filter(d => d.primaryIp && d.ipReserved).length;
             const alerts = [];
             const deviceIds = new Set(devices.map(d => d.id));
@@ -2111,7 +2127,7 @@ function hierarchyValidateTypes(subnets) {
             const integrityHealthy = integrityErrors.length === 0;
             const integrityPreview = integrityErrors.slice(0, 5);
 
-            const networkSnapshot = renderInterfaceTemplate("dashboard/network-snapshot-1",[subnetAssigned,subnetReserved,Math.max(0,totalSubnetCapacity-subnetAssigned-subnetReserved)]);
+            const networkSnapshot = renderInterfaceTemplate("dashboard/network-snapshot-1",[allocationLegend,historicalAddressNote]);
             const statusPill = (label, count, classes) => renderInterfaceTemplate("dashboard/status-pill-1",[classes,escapeHtml(label),count]);
 
             const quickActions = renderInterfaceTemplate("dashboard/quick-actions-1",[]);
@@ -2156,7 +2172,7 @@ function hierarchyValidateTypes(subnets) {
                 return {rack, faces};
             });
             // Original approved four-card grid: all figures are from saved inventory.
-            const networkInsights = renderInterfaceTemplate("dashboard/network-insights-4",[ipUtilisation,ipUtilisation,ipUtilisation,subnetAssigned,subnetReserved,Math.max(0,totalSubnetCapacity-subnetAssigned-subnetReserved),devices.length,statusEntries.length?statusEntries.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-1",[i%3===0?'green':i%3===1?'':'gray',escapeHtml(name),count])).join(''):'<p class="db-muted">No devices configured yet.</p>',topTypes.length?topTypes.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-2",[i?'margin-top:18px':'',escapeHtml(publicDeviceTypeName(name)),count,Math.round(count/maxTypeCount*100)])).join(''):'<p class="db-muted">No devices configured yet.</p>',rackInsights.length?rackInsights.flatMap(({rack,faces})=>faces.map(({face,used,capacity,percent})=>renderInterfaceTemplate("dashboard/network-insights-3",[escapeHtml(rack.name),face==='front'?'Front':'Rear',used,capacity,percent,face==='front'?'#7396bb':'#4a9c86']))).join(''):'<p class="db-muted">No racks configured yet.</p>']);
+            const networkInsights = renderInterfaceTemplate("dashboard/network-insights-4",[ipUtilisation,ipUtilisation,ipUtilisation,allocationLegend,devices.length,statusEntries.length?statusEntries.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-1",[i%3===0?'green':i%3===1?'':'gray',escapeHtml(name),count])).join(''):'<p class="db-muted">No devices configured yet.</p>',topTypes.length?topTypes.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-2",[i?'margin-top:18px':'',escapeHtml(publicDeviceTypeName(name)),count,Math.round(count/maxTypeCount*100)])).join(''):'<p class="db-muted">No devices configured yet.</p>',rackInsights.length?rackInsights.flatMap(({rack,faces})=>faces.map(({face,used,capacity,percent})=>renderInterfaceTemplate("dashboard/network-insights-3",[escapeHtml(rack.name),face==='front'?'Front':'Rear',used,capacity,percent,face==='front'?'#7396bb':'#4a9c86']))).join(''):'<p class="db-muted">No racks configured yet.</p>',historicalAddressNote]);
             if (!equipmentLifecycle && activeDashboardTab==='lifecycle') activeDashboardTab='overview';
             lifecycleDashboard=equipmentLifecycle?window.caffootLifecycle.renderDashboard(
                 equipmentLifecycle,devices,activeDashboardTab==='lifecycle'):null;
@@ -3413,8 +3429,8 @@ function hierarchyValidateTypes(subnets) {
                     '<button type="button" class="btn btn-outline" data-action="edit-ipam-block" data-id="'+escapeHtml(group.id)+'">Edit Block</button></div>':'';
                 const networkRows=group.list.map(n=>{
                     return '<div class="ipam-subnet-row"><div><strong>'+escapeHtml(n.name||n.cidr)+'</strong> '+
-                        '<span class="ipam-mini-badge">'+escapeHtml(n.purpose||'Not assigned')+'</span> '+
-                        '<span class="ipam-mini-badge">VLAN '+escapeHtml(n.vlan??'Not assigned')+'</span>'+
+                        '<span class="ipam-mini-badge">'+escapeHtml(n.purpose||'Not Assigned')+'</span> '+
+                        '<span class="ipam-mini-badge">VLAN '+escapeHtml(n.vlan??'Not Assigned')+'</span>'+
                         '<p>'+escapeHtml(n.cidr||'')+' · '+escapeHtml(n.description||'No description')+'</p></div>'+
                         '<div class="ipam-subnet-row-actions">'+
                         '<button class="btn btn-outline" type="button" data-action="ipam-open-network-addresses" data-id="'+escapeHtml(n.id)+'">Browse IP Addresses</button>'+
@@ -3433,7 +3449,7 @@ function hierarchyValidateTypes(subnets) {
                     '<span class="ipam-mini-badge">Click to expand / collapse</span></summary>'+
                     '<div class="ipam-block-body">'+editBlock+networkRows+unmatched+'</div></details>';
             }).join('');
-            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>',needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+' VLAN record(s) can be linked to their identified IP Address Block.':'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">'+ambiguous+' VLAN(s) match multiple subnets; '+orphaned+' have no matching subnet. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'']);
+            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>',needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'']);
         }
 
         function renderIpamHTML() {
@@ -3520,11 +3536,11 @@ function hierarchyValidateTypes(subnets) {
             const networkInfoItems = [
                 ['Network Name', subnet.name || '—'],
                 ['Network CIDR', subnet.cidr || '—'],
-                ['Purpose',subnet.purpose||'Not assigned'],
+                ['Purpose',subnet.purpose||'Not Assigned'],
                 ['Subnet Mask', networkMask],
                 ['Usable Address Range', ipAddressGridSubnetRange ? formatIpv4Address(ipAddressGridSubnetRange.first) + ' – ' + formatIpv4Address(ipAddressGridSubnetRange.lastHost) : '—'],
                 ['Gateway', subnet.gateway || 'Not configured'],
-                ['VLAN ID', subnet.vlan ?? 'Not assigned'],
+                ['VLAN ID', subnet.vlan ?? 'Not Assigned'],
                 ['Parent IP Address Block', networkParent ? networkParent.name + ' (' + networkParent.cidr + ')' : 'None'],
                 ['Usable Addresses', activeSubnetUtilisationSummary.capacity],
                 ['Static Address', activeSubnetUtilisationSummary.assigned],
@@ -3561,18 +3577,23 @@ function hierarchyValidateTypes(subnets) {
 
                     if (ipamStatusFilter !== 'All' && status !== ipamStatusFilter) continue;
                     if (ipamAddressSearch.trim() && ![ip, alloc?.hostname, reservedDevice?.name].some(v => String(v || '').toLowerCase().includes(ipamAddressSearch.trim().toLowerCase()))) continue;
-                    const allocationOwner = status==='Unknown'?'Recorded address requires review':status==='DHCP Pool'?'Documented dynamic range':missingReservedDevice ? 'Missing reserved device' :
+                    const allocationOwner = status==='Unknown'?'Address Requires Review':status==='DHCP Pool'?'Dynamic Range':missingReservedDevice ? 'Missing Reserved Device' :
                         reservedDevice && status==='Reserved' ? 'For: '+reservedDevice.name :
-                        gatewayProtected ? (status==='Assigned'?'Assigned to Network Device':'Reserved') :
+                        gatewayProtected ? (status==='Assigned'?'Assigned To Network Device':'Reserved') :
+                        status==='DHCP Reservation'&&!alloc?.hostname ? 'No Hostname Recorded' :
                         alloc ? (alloc.hostname||'Assigned IP') : 'Available';
-                    ipamAddressCards += renderInterfaceTemplate("ipam/ipam-overview-cards-1",[allocationStatusClasses.get(status) || '',escapeHtml(ip),escapeHtml(ip),escapeHtml(displayStatus),escapeHtml(ip),escapeHtml(displayStatus),escapeHtml(allocationOwner),escapeHtml(allocationOwner)]);
+                    // Keep system labels readable without changing the existing
+                    // ellipsis treatment for user-entered hostnames and Device names.
+                    const generatedOwnerLabel = status==='Unknown'||status==='DHCP Pool'||missingReservedDevice||
+                        gatewayProtected||(!alloc?.hostname&&!(reservedDevice&&status==='Reserved'));
+                    ipamAddressCards += renderInterfaceTemplate("ipam/ipam-overview-cards-1",[allocationStatusClasses.get(status) || '',escapeHtml(ip),escapeHtml(ip),escapeHtml(displayStatus),escapeHtml(ip),escapeHtml(displayStatus),escapeHtml(allocationOwner),escapeHtml(allocationOwner),generatedOwnerLabel?'ipam-owner-label':'']);
                     ipamAddressCount++;
                     ipListHtml += renderInterfaceTemplate("ipam/ip-list-html-1",[escapeHtml(ip),escapeHtml(ip),escapeHtml(displayStatus),statusBadgeClasses,ip,escapeHtml(displayStatus),escapeHtml(allocationOwner)]);
                 }
             }
 
             if(activeIpamTab==='addresses'){
-                return renderInterfaceTemplate("ipam/render-ipam-html-6",[availableNetworks.map(n=>'<option value="'+escapeHtml(n.id)+'" '+(n.id===subnet.id?'selected':'')+'>'+escapeHtml(n.cidr)+' — '+escapeHtml(n.name||'Network')+' (VLAN '+escapeHtml(n.vlan??'Not assigned')+')</option>').join(''),escapeHtml(activeSubnetUtilisationSummary.next||''),!activeSubnetUtilisationSummary.next?'disabled':'',activeSubnetUtilisationSummary.next?'Next Available: '+escapeHtml(activeSubnetUtilisationSummary.next):'No Available Addresses',escapeHtml(subnet.cidr),escapeHtml(subnet.vlan??'Not assigned'),escapeHtml(subnet.name||'Network'),escapeHtml(subnet.description||'No description'),escapeHtml(subnet.gateway||'Not configured'),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.first)),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.lastHost)),escapeHtml(networkParent?.name||'Unassigned'),escapeHtml(networkMask),activeSubnetUtilisationSummary.assigned,activeSubnetUtilisationSummary.reserved,activeSubnetUtilisationSummary.available,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.capacity,(activeSubnetUtilisationSummary.duplicates.length?'<p class="ipam-result-text">Duplicate device IP warning: '+activeSubnetUtilisationSummary.duplicates.map(d=>escapeHtml(d.ip)+' ('+d.owners.map(escapeHtml).join(', ')+')').join('; ')+'</p>':'')+(subnet.dhcpPool?`<p class="device-help ipam-pool-explanation">Configured pool total: ${activeSubnetUtilisationSummary.poolTotal}. DHCP Pool counts remaining dynamic-range slots, not live free leases.</p>`:'')+(activeSubnetUtilisationSummary.unknown?`<p class="ipam-warning">${activeSubnetUtilisationSummary.unknown} historical address(es) require review and are not counted as Available or dynamic pool addresses.</p>`:''),isIpAddressGridPaginated?formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber):'.'+startHost+' – .'+endHost,escapeHtml(subnet.cidr),isIpAddressGridPaginated?'<span class="ipam-result-text">Page '+(ipAddressGridPage+1)+' of '+ipAddressGridPageCount+'</span><button type="button" data-action="show-previous-ip-address-grid-page" '+(ipAddressGridPage===0?'disabled':'')+'>Previous</button><button type="button" data-action="show-next-ip-address-grid-page" '+(ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'')+'>Next</button>':[['1-32','.1–.32'],['33-64','.33–.64'],['65-128','.65–.128'],['129-192','.129–.192'],['193-254','.193–.254'],['all','Show All']].map(([id,label])=>'<button type="button" data-action="ip-range-'+id+'" class="'+(ipViewRange===id?'active':'')+'" aria-pressed="'+(ipViewRange===id)+'">'+label+'</button>').join(''),escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(s=>'<option value="'+s+'" '+(ipamStatusFilter===s?'selected':'')+'>'+(s==='All'?'All statuses':publicIpStatus(s))+'</option>').join(''),ipamAddressCards||'<p class="ipam-empty">No addresses to display for this range or filter.</p>',ipamAddressCount,isIpAddressGridPaginated?'page':'host range',escapeHtml(subnet.purpose||'Not assigned'),subnet.dhcpPool?renderInterfaceTemplate('ipam/dhcp-pool-count',[activeSubnetUtilisationSummary.dhcp])+`<div><strong>${activeSubnetUtilisationSummary.reservation}</strong><small>DHCP Reservation</small></div>`:'']);
+                return renderInterfaceTemplate("ipam/render-ipam-html-6",[availableNetworks.map(n=>'<option value="'+escapeHtml(n.id)+'" '+(n.id===subnet.id?'selected':'')+'>'+escapeHtml(n.cidr)+' — '+escapeHtml(n.name||'Network')+' (VLAN '+escapeHtml(n.vlan??'Not Assigned')+')</option>').join(''),escapeHtml(activeSubnetUtilisationSummary.next||''),!activeSubnetUtilisationSummary.next?'disabled':'',activeSubnetUtilisationSummary.next?'Next Available: '+escapeHtml(activeSubnetUtilisationSummary.next):'No Available Addresses',escapeHtml(subnet.cidr),escapeHtml(subnet.vlan??'Not Assigned'),escapeHtml(subnet.name||'Network'),escapeHtml(subnet.description||'No description'),escapeHtml(subnet.gateway||'Not configured'),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.first)),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.lastHost)),escapeHtml(networkParent?.name||'Unassigned'),escapeHtml(networkMask),activeSubnetUtilisationSummary.assigned,activeSubnetUtilisationSummary.reserved,activeSubnetUtilisationSummary.available,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.capacity,(activeSubnetUtilisationSummary.duplicates.length?'<p class="ipam-result-text">Duplicate device IP warning: '+activeSubnetUtilisationSummary.duplicates.map(d=>escapeHtml(d.ip)+' ('+d.owners.map(escapeHtml).join(', ')+')').join('; ')+'</p>':'')+(subnet.dhcpPool?`<p class="device-help ipam-pool-explanation">Configured pool total: ${activeSubnetUtilisationSummary.poolTotal}. DHCP Pool counts remaining dynamic-range slots, not live free leases.</p>`:'')+(activeSubnetUtilisationSummary.unknown?`<p class="ipam-warning">${activeSubnetUtilisationSummary.unknown} historical address(es) require review and are not counted as Available or dynamic pool addresses.</p>`:''),isIpAddressGridPaginated?formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber):'.'+startHost+' – .'+endHost,escapeHtml(subnet.cidr),isIpAddressGridPaginated?'<span class="ipam-result-text">Page '+(ipAddressGridPage+1)+' of '+ipAddressGridPageCount+'</span><button type="button" data-action="show-previous-ip-address-grid-page" '+(ipAddressGridPage===0?'disabled':'')+'>Previous</button><button type="button" data-action="show-next-ip-address-grid-page" '+(ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'')+'>Next</button>':[['1-32','.1–.32'],['33-64','.33–.64'],['65-128','.65–.128'],['129-192','.129–.192'],['193-254','.193–.254'],['all','Show All']].map(([id,label])=>'<button type="button" data-action="ip-range-'+id+'" class="'+(ipViewRange===id?'active':'')+'" aria-pressed="'+(ipViewRange===id)+'">'+label+'</button>').join(''),escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(s=>'<option value="'+s+'" '+(ipamStatusFilter===s?'selected':'')+'>'+(s==='All'?'All Statuses':publicIpStatus(s))+'</option>').join(''),ipamAddressCards||'<p class="ipam-empty">No addresses to display for this range or filter.</p>',ipamAddressCount,isIpAddressGridPaginated?'page':'host range',escapeHtml(subnet.purpose||'Not Assigned'),subnet.dhcpPool?renderInterfaceTemplate('ipam/dhcp-pool-count',[activeSubnetUtilisationSummary.dhcp])+`<div><strong>${activeSubnetUtilisationSummary.reservation}</strong><small>DHCP Reservation</small></div>`:'']);
             }
 
             return renderInterfaceTemplate("ipam/render-ipam-html-24",[activeIpamTab==='manage'?'':'hidden',ipamManageBlockFilter !== null ? renderInterfaceTemplate("ipam/render-ipam-html-7",[escapeHtml(ipamManageBlockFilter === '' ? 'Unassigned Networks' : (appState.subnets.find(s => String(s.id) === String(ipamManageBlockFilter))?.name || 'Selected IP Address Block'))]) : '',(() => {
@@ -3583,7 +3604,7 @@ function hierarchyValidateTypes(subnets) {
                         const unassigned = legacy.filter(v => v.status === 'unique' && !v.parentId).length;
                         const needsUpdate = scoped > 0;
                         const hasIssues = ambiguous > 0 || orphaned > 0;
-                        return renderInterfaceTemplate("ipam/render-ipam-html-10",[needsUpdate || hasIssues ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40',needsUpdate ? `${scoped} VLAN record(s) can be linked to their identified IP Address Block.` : 'VLAN ownership is up to date. No action required.',unassigned,hasIssues ? renderInterfaceTemplate("ipam/render-ipam-html-8",[ambiguous,orphaned]) : '',needsUpdate && !hasIssues ? renderInterfaceTemplate("ipam/render-ipam-html-9",[scoped]) : '']);
+                        return renderInterfaceTemplate("ipam/render-ipam-html-10",[needsUpdate || hasIssues ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40',needsUpdate ? scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.') : 'VLAN ownership is up to date. No action required.',unassigned,hasIssues ? renderInterfaceTemplate("ipam/render-ipam-html-8",[ambiguous,orphaned]) : '',needsUpdate && !hasIssues ? renderInterfaceTemplate("ipam/render-ipam-html-9",[scoped]) : '']);
                     })(),(() => {
                             const blocks = appState.subnets.filter(sub => sub.kind === 'container');
                             const groups = blocks.map(block => ({
@@ -3603,7 +3624,7 @@ function hierarchyValidateTypes(subnets) {
                                         }).join('')])).join('');
                         })(),availableNetworks.map(s => `
                                     <option value="${escapeHtml(s.id)}" ${s.id === activeNetwork.id ? 'selected' : ''}>${escapeHtml(s.cidr)} (${escapeHtml(s.name)} - VLAN ${escapeHtml(s.vlan)})</option>
-                                `).join(''),activeIpamTab==='manage'?'flex':'hidden',subnet ? renderInterfaceTemplate("ipam/render-ipam-html-14",[escapeHtml(subnet.id),escapeHtml(subnet.id)]) : '',subnet ? renderInterfaceTemplate("ipam/render-ipam-html-23",[activeIpamTab==='overview'?'':'hidden',networkInformationPanel,escapeHtml(subnet.cidr),subnet.vlan,escapeHtml(subnet.name),escapeHtml(subnet.description || 'No description'),escapeHtml(subnet.gateway),assignedCount,reservedCount,activeSubnetUtilisationSummary.supported ? activeSubnetUtilisationSummary.available : '—',activeSubnetUtilisationSummary.supported && activeSubnetUtilisationSummary.next ? renderInterfaceTemplate("ipam/render-ipam-html-15",[escapeHtml(activeSubnetUtilisationSummary.next),escapeHtml(activeSubnetUtilisationSummary.next)]) : '',activeSubnetUtilisationSummary.supported ? renderInterfaceTemplate("ipam/render-ipam-html-19",[[['Static Address',activeSubnetUtilisationSummary.assigned,'text-blue-800 dark:text-sky-200'],['Reserved',activeSubnetUtilisationSummary.reserved,'text-amber-800 dark:text-amber-200'],['Available',activeSubnetUtilisationSummary.available,'text-emerald-800 dark:text-emerald-200'],...(subnet.dhcpPool?[['DHCP Reservation',activeSubnetUtilisationSummary.reservation,'text-teal-800 dark:text-teal-200'],['DHCP Pool',activeSubnetUtilisationSummary.dhcp,'text-blue-800 dark:text-sky-200']]:[]),['Used',activeSubnetUtilisationSummary.utilisation+'%','text-slate-900 dark:text-white']].map(([name,value,color])=>renderInterfaceTemplate("ipam/render-ipam-html-16",[name,color,value])).join(''),activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation >= 85 ? renderInterfaceTemplate("ipam/render-ipam-html-17",[]) : '',activeSubnetUtilisationSummary.duplicates.length ? renderInterfaceTemplate("ipam/render-ipam-html-18",[activeSubnetUtilisationSummary.duplicates.map(d=>`${escapeHtml(d.ip)} (${d.owners.map(escapeHtml).join(', ')})`).join('; ')]) : '']) : renderInterfaceTemplate("ipam/render-ipam-html-20",[]),activeIpamTab==='addresses'?'':'hidden',isIpAddressGridPaginated ? formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber) : startHost+'–'+endHost,isIpAddressGridPaginated ? renderInterfaceTemplate("ipam/render-ipam-html-21",[ipAddressGridPage+1,ipAddressGridPageCount,ipAddressGridPage===0?'disabled':'',ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'']) : '',!isIpAddressGridPaginated ? renderInterfaceTemplate("ipam/render-ipam-html-22",[ipViewRange === '1-32' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '33-64' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '65-128' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '129-192' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '193-254' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === 'all' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300']) : '',ipamStatusLegend,escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(v=>`<option value="${v}" ${ipamStatusFilter===v?'selected':''}>${v==='All'?'All statuses':publicIpStatus(v)}</option>`).join(''),ipListHtml || '<p class="col-span-full py-8 text-center text-slate-600 dark:text-slate-300">No addresses to display for this range or filter.</p>']) : '']);
+                                `).join(''),activeIpamTab==='manage'?'flex':'hidden',subnet ? renderInterfaceTemplate("ipam/render-ipam-html-14",[escapeHtml(subnet.id),escapeHtml(subnet.id)]) : '',subnet ? renderInterfaceTemplate("ipam/render-ipam-html-23",[activeIpamTab==='overview'?'':'hidden',networkInformationPanel,escapeHtml(subnet.cidr),subnet.vlan,escapeHtml(subnet.name),escapeHtml(subnet.description || 'No description'),escapeHtml(subnet.gateway),assignedCount,reservedCount,activeSubnetUtilisationSummary.supported ? activeSubnetUtilisationSummary.available : '—',activeSubnetUtilisationSummary.supported && activeSubnetUtilisationSummary.next ? renderInterfaceTemplate("ipam/render-ipam-html-15",[escapeHtml(activeSubnetUtilisationSummary.next),escapeHtml(activeSubnetUtilisationSummary.next)]) : '',activeSubnetUtilisationSummary.supported ? renderInterfaceTemplate("ipam/render-ipam-html-19",[[['Static Address',activeSubnetUtilisationSummary.assigned,'text-blue-800 dark:text-sky-200'],['Reserved',activeSubnetUtilisationSummary.reserved,'text-amber-800 dark:text-amber-200'],['Available',activeSubnetUtilisationSummary.available,'text-emerald-800 dark:text-emerald-200'],...(subnet.dhcpPool?[['DHCP Reservation',activeSubnetUtilisationSummary.reservation,'text-teal-800 dark:text-teal-200'],['DHCP Pool',activeSubnetUtilisationSummary.dhcp,'text-blue-800 dark:text-sky-200']]:[]),['Used',activeSubnetUtilisationSummary.utilisation+'%','text-slate-900 dark:text-white']].map(([name,value,color])=>renderInterfaceTemplate("ipam/render-ipam-html-16",[name,color,value])).join(''),activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation >= 85 ? renderInterfaceTemplate("ipam/render-ipam-html-17",[]) : '',activeSubnetUtilisationSummary.duplicates.length ? renderInterfaceTemplate("ipam/render-ipam-html-18",[activeSubnetUtilisationSummary.duplicates.map(d=>`${escapeHtml(d.ip)} (${d.owners.map(escapeHtml).join(', ')})`).join('; ')]) : '']) : renderInterfaceTemplate("ipam/render-ipam-html-20",[]),activeIpamTab==='addresses'?'':'hidden',isIpAddressGridPaginated ? formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber) : startHost+'–'+endHost,isIpAddressGridPaginated ? renderInterfaceTemplate("ipam/render-ipam-html-21",[ipAddressGridPage+1,ipAddressGridPageCount,ipAddressGridPage===0?'disabled':'',ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'']) : '',!isIpAddressGridPaginated ? renderInterfaceTemplate("ipam/render-ipam-html-22",[ipViewRange === '1-32' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '33-64' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '65-128' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '129-192' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === '193-254' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',ipViewRange === 'all' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300']) : '',ipamStatusLegend,escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(v=>`<option value="${v}" ${ipamStatusFilter===v?'selected':''}>${v==='All'?'All Statuses':publicIpStatus(v)}</option>`).join(''),ipListHtml || '<p class="col-span-full py-8 text-center text-slate-600 dark:text-slate-300">No addresses to display for this range or filter.</p>']) : '']);
         }
 
         function changeSubnet(id) {
@@ -8788,7 +8809,7 @@ function openIpModal(ip) {
 
         function openBackupExplanationDialog() {
             openModal('<div class="p-6 text-slate-800 dark:text-slate-100 space-y-4">' +
-                '<h2 class="text-xl font-bold">Understanding your backups</h2>' +
+                '<h2 class="text-xl font-bold">Understanding Your Backups</h2>' +
                 renderInterfaceTemplate("migration/open-backup-explanation-dialog-1",[]) +
                 renderInterfaceTemplate("migration/open-backup-explanation-dialog-2",[]) +
                 renderInterfaceTemplate("migration/open-backup-explanation-dialog-3",[]) +
@@ -9610,7 +9631,7 @@ function openIpModal(ip) {
         }
         function openVerticalRailChooser(rackId,side) {
             if(!rackPersistenceBridge?.canEdit())return showToast('Racks edit permission required.','error');
-            openModal(`<div class="p-6"><h2 class="text-xl font-semibold">Place Equipment on the 0U Rail</h2><p class="device-help">Choose one inventory route for each physical item.</p><div class="device-review-form-grid"><button type="button" id="rail-existing-pdu" class="btn btn-outline">Place Existing PDU Device</button><button type="button" id="rail-add-pdu" class="btn btn-outline">Add Vertical PDU Accessory</button><button type="button" id="rail-add-cable" class="btn btn-outline">Add Vertical Cable Manager</button></div><button type="button" data-action="close-modal" class="btn btn-outline mt-4">Cancel</button></div>`);
+            openModal(`<div class="p-6"><h2 class="text-xl font-semibold">Place Equipment On The 0U Rail</h2><p class="device-help">Choose one inventory route for each physical item.</p><div class="device-review-form-grid"><button type="button" id="rail-existing-pdu" class="btn btn-outline">Place Existing PDU Device</button><button type="button" id="rail-add-pdu" class="btn btn-outline">Add Vertical PDU Accessory</button><button type="button" id="rail-add-cable" class="btn btn-outline">Add Vertical Cable Manager</button></div><button type="button" data-action="close-modal" class="btn btn-outline mt-4">Cancel</button></div>`);
             document.getElementById('rail-existing-pdu').onclick=()=>openVerticalPduEditor(rackId,side);
             const accessory=type=>{selectedRackAccessoryType=type;openRackAccessoryEditor(rackId,1);selectedRackAccessoryType='blank';const field=document.querySelector('#rack-accessory-form [name="side"]');if(field){field.value=side;field.dispatchEvent(new Event('change'));rememberForm(field.form);}};
             document.getElementById('rail-add-pdu').onclick=()=>accessory('pdu_vertical');
@@ -12039,25 +12060,25 @@ void (async () => {
     const card='rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-5 space-y-3';
     const field='block w-full max-w-sm border rounded-lg p-2 mt-1 text-slate-900';
     const button='px-4 py-2 rounded-xl bg-indigo-700 text-white font-semibold';
-    let html='<section class="'+card+'"><h3 class="font-bold">Change password</h3>' +
+    let html='<section class="'+card+'"><h3 class="font-bold">Change Password</h3>' +
       '<form id="my-account-password-change-form" class="space-y-3">' +
       renderInterfaceTemplate("my-account/current-password-field",[])+field+'"></label>' +
       renderInterfaceTemplate("my-account/new-password-field",[])+field+'"></label>' +
-      '<button type="submit" class="'+button+'">Change password</button></form></section>';
+      '<button type="submit" class="'+button+'">Change Password</button></form></section>';
     if(sessionMfaEnrolled) {
       html+='<section class="'+card+'"><h3 class="font-bold">Authenticator</h3><p class="text-sm">MFA enrolled</p></section>';
     } else {
-      html+='<section class="'+card+'"><h3 class="font-bold">Authenticator setup</h3>' +
+      html+='<section class="'+card+'"><h3 class="font-bold">Authenticator Setup</h3>' +
         '<p class="text-sm">Enrol an authenticator before receiving edit or administrator access.</p>' +
         renderInterfaceTemplate("my-account/mfa-enrolment-request",[])+field+'"></label>' +
-        '<button type="submit" class="'+button+'">Start MFA enrolment</button></form>' +
+        '<button type="submit" class="'+button+'">Start MFA Enrolment</button></form>' +
         '<div id="my-account-mfa-setup-details" hidden><p class="text-sm">Scan this QR code with your authenticator.</p>' +
         '<div id="my-account-mfa-setup-qr" class="w-fit mx-auto bg-white p-3" role="img" aria-label="Authenticator setup QR code"></div>' +
         renderInterfaceTemplate("my-account/mfa-setup-key",[]) +
         renderInterfaceTemplate("my-account/mfa-enrolment-confirmation",[])+field+'"></label>' +
         '<button type="submit" class="'+button+'">Confirm MFA</button></form></div></section>';
     }
-    return html+'<button type="button" id="my-account-sign-out" class="px-4 py-2 rounded-xl bg-slate-700 text-white text-sm font-semibold">Sign out</button>';
+    return html+'<button type="button" id="my-account-sign-out" class="px-4 py-2 rounded-xl bg-slate-700 text-white text-sm font-semibold">Sign Out</button>';
   }
   // Load the shared My Account screen template.
   const accountMarkup=renderInterfaceTemplate("my-account/account-markup-1",[]);
@@ -12081,7 +12102,7 @@ void (async () => {
       .replaceAll('{{C_ROLE}}','<span aria-label="Assigned Roles">'+sessionAssignedRoles.map(role=>
         escapeHtml(role.name)+(role.enabled?'':' (Disabled)')).join(', ')+'</span>'+
         (sessionIsAdmin?'<br><span aria-label="Administrator Status">Administrator</span>':''))
-      .replaceAll('{{C_MFA}}',sessionMfaEnrolled?'Enabled':'Not enrolled')
+      .replaceAll('{{C_MFA}}',sessionMfaEnrolled?'Enabled':'Not Enrolled')
       .replace('<!--CAFFOOT_MFA_PANEL-->',renderAccountMfaPanel());
   };
   function initialiseAccountEmailVerification(root){
@@ -12434,7 +12455,7 @@ void (async () => {
         '<div class="card-end"><span class="tiny">All figures come from the saved accounts.</span></div></div>';
       html+='<div class="card cardpad"><h3 class="cardtitle">Authenticator enrolment</h3>'+
         '<p class="sub">Enabled additional roles and wider Read/Edit access require MFA.</p>'+
-        bars([['Enrolled',enrolled,''],['Not enrolled',total-enrolled,'orange']])+
+        bars([['Enrolled',enrolled,''],['Not Enrolled',total-enrolled,'orange']])+
         '<div class="card-end"><span class="tiny">Required enrolment starts at sign-in.</span></div></div></div>';
       html+='<div class="card cardpad" style="margin-top:17px"><div class="section-heading"><div><h2>Access, made simple</h2>'+
         '<p>Enabled roles supply inherited access; individual overrides take precedence.</p></div></div>'+
@@ -12738,7 +12759,7 @@ void (async () => {
     body+='</tbody></table></div><p class="text-sm">Missing rack dimensions remain unrecorded. Use Correct Rack Specifications to enter and confirm measured dimensions after import.</p>';
     if (review.requiresLegacyMountReview) {
       const fixes=review.legacyMountRepairs||[];
-      body+='<div class="border border-amber-500 rounded-xl p-3 space-y-2"><h3 class="font-bold">Review legacy computer mounting corrections</h3>';
+      body+='<div class="border border-amber-500 rounded-xl p-3 space-y-2"><h3 class="font-bold">Review Legacy Computer Mounting Corrections</h3>';
       for (const item of fixes)
         body+='<p class="text-sm">' + escapeHtml(item.name||item.id||'Device') + ': ' +
           escapeHtml(item.mountType||'Unknown') + ' → ' + escapeHtml(item.proposedMountType||'Desktop') +

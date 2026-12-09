@@ -31,9 +31,9 @@
 <!-- interface-template:users/account-list-panel --><section class="users-list-shell section active" id="users-live-list" role="tabpanel" aria-label="User List">
       <div class="section-heading"><div><h2>User List</h2><p>Review account state, change existing rights or manage an account.</p></div><button type="button" class="btn primary" data-action="users-add-nav">+ Add User</button></div>
       <div class="toolbar"><div class="filters">
-        <div class="field search"><label for="live-users-search">Find a user</label><input class="input" id="live-users-search" type="search" autocomplete="off" placeholder="Search by username…"></div>
-        <div class="field filter"><label for="live-users-status">Account status</label><select class="input" id="live-users-status"><option value="all">All statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select></div>
-        <div class="field filter"><label for="live-users-mfa">Authenticator</label><select class="input" id="live-users-mfa"><option value="all">All MFA statuses</option><option value="enrolled">Enrolled</option><option value="pending">Not enrolled</option></select></div>
+        <div class="field search"><label for="live-users-search">Find A User</label><input class="input" id="live-users-search" type="search" autocomplete="off" placeholder="Search by username…"></div>
+        <div class="field filter"><label for="live-users-status">Account Status</label><select class="input" id="live-users-status"><option value="all">All Statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select></div>
+        <div class="field filter"><label for="live-users-mfa">Authenticator</label><select class="input" id="live-users-mfa"><option value="all">All MFA Statuses</option><option value="enrolled">Enrolled</option><option value="pending">Not Enrolled</option></select></div>
       </div></div>
       <div class="card users-list-card"><div class="users-list-table-scroll"><div class="list-header"><span>User account</span><span>Roles &amp; Status</span><span>Authenticator</span><span>Effective Section Access</span><span>Manage</span></div><div id="user-rows">{{slot:0}}</div></div>
       <div class="list-footer" id="live-users-count" role="status">Showing {{slot:1}} of {{slot:2}} accounts</div></div>

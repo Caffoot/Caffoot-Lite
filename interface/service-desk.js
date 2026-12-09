@@ -198,7 +198,7 @@ window.caffootServiceDesk = (() => {
 
     function renderTicketRows(tickets, scope) {
         const employee = scope !== 'it';
-        const assignment = scope === 'personal' ? 'Assigned to Me' : 'Shared with My Department';
+        const assignment = scope === 'personal' ? 'Assigned To Me' : 'Shared With My Department';
         return tickets.map(ticket => `<tr>
           <td><div class="ticket-number-line"><button class="device-name" type="button" data-ticket-open="${ticket.id}">${ticketNumber(ticket.id)}</button>${unreadBadge(ticket.unreadCount, scope === 'it' ? 'item' : 'reply', `data-unread-ticket="${ticket.id}" data-unread-scope="${scope}"`)}</div><div class="device-detail">${escapeHtml(ticket.subject)}</div></td>
           <td>${escapeHtml(ticket.employee || ticket.author)}<div class="service-desk-created-by"><span>Created By</span>${ticketCreator(ticket, scope)}</div></td><td>${escapeHtml(ticket.equipmentLabel || ticket.equipmentId)}
@@ -898,7 +898,7 @@ window.caffootServiceDesk = (() => {
                 employee ? requestTickets('equipment', undefined, undefined, 'department') : null]);
             if (!ticketDialogActive(dialog)) return;
             dialog.equipment = employee ? [
-                ...equipment.map(item => ({...item, scope:'personal', label:item.label + ' · Assigned to Me'})),
+                ...equipment.map(item => ({...item, scope:'personal', label:item.label + ' · Assigned To Me'})),
                 ...shared.equipment.map(item => ({...item, scope:'department', label:item.label + ' · Shared with ' + shared.department}))
             ] : equipment;
             const choices = dialog.equipment;
@@ -1089,7 +1089,7 @@ window.caffootServiceDesk = (() => {
             </dl></section>
           <section class="device-review-panel"><h3>Linked Equipment</h3><p>Each ticket remains linked to its original Device or IT Asset.</p>
             <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
-              ${ticketFact('Assignment', scope === 'personal' ? 'Assigned to Me' : 'Shared with My Department')}
+              ${ticketFact('Assignment', scope === 'personal' ? 'Assigned To Me' : 'Shared With My Department')}
               ${ticketFact('Equipment Type', ticket.equipmentKind === 'device' ? ticket.equipmentType || '—' : ticketEquipmentType(ticket) || 'Not Recorded')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl></section>
           <section class="device-review-panel full"><h3>Reported Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
