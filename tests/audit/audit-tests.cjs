@@ -108,6 +108,9 @@ async function checkAudit({page, context, address}) {
   assert.equal(await page.locator('#asset-list .asset-item').count(), 1);
   assert.match(await page.locator('#asset-timeline').innerText(), /Recorded reader/);
   const timeline=page.locator('#asset-timeline .timeline-entry');
+  const timelineCount=await timeline.count();
+  assert.equal(await page.locator('#asset-timeline .subtitle').innerText().then(text=>text.split(' · ')[0]),timelineCount+' saved '+(timelineCount===1?'change':'changes'));
+  assert.deepEqual(await page.locator('.audit-stat .label').allTextContents(),['Recorded Events','Inventory Activity','Accounts & Security','People Represented']);
   const detailAction=timeline.getByRole('button',{name:'View Event Details'});
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);

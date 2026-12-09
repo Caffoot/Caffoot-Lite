@@ -657,6 +657,8 @@ async function checkVirtualMachines({page, context, address}) {
   await page.evaluate(() => {switchTab('devices'); openDeviceDetailView('visual-device-0');});
   const details = page.locator('.device-details-dialog');
   const deleteButton = details.locator('[data-action="delete-device-from-details"]');
+  assert.equal(await deleteButton.innerText(),'Delete Device');
+  assert.ok(await details.getByRole('button',{name:'Edit Device',exact:true}).isVisible());
   await deleteButton.click();
   await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('No other eligible Hypervisor'));
   await page.waitForFunction(() => !document.querySelector('[data-action="delete-device-from-details"]').disabled);
@@ -905,7 +907,11 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     assert.equal(await page.locator('#device-detail-portCount').inputValue(),original.typeDetails.portCount);
     const hardware=await page.locator('#device-detail-fields-panel [data-device-detail-field]').evaluateAll(fields=>fields.map(f=>f.dataset.deviceDetailField));
     assert.deepEqual(hardware.slice(0,3),['portCount','poeSupport','poePortCount']);
-    if(id==='layer-switch')assert.deepEqual(hardware,['portCount','poeSupport','poePortCount','networkCard','networkConnection']);
+    if(id==='layer-switch'){
+      assert.deepEqual(hardware,['portCount','poeSupport','poePortCount','networkCard','networkConnection']);
+      assert.ok(await page.getByLabel('Network Card',{exact:true}).isVisible());
+      assert.ok(await page.getByLabel('Network Connection Method',{exact:true}).isVisible());
+    }
     const support=page.locator('#device-detail-poeSupport'),count=page.locator('#device-detail-poePortCount');
     assert.equal(await support.inputValue(),'');
     assert.equal(await count.isVisible(),false);

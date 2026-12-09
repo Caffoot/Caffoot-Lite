@@ -81,7 +81,7 @@ async function checkDhcpReservations({page,context,address}) {
     }finally{appState.ipAllocations=original;renderContent();}
   });
   assert.match(renderedHistory.text,/Unknown/);assert.doesNotMatch(renderedHistory.classes,/\b(?:available|dhcp-pool)\b/);
-  assert.match(renderedHistory.warning,/not counted as Available or dynamic pool addresses/);
+  assert.match(renderedHistory.warning,/^1 historical address requires review and is not counted as Available or dynamic pool addresses\.$/);
   assert.deepEqual(renderedHistory.labels,['Address Requires Review','No Hostname Recorded','Dynamic Range','Missing Reserved Device','Assigned To Network Device']);
   const audit=await page.evaluate(()=>{
     const change={kind:'IPAM',before:{status:'Assigned'},after:{status:'DHCP Reservation'}};
