@@ -13,7 +13,7 @@ from backend.inventory import reconstruct_inventory
 from backend.ipam_linking import link_device_to_ipam
 from backend.ipam_repair import apply_ipam_repairs, plan_ipam_repairs
 from backend.ipam_saves import change_bulk_allocations, change_independent_allocation
-from backend.mfa import code_at
+from backend.mfa import code_at, new_secret
 from backend.schema import initialise_database
 from backend.sessions import login_session
 from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types
@@ -150,22 +150,35 @@ class IpamTests(unittest.TestCase):
                               expected_subnet=current, expected_vlans=[vlan], expected_allocations={})
 
     def test_pool_review_permission_boundary_and_forged_markers(self):
-        from backend.permissions import create_user
+        from backend.permissions import can_access, create_user
         from backend.dhcp_claims import reviewed_pool_rows
         record=dict(id='private',name='Fictional hidden identity',type='Printer',mountType='Desktop',location='Office',primaryIp='10.64.0.100')
         create_device(self.database,self.owner,record)
         actor=create_user(self.database,self.owner,'ipam-reviewer','Fictional password')
-        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','edit')",(actor,));self.database.commit()
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','edit')",(actor,))
+        self.database.commit()
+        self.assertFalse(can_access(self.database, actor, 'IPAM', edit=True))
+        # Model an enrolled fictional account so this checks section access,
+        # rather than the separate mandatory MFA enrolment safeguard.
+        self.database.execute("UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?",
+                              (new_secret(), actor))
+        self.database.commit()
+        self.assertTrue(can_access(self.database, actor, 'IPAM', edit=True))
+        self.assertFalse(can_access(self.database, actor, 'Devices'))
         previous=reconstruct_inventory(self.database)['subnets'][0]
         proposed=dict(previous,dhcpPool={'mode':'custom','from':'10.64.0.100','to':'10.64.0.110'})
         with self.assertRaisesRegex(PermissionError,'unavailable with your current access') as error:
             reviewed_pool_rows(self.database,actor,reconstruct_inventory(self.database),previous,proposed)
         self.assertNotIn(record['name'],str(error.exception))
         self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",(actor,));self.database.commit()
+        self.assertTrue(can_access(self.database, actor, 'Devices'))
+        self.assertFalse(can_access(self.database, actor, 'Devices', edit=True))
         rows=reviewed_pool_rows(self.database,actor,reconstruct_inventory(self.database),previous,proposed)
         review=dict(rows=rows,actions=[dict(ip='10.64.0.100',status='Assigned',staticAcknowledged=True)])
         changes=[dict(collection='subnets',id='network',expected=previous,record=proposed)]
-        self.database.execute("UPDATE account_permission_overrides SET level='none' WHERE account_id=? AND section='Devices'",(actor,));self.database.commit()
+        self.database.execute("UPDATE account_permission_overrides SET level='deny' WHERE account_id=? AND section='Devices'",(actor,));self.database.commit()
+        self.assertTrue(can_access(self.database, actor, 'IPAM', edit=True))
+        self.assertFalse(can_access(self.database, actor, 'Devices'))
         self.reject_unchanged(PermissionError,change_ipam_subnet_and_vlan_records,self.database,actor,changes,expected_vlans=[],pool_reviews={'network':review})
         self.database.execute("UPDATE account_permission_overrides SET level='read' WHERE account_id=? AND section='Devices'",(actor,));self.database.commit()
         change_ipam_subnet_and_vlan_records(self.database,actor,changes,expected_vlans=[],pool_reviews={'network':review})
