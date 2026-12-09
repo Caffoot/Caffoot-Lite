@@ -403,6 +403,25 @@ class DeviceTests(unittest.TestCase):
         save_reserved_device(self.database, self.owner, 'current', revision, dict(old, location='New Office'))
         self.assertNotIn('Previous Office', reconstruct_inventory(self.database)['deviceLocations'])
 
+    def test_sas_media_across_existing_storage_paths(self):
+        for medium in ('HDD','SATA HDD','SAS HDD','SATA SSD','SAS SSD','NVMe SSD','Other'):
+            details=dict(
+                bootStorage=dict(source='independent',method='Hardware RAID',configuration='RAID 1',driveCount=2,driveType=medium,capacity=512,unit='GB',capacityMeaning='perDrive'),
+                additionalStorage=[dict(id='data',method='Hardware RAID',raidLevel='RAID 1',driveCount=2,driveType=medium,capacity=2,unit='TB')],
+                zfsPools=[dict(id='pool',name='Fictional pool',vdevs=[dict(id='vdev',layout='Mirror',driveCount=2,driveType=medium,capacity=2,unit='TB')])])
+            record=self.device('media-'+medium,typeDetails=details)
+            self.assertEqual(record['typeDetails'],details)
+            revision=self.reserve(record['id'])
+            save_reserved_device(self.database,self.owner,record['id'],revision,dict(record,notes='Unrelated edit'))
+            saved=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])
+            self.assertEqual(saved['typeDetails'],details)
+            for kind in ('NAS','Laptop','Server - Physical'):
+                legacy=self.device(kind+'-'+medium,type=kind,typeDetails=dict(storageType=medium,storage='2',storageUnit='TB'))
+                self.assertEqual(legacy['typeDetails']['storageType'],medium)
+        restored=sqlite3.connect(':memory:');self.addCleanup(restored.close)
+        self.database.backup(restored);initialise_database(restored)
+        self.assertEqual(reconstruct_inventory(restored),reconstruct_inventory(self.database))
+
     def test_shared_storage_configurations(self):
         boot = dict(source='independent', method='Hardware RAID', configuration='RAID 1',
                     driveType='NVMe SSD', driveCount=2, capacity=512, unit='GB', capacityMeaning='perDrive')

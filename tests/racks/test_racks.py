@@ -145,6 +145,45 @@ class RackTests(unittest.TestCase):
         save_reserved_device(self.database,1,'pdu',revision,unmounted,section='Racks')
         self.assertEqual(self.record('devices','pdu')['pduMountingOrientation'],'Vertical (0U)')
 
+    def test_vertical_pdu_existing_accessory_and_edit_boundaries(self):
+        self.save('rackAccessories', self.accessory('cable','cable_vertical',1,4,side='left'))
+        pdu=dict(id='rail-device',name='Fictional Rail Device',type='PDU',status='Active',
+                 location='Room',primaryIp='',mountType='Rack Mounted',rackId='rack',
+                 face='front',rackSide='left',pduMountingOrientation='Vertical (0U)',
+                 rackUStart=3,rackUHeight=4,rackUEnd=6)
+        self.rejected(ValueError,'overlaps',create_device,self.database,1,pdu)
+        pdu=dict(pdu,rackSide='right')
+        create_device(self.database,1,pdu)
+        pdu=self.record('devices','rail-device')
+        self.rejected(ValueError,'missing rack',self.remove,'racks','rack')
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(3,'Devices','read')")
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','edit')")
+        self.database.commit()
+        revision=self.reserve('rail-device',account=3)
+        self.rejected(ValueError,'overlaps',save_reserved_device,self.database,3,'rail-device',revision,dict(pdu,rackSide='left'),section='Racks')
+        self.rejected(PermissionError,'rack placement',save_reserved_device,self.database,3,'rail-device',revision,dict(pdu,pduMountingOrientation='Horizontal',rackSide=''),section='Racks')
+        moved=dict(pdu,face='rear',rackSide='left')
+        save_reserved_device(self.database,3,'rail-device',revision,moved,section='Racks')
+        self.rejected(ValueError,'no longer valid',save_reserved_device,self.database,3,'rail-device',revision,pdu,section='Racks')
+        moved=self.record('devices','rail-device')
+        revision=self.reserve('rail-device',account=2)
+        self.rejected(PermissionError,'Racks edit',save_reserved_device,self.database,2,'rail-device',revision,dict(moved,pduMountingOrientation='Horizontal',rackSide=''))
+        # An unmounted PDU may record orientation with Devices Edit alone.
+        standalone=dict(id='spare-pdu',name='Fictional Spare PDU',type='PDU',status='Active',
+                        location='Room',primaryIp='',mountType='Unknown')
+        create_device(self.database,2,standalone)
+        revision=self.reserve('spare-pdu',account=2)
+        save_reserved_device(self.database,2,'spare-pdu',revision,dict(self.record('devices','spare-pdu'),pduMountingOrientation='Vertical (0U)'))
+        self.assertEqual(self.record('devices','spare-pdu')['pduMountingOrientation'],'Vertical (0U)')
+        # Hidden rack fields, including orientation and rail, must be preserved.
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+        self.database.commit()
+        revision=self.reserve('rail-device')
+        self.rejected(PermissionError,'Hidden Rack placement',save_reserved_device,self.database,1,'rail-device',revision,dict(moved,rackSide='right'))
+        plain={k:v for k,v in moved.items() if k not in ('mountType','rackId','face','rackSide','rackUStart','rackUHeight','rackUEnd','pduMountingOrientation','location')}
+        save_reserved_device(self.database,1,'rail-device',revision,dict(plain,name='Renamed PDU'))
+        self.assertEqual(self.record('devices','rail-device'),dict(moved,name='Renamed PDU'))
+
     def test_accessory_positions(self):
         self.mounted_device('switch', 5, 2)
         self.save('rackAccessories', self.accessory('panel', 'patch', 3, 2))
