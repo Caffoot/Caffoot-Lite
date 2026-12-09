@@ -27,6 +27,11 @@ async function checkDhcpReservations({page,context,address}) {
   const summary=await page.evaluate(()=>calculateSubnetUtilisationSummary(appState.subnets.find(s=>s.id==='net-0')));
   assert.equal(summary.reservation,1);assert.equal(summary.inPoolStatic,1);assert.equal(summary.dhcp,9);assert.equal(summary.poolTotal,11);
   assert.equal(summary.assigned+summary.reserved+summary.reservation+summary.dhcp+summary.available,254);
+  const numbers=page.locator('#ipam-util .ipam-util-numbers');
+  const explanation=page.locator('#ipam-util > .ipam-pool-explanation');
+  assert.equal(await numbers.locator(':scope > div').count(),5);
+  assert.equal(await numbers.locator(':scope > :not(div)').count(),0);
+  assert.match(await explanation.innerText(),/Configured pool total: 11.*not live free leases/);
   assert.ok(!summary.next.startsWith('10.0.10.10'));
   await page.locator('#ipam-status-filter').selectOption('DHCP Reservation');
   assert.equal(await page.locator('.ipam-address-card').count(),1);
@@ -77,7 +82,7 @@ async function checkDeviceAddressModes({page,context,address}){
   await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-reservation').uncheck();
   page.once('dialog',dialog=>{assert.match(dialog.message(),/real DHCP server/);return dialog.accept();});await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.equal((await state(page)).ipAllocations['10.0.10.100'].staticInDhcpPoolConfirmed,true);
-  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-ip').fill('');page.once('dialog',dialog=>dialog.accept());await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-ip').fill('');page.once('dialog',async dialog=>{const message=dialog.message();await dialog.accept();assert.match(message,/Released address returns to the documented DHCP Pool/);assert.match(message,/No new IP is allocated/);assert.doesNotMatch(message,/New type:/);});await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.equal((await state(page)).ipAllocations['10.0.10.100'].status,'Available');
   await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-assigned').check();await page.locator('#dev-subnet').selectOption('net-0');await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   d=(await state(page)).devices.find(x=>x.id===d.id);assert.equal(d.dhcpAssigned,true);assert.equal(d.primaryIp,'');assert.ok(!d.dhcpReservation);
