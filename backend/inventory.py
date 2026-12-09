@@ -100,6 +100,10 @@ def inspect_export(raw: bytes):
         raise ImportRejected("Backup must be a JSON object.")
     _check_keys(data)
     validate_published_structure(data)
+    if any('dhcpReservation' in d for d in data['devices']) or any(
+            isinstance(a,dict) and ('staticInDhcpPoolConfirmed' in a or a.get('status') == 'DHCP Reservation')
+            for a in data['ipAllocations'].values()):
+        raise ImportRejected('DHCP reservation data is not supported by the legacy v1.3.3 JSON importer')
     meta = data.get("caffootBackup")
     if not isinstance(meta, dict) or any((
         meta.get("format") != "caffoot-inventory",
@@ -289,6 +293,9 @@ def retain_protected_devices(connection, records, *, clean_start=False):
 
 def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     """Replace validated inventory inside the caller's transaction."""
+    if not clean_start and (connection.execute("SELECT 1 FROM inventory_devices WHERE json_type(record_json,'$.dhcpReservation') IS NOT NULL LIMIT 1").fetchone() or
+            connection.execute("SELECT 1 FROM inventory_ip_allocations WHERE json_extract(record_json,'$.status')='DHCP Reservation' OR json_type(record_json,'$.staticInDhcpPoolConfirmed') IS NOT NULL LIMIT 1").fetchone()):
+        raise ImportRejected('Legacy replacement cannot remove fixed DHCP reservation or in-pool static confirmation data. Use matching-version SQLite recovery.')
     retained_devices = retain_protected_devices(connection, data.get('devices', []),
                                                  clean_start=clean_start)
     if retained_devices:

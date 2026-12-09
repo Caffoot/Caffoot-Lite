@@ -2,7 +2,7 @@
 from .permissions import feature_enabled
 
 RACK_FIELDS = ('mountType','rackId','rackUStart','rackUEnd','rackUHeight',
-               'face','rackFace','rackShelfAccessoryId')
+               'face','rackFace','rackShelfAccessoryId','pduMountingOrientation','rackSide')
 
 
 def prepare_device_rack_fields(connection, record, previous=None):

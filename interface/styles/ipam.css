@@ -259,3 +259,19 @@
 
 .ipam-dhcp-fields{border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}.ipam-dhcp-fields legend{font-size:12px;font-weight:730;padding:0 5px}.ipam-dhcp-fields #sub-dhcp-controls:not([hidden]){display:grid;gap:10px;margin-top:10px}.ipam-dhcp-fields #sub-dhcp-range[hidden]{display:none}
 @media(max-width:480px){.ipam-util-numbers:has(.ipam-pool-count){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Steve-approved #572 status palette. Text accompanies every colour. */
+.ipam-address-card,.ipam-legend .available,.ipam-status.available {background:#f1f5f9;color:#475569}
+.ipam-address-card.assigned,.ipam-legend .assigned,.ipam-status.assigned {background:#f3e8ff;color:#6b21a8}
+.ipam-address-card.reserved,.ipam-legend .reserved,.ipam-status.reserved {background:#fef3c7;color:#854d0e}
+.ipam-address-card.dhcp-pool,.ipam-legend .dhcp-pool,.ipam-status.dhcp-pool {background:#dbeafe;color:#1e40af}
+.ipam-address-card.dhcp-reservation,.ipam-legend .dhcp-reservation,.ipam-status.dhcp-reservation {background:#ccfbf1;color:#115e59}
+html.dark .ipam-address-card,html.dark .ipam-legend .available,html.dark .ipam-status.available {background:#334155;color:#e2e8f0}
+html.dark .ipam-address-card.assigned,html.dark .ipam-legend .assigned,html.dark .ipam-status.assigned {background:#581c87;color:#f3e8ff}
+html.dark .ipam-address-card.reserved,html.dark .ipam-legend .reserved,html.dark .ipam-status.reserved {background:#713f12;color:#fef3c7}
+html.dark .ipam-address-card.dhcp-pool,html.dark .ipam-legend .dhcp-pool,html.dark .ipam-status.dhcp-pool {background:#1e3a8a;color:#dbeafe}
+html.dark .ipam-address-card.dhcp-reservation,html.dark .ipam-legend .dhcp-reservation,html.dark .ipam-status.dhcp-reservation {background:#134e4a;color:#ccfbf1}
+.ipam-address-card .status,html.dark .ipam-address-card .status {background:transparent;color:inherit}
+.ipam-review-address {border:1px solid #64748b;border-radius:10px;padding:12px;margin:12px 0;display:grid;gap:8px}
+.ipam-review-address .device-review-checkbox {align-items:flex-start;font-size:13px}
+.ipam-review-address select {width:100%;min-height:44px}

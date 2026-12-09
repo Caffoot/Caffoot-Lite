@@ -17,13 +17,13 @@ import time
 _DEVICE_DIFFERENCE_FIELDS = frozenset((
     "name", "type", "status", "location", "manufacturer", "model",
     "assetTag", "serialNumber", "mountType", "rackId", "rackUStart",
-    "rackUEnd", "rackUHeight", "face", "rackShelfAccessoryId", "virtualHostId",
-    "virtualPlatform", "primaryIp", "ipReserved", "dhcpAssigned", "dhcpSubnetId",
+    "rackUEnd", "rackUHeight", "face", "pduMountingOrientation", "rackSide", "rackShelfAccessoryId", "virtualHostId",
+    "virtualPlatform", "primaryIp", "ipReserved", "dhcpAssigned", "dhcpSubnetId", "dhcpReservation",
 ))
 # Restrict new IPAM/Rack before-and-after snapshots to structural identifiers.
 # Exclude notes, descriptions, passwords, private data and arbitrary extensions.
 _INVENTORY_DIFFERENCE_FIELDS = {
-    "ipAllocations": frozenset(("status", "deviceId", "reservedForDeviceId")),
+    "ipAllocations": frozenset(("status", "deviceId", "reservedForDeviceId", "staticInDhcpPoolConfirmed")),
     "subnets": frozenset(("name", "kind", "cidr", "parentId", "gateway", "vlan", "purpose")),
     "vlans": frozenset(("name", "vlanId", "parentId")),
     "racks": frozenset(("name", "heightU", "location")),
@@ -96,6 +96,11 @@ def safe_inventory_differences(before, after, collection):
             continue
         older[key] = previous
         newer[key] = current
+    if collection == 'subnets' and before.get('dhcpPool') != after.get('dhcpPool'):
+        def pool_label(subnet):
+            pool = subnet.get('dhcpPool')
+            return 'Disabled' if not pool else 'All eligible addresses' if pool.get('mode') == 'all' else str(pool.get('from')) + ' to ' + str(pool.get('to'))
+        older['DHCP Pool'], newer['DHCP Pool'] = pool_label(before), pool_label(after)
     return {"before": older, "after": newer} if older else {}
 
 

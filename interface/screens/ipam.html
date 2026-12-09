@@ -89,8 +89,8 @@
 
 <!-- interface-template:ipam/ipam-status-legend-1 --><div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200" aria-label="IP address status legend">
                 <span class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700">Available</span>
-                <span class="px-3 py-2 rounded-lg bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">Assigned</span>
-                <span class="px-3 py-2 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">Reserved (including device IPs)</span>
+                <span class="px-3 py-2 rounded-lg bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">Static Address</span>
+                <span class="px-3 py-2 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">Reserved</span>
                 <span class="px-3 py-2 rounded-lg bg-blue-700 text-white">DHCP Pool</span>
             </div><!-- /interface-template -->
 
@@ -123,12 +123,12 @@
         <div><dt>IP Address Block</dt><dd>{{slot:11}}</dd></div>
         <div><dt>Subnet Mask</dt><dd>{{slot:12}}</dd></div>
         <div class="col-span-full"><dt>Usable Range</dt><dd>{{slot:9}} – {{slot:10}}</dd></div>
-      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet capacity &amp; availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Assigned</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
+      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet capacity &amp; availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Static Address</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
     </div>
     <div class="ipam-card">
       <div class="ipam-address-header"><div><h2>IP Address Allocations</h2><p class="ipam-subtitle" id="ipam-range-caption">Showing {{slot:21}} in {{slot:22}}</p></div><div class="ipam-range" id="ipam-ranges">{{slot:23}}</div></div>
       <div class="ipam-alloc-toolbar">
-        <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Assigned</span><span class="reserved">Reserved (including device IPs)</span><span class="dhcp-pool">DHCP Pool</span></div>
+        <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Static Address</span><span class="reserved">Reserved</span><span class="dhcp-pool">DHCP Pool</span><span class="dhcp-reservation">DHCP Reservation</span></div>
         <div class="ipam-alloc-controls"><label>Find an address<input type="search" id="ipam-address-search" value="{{slot:24}}" autocomplete="off" placeholder="IP or device name"/></label><label>Allocation status<select id="ipam-status-filter">{{slot:25}}</select></label></div>
       </div>
       <div class="ipam-address-grid" id="ipam-address-grid" aria-live="polite">{{slot:26}}</div>
@@ -233,7 +233,7 @@
                             <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-700/50 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
                                 <div>Gateway: <span class="text-slate-900 dark:text-white font-bold">{{slot:6}}</span></div>
                                 <div>•</div>
-                                <div>Assigned: <span class="text-indigo-600 dark:text-indigo-400 font-bold">{{slot:7}}</span></div>
+                                <div>Static Address: <span class="text-indigo-600 dark:text-indigo-400 font-bold">{{slot:7}}</span></div>
                                 <div>•</div>
                                 <div>Reserved: <span class="text-amber-600 dark:text-amber-400 font-bold">{{slot:8}}</span></div>
                                 <div>•</div>
@@ -463,7 +463,7 @@
                     <label class="ipam-field wide" for="ip-status">Status
                         <select id="ip-status" data-action="ip-status-change" {{slot:4}}>
                             <option value="Available" {{slot:5}}>Available</option>
-                            <option value="Assigned" {{slot:6}}>Assigned</option>
+                            <option value="Assigned" {{slot:6}}>Static Address</option>
                             <option value="Reserved" {{slot:7}}>Reserved</option>
                         </select>
                     </label>

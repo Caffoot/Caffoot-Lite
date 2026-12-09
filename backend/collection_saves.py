@@ -9,6 +9,7 @@ from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names
 from .device_saves import require_host_guests_resolved
 from .ipam_validation import ip_belongs_to_subnet
 from .subnet_validation import validate_subnet_mutation
+from .dhcp_claims import apply_pool_review, persist_pool_claims, RESERVATION
 from .normalisation_validation import (_number, validate_normalisation_devices,
                                         validate_normalisation_vlans)
 from .permissions import can_access, feature_enabled
@@ -175,7 +176,7 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         raise
 
 
-def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expected_vlans):
+def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expected_vlans, pool_reviews=None):
     """Save the published subnet form's linked subnet/VLAN edits as one transaction."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
@@ -213,6 +214,21 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 state[collection] = [record if item["id"] == identifier else item
                                      for item in records]
             operations.append((collection, identifier, record, existing))
+
+        pool_reviews = pool_reviews or {}
+        if not isinstance(pool_reviews,dict):
+            raise ValueError('Invalid DHCP pool reviews')
+        device_updates, allocation_updates = [], []
+        changed_pools = {identifier for collection,identifier,record,existing in operations if collection == 'subnets' and (record or {}).get('dhcpPool') != (existing or {}).get('dhcpPool')}
+        if set(pool_reviews) - changed_pools:
+            raise ValueError('Unexpected DHCP pool review')
+        for collection,identifier,record,existing in operations:
+            if collection != 'subnets' or identifier not in changed_pools:
+                continue
+            if record is None and any(a.get('status') == RESERVATION for ip,a in state['ipAllocations'].items() if ip_belongs_to_subnet(ip,existing.get('cidr'))):
+                raise ValueError('Resolve every DHCP Reservation before deleting its subnet')
+            updates, allocations = apply_pool_review(connection,account_id,state,existing,record,pool_reviews.get(identifier))
+            device_updates.extend(updates); allocation_updates.extend(allocations)
 
         reviewed_subnets = [subnet for collection, _, record, existing in operations
                             if collection == "subnets" for subnet in (existing, record)]
@@ -268,6 +284,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
         conflicts = find_rack_import_conflicts(state)
         if conflicts:
             raise ValueError(conflicts[0])
+        persist_pool_claims(connection,account_id,device_updates,allocation_updates)
         changed = []
         for collection, identifier, record, existing in operations:
             if existing == record:
@@ -346,6 +363,8 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         require_ipam_record_match(subnet, expected_subnet)
         if any(s.get("parentId") == subnet_id for s in state["subnets"]):
             raise ValueError("Dependencies changed; deletion cancelled. Review the subnet again.")
+        if any(a.get('status') == RESERVATION for ip,a in state['ipAllocations'].items() if ip_belongs_to_subnet(ip,subnet.get('cidr'))):
+            raise ValueError('Resolve every DHCP Reservation before deleting its subnet')
         cidr = subnet.get("cidr")
         # Organisational blocks never own independent devices or allocations.
         network = subnet.get("kind", "network") == "network"

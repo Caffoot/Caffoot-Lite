@@ -21,6 +21,8 @@ def reconcile_published_ipam(candidate):
         if not ip or device.get("primaryIpMode") == "basic":
             continue
         existing = allocations.get(ip)
+        if device.get("dhcpReservation") or isinstance(existing,dict) and existing.get("status") == "DHCP Reservation":
+            continue
         if not isinstance(existing, dict):
             allocations[ip] = {
                 "status": "Assigned",

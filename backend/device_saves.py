@@ -1,13 +1,15 @@
 """Reserved device record saves against the authoritative SQLite inventory."""
 import json
-from .audit_events import attribute_event, safe_device_differences, audit_subject
+from .audit_events import attribute_event, safe_device_differences, safe_inventory_differences, audit_subject
 import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
 from .device_rack_fields import prepare_device_rack_fields
+from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
+from .device_hardware import validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
 from .equipment_suppliers import device_supplier_values, write_device_supplier
@@ -26,7 +28,7 @@ UNCHANGED_SUPPLIER = object()
 
 _RACK_PLACEMENT_FIELDS = frozenset((
     "rackId", "face", "rackUStart", "rackUEnd", "rackUHeight", "mountType",
-    "rackShelfAccessoryId",
+    "rackShelfAccessoryId", "rackSide",
 ))
 
 _GUEST_FIELDS = frozenset((
@@ -149,6 +151,9 @@ def _check_primary_ip_claim(allocations, new_ip, device_id, old_ip=""):
     """Apply the published primary-IP ownership and reservation checks."""
     if not new_ip:
         return
+    from .ipam_validation import _ip_number
+    if new_ip != old_ip and any(key != new_ip and _ip_number(key) == _ip_number(new_ip) for key in allocations):
+        raise ValueError('IP address has an existing numeric alias; resolve it before making a new claim')
     allocation = allocations.get(new_ip)
     if allocation is None:
         return
@@ -252,7 +257,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE):
+                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -291,20 +296,26 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         record = prepare_device_rack_fields(connection, record, previous)
         record = prepare_device_address(connection, account_id, record, previous)
         record = prepare_device_dhcp(connection, account_id, record, previous, candidate)
+        require_address_review(candidate, previous, record, address_review)
+        validate_device_hardware(record, previous)
         validate_device_storage(record, previous)
         validate_device_poe(record, previous)
         changed = {key for key in set(previous) | set(record)
                    if previous.get(key) != record.get(key)}
-        if changed.intersection({"primaryIp", "ipReserved"}) and (is_basic_address(previous) or is_basic_address(record)) and not can_access(connection, account_id, "Devices", edit=True):
+        if changed.intersection({"primaryIp", "ipReserved", "dhcpReservation"}) and (is_basic_address(previous) or is_basic_address(record)) and not can_access(connection, account_id, "Devices", edit=True):
             raise PermissionError("Devices edit permission required for basic address changes")
         if section == "Racks":
+            if record.get("pduMountingOrientation") == "Vertical (0U)" and not can_access(connection, account_id, "Devices"):
+                raise PermissionError("Devices read permission required for Device placement")
             if not changed.issubset(_RACK_PLACEMENT_FIELDS):
                 raise PermissionError("Racks edit permission allows rack placement changes only")
         elif section == "IPAM":
-            if not changed.issubset({"primaryIp", "ipReserved"}):
+            if "dhcpReservation" in changed and not can_access(connection,account_id,"Devices"):
+                raise PermissionError("Devices read permission required for fixed-address changes")
+            if not changed.issubset({"primaryIp", "ipReserved", "dhcpReservation"}):
                 raise PermissionError("IPAM edit permission allows IP assignments only")
         else:
-            if ((previous.get("primaryIp") or record.get("primaryIp")) and not (is_basic_address(previous) or is_basic_address(record)) and changed.intersection({"primaryIp", "ipReserved"}) and
+            if ((previous.get("primaryIp") or record.get("primaryIp")) and not (is_basic_address(previous) or is_basic_address(record)) and changed.intersection({"primaryIp", "ipReserved", "dhcpReservation"}) and
                     not can_access(connection, account_id, "IPAM", edit=True)):
                 raise PermissionError("IPAM edit permission required for IP assignment changes")
             rack_placement_changed = bool(changed.intersection(
@@ -312,6 +323,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             )) or ("mountType" in changed and "Rack Mounted" in (
                 previous.get("mountType"), record.get("mountType")
             ))
+            rack_placement_changed = rack_placement_changed or ("pduMountingOrientation" in changed and bool(previous.get("rackId") or record.get("rackId")))
             if (rack_placement_changed and
                     not can_access(connection, account_id, "Racks", edit=True)):
                 raise PermissionError("Racks edit permission required for rack placement changes")
@@ -347,15 +359,22 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             old_allocation = allocations.get(old_ip)
             if old_allocation and old_allocation.get("deviceId") == device_id:
                 old_allocation["deviceId"] = ""
-                if old_allocation.get("status") in ("Assigned", "Reserved"):
+                if old_allocation.get("status") in ("Assigned", "Reserved", RESERVATION):
                     old_allocation["status"] = "Available"
                 old_allocation["hostname"] = ""
+                old_allocation.pop(STATIC_CONFIRMATION, None)
+                if old_allocation.get("reservedForDeviceId") == device_id:
+                    old_allocation["reservedForDeviceId"] = ""
         if new_ip and not is_basic_address(record) and feature_enabled(connection, "IPAM"):
             allocation = allocations.setdefault(new_ip, {
                 "status": "Assigned", "deviceId": "", "hostname": "", "notes": ""
             })
             allocation["deviceId"] = device_id
-            allocation["status"] = "Reserved" if record.get("ipReserved") else "Assigned"
+            allocation["status"] = expected_status(record)
+            if pool_networks(candidate,new_ip) and allocation["status"] == "Assigned":
+                allocation[STATIC_CONFIRMATION] = True
+            else:
+                allocation.pop(STATIC_CONFIRMATION, None)
             allocation["hostname"] = record["name"]
         validate_normalisation_devices(candidate)
         errors = validate_detached_application_state(candidate)
@@ -400,7 +419,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 if (before_ip or {}).get(key) != (after_ip or {}).get(key)][:16]
                 if action == "Updated" else [])
             changes.append({"action": action, "kind": "IPAM",
-                            "label": ip, "fields": fields, **audit_subject("IPAM", ip, ip)})
+                            "label": ip, "fields": fields, **audit_subject("IPAM", ip, ip),
+                            **safe_inventory_differences(before_ip or {},after_ip or {},"ipAllocations")})
         if changes:
             event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                      "reason": "Inventory saved", "changes": changes[:60],
@@ -418,7 +438,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         raise
 
 
-def create_device_in_transaction(connection, account_id, record):
+def create_device_in_transaction(connection, account_id, record, *, address_review=None):
     """Save the normal Device, allocation and audit within the caller’s transaction."""
     if not connection.in_transaction:
         raise RuntimeError("Device creation requires an active transaction")
@@ -437,6 +457,7 @@ def create_device_in_transaction(connection, account_id, record):
     require_selectable_device_type(connection, record.get('type'))
     record = prepare_device_rack_fields(connection, record)
     record = prepare_device_address(connection, account_id, record)
+    validate_device_hardware(record)
     validate_device_storage(record)
     validate_device_poe(record)
     if record.get("primaryIp") and not is_basic_address(record) and not can_access(connection, account_id, "IPAM", edit=True):
@@ -450,6 +471,7 @@ def create_device_in_transaction(connection, account_id, record):
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")
     _validate_vm_record(candidate["devices"], record)
+    require_address_review(candidate, {}, record, address_review)
     candidate["devices"].append(record)
     new_ip = record.get("primaryIp")
     if new_ip and not is_basic_address(record):
@@ -458,11 +480,11 @@ def create_device_in_transaction(connection, account_id, record):
         if allocation is None:
             allocation = {"status": "Available", "deviceId": "", "hostname": "", "notes": ""}
             candidate["ipAllocations"][new_ip] = allocation
-        allocation.update({
-            "deviceId": record["id"],
-            "status": "Reserved" if record.get("ipReserved") else "Assigned",
-            "hostname": record["name"],
-        })
+        allocation.update(deviceId=record['id'],status=expected_status(record),hostname=record['name'])
+        if pool_networks(candidate,new_ip) and allocation['status'] == 'Assigned':
+            allocation[STATIC_CONFIRMATION] = True
+        else:
+            allocation.pop(STATIC_CONFIRMATION,None)
     validate_normalisation_devices(candidate)
     errors = validate_detached_application_state(candidate)
     if errors:
@@ -500,11 +522,11 @@ def create_device_in_transaction(connection, account_id, record):
     return 0
 
 
-def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER):
+def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None):
     """Create a normal Device and commit all of its related changes together."""
     connection.execute("BEGIN IMMEDIATE")
     try:
-        revision = create_device_in_transaction(connection, account_id, record)
+        revision = create_device_in_transaction(connection, account_id, record, address_review=address_review)
         if supplier is not UNCHANGED_SUPPLIER:
             values = device_supplier_values(connection, supplier)
             write_device_supplier(connection, account_id, record["id"], record["name"], *values)
@@ -560,7 +582,7 @@ def _validate_guest_migration(destinations, host_id, previous, record, *, preser
         raise ValueError("Guest changes must match the selected resolution.")
 
 
-def delete_reserved_device(connection, account_id, device_id, revision, related_devices=None):
+def delete_reserved_device(connection, account_id, device_id, revision, related_devices=None, *, address_review=None):
     """Delete an exclusively reserved device and release its IPAM assignment."""
     if not can_access(connection, account_id, "Devices", edit=True):
         raise PermissionError("Devices edit permission required")
@@ -591,6 +613,11 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         if previous.get("rackId") and not feature_enabled(connection, "Racks"):
             raise PermissionError("Cannot delete a device with a hidden rack relationship")
         candidate = reconstruct_inventory(connection)
+        old_allocation = candidate['ipAllocations'].get(previous.get('primaryIp'), {})
+        if previous.get('dhcpReservation') or old_allocation.get(STATIC_CONFIRMATION):
+            if not can_access(connection, account_id, 'IPAM', edit=True):
+                raise PermissionError('IPAM edit permission required to release this fixed in-pool address')
+            require_address_review(candidate, previous, dict(previous,primaryIp='',dhcpReservation=None),address_review)
         guest_ids = {device["id"] for device in candidate["devices"]
                      if device["id"] != device_id and device.get("virtualHostId") == device_id}
         candidate["devices"] = [
@@ -611,6 +638,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
             if allocation.get("deviceId") == device_id:
                 allocation["deviceId"] = ""
                 allocation["status"] = "Available"
+                allocation.pop(STATIC_CONFIRMATION, None)
                 if ip == old_ip:
                     allocation["hostname"] = ""
             if allocation.get("reservedForDeviceId") == device_id:
@@ -639,7 +667,8 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
             fields = [key for key in dict.fromkeys((*before, *after))
                       if before.get(key) != after.get(key)]
             changes.append({"action": "Updated", "kind": "IPAM",
-                            "label": ip, "fields": fields[:16], **audit_subject("IPAM", ip, ip)})
+                            "label": ip, "fields": fields[:16], **audit_subject("IPAM", ip, ip),
+                            **safe_inventory_differences(before,after,"ipAllocations")})
         event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                  "reason": "Inventory saved", "changes": changes, "omitted": 0}
         connection.execute(

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import reconstruct_inventory
+from .dhcp_claims import pool_networks, RESERVATION
 from .ipam_validation import ip_belongs_to_subnet
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access
@@ -24,6 +25,8 @@ def plan_ipam_repairs(state):
             continue
         device = devices[0]
         existing = state["ipAllocations"].get(ip)
+        if pool_networks(state,ip) or device.get("dhcpReservation") or (existing or {}).get("status") == RESERVATION:
+            continue
         if not any(ip_belongs_to_subnet(ip, subnet.get("cidr"))
                    for subnet in state["subnets"]):
             continue

@@ -1,0 +1,35 @@
+"""Classify Device placement independently of central rack occupancy."""
+
+
+def is_vertical_pdu(device):
+    return (device.get('type') == 'PDU' and not device.get('isVirtual') and
+            device.get('pduMountingOrientation') == 'Vertical (0U)')
+
+
+def placement_kind(device):
+    if device.get('rackShelfAccessoryId'):
+        return 'shelf'
+    if not device.get('rackId'):
+        return 'unmounted'
+    return 'vertical' if is_vertical_pdu(device) else 'horizontal'
+
+
+def validate_device_placement(device):
+    orientation = device.get('pduMountingOrientation')
+    side = device.get('rackSide')
+    if orientation not in (None, '', 'Horizontal', 'Vertical (0U)'):
+        raise ValueError('Choose a valid PDU Mounting Orientation.')
+    if (orientation not in (None, '') or side not in (None, '')) and (
+            device.get('type') != 'PDU' or device.get('isVirtual')):
+        raise ValueError('PDU orientation and rail placement apply only to physical PDU Devices.')
+    vertical = is_vertical_pdu(device)
+    if vertical and device.get('rackShelfAccessoryId'):
+        raise ValueError('A vertical PDU cannot also occupy a rack shelf.')
+    if vertical and device.get('mountType') == 'Rack Mounted':
+        if not device.get('rackId') or side not in ('left', 'right') or device.get('face') not in ('front', 'rear'):
+            raise ValueError('Select an existing rack, face and side rail for the vertical PDU.')
+        if any(type(device.get(key)) is not int or device[key] < 1
+               for key in ('rackUStart', 'rackUHeight', 'rackUEnd')):
+            raise ValueError('Vertical PDU Start U and Vertical Span must be positive whole numbers.')
+    elif side not in (None, ''):
+        raise ValueError('A side rail requires active vertical PDU rack placement.')

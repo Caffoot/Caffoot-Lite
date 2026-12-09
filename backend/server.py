@@ -14,12 +14,13 @@ from urllib.parse import urlsplit, parse_qs, quote
 
 from .device_saves import UNCHANGED_SUPPLIER, DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
 from .ipam_linking import link_device_to_ipam, unique_link_fields
+from .dhcp_claims import reviewed_pool_rows
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
 from .settings_saves import save_inventory_setting
-from .inventory import ProtectedDeviceConflict
+from .inventory import ProtectedDeviceConflict, reconstruct_inventory
 from .inventory_projection import project_inventory_response
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
 from .equipment_suppliers import assign_equipment_supplier, read_supplier_choices
@@ -619,7 +620,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/devices/edit/save", "/api/devices/create",
                          "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
-                         "/api/ipam/subnets/save", "/api/ipam/subnets/delete",
+                         "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
                          "/api/inventory/record/delete", "/api/inventory/settings/save",
                          "/api/inventory/device-catalogue/change", "/api/inventory/reset",
@@ -1591,11 +1592,12 @@ class Handler(BaseHTTPRequestHandler):
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
                     expected = ({"ip", "record"} if self.path.endswith("/save") else {"ip"})
-                    if set(payload) != expected:
+                    if set(payload) not in (expected,expected | {"expected","confirmation"}):
                         raise ValueError("Invalid IPAM request")
                     change_independent_allocation(
                         connection, actor, payload["ip"],
                         payload["record"] if self.path.endswith("/save") else None,
+                        expected=payload.get("expected"),confirmation=payload.get("confirmation"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/delete":
@@ -1609,11 +1611,19 @@ class Handler(BaseHTTPRequestHandler):
                         expected_allocations=payload["expectedAllocations"],
                     )
                     result = {"status": "deleted"}
+                elif self.path == "/api/ipam/pools/review":
+                    if set(payload) != {'previous','proposed'} or not can_access(connection,actor,'IPAM',edit=True):
+                        raise PermissionError('IPAM edit permission required')
+                    state = reconstruct_inventory(connection)
+                    previous = next((s for s in state['subnets'] if s['id'] == (payload['proposed'] or payload['previous'])['id']),None)
+                    if previous != payload['previous']:
+                        raise ValueError('Subnet changed. Review again.')
+                    result = {'rows':reviewed_pool_rows(connection,actor,state,previous,payload['proposed'])}
                 elif self.path == "/api/ipam/subnets/save":
-                    if set(payload) != {"changes", "expectedVlans"}:
+                    if set(payload) not in ({"changes", "expectedVlans"},{"changes", "expectedVlans", "poolReviews"}):
                         raise ValueError("Invalid subnet save request")
                     change_ipam_subnet_and_vlan_records(
-                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],
+                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/allocation/bulk":
@@ -1622,29 +1632,29 @@ class Handler(BaseHTTPRequestHandler):
                     change_bulk_allocations(connection, actor, payload["changes"])
                     result = {"status": "saved"}
                 elif self.path == "/api/devices/delete":
-                    if set(payload) not in ({"deviceId", "revision"},
+                    if set(payload) - {"addressReview"} not in ({"deviceId", "revision"},
                                             {"deviceId", "revision", "relatedDevices"}):
                         raise ValueError("Invalid device delete request")
                     delete_reserved_device(connection, actor, payload["deviceId"],
-                                           payload["revision"], payload.get("relatedDevices"))
+                                           payload["revision"], payload.get("relatedDevices"),address_review=payload.get("addressReview"))
                     result = {"status": "deleted"}
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
-                    if set(payload) not in ({"record"}, {"record", "supplier"}):
+                    if set(payload) - {"addressReview"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
                     result = {"revision": create_device(connection, actor, payload["record"],
-                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER))}
+                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER),address_review=payload.get("addressReview"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview"}:
                         raise ValueError("Invalid device save request")
                     result = {"revision": save_reserved_device(
                         connection, actor, payload["deviceId"], payload["revision"],
                         payload["record"], payload.get("section", "Devices"),
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
-                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE))}
+                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE),address_review=payload.get("addressReview"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")
