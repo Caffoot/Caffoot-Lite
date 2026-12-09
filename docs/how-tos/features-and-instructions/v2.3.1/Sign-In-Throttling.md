@@ -26,8 +26,10 @@ The server calculates when enough counted failures will expire to bring the tota
 
 This is a snapshot when a request is answered, with no live countdown. A blocked retry can show a shorter remaining wait; it does not count as another failure or restart the restriction. After expiry, another unsuccessful attempt can reach five again if four earlier failures are still within the rolling window.
 
+The waiting period controls whether you can try to sign in. The [Audit Trail recording limit](Audit-Trail.md#credential-recording-and-privacy-limits) is separate: it controls how many rejected or blocked attempts are saved to history and does not change the wait, the sign-in response or email-code limits.
+
 ## Troubleshoot Without Resetting The Account
 
 Check the username, current password, correct authenticator account and the authenticator device's time. If you were given a temporary password, follow the [mandatory password-change instructions](Roles-Section-Permissions-and-MFA.md#after-an-administrator-gives-you-a-temporary-password). Do not repeatedly reset passwords or enrol again simply to clear a restriction.
 
-If you cannot complete sign-in after the wait, contact your administrator privately. An administrator can check login status and existing security information; the warning itself does not establish why an earlier attempt failed. Required MFA and permissions still apply. First-administrator setup and password recovery have their existing separate guidance and behaviour.
+If you cannot complete sign-in after the wait, contact your administrator privately. An administrator can check login status and authorised [Audit Trail details](Audit-Trail.md#credential-recording-and-privacy-limits). The warning itself does not show whether a name matched an account or why an earlier attempt failed. Required MFA and permissions still apply. First-administrator setup and password recovery have their existing separate guidance and behaviour.

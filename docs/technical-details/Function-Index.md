@@ -2,30 +2,30 @@
 
 ## Audit Account And Authentication Definitions — v2.3.1
 
-This focused addition regenerates the new helpers and affected named entry points from the #339 implementation in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), originally based on `4a98352ca0925edd26a3baeec8c41bf4e7afbb5f` and including Steve’s [failed sign-in target refinement](https://github.com/Caffoot/Caffoot-Lite/issues/339#issuecomment-7545224008) from `965c142543a6442ae8e334e46dfb6d04a99d7583`. These relative source links follow the revision containing this addition. The separately pinned earlier snapshots remain unchanged. This is a navigation reference, not runtime verification or a full-application re-index.
+This focused addition regenerates the new helpers and affected named entry points from the #339 implementation in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), originally based on `4a98352ca0925edd26a3baeec8c41bf4e7afbb5f` and including Steve’s [failed sign-in target refinement](https://github.com/Caffoot/Caffoot-Lite/issues/339#issuecomment-7545224008) from `965c142543a6442ae8e334e46dfb6d04a99d7583`. The 20 source anchors below were checked against [`c8058e4`](https://github.com/Caffoot/Caffoot-Lite/commit/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d) and are pinned to that checkpoint. The separately pinned earlier snapshots remain unchanged. This is a navigation reference, not runtime verification or a full-application re-index.
 
 | Source | Definition | Line : Column |
 | --- | --- | --- |
-| [backend/audit_events.py](../../backend/audit_events.py#L140) | `record_actor_event` | 140 : 1 |
-| [backend/audit_events.py](../../backend/audit_events.py#L205) | `is_authentication_observation` | 205 : 1 |
-| [backend/audit_events.py](../../backend/audit_events.py#L224) | `sign_in_target_metadata` | 224 : 1 |
-| [backend/audit_events.py](../../backend/audit_events.py#L244) | `record_credential_observation` | 244 : 1 |
-| [backend/accounts.py](../../backend/accounts.py#L59) | `bootstrap_first_admin` | 59 : 1 |
-| [backend/accounts.py](../../backend/accounts.py#L88) | `confirm_admin_mfa` | 88 : 1 |
-| [backend/authentication.py](../../backend/authentication.py#L22) | `verify_active_password` | 22 : 1 |
-| [backend/authentication.py](../../backend/authentication.py#L43) | `authenticate` | 43 : 1 |
-| [backend/sessions.py](../../backend/sessions.py#L78) | `login_session` | 78 : 1 |
-| [backend/account_security.py](../../backend/account_security.py#L35) | `begin_mfa_enrolment` | 35 : 1 |
-| [backend/account_security.py](../../backend/account_security.py#L63) | `complete_mfa_enrolment` | 63 : 1 |
-| [backend/account_security.py](../../backend/account_security.py#L101) | `start_required_mfa_enrolment` | 101 : 1 |
-| [backend/account_security.py](../../backend/account_security.py#L140) | `confirm_required_mfa_enrolment` | 140 : 1 |
-| [backend/account_security.py](../../backend/account_security.py#L161) | `remove_own_mfa` | 161 : 1 |
-| [backend/account_email.py](../../backend/account_email.py#L166) | `confirm_email_proof` | 166 : 1 |
-| [backend/account_email.py](../../backend/account_email.py#L306) | `record_blocked_sign_in` | 306 : 1 |
-| [backend/history_permissions.py](../../backend/history_permissions.py#L67) | `visible_change_history` | 67 : 1 |
-| [backend/roles.py](../../backend/roles.py#L169) | `_security_snapshot` | 169 : 1 |
-| [backend/recover_admin.py](../../backend/recover_admin.py#L17) | `recover_sole_administrator` | 17 : 1 |
-| [interface/application.js](../../interface/application.js#L766) | `auditSignInTarget` | 766 : 9 |
+| [backend/audit_events.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/audit_events.py#L140) | `record_actor_event` | 140 : 1 |
+| [backend/audit_events.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/audit_events.py#L205) | `is_authentication_observation` | 205 : 1 |
+| [backend/audit_events.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/audit_events.py#L224) | `sign_in_target_metadata` | 224 : 1 |
+| [backend/audit_events.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/audit_events.py#L244) | `record_credential_observation` | 244 : 1 |
+| [backend/accounts.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/accounts.py#L59) | `bootstrap_first_admin` | 59 : 1 |
+| [backend/accounts.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/accounts.py#L88) | `confirm_admin_mfa` | 88 : 1 |
+| [backend/authentication.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/authentication.py#L22) | `verify_active_password` | 22 : 1 |
+| [backend/authentication.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/authentication.py#L43) | `authenticate` | 43 : 1 |
+| [backend/sessions.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/sessions.py#L78) | `login_session` | 78 : 1 |
+| [backend/account_security.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_security.py#L35) | `begin_mfa_enrolment` | 35 : 1 |
+| [backend/account_security.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_security.py#L63) | `complete_mfa_enrolment` | 63 : 1 |
+| [backend/account_security.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_security.py#L101) | `start_required_mfa_enrolment` | 101 : 1 |
+| [backend/account_security.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_security.py#L140) | `confirm_required_mfa_enrolment` | 140 : 1 |
+| [backend/account_security.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_security.py#L161) | `remove_own_mfa` | 161 : 1 |
+| [backend/account_email.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_email.py#L166) | `confirm_email_proof` | 166 : 1 |
+| [backend/account_email.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/account_email.py#L306) | `record_blocked_sign_in` | 306 : 1 |
+| [backend/history_permissions.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/history_permissions.py#L67) | `visible_change_history` | 67 : 1 |
+| [backend/roles.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/roles.py#L169) | `_security_snapshot` | 169 : 1 |
+| [backend/recover_admin.py](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/backend/recover_admin.py#L17) | `recover_sole_administrator` | 17 : 1 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d/interface/application.js#L766) | `auditSignInTarget` | 766 : 9 |
 
 The HTTP handlers retain their request/permission boundaries. The observation helper owns only the separate rejected-proof transaction; successful operations retain their existing caller-owned transactions. `is_authentication_observation` is shared by restricted history projection and role-preview sequencing. See [the transaction and privacy responsibilities](Authentication-and-Permissions.md#authentication-audit-observations--v231).
 

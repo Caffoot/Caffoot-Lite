@@ -435,7 +435,7 @@ After the command reports that credentials were restored, start the original con
 sudo docker start caffoot-lite
 ```
 
-Open your existing trusted HTTPS address. Resume administrator setup with your replacement credentials, scan the new authenticator QR code and confirm its six-digit code. Sign in again with your new password and authenticator. The old authenticator no longer works. Check your existing accounts, permissions and inventory and review the protected Audit Trail. Keep the backup until recovery is verified.
+Open your existing trusted HTTPS address. Resume administrator setup with your replacement credentials, scan the new authenticator QR code and confirm its six-digit code. Sign in again with your new password and authenticator. The old authenticator no longer works. Check your existing accounts, permissions and inventory and review the protected [Audit Trail](Audit-Trail.md#credential-recording-and-privacy-limits). Look for the **Local host operator** recovery event and **Setup operation** authenticator confirmation. A completed sign-in is a separate event. Keep the backup until recovery is verified.
 
 This is the existing local recovery mechanism, not a new feature. It is restricted to the sole active Administrator and requires new MFA enrolment. No public recovery endpoint or MFA bypass is provided. These examples have been checked against the published recovery command; this particular command sequence has not been executed in this review.
 
@@ -469,7 +469,7 @@ After signing in, reopen the record and check its saved state before trying the 
 | Recovery email absent | Review eligibility and delivery with the administrator privately. A neutral response reveals neither. Resending does not reset failure limits. |
 | Session ends while working | Sign in again and inspect saved state before repeating the action. Review recent account changes if unexpected. |
 
-Essential **Account**, **Role** and **Security** audit events remain available to authorised MFA-confirmed administrators, including when optional inventory features are disabled. Ordinary section Read does not grant this history. Inventory details within history remain permission-filtered. Share only necessary evidence when requesting help; exclude passwords, authenticator keys, session cookies, recovery codes and private email details from public reports.
+Essential **Account**, **Role** and **Security** audit events remain available to authorised MFA-confirmed administrators, including when optional inventory features are disabled. Ordinary section Read does not grant this history. Inventory details within history remain permission-filtered. Use the [Audit Trail guide](Audit-Trail.md#credential-recording-and-privacy-limits) to distinguish the actor from the account targeted by a failed sign-in, and to understand recording limits. Share only necessary evidence when requesting help; exclude passwords, authenticator keys, session cookies, recovery codes and private email details from public reports.
 
 ## Related Workflows
 

@@ -113,11 +113,25 @@ Open **View Details**, then expand **Technical Details** to inspect **Original r
 3. Use **All Activity → View Details** to inspect what the individual event actually retained. A saved label or summary does not establish that every action was recorded. Completed sign-ins are recorded only when a full session is issued. Password-only MFA challenges, pending enrolment and temporary-password proofs are not completed sign-ins. Page views, session lookups, logout, general validation errors and JSON exports are not added as access events; this is not comprehensive request logging.
 4. For a ticket's conversation, use its authorised **Overview**, **Updates** and **History** in the Service Desk. Ticket messages, internal notes, attachments, assignment/status changes and resolution attempts have their own ticket records. They are not copied wholesale into application Audit Trail. Central calendar/template administration and the retained Clean Start summary are separate recorded events.
 
+![Recording Coverage with User and permission changes and Sign-in & MFA marked Recorded.](../../../development-handovers/evidence/audit-account-security/recording-coverage-light-1440.png)
+
+*Recording Coverage explains which changes are recorded and where recording has limits.*
+
 ### Credential Recording And Privacy Limits
 
 Rejected public credential proofs are recorded as **Failed** and throttled attempts as **Blocked**, with fixed descriptions. They share a limit of **100 individual observations per fixed UTC 15-minute period**, plus at most one suppression notice. The periods start at 00, 15, 30 and 45 minutes past each hour in UTC. Once the limit is reached, further public failures in that period are not individually retained; the marker does not say how many were omitted. The limit survives a restart and does not restrict completed sign-ins or successful security changes. Existing sign-in throttling and email-code attempt limits still operate independently.
 
-Public failures show **Unauthenticated**, without claiming an actor account. For new failed sign-ins, **Target account** in Activity Details shows the canonical stored username found by the normal account lookup, even if the password was incorrect. This identifies the targeted account, not the person supplying credentials, and does not count the target as someone who performed an action. **Unknown account** means that lookup recorded no matching account. Older generic events retain their original display; a missing lookup result is not retrospectively labelled Unknown account. Only authorised administrator history views and exports disclose these targets. Other credential observations retain their existing verified-subject rules. Raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
+Public failures show **Unauthenticated**, without claiming an actor account. For a failed normal sign-in, **Target account** in Activity Details shows the saved username at the time of the lookup if an account matched, including attempts rejected for an incorrect password, a disabled account or an incorrect MFA code after a correct password. This identifies the targeted account, not the person supplying credentials, and does not count the target as someone who performed an action. **Unknown account** means that lookup recorded no matching account. Older generic events retain their original display; a missing lookup result is not retrospectively labelled Unknown account. Only authorised administrator history views and exports disclose these targets. Blocked attempts and other credential observations do not use this target field. Other events identify an affected account only where it was independently established. Raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
+
+To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed by**, **Result** and, for rejected normal sign-ins with a lookup result, **Target account**.
+
+![Failed sign-in Activity Details showing Unauthenticated, Result Failed and Target account Morgan.Reed.](../../../development-handovers/evidence/audit-account-security/rejected-sign-in-details-light-1440.png)
+
+*The fictional account Morgan.Reed was targeted. The record does not identify who supplied the credentials.*
+
+![Completed sign-in Activity Details showing the recorded account and a Succeeded result.](../../../development-handovers/evidence/audit-account-security/completed-sign-in-details-light-1440.png)
+
+*A completed sign-in identifies the account that received a full session.*
 
 First-administrator creation shows **Initial setup**, setup MFA confirmation shows **Setup operation**, and host recovery shows **Local host operator**. These and **Unauthenticated** and **Application upgrade** remain available in the actor filter but are not counted as people when they describe an operation rather than an identified account. An absent historical action or result is **Not recorded**; it is never assumed to have succeeded. Existing historical records are not rewritten.
 
@@ -126,10 +140,10 @@ A database failure may prevent an observation being stored. Credential rejection
 ## Export And Recording Coverage
 
 1. Review the scope above, then select **Export History (JSON)**. It downloads the loaded authorised history, not just rows matching your current search/filter.
-2. Store it in an approved restricted location and share it only with authorised recipients. It can contain historical names, equipment references and other permitted private information.
+2. Store it in an approved restricted location and share it only with authorised recipients. It can contain historical names, equipment references and, for authorised administrators, recorded sign-in targets.
 3. Keep a separate complete installation backup for recovery.
 
-The JSON retains original recorded fields, labels and references, and additional limited details about the affected record, where recorded and authorised. It is not a complete database backup and does not grant access to redacted fields. Store the downloaded file securely; it may contain authorised historical information. Do not use it as an inventory restore file.
+The JSON retains original recorded fields, labels and only the references and details your account may access. It does not reveal redacted fields. Do not use it as an inventory restore file.
 
 If you cannot find a change, clear filters, check the date in UTC and verify permissions with your administrator. If an original name or reference is missing, preserve the event as recorded. Do not edit database rows to repair an audit label. The existing retention and permission rules remain unchanged. Service Desk conversation text and authentication secrets are not added by this feature.
 

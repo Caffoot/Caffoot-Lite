@@ -186,7 +186,7 @@ A fresh database has no fixed/default administrator password and no public regis
 ## Confirm Startup And Persistence
 
 1. Confirm the intended container is running/healthy and read its relevant logs for migration, origin, TLS or storage errors. Health confirms local liveness; check access and data separately.
-2. Sign in through trusted HTTPS and check the expected installation: existing accounts/data for an upgrade/recovery, or the new setup for a new installation. Open representative permitted records and verify feature choices and the applied time zone.
+2. Sign in through trusted HTTPS and check the expected installation: existing accounts/data for an upgrade/recovery, or the new setup for a new installation. Open representative permitted records and verify feature choices and the applied time zone. On a new installation, use the [Audit Trail](Audit-Trail.md#credential-recording-and-privacy-limits), where available, to distinguish first-administrator creation and authenticator confirmation from the first completed sign-in.
 3. As part of separately authorised installation verification, recreate/restart using the **same** mount and settings, then check sign-in, HTTPS fingerprint and records remain. Recreating is not a backup. Do not run deletion or recovery rehearsals merely because this guide lists verification steps.
 4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
 
