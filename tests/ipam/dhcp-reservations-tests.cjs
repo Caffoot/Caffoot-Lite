@@ -42,13 +42,18 @@ async function checkDhcpReservations({page,context,address}) {
   await page.locator('#ip-status').selectOption('DHCP Reservation');await page.locator('#ip-hostname').fill('Fictional standalone reservation');
   page.once('dialog',dialog=>dialog.accept());await page.locator('form[data-form-action="ip"] button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   saved=await state(page);assert.equal(saved.ipAllocations['10.0.10.102'].status,'DHCP Reservation');assert.ok(!saved.ipAllocations['10.0.10.102'].deviceId);
-  const palette={available:['rgb(241, 245, 249)','rgb(71, 85, 105)'],assigned:['rgb(243, 232, 255)','rgb(107, 33, 168)'],reserved:['rgb(254, 243, 199)','rgb(133, 77, 14)'],'dhcp-pool':['rgb(219, 234, 254)','rgb(30, 64, 175)'],'dhcp-reservation':['rgb(204, 251, 241)','rgb(17, 94, 89)']};
+  const palettes={light:{available:['rgb(241, 245, 249)','rgb(71, 85, 105)'],assigned:['rgb(243, 232, 255)','rgb(107, 33, 168)'],reserved:['rgb(254, 243, 199)','rgb(133, 77, 14)'],'dhcp-pool':['rgb(219, 234, 254)','rgb(30, 64, 175)'],'dhcp-reservation':['rgb(204, 251, 241)','rgb(17, 94, 89)']},
+    dark:{available:['rgb(51, 65, 85)','rgb(226, 232, 240)'],assigned:['rgb(88, 28, 135)','rgb(243, 232, 255)'],reserved:['rgb(113, 63, 18)','rgb(254, 243, 199)'],'dhcp-pool':['rgb(30, 58, 138)','rgb(219, 234, 254)'],'dhcp-reservation':['rgb(19, 78, 74)','rgb(204, 251, 241)']}};
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
     const rendered=await page.locator('.ipam-address-card').evaluateAll(es=>es.map(e=>({classes:e.className,bg:getComputedStyle(e).backgroundColor,fg:getComputedStyle(e).color,text:e.innerText})));
-    for(const [key,expected] of Object.entries(palette)){
+    for(const [key,expected] of Object.entries(palettes[theme])){
       const card=rendered.find(c=>c.classes.split(' ').includes(key));assert.ok(card,'Missing '+key);
-      if(theme==='light')assert.deepEqual([card.bg,card.fg],expected,key);
+      assert.deepEqual([card.bg,card.fg],expected,theme+' card '+key);
+      const legend=page.locator('.ipam-legend .'+key);
+      assert.deepEqual(await legend.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]),expected,theme+' legend '+key);
+      const label=page.locator('.ipam-address-card.'+key+' .status').first();
+      assert.equal(await label.evaluate(e=>getComputedStyle(e).color),expected[1],theme+' status text '+key);
       assert.ok(card.text.trim());
     }
     await page.locator('.ipam-address-card').first().focus();assert.ok(await page.locator('.ipam-address-card').first().evaluate(e=>e===document.activeElement));
