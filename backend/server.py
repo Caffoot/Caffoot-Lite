@@ -59,7 +59,7 @@ from .profiles import (read_profile, save_profile, read_profile_photo,
                        save_profile_photo, remove_profile_photo, reconcile_saved_staff_profiles,
                        StaleProfileEdit, MAX_PHOTO_BYTES)
 from .schema import initialise_database as migrate_database
-from .accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
+from .accounts import ReservedAccountName, bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
 from .authentication import MFACodeRequired, MFAEnrolmentRequired
 from .account_security import (begin_mfa_enrolment, complete_mfa_enrolment,
                                start_required_mfa_enrolment, confirm_required_mfa_enrolment, remove_own_mfa)
@@ -203,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk"):
             self.handle_feature_settings()
             return
-        if self.path in ("/interface/sign-in.js", "/interface/styles/sign-in.css",
+        if self.path in ("/interface/account-names.js", "/interface/sign-in.js", "/interface/styles/sign-in.css",
                          "/interface/styles/sign-in-controls.css"):
             path = INTERFACE_FILES[self.path]
             body = path.read_bytes()
@@ -1300,6 +1300,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(404, {'error': str(exc)})
         except StaleStaffEdit as exc:
             self.respond(409, {'error': str(exc), 'code': 'stale_staff_edit'})
+        except ReservedAccountName as exc:
+            self.respond(400, {'error': str(exc), 'code': 'reserved_name'})
         except DuplicateStaffLoginUsername as exc:
             self.respond(409, {'error': str(exc), 'code': 'duplicate_username'})
         except (FileExistsError, sqlite3.IntegrityError):

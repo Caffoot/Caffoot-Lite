@@ -10,7 +10,22 @@ from backend.mfa import new_secret, verify_code
 from backend.role_policy import assign_staff_member
 from backend.staff_identity import link_account_staff
 
+RESERVED_ACCOUNT_NAMES = frozenset((
+    "root", "admin", "administrator", "sudo", "system", "sysadmin", "superuser",
+    "support", "security", "caffoot", "caffoot-admin", "caffoot-system",
+))
+RESERVED_ACCOUNT_NAME_MESSAGE = "This name is reserved. Please choose another."
 ITERATIONS = 600_000
+
+
+class ReservedAccountName(ValueError):
+    """Reject a reserved name when creating or explicitly renaming an account identity."""
+
+
+def validate_account_name(name):
+    """Check exact names only; existing sign-in and ordinary personal names are unaffected."""
+    if name.strip().lower() in RESERVED_ACCOUNT_NAMES:
+        raise ReservedAccountName(RESERVED_ACCOUNT_NAME_MESSAGE)
 
 
 def hash_password(password):
@@ -50,6 +65,7 @@ def bootstrap_first_admin(connection, username, password):
     try:
         if connection.execute("SELECT 1 FROM accounts LIMIT 1").fetchone():
             raise ValueError("Initial administrator already exists")
+        validate_account_name(username)
         secret = new_secret()
         cursor = connection.execute(
             "INSERT INTO accounts(username,password_hash,is_admin,mfa_secret) "

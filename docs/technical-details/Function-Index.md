@@ -1,5 +1,20 @@
 # Caffoot Lite — Function Index
 
+## Reserved Account Name Definitions — v2.3.1
+
+This focused addition regenerates the new definitions and affected named entry points from the implementation source in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), starting at `b03032aec0c2c9acc430dc8062b36ee71f94bf3d`. Links below follow this documentation's source revision. The separately pinned v2.3.0 snapshot and its counts remain historical and unchanged; this is not a new full-application index or runtime verification.
+
+| Source | Definition | Line : Column |
+| --- | --- | --- |
+| [backend/accounts.py](../../backend/accounts.py#L25) | `validate_account_name` | 25 : 1 |
+| [backend/accounts.py](../../backend/accounts.py#L58) | `bootstrap_first_admin` | 58 : 1 |
+| [backend/permissions.py](../../backend/permissions.py#L48) | `create_user_in_transaction` | 48 : 1 |
+| [backend/profiles.py](../../backend/profiles.py#L154) | `save_profile` | 154 : 1 |
+| [interface/account-names.js](../../interface/account-names.js#L8) | `isReservedAccountName` | 8 : 1 |
+| [interface/application.js](../../interface/application.js#L12142) | `saveUserWorkspace` | 12142 : 3 |
+
+`validate_account_name` is called by first-administrator creation, the shared administrator account writer (username and optional initial display name) and changed-display-name profile saves. `isReservedAccountName` is called by setup creation, Staff login creation, My Account and `saveUserWorkspace`; the latter two compare the draft with the saved display name. `ReservedAccountName` identifies the server rejection for the existing Staff username correction path. See [validation and transaction responsibilities](Authentication-and-Permissions.md#reserved-account-names--v231).
+
 ## Scope And How To Read This Reference
 
 This static index describes the **v2.3.0** source checkpoint at [31414de](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) in [PR #553](https://github.com/Caffoot/Caffoot-Lite/pull/553). The indexed checkpoint is not publication evidence. Locations and links are pinned to the indexed source, not the branch head.

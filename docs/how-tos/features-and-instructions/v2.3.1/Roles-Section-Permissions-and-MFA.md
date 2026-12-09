@@ -83,6 +83,18 @@ Fresh installations create IT Staff enabled but unassigned. Newly created ordina
 
 **Cancel** leaves without saving. If prompted, choose **Keep Editing** or **Discard Changes**. If the username is in use or the passwords do not match, correct the issue in the Staff form. Check whether the person already has a login before creating one. See the full [Staff and login creation procedure](Staff-Members.md#create-and-link-an-optional-caffoot-login).
 
+## Reserved Account Names
+
+New sign-in usernames and new or changed **Display Name** values cannot be an exact match for any of these names: `root`, `admin`, `administrator`, `sudo`, `system`, `sysadmin`, `superuser`, `support`, `security`, `caffoot`, `caffoot-admin` or `caffoot-system`.
+
+Capital letters and surrounding spaces do not make a reserved name available: `ADMIN` and ` admin ` are rejected too. Longer names such as `alex.admin` or `Admin Support Team` are allowed. Punctuation and spaces within a name are not removed. Display Name remains optional, and this rule does not restrict ordinary First Name or Last Name fields.
+
+The rule also applies when creating the first administrator; there is no exception for a new `admin` account. Choose a personal username such as `aster.admin`. This naming safeguard does not grant or remove administrator status or other permissions.
+
+If you see **This name is reserved. Please choose another.**, enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Done** again; in My Account, correct it and use the existing save button. Rejection saves none of the submitted Staff, account or profile changes.
+
+Existing accounts with reserved usernames keep their usernames and can still sign in, finish interrupted authenticator setup and use the usual recovery procedures. Usernames remain read-only after creation. An existing reserved display name may stay unchanged while you edit other fields; changing its capitalisation or replacing it with another reserved name is rejected. You may replace it with an allowed name or clear it. Existing Audit Trail history is retained.
+
 ## Review An Account
 
 1. Open **Staff → Staff Members** and enter the username in **Find A Staff Member**.

@@ -143,6 +143,7 @@ $('form').addEventListener('submit',async e=>{
  const data=pendingCredentials||{username:$('username').value,password:$('password').value};
  try{
  if(mode==='setup'){
+   if(isReservedAccountName(data.username)){$('username').focus();throw Error(RESERVED_ACCOUNT_NAME_MESSAGE);}
    if($('password').value!==$('confirm-password').value)throw Error('The passwords do not match.');
    const r=await request('/api/setup',data);$('secret').textContent=r.mfaSecret;mode='enrol';display();showMfaQr('setup-qr',r.mfaUri);
  }else if(mode==='resume'){

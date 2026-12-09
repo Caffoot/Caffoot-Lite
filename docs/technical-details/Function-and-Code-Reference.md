@@ -4,6 +4,10 @@
 
 This guide connects user actions, browser components, API operations and SQLite writers. Its earlier source baseline is recorded below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
 
+## Reserved Account Name Validation — v2.3.1
+
+The [reserved-name implementation](Authentication-and-Permissions.md#reserved-account-names--v231) adds `accounts.validate_account_name` and the shared browser `isReservedAccountName` in [account-names.js](../../interface/account-names.js). The account creation writers and changed-display-name profile writer retain their existing transaction and authorisation responsibilities. Public setup loads the browser helper before `sign-in.js`; the authenticated shell loads it before `loader.js`. The [Function Index addition](Function-Index.md#reserved-account-name-definitions--v231) identifies these definitions separately from the preserved v2.3.0 snapshot.
+
 ## Source And Analysis Boundary
 
 The earlier analysis used the published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) as its baseline. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a) and adds the Lifecycle Dashboard and Department corrections, the Service Desk attachment download correction, and the owner-approved security maintenance to development source. See [Development Status](../development-guide/Development-Status.md) for verification and outstanding checks.

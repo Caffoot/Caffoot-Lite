@@ -318,6 +318,7 @@ function renderDepartments() {
       const username=String(formData.get('username')||'').trim(),password=String(formData.get('password')||'');
       if(password!==String(formData.get('confirmPassword')||''))throw Error('The initial passwords do not match.');
       if(!username||!password)throw Error('Username and initial password are required.');
+      if(isReservedAccountName(username))throw Object.assign(Error(RESERVED_ACCOUNT_NAME_MESSAGE),{code:'reserved_name'});
       payload.login={username,password};
     }
     const id=form.dataset.id;
@@ -468,7 +469,7 @@ function renderDepartments() {
     if(button)button.disabled=true;
     void (form.id==='staff-record-form'?saveStaff(form):saveDepartment(form)).catch(error=>{
       const username=form.elements.username, usernameError=form.querySelector('#staff-username-error');
-      if(error.code==='duplicate_username'&&username&&usernameError){
+      if(['duplicate_username','reserved_name'].includes(error.code)&&username&&usernameError){
         form.elements.password.value='';form.elements.confirmPassword.value='';
         usernameError.hidden=false;usernameError.textContent=error.message;
         username.setAttribute('aria-invalid','true');

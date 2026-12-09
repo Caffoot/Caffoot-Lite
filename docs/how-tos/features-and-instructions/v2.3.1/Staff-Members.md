@@ -100,6 +100,10 @@ The earlier Staff upgrade links accounts that lacked a Staff record, copying ava
 
 A Staff email with a blank account email still needs an administrator’s decision before it can become an account address. Two different nonblank values also need a decision. A record with both names blank can stay **Name Not Recorded** until the correct details are known.
 
+### Correct A Reserved Login Name
+
+A new Username must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names), including when creating a login for an existing Staff Member. If **This name is reserved. Please choose another.** appears beside Username, no part of that save is committed. Your Staff details remain in the form, focus returns to Username and both password fields are cleared. Choose an allowed name such as `morgan.support`, re-enter the password and confirmation, then save again. Use the existing cancellation controls to leave without saving. Existing linked reserved usernames and display names do not prevent ordinary Staff edits.
+
 ## Edit Staff And Shared Personal Details
 
 1. Choose **Edit** in the directory or **Edit Staff Member** on Staff Details.

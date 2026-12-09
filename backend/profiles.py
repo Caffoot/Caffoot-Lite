@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import struct
+from backend.accounts import validate_account_name
 from backend.audit_events import record_actor_event
 from backend.staff_identity import (
     SHARED_PROFILE_FIELDS, fill_shared_profile_blanks, read_linked_staff,
@@ -165,6 +166,8 @@ def save_profile(connection, actor_id, details, target_id=None, *, on_email_chan
         staff = read_linked_staff(connection, target_id)
         if revision is not None and revision != _profile_revision(connection, target_id, username, before, staff):
             raise StaleProfileEdit('Personal details changed elsewhere. Reopen the profile and review the current values.')
+        if values['displayName'] != before['displayName']:
+            validate_account_name(values['displayName'])
         if staff:
             conflicts = shared_profile_conflicts(staff, before)
             changed_conflicts = [FIELD_LABELS[field] for field in conflicts if before[field] != values[field]]

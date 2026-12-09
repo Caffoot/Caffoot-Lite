@@ -37,6 +37,10 @@ Escape in a nested role or password dialogue acts on that dialogue first. Mandat
 
 *Keep Editing retains the draft; Discard Changes closes without saving those personal edits. Saved role, permission and account changes remain in effect.*
 
+## Choose A Display Name
+
+Display Name is optional. A new or changed value must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names). For example, `Support` is reserved, while `Morgan — Support` is allowed. If **This name is reserved. Please choose another.** appears, the dialogue stays open with your draft: correct Display Name and select **Done** again. You may keep an existing reserved display name unchanged while editing other fields, or replace it with an allowed name or a blank value. Changing only its capitalisation still counts as a change. Sign-in Username remains read-only; ordinary first names and surnames are unaffected.
+
 ## Correct A Problem
 
 Invalid fields become visible on **Personal Details** for correction. A rejected or failed save keeps the dialogue open, retains your draft and shows the error. Correct the details and select **Done** again when appropriate.

@@ -12155,6 +12155,8 @@ void (async () => {
     const controls=[...editor.layer.querySelectorAll('button,input,select')].map(control=>[control,control.disabled]);
     controls.forEach(([control])=>control.disabled=true);
     try{
+      if(profile.displayName.trim()!==(editor.savedProfile?.displayName||'')&&isReservedAccountName(profile.displayName))
+        throw Error(RESERVED_ACCOUNT_NAME_MESSAGE);
       await postInventory('/api/users/profile',{userId:editor.accountId,profile});
     }catch(error){
       if(staffAccountEditor===editor){
@@ -12373,6 +12375,9 @@ void (async () => {
           email:String(data.get('email')||''),
           revision:form.dataset.revision||''
         };
+        if(details.displayName.trim()!==(accountProfile?.displayName||'')&&isReservedAccountName(details.displayName)){
+          form.elements.displayName.focus();throw Error(RESERVED_ACCOUNT_NAME_MESSAGE);
+        }
         accountProfile=await postInventory('/api/account/profile',details);
         delete form.dataset.saving;
         modalFormSnapshots.delete(form);

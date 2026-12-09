@@ -7,6 +7,27 @@ async function checkAuthentication({page, address, python, tmp}) {
   await page.goto(address + '/setup');
   await page.locator('#get-started').click();
   assert.ok(await page.locator('#username').evaluate(input => input === document.activeElement));
+  // Every reserved name uses the existing alert and returns focus without creating an account.
+  await page.locator('#password').fill('Fictional setup password!');
+  await page.locator('#confirm-password').fill('Fictional setup password!');
+  const reserved = ['root','admin','administrator','sudo','system','sysadmin','superuser',
+    'support','security','caffoot','caffoot-admin','caffoot-system'];
+  for (const name of reserved) {
+    for (const candidate of [name, name.toUpperCase(), '  '+name+'  ']) {
+      await page.locator('#username').fill(candidate);
+      await page.locator('#submit').click();
+      assert.equal(await page.locator('#message').innerText(), 'This name is reserved. Please choose another.');
+      assert.ok(await page.locator('#username').evaluate(input => input === document.activeElement));
+    }
+  }
+  assert.equal(python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    print(db.execute("SELECT count(*) FROM accounts").fetchone()[0])`, [database]), '0');
+  // The server also rejects creation when browser validation is bypassed.
+  const rejected = await page.request.post(address+'/api/setup', {headers:{Origin:address},
+    data:{username:' Admin ',password:'Fictional setup password!'}});
+  assert.equal(rejected.status(),400);
+  assert.equal((await rejected.json()).error,'This name is reserved. Please choose another.');
   await page.locator('#username').fill('owner');
   await page.locator('#password').fill('Fictional setup password!');
   await page.locator('[data-reveal="password"]').click();
@@ -24,7 +45,11 @@ async function checkAuthentication({page, address, python, tmp}) {
   await page.locator('#submit').click();
   await page.locator('#setup-complete').waitFor();
   assert.equal(await page.locator('#secret').innerText(), '');
+  python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE accounts SET username='admin' WHERE username='owner'")`, [database]);
   await page.locator('#setup-continue-sign-in').click();
+  await page.locator('#username').fill('admin');
   await page.locator('#password').fill('Fictional setup password!');
   await page.locator('#submit').click();
   await page.locator('#code-field').waitFor();

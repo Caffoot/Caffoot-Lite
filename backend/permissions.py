@@ -2,7 +2,7 @@
 
 Callers must establish an active administrator and the required authenticator
 protection before passing the actor identity to administrative operations."""
-from backend.accounts import hash_password
+from backend.accounts import hash_password, validate_account_name
 from backend.audit_events import record_actor_event
 from backend.profiles import validate_profile_details
 from backend.role_policy import assign_staff_member, evaluate_role_policy, LEVELS, SERVICE_DESK_SECTION
@@ -56,7 +56,10 @@ def create_user_in_transaction(connection, actor_id, username, password, profile
     _admin(connection, actor_id)
     if not isinstance(username, str) or not username.strip():
         raise ValueError("Username is required")
+    validate_account_name(username)
     details = validate_profile_details(profile) if profile is not None else None
+    if details is not None:
+        validate_account_name(details["displayName"])
     cursor = connection.execute(
         "INSERT INTO accounts(username,password_hash) VALUES(?,?)",
         (username.strip(), hash_password(password)))

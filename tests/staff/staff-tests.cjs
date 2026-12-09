@@ -22,6 +22,35 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.waitForFunction(() => document.getElementById('staff-form-feedback').textContent.includes('passwords do not match'));
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
   await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-username').fill('  AdMiN  ');
+  await form.locator('button[type="submit"]').click();
+  const usernameError=page.locator('#staff-username-error');
+  await usernameError.waitFor();
+  assert.equal(await usernameError.innerText(),'This name is reserved. Please choose another.');
+  assert.equal(await page.locator('#staff-form-first-name').inputValue(),'Morgan');
+  assert.equal(await page.locator('#staff-form-initial-password').inputValue(),'');
+  assert.equal(await page.locator('#staff-form-confirm-initial-password').inputValue(),'');
+  assert.equal(await page.locator('#staff-form-username').getAttribute('aria-invalid'),'true');
+  assert.ok(await page.locator('#staff-form-username').evaluate(input=>input===document.activeElement));
+  // A server rejection uses the same correction path if client checking is bypassed.
+  await page.locator('#staff-form-username').fill('morgan');
+  assert.ok(await usernameError.isHidden());
+  await page.locator('#staff-form-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
+  await page.route('**/api/staff-members', async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const data=route.request().postDataJSON();data.login.username='system';
+    await route.continue({postData:JSON.stringify(data)});
+  });
+  await form.locator('button[type="submit"]').click();
+  await usernameError.waitFor();
+  assert.equal(await usernameError.innerText(),'This name is reserved. Please choose another.');
+  assert.equal(await page.locator('#staff-form-first-name').inputValue(),'Morgan');
+  assert.equal(await page.locator('#staff-form-initial-password').inputValue(),'');
+  await page.unroute('**/api/staff-members');
+  await page.locator('#staff-form-username').fill('morgan');
+  await page.locator('#staff-form-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
   await form.locator('button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
   const response = await context.request.get(address + '/api/staff-members?query=Morgan');

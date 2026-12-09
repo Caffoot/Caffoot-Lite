@@ -163,6 +163,10 @@ docker run -d \
 
 The container health check requests `https://127.0.0.1:8080/health` without checking certificate trust. It establishes local liveness only. Check the browser endpoint, actual certificate, authentication and persisted data separately.
 
+## Choosing The First Username
+
+The first administrator must use an allowed new username. Exact names such as `admin`, `root` and `system` are reserved, including capital-letter and surrounding-space variants. Use a personal choice such as `aster.admin`. **This name is reserved. Please choose another.** means no administrator was created by that submission: correct Username and continue. Existing administrators keep their saved usernames and can resume setup normally. See the [complete reserved-name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names).
+
 ## Create The Initial Administrator And First Sign-In
 
 A fresh database has no fixed/default administrator password and no public registration. Restrict reachability while completing the initial setup so only the intended administrator can claim it. Outgoing email is not required for initial administration.

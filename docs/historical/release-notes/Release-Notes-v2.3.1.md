@@ -6,6 +6,10 @@ See [Development Status](../../development-guide/Development-Status.md) for curr
 
 The agreed scope is Sales and Customer foundations: Customers, multiple customer locations, Contacts, Opportunities, Sales Activities, Customer Quotations and an actionable Sales Pipeline dashboard ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)). It also includes the agreed work tracked in [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307) and [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339), and the public website reconciliation in [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566). This is scope, not a record of delivered changes.
 
+### Reserved Account Names
+
+New usernames, including the first administrator, and new or changed display names reject 12 exact reserved names, regardless of capital letters or surrounding spaces. Longer personal names remain allowed. Existing usernames, unchanged legacy display names, permissions, sign-in, MFA, recovery and Audit Trail history are preserved. See the [rules and correction steps](../../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#reserved-account-names). Database schema 32 is unchanged.
+
 ## Installation And Documentation
 
 Caffoot Lite is distributed as a Docker container image. The source code archives automatically provided by GitHub are not required for installation. Confirm both the GitHub release and image availability for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.1/Installation.md). Refer to the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.1/README.md) for day-to-day use.

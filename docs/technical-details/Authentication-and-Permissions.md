@@ -31,6 +31,14 @@ The configured `CAFFOOT_WEB_ADDRESS` defines the permitted HTTPS origin; alterin
 
 Blocked retries add no failure timestamps; normal successful sign-in and enrolment confirmation retain their existing clearing. Password-only challenges and enrolment starts do not clear failed proofs. Peer/normalised username scope and account-existence privacy remain unchanged. The existing normal-login blocked audit/notification path remains in place; enrolment retains its existing notification behaviour. Setup and recovery are outside this change. The browser renders the approved heading and server message as text in the existing alert and theme styles, without a timer. See the [user instructions](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
 
+## Reserved Account Names — v2.3.1
+
+The [user-facing rules and complete list](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#reserved-account-names) apply to new usernames, including the first administrator, and new or changed explicit display names. `accounts.validate_account_name` compares the trimmed lower-case value against the 12 exact names; it does not expand substrings, punctuation or internal spaces.
+
+`bootstrap_first_admin` checks after confirming that setup is available under its existing write transaction. `permissions.create_user_in_transaction` checks the username and optional initial profile display name after administrator authorisation, covering direct account creation and both combined Staff/login and login-only saves. `profiles.save_profile` checks a changed, already-trimmed display name against the saved value after authorisation and revision validation, before any shared Staff/profile writes. Rejection rolls back the existing transaction, including proposed audit events. Startup reconciliation and unrelated Staff edits do not acquire a naming restriction.
+
+`interface/account-names.js` supplies one browser rule to setup creation mode, Staff login creation, My Account and administrator Personal Details. The server remains authoritative. Staff naming rejection returns HTTP 400 with `reserved_name`, using the existing username correction feedback, draft retention and password clearing. Sign-in, setup resume, MFA, recovery, fixed usernames, roles, permissions and historical audit records retain their existing behaviour. Existing reserved display names may remain unchanged; a changed value cannot become reserved. There is no schema migration.
+
 ## Roles And Permissions
 
 Schema 12 adds the protected, configurable IT Staff role. Existing active

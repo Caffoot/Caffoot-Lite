@@ -27,6 +27,38 @@ class StaffTests(unittest.TestCase):
         self.database.commit()
         self.editor_token = login_session(self.database, 'editor', 'Fictional editor password', mfa_code=code_at(secret, time.time()))
 
+    def test_reserved_logins_reject_combined_existing_and_login_only_saves(self):
+        person = save_staff_member(self.database, self.owner, self.token,
+                                   dict(firstName='Root', lastName='System'))
+        before = list(self.database.iterdump())
+        for name in ('root', 'admin', 'administrator', 'sudo', 'system', 'sysadmin',
+                     'superuser', 'support', 'security', 'caffoot', 'caffoot-admin', 'caffoot-system'):
+            login = dict(username='  ' + name.upper() + '  ', password='Fictional password')
+            for staff_id, payload, login_only in [
+                    (None, dict(firstName='Root', lastName='Admin', login=login), False),
+                    (person['id'], dict(firstName='Changed', revision=person['revision'], login=login), False),
+                    (person['id'], login, True)]:
+                with self.subTest(name=name, staff_id=staff_id, login_only=login_only):
+                    with self.assertRaisesRegex(ValueError, '^This name is reserved'):
+                        save_staff_member(self.database, self.owner, self.token, payload,
+                                          staff_id=staff_id, login_only=login_only)
+                    self.assertEqual(list(self.database.iterdump()), before)
+        with self.assertRaises(PermissionError):
+            save_staff_member(self.database, 2, self.editor_token,
+                              dict(firstName='Root', lastName='Admin', login=login))
+        self.assertEqual(list(self.database.iterdump()), before)
+        linked = save_staff_member(self.database, self.owner, self.token,
+                                   dict(username='support.person', password='Fictional password'),
+                                   staff_id=person['id'], login_only=True)
+        self.database.execute("UPDATE accounts SET username='support' WHERE id=?", (linked['accountId'],))
+        self.database.execute("UPDATE account_profiles SET display_name='Support' WHERE account_id=?", (linked['accountId'],))
+        self.database.commit()
+        linked = read_staff_member(self.database, self.owner, person['id'])
+        saved = save_staff_member(self.database, self.owner, self.token,
+                                  dict(jobTitle='Engineer', revision=linked['revision']), staff_id=person['id'])
+        self.assertEqual(saved['username'], 'support')
+        self.assertEqual(read_personal_details(self.database, saved['accountId'])['displayName'], 'Support')
+
     def test_staff_creation_optional_login_and_atomic_duplicate_rejection(self):
         department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
         person = save_staff_member(self.database, self.owner, self.token,

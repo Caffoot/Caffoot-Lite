@@ -115,6 +115,79 @@ class AuthenticationTests(unittest.TestCase):
             (reason,),
         ).fetchone()[0]
 
+    def test_reserved_first_administrator_names_leave_database_unchanged(self):
+        names = ('root', 'admin', 'administrator', 'sudo', 'system', 'sysadmin',
+                 'superuser', 'support', 'security', 'caffoot', 'caffoot-admin', 'caffoot-system')
+        with closing(sqlite3.connect(':memory:')) as db:
+            initialise_database(db)
+            before = list(db.iterdump())
+            for name in names:
+                for candidate in (name, name.upper(), '  ' + name.title() + '  '):
+                    with self.subTest(name=candidate), self.assertRaisesRegex(ValueError, '^This name is reserved'):
+                        bootstrap_first_admin(db, candidate, self.password)
+                    self.assertEqual(list(db.iterdump()), before)
+            owner, secret = bootstrap_first_admin(db, 'admin-team', self.password)
+            confirm_admin_mfa(db, owner, code_at(secret, self.now), timestamp=self.now)
+            self.assertEqual(authenticate(db, 'admin-team', self.password,
+                             mfa_code=code_at(secret, self.now), timestamp=self.now), owner)
+
+    def test_legacy_reserved_administrator_resume_mfa_and_recovery(self):
+        from backend.recover_admin import recover_sole_administrator
+        # Seed a saved identity from before the naming rule, never an exception to new writes.
+        self.database.execute("UPDATE accounts SET username='admin' WHERE id=?", (self.owner,))
+        self.database.commit()
+        before = list(self.database.iterdump())
+        initialise_database(self.database)
+        self.assertEqual(list(self.database.iterdump()), before)
+        self.start_http()
+        status, result, _ = self.post('/api/setup/mfa-secret', dict(username='admin', password=self.password))
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result['mfaSecret'], self.secret)
+        status, result, _ = self.post('/api/setup/mfa', dict(username='admin', password=self.password,
+                                                         mfa_code=code_at(self.secret, time.time())))
+        self.assertEqual(status, 200, result)
+        token = login_session(self.database, 'admin', self.password, mfa_code=code_at(self.secret, self.now), now=self.now)
+        self.assertIsNotNone(token)
+        self.database.execute("INSERT INTO account_profiles(account_id,email,email_verified) VALUES(?,'admin@example.test',1) "
+                              "ON CONFLICT(account_id) DO UPDATE SET email=excluded.email,email_verified=1", (self.owner,))
+        self.database.commit()
+        history = self.database.execute('SELECT * FROM inventory_change_history').fetchall()
+        code, _, challenge = issue_email_proof(self.database, self.owner, 'recover', now=self.now)
+        confirm_email_proof(self.database, code, 'recover', challenge_id=challenge,
+                           password='Recovered password', mfa_code=code_at(self.secret, self.now), now=self.now)
+        self.assertEqual(authenticate(self.database, 'admin', 'Recovered password',
+                         mfa_code=code_at(self.secret, self.now), timestamp=self.now), self.owner)
+        recover_sole_administrator(self.database, 'admin', self.password)
+        secret = self.database.execute('SELECT mfa_secret FROM accounts WHERE id=?', (self.owner,)).fetchone()[0]
+        confirm_admin_mfa(self.database, self.owner, code_at(secret, self.now), timestamp=self.now)
+        self.assertEqual(authenticate(self.database, 'admin', self.password,
+                         mfa_code=code_at(secret, self.now), timestamp=self.now), self.owner)
+        self.assertEqual(self.database.execute('SELECT * FROM inventory_change_history ORDER BY id LIMIT ?',
+                         (len(history),)).fetchall(), history)
+
+    def test_http_reserved_names_are_authoritative_and_staff_errors_are_specific(self):
+        self.enrol_owner()
+        self.start_http()
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, self.now), now=self.now)
+        before = list(self.database.iterdump())
+        profile = dict(firstName='Morgan', lastName='Reed', displayName='Support', email='')
+        for path, payload in [
+                ('/api/users/create', dict(username=' Root ', password=self.password)),
+                ('/api/users/create', dict(username='morgan', password=self.password, profile=profile)),
+                ('/api/account/profile', profile),
+                ('/api/users/profile', dict(userId=self.owner, profile=profile)),
+                ('/api/staff-members', dict(firstName='Morgan', lastName='Reed',
+                                           login=dict(username='Admin', password=self.password)))]:
+            with self.subTest(path=path, payload=payload):
+                status, result, _ = self.post(path, payload, token=token)
+                self.assertEqual(status, 400, result)
+                self.assertEqual(result['error'], 'This name is reserved. Please choose another.')
+                if path == '/api/staff-members':
+                    self.assertEqual(result['code'], 'reserved_name')
+                self.assertEqual(list(self.database.iterdump()), before)
+        status, _, _ = self.post('/api/users/create', dict(username='root', password=self.password))
+        self.assertEqual(status, 403)
+
     def test_setup_and_authenticator_sign_in(self):
         # Setup cannot create a second administrator or admit the first before enrolment.
         with self.assertRaises(ValueError):
@@ -214,10 +287,10 @@ class AuthenticationTests(unittest.TestCase):
         tokens = sign_in()
         start_release(APPLICATION_RELEASE)
         verify_sessions(tokens, (self.owner, staff))
-        start_release('v2.3.1')
+        start_release('v99.0.0')
         verify_sessions(tokens, (None, None))
         newer = sign_in()
-        start_release('v2.3.1')
+        start_release('v99.0.0')
         verify_sessions(newer, (self.owner, staff))
         start_release(APPLICATION_RELEASE)
         verify_sessions(newer, (None, None))
@@ -238,14 +311,14 @@ class AuthenticationTests(unittest.TestCase):
             "CREATE TRIGGER block_session_delete BEFORE DELETE ON account_sessions "
             "BEGIN SELECT RAISE(ABORT, 'Fictional write failure'); END")
         with self.assertRaises(sqlite3.IntegrityError):
-            activate_application_release(self.database, 'v2.3.1')
+            activate_application_release(self.database, 'v99.0.0')
         self.assertEqual(self.database.execute('PRAGMA user_version').fetchone()[0], marker)
         self.assertEqual(session_account(self.database, token, now=self.now), self.owner)
         self.database.execute('DROP TRIGGER block_session_delete')
         with self.assertRaises(ValueError):
             activate_application_release(self.database, 'development')
         self.assertEqual(session_account(self.database, token, now=self.now), self.owner)
-        activate_application_release(self.database, 'v2.3.1')
+        activate_application_release(self.database, 'v99.0.0')
         self.assertIsNone(session_account(self.database, token, now=self.now))
 
     def test_temporary_password_and_required_mfa(self):
