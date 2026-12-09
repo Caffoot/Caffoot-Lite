@@ -75,8 +75,11 @@ with sqlite3.connect(sys.argv[1]) as db:
     for(const width of [1440,390]){
       await page.setViewportSize({width,height:950});
       await staffRow.locator('img.loaded').waitFor();
-      const size=await staffRow.locator('.context-profile-avatar').boundingBox();
-      assert.equal(size.width,size.height);
+      const avatar=staffRow.locator('.context-profile-avatar');
+      assert.deepEqual(await avatar.evaluate(el=>[getComputedStyle(el).width,getComputedStyle(el).height]),['37px','37px']);
+      const size=await avatar.boundingBox();
+      // Browser transforms can introduce tiny fractional differences in rendered bounds.
+      assert.ok(Math.abs(size.width-37)<0.1 && Math.abs(size.height-37)<0.1,JSON.stringify(size));
     }
   }
   await page.setViewportSize({width:1440,height:950});
