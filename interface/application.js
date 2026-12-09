@@ -10497,6 +10497,7 @@ void (async () => {
   let deviceEditors = {};
   let csrfToken = '';
   let activeEdit = null;
+  let closingDeviceEdit = null;
   let pendingSave = false;
   let activeDelete = null;
   let sessionIsAdmin = false;
@@ -10613,6 +10614,8 @@ void (async () => {
     void window.caffootServiceDesk.refreshUnread();
   }
   async function postInventory(path, data) {
+    // A closed editor's cancellation must finish before a new reservation starts.
+    if (path === '/api/devices/edit/start' && closingDeviceEdit) await closingDeviceEdit;
     const response = await fetch(path, {
       method:'POST',
       headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
@@ -11370,7 +11373,9 @@ void (async () => {
     if (!activeEdit) return;
     const deviceId = activeEdit.deviceId;
     activeEdit = null;
-    postInventory('/api/devices/edit/cancel',{deviceId}).catch(error=>showToast(error.message,'error'));
+    const cancellation = postInventory('/api/devices/edit/cancel',{deviceId}).catch(error=>showToast(error.message,'error'));
+    closingDeviceEdit = cancellation;
+    void cancellation.finally(()=>{if(closingDeviceEdit===cancellation)closingDeviceEdit=null;});
   };
   function relatedChanges(before, deletedId = null) {
     const oldById = new Map(before.devices.map(device=>[device.id,device]));

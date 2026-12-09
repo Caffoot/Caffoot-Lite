@@ -162,8 +162,37 @@ async function checkDeviceAddressModes({page,context,address}){
   assert.equal((await state(page)).ipAllocations['10.0.10.165'].staticInDhcpPoolConfirmed,true);
   await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-reservation').check();
   assert.equal(await page.locator('#dev-ip-available option[value="10.0.10.165"]').count(),0);
-  await page.evaluate(()=>closeModal(true));
-  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-ip').fill('');page.once('dialog',async dialog=>{const message=dialog.message();await dialog.accept();assert.match(message,/Released address returns to the documented DHCP Pool/);assert.match(message,/No new IP is allocated/);assert.doesNotMatch(message,/New type:/);});await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
+  // Deliberately hold the old cancellation while immediately reopening the
+  // same Device. A fresh reservation must not start ahead of cancellation.
+  const ordering=await page.evaluate(id=>{
+    const original=window.fetch,calls=[];
+    let release;
+    const hold=new Promise(resolve=>{release=resolve;});
+    window.fetch=function(url,...args){
+      if(url==='/api/devices/edit/cancel'){
+        calls.push('cancel');
+        return hold.then(()=>original.call(this,url,...args));
+      }
+      if(url==='/api/devices/edit/start')calls.push('start');
+      return original.call(this,url,...args);
+    };
+    try{
+      closeModal(true);
+      openDeviceModal(id);
+      return calls.slice();
+    }finally{window.fetch=original;release();}
+  },d.id);
+  assert.deepEqual(ordering,['cancel'],'Reopen must wait for the previous cancellation');
+  await page.locator('#device-form-tab-networking').click();
+  await page.locator('#dev-ip').fill('');
+  let releaseMessage;
+  page.once('dialog',async dialog=>{releaseMessage=dialog.message();await dialog.accept();});
+  const releaseSave=page.waitForResponse(response=>response.url()===address+'/api/devices/edit/save'&&response.request().method()==='POST');
+  await submit();
+  const released=await releaseSave;assert.equal(released.status(),200,await released.text());
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.match(releaseMessage,/Released address returns to the documented DHCP Pool/);
+  assert.match(releaseMessage,/No new IP is allocated/);assert.doesNotMatch(releaseMessage,/New type:/);
   assert.equal((await state(page)).ipAllocations['10.0.10.165'].status,'Available');
   await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-assigned').check();await page.locator('#dev-subnet').selectOption('net-0');await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   d=(await state(page)).devices.find(x=>x.id===d.id);assert.equal(d.dhcpAssigned,true);assert.equal(d.primaryIp,'');assert.ok(!d.dhcpReservation);
