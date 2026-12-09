@@ -167,6 +167,10 @@ The container health check requests `https://127.0.0.1:8080/health` without chec
 
 The first administrator must use an allowed new username. Exact names such as `admin`, `root` and `system` are reserved, including capital-letter and surrounding-space variants. Use a personal choice such as `aster.admin`. **This name is reserved. Please choose another.** means no administrator was created by that submission: correct Username and continue. Existing administrators keep their saved usernames and can resume setup normally. See the [complete reserved-name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names).
 
+![Create Your Administrator showing the reserved username warning and Continue To Authenticator Setup.](screenshots/first-administrator-reserved-username.png)
+
+*Choose a different username before continuing to authenticator setup.*
+
 ## Create The Initial Administrator And First Sign-In
 
 A fresh database has no fixed/default administrator password and no public registration. Restrict reachability while completing the initial setup so only the intended administrator can claim it. Outgoing email is not required for initial administration.
@@ -176,7 +180,7 @@ A fresh database has no fixed/default administrator password and no public regis
 3. On **Secure Your Account**, scan the private QR code with your authenticator. If needed use **Can't scan? Show setup key**. Enter the current six-digit **Authenticator Code** and choose **Confirm MFA Setup**. Keep the QR code, setup key and authenticator codes private. An invalid code leaves setup incomplete; check the selected account and device clock before trying again.
 4. At **You're All Set!**, choose **Continue to Sign In**. Enter **Username** and **Password**, then **Sign In**. The enrolled account sees **Verify Your Identity**: enter **Authenticator Code** and choose **Verify & Sign In**.
 5. If setup was interrupted, use **Finish Administrator Setup → Continue Enrolment** with the original credentials. Do not clear the database to restart enrolment. Unexpected first-run setup on an existing installation is a reason to stop and check the mount.
-6. After sign-in, use **My Account** to review personal/security settings and verify an email address when SMTP is configured. A successful SMTP test is not account verification or recovery eligibility. Later promotion of another administrator has its own verified-email/MFA/no-pending-password-change requirements; the initial setup exception is deliberate. [Accounts and MFA](Roles-Section-Permissions-and-MFA.md)
+6. After sign-in, use **My Account** to review personal/security settings and verify an email address when SMTP is configured. A successful SMTP test is not account verification or recovery eligibility. Later promotion of another administrator has its own verified-email/MFA/no-pending-password-change requirements; the first administrator can enrol MFA without first verifying an email address. Reserved usernames are still rejected during initial setup. [Accounts and MFA](Roles-Section-Permissions-and-MFA.md)
 7. An administrator reviews **Settings & Data → Optional Features**, granting section access separately, and checks **Service Desk → Working Hours → Installation Time Zone**. Fresh feature choices and employee equipment eligibility follow their guides; do not assume every optional section is enabled. [Initial workflow index](README.md)
 
 ## Confirm Startup And Persistence

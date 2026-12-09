@@ -77,7 +77,7 @@ The combined form reuses existing account security and links the login to the pe
 1. As an authorised administrator with Staff Members Edit, start **+ Add Staff Member**, or open an existing unlinked person's **Staff Details → Create Login**.
 2. Review the Staff details and confirm **Staff Status: Active**. Creating or linking a login for Left Company Staff is rejected. For an existing person, confirm this is the record holding their equipment.
 3. Enable **Create Caffoot Login** if the Create Login action has not already enabled it.
-4. Enter a unique **Username**, an **Initial Password** and the same value in **Confirm Initial Password**. Follow the existing [password rules](Roles-Section-Permissions-and-MFA.md).
+4. Enter a unique, [permitted **Username**](Roles-Section-Permissions-and-MFA.md#reserved-account-names), an **Initial Password** and the same value in **Confirm Initial Password**. Follow the existing [password rules](Roles-Section-Permissions-and-MFA.md).
 5. Review the **Staff Member** default-role explanation. New logins start with the baseline role and have no general inventory access.
 6. Choose **Save Staff Member**. Staff changes, account creation and their link succeed together. A duplicate username, invalid password or rejected save leaves no unintended partial record/account/link.
 7. Check the linked account on Staff Details. Select **Manage Permissions** whenever you need to review or change individual access. Give the person their initial credentials securely and direct them to the [account and MFA instructions](Roles-Section-Permissions-and-MFA.md).
@@ -103,6 +103,10 @@ A Staff email with a blank account email still needs an administrator’s decisi
 ### Correct A Reserved Login Name
 
 A new Username must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names), including when creating a login for an existing Staff Member. If **This name is reserved. Please choose another.** appears beside Username, no part of that save is committed. Your Staff details remain in the form, focus returns to Username and both password fields are cleared. Choose an allowed name such as `morgan.support`, re-enter the password and confirmation, then save again. Use the existing cancellation controls to leave without saving. Existing linked reserved usernames and display names do not prevent ordinary Staff edits.
+
+![Staff login form showing the reserved username warning beneath Username and both initial password fields empty.](screenshots/staff-reserved-username.png)
+
+*Choose another username and re-enter both password fields. The Staff details you entered remain in the form.*
 
 ## Edit Staff And Shared Personal Details
 

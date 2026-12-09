@@ -76,7 +76,7 @@ Fresh installations create IT Staff enabled but unassigned. Newly created ordina
 ## Create A Sign-In Account
 
 1. Open **Staff → Staff Members → + Add Staff Member** and enter the person’s name and any known contact details. To give an existing Staff Member a login, open their **Staff Details** and choose **Create Login**.
-2. Enable **Create Caffoot Login** if the switch is off. Enter a unique **Username**, such as the fictional `alex.example`.
+2. Enable **Create Caffoot Login** if the switch is off. Enter a unique, [permitted **Username**](#reserved-account-names), such as the fictional `alex.example`.
 3. Enter **Initial Password** and repeat it in **Confirm Initial Password**. Use a long, unique password.
 4. Select **Save Staff Member**. Staff Details opens after the Staff record and login are saved together. The account starts with **Staff Member** and no general section grants.
 5. Select **Manage Permissions** to review the new account. Give the person their username and initial password through a secure channel. Ask them to change the password in My Account and complete any required authenticator enrolment.
@@ -91,7 +91,7 @@ Capital letters and surrounding spaces do not make a reserved name available: `A
 
 The rule also applies when creating the first administrator; there is no exception for a new `admin` account. Choose a personal username such as `aster.admin`. This naming safeguard does not grant or remove administrator status or other permissions.
 
-If you see **This name is reserved. Please choose another.**, enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Done** again; in My Account, correct it and use the existing save button. Rejection saves none of the submitted Staff, account or profile changes.
+If you see **This name is reserved. Please choose another.**, enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Done** again; in My Account, correct it and select **Save Personal Details**. Rejection saves none of the submitted Staff, account or profile changes.
 
 Existing accounts with reserved usernames keep their usernames and can still sign in, finish interrupted authenticator setup and use the usual recovery procedures. Usernames remain read-only after creation. An existing reserved display name may stay unchanged while you edit other fields; changing its capitalisation or replacing it with another reserved name is rejected. You may replace it with an allowed name or clear it. Existing Audit Trail history is retained.
 
@@ -283,7 +283,7 @@ Caffoot Lite records the administrator, affected account and change in the audit
 2. On **Verify Your Identity**, enter the current six-digit **Authenticator Code** from your app. Select **Verify & Sign In** if entering the sixth digit did not submit the form. Select **Back to Sign In** to start again with your username and password.
 3. After successful sign-in, wait for the menu to load. The available destinations depend on your effective permissions. If permissions fail to load, reload the page or sign in again. Contact your administrator if the problem continues.
 
-If you see **Unable to sign in. Please check your credentials or contact your administrator.**, check your username and password. The same message covers incorrect credentials and unavailable accounts. At **Verify Your Identity**, check the time on your authenticator device and try the next code if the previous one expired. After repeated failures, wait for the temporary sign-in limit to expire. For lost credentials, see [Account Recovery](../../../development-guide/Account-Recovery.md) or contact your administrator.
+If you see **Unable to sign in. Please check your credentials or contact your administrator.**, check your username and password. The same message covers incorrect credentials and unavailable accounts. At **Verify Your Identity**, check the time on your authenticator device and try the next code if the previous one expired. After repeated failures, wait for the temporary sign-in limit to expire. For lost credentials, use [password recovery from sign-in](#recover-your-password-from-sign-in) if available, or contact your administrator.
 
 ### Voluntary Enrolment And Eligible Removal
 
@@ -335,7 +335,7 @@ The [Security illustration above](#voluntary-enrolment-and-eligible-removal) als
 
 ### Save Your Personal Details In My Account
 
-Open **My Account → Overview → Personal Details**. After editing your details, select **Save Personal Details** to save them. Moving to another My Account tab or another section does not save your changes.
+Open **My Account → Overview → Personal Details**. After editing your details, select **Save Personal Details** to save them. Moving to another My Account tab or another section does not save your changes. If a Display Name is rejected, follow the [reserved name rules](#reserved-account-names), correct or clear the field, and select **Save Personal Details** again.
 
 If you try to leave with changes you haven’t saved, select **Keep Editing** to stay on the form with your entries intact, or **Discard Changes** to continue without saving. Discarding leaves your previously saved details unchanged. If you restore all edited fields to their original values, you can leave without a prompt.
 
@@ -369,7 +369,7 @@ If an administrator has set a temporary password, successful recovery also clear
 
 Select **Back To Sign In** from either step to clear recovery and restore the preceding sign-in step. If recovery was opened from **Verify Your Identity**, it returns to that authenticator challenge with focus on its code field; otherwise it returns to Username. Closing clears the local recovery fields and does not change your saved password. **Request Another Code** clears the reset fields and takes you back to **Request a Recovery Code** with your username filled in. Making that request replaces the previous code and keeps the existing failed-attempt limits. Five failed confirmations can exhaust a challenge, and the rolling account limit can require a wait of up to 15 minutes.
 
-If no email arrives, check the junk folder and ask your administrator to check your verification and outgoing mail privately. The request message confirms neither eligibility nor delivery. If confirmation is rejected, the highlighted error panel distinguishes the message from neutral instructions. Check that the recovery code is current and that you used the correct authenticator. For delivery and administrator troubleshooting, see [Account Recovery](../../../development-guide/Account-Recovery.md).
+If no email arrives, check the junk folder and ask your administrator to check your verification and outgoing mail privately. The request message confirms neither eligibility nor delivery. If confirmation is rejected, the highlighted error panel distinguishes the message from neutral instructions. Check that the recovery code is current and that you used the correct authenticator. For a sole administrator who cannot use email recovery, see the [last-resort host recovery procedure](#recover-administrator-access).
 
 ![Request a Recovery Code on desktop, with empty Username and Request Recovery Code. ](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-request-desktop.png)
 
