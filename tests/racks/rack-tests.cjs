@@ -466,7 +466,7 @@ async function checkRackViewport({page,context,address}) {
     await openRack(page,units===42?'rack-0':'viewport-'+units,face);
     const pane=page.locator('[data-rack-scroll="true"]');
     const metrics=await pane.evaluate(e=>({height:e.clientHeight,content:e.scrollHeight,max:parseFloat(getComputedStyle(e).maxHeight),overflow:e.dataset.rackScrollable,below:e.dataset.moreBelow,unit:e.querySelector('.rack-empty')?.getBoundingClientRect().height}));
-    assert.equal(metrics.max,Math.max(width<=700?310:350,height-48));
+    assert.ok(Math.abs(metrics.max-Math.max(width<=700?310:350,height-48))<0.01,'Viewport maximum allows only sub-pixel engine rounding');
     assert.ok(metrics.height<=metrics.max+1);assert.equal(metrics.unit,40);
     assert.equal(metrics.overflow,String(metrics.content-metrics.height>3));
     if(units===12 || (units===18&&height===950))assert.ok(metrics.content<=metrics.height+1,'Short elevation fits naturally');

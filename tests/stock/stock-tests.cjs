@@ -218,7 +218,11 @@ async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
       }
       // Physical custody and department tables still use the original headings.
       if(data.history.length)assert.match(await panel.innerText(),/Physical Assignment History/);
-      if(data.departmentChanges.length)assert.deepEqual(await panel.locator('table').filter({has:page.getByRole('columnheader',{name:'Department',exact:true})}).locator('th').allTextContents(),['Department','Date / Time','Change','Recorded By']);
+      if(data.departmentChanges.length) {
+        const departments=panel.locator('table').filter({has:page.locator('th',{hasText:/^Department$/})});
+        await departments.waitFor({state:'attached'});
+        assert.deepEqual(await departments.locator('th').allTextContents(),['Department','Date / Time','Change','Recorded By']);
+      }
       await page.evaluate(()=>closeModal(true));
     }
   }
