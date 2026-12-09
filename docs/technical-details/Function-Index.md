@@ -2,18 +2,18 @@
 
 ## Device Editor Storage And Software Definitions — v2.3.1
 
-This focused addition records the new helpers and affected named entry points for [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) and [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), from baseline `df48dafa5a55a8d3cf789629fd3d25015a882e05`. Relative links follow the source revision containing this addition. Earlier pinned snapshots remain unchanged; these locations do not establish runtime verification.
+This focused addition records the new helpers and affected named entry points for [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) and [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), from baseline `df48dafa5a55a8d3cf789629fd3d25015a882e05`. The eight checked definitions below are pinned to [`c28ba0a`](https://github.com/Caffoot/Caffoot-Lite/commit/c28ba0abb21af9f532b744cb52d8d65ef4b65c09). Earlier pinned snapshots remain unchanged; these locations do not establish runtime verification.
 
 | Source | Definition | Line : Column |
 | --- | --- | --- |
-| [interface/application.js](../../interface/application.js#L6059) | `refreshDeviceSoftwareSuggestions` | 6059 : 9 |
-| [interface/application.js](../../interface/application.js#L6208) | `syncDeviceSoftwareEditorLayout` | 6208 : 9 |
-| [interface/application.js](../../interface/application.js#L6238) | `focusDeviceQuickAddControl` | 6238 : 9 |
-| [interface/application.js](../../interface/application.js#L6246) | `openInlineDeviceQuickAdd` | 6246 : 17 |
-| [interface/application.js](../../interface/application.js#L6264) | `cancelInlineDeviceQuickAdd` | 6264 : 17 |
-| [interface/application.js](../../interface/application.js#L6276) | `saveInlineDeviceQuickAdd` | 6276 : 17 |
-| [interface/application.js](../../interface/application.js#L7178) | `syncHostingFieldVisibility` | 7178 : 9 |
-| [interface/application.js](../../interface/application.js#L7203) | `refreshDeviceDetailFields` | 7203 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L6059) | `refreshDeviceSoftwareSuggestions` | 6059 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L6208) | `syncDeviceSoftwareEditorLayout` | 6208 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L6238) | `focusDeviceQuickAddControl` | 6238 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L6246) | `openInlineDeviceQuickAdd` | 6246 : 17 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L6264) | `cancelInlineDeviceQuickAdd` | 6264 : 17 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L6276) | `saveInlineDeviceQuickAdd` | 6276 : 17 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L7178) | `syncHostingFieldVisibility` | 7178 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c28ba0abb21af9f532b744cb52d8d65ef4b65c09/interface/application.js#L7203) | `refreshDeviceDetailFields` | 7203 : 9 |
 
 See [layout and persistence ownership](Function-and-Code-Reference.md#device-editor-layout-and-inline-catalogue-actions--v231).
 

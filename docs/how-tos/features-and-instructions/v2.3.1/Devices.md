@@ -17,7 +17,7 @@ A device can describe a physical server, switch, workstation, printer or another
 
 For example, filter by location and device type to find the switch in a fictional Training Room. If it does not appear, clear filters and check access before creating another record. The inventory is based on recorded information, not a live network discovery scan.
 
-The Devices section also provides **Device Types**, **Locations**, **Manufacturers**, **Models**, **Software** and **Server Services** tabs. These support the catalogue of choices used when recording equipment; see the catalogue instructions below.
+The Devices section also provides **Device Types**, **Locations**, **Manufacturers**, **Models**, **Software** and **Server Services** tabs. Use these to [maintain the catalogue](#maintain-hardware-software-and-service-catalogues). To record what is on a particular server, use [Software & Firmware in its Device editor](#server-software-and-firmware).
 
 ![Device Inventory listing eight training devices with type, location, primary IP, status and hardware columns.](../v2.2/screenshots/batch-7a/devices-inventory.png)
 
@@ -228,16 +228,28 @@ For a VM, choose its purpose, physical host and virtual allocations on **General
 
 You need Devices to be enabled, Devices Edit and any required MFA. Open **Add Device** or edit an existing physical or virtual Server, then select **Software & Firmware**. On wide desktop windows, **Operating System / Platform**, **Installed Software** and **Server Services** appear in three columns. Smaller windows use two columns or a single column without changing the fields. A physical hypervisor's ordinary OS card stays hidden; its software and services share the available row. Other Device tabs keep their usual width. The header, tabs and Save Device/Cancel controls remain available while the body scrolls.
 
+![Server Software & Firmware tab with Operating System / Platform, Installed Software and Server Services side by side.](../../../development-handovers/evidence/device-editor-storage-software/after-server-software-light-1440.png)
+
+*On a wide screen, all three panels are visible together. This example has no operating system or installed software selected.*
+
 To record an existing title or service, search its picker and tick the applicable item. **Manage Installed Software** and **Manage Server Services** open the existing catalogue managers and return to your Device draft. Review previously recorded or archived choices before changing them; these layout changes do not change OS filtering, host eligibility or recorded installations.
 
-1. Choose **+ Add Software** or **+ Add Server Service**. The existing inline editor opens across the full width above the cards, with focus on its name field. Only one quick-add editor can be open at a time; finish or cancel it before opening the other.
+1. Choose **+ Add Software** or **+ Add Server Service**. The existing inline editor opens across the full width above the cards, with focus on its name field. Only one quick-add editor can be open at a time. The other Add button is unavailable until you finish or cancel.
 2. Enter a unique name of at most 100 characters. Software also needs at least one applicable Device type; the current type is selected by default. Choose additional types only where appropriate. A Server Service has only a name field.
-3. Choose **Add & Select**. The catalogue entry saves immediately and becomes selected in the unsaved Device draft. Focus returns to its visible selection, or to the originating Add button if the current filter hides it. Your other Device fields and selections remain in the draft.
+3. Choose **Add & Select**. The catalogue entry saves immediately and becomes selected in the unsaved Device draft. Your search filters and other Device fields and selections are retained. Focus moves to the selected item if visible, or back to the Add button if a filter hides it. Clear or change the filter to see the selected item.
 4. If saving fails, read the error, correct the problem or retry after resolving availability/permission problems. The name and software type choices remain available. A duplicate name must be selected from the existing catalogue instead of being added again.
 5. **Cancel** closes the quick-add row without adding the item, clears its name and returns focus to the originating Add button. It does not discard the Device draft.
 6. Review and choose **Save Device** to persist the Device's selections. Reopen the Device to verify them. If you discard the Device draft, any successfully created global catalogue entry remains available; the unsaved selection and other Device edits are discarded.
 
-For example, add fictional **Training Monitor** for Server and Virtual Machine, then select a fictional **Training Collector** service. The catalogue entries can be available to colleagues before you save your Device. This records inventory information; it neither installs software nor starts a service on the equipment.
+For example, on a training Server, add **Fictional Baseline Monitor** with **Server** selected, then use **+ Add Server Service** to enter **Fictional Baseline Service**. Confirm each catalogue addition with **Add & Select** and choose **Save Device** when the Device is ready. This records inventory information; it neither installs software nor starts a service.
+
+![Add Software row above the three server panels, with a software name, Server selected, and Add & Select and Cancel buttons.](../../../development-handovers/evidence/device-editor-storage-software/after-add-software-light-1440.png)
+
+*Choose the Device types that should offer this title. Here, Server is selected for the fictional software.*
+
+![Add Server Service row with a name field, Add & Select and Cancel; the previously added software remains ticked below.](../../../development-handovers/evidence/device-editor-storage-software/after-add-service-light-1440.png)
+
+*Adding a service asks only for its name. The earlier software selection is still in the Device draft.*
 
 ## Shelves And Recorded Software
 
@@ -291,7 +303,11 @@ On **Add Device** or **Edit Device**, open **Hardware**. Physical Servers and Wo
 
 Existing general Server and Workstation storage appears in Additional Storage; existing laptop storage appears under Boot Storage with its original recorded size, not a guessed per-drive capacity. Old numbered RAID values appear as Hardware RAID. An independent boot configuration with no recorded RAID technology remains Not Recorded for the method, retaining the original configuration. Existing ZFS pool records and identities are retained. Sizes are recorded as entered; the application does not calculate raw or usable capacity or add configurations together. No storage records are converted just by opening a form or saving an unrelated edit.
 
-Pool, VDEV and ordinary storage action buttons are separated from their preceding fields and adjacent configurations by the same form spacing. The fields, boot-pool link, ordering and recorded capacity meanings are unchanged. Laptop boot-only controls retain their existing layout.
+Each pool, VDEV and ordinary storage block has its own controls. Follow the headings to identify the block before selecting **Remove Pool**, **Remove VDEV** or **Remove Storage**. Use **New Storage Configuration** below the existing blocks to begin another configuration. The layout does not change the fields, boot-pool link or recorded capacities. Laptop boot-only controls are unchanged.
+
+![Additional Storage showing the Pool Name field for Fictional Data Pool and the separate Remove Pool button below it.](../../../development-handovers/evidence/device-editor-storage-software/after-storage-actions-light-1440.png)
+
+*The top of a ZFS pool in Additional Storage. Remove Pool applies to this pool; the rest of its VDEV controls are further down.*
 
 Review the fields and select **Save Device**, then reopen Device Details to check the recorded values. Cancel or discard unsaved changes to leave the original record unchanged. If a storage save is rejected, review the recorded layout, drive count and linked pool instead of guessing missing values. Use the existing complete stopped-volume backup and matching image procedure before an upgrade or rollback.
 
@@ -331,7 +347,7 @@ Names must be non-empty, at most 100 characters and unique without case differen
 7. For an actual historical archived installation, use **Overview → Software** and its **Mark as Uninstalled** action, reviewing the named Device/title before confirming. This removes the recorded installation flag, not software on the computer. Cancel preserves it.
 8. Open **Server Services** to add or edit a service and use **Save Service**. A service describes an enabled role such as DNS or File Server, separate from a software product. **Archive Service** is blocked while the service is assigned; an archived service's restore action makes it available again.
 
-Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. Selections in the **Previously recorded** section marked **review** remain saved until deliberately unticked. A failed catalogue save restores the prior catalogue state; check feedback and reopen before retrying. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
+Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. Selections in the **Previously recorded** section marked **review** remain saved until deliberately unticked. A failed catalogue save restores the previous catalogue state. Check the feedback before retrying. If you are adding from the Device editor, use the [inline retry and save steps](#server-software-and-firmware) without reopening your draft. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
 
 ![Manufacturers catalogue filtered to Training Instruments, marked Recorded, with View Devices and Edit actions.](../v2.2/screenshots/batch-7a/devices-representative-catalogue.png)
 
@@ -378,6 +394,7 @@ For example, a returned laptop retains the original Device identity and its prev
 | Can't edit IP or rack fields | Check whether the address is managed and whether the related feature is enabled and grants Edit. Protected hidden relationships remain saved. |
 | Edit refused | Another user's active device reservation, missing edit permission or MFA |
 | Save refused | Review the field/revision error, duplicate address, incompatible placement, protected identity or dependency. Keep the original record and retry only after resolving the stated problem. |
+| New software or service is missing from the Device | Check the search filter, then confirm the item is selected and choose **Save Device**. Saving the catalogue entry alone does not update the Device. |
 | Colleague sees old details | Reopen the device or navigate to the section; no continuous background polling |
 
 Related: [Optional Features and Link to IPAM](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Guide Index](README.md). See also [IPAM](IPAM.md) and [Network Racks](Racks.md) for complete network and placement procedures.

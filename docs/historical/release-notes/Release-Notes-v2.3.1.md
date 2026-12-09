@@ -6,7 +6,7 @@ See [Development Status](../../development-guide/Development-Status.md) for curr
 
 The agreed scope is Sales and Customer foundations: Customers, multiple customer locations, Contacts, Opportunities, Sales Activities, Customer Quotations and an actionable Sales Pipeline dashboard ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)). It also includes the agreed work tracked in [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307) and [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339), and the public website reconciliation in [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566). This is scope, not a record of delivered changes.
 
-Steve approved scheduling [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487) (Device Assigned To movement history table) and [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562) (vertical space in Network Rack elevations) under General Improvements for v2.3.1. Both remain in Milestone 02. Steve also scheduled [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) (Device storage form spacing) and [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) (Device Software & Firmware layout and software/service entry) under v2.3.1 General Improvements. This is scheduling only; the precise design and implementation of each item require separate approval.
+Steve approved scheduling [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487) (Device Assigned To movement history table) and [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562) (vertical space in Network Rack elevations) under General Improvements for v2.3.1. Both remain in Milestone 02. Detailed design and implementation still require separate approval for those two items.
 
 ### Reserved Account Names
 
@@ -18,7 +18,7 @@ Records first setup, completed sign-ins and approved rejected credential proofs 
 
 ### Device Editor Storage And Server Software
 
-Storage actions have consistent separation from their fields and neighbouring configurations. Server Software & Firmware uses three columns on wide desktops, two on intermediate windows and one on mobile, with a full-width inline software/service quick-add editor. Existing catalogue persistence, separate Device save, validation, permissions and storage data remain unchanged. See [Server Software And Firmware](../../how-tos/features-and-instructions/v2.3.1/Devices.md#server-software-and-firmware).
+[#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) separates the action buttons from nearby fields in [Additional Storage](../../how-tos/features-and-instructions/v2.3.1/Devices.md#record-boot-and-additional-storage) without changing stored data. [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) puts the three [server Software & Firmware panels](../../how-tos/features-and-instructions/v2.3.1/Devices.md#server-software-and-firmware) side by side when space allows, with fewer columns on smaller screens or when the OS panel is hidden. Add Software and Add Server Service open above the panels. **Add & Select** saves the catalogue entry; **Save Device** still saves the Device's selections.
 
 ## Installation And Documentation
 
