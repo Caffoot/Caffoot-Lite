@@ -55,7 +55,7 @@ def validate_device_poe(record, previous=None):
     if not any(key in details for key in keys):
         return
     if record.get('type') not in ('Switch', 'Layer 3 Switch'):
-        if previous is not None and all(
+        if previous is not None and record.get('type') == previous.get('type') and all(
                 (key in details, type(details.get(key)), details.get(key)) ==
                 (key in older, type(older.get(key)), older.get(key)) for key in keys):
             return

@@ -99,6 +99,8 @@ class DeviceTests(unittest.TestCase):
                                   'blank-poe', blank_revision, dict(blank, typeDetails=details))
         original = self.device('poe', type='Switch', typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
         revision = self.reserve('poe')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'poe', revision, dict(original, type='Router'))
         invalid = [{'poeSupport': 'unexpected'}, {'poeSupport': ''}, {'poeSupport': 'all', 'poePortCount': 8},
                    {'poeSupport': 'none', 'poePortCount': 0}]
         invalid += [dict(portCount='24', poeSupport='some', poePortCount=count)
