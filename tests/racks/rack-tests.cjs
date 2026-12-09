@@ -233,14 +233,14 @@ async function checkRackEditor(page) {
   return rack.id;
 }
 
-async function dragEquipment(page, sourceSelector, targetSelector, invalid = false, vertical = false) {
+async function dragEquipment(page, sourceSelector, targetSelector, invalid = false, vertical = false, railFraction = 0.25) {
   // Dispatch the real drag events. The application chooses the U, paints the
   // preview, checks the move and saves it; the test does not calculate a placement.
-  const preview = await page.evaluate(({sourceSelector, targetSelector, vertical}) => {
+  const preview = await page.evaluate(({sourceSelector, targetSelector, vertical, railFraction}) => {
     const source = document.querySelector(sourceSelector), target = document.querySelector(targetSelector);
     if (!source?.draggable || !target) throw Error('Rack drag controls are missing');
     const transfer = new DataTransfer(), from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
-    const point = {clientX: to.x + to.width / 2, clientY: vertical ? to.bottom - to.height / 4 : to.bottom - 5};
+    const point = {clientX: to.x + to.width / 2, clientY: vertical ? to.bottom - to.height * railFraction : to.bottom - 5};
     source.dispatchEvent(new DragEvent('dragstart', {bubbles: true, dataTransfer: transfer,
       clientX: from.x + from.width / 2, clientY: from.bottom - 5}));
     target.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: transfer, ...point}));
@@ -249,9 +249,10 @@ async function dragEquipment(page, sourceSelector, targetSelector, invalid = fal
     target.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: transfer, ...point}));
     source.dispatchEvent(new DragEvent('dragend', {bubbles: true, dataTransfer: transfer, ...point}));
     return result;
-  }, {sourceSelector, targetSelector, vertical});
+  }, {sourceSelector, targetSelector, vertical, railFraction});
   assert.equal(preview.invalid, invalid);
   assert.match(preview.label, invalid ? /Occupied \/ invalid/ : /Move to U/);
+  return preview;
 }
 
 async function checkPlacement(session, rackId) {
@@ -437,6 +438,62 @@ async function checkAccessories(page, rackId) {
   await persisted(page, inventory => accessoryById(inventory, rail.id).side === 'right', 'Vertical rail movement');
   await page.locator(`.vertical-rack-accessory-rail[data-side="right"] [data-vertical-accessory="${rail.id}"]`).waitFor();
   return {panel, rail};
+}
+
+async function checkVerticalPduDrag(session) {
+  const {page,context,address}=session;
+  const rackId='rack-b', id='drag-vertical-pdu';
+  const record={id,name:'Fictional Vertical PDU Device',type:'PDU',status:'Active',
+    location:'Second Rack Room',primaryIp:'',mountType:'Rack Mounted',rackId,
+    pduMountingOrientation:'Vertical (0U)',face:'front',rackSide:'left',
+    rackUStart:7,rackUHeight:3,rackUEnd:9,typeDetails:{pduType:'Metered'}};
+  const cable={id:'drag-rail-cable',name:'Fictional Rail Cable',type:'cable_vertical',
+    rackId,face:'front',side:'right',startU:1,heightU:5};
+  await post(context,address,'/api/devices/create',{record});
+  await post(context,address,'/api/inventory/record/save',{collection:'rackAccessories',id:cable.id,record:cable});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await openRack(page,rackId);
+  const source='[data-vertical-pdu-device="drag-vertical-pdu"]';
+  const rail=side=>'.vertical-rack-accessory-rail[data-side="'+side+'"]';
+  const central=()=>page.evaluate(rackId=>{
+    const rack=appState.racks.find(r=>r.id===rackId);
+    return ['front','rear'].map(face=>getOccupiedRackUnits(rack,face));
+  },rackId);
+  const before=savedRecords(await state(page)), usage=await central();
+  assert.equal(await page.locator(source).count(),1);
+  await dragEquipment(page,source,rail('right'),true,true);
+  await page.waitForFunction(()=>/side rail is occupied/.test(document.getElementById('toast-message').textContent));
+  assert.deepEqual(savedRecords(await state(page)),before);
+  const response=page.waitForResponse(r=>r.url()===address+'/api/devices/edit/save'&&r.request().method()==='POST');
+  const preview=await dragEquipment(page,source,rail('right'),false,true,0.75);
+  const movedResponse=await response;
+  assert.equal(movedResponse.status(),200,await movedResponse.text());
+  const [,start,end]=preview.label.match(/U(\d+)–U(\d+)/).map(Number);
+  const moved=await persisted(page,s=>deviceById(s,id).rackSide==='right','Vertical Device drag');
+  await page.locator(rail('right')+' '+source).waitFor();
+  assert.equal(deviceById(moved,id).rackUStart,start);
+  assert.equal(deviceById(moved,id).rackUEnd,end);
+  assert.equal(deviceById(moved,id).rackUHeight,3);
+  assert.equal(deviceById(moved,id).location,record.location);
+  assert.equal(deviceById(moved,id).pduMountingOrientation,record.pduMountingOrientation);
+  assert.equal(moved.devices.filter(d=>d.id===id).length,1);
+  assert.deepEqual(moved.rackAccessories,before.rackAccessories);
+  assert.deepEqual(await central(),usage);
+  // A rejected persistence operation must restore the original Device placement.
+  const beforeFailure=savedRecords(await state(page)), saveRoute='**/api/devices/edit/save';
+  await page.route(saveRoute,route=>route.fulfill({status:500,contentType:'application/json',
+    body:JSON.stringify({error:'Fictional vertical Device save failure'})}));
+  try{
+    const cancelled=page.waitForResponse(r=>r.url()===address+'/api/devices/edit/cancel'&&r.request().method()==='POST');
+    await dragEquipment(page,source,rail('left'),false,true);
+    assert.equal((await cancelled).status(),200);
+    await page.waitForFunction(id=>appState.devices.find(d=>d.id===id).rackSide==='right',id);
+    assert.deepEqual(savedRecords(await state(page)),beforeFailure);
+    assert.equal(await page.locator(rail('right')+' '+source).count(),1);
+    assert.deepEqual(await central(),usage);
+  }finally{await page.unroute(saveRoute);}
+  console.log('#573 vertical PDU drag: occupied rail rejection, persisted opposite-side move, exact preview range, failed-save rollback, unchanged accessory count and central capacity passed.');
 }
 
 async function checkRackNavigation(page, rackId) {
@@ -800,6 +857,7 @@ module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}
 if (require.main === module) {
   run(checkRacks, {profile: 'placement'})
     .then(() => run(checkRackLayout))
+    .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
     .catch(error => {console.error(error); process.exitCode = 1;});
 }
 
