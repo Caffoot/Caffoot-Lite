@@ -1,8 +1,10 @@
 # Development Handover
 
+Use [Development Status](../development-guide/Development-Status.md) for active release work and readiness evidence.
+
 The [v2.3.0 historical preparation record](../historical/development-handovers/v2.3.0.md) links the application and guide evidence, verification limits, and separate release and website gates.
 
-The [v2.2.2 historical acceptance record](../historical/development-handovers/v2.2.2.md) records the accepted preparation and remaining release gates. No next development handover is active. Earlier acceptance records remain unchanged.
+The [v2.2.2 historical acceptance record](../historical/development-handovers/v2.2.2.md) records the accepted preparation and remaining release gates. Earlier acceptance records remain unchanged.
 
 The [v2.2.1 historical acceptance record](../historical/development-handovers/v2.2.1.md) preserves the completed checkpoints and their historical gates. v2.2.1 was published; see [current status](../development-guide/Development-Status.md) and the [approved publication record](https://github.com/Caffoot/Caffoot-Lite/pull/528#issuecomment-7350692732).
 

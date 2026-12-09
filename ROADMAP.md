@@ -94,9 +94,9 @@ The Customer Workspace is provisionally next after Sales, Engineering and Techni
 | v2.5.2 | Purchase Orders, with Goods In designed separately | [#370](https://github.com/Caffoot/Caffoot-Lite/issues/370) |
 | v2.5.3 | Product testing and inspection linked to a product or job | [#434](https://github.com/Caffoot/Caffoot-Lite/issues/434), [#433](https://github.com/Caffoot/Caffoot-Lite/issues/433) |
 | v2.5.4 | Planned machinery servicing | [#353](https://github.com/Caffoot/Caffoot-Lite/issues/353) |
-| Later v2.5.x | Separate Goods In and customer quotations or orders increments | [#370](https://github.com/Caffoot/Caffoot-Lite/issues/370), [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432) |
+| Later v2.5.x | Goods In, separate from Supplier Quotations and Purchase Orders | [#370](https://github.com/Caffoot/Caffoot-Lite/issues/370) |
 
-Keep customer and supplier quotations distinct. Reuse relevant receipt safeguards without duplicating IT stock workflows. Start with practical job tracking rather than a full Production ERP or accounting suite.
+The first Customer Quotations delivery remains in v2.3.1 ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)). Keep it distinct from Supplier Quotations. Any later customer orders or quotation enhancements are provisional and require separate approval. Reuse relevant receipt safeguards without duplicating IT stock workflows. Start with practical job tracking rather than a full Production ERP or accounting suite.
 
 #### 05 — Business Intelligence & People (v2.6.x)
 

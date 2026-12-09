@@ -16,7 +16,7 @@ Keep `main` as the only permanent stable branch. Each agreed application release
 
 *Example: one temporary development branch per release, merged only following approval. The issue numbers illustrate the planned v2.3.0 grouping.*
 
-For v2.3.0, retain the following agreed branch procedure. From v2.3.1 onwards follow the [eight-stage application release procedure](#application-release-procedure-from-v231-onwards) below.
+v2.3.0 followed the branch procedure below, retained as a historical reference. From v2.3.1 onwards follow the [eight-stage application release procedure](#application-release-procedure-from-v231-onwards) below.
 
 1. Open one consolidated draft pull request from the release branch into `main`. Record each feature's agreed design and acceptance in its existing GitHub issue.
 2. Complete each approved feature, related documentation and affected tests on the same branch. Commit and push coherent checkpoints. Reuse valid test results; do not repeat checks without a technical reason.
@@ -29,7 +29,7 @@ Approved standalone documentation-only changes may use temporary task branches, 
 
 ## Application Release Procedure From v2.3.1 Onwards
 
-This is the authoritative sequence for application releases from v2.3.1 onwards, implementing the mandatory repository-readiness rule in [AGENTS.md](../../AGENTS.md#development). Complete v2.3.0 using its already agreed procedure. The existing security-fix route, protected-main controls, publication safeguards and separate owner approvals remain in force. The shared verifier supports central development status and prepared public installation examples from v2.3.1 onwards. Do not weaken strict publication checks.
+This is the authoritative sequence for application releases from v2.3.1 onwards, implementing the mandatory repository-readiness rule in [AGENTS.md](../../AGENTS.md#development). The existing security-fix route, protected-main controls, publication safeguards and separate owner approvals remain in force. The shared verifier supports central development status and prepared public installation examples from v2.3.1 onwards. Do not weaken strict publication checks.
 
 ### 1. Repository Preparation
 
