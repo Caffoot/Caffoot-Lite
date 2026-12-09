@@ -446,8 +446,10 @@ class ServiceDeskTests(unittest.TestCase):
                 dict(operationId=uuid4().hex, stockItemId=item['id'], version=item['version'],
                      quantity=1 if individual else 2, recipientKind='staff', recipientId=staff,
                      issuedOn=today, note='Issued', **({'stockUnitIds':[unit]} if individual else {})))
+            issue_key = 'stockUnitId' if individual else 'stockItemId'
+            issue_identity = unit if individual else item['id']
             issue = next(x for x in read_assignments(self.database, self.owner, staff_id=staff)['assetCurrent']
-                         if x['stockItemId']==item['id'])
+                         if x[issue_key] == issue_identity)
             self.assertEqual(issue['specification']['category'], category)
             self.assertEqual(issue['outstanding'], 1 if individual else 2)
             payload = dict(self.payload, equipmentKind='stockUnit' if individual else 'stockItem',
