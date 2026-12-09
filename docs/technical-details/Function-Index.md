@@ -2,7 +2,7 @@
 
 ## Movement History, Rack Scrolling And Switch PoE Definitions — v2.3.1
 
-This focused addition records the affected named entry points for Steve's approved #487/#562/#571 batch in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568). The 13 definitions below are checked against implementation [`cb5093d`](https://github.com/Caffoot/Caffoot-Lite/commit/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0), directly on baseline `8b4939d81581098b0e37ff49801db1f964a910e0`. Earlier pinned snapshots remain unchanged. Source positions are navigation references, not verification results; see [implementation ownership and compatibility](Function-and-Code-Reference.md#switch-poe-device-movement-tables-and-rack-scrolling--v231).
+This focused addition records the affected named entry points for Steve's approved #487/#562/#571 batch in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568). The 13 definitions below use implementation [`cb5093d`](https://github.com/Caffoot/Caffoot-Lite/commit/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0), directly on baseline `8b4939d81581098b0e37ff49801db1f964a910e0`. The JavaScript definitions remain at that checkpoint; the three backend links use the final direct-API type guard at [`130e041`](https://github.com/Caffoot/Caffoot-Lite/commit/130e041eb703ad3f370312f02050f7a01733b45a), with the same checked definition positions. Earlier pinned snapshots remain unchanged. Source positions are navigation references, not verification results; see [implementation ownership and compatibility](Function-and-Code-Reference.md#switch-poe-device-movement-tables-and-rack-scrolling--v231).
 
 | Source | Definition | Line : Column |
 | --- | --- | --- |
@@ -16,9 +16,9 @@ This focused addition records the affected named entry points for Steve's approv
 | [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0/interface/application.js#L7241) | `captureDeviceDetailFieldValues` | 7241 : 9 |
 | [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0/interface/application.js#L8176) | `findObsoleteDeviceFieldsForTypeChange` | 8176 : 9 |
 | [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0/interface/application.js#L9559) | `renderRackViewPreservingScrollPosition` | 9559 : 9 |
-| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0/backend/device_saves.py#L45) | `validate_device_poe` | 45 : 1 |
-| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0/backend/device_saves.py#L248) | `save_reserved_device` | 248 : 1 |
-| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0/backend/device_saves.py#L415) | `create_device_in_transaction` | 415 : 1 |
+| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/130e041eb703ad3f370312f02050f7a01733b45a/backend/device_saves.py#L45) | `validate_device_poe` | 45 : 1 |
+| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/130e041eb703ad3f370312f02050f7a01733b45a/backend/device_saves.py#L248) | `save_reserved_device` | 248 : 1 |
+| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/130e041eb703ad3f370312f02050f7a01733b45a/backend/device_saves.py#L415) | `create_device_in_transaction` | 415 : 1 |
 
 ## Device Editor Storage And Software Definitions — v2.3.1
 
