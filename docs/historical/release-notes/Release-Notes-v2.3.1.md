@@ -4,7 +4,9 @@ See [Development Status](../../development-guide/Development-Status.md) for curr
 
 ## What's Changed
 
-v2.3.1 consolidates the existing IT platform. Its scope includes reserved account names ([#307](https://github.com/Caffoot/Caffoot-Lite/issues/307)), Audit Trail coverage ([#339](https://github.com/Caffoot/Caffoot-Lite/issues/339)), General Improvements and public website reconciliation ([#566](https://github.com/Caffoot/Caffoot-Lite/issues/566)) as a separate release step. The initial Sales & CRM delivery ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)) [moves to v2.4.0, Milestone 03](https://github.com/Caffoot/Caffoot-Lite/issues/432#issuecomment-7549895198); it is not part of v2.3.1.
+v2.3.1 consolidates the existing IT platform. Its scope includes reserved account names ([#307](https://github.com/Caffoot/Caffoot-Lite/issues/307)), Audit Trail coverage ([#339](https://github.com/Caffoot/Caffoot-Lite/issues/339)), General Improvements and mandatory website reconciliation ([#566](https://github.com/Caffoot/Caffoot-Lite/issues/566)) as a separate release step. The initial Sales & CRM delivery ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)) [moves to v2.4.0, Milestone 03](https://github.com/Caffoot/Caffoot-Lite/issues/432#issuecomment-7549895198); it is not part of v2.3.1.
+
+The [approved Milestone 02 plan](../../../ROADMAP.md#provisional-milestone-02-release-plan) also schedules DHCP reservations and status presentation ([#572](https://github.com/Caffoot/Caffoot-Lite/issues/572)), subject to detailed design approval, and lists conditional refinements. These are planned, not delivered changes.
 
 ### Device Movements, Rack Elevations And Physical Network PoE
 
