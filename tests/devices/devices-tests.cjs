@@ -875,7 +875,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await page.locator('#dev-rack-id').inputValue(), '');
 }
 
-async function checkSwitchPoe({page,context,address}) {
+async function checkSwitchPoe({page,context,address,python,tmp}) {
   const save=async()=>{
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
     await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -967,8 +967,19 @@ async function checkSwitchPoe({page,context,address}) {
   }
   for(const total of [null,0]) {
     const legacy={...record,id:'legacy-total-'+String(total),name:'Fictional Legacy Total '+String(total),typeDetails:{portCount:total}};
-    const response=await context.request.post(address+'/api/devices/create',{headers,data:{record:legacy}});
+    // New invalid totals are rejected. Seed the historical value directly in
+    // the disposable SQLite fixture, then exercise the real editor/save path.
+    const rejected=await context.request.post(address+'/api/devices/create',{headers,data:{record:legacy}});
+    assert.equal(rejected.status(),400,await rejected.text());
+    const response=await context.request.post(address+'/api/devices/create',{headers,data:{record:{...legacy,typeDetails:{}}}});
     assert.equal(response.status(),200,await response.text());
+    python(`
+import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    record = json.loads(db.execute("SELECT record_json FROM inventory_devices WHERE id=?", (sys.argv[2],)).fetchone()[0])
+    record["typeDetails"]["portCount"] = json.loads(sys.argv[3])
+    db.execute("UPDATE inventory_devices SET record_json=? WHERE id=?", (json.dumps(record), sys.argv[2]))
+`,[path.join(tmp,'inventory.sqlite3'),legacy.id,JSON.stringify(total)]);
     await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
     await open(legacy.id);
     assert.equal(await page.locator('#device-detail-portCount').inputValue(),total===null?'':'0');

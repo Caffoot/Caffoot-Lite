@@ -211,7 +211,19 @@ async function checkStock({page, context, address}) {
   assert.ok(device);assert.equal(device.dhcpReservation,true);assert.equal(device.primaryIp,'10.0.10.105');
   assert.equal(registered.ipAllocations[device.primaryIp].deviceId,device.id);
   assert.equal(registered.ipAllocations[device.primaryIp].status,'DHCP Reservation');
-  assert.equal((await stock()).items.find(row=>row.id===workstation.id).balances.readyToIssue,0);
+  // Registration transfers unregistered quantity to one canonical held Ready
+  // Device; it is not a physical issue. The aggregate Ready count stays unchanged.
+  const registeredItem=(await stock()).items.find(row=>row.id===workstation.id);
+  assert.equal(registeredItem.quantityStateBalances.ready,0);
+  assert.equal(registeredItem.balances.readyToIssue,1);
+  assert.equal(registeredItem.balances.physicallyHeld,workstation.balances.physicallyHeld);
+  assert.equal(registeredItem.units.length,1);
+  assert.equal(registeredItem.units[0].deviceLinked,true);
+  assert.equal(registeredItem.units[0].ready,true);
+  assert.equal(registeredItem.units[0].held,true);
+  const sources=await context.request.get(address+'/api/it-assets/device-sources');
+  assert.equal(sources.status(),200,await sources.text());
+  assert.ok(!(await sources.json()).sources.some(source=>source.id===workstation.id));
 }
 
 async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {

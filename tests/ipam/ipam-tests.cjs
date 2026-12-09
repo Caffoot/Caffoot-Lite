@@ -224,8 +224,14 @@ async function checkIpam(session) {
   assert.deepEqual((await state(page)).subnets.find(item => item.id === emptySubnet.id), newerSubnet);
 
   await deleteButton.click();
+  // Wait for this specific server rejection and completed review refresh,
+  // not the earlier stale-save message. Escape is deliberately ignored during saving.
+  const deletionRejected=page.waitForResponse(response=>response.url()===address+'/api/ipam/subnets/delete'&&response.request().method()==='POST');
   await confirmation.click();
-  await page.waitForFunction(() => document.querySelector('#toast-message').textContent.includes('records changed'));
+  assert.equal((await deletionRejected).status(),409);
+  await page.waitForFunction(()=>subnetDeletionReview&&!subnetDeletionReview.saving&&
+    document.querySelector('#toast-message').textContent.includes('Please review the subnet again.'));
+  assert.match(await page.locator('#toast-message').textContent(),/records changed/);
   assert.ok(await confirmation.isVisible());
   assert.ok(await confirmation.isDisabled());
   assert.deepEqual((await state(page)).subnets.find(item => item.id === emptySubnet.id), newerSubnet);
