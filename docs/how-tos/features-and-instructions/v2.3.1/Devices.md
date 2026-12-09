@@ -319,6 +319,14 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 All four supported physical types use the same port-count choices, PoE rules and derived Hardware Details. Router keeps its existing port choices and WAN connection field; physical Firewall adds the port total beside its existing network fields. Layer 3 Switch offers the port total and PoE controls without acquiring the other Switch hardware fields. Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewall does not gain the new physical port field; unrelated virtual detail fields remain recorded and existing virtual Router port behaviour is unchanged. When changing a new draft’s type or deployment, physical PoE fields are kept in the unsaved draft if you switch back, but are not added to an unsupported saved Device. Existing Devices retain their protected type and physical/virtual identity. The Audit Trail retains its existing Device update event; this feature does not add PoE field-level differences or per-port history. For missing controls, check physical/virtual deployment, Device type, feature availability and effective permission before creating another record. For example, a fictional physical branch Router can record 24 total ports and 8 PoE output ports (16 non-PoE); a physical Firewall with 8 ports and All Ports Support PoE shows 8 PoE and 0 non-PoE. A virtual version of either Device has no physical PoE editor.
 
+![Physical Router Hardware editor showing 24 ports, Some Ports Support PoE, an optional count of 8 and the existing WAN connection method.](../../../development-handovers/evidence/poe-physical-network/router-editor-light-1440.png)
+
+*This fictional Router supplies power on 8 of its 24 ports. The WAN connection method is recorded separately.*
+
+![Saved Hardware Details for a physical Firewall showing 8 total ports, All Ports Support PoE, 8 PoE ports and 0 non-PoE ports.](../../../development-handovers/evidence/poe-physical-network/firewall-details-light-1440.png)
+
+*All ports supply power on this fictional Firewall. Hardware Details calculates the two counts from the saved total and capability.*
+
 <a id="record-storage-zfs-pools-and-boot-drives"></a>
 
 ## Record Boot And Additional Storage

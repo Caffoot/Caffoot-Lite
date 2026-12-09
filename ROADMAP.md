@@ -49,7 +49,7 @@ The former [Milestone 09](https://github.com/Caffoot/Caffoot-Lite/milestone/28) 
 | Version | Release focus | GitHub issues |
 | --- | --- | --- |
 | v2.3.0 | Infrastructure & Technical Improvements | [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521), [#312](https://github.com/Caffoot/Caffoot-Lite/issues/312), [#554](https://github.com/Caffoot/Caffoot-Lite/issues/554), [#557](https://github.com/Caffoot/Caffoot-Lite/issues/557), [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535) (record DHCP-assigned devices), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (document subnet DHCP pools only) |
-| v2.3.1 | Sales & Customer Foundations; General Improvements | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432), [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307), [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339), [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566) (public website reconciliation and verification), [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487), [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562), [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) (Device storage form spacing), [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) (Device Software & Firmware layout and software/service entry), [#571](https://github.com/Caffoot/Caffoot-Lite/issues/571) (physical Switch, Layer 3 Switch, Router and Firewall PoE output capability) |
+| v2.3.1 | Infrastructure Consolidation & General Improvements | [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307), [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339), [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566) (public website reconciliation and verification), [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487), [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562), [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) (Device storage form spacing), [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) (Device Software & Firmware layout and software/service entry), [#571](https://github.com/Caffoot/Caffoot-Lite/issues/571) (physical Switch, Layer 3 Switch, Router and Firewall PoE output capability) |
 | v2.3.2 | Advanced Networking | [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (remaining DNS/DHCP server documentation and honeypot proposals), [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291), [#558](https://github.com/Caffoot/Caffoot-Lite/issues/558) |
 | v2.3.3 | General Improvements | [#473](https://github.com/Caffoot/Caffoot-Lite/issues/473), [#502](https://github.com/Caffoot/Caffoot-Lite/issues/502), [#474](https://github.com/Caffoot/Caffoot-Lite/issues/474), [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) (provisional) |
 | v2.3.4 | Everyday Productivity | [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289), [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) |
@@ -63,7 +63,7 @@ For **v2.3.0**, Device mounting improvements ([#554](https://github.com/Caffoot/
 
 ### Customer and Departmental Work
 
-Steve approved the v2.3.1 Sales scope ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)): Customers, multiple customer locations, Contacts, Opportunities, Sales Activities, Customer Quotations and an actionable Sales Pipeline dashboard. A later customer workspace could let external account holders raise sales enquiries, quality complaints and product technical support requests. Requests would go to the appropriate department, with external customers kept separate from internal business information.
+[Steve approved moving the first Sales & CRM delivery to v2.4.0, Milestone 03](https://github.com/Caffoot/Caffoot-Lite/issues/432#issuecomment-7549895198). The agreed scope is unchanged: Customers, multiple customer locations, Contacts, Opportunities, Sales Activities, Customer Quotations and an actionable Sales Pipeline dashboard. Milestone 02 focuses on consolidating the existing IT platform and completing approved infrastructure work. Detailed CRM design and implementation require separate approval. A later customer workspace could let external account holders raise sales enquiries, quality complaints and product technical support requests. Requests would go to the appropriate department, with external customers kept separate from internal business information.
 
 [Broader departmental work](https://github.com/Caffoot/Caffoot-Lite/issues/353) and [Technical & Quality](https://github.com/Caffoot/Caffoot-Lite/issues/434) are examples of how the system could grow across departments. These are planning directions only; the detailed designs, access safeguards and implementation require separate approval.
 
@@ -75,7 +75,7 @@ These groups are for discussion, not delivery commitments. Later work can move o
 
 | Version | Provisional focus | GitHub issues |
 | --- | --- | --- |
-| v2.4.0 | Further Sales work building on the v2.3.1 Sales and Customer foundations | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432) |
+| v2.4.0 | Initial Sales & CRM delivery (full agreed first-release scope above) | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432) |
 | v2.4.1 | Engineering and Facilities requests and repair history | [#353](https://github.com/Caffoot/Caffoot-Lite/issues/353) |
 | v2.4.2 | Internal Technical & Quality intake and investigation | [#434](https://github.com/Caffoot/Caffoot-Lite/issues/434) |
 | v2.4.3 | External Customer Workspace, subject to security acceptance | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432), [#434](https://github.com/Caffoot/Caffoot-Lite/issues/434) |
@@ -96,7 +96,7 @@ The Customer Workspace is provisionally next after Sales, Engineering and Techni
 | v2.5.4 | Planned machinery servicing | [#353](https://github.com/Caffoot/Caffoot-Lite/issues/353) |
 | Later v2.5.x | Goods In, separate from Supplier Quotations and Purchase Orders | [#370](https://github.com/Caffoot/Caffoot-Lite/issues/370) |
 
-The first Customer Quotations delivery remains in v2.3.1 ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)). Keep it distinct from Supplier Quotations. Any later customer orders or quotation enhancements are provisional and require separate approval. Reuse relevant receipt safeguards without duplicating IT stock workflows. Start with practical job tracking rather than a full Production ERP or accounting suite.
+The first Customer Quotations delivery is planned for v2.4.0 ([#432](https://github.com/Caffoot/Caffoot-Lite/issues/432)). Keep it distinct from Supplier Quotations. Any later customer orders or quotation enhancements are provisional and require separate approval. Reuse relevant receipt safeguards without duplicating IT stock workflows. Start with practical job tracking rather than a full Production ERP or accounting suite.
 
 #### 05 — Business Intelligence & People (v2.6.x)
 

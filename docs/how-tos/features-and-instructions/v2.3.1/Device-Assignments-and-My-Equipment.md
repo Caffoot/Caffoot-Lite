@@ -119,6 +119,14 @@ Device Details → **Assigned To → Assignment History** keeps **Physical Assig
 
 On a narrow screen, scroll the movement table horizontally. Keyboard users can focus the named table region and use the arrow keys to reach overflow. Viewing requires the existing independent Devices and IT Assets access for their respective information; Read access does not add assignment or stock-editing actions. Hidden movements are not proof that equipment has no history. The Staff Details history keeps its existing presentation.
 
+![Device Assigned To tab showing a separate five-column Equipment Movement History table with a former Device name on the registration row.](../../../development-handovers/evidence/history-racks-poe/after-history-device-light-1440.png)
+
+*The current heading is Fictional History Laptop. Its older registration row still shows History Laptop, the name recorded at the time.*
+
+![Returned Device with no current holder and separate Equipment Prepared and Equipment Returned rows in Equipment Movement History.](../../../development-handovers/evidence/history-racks-poe/after-physical-history-light-1440.png)
+
+*This returned Device is unassigned, but its preparation and return are still recorded.*
+
 Staff Details shows a person's current equipment and corresponding history. Department Details → Equipment shows each Device shared with that Department, plus any outstanding IT Assets issued to it. Staff personal assignments remain in Staff Details. With independent IT Assets access, genuine stock movements appear alongside the original relationships. Hidden stock information must not be interpreted as an absence of stock history.
 
 Devices with assignment history are protected against ordinary deletion and inventory replacements that would remove those relationships. The administrator’s separate Clean Start operation clears those records and their history along with the rest of the operational data. [Clean Start](Service-Desk-Administration.md#clear-operational-data-with-clean-start)

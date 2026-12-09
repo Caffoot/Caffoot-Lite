@@ -41,6 +41,10 @@ The elevation grows naturally up to the available viewport height, leaving a sma
 
 Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
+![Full-page front rack elevation of a fictional 18U cabinet showing U18 through U1 alongside capacity and available-position controls.](../../../development-handovers/evidence/history-racks-poe/after-rack-18u-light-1440.png)
+
+*Full-page view of an 18U cabinet. On a shorter screen, scroll within the elevation to reach the lower units.*
+
 **Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. A 12U rack has 12 physical U and 24 face-U; 3U occupied at the same height on each face is 3 occupied numbered U in the inventory card and 6 occupied face-U in the combined figure. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
 
 ![Read-only Rack Inventory with Training Rack, its 12U height, Training Equipment Room, 5 occupied numbered U, two mounted Devices and four accessories.](../v2.2/screenshots/batch-7a/racks-inventory.png)
