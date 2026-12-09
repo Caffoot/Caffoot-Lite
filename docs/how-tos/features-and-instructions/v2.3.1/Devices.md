@@ -294,6 +294,31 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 <a id="record-storage-zfs-pools-and-boot-drives"></a>
 
+## Record Switch Ports And PoE
+
+Power over Ethernet (**PoE**) lets a network port supply power to compatible equipment through its network cable. These fields document known hardware capability; they do not configure the switch, discover connected equipment or measure power use.
+
+Before starting, enable Devices and obtain **Devices Edit** to add, duplicate or edit a Device. **Devices Read** is enough to view saved information. Existing Rack/IPAM permissions still apply to any mounting or address changes made in the same form.
+
+1. Open **Devices → Add Device**, or open an existing Device's **Details → Edit Device**. For a new physical Device, choose **Switch** or **Layer 3 Switch** on **General**. Existing Devices keep their protected type.
+2. Open **Hardware**. Record **Number of ports** if known. The standard choices are **4, 8, 12, 16, 24 and 48**. A previously recorded nonstandard total remains selectable; opening the form does not replace it. An unknown total can remain unrecorded.
+3. Select **PoE Support** immediately after the total. Use the table below to describe capability accurately.
+4. For **Some Ports Support PoE**, optionally enter **Number of PoE Ports (Optional)**. Leave it blank if unknown. An entered value must be a positive whole number strictly below a known positive whole total. For example, a fictional 24-port switch with 8 PoE ports has 16 non-PoE ports. A partial count of 24 on that switch is invalid; choose **All Ports Support PoE** if every port supports PoE.
+5. Complete the other required Device fields and select **Save Device**. Reopen **Device Details → Hardware** to check **PoE Support**, **Number of PoE Ports**, and **Number of Non-PoE Ports** where both counts are known. These displayed counts are calculated from the recorded capability and total; they are not separate fields to maintain.
+
+| PoE Support | What To Record | Device Details |
+| --- | --- | --- |
+| Not Recorded | Default when capability is unknown | Capability and PoE count show Not Recorded; unknown is not treated as zero. |
+| No PoE Ports | No port supports PoE | PoE count is 0. A known total also supplies the non-PoE count. |
+| All Ports Support PoE | Every port supports PoE | A known total supplies the PoE count and 0 non-PoE ports. Without a total, capability remains recorded and the PoE count shows Not Recorded. |
+| Some Ports Support PoE | Only part of the switch supports PoE | The optional count is shown only here. Without that count, the counts remain Not Recorded, even if the total is known. |
+
+Changing the total never silently reduces a recorded PoE count. Correct an invalid combination when field feedback appears, or leave an unknown partial count blank. Negative, fractional, zero and excessively large counts are rejected. A count cannot be recorded without a valid known total.
+
+Changing away from **Some Ports Support PoE** hides the optional count. Switching back before saving restores your draft count. **Save Device** removes an obsolete count when another capability is selected. Close the editor and choose **Discard Changes** to keep the saved record. A duplicate starts a separate Device draft with the recorded capability; provide a unique name and check all other fields before saving. The source Device is unchanged.
+
+Layer 3 Switch offers the port total and PoE controls without acquiring the other Switch hardware fields. Other Device types do not offer PoE controls. Existing unrelated details and type-change history keep their established behaviour. The Audit Trail retains its existing Device update event; this feature does not add PoE field-level differences or per-port history. For missing controls, check Device type, feature availability and effective permission before creating another record.
+
 ## Record Boot And Additional Storage
 
 On **Add Device** or **Edit Device**, open **Hardware**. Physical Servers and Workstation PCs share **Boot Storage** and **Additional Storage**. Laptops offer Boot Storage only; NAS and virtual machines retain their existing fields. Both sections are optional.

@@ -37,6 +37,10 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 5. Read **Available U Positions** for uninterrupted ranges on the selected face, and **Other Side** for opposite-face equipment. Total free units can be spread into several gaps; a 4U item needs four consecutive units on one face.
 6. Use **Rack Accessories** from the section's main tabs to browse accessories in their owning rack, including vertical 0U items.
 
+The elevation grows naturally up to the available viewport height, leaving a small margin. A short cabinet that fits has no internal overflow. Taller cabinets keep one scrollable elevation region, while the surrounding page still scrolls to its controls. An 18U cabinet can fit on a larger desktop display; small screens may still need elevation scrolling. Each U retains its 40-pixel scale, and front/rear equipment and 0U side rails retain their proportions.
+
+Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
+
 **Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. A 12U rack has 12 physical U and 24 face-U; 3U occupied at the same height on each face is 3 occupied numbered U in the inventory card and 6 occupied face-U in the combined figure. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
 
 ![Read-only Rack Inventory with Training Rack, its 12U height, Training Equipment Room, 5 occupied numbered U, two mounted Devices and four accessories.](../v2.2/screenshots/batch-7a/racks-inventory.png)
