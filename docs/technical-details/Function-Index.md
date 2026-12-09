@@ -1,5 +1,23 @@
 # Caffoot Lite — Function Index
 
+## Physical Router And Firewall PoE Extension — v2.3.1
+
+Steve's [revised #571 approval](https://github.com/Caffoot/Caffoot-Lite/issues/571#issuecomment-7549287657) extends the shared fields to four physical network types and restores generic field behaviour outside that scope, following [Alan's review](https://github.com/Caffoot/Caffoot-Lite/pull/568#issuecomment-7549208742). These 11 affected definitions are checked and pinned to [`1f1b7b4`](https://github.com/Caffoot/Caffoot-Lite/commit/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3), from follow-up baseline `8bc84eb8c598f1c21c81fea4e4b59cca74870a94`. Earlier snapshots below remain unchanged. See [physical scope, persistence and compatibility](Function-and-Code-Reference.md#physical-network-poe-device-movement-tables-and-rack-scrolling--v231); source positions are navigation references, not test results.
+
+| Source | Definition | Line : Column |
+| --- | --- | --- |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L6094) | `supportsPhysicalDevicePoe` | 6094 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L6097) | `getDetailFieldsForDeviceType` | 6097 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L6636) | `renderDeviceDetailFields` | 6636 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L6666) | `devicePoeDetailRows` | 6666 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L6678) | `prepareDevicePoeDetails` | 6678 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L7251) | `captureDeviceDetailFieldValues` | 7251 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L5416) | `buildDeviceDetailRows` | 5416 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/interface/application.js#L8186) | `findObsoleteDeviceFieldsForTypeChange` | 8186 : 9 |
+| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/backend/device_saves.py#L45) | `validate_device_poe` | 45 : 1 |
+| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/backend/device_saves.py#L254) | `save_reserved_device` | 254 : 1 |
+| [backend/device_saves.py](https://github.com/Caffoot/Caffoot-Lite/blob/1f1b7b496ff2b1a461f737d4fd07894caa4b17d3/backend/device_saves.py#L421) | `create_device_in_transaction` | 421 : 1 |
+
 ## Movement History, Rack Scrolling And Switch PoE Definitions — v2.3.1
 
 This focused addition records the affected named entry points for Steve's approved #487/#562/#571 batch in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568). The 13 definitions below use implementation [`cb5093d`](https://github.com/Caffoot/Caffoot-Lite/commit/cb5093dcacfbf23045ce58dd2c3e18771a7b96a0), directly on baseline `8b4939d81581098b0e37ff49801db1f964a910e0`. The JavaScript definitions remain at that checkpoint; the three backend links use the final direct-API type guard at [`130e041`](https://github.com/Caffoot/Caffoot-Lite/commit/130e041eb703ad3f370312f02050f7a01733b45a), with the same checked definition positions. Earlier pinned snapshots remain unchanged. Source positions are navigation references, not verification results; see [implementation ownership and compatibility](Function-and-Code-Reference.md#switch-poe-device-movement-tables-and-rack-scrolling--v231).
