@@ -190,6 +190,8 @@ A fresh database has no fixed/default administrator password and no public regis
 3. As part of separately authorised installation verification, recreate/restart using the **same** mount and settings, then check sign-in, HTTPS fingerprint and records remain. Recreating is not a backup. Do not run deletion or recovery rehearsals merely because this guide lists verification steps.
 4. Retain image identity, configuration and a protected complete off-host backup/recovery plan. [Backup, recovery and matching-image rollback](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation)
 
+Recording a [management network in IPAM](IPAM.md#worked-example-record-a-management-network) is optional and done after setup. It does not configure the Docker host's network, HTTPS address or port. Use the host and browser settings above independently of the inventory you record.
+
 ## Back Up And Maintain Your Installation
 
 Once Caffoot Lite is working, use the following guides with the actual container, image and data storage that you just configured:

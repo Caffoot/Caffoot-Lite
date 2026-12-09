@@ -6,7 +6,9 @@
 
 ## Understand The Records
 
-An **IP Address Block** optionally groups address space. An addressable **subnet** has a CIDR and name; new subnets also require an explicitly selected purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. LAN and Management need a usable gateway; VPN may omit one. Existing subnets without a purpose display **Not assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Assigned** and **Reserved** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
+An **IP Address Block** is an optional folder for IP ranges. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an address grid. You can use a subnet on its own or explicitly put it inside a larger block.
+
+New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. LAN and Management need a usable gateway; VPN may omit one. Existing subnets without a purpose display **Not assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Assigned** and **Reserved** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
 
 You need **IPAM Edit** to create/update networks or change independent address allocations. A Devices editor with only IPAM Read cannot alter a primary IP through the device form.
 
@@ -23,7 +25,7 @@ IP Address Management (IPAM) records planned address space and saved allocations
 3. Open **IP Addresses** and select the required network. Check its CIDR, VLAN, gateway and usable range before editing. Search by address or saved hostname and filter the status. A /24 has range controls; other supported prefixes use pages of up to 32 usable addresses. Search/status filters apply to the displayed range or page, so check the other pages if a record seems missing.
 4. Use **Next Available: [address]** to open the suggested address, when one is offered. This suggestion does not reserve it. Another editor may use it before you save.
 
-**CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. A parent **IP Address Block** organises ranges and has no address cards, gateway or VLAN of its own.
+**CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Pick **Subnet / Network** if you want to record individual IPs; pick **IP Address Block** only if you want to group networks.
 
 ![Manage Subnets listing Lab Network 192.0.2.0/24 with VLAN 50 and Training Review Network 198.51.100.0/26 without a VLAN.](../v2.2/screenshots/batch-7a/ipam-manage-subnets.png)
 
@@ -82,13 +84,33 @@ Consider this fictional documentation example; substitute your approved real net
 3. Explicitly select **LAN**, **Management** or **VPN**. New records have no preselected purpose.
 4. Leave **VLAN ID** empty if unassigned, or enter 1–4094. Do not enter 0 to mean unassigned.
 5. Supply a usable **Gateway IP** within the subnet for LAN/Management. VPN can leave this empty; an entered VPN gateway must meet the same address checks.
-6. Optionally choose an **IP Address Block** and write a **Description**. Select **Save Subnet**, then use **Browse IP Addresses** to check its CIDR, name, purpose, VLAN, gateway and usable range. **Cancel** abandons the unsaved form; a validation error leaves it open for correction.
+6. Leave **IP Address Block** at **None (Top Level)** for this standalone example. Optionally add a **Description**, then choose **Save Subnet**. Find **Lab Network** under **Unassigned Networks** and use **Browse IP Addresses** to check its CIDR, purpose, VLAN, gateway and usable range. **Cancel** abandons the unsaved form; a validation error leaves it open for correction.
 
-To create an organisational parent instead, select **IP Address Block** in the same form. A block has no gateway/VLAN and does not allocate addresses to devices; create addressable child subnets as needed. Enter an aligned block CIDR and **IP Address Block Name**, optionally a parent block and Description, then **Save IP Address Block**. For example, `198.51.100.0/24` can contain smaller /26 child networks. A child must be strictly smaller than and contained by its parent. Blocks remain optional. Disabled **Reserved range (coming next)** and **Loopback /32 (coming next)** are not available workflows.
+To create an organisational parent instead, select **IP Address Block** in the same form. A block has no gateway/VLAN and does not allocate addresses to devices; create addressable child subnets as needed. Enter an aligned block CIDR and **IP Address Block Name**, optionally a parent block and Description, then **Save IP Address Block**. A child must fit entirely inside a larger block; see [Fix A Subnet Containment Error](#fix-a-subnet-containment-error). Blocks remain optional. Disabled **Reserved range (coming next)** and **Loopback /32 (coming next)** are not available workflows.
 
 ![Add Single Subnet form for Training Expansion, 203.0.113.64/26, LAN purpose, gateway 203.0.113.65 and optional VLAN and block fields.](../v2.2/screenshots/batch-7a/ipam-single-subnet-form.png)
 
 *Add Single Subnet requires an explicit purpose and a usable LAN gateway. This is an unsaved draft.*
+
+## Worked Example: Record A Management Network
+
+Use a separate subnet record if your organisation already has a network for managing switches, access points or other infrastructure. This records the network and its addresses in Caffoot Lite; it does not create the VLAN, configure the gateway or change the equipment.
+
+1. In **Manage Subnets → Add Single Subnet**, choose **Subnet / Network**. For this fictional example, enter **203.0.113.64/27** as **Subnet CIDR** and **Training Management** as **Subnet Name**.
+2. Set the purpose to **Management** and **Gateway IP** to **203.0.113.65**. Enter a **VLAN ID** only if the actual network plan specifies one. Leave **IP Address Block** at **None (Top Level)**.
+3. Choose **Save Subnet**. Under **Unassigned Networks**, select **Browse IP Addresses** for Training Management. A /27 has 32 addresses here: `203.0.113.64` is the network address and `203.0.113.95` is the broadcast address. The 30 usable host addresses run from `203.0.113.65` to `203.0.113.94`; the gateway at `.65` is already protected.
+
+For an individual switch address, continue to [Give An Address To A Device](#give-an-address-to-a-device). Use the real network's CIDR, gateway and available address in your own inventory, not these documentation examples.
+
+## Fix A Subnet Containment Error
+
+If the form says the subnet must be **strictly inside** the selected Address Block, check both CIDRs. The entire subnet, including network and broadcast boundaries, must fit in the block, and the block must cover more addresses than the subnet.
+
+- **Fits:** `203.0.113.64/27` fits inside `203.0.113.0/24`.
+- **Does not fit:** `203.0.113.128/26` is a larger range than a /27, but in a different part of the /24. It cannot be the parent of `203.0.113.64/27`.
+- **Same size:** A block with exactly the same `203.0.113.64/27` range cannot be its parent. The same CIDR cannot be saved twice.
+
+Choose a containing block or set **IP Address Block** to **None (Top Level)** if no grouping is needed. Clearing the parent does not waive overlap or duplicate checks. A standalone subnet may sit entirely inside a broader block without being linked to it; it cannot overlap another addressable subnet. If the CIDR is wrong, check the real network plan before correcting it. Do not widen the subnet, change its gateway or delete existing records merely to clear the error.
 
 ## Add Multiple Subnets
 
@@ -101,7 +123,7 @@ To create an organisational parent instead, select **IP Address Block** in the s
 
 For a small fictional example, generate two consecutive /26 networks starting at `198.51.100.0`: `198.51.100.0/26` and `198.51.100.64/26`. Name them *Training A* and *Training B*, explicitly choose LAN, and review first-usable gateways `.1` and `.65`. They may be standalone, or explicitly linked to the broader `198.51.100.0/24` block. This example creates 62 usable addresses per child, not 254.
 
-An Address Block can strictly contain an independent subnet without adopting it. The independent subnet keeps its saved parent absence, name, VLAN, allocations and devices, and appears under All / Standalone rather than that block's child filter. New children must avoid every existing network. Equal/partial overlaps, unrelated block overlaps and conflicting ownership remain rejected. Deleting or editing a block never adopts or deletes independent networks; explicitly linked children still protect a block from deletion.
+An Address Block can strictly contain an independent subnet without adopting it. The independent subnet keeps its saved parent absence, name, VLAN, allocations and devices, and appears under **Unassigned Networks** rather than under that block. New children must avoid every existing network. Equal/partial overlaps, unrelated block overlaps and conflicting ownership remain rejected. Deleting or editing a block never adopts or deletes independent networks; explicitly linked children still protect a block from deletion.
 
 The preview scrolls independently with Back/Cancel/Save visible, and rows stack on mobile. Fifty is the limit for **one operation**, not your installation: further batches into the same block are permitted when ranges and other rules are valid. Audit Trail reports the actual count while retaining the existing bounded detailed history.
 
@@ -135,9 +157,12 @@ On an independent, unassigned address, select **Reserved**, write why it is rese
 ## Give An Address To A Device
 
 1. Ensure Devices and IPAM are enabled. For new managed-IP Device creation, you need Devices Edit and IPAM Edit. Open **Devices → Add Device** or the saved Device's editor.
-2. On **Networking**, optionally filter by **IP Address Block**, then choose the subnet name and CIDR. The read-only **VLAN** comes from the subnet, or shows **Not assigned**. It cannot be overridden on a Device.
+2. On **Networking → Network Identity**, choose the subnet by name and CIDR. If it is missing, set **IP Address Block (Optional)** to **All Address Blocks / Standalone Subnets** to clear the filter. To see only standalone choices, select **Networks Without an IP Address Block**. A block groups the choices; you cannot assign an address from a block alone. The read-only **VLAN** comes from the selected subnet or shows **Not assigned**.
 3. Use **Choose an Available IP Address**, or enter the exact address in **Primary IP Address (Optional)**. Both set the same saved primary address. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
-4. Review any reservation for this same Device and all conflicts, complete the Device fields and select **Save Device**. Reopen Details and IPAM to verify the allocation and owner. Cancel/discard changes leaves both saved records unchanged.
+4. For the fictional Training Management subnet above, choose or enter **203.0.113.70** for **training-mgmt-switch-01**, provided the address is available and matches the switch's configuration. Do not choose the gateway, an address in the DHCP pool or someone else's allocation. Complete the other Device fields and choose **Save Device**.
+5. Reopen **Device Details → Network** and the subnet's **IP Addresses** grid. Check the saved subnet and that `.70` is **Assigned** to the Device. If you reserve that same Device IP, it shows **Reserved** instead. Cancelling or discarding unsaved changes leaves both saved records unchanged.
+
+Marking an address **Assigned** in **Configure IP** can record independent use; typing the Device's name there does not link the address to its Device record. Use the Device editor to make that link.
 
 A managed-IP change requires IPAM Edit even if started in Devices. The established IPAM-owned edit route does not grant permission to change unrelated Device properties. If IPAM is disabled or your account lacks IPAM Edit, existing managed addresses are protected; ordinary unrelated Device edits may still be saved. See [Devices](Devices.md) for its full editor, duplicate, protected identity and cancellation procedures.
 
@@ -250,7 +275,7 @@ The safety-check screen reports problems; it does not provide an automatic repai
 
 **Why can't I select an IP for a device?** Check that an addressable subnet exists, that the address belongs to it, and that the address isn't reserved or assigned incompatibly.
 
-**Why won't a subnet save?** Check valid CIDR/network address, required name/purpose, whether LAN/Management has a required usable gateway, optional VLAN range and overlap/duplicate rules. A selected block must contain the generated subnets.
+**Why won't a subnet save?** Check valid CIDR/network address, required name/purpose, whether LAN/Management has a required usable gateway, optional VLAN range and overlap/duplicate rules. If a block is selected, [check containment or choose no block](#fix-a-subnet-containment-error).
 
 **Why can't I edit from Devices?** Read rights in IPAM do not permit changing IP-related device fields.
 
