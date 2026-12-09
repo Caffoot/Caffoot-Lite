@@ -10,6 +10,8 @@
 
 Steve approved repository preparation for v2.3.1. The agreed scope is in the [roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan); v2.3.0 remains the published application and website baseline. The v2.3.1 image and release are not yet available. Verify both before promoting or using the installation examples.
 
+Steve approved scheduling [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487) (Device Assigned To movement history table) and [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562) (vertical space in Network Rack elevations) under General Improvements for v2.3.1. Both remain in Milestone 02. Detailed design and implementation require separate approval.
+
 Alan coordinates the separately approved release verifier changes. Application development starts only after Alan's technical review of the complete repository setup and Steve's explicit readiness approval. Final source and guide pins, release/registry checks, acceptance and website publication evidence belong to their later release stages.
 
 <a id="current-boundary--v230"></a>
