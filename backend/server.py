@@ -1,5 +1,6 @@
 """Caffoot Lite HTTPS routes for accounts, shared inventory and protected resources."""
 import json
+import logging
 import re
 import secrets
 import os
@@ -50,7 +51,7 @@ from .service_desk_settings import read_service_desk_settings, save_service_desk
 from .service_desk_reporting import read_service_desk_report, save_report_period
 from .service_desk_attachments import MAX_RETAINED_TICKET_BYTES, validate_ticket_attachments
 from .ipam_repair import apply_ipam_repairs
-from .audit_events import record_actor_event
+from .audit_events import record_actor_event, record_credential_observation
 from .account_email import (MAIL_REQUESTS, REQUEST_MESSAGE, issue_email_proof,
                             confirm_email_proof, queue_email, security_recipients,
                             notify_security_change, record_blocked_sign_in,
@@ -695,6 +696,11 @@ class Handler(BaseHTTPRequestHandler):
             peer, username = self.client_address[0], payload["username"]
             feedback = sign_in_throttle_feedback(peer, username)
             if feedback is not None:
+                try:
+                    with connect() as connection:
+                        record_blocked_sign_in(connection, peer, username, operation='required_mfa_blocked')
+                except sqlite3.Error:
+                    logging.getLogger(__name__).warning('Credential audit observation could not be stored')
                 self.respond(401, feedback)
                 return
             with connect() as connection:
@@ -715,8 +721,13 @@ class Handler(BaseHTTPRequestHandler):
                 except (PermissionError, ValueError):
                     THROTTLE.failed(peer, username)
                     feedback = sign_in_throttle_feedback(peer, username)
+                    if feedback is not None:
+                        record_blocked_sign_in(connection, peer, username, operation='required_mfa_blocked')
                     self.respond(401, feedback if feedback is not None else
                                  {"error": "invalid credentials or MFA request"})
+                    return
+                except sqlite3.Error:
+                    self.respond(503, {'error': 'database unavailable'})
                     return
             THROTTLE.succeeded(peer, username)
             notify_security_change(smtp_config_path(DB_PATH), recipients, database_path=DB_PATH)
@@ -731,6 +742,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != "/api/setup" and not THROTTLE.allowed(
                 self.client_address[0], payload["username"]
             ):
+                try:
+                    with connect() as connection:
+                        record_blocked_sign_in(connection, self.client_address[0], payload['username'], operation='setup_blocked')
+                except sqlite3.Error:
+                    logging.getLogger(__name__).warning('Credential audit observation could not be stored')
                 self.respond(400, {"error": "Invalid administrator credentials"})
                 return
             with connect() as connection:
@@ -749,6 +765,9 @@ class Handler(BaseHTTPRequestHandler):
                         ).fetchone()
                         if row is None or not verify_password(payload["password"], row[1]):
                             THROTTLE.failed(self.client_address[0], payload["username"])
+                            record_credential_observation(connection, 'setup_password_failed')
+                            if not THROTTLE.allowed(self.client_address[0], payload['username']):
+                                record_blocked_sign_in(connection, self.client_address[0], payload['username'], operation='setup_blocked')
                             raise ValueError("Invalid administrator credentials")
                         if self.path == "/api/setup/mfa-secret":
                             pending = connection.execute("SELECT mfa_secret FROM accounts WHERE id=? AND mfa_confirmed=0", (row[0],)).fetchone()
@@ -762,6 +781,8 @@ class Handler(BaseHTTPRequestHandler):
                                 confirm_admin_mfa(connection, row[0], payload.get("mfa_code"))
                             except ValueError:
                                 THROTTLE.failed(self.client_address[0], payload["username"])
+                                if not THROTTLE.allowed(self.client_address[0], payload['username']):
+                                    record_blocked_sign_in(connection, self.client_address[0], payload['username'], operation='setup_blocked')
                                 raise
                             THROTTLE.succeeded(self.client_address[0], payload["username"])
                             self.respond(200, {"status": "mfa enrolled"})
@@ -769,6 +790,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(400, {"error": str(exc)})
                 except sqlite3.IntegrityError:
                     self.respond(400, {"error": "administrator already exists"})
+                except sqlite3.Error:
+                    self.respond(503, {'error': 'database unavailable'})
             return
         try:
             with connect() as connection:
@@ -784,6 +807,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         except PasswordChangeRequired as exc:
             self.respond(200, {"status": "password change required", "proof": exc.proof})
+            return
+        except sqlite3.Error:
+            self.respond(503, {'error': 'database unavailable'})
             return
         if token is None:
             feedback = sign_in_throttle_feedback(self.client_address[0], payload["username"])
@@ -1715,6 +1741,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Current and new passwords required")
                     current_password = payload["currentPassword"]
                     new_password = payload["newPassword"]
+                    rejected_proof = False
                     connection.execute("BEGIN IMMEDIATE")
                     try:
                         # Recheck both the session and password after the writer lock:
@@ -1727,6 +1754,7 @@ class Handler(BaseHTTPRequestHandler):
                             "SELECT password_hash FROM accounts WHERE id=?", (actor,)
                         ).fetchone()
                         if row is None or not verify_password(current_password, row[0]):
+                            rejected_proof = row is not None
                             raise ValueError("Current password is incorrect")
                         replacement_hash = hash_password(new_password)
                         connection.execute(
@@ -1749,6 +1777,8 @@ class Handler(BaseHTTPRequestHandler):
                         connection.commit()
                     except BaseException:
                         connection.rollback()
+                        if rejected_proof:
+                            record_credential_observation(connection, 'password_change_failed', actor_id=actor, subject_id=actor)
                         raise
                     result = {"status": "password changed"}
                 elif self.path in ("/api/settings/email", "/api/settings/email/test"):
@@ -1903,6 +1933,8 @@ class Handler(BaseHTTPRequestHandler):
                 if private:
                     row = connection.execute("SELECT password_hash FROM accounts WHERE id=?", (actor,)).fetchone()
                     if not row or not verify_password(payload["password"], row[0]):
+                        if row:
+                            record_credential_observation(connection, 'email_verify_failed', actor_id=actor, subject_id=actor)
                         raise ValueError("Current credentials are invalid")
                 if requesting:
                     if not private:

@@ -17,7 +17,7 @@ import threading
 import time
 
 from .accounts import hash_password, verify_password
-from .audit_events import record_actor_event
+from .audit_events import record_actor_event, record_credential_observation
 from .email_template_catalogue import account_security_text
 from .email_templates import render_account_email
 from .login_throttle import LoginThrottle
@@ -190,6 +190,7 @@ def confirm_email_proof(connection, token, purpose, *, challenge_id, account_id=
             valid = hmac.compare_digest(candidate, digest)
         except ValueError:
             valid = False
+        verified_email_proof = valid
         if purpose == "recover":
             profile = connection.execute("SELECT email_verified FROM account_profiles WHERE account_id=?", (target,)).fetchone()
             policy = evaluate_role_policy(connection, target)
@@ -204,6 +205,9 @@ def confirm_email_proof(connection, token, purpose, *, challenge_id, account_id=
             if attempts + 1 >= MAX_CONFIRMATION_FAILURES or not email_attempts_remaining(connection, target, purpose, now):
                 connection.execute("DELETE FROM account_email_proofs WHERE account_id=? AND purpose=?", (target, purpose))
             connection.commit()
+            record_credential_observation(connection, 'email_verify_failed' if purpose == 'verify' else 'email_recovery_failed',
+                                          actor_id=account_id if purpose == 'verify' else None,
+                                          subject_id=target if purpose == 'verify' or verified_email_proof else None, now=now)
             raise ValueError("Invalid or expired confirmation")
         if purpose == "verify":
             connection.execute("UPDATE account_profiles SET email_verified=1 WHERE account_id=?", (target,))
@@ -299,10 +303,8 @@ _ALERT_LOCK = threading.Lock()
 _ALERTED_LOGINS = {}
 
 
-def record_blocked_sign_in(connection, peer, username, *, now=None):
+def record_blocked_sign_in(connection, peer, username, *, now=None, operation="sign_in_blocked"):
     """Record one blocked-attempt alert per peer/account window, without secrets."""
-    from datetime import datetime, timezone
-    import json
     now = time.monotonic() if now is None else now
     key = (peer, username.strip().casefold())
     with _ALERT_LOCK:
@@ -314,8 +316,5 @@ def record_blocked_sign_in(connection, peer, username, *, now=None):
         if len(_ALERTED_LOGINS) >= 4096:
             del _ALERTED_LOGINS[min(_ALERTED_LOGINS, key=_ALERTED_LOGINS.get)]
         _ALERTED_LOGINS[key] = now
-    event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-             "actor": "Unauthenticated", "outcome": "Blocked", "reason": "Repeated sign-in failures; temporary login throttle applied",
-             "changes": [{"kind": "Security", "action": "Blocked", "label": "Sign In", "fields": []}], "omitted": 0}
-    connection.execute("INSERT INTO inventory_change_history(record_json) VALUES(?)", (json.dumps(event),))
+    record_credential_observation(connection, operation)
     return True

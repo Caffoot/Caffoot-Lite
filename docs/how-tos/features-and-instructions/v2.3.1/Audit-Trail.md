@@ -101,17 +101,27 @@ Open **View Details**, then expand **Technical Details** to inspect **Original r
 ## Check Recording Coverage
 
 1. Open **Recording Coverage**. Read its retention and permission explanation. History has no automatic expiry and the Audit Trail offers no delete/purge control.
-2. Use the following recording limits. The account and security rows in the panel are labelled **In development**. These labels do not list every type of change that is already recorded.
+2. Use the following recording limits. **User and permission changes** and **Sign-in & MFA** are labelled **Recorded**. New events record the actor and outcome where known. Older records retain the information originally recorded.
 
    | Recorded Area | Scope And Limits |
    | --- | --- |
    | Inventory | Saved Device, IPAM, Rack/accessory and catalogue changes; supported imports, Clean Start and integrity repairs. Older events can lack actors or complete before/after values; large changes may retain a summary rather than every individual field. |
    | People And Access | Staff and Department changes, account creation and status changes, role and permission changes, and changes to employment and sign-in accounts. Access to private administration events is restricted. |
    | Equipment And Suppliers | Changes to equipment assignments and Department relationships, stock movements and corrections, Suppliers and equipment lifecycle records, subject to feature and equipment permissions. Some older records cannot be reliably linked to the same item throughout its history. |
-   | Settings And Security | Changes to calendars and categories, email template drafts, publication and restoration of defaults, company branding, and outgoing email (SMTP) settings and tests. Also recorded are password changes, MFA enrolment and removal, account recovery and blocked sign-in events. Passwords, authenticator secrets and verification/recovery codes are not recorded as event contents. |
+   | Settings And Security | Changes to calendars and categories, email template drafts, publication and restoration of defaults, company branding, and outgoing email (SMTP) settings and tests. Also recorded are first-administrator creation, confirmed setup/recovery MFA, completed sign-ins, rejected and blocked credential proofs (subject to the limits below), password changes, MFA enrolment and removal, and account recovery. Passwords, authenticator secrets and verification/recovery codes are not recorded as event contents. |
 
-3. Use **All Activity → View Details** to inspect what the individual event actually retained. A saved label or summary does not establish that every action was recorded. Do not assume every successful/failed sign-in, page view, download or JSON export has a matching event; the interface does not promise comprehensive access logging.
+3. Use **All Activity → View Details** to inspect what the individual event actually retained. A saved label or summary does not establish that every action was recorded. Completed sign-ins are recorded only when a full session is issued. Password-only MFA challenges, pending enrolment and temporary-password proofs are not completed sign-ins. Page views, session lookups, logout, general validation errors and JSON exports are not added as access events; this is not comprehensive request logging.
 4. For a ticket's conversation, use its authorised **Overview**, **Updates** and **History** in the Service Desk. Ticket messages, internal notes, attachments, assignment/status changes and resolution attempts have their own ticket records. They are not copied wholesale into application Audit Trail. Central calendar/template administration and the retained Clean Start summary are separate recorded events.
+
+### Credential Recording And Privacy Limits
+
+Rejected public credential proofs are recorded as **Failed** and throttled attempts as **Blocked**, with fixed descriptions. They share a limit of **100 individual observations per fixed UTC 15-minute period**, plus at most one suppression notice. The periods start at 00, 15, 30 and 45 minutes past each hour in UTC. Once the limit is reached, further public failures in that period are not individually retained; the marker does not say how many were omitted. The limit survives a restart and does not restrict completed sign-ins or successful security changes. Existing sign-in throttling and email-code attempt limits still operate independently.
+
+Public failures show **Unauthenticated**, without claiming an actor account. A saved Account subject is included only when credential proof reliably established it; attempted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
+
+First-administrator creation shows **Initial setup**, setup MFA confirmation shows **Setup operation**, and host recovery shows **Local host operator**. These and **Unauthenticated** and **Application upgrade** remain available in the actor filter but are not counted as people when they describe an operation rather than an identified account. An absent historical action or result is **Not recorded**; it is never assumed to have succeeded. Existing historical records are not rewritten.
+
+A database failure may prevent an observation being stored. Credential rejection and the existing throttle and notification decisions still apply; successful session issuance and its audit event commit together. Use a complete installation backup for recovery. These records do not replace monitoring or establish that every failed request was retained.
 
 ## Export And Recording Coverage
 

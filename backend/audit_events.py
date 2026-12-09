@@ -1,4 +1,4 @@
-"""Actor attribution for successful inventory history, without sensitive data.
+"""Actor attribution and bounded credential observations, without sensitive data.
 
 Store the authenticated account name at the time of the event so history
 remains attributable if a user account is subsequently renamed or deleted.
@@ -7,6 +7,9 @@ All writers still own their existing transaction and permission boundaries.
 
 from datetime import datetime, timezone
 import json
+import logging
+import sqlite3
+import time
 
 # Only simple, approved inventory identifiers and placement properties may be
 # retained as before/after values. Notes, passwords, credentials, arbitrary
@@ -136,7 +139,7 @@ def audit_subject(kind, identity, name):
 
 def record_actor_event(connection, actor_id, *, kind, action, label,
                        reason, fields=(), before=None, after=None, confirmation_id=None,
-                       subject=None):
+                       subject=None, operation_actor=None, observation=None):
     """Append one sanitised, attributable security/account event.
 
     Call only inside an already-authorised mutation transaction. Passing
@@ -161,7 +164,117 @@ def record_actor_event(connection, actor_id, *, kind, action, label,
         # This public reference prevents a confirmed action being used twice.
         # It contains no session or confirmation secret.
         event["confirmationId"] = confirmation_id
+    if observation is not None:
+        if observation != 'sign_in':
+            raise ValueError('Unknown authentication observation')
+        event['authenticationObservation'] = observation
+    if operation_actor is not None:
+        if actor_id is not None or operation_actor not in ('Initial setup', 'Setup operation', 'Local host operator'):
+            raise ValueError('Invalid operation actor')
+        event.update(actor=operation_actor, outcome='Succeeded')
+    else:
+        event = attribute_event(connection, actor_id, event)
     connection.execute(
         "INSERT INTO inventory_change_history(record_json) VALUES(?)",
-        (json.dumps(attribute_event(connection, actor_id, event), ensure_ascii=False),),
+        (json.dumps(event, ensure_ascii=False),),
     )
+
+
+# Fixed operation descriptions never copy a supplied username, credential or error.
+AUTHENTICATION_OBSERVATIONS = {
+    'sign_in': ('Signed in', 'Succeeded', 'Sign-in completed'),
+    'sign_in_failed': ('Failed', 'Failed', 'Sign-in credentials rejected'),
+    'required_mfa_failed': ('Failed', 'Failed', 'Required MFA credential proof rejected'),
+    'setup_password_failed': ('Failed', 'Failed', 'Administrator setup password proof rejected'),
+    'setup_mfa_failed': ('Failed', 'Failed', 'Administrator setup authenticator proof rejected'),
+    'password_change_failed': ('Failed', 'Failed', 'Account password change credential proof rejected'),
+    'mfa_start_failed': ('Failed', 'Failed', 'MFA enrolment password proof rejected'),
+    'mfa_confirm_failed': ('Failed', 'Failed', 'MFA enrolment authenticator proof rejected'),
+    'mfa_remove_failed': ('Failed', 'Failed', 'MFA removal credential proof rejected'),
+    'email_verify_failed': ('Failed', 'Failed', 'Email verification credential proof rejected'),
+    'email_recovery_failed': ('Failed', 'Failed', 'Email recovery credential proof rejected'),
+    'sign_in_blocked': ('Blocked', 'Blocked', 'Repeated sign-in failures; temporary login throttle applied'),
+    'required_mfa_blocked': ('Blocked', 'Blocked', 'Required MFA credential attempts temporarily blocked'),
+    'setup_blocked': ('Blocked', 'Blocked', 'Administrator setup credential attempts temporarily blocked'),
+    'suppressed': ('Blocked', 'Blocked', 'Public credential audit limit reached; further observations suppressed for this UTC 15-minute period'),
+}
+PUBLIC_CREDENTIAL_AUDIT_LIMIT = 100
+PUBLIC_CREDENTIAL_AUDIT_PERIOD = 15 * 60
+
+
+def is_authentication_observation(event):
+    """Recognise only the fixed observational catalogue, never actual security changes."""
+    if not isinstance(event, dict):
+        return False
+    code = event.get('authenticationObservation')
+    if not isinstance(code, str) or code not in AUTHENTICATION_OBSERVATIONS:
+        return False
+    action, outcome, reason = AUTHENTICATION_OBSERVATIONS[code]
+    changes = event.get('changes')
+    return (event.get('reason') == reason and event.get('outcome') == outcome
+            and isinstance(changes, list) and len(changes) == 1
+            and isinstance(changes[0], dict) and changes[0].get('kind') == 'Security'
+            and changes[0].get('action') == action and changes[0].get('fields') == []
+            and 'before' not in changes[0] and 'after' not in changes[0])
+
+
+def record_credential_observation(connection, code, *, subject_id=None, actor_id=None, now=None):
+    """Append a rejected proof after rollback, with a durable shared public budget.
+
+    The caller supplies only independently verified account IDs. Public failures
+    never claim a signed-in actor. Database errors leave authentication, throttling
+    and notification decisions unchanged; only a fixed diagnostic is emitted.
+    """
+    if code not in AUTHENTICATION_OBSERVATIONS or code in ('sign_in', 'suppressed'):
+        raise ValueError('Unknown credential observation')
+    now = time.time() if now is None else now
+    public = actor_id is None
+    try:
+        if connection.in_transaction:
+            raise RuntimeError('Record rejected credentials only after the credential transaction ends')
+        connection.execute('BEGIN IMMEDIATE')
+        if public:
+            period = int(now // PUBLIC_CREDENTIAL_AUDIT_PERIOD) * PUBLIC_CREDENTIAL_AUDIT_PERIOD
+            bounds = [datetime.fromtimestamp(value, timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
+                      for value in (period, period + PUBLIC_CREDENTIAL_AUDIT_PERIOD)]
+            count, suppressed = connection.execute("""
+                SELECT count(*),coalesce(max(json_extract(record_json,'$.authenticationObservation')='suppressed'),0)
+                FROM inventory_change_history
+                WHERE (json_type(record_json,'$.publicCredentialObservation')='true'
+                    OR (json_extract(record_json,'$.actor')='Unauthenticated'
+                        AND json_extract(record_json,'$.outcome')='Blocked'
+                        AND json_extract(record_json,'$.reason')='Repeated sign-in failures; temporary login throttle applied'))
+                  AND json_extract(record_json,'$.at')>=? AND json_extract(record_json,'$.at')<?
+            """, bounds).fetchone()
+            if count >= PUBLIC_CREDENTIAL_AUDIT_LIMIT:
+                if suppressed:
+                    connection.commit()
+                    return False
+                code, subject_id = 'suppressed', None
+        action, outcome, reason = AUTHENTICATION_OBSERVATIONS[code]
+        event = dict(at=datetime.fromtimestamp(now, timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z'),
+                     actor='Unauthenticated', outcome=outcome, reason=reason, omitted=0,
+                     authenticationObservation=code)
+        if public:
+            event['publicCredentialObservation'] = True
+        elif type(actor_id) is int:
+            actor = connection.execute('SELECT username FROM accounts WHERE id=?', (actor_id,)).fetchone()
+            if actor:
+                event.update(actor=actor[0], actorId=actor_id)
+        change = dict(kind='Security', action=action, label='Sign In' if public else 'Account Security', fields=[])
+        if type(subject_id) is int:
+            subject = connection.execute('SELECT username FROM accounts WHERE id=?', (subject_id,)).fetchone()
+            if subject:
+                change.update(audit_subject('Account', subject_id, subject[0]))
+        event['changes'] = [change]
+        connection.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)',
+                           (json.dumps(event, ensure_ascii=False),))
+        connection.commit()
+        return True
+    except sqlite3.Error:
+        try:
+            connection.rollback()
+        except sqlite3.Error:
+            pass
+        logging.getLogger(__name__).warning('Credential audit observation could not be stored')
+        return False

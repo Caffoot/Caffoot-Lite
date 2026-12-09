@@ -8,6 +8,10 @@ This guide connects user actions, browser components, API operations and SQLite 
 
 The [reserved-name implementation](Authentication-and-Permissions.md#reserved-account-names--v231) adds `accounts.validate_account_name` and the shared browser `isReservedAccountName` in [account-names.js](../../interface/account-names.js). The account creation writers and changed-display-name profile writer retain their existing transaction and authorisation responsibilities. Public setup loads the browser helper before `sign-in.js`; the authenticated shell loads it before `loader.js`. The [Function Index addition](Function-Index.md#reserved-account-name-definitions--v231) identifies these definitions separately from the preserved v2.3.0 snapshot.
 
+## Audit Account And Authentication Coverage — v2.3.1
+
+`audit_events.is_authentication_observation` recognises only the fixed observation catalogue. `record_credential_observation` owns the separate bounded failure transaction; `record_actor_event` continues to write successful operations inside their existing transaction. Authentication verification supplies rejected-proof callbacks without changing its result or challenge contracts. Existing account, role, permission and security writers retain ownership of their successful changes. See [the recording and projection boundaries](Authentication-and-Permissions.md#authentication-audit-observations--v231) and the focused Function Index addition.
+
 ## Source And Analysis Boundary
 
 The earlier analysis used the published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) as its baseline. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a) and adds the Lifecycle Dashboard and Department corrections, the Service Desk attachment download correction, and the owner-approved security maintenance to development source. See [Development Status](../development-guide/Development-Status.md) for verification and outstanding checks.

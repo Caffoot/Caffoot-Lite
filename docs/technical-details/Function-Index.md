@@ -1,5 +1,32 @@
 # Caffoot Lite — Function Index
 
+## Audit Account And Authentication Definitions — v2.3.1
+
+This focused addition regenerates the new helpers and affected named entry points from the #339 implementation in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), based on `4a98352ca0925edd26a3baeec8c41bf4e7afbb5f`. These relative source links follow the revision containing this addition. The separately pinned earlier snapshots remain unchanged. This is a navigation reference, not runtime verification or a full-application re-index.
+
+| Source | Definition | Line : Column |
+| --- | --- | --- |
+| [backend/audit_events.py](../../backend/audit_events.py#L140) | `record_actor_event` | 140 : 1 |
+| [backend/audit_events.py](../../backend/audit_events.py#L205) | `is_authentication_observation` | 205 : 1 |
+| [backend/audit_events.py](../../backend/audit_events.py#L221) | `record_credential_observation` | 221 : 1 |
+| [backend/accounts.py](../../backend/accounts.py#L59) | `bootstrap_first_admin` | 59 : 1 |
+| [backend/accounts.py](../../backend/accounts.py#L88) | `confirm_admin_mfa` | 88 : 1 |
+| [backend/authentication.py](../../backend/authentication.py#L22) | `verify_active_password` | 22 : 1 |
+| [backend/authentication.py](../../backend/authentication.py#L40) | `authenticate` | 40 : 1 |
+| [backend/sessions.py](../../backend/sessions.py#L78) | `login_session` | 78 : 1 |
+| [backend/account_security.py](../../backend/account_security.py#L35) | `begin_mfa_enrolment` | 35 : 1 |
+| [backend/account_security.py](../../backend/account_security.py#L63) | `complete_mfa_enrolment` | 63 : 1 |
+| [backend/account_security.py](../../backend/account_security.py#L101) | `start_required_mfa_enrolment` | 101 : 1 |
+| [backend/account_security.py](../../backend/account_security.py#L140) | `confirm_required_mfa_enrolment` | 140 : 1 |
+| [backend/account_security.py](../../backend/account_security.py#L161) | `remove_own_mfa` | 161 : 1 |
+| [backend/account_email.py](../../backend/account_email.py#L166) | `confirm_email_proof` | 166 : 1 |
+| [backend/account_email.py](../../backend/account_email.py#L306) | `record_blocked_sign_in` | 306 : 1 |
+| [backend/history_permissions.py](../../backend/history_permissions.py#L66) | `visible_change_history` | 66 : 1 |
+| [backend/roles.py](../../backend/roles.py#L169) | `_security_snapshot` | 169 : 1 |
+| [backend/recover_admin.py](../../backend/recover_admin.py#L17) | `recover_sole_administrator` | 17 : 1 |
+
+The HTTP handlers retain their request/permission boundaries. The observation helper owns only the separate rejected-proof transaction; successful operations retain their existing caller-owned transactions. `is_authentication_observation` is shared by restricted history projection and role-preview sequencing. See [the transaction and privacy responsibilities](Authentication-and-Permissions.md#authentication-audit-observations--v231).
+
 ## Reserved Account Name Definitions — v2.3.1
 
 This focused addition indexes the new definitions and affected named entry points at [implementation revision `d69357e`](https://github.com/Caffoot/Caffoot-Lite/commit/d69357ec5ce674492f153d4af9e00833bd3064a5) in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568). The six links below are pinned to that implementation. The separately pinned v2.3.0 snapshot and its counts remain historical and unchanged; this is not a new full-application index or runtime verification.

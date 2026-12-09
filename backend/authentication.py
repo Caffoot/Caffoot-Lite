@@ -19,7 +19,7 @@ class MFACodeRequired(Exception):
     """A valid password requires an enrolled authenticator's code."""
 
 
-def verify_active_password(connection, username, password):
+def verify_active_password(connection, username, password, *, on_rejected_proof=None):
     """Check a password without revealing whether an unknown account exists."""
     if not isinstance(username, str) or not username.strip():
         return None
@@ -30,17 +30,21 @@ def verify_active_password(connection, username, password):
         (username.strip(),),
     ).fetchone()
     password_ok = verify_password(password, row[1] if row else _DUMMY_HASH)
-    return row[0] if row and password_ok and row[2] else None
+    if row and password_ok and row[2]:
+        return row[0]
+    if on_rejected_proof is not None:
+        on_rejected_proof(row[0] if row and password_ok else None)
+    return None
 
 
 def authenticate(connection, username, password, *, mfa_code=None, timestamp=None,
-                 report_enrolment=False, report_mfa_challenge=False):
+                 report_enrolment=False, report_mfa_challenge=False, on_rejected_proof=None):
     """Return an active account ID only after required credential proofs.
 
     Wider Read or Edit access, additional enabled roles and administrators
     require MFA. Staff Member alone may use a password unless already enrolled.
     """
-    account_id = verify_active_password(connection, username, password)
+    account_id = verify_active_password(connection, username, password, on_rejected_proof=on_rejected_proof)
     if account_id is None:
         return None
     row = connection.execute(
@@ -58,5 +62,7 @@ def authenticate(connection, username, password, *, mfa_code=None, timestamp=Non
         if report_mfa_challenge and confirmed and secret and mfa_code is None:
             raise MFACodeRequired()
         if not confirmed or not secret or not verify_code(secret, mfa_code, timestamp=timestamp):
+            if confirmed and secret and mfa_code is not None and on_rejected_proof is not None:
+                on_rejected_proof(account_id)
             return None
     return account_id

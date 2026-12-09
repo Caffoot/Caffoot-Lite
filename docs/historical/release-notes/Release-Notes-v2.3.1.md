@@ -12,6 +12,10 @@ Steve approved scheduling [#487](https://github.com/Caffoot/Caffoot-Lite/issues/
 
 New usernames, including the first administrator, and new or changed display names reject 12 exact reserved names, regardless of capital letters or surrounding spaces. Longer personal names remain allowed. Existing usernames, unchanged legacy display names, permissions, sign-in, MFA, recovery and Audit Trail history are preserved. See the [rules and correction steps](../../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#reserved-account-names). Database schema 32 is unchanged.
 
+### Audit Trail Account And Security Coverage
+
+Records first setup, completed sign-ins and approved rejected credential proofs alongside existing account, role, permission and security changes. Public failures have a shared 100-observation budget per fixed UTC 15-minute period plus one suppression marker, with fixed descriptions and no supplied identities or credentials. Recording Coverage reflects the implemented scope; missing historical results/actions remain Not recorded, and operation actors do not inflate people totals. Existing navigation, permissions, historical records and schema 32 are preserved. See [Audit Trail](../../how-tos/features-and-instructions/v2.3.1/Audit-Trail.md).
+
 ## Installation And Documentation
 
 Caffoot Lite is distributed as a Docker container image. The source code archives automatically provided by GitHub are not required for installation. Confirm both the GitHub release and image availability for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.1/Installation.md). Refer to the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.1/README.md) for day-to-day use.

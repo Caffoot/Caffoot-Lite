@@ -99,6 +99,24 @@ class UsersAndPermissionsTests(unittest.TestCase):
             fields['revision'] = saved['revision']
             self.assertEqual(saved['displayName'], name)
 
+    def test_observations_preserve_role_confirmation_but_current_sessions_do_not(self):
+        from backend.audit_events import record_credential_observation
+        from backend.sessions import logout_session
+        action = dict(type='override.set', userId=self.user, section='Devices', level='read')
+        preview = preview_role_change(self.database, self.owner, self.token, action)
+        record_credential_observation(self.database, 'password_change_failed', actor_id=self.owner, subject_id=self.owner)
+        # Sign in and end only the new session: the original security state remains.
+        temporary = login_session(self.database, 'owner', 'Fictional owner password',
+                                  mfa_code=code_at(self.secret, time.time()))
+        logout_session(self.database, temporary)
+        result = confirm_role_change(self.database, self.owner, self.token, action, preview['proof'])
+        self.assertEqual(result['status'], 'updated')
+        self.assertEqual(confirm_role_change(self.database, self.owner, self.token, action, preview['proof'])['status'], 'confirmation required')
+        action = dict(type='override.set', userId=self.user, section='Devices', level='edit')
+        preview = preview_role_change(self.database, self.owner, self.token, action)
+        login_session(self.database, 'owner', 'Fictional owner password', mfa_code=code_at(self.secret, time.time()))
+        self.assertEqual(confirm_role_change(self.database, self.owner, self.token, action, preview['proof'])['status'], 'confirmation required')
+
     def confirm(self, action):
         before = list(self.database.iterdump())
         preview = preview_role_change(self.database, self.owner, self.token, action)

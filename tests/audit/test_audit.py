@@ -1,6 +1,7 @@
 """Check who can read saved history and which details it may contain."""
 import http.client
 import json
+from concurrent.futures import ThreadPoolExecutor
 import sqlite3
 import tempfile
 import threading
@@ -12,7 +13,7 @@ from unittest.mock import patch
 
 from backend.http_security import session_cookie
 
-from backend.audit_events import audit_subject, record_actor_event, safe_device_differences, safe_inventory_differences
+from backend.audit_events import record_credential_observation, is_authentication_observation, audit_subject, record_actor_event, safe_device_differences, safe_inventory_differences
 from backend.history_permissions import visible_change_history
 from backend.roles import confirm_role_change, preview_role_change
 from backend.schema import initialise_database
@@ -32,6 +33,90 @@ class AuditTests(unittest.TestCase):
             [(1, 'owner', 'unused', 1, 'unused'), (2, 'reader', 'unused', 0, 'unused')])
         self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','read')")
         self.database.commit()
+
+    def test_public_budget_survives_restart_concurrent_writers_and_utc_boundary(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        path = Path(folder) / 'audit.sqlite3'
+        with closing(sqlite3.connect(path)) as db:
+            self.database.backup(db)
+        period = 1796774400 // 900 * 900
+
+        def observe(index):
+            with closing(sqlite3.connect(path, timeout=20)) as db:
+                return record_credential_observation(db, ['sign_in_failed', 'setup_blocked',
+                                                     'required_mfa_failed', 'email_recovery_failed'][index % 4], now=period+1)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            self.assertEqual(sum(pool.map(observe, range(140))), 101)
+        with closing(sqlite3.connect(path)) as db:
+            events = [json.loads(row[0]) for row in db.execute('SELECT record_json FROM inventory_change_history')]
+            self.assertEqual(len(events), 101)
+            self.assertEqual(sum(event['authenticationObservation'] == 'suppressed' for event in events), 1)
+            self.assertTrue(all(is_authentication_observation(event) for event in events))
+            self.assertFalse(record_credential_observation(db, 'sign_in_failed', now=period+899))
+            self.assertTrue(record_credential_observation(db, 'sign_in_failed', actor_id=1, subject_id=1, now=period+899))
+            self.assertTrue(record_credential_observation(db, 'sign_in_failed', now=period+900))
+            history = db.execute('SELECT record_json FROM inventory_change_history').fetchall()
+            self.assertEqual(len(history), 103)
+            self.assertNotIn('actorId', events[0])
+            self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone()[0], 32)
+
+    def test_recognised_legacy_blocked_rows_share_the_public_budget(self):
+        event = dict(at='2026-12-09T08:00:01.000000Z', actor='Unauthenticated',outcome='Blocked',
+                     reason='Repeated sign-in failures; temporary login throttle applied',
+                     changes=[dict(kind='Security',action='Blocked',label='Sign In',fields=[])])
+        with self.database:
+            self.database.executemany('INSERT INTO inventory_change_history(record_json) VALUES(?)',
+                                      [(json.dumps(event),)]*100)
+        from datetime import datetime
+        now=datetime.fromisoformat(event['at'].replace('Z','+00:00')).timestamp()
+        self.assertTrue(record_credential_observation(self.database,'sign_in_failed',now=now))
+        self.assertFalse(record_credential_observation(self.database,'setup_blocked',now=now+1))
+        latest=json.loads(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()[0])
+        self.assertEqual(latest['authenticationObservation'],'suppressed')
+        self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_change_history').fetchone()[0],101)
+
+    def test_restricted_admin_keeps_safe_observations_and_legacy_blocked_only(self):
+        record_credential_observation(self.database, 'sign_in_failed', subject_id=2)
+        record_credential_observation(self.database, 'password_change_failed', actor_id=1, subject_id=1)
+        legacy = dict(actor='Unauthenticated', outcome='Blocked',
+                      reason='Repeated sign-in failures; temporary login throttle applied',
+                      changes=[dict(kind='Security', action='Blocked', label='Sign In', fields=[],
+                                    before={'private': 'hidden'})], secret='hidden')
+        unknown = dict(actor='Recorded account', outcome='Failed', reason='Private text',
+                       changes=[dict(kind='Security', action='Failed', label='Account', fields=[], before={'private': 'hidden'})])
+        with self.database:
+            for event in (legacy, unknown):
+                self.database.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)', (json.dumps(event),))
+            self.database.execute('UPDATE organisation_features SET enabled=0')
+        before = list(self.database.iterdump())
+        history = visible_change_history(self.database, 1)
+        self.assertEqual([event.get('outcome') for event in history], ['Failed', 'Failed', 'Blocked', None])
+        self.assertEqual(history[0]['changes'][0]['recordSubject'], {'kind':'Account','id':'2','name':'reader'})
+        self.assertEqual(history[1]['actorId'], 1)
+        self.assertEqual(history[2]['reason'], legacy['reason'])
+        self.assertNotIn('reason', history[3])
+        self.assertNotIn('hidden', json.dumps(history))
+        self.assertEqual(visible_change_history(self.database, 2), [])
+        self.assertEqual(list(self.database.iterdump()), before)
+        for level in ('read', 'edit'):
+            with self.database:
+                self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='devices'")
+                self.database.execute("UPDATE account_permission_overrides SET level=? WHERE account_id=2", (level,))
+            self.assertEqual(visible_change_history(self.database, 2), [])
+
+    def test_audit_storage_failure_is_bounded_and_does_not_claim_success(self):
+        self.database.execute("CREATE TRIGGER reject_audit BEFORE INSERT ON inventory_change_history BEGIN SELECT RAISE(ABORT,'secret database error'); END")
+        self.database.commit()
+        before = list(self.database.iterdump())
+        with self.assertLogs('backend.audit_events', 'WARNING') as logs:
+            self.assertFalse(record_credential_observation(self.database, 'sign_in_failed'))
+        self.assertEqual(logs.output, ['WARNING:backend.audit_events:Credential audit observation could not be stored'])
+        self.assertEqual(list(self.database.iterdump()), before)
+        closed = sqlite3.connect(':memory:')
+        closed.close()
+        with self.assertLogs('backend.audit_events', 'WARNING'):
+            self.assertFalse(record_credential_observation(closed, 'sign_in_failed'))
 
     def test_event_attribution_and_permission_projection(self):
         # A mixed event must never reveal another section's records or private values.
@@ -142,3 +227,15 @@ class AuditTests(unittest.TestCase):
                     status, body = history(endpoint, token)
                     self.assertEqual(status, expected, body)
                     self.assertNotIn('changeHistory', body)
+
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('UPDATE organisation_features SET enabled=0')
+            db.commit()
+            record_credential_observation(db,'sign_in_failed')
+        for endpoint in endpoints:
+            status, body = history(endpoint,owner_token)
+            self.assertEqual(status,200,body)
+            self.assertEqual(body['changeHistory'][-1]['outcome'],'Failed')
+            self.assertEqual(body['changeHistory'][-1]['reason'],'Sign-in credentials rejected')
+            self.assertEqual(body['changeHistory'][-1]['changes'][0]['kind'],'Security')
+            self.assertFalse(any(change['kind']=='Device' for event in body['changeHistory'] for change in event['changes']))

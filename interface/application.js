@@ -779,8 +779,9 @@ function hierarchyValidateTypes(subnets) {
                 ['Staff Member','Department'].includes(kind)?'Staff':
                 ['IT Assets','Suppliers','Service Desk'].includes(kind)?kind:'Other';
               rows.push({index:rows.length,at:ev.at||'',actor:typeof ev.actor==='string'&&ev.actor.trim()?ev.actor:'Not recorded',
-                area,kind,action:String(change.action||'Updated'),...auditRecordPresentation(change, ev.reason, rows.length),
-                reason:String(ev.reason||'Recorded change'),outcome:String(ev.outcome||'Succeeded'),
+                personActor:Number.isInteger(ev.actorId)&&ev.actorId>0||!['Unauthenticated','Initial setup','Setup operation','Local host operator','Application upgrade'].includes(ev.actor),
+                area,kind,action:String(change.action||'Not recorded'),...auditRecordPresentation(change, ev.reason, rows.length),
+                reason:String(ev.reason||'Recorded change'),outcome:String(ev.outcome||'Not recorded'),
                 fields:Array.isArray(change.fields)?change.fields.filter(x=>typeof x==='string'):[],
                 before:change.before,after:change.after});
             }
@@ -837,7 +838,7 @@ function hierarchyValidateTypes(subnets) {
             .replace('id="stat-total">0','id="stat-total">'+rows.length)
             .replace('id="stat-inventory">0','id="stat-inventory">'+rows.filter(r=>['Devices','IPAM','Racks'].includes(r.area)).length)
             .replace('id="stat-security">0','id="stat-security">'+rows.filter(r=>['Users','Security'].includes(r.area)).length)
-            .replace('id="stat-actors">0','id="stat-actors">'+names.length)
+            .replace('id="stat-actors">0','id="stat-actors">'+new Set(rows.filter(row=>row.personActor&&row.actor!=='Not recorded').map(row=>row.actor)).size)
             .replace('id="result-count">0 saved events','id="result-count">'+rows.length+' saved events');
         }
         function hydrateAudit(container){

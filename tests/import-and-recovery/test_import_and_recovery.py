@@ -91,10 +91,12 @@ class ImportAndRecoveryTests(unittest.TestCase):
             drafts.confirm(self.database, identity, replacement_confirmed=True,
                            **dict(self.proofs, csrf_header='0' * 64))
         accounts = self.database.execute('SELECT * FROM accounts').fetchall()
+        history = self.database.execute('SELECT * FROM inventory_change_history ORDER BY id').fetchall()
         self.assertTrue(drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs))
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['name'], 'Imported workstation')
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
         self.assertEqual(session_account(self.database, self.token), self.owner)
+        self.assertEqual(self.database.execute('SELECT * FROM inventory_change_history ORDER BY id LIMIT ?', (len(history),)).fetchall(), history)
         with self.assertRaises(ValueError):
             drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
         # A failed write must roll back every replacement, including the original inventory.
@@ -210,6 +212,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
         inventory = reconstruct_inventory(self.database)
         with self.assertRaises(ValueError):
             recover_sole_administrator(self.database, 'different username', 'New password')
+        history = self.database.execute('SELECT * FROM inventory_change_history ORDER BY id').fetchall()
         recover_sole_administrator(self.database, 'owner', 'New password')
         row = self.database.execute('SELECT id,password_hash,mfa_secret,mfa_confirmed FROM accounts').fetchone()
         self.assertEqual(row[0], self.owner)
@@ -218,3 +221,9 @@ class ImportAndRecoveryTests(unittest.TestCase):
         self.assertEqual(row[3], 0)
         self.assertIsNone(session_account(self.database, self.token))
         self.assertEqual(reconstruct_inventory(self.database)['devices'], inventory['devices'])
+
+        event=json.loads(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()[0])
+        self.assertEqual(event['actor'],'Local host operator')
+        self.assertNotIn('actorId',event)
+        self.assertEqual(event['changes'][0]['recordSubject']['id'],str(self.owner))
+        self.assertEqual(self.database.execute('SELECT * FROM inventory_change_history ORDER BY id LIMIT ?', (len(history),)).fetchall(),history)

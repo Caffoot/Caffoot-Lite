@@ -7,6 +7,7 @@ import hmac
 import secrets
 
 from backend.mfa import new_secret, verify_code
+from backend.audit_events import record_actor_event, record_credential_observation
 from backend.role_policy import assign_staff_member
 from backend.staff_identity import link_account_staff
 
@@ -74,6 +75,9 @@ def bootstrap_first_admin(connection, username, password):
         )
         assign_staff_member(connection, cursor.lastrowid)
         link_account_staff(connection, cursor.lastrowid)
+        record_actor_event(connection, None, kind='Account', action='Created', label=username.strip(),
+                           reason='First administrator created', fields=['Account'],
+                           subject=('Account', cursor.lastrowid, username.strip()), operation_actor='Initial setup')
         connection.commit()
         return cursor.lastrowid, secret
     except BaseException:
@@ -83,6 +87,7 @@ def bootstrap_first_admin(connection, username, password):
 
 def confirm_admin_mfa(connection, account_id, code, *, timestamp=None):
     """Activate first-admin MFA only after an authenticator code verifies."""
+    rejected_proof = False
     connection.execute("BEGIN IMMEDIATE")
     try:
         row = connection.execute(
@@ -94,11 +99,18 @@ def confirm_admin_mfa(connection, account_id, code, *, timestamp=None):
         if row[1]:
             raise ValueError("MFA is already enrolled")
         if not verify_code(row[0], code, timestamp=timestamp):
+            rejected_proof = True
             raise ValueError("Invalid authenticator code")
         connection.execute(
             "UPDATE accounts SET mfa_confirmed=1 WHERE id=?", (account_id,)
         )
+        username = connection.execute('SELECT username FROM accounts WHERE id=?', (account_id,)).fetchone()[0]
+        record_actor_event(connection, None, kind='Security', action='Updated', label=username,
+                           reason='Administrator setup MFA confirmed', fields=['Multi-factor authentication'],
+                           subject=('Account', account_id, username), operation_actor='Setup operation')
         connection.commit()
     except BaseException:
         connection.rollback()
+        if rejected_proof:
+            record_credential_observation(connection, 'setup_mfa_failed', subject_id=account_id, now=timestamp)
         raise

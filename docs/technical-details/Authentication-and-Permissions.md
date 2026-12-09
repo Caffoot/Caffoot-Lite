@@ -39,6 +39,16 @@ The [user-facing rules and complete list](../how-tos/features-and-instructions/v
 
 `interface/account-names.js` supplies one browser rule to setup creation mode, Staff login creation, My Account and administrator Personal Details. The server remains authoritative. Staff naming rejection returns HTTP 400 with `reserved_name`, using the existing username correction feedback, draft retention and password clearing. Sign-in, setup resume, MFA, recovery, fixed usernames, roles, permissions and historical audit records retain their existing behaviour. Existing reserved display names may remain unchanged; a changed value cannot become reserved. There is no schema migration.
 
+## Authentication Audit Observations — v2.3.1
+
+The existing history table remains at schema 32. `audit_events.record_actor_event` serves successful account, permission and security changes. Its explicit operation actors distinguish first setup and local host recovery from a signed-in account. A completed `sessions.login_session` records **Security / Signed in / Succeeded** in the same transaction as session creation. Challenges and temporary proofs do not produce that success.
+
+`audit_events.record_credential_observation` records fixed rejected-proof and blocked-operation descriptions after the credential transaction ends. Independently verified account IDs may supply a subject; public failures have no claimed actor ID or supplied identity. Under `BEGIN IMMEDIATE`, committed history enforces a shared 100-observation public budget per fixed UTC 15-minute period plus one suppression marker, including recognised legacy blocked observations. There is no new table, peer-address storage or raw credential/error payload. A fixed diagnostic reports SQLite recording failure without changing the rejected proof, throttle or notification decision.
+
+`account_email.record_blocked_sign_in` retains its existing per-peer/identity coalescing and normal-login notification decision. Required-MFA and setup routes use that blocked convention without new email notifications. Durable email-code attempt accounting remains independent; only failures against a valid current challenge are observed. The unused-by-live-password-route `change_own_password` helper remains unchanged; the live route retains its existing successful event.
+
+`history_permissions.visible_change_history` recognises the fixed observation catalogue and legacy blocked reason for verified-administrator restricted history, preserving safe outcomes, reasons and compatible subjects while withholding unrelated values. Ordinary account access and Audit Trail navigation are unchanged. `roles._security_snapshot` excludes recognised observations from historical security-change sequencing while retaining current sessions and actual account/permission changes as preview dependencies. See the [user-facing coverage and privacy limits](../how-tos/features-and-instructions/v2.3.1/Audit-Trail.md#credential-recording-and-privacy-limits).
+
 ## Roles And Permissions
 
 Schema 12 adds the protected, configurable IT Staff role. Existing active

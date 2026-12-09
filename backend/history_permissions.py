@@ -5,7 +5,7 @@ changes apply immediately without a schema migration or history rewrite.
 """
 import json
 
-from .audit_events import audit_subject
+from .audit_events import audit_subject, is_authentication_observation, AUTHENTICATION_OBSERVATIONS
 from .email_templates import EMAIL_SETTINGS_AUDIT_REASONS
 from .equipment_lifecycle import DEVICE_AUDIT_REASON, FIRST_SERVICE_AUDIT_REASON, SETTINGS_AUDIT_REASON
 from .equipment_suppliers import SUPPLIER_AUDIT_REASON
@@ -196,12 +196,21 @@ def visible_change_history(connection, account_id):
         if isinstance(actor, str) and len(actor) <= 256:
             visible_event["actor"] = actor
         outcome = event.get("outcome")
-        if outcome == "Succeeded":
+        recognised_observation = is_admin and is_authentication_observation(event)
+        legacy_blocked = (is_admin and event.get('actor') == 'Unauthenticated'
+                          and outcome == 'Blocked'
+                          and event.get('reason') == AUTHENTICATION_OBSERVATIONS['sign_in_blocked'][2]
+                          and len(event['changes']) == 1 and event['changes'][0].get('kind') == 'Security'
+                          and event['changes'][0].get('action') == 'Blocked'
+                          and event['changes'][0].get('label') == 'Sign In')
+        if outcome == "Succeeded" or recognised_observation or legacy_blocked:
             visible_event["outcome"] = outcome
+        if recognised_observation and type(event.get('actorId')) is int:
+            visible_event['actorId'] = event['actorId']
         if isinstance(event.get("at"), str):
             visible_event["at"] = event["at"]
         reason = event.get("reason")
-        if isinstance(reason, str) and reason in _SAFE_REASONS:
+        if isinstance(reason, str) and (reason in _SAFE_REASONS or recognised_observation or legacy_blocked):
             visible_event["reason"] = reason
         if sections["IPAM"]:
             batch_reason = visible_subnet_batch_reason(event)

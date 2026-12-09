@@ -115,6 +115,215 @@ class AuthenticationTests(unittest.TestCase):
             (reason,),
         ).fetchone()[0]
 
+    def recorded_history(self):
+        return [json.loads(row[0]) for row in self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id')]
+
+    def test_sign_in_events_only_for_issued_sessions_and_rejected_proofs(self):
+        self.assertEqual(self.recorded_history()[0]['actor'], 'Initial setup')
+        self.assertNotIn('actorId', self.recorded_history()[0])
+        self.assertEqual(self.recorded_history()[0]['changes'][0]['recordSubject']['id'], str(self.owner))
+        self.enrol_owner()
+        self.assertEqual(self.recorded_history()[-1]['actor'], 'Setup operation')
+        self.start_http()
+        before = len(self.recorded_history())
+        status, result, _ = self.post('/api/login', dict(username='owner', password=self.password))
+        self.assertEqual((status, result['code']), (401, 'mfa_required'))
+        self.assertEqual(len(self.recorded_history()), before)
+        for username, password, code, subject in [
+                ('supplied-identity-do-not-store', 'supplied-password-do-not-store', '123456', False),
+                ('owner', 'supplied-password-do-not-store', '123456', False),
+                ('owner', self.password, 'invalid', True)]:
+            status, result, _ = self.post('/api/login', dict(username=username, password=password, mfa_code=code))
+            self.assertEqual(status, 401, result)
+            event = self.recorded_history()[-1]
+            self.assertEqual((event['actor'], event['outcome'], event['changes'][0]['action']), ('Unauthenticated', 'Failed', 'Failed'))
+            self.assertNotIn('actorId', event)
+            self.assertEqual('recordSubject' in event['changes'][0], subject)
+        raw = json.dumps(self.recorded_history())
+        for private in ('supplied-identity-do-not-store', 'supplied-password-do-not-store', '127.0.0.1', self.password, self.secret, '123456'):
+            self.assertNotIn(private, raw)
+        status, result, _ = self.post('/api/login', dict(username='owner', password=self.password,
+                                                        mfa_code=code_at(self.secret, time.time())))
+        self.assertEqual(status, 200, result)
+        event = self.recorded_history()[-1]
+        self.assertEqual((event['actorId'], event['outcome'], event['changes'][0]['action']), (self.owner, 'Succeeded', 'Signed in'))
+        self.assertEqual(sum(event.get('authenticationObservation')=='sign_in' for event in self.recorded_history()), 1)
+        # Disabled identities still receive the neutral rejection, without a session.
+        with self.database:
+            self.database.execute('UPDATE accounts SET active=0 WHERE id=?', (self.owner,))
+        status, result, _ = self.post('/api/login', dict(username='owner', password=self.password))
+        self.assertEqual((status, result), (401, {'error':'invalid credentials'}))
+        self.assertEqual(self.recorded_history()[-1]['outcome'], 'Failed')
+
+    def test_required_mfa_and_setup_failure_catalogue_and_blocked_deduplication(self):
+        self.start_http()
+        for path, operation in [('/api/setup/mfa-secret', 'setup_password_failed'),
+                                ('/api/login/mfa/start', 'required_mfa_failed')]:
+            username = 'unknown-'+operation
+            for attempt in range(MAX_FAILURES+2):
+                status, result, _ = self.post(path, dict(username=username, password='supplied-wrong-password'))
+                self.assertIn(status, (400,401))
+            events = self.recorded_history()
+            self.assertEqual(sum(event.get('authenticationObservation')==operation for event in events), MAX_FAILURES)
+            blocked = 'setup_blocked' if path.startswith('/api/setup') else 'required_mfa_blocked'
+            self.assertEqual(sum(event.get('authenticationObservation')==blocked for event in events), 1)
+        status, result, _ = self.post('/api/setup/mfa', dict(username='owner', password=self.password, mfa_code='invalid'))
+        self.assertEqual(status,400,result)
+        self.assertEqual(self.recorded_history()[-1]['authenticationObservation'], 'setup_mfa_failed')
+        self.assertEqual(self.recorded_history()[-1]['changes'][0]['recordSubject']['id'], str(self.owner))
+        self.assertEqual(self.database.execute('SELECT mfa_confirmed FROM accounts WHERE id=?',(self.owner,)).fetchone()[0],0)
+        self.assertNotIn('supplied-wrong-password', json.dumps(self.recorded_history()))
+
+    def test_blocked_public_routes_keep_throttle_feedback_when_database_cannot_open(self):
+        import backend.server as server_module
+        self.start_http()
+        for path, expected in [('/api/login/mfa/start',401),('/api/setup/mfa-secret',400)]:
+            username='blocked-person'
+            for attempt in range(MAX_FAILURES):
+                server_module.THROTTLE.failed('127.0.0.1',username)
+            with patch('backend.server.connect',side_effect=sqlite3.OperationalError('private database path')), self.assertLogs('backend.server','WARNING') as logs:
+                status,result,_=self.post(path,dict(username=username,password='supplied-not-checked'))
+            self.assertEqual(status,expected,result)
+            self.assertNotIn('private',json.dumps(result))
+            self.assertEqual(logs.output,['WARNING:backend.server:Credential audit observation could not be stored'])
+            server_module.THROTTLE.succeeded('127.0.0.1',username)
+
+    def test_normal_block_notifications_survive_audit_failure_and_budget(self):
+        import backend.account_email as account_email
+        self.enrol_owner()
+        self.start_http()
+        self.enterContext(patch.dict(account_email._ALERTED_LOGINS, {}, clear=True))
+        self.database.execute("CREATE TRIGGER reject_audit BEFORE INSERT ON inventory_change_history BEGIN SELECT RAISE(ABORT,'private error'); END")
+        self.database.commit()
+        with patch('backend.server.notify_security_change') as notify, self.assertLogs('backend.audit_events', 'WARNING'):
+            for attempt in range(MAX_FAILURES+2):
+                status, result, _ = self.post('/api/login', dict(username='unknown-person', password='wrong'))
+                self.assertEqual(status,401,result)
+            self.assertEqual(notify.call_count,1)
+        self.assertEqual(result['code'],'login_throttled')
+        self.assertEqual(self.database.execute('SELECT count(*) FROM account_sessions').fetchone()[0],0)
+        self.assertEqual(sum(event.get('outcome')=='Succeeded' for event in self.recorded_history()),2)
+        self.database.execute('DROP TRIGGER reject_audit')
+        self.database.commit()
+
+    def test_successful_session_and_setup_are_atomic_with_history(self):
+        self.enrol_owner()
+        self.start_http()
+        self.database.execute("CREATE TRIGGER reject_audit BEFORE INSERT ON inventory_change_history BEGIN SELECT RAISE(ABORT,'private error'); END")
+        self.database.commit()
+        before = list(self.database.iterdump())
+        status, result, _ = self.post('/api/login', dict(username='owner',password=self.password,
+                                                       mfa_code=code_at(self.secret,time.time())))
+        self.assertEqual((status,result),(503,{'error':'database unavailable'}))
+        self.assertEqual(list(self.database.iterdump()),before)
+        with closing(sqlite3.connect(':memory:')) as db:
+            initialise_database(db)
+            db.execute("CREATE TRIGGER reject_audit BEFORE INSERT ON inventory_change_history BEGIN SELECT RAISE(ABORT,'private error'); END")
+            db.commit()
+            before=list(db.iterdump())
+            with self.assertRaises(sqlite3.Error):
+                bootstrap_first_admin(db,'installer',self.password)
+            self.assertEqual(list(db.iterdump()),before)
+
+    def test_signed_in_security_failures_do_not_mutate_credentials(self):
+        self.enrol_owner()
+        self.start_http()
+        token=login_session(self.database,'owner',self.password,mfa_code=code_at(self.secret,self.now),now=self.now)
+        accounts=self.database.execute('SELECT * FROM accounts').fetchall()
+        for path,payload,operation in [
+                ('/api/account/password',dict(currentPassword='wrong',newPassword='Never applied'),'password_change_failed'),
+                ('/api/account/mfa/start',dict(password='wrong'),'mfa_start_failed'),
+                ('/api/account/email/request',dict(password='wrong'),'email_verify_failed')]:
+            status,result,_=self.post(path,payload,token=token)
+            self.assertEqual(status,400,result)
+            event=self.recorded_history()[-1]
+            self.assertEqual(event['authenticationObservation'],operation)
+            self.assertEqual((event['actorId'],event['outcome']),(self.owner,'Failed'))
+            self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(),accounts)
+        before=len(self.recorded_history())
+        for path,payload,kwargs in [('/api/login',{'username':3},{}),
+                ('/api/login',dict(username='owner',password='wrong'),{'origin':'https://wrong.test'}),
+                ('/api/account/password',dict(currentPassword='wrong',newPassword='Never applied'),{})]:
+            self.post(path,payload,**kwargs)
+        self.assertEqual(len(self.recorded_history()),before)
+
+    def test_email_failure_provenance_and_expired_challenge_exclusion(self):
+        self.enrol_owner()
+        with self.database:
+            self.database.execute("INSERT INTO account_profiles(account_id,email,email_verified) VALUES(?,'fictional@example.test',1) "
+                                  "ON CONFLICT(account_id) DO UPDATE SET email=excluded.email,email_verified=1", (self.owner,))
+        code, _, challenge = issue_email_proof(self.database, self.owner, 'recover', now=self.now)
+        for supplied, subject in [('invalid', False), (code, True)]:
+            with self.assertRaises(ValueError):
+                confirm_email_proof(self.database, supplied, 'recover', challenge_id=challenge,
+                                    password='Replacement password', mfa_code='invalid', now=self.now)
+            event = self.recorded_history()[-1]
+            self.assertEqual(event['authenticationObservation'], 'email_recovery_failed')
+            self.assertEqual('recordSubject' in event['changes'][0], subject)
+            self.assertNotIn('actorId', event)
+        before = len(self.recorded_history())
+        with self.assertRaises(ValueError):
+            confirm_email_proof(self.database, code, 'recover', challenge_id=challenge,
+                                password='Replacement password', now=self.now+TOKEN_SECONDS)
+        self.assertEqual(len(self.recorded_history()), before)
+        code, _, challenge = issue_email_proof(self.database, self.owner, 'verify', now=self.now)
+        with self.assertRaises(ValueError):
+            confirm_email_proof(self.database, 'invalid', 'verify', challenge_id=challenge,
+                                account_id=self.owner, now=self.now)
+        event = self.recorded_history()[-1]
+        self.assertEqual(event['authenticationObservation'], 'email_verify_failed')
+        self.assertEqual(event['actorId'], self.owner)
+        self.assertNotIn(code, json.dumps(event))
+        self.assertNotIn(challenge, json.dumps(event))
+        # Even if audit storage fails, the existing durable failed-code counter commits.
+        self.database.execute("CREATE TRIGGER reject_audit BEFORE INSERT ON inventory_change_history BEGIN SELECT RAISE(ABORT,'private'); END")
+        self.database.commit()
+        with self.assertLogs('backend.audit_events', 'WARNING'), self.assertRaises(ValueError):
+            confirm_email_proof(self.database, 'invalid', 'verify', challenge_id=challenge,
+                                account_id=self.owner, now=self.now)
+        self.assertEqual(self.database.execute("SELECT count(*) FROM account_email_attempts WHERE purpose='verify'").fetchone()[0],2)
+
+    def test_public_limit_does_not_limit_genuine_sign_in_or_security_success(self):
+        from backend.audit_events import record_credential_observation
+        self.enrol_owner()
+        for attempt in range(105):
+            record_credential_observation(self.database, 'sign_in_failed', now=self.now)
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret,self.now), now=self.now)
+        self.assertIsNotNone(token)
+        self.assertEqual(self.recorded_history()[-1]['authenticationObservation'],'sign_in')
+        self.assertEqual(sum(event.get('publicCredentialObservation',False) for event in self.recorded_history()),101)
+
+    def test_required_and_voluntary_mfa_proof_observations_exclude_state_errors(self):
+        staff = self.create_staff_account('pending-person')
+        with self.database:
+            self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",(staff,))
+        before=len(self.recorded_history())
+        with self.assertRaises(MFAEnrolmentRequired):
+            login_session(self.database,'pending-person',self.password,report_enrolment=True)
+        self.assertEqual(len(self.recorded_history()),before)
+        _, secret=start_required_mfa_enrolment(self.database,'pending-person',self.password)
+        with self.assertRaises(PermissionError):
+            confirm_required_mfa_enrolment(self.database,'pending-person',self.password,'invalid')
+        self.assertEqual(self.recorded_history()[-1]['authenticationObservation'],'required_mfa_failed')
+        self.assertEqual(self.recorded_history()[-1]['changes'][0]['recordSubject']['id'],str(staff))
+        confirm_required_mfa_enrolment(self.database,'pending-person',self.password,code_at(secret,self.now),timestamp=self.now)
+        self.assertEqual(self.security_events('MFA enrolment confirmed'),1)
+        person=self.create_staff_account('voluntary-person')
+        token=login_session(self.database,'voluntary-person',self.password,now=self.now)
+        _,secret=begin_mfa_enrolment(self.database,person,self.password,session_token=token)
+        with self.assertRaises(ValueError):
+            complete_mfa_enrolment(self.database,person,'invalid',session_token=token,timestamp=self.now)
+        self.assertEqual(self.recorded_history()[-1]['authenticationObservation'],'mfa_confirm_failed')
+        complete_mfa_enrolment(self.database,person,code_at(secret,self.now),session_token=token,timestamp=self.now)
+        token=login_session(self.database,'voluntary-person',self.password,mfa_code=code_at(secret,self.now),now=self.now)
+        with self.assertRaises(PermissionError):
+            remove_own_mfa(self.database,person,self.password,'invalid',session_token=token,timestamp=self.now)
+        self.assertEqual(self.recorded_history()[-1]['authenticationObservation'],'mfa_remove_failed')
+        before=len(self.recorded_history())
+        with self.assertRaises(ValueError):
+            complete_mfa_enrolment(self.database,person,'invalid',session_token=token,timestamp=self.now)
+        self.assertEqual(len(self.recorded_history()),before)
+
     def test_reserved_first_administrator_names_leave_database_unchanged(self):
         names = ('root', 'admin', 'administrator', 'sudo', 'system', 'sysadmin',
                  'superuser', 'support', 'security', 'caffoot', 'caffoot-admin', 'caffoot-system')

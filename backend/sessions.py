@@ -12,7 +12,7 @@ import sqlite3
 import time
 
 from backend.accounts import hash_password, verify_password
-from backend.audit_events import record_actor_event
+from backend.audit_events import record_actor_event, record_credential_observation
 from backend.authentication import authenticate
 from backend.role_policy import evaluate_role_policy
 
@@ -79,6 +79,7 @@ def login_session(connection, username, password, *, mfa_code=None, now=None,
                   report_enrolment=False, report_mfa_challenge=False,
                   report_password_change=False):
     """Issue a fresh session only after credential and MFA verification."""
+    rejected_proofs = []
     connection.execute("BEGIN IMMEDIATE")
     try:
         now = time.time() if now is None else now
@@ -87,9 +88,12 @@ def login_session(connection, username, password, *, mfa_code=None, now=None,
         account_id = authenticate(
             connection, username, password, mfa_code=mfa_code, timestamp=now,
             report_enrolment=report_enrolment, report_mfa_challenge=report_mfa_challenge,
+            on_rejected_proof=rejected_proofs.append,
         )
         if account_id is None:
             connection.rollback()
+            if rejected_proofs:
+                record_credential_observation(connection, 'sign_in_failed', subject_id=rejected_proofs[-1], now=now)
             return None
         pending = password_change_state_available(connection) and connection.execute(
             'SELECT must_change_password FROM accounts WHERE id=?', (account_id,)
@@ -106,6 +110,9 @@ def login_session(connection, username, password, *, mfa_code=None, now=None,
                 "VALUES(?,?,?,?)",
                 (_digest(token), account_id, int(now) + SESSION_SECONDS, int(now)),
             )
+            username = connection.execute('SELECT username FROM accounts WHERE id=?', (account_id,)).fetchone()[0]
+            record_actor_event(connection, account_id, kind='Security', action='Signed in', label=username,
+                               reason='Sign-in completed', subject=('Account', account_id, username), observation='sign_in')
         connection.commit()
     except BaseException:
         connection.rollback()

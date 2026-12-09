@@ -32,7 +32,7 @@
     <div class="section-heading"><div><h2>Audit recording coverage</h2><p>Existing recording and approved additional coverage.</p></div></div>
     <div class="coverage-top">
 <div class="card coverage-card"><div class="big">Existing inventory events</div><p>Saved device, IPAM, rack and settings changes. Older records keep the information originally recorded.</p></div>
-<div class="card coverage-card"><div class="big">Accountable changes</div><p>New inventory events capture authenticated actor and outcome. Additional account and security event coverage is being integrated.</p></div>
+<div class="card coverage-card"><div class="big">Accountable changes</div><p>New events record the actor and outcome where known. Older records retain the information originally recorded.</p></div>
 <div class="card coverage-card"><div class="big">No automatic expiry</div><p>History is retained by default. Deletion and purging are not available, and server-side section permissions remain enforced.</p></div>
 </div>
 <div class="coverage-grid">
@@ -43,13 +43,13 @@
         <div class="coverage-row"><div><b>Catalogues</b><small>Type, location, manufacturer, model, software and server-service changes</small></div><span class="coverage-status current">Recorded</span></div>
       </div>
       <div class="card coverage-group"><h3>Accounts, security &amp; maintenance</h3><p>More useful records without collecting secrets.</p>
-        <div class="coverage-row"><div><b>User and permission changes</b><small>Account creation, disabled/enabled, role and Devices/IPAM/Racks access changes</small></div><span class="coverage-status">In development</span></div>
-        <div class="coverage-row"><div><b>Sign-in &amp; MFA</b><small>Successful/failed attempts, enrolment and security-related changes, with careful privacy rules</small></div><span class="coverage-status">In development</span></div>
+        <div class="coverage-row"><div><b>User and permission changes</b><small>Account creation, enable/disable, deletion, roles and individual section permissions</small></div><span class="coverage-status current">Recorded</span></div>
+        <div class="coverage-row"><div><b>Sign-in &amp; MFA</b><small>Completed sign-ins, rejected and blocked credential attempts (subject to limits), confirmed MFA and security-related account changes</small></div><span class="coverage-status current">Recorded</span></div>
         <div class="coverage-row"><div><b>System maintenance</b><small>Imports, clean starts, settings and integrity repairs with clear outcomes</small></div><span class="coverage-status current">Recorded</span></div>
         <div class="coverage-row"><div><b>Export and access to logs</b><small>Who may view/download history, and whether to record exports</small></div><span class="coverage-status">Permission protected</span></div>
       </div>
     </div>
-    <div class="audit-warn"><strong>Your security matters.</strong> Audit records track changes without storing passwords, authentication codes or other sensitive credentials.</div>
+    <div class="audit-warn"><strong>Your security matters.</strong> Audit records track changes without storing passwords, authentication codes or other sensitive credentials. Public credential failures share a limit of 100 observations per fixed UTC 15-minute period, plus one suppression notice. Attempted usernames and peer addresses are not stored; this is not a log of every request.</div>
 
   </section>
 
