@@ -53,7 +53,7 @@ async function checkDhcpReservations({page,context,address}) {
       const legend=page.locator('.ipam-legend .'+key);
       assert.deepEqual(await legend.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]),expected,theme+' legend '+key);
       const label=page.locator('.ipam-address-card.'+key+' .status').first();
-      assert.equal(await label.evaluate(e=>getComputedStyle(e).color),expected[1],theme+' status text '+key);
+      assert.deepEqual(await label.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]),['rgba(0, 0, 0, 0)',expected[1]],theme+' status label '+key);
       assert.ok(card.text.trim());
     }
     await page.locator('.ipam-address-card').first().focus();assert.ok(await page.locator('.ipam-address-card').first().evaluate(e=>e===document.activeElement));

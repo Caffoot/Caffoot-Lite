@@ -147,6 +147,14 @@ async function checkIpam(session) {
   assert.ok((await page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value))).every(v=>v===''));
   assert.deepEqual((await state(page)).subnets, beforeGateway.subnets);
   await page.locator('#sub-dhcp-enabled').uncheck();
+  assert.equal(await page.locator('#dhcp-pool-review').count(), 0);
+  assert.deepEqual((await state(page)).subnets, beforeGateway.subnets);
+  await page.locator('#sub-dhcp-enabled').check();
+  await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
+  await page.locator('#dhcp-pool-review').waitFor();
+  assert.ok((await page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value))).every(v=>v===''));
+  await page.locator('#sub-dhcp-enabled').uncheck();
+  assert.equal(await page.locator('#dhcp-pool-review').count(), 0);
   await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
   const poolRemoved = await persisted(page, value => value.subnets.some(item => item.id === subnet.id && !item.dhcpPool), 'Remove DHCP pool');
   assert.deepEqual(poolRemoved.ipAllocations, beforeGateway.ipAllocations);

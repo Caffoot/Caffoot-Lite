@@ -107,9 +107,12 @@ const defaultData = {
             const signature=JSON.stringify({previous,proposed});
             let review=form._dhcpPoolReview;
             if(!review||review.signature!==signature){
+                const revision=form._dhcpPoolReviewRevision;
                 const result=await ipamPersistenceBridge.reviewPool(previous,proposed);
+                // A response for edited fields must not restore an obsolete review.
+                if(!form.isConnected||revision!==form._dhcpPoolReviewRevision)return null;
                 review={signature,rows:result.rows};form._dhcpPoolReview=review;
-                document.getElementById('dhcp-pool-review')?.remove();
+                form.querySelector('#dhcp-pool-review')?.remove();
                 if(!review.rows.length)return {[proposed.id]:{rows:[],actions:[]}};
                 const section=document.createElement('section');section.id='dhcp-pool-review';section.className='ipam-modal-section';
                 section.innerHTML='<h3>Review Every Affected Address</h3><p>Keep the same IP and ownership. No choice is preconfirmed. Cancel or adjust the range to leave records unchanged.</p>'+review.rows.map((row,index)=>`<div class="ipam-review-address"><strong>${escapeHtml(row.ip)} · ${escapeHtml(publicIpStatus(row.status))}</strong><p>${escapeHtml(row.owner||'Independent address')} · ${escapeHtml(row.reason)}</p>${row.blocked?'<p role="alert">Blocked: resolve basic, ambiguous, orphaned or conflicting ownership first.</p>':`<label for="pool-action-${index}">Confirmed Address Type</label><select id="pool-action-${index}" required><option value="">Not Confirmed</option>${(row.entering?['Assigned','DHCP Reservation']:row.status==='DHCP Reservation'?['Assigned','Reserved']:[row.status]).map(status=>`<option value="${status}">${row.entering&&status==='Assigned'?'Statically Assigned':publicIpStatus(status)}</option>`).join('')}</select>${row.entering?`<label class="device-review-checkbox"><input type="checkbox" id="pool-static-ack-${index}"><span>I acknowledge: ${escapeHtml(dhcpStaticWarning)}</span></label>`:''}`}</div>`).join('');
@@ -3744,6 +3747,16 @@ function openSubnetModal(subnetId = null) {
     openIpamModal(renderInterfaceTemplate("ipam/open-subnet-modal-1",[subnet ? (subnet.kind === 'container' ? 'Edit IP Address Block' : 'Edit Subnet') : 'Add Single Subnet',escapeHtml(subnet ? subnet.id : ''),subnet ? 'disabled' : '',subnet?.kind !== 'container' ? 'selected' : '',subnet?.kind === 'container' ? 'selected' : '',escapeHtml(subnet ? subnet.cidr : ''),escapeHtml(subnet ? subnet.name : ''),escapeHtml(subnet ? subnet.vlan : ''),escapeHtml(subnet ? subnet.gateway : ''),appState.subnets.filter(s => s.kind === 'container' && s.id !== subnetId).map(s => `<option value="${escapeHtml(s.id)}" ${subnet?.parentId === s.id ? 'selected' : ''}>${escapeHtml(s.cidr)} — ${escapeHtml(s.name)}</option>`).join(''),escapeHtml(subnet ? (subnet.description || '') : ''),subnet ? `<button type="button" data-action="delete-subnet" data-id="${escapeHtml(subnet.id)}" class="btn btn-outline danger-action">Delete ${subnet.kind === 'container' ? 'IP Address Block' : 'Subnet'}</button>` : '', '<option value="">'+(subnet&&!subnet.purpose?'Not assigned (previously recorded)':'Select a purpose...')+'</option>'+['LAN','Management','VPN'].map(value=>'<option value="'+value+'" '+(subnet?.purpose===value?'selected':'')+'>'+value+'</option>').join(''),subnet?.dhcpPool?'checked':'',subnet?.dhcpPool?.mode!=='custom'?'checked':'',subnet?.dhcpPool?.mode==='custom'?'checked':'',escapeHtml(subnet?.dhcpPool?.from||''),escapeHtml(subnet?.dhcpPool?.to||'')]));
     const form = document.querySelector('#modal-content form[data-form-action="subnet"]');
     subnetFormReviews.set(form, structuredClone({subnets: subnet ? [subnet] : [], vlans: appState.vlans}));
+    // Editing the proposed subnet invalidates its confirmation, not the saved pool.
+    form._dhcpPoolReviewRevision=0;
+    const invalidatePoolReview=event=>{
+        if(event.target.closest('#dhcp-pool-review'))return;
+        form._dhcpPoolReviewRevision++;
+        delete form._dhcpPoolReview;
+        form.querySelector('#dhcp-pool-review')?.remove();
+    };
+    form.addEventListener('input',invalidatePoolReview);
+    form.addEventListener('change',invalidatePoolReview);
     const subnetTypeSelect = document.getElementById('sub-kind');
     const updateSubnetTypePreview = () => {
         const isContainer = subnetTypeSelect.value === 'container';
