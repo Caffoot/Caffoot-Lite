@@ -16,6 +16,10 @@ New usernames, including the first administrator, and new or changed display nam
 
 Records first setup, completed sign-ins and approved rejected credential proofs alongside existing account, role, permission and security changes. Public failures have a shared 100-observation budget per fixed UTC 15-minute period plus one suppression marker, with fixed descriptions and no raw submitted usernames, addresses or credentials in the audit entries. Recording Coverage reflects the implemented scope; missing historical results/actions remain Not recorded, and operation actors do not inflate people totals. Failed sign-in details distinguish the Unauthenticated actor from the account found by the normal lookup, even for an incorrect password; an explicitly unmatched lookup shows Unknown account without retaining raw submitted names. Older generic events are not relabelled. Existing navigation, permissions, historical records and schema 32 are preserved. See [Audit Trail](../../how-tos/features-and-instructions/v2.3.1/Audit-Trail.md).
 
+### Device Editor Storage And Server Software
+
+Storage actions have consistent separation from their fields and neighbouring configurations. Server Software & Firmware uses three columns on wide desktops, two on intermediate windows and one on mobile, with a full-width inline software/service quick-add editor. Existing catalogue persistence, separate Device save, validation, permissions and storage data remain unchanged. See [Server Software And Firmware](../../how-tos/features-and-instructions/v2.3.1/Devices.md#server-software-and-firmware).
+
 ## Installation And Documentation
 
 Caffoot Lite is distributed as a Docker container image. The source code archives automatically provided by GitHub are not required for installation. Confirm both the GitHub release and image availability for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.1/Installation.md). Refer to the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.1/README.md) for day-to-day use.

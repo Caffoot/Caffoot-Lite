@@ -216,13 +216,28 @@ If you cancel a Device deletion, a dependency blocks it or the save is rejected,
 
 ## Device Forms And Host/Guest Relationships
 
-The editor uses **General**, **Hardware**, **Networking**, **Software** and **Notes** where relevant; physical-only controls are unavailable for virtual machines.
+The editor uses **General**, **Hardware**, **Networking**, **Software & Firmware** and **Notes** where relevant; physical-only controls are unavailable for virtual machines.
 
 For an eligible physical server, **General** shows **This physical server hosts virtual machines** immediately beneath its type. Tick it to use the dedicated **Hypervisor software** and **Hypervisor version (optional)** controls. The ordinary OS card is hidden while hosting is enabled; unticking restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed. When changing recorded hypervisor software, review the affected guest records. When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
 
 For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical mounting and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
 
 **Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Validation messages appear above the footer and reveal the relevant tab or field. Duplicate uses its subtitle to explain the new record; it requires a unique name and a unique address if one is supplied, and preserves the original. The editor subtitle mentions a unique IP, but the address is optional.
+
+## Server Software And Firmware
+
+You need Devices to be enabled, Devices Edit and any required MFA. Open **Add Device** or edit an existing physical or virtual Server, then select **Software & Firmware**. On wide desktop windows, **Operating System / Platform**, **Installed Software** and **Server Services** appear in three columns. Smaller windows use two columns or a single column without changing the fields. A physical hypervisor's ordinary OS card stays hidden; its software and services share the available row. Other Device tabs keep their usual width. The header, tabs and Save Device/Cancel controls remain available while the body scrolls.
+
+To record an existing title or service, search its picker and tick the applicable item. **Manage Installed Software** and **Manage Server Services** open the existing catalogue managers and return to your Device draft. Review previously recorded or archived choices before changing them; these layout changes do not change OS filtering, host eligibility or recorded installations.
+
+1. Choose **+ Add Software** or **+ Add Server Service**. The existing inline editor opens across the full width above the cards, with focus on its name field. Only one quick-add editor can be open at a time; finish or cancel it before opening the other.
+2. Enter a unique name of at most 100 characters. Software also needs at least one applicable Device type; the current type is selected by default. Choose additional types only where appropriate. A Server Service has only a name field.
+3. Choose **Add & Select**. The catalogue entry saves immediately and becomes selected in the unsaved Device draft. Focus returns to its visible selection, or to the originating Add button if the current filter hides it. Your other Device fields and selections remain in the draft.
+4. If saving fails, read the error, correct the problem or retry after resolving availability/permission problems. The name and software type choices remain available. A duplicate name must be selected from the existing catalogue instead of being added again.
+5. **Cancel** closes the quick-add row without adding the item, clears its name and returns focus to the originating Add button. It does not discard the Device draft.
+6. Review and choose **Save Device** to persist the Device's selections. Reopen the Device to verify them. If you discard the Device draft, any successfully created global catalogue entry remains available; the unsaved selection and other Device edits are discarded.
+
+For example, add fictional **Training Monitor** for Server and Virtual Machine, then select a fictional **Training Collector** service. The catalogue entries can be available to colleagues before you save your Device. This records inventory information; it neither installs software nor starts a service on the equipment.
 
 ## Shelves And Recorded Software
 
@@ -275,6 +290,8 @@ On **Add Device** or **Edit Device**, open **Hardware**. Physical Servers and Wo
 - **Additional Storage:** choose the new storage configuration and select **Add Storage**. Record a name if useful, drive type/count and the recorded storage size and unit. Hardware RAID offers 0, 1, 5, 6, 10, 50 and 60. For ZFS, name the pool and record one or more VDEVs, their layout, drive count, capacity per drive, unit and drive type. Use **Add VDEV** for further VDEVs. A boot-linked pool cannot be removed until its boot reference is changed or removed.
 
 Existing general Server and Workstation storage appears in Additional Storage; existing laptop storage appears under Boot Storage with its original recorded size, not a guessed per-drive capacity. Old numbered RAID values appear as Hardware RAID. An independent boot configuration with no recorded RAID technology remains Not Recorded for the method, retaining the original configuration. Existing ZFS pool records and identities are retained. Sizes are recorded as entered; the application does not calculate raw or usable capacity or add configurations together. No storage records are converted just by opening a form or saving an unrelated edit.
+
+Pool, VDEV and ordinary storage action buttons are separated from their preceding fields and adjacent configurations by the same form spacing. The fields, boot-pool link, ordering and recorded capacity meanings are unchanged. Laptop boot-only controls retain their existing layout.
 
 Review the fields and select **Save Device**, then reopen Device Details to check the recorded values. Cancel or discard unsaved changes to leave the original record unchanged. If a storage save is rejected, review the recorded layout, drive count and linked pool instead of guessing missing values. Use the existing complete stopped-volume backup and matching image procedure before an upgrade or rollback.
 

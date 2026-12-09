@@ -384,16 +384,27 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
  flex:none;accent-color:#e88130;
 }
 
-/* Keep nested Server ZFS actions visually separate from fields and adjacent VDEVs. */
-#modal-content .device-editor-dialog #server-storage-controls .server-storage-pool-action {
- display:flex;align-items:center;margin:16px 0 22px;
+/* Shared Device storage actions use one form-grid gap without stacked margins. */
+#modal-content .device-editor-dialog #device-storage-controls :is(.device-storage-pool-action,.device-storage-vdev-action,.device-storage-add-vdev){
+ display:flex;align-items:center;margin:16px 0 0;
 }
-#modal-content .device-editor-dialog #server-storage-controls .server-storage-vdev-action {
- display:flex;align-items:center;margin-top:18px;
+#modal-content .device-editor-dialog #device-storage-controls .device-review-panel > .btn,
+#modal-content .device-editor-dialog #device-storage-controls .device-review-panel > .device-review-panel + :is(.device-review-panel,.device-review-field),
+#modal-content .device-editor-dialog #device-storage-controls .device-storage-pool-action + .device-review-panel{margin-top:16px}
+#modal-content .device-editor-dialog #device-storage-controls:not([data-storage-type="Laptop"]){gap:16px}
+
+/* Only the server Software & Firmware tab gains the wider, naturally sized cards. */
+.device-editor-dialog .device-server-software-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.device-editor-dialog .device-server-software-grid > .device-server-services{min-width:0}
+.device-editor-dialog .device-software-quick-row > .device-review-inline-create{margin:0 0 16px}
+.device-editor-dialog .device-server-software-grid .device-review-inline-tools .device-review-field{min-width:min(170px,100%)}
+.device-editor-dialog .device-server-software-grid .device-review-inline-tools > button{max-width:100%;white-space:normal;align-self:flex-end;height:38px}
+@media(min-width:1200px){
+ .device-review-dialog.device-editor-server-software{width:min(1320px,100%)}
+ .device-editor-dialog .device-server-software-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .device-editor-dialog .device-server-software-grid.device-server-software-hosting{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-#modal-content .device-editor-dialog #server-storage-controls .server-storage-add-vdev {
- display:flex;align-items:center;margin-top:18px;
-}
+@media(max-width:700px){.device-editor-dialog .device-server-software-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* Keep the approved Details close icon within the existing light/dark palette. */
 #modal-content .device-details-dialog .device-review-close{background:var(--theme-control,#fff);color:var(--theme-text,#50697e);border-color:var(--theme-border,#dce4eb)}

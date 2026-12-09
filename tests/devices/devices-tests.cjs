@@ -186,6 +186,235 @@ async function checkInventoryAndDuplication({page}) {
 }
 
 // Shared storage controls preserve legacy values and detached draft changes.
+// The moved editor retains its existing theme palette; inspect the actual painted row.
+async function checkServerQuickAddContrast({page}) {
+  const source=process.env.CAFFOOT_AXE_SOURCE;
+  assert.ok(source,'Use the existing axe-core test tool for the affected quick-add contrast check');
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  await page.locator('#dev-type').selectOption('Server - Physical');
+  await page.locator('#device-form-tab-software').click();
+  await page.addScriptTag({path:source});
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:950});
+      for(const kind of ['software','services']){
+        await page.locator('[data-action="device-inline-quick-open"][data-kind="'+kind+'"]').click();
+        const results=await page.evaluate(async()=>{
+          const result=await axe.run({include:[['.device-software-quick-row']]},{runOnly:{type:'rule',values:['color-contrast']}});
+          return {violations:result.violations,incomplete:result.incomplete};
+        });
+        assert.deepEqual(results.violations,[],JSON.stringify({theme,width,kind,results}));
+        assert.deepEqual(results.incomplete,[],JSON.stringify({theme,width,kind,results}));
+        await page.locator('[data-review-create="'+kind+'"] [data-action="device-inline-quick-cancel"]').click();
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+}
+
+// Measure the rendered separation, including nested fieldsets and their following controls.
+async function checkStorageActionGaps(page, storage) {
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,1200,1024,701,700,390]){
+      await page.setViewportSize({width,height:950});
+      const result=await storage.evaluate(root=>{
+        const gaps=[],gap=(a,b)=>gaps.push(b.getBoundingClientRect().top-a.getBoundingClientRect().bottom);
+        for(const wrapper of root.querySelectorAll('.device-storage-pool-action,.device-storage-vdev-action,.device-storage-add-vdev'))gap(wrapper.previousElementSibling,wrapper);
+        for(const button of root.querySelectorAll('.device-review-panel > .btn'))gap(button.previousElementSibling,button);
+        for(const block of root.querySelectorAll('.device-review-panel')){
+          const next=block.nextElementSibling;
+          if(next?.matches('.device-review-panel,.device-review-field'))gap(block,next);
+          if(block.previousElementSibling?.matches('.device-storage-pool-action'))gap(block.previousElementSibling,block);
+        }
+        const form=root.closest('form');
+        return {gaps,overflow:form.scrollWidth-form.clientWidth};
+      });
+      assert.ok(result.gaps.length>=5);
+      assert.ok(result.gaps.every(value=>Math.abs(value-16)<1),JSON.stringify({theme,width,...result}));
+      assert.ok(result.overflow<=1,JSON.stringify({theme,width,...result}));
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
+async function checkServerSoftwareLayout(page, hosting=false) {
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,1200,1024,701,700,390]){
+      await page.setViewportSize({width,height:950});
+      const layout=await page.locator('.device-editor-dialog').evaluate(dialog=>{
+        const grid=dialog.querySelector('.device-server-software-grid');
+        const cards=[...grid.children].filter(el=>!el.hidden&&!el.classList.contains('hidden'));
+        const boxes=cards.map(el=>el.getBoundingClientRect());
+        return {width:dialog.getBoundingClientRect().width,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+          align:getComputedStyle(grid).alignItems,gap:getComputedStyle(grid).columnGap,
+          overflow:dialog.querySelector('form').scrollWidth-dialog.querySelector('form').clientWidth,
+          widths:boxes.map(box=>box.width),heights:boxes.map(box=>box.height),
+          fixedFooter:getComputedStyle(dialog.querySelector('.device-review-footer')).flexShrink};
+      });
+      assert.equal(layout.columns,width<=700?1:hosting||width<1200?2:3,JSON.stringify({width,theme,hosting,layout}));
+      assert.equal(layout.align,'start');
+      assert.equal(layout.gap,width<=700?'12px':'16px');
+      assert.ok(Math.abs(layout.width-(width<=700?width:Math.min(width-40,width>=1200?1320:1030)))<2,JSON.stringify(layout));
+      assert.ok(layout.overflow<=1,JSON.stringify({width,theme,layout}));
+      assert.equal(layout.fixedFooter,'0');
+      if(width>=1200&&!hosting)assert.ok(Math.max(...layout.widths)-Math.min(...layout.widths)<1);
+      for(const kind of ['software','services']){
+        const add=page.locator('[data-action="device-inline-quick-open"][data-kind="'+kind+'"]');
+        await add.click();
+        const editor=page.locator('[data-review-create="'+kind+'"]');
+        assert.ok(await editor.locator('[data-review-new-name]').evaluate(el=>el===document.activeElement));
+        assert.ok(await page.locator('[data-action="device-inline-quick-open"][data-kind="'+(kind==='software'?'services':'software')+'"]').isDisabled());
+        const row=await editor.evaluate(el=>({width:el.getBoundingClientRect().width,grid:el.parentElement.nextElementSibling.getBoundingClientRect().width,
+          overflow:el.scrollWidth-el.clientWidth,before:el.parentElement.getBoundingClientRect().bottom<=el.parentElement.nextElementSibling.getBoundingClientRect().top}));
+        assert.ok(Math.abs(row.width-row.grid)<1&&row.before&&row.overflow<=1,JSON.stringify({width,theme,kind,row}));
+        assert.equal(await page.locator('#review-new-'+kind).count(),1);
+        await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+        assert.ok(await add.evaluate(el=>el===document.activeElement));
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
+async function checkServerSoftwareQuickAdd(session) {
+  const {page,context,address}=session;
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  await page.locator('#dev-type').selectOption('Server - Physical');
+  await page.locator('#device-form-tab-software').click();
+  await checkServerSoftwareLayout(page);
+  await page.locator('#device-form-tab-general').click();
+  assert.ok((await page.locator('.device-editor-dialog').boundingBox()).width<=1031);
+  await page.locator('#device-hosting-enabled').check();
+  await page.locator('#device-form-tab-software').click();
+  assert.ok(await page.locator('#software-platform').isHidden());
+  await checkServerSoftwareLayout(page,true);
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-deployment').selectOption('virtual');
+  await page.locator('#dev-vm-purpose').selectOption('Server - Virtual');
+  await page.locator('#device-form-tab-software').click();
+  await checkServerSoftwareLayout(page);
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-vm-purpose').selectOption('Desktop');
+  await page.locator('#device-form-tab-software').click();
+  assert.ok((await page.locator('.device-editor-dialog').boundingBox()).width<=1031);
+  assert.equal(await page.locator('.device-server-software-grid').count(),0);
+  for(const id of ['visual-device-0','visual-device-1','visual-device-5']){
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await page.locator('#device-form-tab-software').click();
+    await checkServerSoftwareLayout(page,id==='visual-device-0');
+  }
+  // Keep catalogue commits separate from Device saves, including retries and manager returns.
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-name').fill('Fictional Software Server');
+  await page.locator('#device-form-tab-software').click();
+  const editor=kind=>page.locator('[data-review-create="'+kind+'"]');
+  const open=kind=>page.locator('[data-action="device-inline-quick-open"][data-kind="'+kind+'"]');
+  await open('software').click();
+  const name=editor('software').locator('[data-review-new-name]');
+  const save=editor('software').getByRole('button',{name:'Add & Select',exact:true});
+  await save.click();
+  assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/Enter a name/);
+  await name.fill('Fictional Coordinated Monitor');
+  const types=editor('software').locator('[data-review-associated-types] input');
+  assert.deepEqual(await types.evaluateAll(inputs=>inputs.filter(el=>el.checked).map(el=>el.value)),['Server - Physical']);
+  await types.evaluateAll(inputs=>inputs.forEach(el=>el.checked=false));
+  await save.click();assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/Select at least/);
+  await editor('software').locator('input[value="Server - Physical"]').check();
+  await editor('software').locator('input[value="Server - Virtual"]').check();
+  await page.route('**/api/inventory/settings/save',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Fictional unavailable catalogue'})}));
+  await save.click();
+  await editor('software').locator('[data-review-create-error]').filter({hasText:/Could not save/}).waitFor();
+  assert.equal(await name.inputValue(),'Fictional Coordinated Monitor');
+  assert.ok(await editor('software').locator('input[value="Server - Virtual"]').isChecked());
+  assert.ok(await open('services').isDisabled());
+  await page.unroute('**/api/inventory/settings/save');
+  await page.locator('#platform-select').selectOption('__custom__');
+  await page.locator('#platform-name').fill('Fictional Linux');
+  await page.locator('#platform-name').press('Tab');
+  assert.equal(await name.inputValue(),'Fictional Coordinated Monitor');
+  assert.ok(await editor('software').locator('input[value="Server - Virtual"]').isChecked());
+  assert.ok(await open('services').isDisabled());
+  await save.click();
+  const monitor=(await persisted(page,s=>s.settings.installedSoftware?.some(i=>i.label==='Fictional Coordinated Monitor'),'Quick software')).settings.installedSoftware.find(i=>i.label==='Fictional Coordinated Monitor');
+  const selected=page.locator('[data-device-detail-field="'+monitor.key+'"]');
+  assert.ok(await selected.isChecked());assert.ok(await selected.evaluate(el=>el===document.activeElement));
+  assert.deepEqual(monitor.deviceTypes,['Server - Physical','Server - Virtual']);
+  assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');
+  assert.notEqual((await state(page)).devices.find(d=>d.id==='visual-device-5').name,'Fictional Software Server');
+  await open('software').click();await name.fill('Fictional Coordinated Monitor');await save.click();
+  assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/already exists/);
+  await editor('software').getByRole('button',{name:'Cancel',exact:true}).click();
+  await open('services').click();
+  assert.equal(await editor('services').locator('[data-review-associated-types]').count(),0);
+  await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
+  assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/Enter a name/);
+  await editor('services').locator('[data-review-new-name]').fill('Fictional Coordinated Service');
+  await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
+  const service=(await persisted(page,s=>s.settings.serverFunctions?.some(i=>i.label==='Fictional Coordinated Service'),'Quick service')).settings.serverFunctions.find(i=>i.label==='Fictional Coordinated Service');
+  assert.ok(await page.locator('[data-device-detail-field="'+service.key+'"]').isChecked());
+  await page.locator('.device-software-quick-row').waitFor({state:'hidden'});
+  await open('services').click();
+  await editor('services').locator('[data-review-new-name]').fill('Fictional Coordinated Service');
+  await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
+  assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/already exists/);
+  await editor('services').getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.locator('#manage-server-services-button').click();
+  await page.locator('[data-action="close-modal"]').first().click();
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');
+  assert.ok(await page.locator('[data-device-detail-field="'+service.key+'"]').isChecked());
+  await page.locator('#manage-installed-software-button').click();
+  await page.locator('[data-action="close-modal"]').first().click();
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');
+  assert.ok(await page.locator('[data-device-detail-field="'+monitor.key+'"]').isChecked());
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  await persisted(page,s=>s.devices.find(d=>d.id==='visual-device-5')?.typeDetails?.[service.key]===true,'Device software/service selection');
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>openDeviceModal('visual-device-5'));await page.locator('#device-form-tab-software').click();
+  assert.ok(await page.locator('[data-device-detail-field="'+monitor.key+'"]').isChecked());
+  assert.ok(await page.locator('[data-device-detail-field="'+service.key+'"]').isChecked());
+  await page.locator('[data-review-search="software"]').fill('no matching current item');
+  await open('software').click();await name.fill('Fictional Discarded Selection');await save.click();
+  await persisted(page,s=>s.settings.installedSoftware?.some(i=>i.label==='Fictional Discarded Selection'),'Catalogue before discard');
+  await page.locator('.device-software-quick-row').waitFor({state:'hidden'});
+  assert.ok(await open('software').evaluate(el=>el===document.activeElement),await page.evaluate(()=>({active:document.activeElement?.outerHTML,query:document.querySelector('[data-review-search="software"]')?.value})));
+  assert.equal(await page.locator('[data-review-search="software"]').inputValue(),'no matching current item');
+  await page.locator('.device-editor-dialog [data-action="device-editor-back"]').click();
+  await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+  const stored=await state(page);
+  const discarded=stored.settings.installedSoftware.find(i=>i.label==='Fictional Discarded Selection');
+  assert.ok(discarded);assert.notEqual(stored.devices.find(d=>d.id==='visual-device-5').typeDetails[discarded.key],true);
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>openDeviceModal('visual-device-1'));
+  await page.locator('#device-form-tab-software').click();
+  for(const [kind,label] of [['software','Fictional VM Agent'],['services','Fictional VM Worker']]){
+    await open(kind).click();
+    if(kind==='software')assert.deepEqual(await editor(kind).locator('[data-review-associated-types] input').evaluateAll(inputs=>inputs.filter(input=>input.checked).map(input=>input.value)),['Server - Virtual']);
+    await editor(kind).locator('[data-review-new-name]').fill(label);
+    await editor(kind).getByRole('button',{name:'Add & Select',exact:true}).click();
+    await page.locator('.device-software-quick-row').waitFor({state:'hidden'});
+  }
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  const vm=await persisted(page,s=>s.devices.find(d=>d.id==='visual-device-1')?.typeDetails?.[s.settings.serverFunctions.find(i=>i.label==='Fictional VM Worker')?.key]===true,'VM quick-add selection');
+  const vmSoftware=vm.settings.installedSoftware.find(i=>i.label==='Fictional VM Agent');
+  const vmService=vm.settings.serverFunctions.find(i=>i.label==='Fictional VM Worker');
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>openDeviceModal('visual-device-1'));await page.locator('#device-form-tab-software').click();
+  assert.ok(await page.locator('[data-device-detail-field="'+vmSoftware.key+'"]').isChecked());
+  assert.ok(await page.locator('[data-device-detail-field="'+vmService.key+'"]').isChecked());
+
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+}
+
 async function checkStorageControls({page}) {
   const before = await state(page);
   await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-0');});
@@ -203,6 +432,18 @@ async function checkStorageControls({page}) {
   await vdevs.first().getByLabel('Drive Type').selectOption('HDD');
   await storage.getByRole('button', {name: 'Add VDEV', exact: true}).click();
   assert.equal(await vdevs.count(), 2);
+  await storage.getByLabel('New Storage Configuration').selectOption('ZFS');
+  await storage.getByRole('button',{name:'Add Storage',exact:true}).click();
+  await storage.getByLabel('Pool Name',{exact:true}).last().fill('Fictional Backup Pool');
+  for(const method of ['No RAID','Hardware RAID','Other']){
+    await storage.getByLabel('New Storage Configuration').selectOption(method);
+    await storage.getByRole('button',{name:'Add Storage',exact:true}).click();
+  }
+  await checkStorageActionGaps(page,storage);
+  await storage.getByRole('button',{name:'Remove Pool',exact:true}).last().click();
+  while(await storage.getByRole('button',{name:'Remove Storage',exact:true}).count())
+    await storage.getByRole('button',{name:'Remove Storage',exact:true}).first().click();
+
   assert.equal(await poolName.inputValue(), 'Fictional Data Pool');
   assert.equal(await vdevs.first().getByLabel('VDEV Layout').inputValue(), 'Mirror');
   await vdevs.last().getByRole('button', {name: 'Remove VDEV', exact: true}).click();
@@ -553,6 +794,8 @@ async function checkDevices(session) {
   await checkMountingDefaults(session);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
+  await checkServerSoftwareQuickAdd(session);
+  await checkServerQuickAddContrast(session);
   await checkCatalogues(session);
   await checkNativeDevices(session);
   const before = await state(page);
@@ -634,3 +877,9 @@ with sqlite3.connect(sys.argv[1]) as db:
 
 module.exports.runNative = () => run(checkNativeDevices);
 if (require.main === module) run(checkDevices).catch(error => {console.error(error); process.exitCode = 1;});
+
+module.exports.checkDevices=checkDevices;
+
+module.exports.checkServerSoftwareQuickAdd=checkServerSoftwareQuickAdd;
+
+module.exports.checkServerQuickAddContrast=checkServerQuickAddContrast;

@@ -67,6 +67,17 @@ class DeviceTests(unittest.TestCase):
                  model=model, sharedSpecifications={}), quantity=quantity, readyQuantity=quantity,
                  receivedOn=date.today().isoformat(), checks=dict(itemsChecked=True, conditionChecked=True)))
 
+    def test_quick_add_catalogues_keep_devices_edit_and_name_limits(self):
+        from backend.settings_saves import save_inventory_setting
+        for field in ('installedSoftware','serverFunctions'):
+            before=list(self.database.iterdump())
+            with self.assertRaises(PermissionError):
+                save_inventory_setting(self.database,2,field,[dict(key='fictional',label='Fictional catalogue item')])
+            self.assertEqual(list(self.database.iterdump()),before)
+            with self.assertRaises(ValueError):
+                save_inventory_setting(self.database,self.owner,field,[dict(key='fictional',label='x'*101)])
+            self.assertEqual(list(self.database.iterdump()),before)
+
     def test_reserved_edit_and_deletion(self):
         record = self.device()
         # Wrong owners, expired forms and stale revisions cannot replace a saved Device.

@@ -1,5 +1,22 @@
 # Caffoot Lite — Function Index
 
+## Device Editor Storage And Software Definitions — v2.3.1
+
+This focused addition records the new helpers and affected named entry points for [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) and [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), from baseline `df48dafa5a55a8d3cf789629fd3d25015a882e05`. Relative links follow the source revision containing this addition. Earlier pinned snapshots remain unchanged; these locations do not establish runtime verification.
+
+| Source | Definition | Line : Column |
+| --- | --- | --- |
+| [interface/application.js](../../interface/application.js#L6059) | `refreshDeviceSoftwareSuggestions` | 6059 : 9 |
+| [interface/application.js](../../interface/application.js#L6208) | `syncDeviceSoftwareEditorLayout` | 6208 : 9 |
+| [interface/application.js](../../interface/application.js#L6238) | `focusDeviceQuickAddControl` | 6238 : 9 |
+| [interface/application.js](../../interface/application.js#L6246) | `openInlineDeviceQuickAdd` | 6246 : 17 |
+| [interface/application.js](../../interface/application.js#L6264) | `cancelInlineDeviceQuickAdd` | 6264 : 17 |
+| [interface/application.js](../../interface/application.js#L6276) | `saveInlineDeviceQuickAdd` | 6276 : 17 |
+| [interface/application.js](../../interface/application.js#L7178) | `syncHostingFieldVisibility` | 7178 : 9 |
+| [interface/application.js](../../interface/application.js#L7203) | `refreshDeviceDetailFields` | 7203 : 9 |
+
+See [layout and persistence ownership](Function-and-Code-Reference.md#device-editor-layout-and-inline-catalogue-actions--v231).
+
 ## Audit Account And Authentication Definitions — v2.3.1
 
 This focused addition regenerates the new helpers and affected named entry points from the #339 implementation in [PR #568](https://github.com/Caffoot/Caffoot-Lite/pull/568), originally based on `4a98352ca0925edd26a3baeec8c41bf4e7afbb5f` and including Steve’s [failed sign-in target refinement](https://github.com/Caffoot/Caffoot-Lite/issues/339#issuecomment-7545224008) from `965c142543a6442ae8e334e46dfb6d04a99d7583`. The 20 source anchors below were checked against [`c8058e4`](https://github.com/Caffoot/Caffoot-Lite/commit/c8058e474b53ffd2eaa6f2fd53c57d22dd6cbe6d) and are pinned to that checkpoint. The separately pinned earlier snapshots remain unchanged. This is a navigation reference, not runtime verification or a full-application re-index.

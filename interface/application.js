@@ -6066,6 +6066,7 @@ function openIpModal(ip) {
                 deviceDetailFormValues.hypervisorProduct=document.getElementById('host-platform')?.value||deviceDetailFormValues.hypervisorProduct||'';
             }
             fields.innerHTML=renderInlineDevicePicker('software',document.getElementById('dev-type')?.value||'',deviceDetailFormValues);
+            syncDeviceSoftwareEditorLayout();
         }
         function preserveLegacyDeviceSoftwareFlags(target,values) {
             // Retain the original storage location, including explicit removals.
@@ -6204,27 +6205,73 @@ function openIpModal(ip) {
             const count=picker.querySelector('.device-review-inline-count');
             if(count)count.textContent=inputs.filter(x=>x.checked).length+' selected · '+inputs.length+' available';
         }
+        function syncDeviceSoftwareEditorLayout() {
+            const form=document.querySelector('#modal-content form[data-device-form="true"]');
+            const tab=form?.querySelector('#device-form-panel-software');
+            const grid=tab?.querySelector(':scope > .device-review-grid');
+            if(!grid)return;
+            const type=form.querySelector('#dev-type')?.value||'';
+            const server=deviceTypeDetailGroups[String(type).toLowerCase().trim()]==='server';
+            form.closest('.device-review-dialog')?.classList.toggle('device-editor-server-software',server&&form.dataset.activeDeviceTab==='software');
+            grid.classList.toggle('device-server-software-grid',server);
+            grid.classList.toggle('device-server-software-hosting',server&&!!form.querySelector('#software-platform')?.hidden);
+            let row=tab.querySelector(':scope > .device-software-quick-row');
+            if(!row){row=document.createElement('div');row.className='device-software-quick-row';row.hidden=true;grid.before(row);}
+            for(const kind of ['software','services']){
+                const picker=grid.querySelector('[data-review-picker="'+kind+'"]');
+                if(!picker)continue;
+                const fresh=picker.querySelector('[data-review-create="'+kind+'"]');
+                const retained=row.querySelector('[data-review-create="'+kind+'"]');
+                if(fresh&&retained){
+                    if(!retained.hidden)fresh.replaceWith(retained);
+                    else retained.remove();
+                }
+                const editor=picker.querySelector('[data-review-create="'+kind+'"]')||row.querySelector('[data-review-create="'+kind+'"]');
+                if(!editor)continue;
+                if(server)row.append(editor);
+                else if(editor.parentElement===row)picker.insertBefore(editor,picker.lastElementChild);
+            }
+            const open=server&&row.querySelector('[data-review-create]:not([hidden])');
+            row.hidden=!open;
+            grid.querySelectorAll('[data-action="device-inline-quick-open"]').forEach(button=>button.disabled=!!open);
+        }
+        function focusDeviceQuickAddControl(control) {
+            if(!control)return;
+            control.focus({preventScroll:true});
+            const bounds=control.getBoundingClientRect();
+            const containers=[control.closest('.device-review-body'),control.closest('.device-review-checklist')].filter(Boolean);
+            if(containers.some(container=>{const box=container.getBoundingClientRect();return bounds.top<box.top||bounds.bottom>box.bottom||bounds.left<box.left||bounds.right>box.right;}))
+                control.scrollIntoView({block:'nearest',inline:'nearest'});
+        }
                 function openInlineDeviceQuickAdd(kind) {
             if(!['software','services','manufacturer','model'].includes(kind))return;
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel)return;
+            const other=panel.parentElement?.classList.contains('device-software-quick-row')&&panel.parentElement.querySelector('[data-review-create]:not([hidden])');
+            if(other&&other!==panel)return;
             panel.hidden=false;
+            syncDeviceSoftwareEditorLayout();
             panel.querySelector('[data-review-create-error]')?.setAttribute('hidden','');
             if(kind==='manufacturer'){
                 const group=panel.querySelector('[data-review-associated-types="manufacturer"]');
                 const type=document.getElementById('dev-type')?.value||'';
                 if(group)group.innerHTML=getUniqueDeviceTypes().filter(t=>t&&t!=='Server - Virtual').map(t=>'<label><input type="checkbox" value="'+escapeHtml(t)+'" '+(t===type?'checked':'')+'><span>'+escapeHtml(publicDeviceTypeName(t))+'</span></label>').join('');
             }
-            panel.querySelector('[data-review-new-name]')?.focus();
+            const input=panel.querySelector('[data-review-new-name]');
+            if(panel.parentElement?.classList.contains('device-software-quick-row'))focusDeviceQuickAddControl(input);
+            else input?.focus();
         }
                 function cancelInlineDeviceQuickAdd(kind) {
             if(!['software','services','manufacturer','model'].includes(kind))return;
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel)return;
+            const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
             panel.hidden=true;
+            syncDeviceSoftwareEditorLayout();
             const input=panel.querySelector('[data-review-new-name]');
             if(input)input.value='';
-            document.querySelector('#modal-content form[data-device-form="true"] [data-action="device-inline-quick-open"][data-kind="'+kind+'"]')?.focus();
+            const origin=document.querySelector('#modal-content form[data-device-form="true"] [data-action="device-inline-quick-open"][data-kind="'+kind+'"]');
+            if(serverQuickAdd)focusDeviceQuickAddControl(origin);else origin?.focus();
         }
                 async function saveInlineDeviceQuickAdd(kind) {
             if(kind==='manufacturer'||kind==='model')return saveInlineHardwareQuickAdd(kind);
@@ -6232,7 +6279,7 @@ function openIpModal(ip) {
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel||panel.hidden)return;
             const input=panel.querySelector('[data-review-new-name]'),error=panel.querySelector('[data-review-create-error]');
-            const fail=message=>{if(error){error.textContent=message;error.hidden=false;}input?.focus();showNotification(message,'error');};
+            const fail=message=>{if(error){error.textContent=message;error.hidden=false;}if(panel.parentElement?.classList.contains('device-software-quick-row'))focusDeviceQuickAddControl(input);else input?.focus();showNotification(message,'error');};
             const label=String(input?.value||'').trim();
             if(!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)return fail(`Enter a name of ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`);
             const software=kind==='software';
@@ -6261,8 +6308,20 @@ function openIpModal(ip) {
                 appState[field]=previous;
                 return fail('Could not save this catalogue item. The existing device form is unchanged.');
               }
+              const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
+              const searches=serverQuickAdd?[...document.querySelectorAll('#device-editor-form [data-review-search]')].map(control=>[control.dataset.reviewSearch,control.value]):[];
               deviceDetailFormValues[key]=true;
+              if(serverQuickAdd)panel.hidden=true;
               refreshDeviceDetailFields();
+              if(serverQuickAdd){
+                for(const [kind,query] of searches){
+                    const search=document.querySelector('#device-editor-form [data-review-search="'+kind+'"]');
+                    if(search){search.value=query;search.dispatchEvent(new Event('input',{bubbles:true}));}
+                }
+                const selected=document.querySelector('#device-editor-form input[data-device-detail-field="'+key+'"]');
+                const visible=selected&&selected.getClientRects().length>0&&!selected.closest('[hidden]');
+                focusDeviceQuickAddControl(visible?selected:document.querySelector('#device-editor-form [data-action="device-inline-quick-open"][data-kind="'+kind+'"]'));
+              }
               showToast(label+' added and selected for this device.');
             }catch(err){
               appState[field]=previous;
@@ -7127,6 +7186,7 @@ function openIpModal(ip) {
                 const service=document.querySelector('.device-review-inline-pick input[data-device-detail-field="serverService_Hypervisor"]');
                 if(service){service.checked=enabled;updateInlinePickerCount(service.closest('.device-review-inline-pick'));}
             }
+            syncDeviceSoftwareEditorLayout();
         }
         function captureDeviceDetailFieldValues() {
             captureSoftwarePlatformFields();
@@ -7165,6 +7225,7 @@ function openIpModal(ip) {
             updateDeviceMountChoices();
             updateVirtualHardwareFieldVisibility();
             refreshDeviceEditorDropdowns();
+            syncDeviceSoftwareEditorLayout();
         }
 
         function isWirelessAccessPointDeviceType(type){return ['access point','ap','wireless access point'].includes(String(type||'').toLowerCase().trim());}
@@ -7687,6 +7748,7 @@ function openIpModal(ip) {
                     buttons.get(key).tabIndex = selected ? 0 : -1;
                     panels.get(key).hidden = !selected;
                 });
+                syncDeviceSoftwareEditorLayout();
                 if (focusButton) buttons.get(id).focus();
             }
             labels.forEach(([id], index) => {
