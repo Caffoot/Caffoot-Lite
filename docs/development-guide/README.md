@@ -8,7 +8,7 @@ Welcome. This guide explains **how Caffoot Lite actually works**, from the every
 
 ## In Simple Terms
 
-**Caffoot Lite v2.2.2.** Caffoot Lite brings equipment, staff, stock, suppliers and IT support together. Administrators manage access and choose which optional features to enable. Read the [v2.2.2 release notes](../historical/release-notes/Release-Notes-v2.2.2.md) for the latest changes and the [v2.2 release record](../historical/development-handovers/v2.2.md) for earlier work and testing. Agree any new work with the maintainer before starting.
+Caffoot Lite brings equipment, staff, stock, suppliers and IT support together. Administrators manage access and choose which optional features to enable. Read the [v2.3.1 release notes](../historical/release-notes/Release-Notes-v2.3.1.md) for changes in this version and the [v2.3.1 historical acceptance record](../historical/development-handovers/v2.3.1.md) for verification and its limits. Agree any new work with the maintainer before starting.
 
 Caffoot Lite helps small IT teams manage infrastructure, people, equipment custody and support work. Devices, IPAM and Network Racks share identities and access checks with the Staff directory, stock, Suppliers, Lifecycle and Service Desk. The earlier HTML release saves its inventory in one browser. The Docker application keeps a **shared inventory** in a central SQLite database so authorised users see the same information.
 

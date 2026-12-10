@@ -2,6 +2,8 @@
 
 Use [Development Status](../development-guide/Development-Status.md) for active release work and readiness evidence.
 
+The [v2.3.1 historical acceptance record](../historical/development-handovers/v2.3.1.md) links the accepted application, documentation and offline website evidence and records its limits.
+
 The [v2.3.0 historical preparation record](../historical/development-handovers/v2.3.0.md) links the application and guide evidence, verification limits, and separate release and website gates.
 
 The [v2.2.2 historical acceptance record](../historical/development-handovers/v2.2.2.md) records the accepted preparation and remaining release gates. Earlier acceptance records remain unchanged.

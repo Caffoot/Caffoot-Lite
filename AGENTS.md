@@ -36,7 +36,7 @@ Maintain current installation/configuration, help links, README, release notes, 
 
 ## Current release and next work
 
-**Caffoot Lite v2.3.1 is the development target, using database schema 32.** v2.3.0 remains the published baseline. Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified public availability. See [Development Status](docs/development-guide/Development-Status.md) for evidence and remaining limitations.
+**Caffoot Lite v2.3.1 uses database schema 32.** Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified public availability. See [Development Status](docs/development-guide/Development-Status.md) for evidence and remaining limitations.
 
 New documentation changes require affected checks and existing mandatory CI. The published v2.2 baseline and its historical records remain preserved. Keep `main` as the only permanent branch. Follow the release development branch policy above; separate approved documentation-only tasks may use temporary task branches, removed after accepted merges. Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and Git history for superseded development material. Preserve open future requests, planned improvements and unresolved bugs. Do not duplicate planning or evidence.
 

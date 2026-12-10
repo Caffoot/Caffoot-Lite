@@ -22,7 +22,7 @@ It runs in Docker with a shared SQLite database, HTTPS, administrator-managed ac
 
 **[Visit The Website](https://caffoot.co.uk)** · **[Install v2.3.1](INSTALLATION.md)** · **[Explore The v2.3.1 Guides](docs/how-tos/features-and-instructions/v2.3.1/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.1.md)** · **[See The Roadmap](ROADMAP.md)**
 
-For completed infrastructure changes and verified availability, see the [published v2.3.0 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.0).
+For the changes in this version, see the [v2.3.1 release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md). Earlier changes are recorded in the [v2.3.0 release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md).
 
 ## Infrastructure In One Place
 
