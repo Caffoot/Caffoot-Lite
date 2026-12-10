@@ -1,5 +1,6 @@
 const defaultData = {
             subnets: [],
+            networkGroups: [],
             vlans: [],
             racks: [],
             devices: [],
@@ -73,6 +74,16 @@ const defaultData = {
         }
         function isValidSupportedIpv4Subnet(cidr) { return !!parseSupportedIpv4Subnet(cidr); }
 
+        function effectiveGatewayState(subnet) { return subnet&&Object.hasOwn(subnet,'gatewayState')?subnet.gatewayState:(subnet?.gateway?'configured':'unknown'); }
+        function gatewayStateLabel(subnet) { return {configured:'Gateway Configured',none:'No Gateway',unknown:'Not Yet Known'}[effectiveGatewayState(subnet)]||'Unsupported Gateway State'; }
+        const unknownGatewayGuidance='The gateway is not yet known. Availability reflects recorded inventory only. Verify addresses and the real DHCP configuration before use.';
+        function effectiveDhcpPool(subnet) {
+            const bounds=dhcpPoolBounds(subnet);
+            return bounds?[bounds.first,bounds.last,bounds.gateway!==null&&bounds.gateway>=bounds.first&&bounds.gateway<=bounds.last?bounds.gateway:null]:null;
+        }
+        function networkGroupOptions(selected='') {
+            return '<option value="">No Network Group</option>'+(appState.networkGroups||[]).map(group=>'<option value="'+escapeHtml(group.id)+'" '+(selected===group.id?'selected':'')+'>'+escapeHtml(group.name)+'</option>').join('');
+        }
         // Pool membership is derived from the documented subnet, not individual allocations.
         function dhcpPoolBounds(subnet) {
             const range=parseSupportedIpv4Subnet(subnet?.cidr), pool=subnet?.dhcpPool;
@@ -200,7 +211,7 @@ const defaultData = {
             section.querySelector('h3').scrollIntoView({block:'start'});
         }
         async function preparePoolReview(form,previous,proposed) {
-            if(JSON.stringify(previous?.dhcpPool)===JSON.stringify(proposed?.dhcpPool))return {};
+            if(JSON.stringify(effectiveDhcpPool(previous))===JSON.stringify(effectiveDhcpPool(proposed)))return {};
             const signature=JSON.stringify({previous,proposed});
             let review=form._dhcpPoolReview;
             if(!review||review.signature!==signature){
@@ -278,7 +289,7 @@ function hierarchyValidate(subnets) {
     if(ids.has(s.id)) { errors.push('Duplicate subnet ID: '+s.id); continue; }
     ids.set(s.id,s);
     const kind=s.kind===undefined?'network':s.kind;
-    if(kind!=='network'&&kind!=='container'&&kind!=='reserved'&&kind!=='loopback') { errors.push('Invalid subnet kind: '+s.id); continue; }
+    if(kind!=='network'&&kind!=='container'&&kind!=='reserved'&&kind!=='loopback') { errors.push('Unsupported subnet type: '+s.id); continue; }
     if(s.parentId!==undefined&&s.parentId!==null&&s.parentId!==''&&typeof s.parentId!=='string') errors.push('Invalid parent ID for '+s.id);
     const range=hierarchyParseCidr(s.cidr,{minPrefix:kind==='container'||kind==='reserved'?0:kind==='loopback'?32:1,maxPrefix:kind==='loopback'?32:32});
     if(!range) errors.push('Invalid CIDR for '+s.id+': '+s.cidr);
@@ -341,7 +352,7 @@ function hierarchyValidateTypes(subnets) {
     if(!s||typeof s!=='object'||Array.isArray(s)) {errors.push('Invalid subnet record.');continue;}
     const kind=s.kind===undefined?'network':s.kind;
     if(!['network','container','reserved','loopback'].includes(kind)) {
-      errors.push('Invalid subnet kind: '+String(s.id));continue;
+      errors.push('Unsupported subnet type: '+String(s.id));continue;
     }
     const range=hierarchyParseCidr(s.cidr);
     if(!range||!range.aligned) {errors.push('Invalid subnet CIDR: '+String(s.cidr));continue;}
@@ -350,11 +361,14 @@ function hierarchyValidateTypes(subnets) {
       const vlan=Number(s.vlan);
       if(s.vlan!==null&&s.vlan!==undefined&&s.vlan!==''&&(!Number.isInteger(vlan)||vlan<1||vlan>4094))
         errors.push('Network requires VLAN 1–4094: '+String(s.id));
-      const gateway=hierarchyIpNumber(s.gateway);
-      if(!(s.purpose==='VPN'&&(s.gateway===undefined||s.gateway===null||s.gateway===''))&&(gateway===null||gateway<=range.start||gateway>=range.end))
-        errors.push('Network requires a usable gateway: '+String(s.id));
+      const gateway=hierarchyIpNumber(s.gateway), state=effectiveGatewayState(s);
+      if(!['configured','none','unknown'].includes(state))errors.push('Select Gateway Configured, No Gateway or Not Yet Known: '+String(s.id));
+      else if(state==='configured'&&(gateway===null||gateway<=range.start||gateway>=range.end))errors.push('Enter a usable gateway within '+s.cidr+': '+String(s.id));
+      else if(state!=='configured'&&Object.hasOwn(s,'gatewayState')&&Object.hasOwn(s,'gateway'))errors.push('Omit Gateway IP when no gateway is configured: '+String(s.id));
+      else if(state!=='configured'&&!Object.hasOwn(s,'gatewayState')&&s.purpose!=='VPN')errors.push('Network requires a usable gateway: '+String(s.id));
       if('purpose' in s&&!['LAN','Management','VPN'].includes(s.purpose))errors.push('Select LAN, Management or VPN purpose: '+String(s.id));
     } else {
+      if(Object.hasOwn(s,'gatewayState'))errors.push('Gateway state applies only to addressable networks: '+String(s.id));
       if(kind==='loopback'&&range.prefix!==32) errors.push('Loopback requires /32: '+String(s.id));
       if(s.gateway!==undefined&&s.gateway!==null&&s.gateway!=='')
         errors.push(kind+' must not have a gateway: '+String(s.id));
@@ -487,7 +501,7 @@ function hierarchyValidateTypes(subnets) {
                 if (subnet.vlan!=null&&subnet.vlan!==''&&(!Number.isInteger(Number(subnet.vlan)) || Number(subnet.vlan) < 1 || Number(subnet.vlan) > 4094)) {
                     throw new Error(`Invalid VLAN ID on subnet ${subnet.name}.`);
                 }
-                if(subnet.purpose==='VPN'&&!subnet.gateway)continue;
+                if((subnet.purpose==='VPN'||['none','unknown'].includes(subnet.gatewayState))&&!subnet.gateway)continue;
                 if (!isValidIpv4(subnet.gateway)) {
                     throw new Error(`Invalid gateway on subnet ${subnet.name}.`);
                 }
@@ -625,7 +639,7 @@ function hierarchyValidateTypes(subnets) {
                 // Their CIDR and type rules are checked by hierarchyValidateTypes above.
                 if (subnet.kind && subnet.kind !== 'network') return;
                 if (!isValidSupportedIpv4Subnet(subnet.cidr)) errors.push(`Invalid subnet CIDR: ${subnet.cidr}`);
-                if (!(subnet.purpose==='VPN'&&!subnet.gateway)&&(!isValidIpv4(subnet.gateway) || !ipBelongsToSubnet(subnet.gateway, subnet.cidr))) errors.push(`Invalid gateway for subnet ${subnet.name || subnet.cidr}.`);
+                if (!((subnet.purpose==='VPN'||['none','unknown'].includes(subnet.gatewayState))&&!subnet.gateway)&&(!isValidIpv4(subnet.gateway) || !ipBelongsToSubnet(subnet.gateway, subnet.cidr))) errors.push(`Invalid gateway for subnet ${subnet.name || subnet.cidr}.`);
                 if(subnet.vlan==null||subnet.vlan==='')return;
                 const vlan = Number(subnet.vlan);
                 const domain = subnet.parentId || '__unassigned__';
@@ -946,7 +960,7 @@ function hierarchyValidateTypes(subnets) {
               const change=ev.changes[j];
               if(!change||typeof change!=='object'||Array.isArray(change))continue;
               const kind=String(change.kind||'Unknown');
-              const area=['IPAM','Subnet','VLAN'].includes(kind)?'IPAM':kind==='Rack'?'Racks':
+              const area=['IPAM','Subnet','Network Group','VLAN'].includes(kind)?'IPAM':kind==='Rack'?'Racks':
                 kind==='Settings'?'Settings':['Account','Role'].includes(kind)?'Users':
                 ['Authentication','Security'].includes(kind)?'Security':
                 ['Device','Device types','Locations'].includes(kind)?'Devices':
@@ -1079,7 +1093,7 @@ function hierarchyValidateTypes(subnets) {
           rackShelfAccessoryId:'Rack Shelf Reference',virtualHostId:'Virtual Host Reference',
           virtualPlatform:'Virtual Platform',primaryIp:'Primary IP Address',ipReserved:'IP Reserved',dhcpAssigned:'DHCP Assigned',dhcpSubnetId:'DHCP Subnet Reference',dhcpPool:'DHCP Pool',dhcpReservation:'DHCP Reservation',staticInDhcpPoolConfirmed:'Static Address in DHCP Pool Confirmed',pduMountingOrientation:'PDU Mounting Orientation',rackSide:'Side Rail',
           deviceId:'Device Reference',reservedForDeviceId:'Reserved For Device Reference',
-          kind:'Kind',cidr:'Network (CIDR)',parentId:'Parent Record Reference',gateway:'Gateway',
+          kind:'Kind',cidr:'Network (CIDR)',parentId:'Parent Record Reference',gateway:'Gateway',gatewayState:'Default Gateway',networkGroupId:'Network Group Reference',
           vlan:'VLAN',vlanId:'VLAN ID',purpose:'Purpose',heightU:'Height (U)',startU:'Start U',
           supplierId:'Supplier',supplierText:'Supplier Name',supplierName:'Recorded Supplier Name',
           movementId:'Stock Movement Reference',id:'Internal Record ID',departmentId:'Department Reference',
@@ -1110,6 +1124,7 @@ function hierarchyValidateTypes(subnets) {
         }
         // Present projected, recorded values as readable rows, not serialised data.
         function auditReadableValue(value,path){
+          if(path.at(-1)==='gatewayState'&&typeof value==='string')return {configured:'Gateway Configured',none:'No Gateway',unknown:'Not Yet Known'}[value]||'Unsupported gateway state';
           if(value===undefined)return 'Not recorded';
           const key=path[path.length-1],access=path[0]==='Roles and permissions';
           if(access&&(['override','inherited','effective','level'].includes(key)||path[path.length-2]==='grants')){
@@ -1308,7 +1323,7 @@ function hierarchyValidateTypes(subnets) {
         let removeAccountPhoto = () => Promise.resolve();
         let activeAccountSection = 'overview';
         let canImportLegacyInventory = false;
-        function saveState() { showToast('This inventory operation is not yet connected to SQLite.', 'error'); return false; }
+        function saveState() { showToast('This inventory operation is unavailable. Your change has not been saved.', 'error'); return false; }
 
         // Inventory data-integrity helpers
         function getDeviceById(deviceId) {
@@ -1762,7 +1777,7 @@ function hierarchyValidateTypes(subnets) {
         try { browserStorageNoticeAcknowledged = typeof localStorage !== 'undefined' && localStorage.getItem(BROWSER_STORAGE_NOTICE_KEY) === 'acknowledged'; }
         catch (error) { console.warn('Browser storage notice preference unavailable:', error); }
         function browserStorageWarning(firstRun = false, showBackupAction = true) {
-            return renderInterfaceTemplate("shared/browser-storage-warning-3",[showBackupAction ? renderInterfaceTemplate("shared/browser-storage-warning-1",[]) : '',firstRun ? renderInterfaceTemplate("shared/browser-storage-warning-2",[]) : '']);
+            return '<p class="ipam-notice">These instructions apply only to the standalone HTML application. For a Docker installation, follow Help &amp; Guides → Database Backup And Recovery and keep a complete stopped-volume backup with the matching image before upgrading. A JSON inventory export is not a Docker backup.</p>'+renderInterfaceTemplate("shared/browser-storage-warning-3",[showBackupAction ? renderInterfaceTemplate("shared/browser-storage-warning-1",[]) : '',firstRun ? renderInterfaceTemplate("shared/browser-storage-warning-2",[]) : '']);
         }
         function acknowledgeBrowserStorageNotice() {
             browserStorageNoticeAcknowledged = true;
@@ -1788,7 +1803,7 @@ function hierarchyValidateTypes(subnets) {
                 return renderInterfaceTemplate("shared/render-section-header-1",[options.map(([key,label,icon])=>tab(key,label,icon,'select-device-section',activeDeviceDetailsTab===key,'')).join(''),activeDeviceDetailsTab==='inventory'?'Find, inspect and manage the devices recorded in your inventory.':'Explore the devices, hardware and software recorded in your inventory.']);
             }
             if (section === 'ipam') {
-                const options=[['overview','Overview','i-grid'],['addresses','IP Addresses','i-network'],['manage','Manage Subnets','i-settings']];
+                const options=[['overview','Overview','i-grid'],['addresses','IP Addresses','i-network'],['manage','Organise Networks','i-settings']];
                 return renderInterfaceTemplate("shared/render-section-header-2",[options.map(([key,label,icon])=>tab(key,label,icon,'select-ipam-section',activeIpamTab===key,'ipam-tab','data-view')).join('')]);
             }
             if (section === 'racks') {
@@ -2016,7 +2031,7 @@ function hierarchyValidateTypes(subnets) {
             });
             const subnetRows=subnets.map(n=>{
                 const x=calculateSubnetUtilisationSummary(n);
-                return {name:n.name||'',cidr:n.cidr||'',supported:x.supported,
+                return {name:n.name||'',cidr:n.cidr||'',gatewayState:(n.kind||'network')==='network'?gatewayStateLabel(n):'Not Applicable',gateway:n.gateway||'',availability:(n.kind||'network')==='network'&&effectiveGatewayState(n)==='unknown'?unknownGatewayGuidance:'Recorded inventory only',networkGroup:(appState.networkGroups||[]).find(g=>g.id===n.networkGroupId)?.name||'',supported:x.supported,
                     assigned:x.assigned,reserved:x.reserved,available:x.available,
                     utilisation:x.utilisation,capacity:x.capacity,reservation:x.reservation||0,dhcp:x.dhcp||0};
             });
@@ -2038,9 +2053,9 @@ function hierarchyValidateTypes(subnets) {
                         appState.racks.find(r=>r.id===d.rackId)?.name||'',d.rackUStart,d.rackUEnd,d.ipReserved?'Yes':'No',d.dhcpAssigned?'DHCP Assigned':d.primaryIp?publicIpStatus(recordedAllocationStatus(d)):'Not Recorded',d.pduMountingOrientation||'Not Recorded',d.rackSide||''])
                 ],
                 subnets: [
-                    ['Name','CIDR','Static Address','Reserved','Available','Capacity','Utilisation %','Supported /24','DHCP Reservation','DHCP Pool'],
+                    ['Name','CIDR','Static Address','Reserved','Available','Capacity','Utilisation %','Supported /24','DHCP Reservation','DHCP Pool','Default Gateway','Gateway IP','Network Group','Availability Basis'],
                     ...data.subnets.map(n=>[n.name,n.cidr,n.supported?n.assigned:'',n.supported?n.reserved:'',
-                        n.supported?n.available:'',n.supported?n.capacity:'',n.supported?n.utilisation:'',n.supported?'Yes':'No',n.reservation||0,n.dhcp||0])
+                        n.supported?n.available:'',n.supported?n.capacity:'',n.supported?n.utilisation:'',n.supported?'Yes':'No',n.reservation||0,n.dhcp||0,n.gatewayState,n.gateway,n.networkGroup,n.availability])
                 ],
                 racks: [
                     ['Rack','Height U','Front occupied U','Rear occupied U','Devices','Maximum face occupancy %'],
@@ -2060,7 +2075,7 @@ function hierarchyValidateTypes(subnets) {
             const maxLocation=Math.max(1,...data.locations.map(([,n])=>n));
             const warnSubnets=data.subnets.filter(x=>x.supported&&x.utilisation>=85);
             const warnRacks=(inventoryIntegrityRepairBridge?.canViewSection('Devices')?data.racks:[]).filter(x=>x.height&&x.percent>=85);
-            return filterDashboardReadAccess(renderInterfaceTemplate("shared/render-inventory-reports-html-8",[includeCsvButtons?renderInterfaceTemplate("shared/render-inventory-reports-html-2",[[['devices','Devices CSV'],['subnets','Subnets CSV'],['racks','Racks CSV']].map(([id,label])=>renderInterfaceTemplate("shared/render-inventory-reports-html-1",[id,label])).join('')]):'',data.locations.length?data.locations.map(([name,n])=>renderInterfaceTemplate("shared/render-inventory-reports-html-3",[escapeHtml(name),n,Math.round(n/maxLocation*100)])).join(''):'<p class="text-sm text-slate-600 dark:text-slate-300">No devices recorded yet.</p>',data.subnets.length?data.subnets.map(n=>renderInterfaceTemplate("shared/render-inventory-reports-html-5",[escapeHtml(n.name),escapeHtml(n.cidr),n.supported&&n.utilisation>=85?'text-amber-800 dark:text-amber-200':'text-slate-900 dark:text-white',n.supported?n.utilisation+'%':'N/A',n.supported?renderInterfaceTemplate("shared/render-inventory-reports-html-4",[n.utilisation>=85?'bg-amber-600':'bg-emerald-700 dark:bg-emerald-400',n.utilisation]):'<p class="text-xs text-amber-800 dark:text-amber-200">Subnet CIDR is outside the supported /23–/30 range.</p>'])).join(''):'<p class="text-sm text-slate-600 dark:text-slate-300">No subnets recorded yet.</p>',data.racks.length?data.racks.map(r=>renderInterfaceTemplate("shared/render-inventory-reports-html-6",[escapeHtml(r.name),r.percent>=85?'text-amber-800 dark:text-amber-200':'text-slate-700 dark:text-slate-200',r.front,r.rear,r.height,r.percent])).join(''):'<p class="text-sm text-slate-600 dark:text-slate-300">No racks recorded yet.</p>',(warnSubnets.length||warnRacks.length)?renderInterfaceTemplate("shared/render-inventory-reports-html-7",[escapeHtml([...warnSubnets.map(x=>'Subnet '+x.name+' ('+x.utilisation+'%)'),...warnRacks.map(x=>'Rack '+x.name+' ('+x.percent+'%)')].join(' · '))]):'<p class="text-sm text-emerald-800 dark:text-emerald-200">No capacity warnings in accessible sections.</p>']),Object.fromEntries(['Devices','IPAM','Racks'].map(section=>[section,!!inventoryIntegrityRepairBridge?.canViewSection(section)])));
+            return filterDashboardReadAccess(renderInterfaceTemplate("shared/render-inventory-reports-html-8",[includeCsvButtons?renderInterfaceTemplate("shared/render-inventory-reports-html-2",[[['devices','Devices CSV'],['subnets','Subnets CSV'],['racks','Racks CSV']].map(([id,label])=>renderInterfaceTemplate("shared/render-inventory-reports-html-1",[id,label])).join('')]):'',data.locations.length?data.locations.map(([name,n])=>renderInterfaceTemplate("shared/render-inventory-reports-html-3",[escapeHtml(name),n,Math.round(n/maxLocation*100)])).join(''):'<p class="text-sm text-slate-600 dark:text-slate-300">No devices recorded yet.</p>',data.subnets.length?data.subnets.map(n=>renderInterfaceTemplate("shared/render-inventory-reports-html-5",[escapeHtml(n.name),escapeHtml(n.cidr+' · '+n.gatewayState+(n.gatewayState==='Not Yet Known'?' · '+unknownGatewayGuidance:'')),n.supported&&n.utilisation>=85?'text-amber-800 dark:text-amber-200':'text-slate-900 dark:text-white',n.supported?n.utilisation+'%':'N/A',n.supported?renderInterfaceTemplate("shared/render-inventory-reports-html-4",[n.utilisation>=85?'bg-amber-600':'bg-emerald-700 dark:bg-emerald-400',n.utilisation]):'<p class="text-xs text-amber-800 dark:text-amber-200">Subnet CIDR is outside the supported /23–/30 range.</p>'])).join(''):'<p class="text-sm text-slate-600 dark:text-slate-300">No subnets recorded yet.</p>',data.racks.length?data.racks.map(r=>renderInterfaceTemplate("shared/render-inventory-reports-html-6",[escapeHtml(r.name),r.percent>=85?'text-amber-800 dark:text-amber-200':'text-slate-700 dark:text-slate-200',r.front,r.rear,r.height,r.percent])).join(''):'<p class="text-sm text-slate-600 dark:text-slate-300">No racks recorded yet.</p>',(warnSubnets.length||warnRacks.length)?renderInterfaceTemplate("shared/render-inventory-reports-html-7",[escapeHtml([...warnSubnets.map(x=>'Subnet '+x.name+' ('+x.utilisation+'%)'),...warnRacks.map(x=>'Rack '+x.name+' ('+x.percent+'%)')].join(' · '))]):'<p class="text-sm text-emerald-800 dark:text-emerald-200">No capacity warnings in accessible sections.</p>']),Object.fromEntries(['Devices','IPAM','Racks'].map(section=>[section,!!inventoryIntegrityRepairBridge?.canViewSection(section)])));
         }
 
         let activeDashboardTab = 'overview';
@@ -3358,7 +3373,7 @@ function hierarchyValidateTypes(subnets) {
             if(operation==='rename' && oldName===name)return;
             const affected=appState.devices.filter(d=>d[prop]===oldName).length;
             if(operation==='delete' && !deviceTypeLocationDeletionApproved){requestDeviceCatalogueEntryDeletion(kind,oldName);return;}
-            if(!deviceCatalogueBridge){showToast("This inventory operation is not yet connected to SQLite.","error");return;}
+            if(!deviceCatalogueBridge){showToast("This inventory operation is unavailable. Your change has not been saved.","error");return;}
             void deviceCatalogueBridge.change(kind,operation,oldName,name);
 
         }
@@ -3441,6 +3456,7 @@ function hierarchyValidateTypes(subnets) {
                 utilisation:Math.round((assigned+reserved+reservation)/range.capacity*100),duplicates};
         }
 
+        let ipamOrganisationView = 'groups';
         let ipamManageBlockFilter = null; // null = all, empty string = unassigned
 
         // Read-only subnet hierarchy, with native keyboard-accessible disclosure.
@@ -3484,7 +3500,7 @@ function hierarchyValidateTypes(subnets) {
             const blocks=appState.subnets.filter(s=>s.kind==='container');
             const networks=appState.subnets.filter(s=>(s.kind||'network')==='network');
             const vlans=appState.vlans||[];
-            const groups=blocks.map(block=>({
+            let groups=blocks.map(block=>({
                 id:String(block.id),name:block.name||block.cidr||'IP Address Block',
                 cidr:block.cidr,list:networks.filter(n=>String(n.parentId||'')===String(block.id)),
                 vlans:vlans.filter(v=>String(v.parentId||'')===String(block.id))
@@ -3492,7 +3508,11 @@ function hierarchyValidateTypes(subnets) {
             const loose=networks.filter(n=>!blocks.some(b=>String(b.id)===String(n.parentId||'')));
             const looseVlans=vlans.filter(v=>!blocks.some(b=>String(b.id)===String(v.parentId||'')));
             if(loose.length||looseVlans.length){
-                groups.push({id:'',name:'Unassigned Networks',cidr:'No IP Address Block',list:loose,vlans:looseVlans});
+                groups.push({id:'',name:'Unassigned Networks',cidr:'These networks have no IP Address Block. They are still usable.',list:loose,vlans:looseVlans});
+            }
+            if(ipamOrganisationView==='groups'){
+                groups=(appState.networkGroups||[]).map(group=>({id:group.id,name:group.name,cidr:group.description||'No description',list:networks.filter(n=>n.networkGroupId===group.id),vlans:[]}));
+                groups.push({id:'',name:'Ungrouped Networks',cidr:'These networks have no Network Group. They are still usable.',list:networks.filter(n=>!n.networkGroupId),vlans:[]});
             }
             const displayed=ipamManageBlockFilter===null?groups:groups.filter(g=>g.id===ipamManageBlockFilter);
             const scopedNetworks=displayed.flatMap(g=>g.list);
@@ -3505,12 +3525,12 @@ function hierarchyValidateTypes(subnets) {
             const needsUpdate=scoped>0,hasIssues=ambiguous>0||orphaned>0;
             const managedGroups=displayed.map(group=>{
                 const editBlock=group.id?'<div style="display:flex;justify-content:flex-end;margin-top:10px">'+
-                    '<button type="button" class="btn btn-outline" data-action="edit-ipam-block" data-id="'+escapeHtml(group.id)+'">Edit Block</button></div>':'';
+                    '<button type="button" class="btn btn-outline" data-action="'+(ipamOrganisationView==='groups'?'edit-network-group':'edit-ipam-block')+'" data-id="'+escapeHtml(group.id)+'">'+(ipamOrganisationView==='groups'?'Edit Group':'Edit Block')+'</button></div>':'';
                 const networkRows=group.list.map(n=>{
                     return '<div class="ipam-subnet-row"><div><strong>'+escapeHtml(n.name||n.cidr)+'</strong> '+
                         '<span class="ipam-mini-badge">'+escapeHtml(n.purpose||'Not Assigned')+'</span> '+
                         '<span class="ipam-mini-badge">VLAN '+escapeHtml(n.vlan??'Not Assigned')+'</span>'+
-                        '<p>'+escapeHtml(n.cidr||'')+' · '+escapeHtml(n.description||'No description')+'</p></div>'+
+                        '<p>'+escapeHtml(n.cidr||'')+' · '+escapeHtml(gatewayStateLabel(n))+' · '+escapeHtml(n.description||'No description')+'</p></div>'+
                         '<div class="ipam-subnet-row-actions">'+
                         '<button class="btn btn-outline" type="button" data-action="ipam-open-network-addresses" data-id="'+escapeHtml(n.id)+'">Browse IP Addresses</button>'+
                         '<button class="btn btn-outline" type="button" data-action="edit-subnet" data-id="'+escapeHtml(n.id)+'">Edit Subnet</button></div></div>';
@@ -3526,9 +3546,30 @@ function hierarchyValidateTypes(subnets) {
                     '<summary class="ipam-block-head"><span><strong>'+escapeHtml(group.name)+'</strong>'+
                     '<small>'+escapeHtml(group.cidr||'')+' · '+group.list.length+' network'+(group.list.length===1?'':'s')+'</small></span>'+
                     '<span class="ipam-mini-badge">Click to expand / collapse</span></summary>'+
-                    '<div class="ipam-block-body">'+editBlock+networkRows+unmatched+'</div></details>';
+                    '<div class="ipam-block-body">'+editBlock+(networkRows+unmatched||'<p class="ipam-empty">No networks in this group. Use Edit Subnet to assign an existing network deliberately.</p>')+'</div></details>';
             }).join('');
-            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>',needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'']);
+            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>',needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'']).replace('data-view="groups"','data-view="groups" aria-pressed="'+(ipamOrganisationView==='groups')+'"').replace('data-view="blocks"','data-view="blocks" aria-pressed="'+(ipamOrganisationView==='blocks')+'"').replace('>Network Groups</button>','>'+(ipamOrganisationView==='groups'?'✓ ':'')+'Network Groups</button>').replace('>IP Address Blocks</button>','>'+(ipamOrganisationView==='blocks'?'✓ ':'')+'IP Address Blocks</button>');
+        }
+
+        function openNetworkGroupModal(identifier=null) {
+            const previous=structuredClone((appState.networkGroups||[]).find(group=>group.id===identifier)||null);
+            if(identifier&&!previous){showToast('Network Group no longer exists. Refresh the inventory.','error');return;}
+            const id=identifier||'group_'+crypto.randomUUID();
+            const members=structuredClone(appState.subnets.filter(subnet=>subnet.networkGroupId===id));
+            openIpamModal(renderInterfaceTemplate('ipam/network-group-editor',[previous?'Edit Network Group':'Create Network Group',escapeHtml(previous?.name||''),escapeHtml(previous?.description||''),previous?'<button type="button" id="network-group-delete" class="btn btn-outline danger-action">Delete Group</button>':'']));
+            const form=document.getElementById('network-group-form'),name=document.getElementById('network-group-name'),description=document.getElementById('network-group-description');
+            const save=async record=>{
+                clearSubnetFormErrors(form);
+                if(record&&!record.name){showSubnetFormError('Enter a Network Group name.','network-group-name');return;}
+                if(record&&(appState.networkGroups||[]).some(group=>group.id!==id&&group.name.toLowerCase()===record.name.toLowerCase())){showSubnetFormError('A Network Group with this name already exists. Choose a unique name.','network-group-name');return;}
+                const controls=[...form.querySelectorAll('button,input,textarea')];controls.forEach(control=>control.disabled=true);
+                const saved=await ipamPersistenceBridge.saveNetworkGroup({id,record,expected:previous,expectedMembers:members});
+                if(saved){closeModal(true);renderContent();}else controls.forEach(control=>control.disabled=false);
+            };
+            form.addEventListener('submit',event=>{event.preventDefault();void save({id,name:name.value.trim(),description:description.value.trim()});});
+            document.getElementById('network-group-delete')?.addEventListener('click',()=>{
+                if(confirm('Delete Network Group “'+previous.name+'”? '+members.length+' network'+(members.length===1?'':'s')+' will become ungrouped. No subnets, device links or allocations will be deleted.'))void save(null);
+            });
         }
 
         function renderIpamHTML() {
@@ -3550,7 +3591,7 @@ function hierarchyValidateTypes(subnets) {
                     ['IP Address Blocks', blocks.length],
                     ['Networks', networks.length],
                     ['Usable Addresses', capacity],
-                    ['Available Addresses', available]
+                    ['Available In Recorded Inventory', available]
                 ];
                 if(networks.some(n=>n.dhcpPool))overviewStats.push(['DHCP Pool Addresses',dhcp],['DHCP Reservations',reservation]);
                 if(unknown)overviewStats.push(['Historical Addresses Requiring Review',unknown]);
@@ -3577,7 +3618,7 @@ function hierarchyValidateTypes(subnets) {
             if(activeIpamTab==='addresses'&&!subnet){
                 return '<section class="ipam-panel active ipam-addresses" data-panel="addresses" data-ipam-panel="addresses" role="tabpanel">'+
                     renderInterfaceTemplate("ipam/render-ipam-html-3",[])+
-                    '<button class="btn btn-primary" type="button" data-action="open-subnet-modal">Add Single Subnet</button><button class="btn btn-outline" type="button" data-action="open-multiple-subnets">Add Multiple Subnets</button></div></section>';
+                    '<button class="btn btn-primary" type="button" data-action="open-subnet-modal">Add Subnet</button><button class="btn btn-outline" type="button" data-action="open-multiple-subnets">Add Multiple Subnets</button></div></section>';
             }
             if (!subnet && appState.subnets.length === 0) {
                 return renderInterfaceTemplate("ipam/render-ipam-html-4",[]);
@@ -3618,7 +3659,8 @@ function hierarchyValidateTypes(subnets) {
                 ['Purpose',subnet.purpose||'Not Assigned'],
                 ['Subnet Mask', networkMask],
                 ['Usable Address Range', ipAddressGridSubnetRange ? formatIpv4Address(ipAddressGridSubnetRange.first) + ' – ' + formatIpv4Address(ipAddressGridSubnetRange.lastHost) : '—'],
-                ['Gateway', subnet.gateway || 'Not configured'],
+                ['Default Gateway', gatewayStateLabel(subnet)+(subnet.gateway?' · '+subnet.gateway:'')],
+                ['Address Availability',effectiveGatewayState(subnet)==='unknown'?unknownGatewayGuidance:'Recorded inventory only; verify before use.'],
                 ['VLAN ID', subnet.vlan ?? 'Not Assigned'],
                 ['Parent IP Address Block', networkParent ? networkParent.name + ' (' + networkParent.cidr + ')' : 'None'],
                 ['Usable Addresses', activeSubnetUtilisationSummary.capacity],
@@ -3672,7 +3714,7 @@ function hierarchyValidateTypes(subnets) {
             }
 
             if(activeIpamTab==='addresses'){
-                return renderInterfaceTemplate("ipam/render-ipam-html-6",[availableNetworks.map(n=>'<option value="'+escapeHtml(n.id)+'" '+(n.id===subnet.id?'selected':'')+'>'+escapeHtml(n.cidr)+' — '+escapeHtml(n.name||'Network')+' (VLAN '+escapeHtml(n.vlan??'Not Assigned')+')</option>').join(''),escapeHtml(activeSubnetUtilisationSummary.next||''),!activeSubnetUtilisationSummary.next?'disabled':'',activeSubnetUtilisationSummary.next?'Next Available: '+escapeHtml(activeSubnetUtilisationSummary.next):'No Available Addresses',escapeHtml(subnet.cidr),escapeHtml(subnet.vlan??'Not Assigned'),escapeHtml(subnet.name||'Network'),escapeHtml(subnet.description||'No description'),escapeHtml(subnet.gateway||'Not configured'),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.first)),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.lastHost)),escapeHtml(networkParent?.name||'Unassigned'),escapeHtml(networkMask),activeSubnetUtilisationSummary.assigned,activeSubnetUtilisationSummary.reserved,activeSubnetUtilisationSummary.available,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.capacity,(activeSubnetUtilisationSummary.duplicates.length?'<p class="ipam-result-text">Duplicate device IP warning: '+activeSubnetUtilisationSummary.duplicates.map(d=>escapeHtml(d.ip)+' ('+d.owners.map(escapeHtml).join(', ')+')').join('; ')+'</p>':'')+(subnet.dhcpPool?`<p class="device-help ipam-pool-explanation">Configured pool total: ${activeSubnetUtilisationSummary.poolTotal}. DHCP Pool counts remaining dynamic-range slots, not live free leases.</p>`:'')+(activeSubnetUtilisationSummary.unknown?`<p class="ipam-warning">${activeSubnetUtilisationSummary.unknown} historical ${activeSubnetUtilisationSummary.unknown===1?'address requires review and is':'addresses require review and are'} not counted as Available or dynamic pool addresses.</p>`:''),isIpAddressGridPaginated?formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber):'.'+startHost+' – .'+endHost,escapeHtml(subnet.cidr),isIpAddressGridPaginated?'<span class="ipam-result-text">Page '+(ipAddressGridPage+1)+' of '+ipAddressGridPageCount+'</span><button type="button" data-action="show-previous-ip-address-grid-page" '+(ipAddressGridPage===0?'disabled':'')+'>Previous</button><button type="button" data-action="show-next-ip-address-grid-page" '+(ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'')+'>Next</button>':[['1-32','.1–.32'],['33-64','.33–.64'],['65-128','.65–.128'],['129-192','.129–.192'],['193-254','.193–.254'],['all','Show All']].map(([id,label])=>'<button type="button" data-action="ip-range-'+id+'" class="'+(ipViewRange===id?'active':'')+'" aria-pressed="'+(ipViewRange===id)+'">'+label+'</button>').join(''),escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(s=>'<option value="'+s+'" '+(ipamStatusFilter===s?'selected':'')+'>'+(s==='All'?'All Statuses':publicIpStatus(s))+'</option>').join(''),ipamAddressCards||'<p class="ipam-empty">No addresses to display for this range or filter.</p>',ipamAddressCount,isIpAddressGridPaginated?'page':'host range',escapeHtml(subnet.purpose||'Not Assigned'),subnet.dhcpPool?renderInterfaceTemplate('ipam/dhcp-pool-count',[activeSubnetUtilisationSummary.dhcp])+`<div><strong>${activeSubnetUtilisationSummary.reservation}</strong><small>DHCP Reservation</small></div>`:'']);
+                return renderInterfaceTemplate("ipam/render-ipam-html-6",[availableNetworks.map(n=>'<option value="'+escapeHtml(n.id)+'" '+(n.id===subnet.id?'selected':'')+'>'+escapeHtml(n.cidr)+' — '+escapeHtml(n.name||'Network')+' (VLAN '+escapeHtml(n.vlan??'Not Assigned')+')</option>').join(''),escapeHtml(activeSubnetUtilisationSummary.next||''),!activeSubnetUtilisationSummary.next?'disabled':'',activeSubnetUtilisationSummary.next?'Next Available: '+escapeHtml(activeSubnetUtilisationSummary.next):'No Available Addresses',escapeHtml(subnet.cidr),escapeHtml(subnet.vlan??'Not Assigned'),escapeHtml(subnet.name||'Network'),escapeHtml(subnet.description||'No description'),escapeHtml(gatewayStateLabel(subnet)+(subnet.gateway?' · '+subnet.gateway:'')),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.first)),escapeHtml(formatIpv4Address(ipAddressGridSubnetRange.lastHost)),escapeHtml(networkParent?.name||'Unassigned'),escapeHtml(networkMask),activeSubnetUtilisationSummary.assigned,activeSubnetUtilisationSummary.reserved,activeSubnetUtilisationSummary.available,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.utilisation,activeSubnetUtilisationSummary.capacity,(activeSubnetUtilisationSummary.duplicates.length?'<p class="ipam-result-text">Duplicate device IP warning: '+activeSubnetUtilisationSummary.duplicates.map(d=>escapeHtml(d.ip)+' ('+d.owners.map(escapeHtml).join(', ')+')').join('; ')+'</p>':'')+(subnet.dhcpPool?`<p class="device-help ipam-pool-explanation">Configured pool total: ${activeSubnetUtilisationSummary.poolTotal}. DHCP Pool counts remaining dynamic-range slots, not live free leases.</p>`:'')+(activeSubnetUtilisationSummary.unknown?`<p class="ipam-warning">${activeSubnetUtilisationSummary.unknown} historical ${activeSubnetUtilisationSummary.unknown===1?'address requires review and is':'addresses require review and are'} not counted as Available or dynamic pool addresses.</p>`:''),isIpAddressGridPaginated?formatIpv4Address(ipAddressGridStartAddressNumber)+' – '+formatIpv4Address(ipAddressGridEndAddressNumber):'.'+startHost+' – .'+endHost,escapeHtml(subnet.cidr),isIpAddressGridPaginated?'<span class="ipam-result-text">Page '+(ipAddressGridPage+1)+' of '+ipAddressGridPageCount+'</span><button type="button" data-action="show-previous-ip-address-grid-page" '+(ipAddressGridPage===0?'disabled':'')+'>Previous</button><button type="button" data-action="show-next-ip-address-grid-page" '+(ipAddressGridPage===ipAddressGridPageCount-1?'disabled':'')+'>Next</button>':[['1-32','.1–.32'],['33-64','.33–.64'],['65-128','.65–.128'],['129-192','.129–.192'],['193-254','.193–.254'],['all','Show All']].map(([id,label])=>'<button type="button" data-action="ip-range-'+id+'" class="'+(ipViewRange===id?'active':'')+'" aria-pressed="'+(ipViewRange===id)+'">'+label+'</button>').join(''),escapeHtml(ipamAddressSearch),['All','Available','Assigned','Reserved','DHCP Pool','DHCP Reservation'].map(s=>'<option value="'+s+'" '+(ipamStatusFilter===s?'selected':'')+'>'+(s==='All'?'All Statuses':publicIpStatus(s))+'</option>').join(''),ipamAddressCards||'<p class="ipam-empty">No addresses to display for this range or filter.</p>',ipamAddressCount,isIpAddressGridPaginated?'page':'host range',escapeHtml(subnet.purpose||'Not Assigned'),subnet.dhcpPool?renderInterfaceTemplate('ipam/dhcp-pool-count',[activeSubnetUtilisationSummary.dhcp])+`<div><strong>${activeSubnetUtilisationSummary.reservation}</strong><small>DHCP Reservation</small></div>`:'']);
             }
 
             return renderInterfaceTemplate("ipam/render-ipam-html-24",[activeIpamTab==='manage'?'':'hidden',ipamManageBlockFilter !== null ? renderInterfaceTemplate("ipam/render-ipam-html-7",[escapeHtml(ipamManageBlockFilter === '' ? 'Unassigned Networks' : (appState.subnets.find(s => String(s.id) === String(ipamManageBlockFilter))?.name || 'Selected IP Address Block'))]) : '',(() => {
@@ -3831,17 +3873,10 @@ function hierarchyValidateTypes(subnets) {
         function suggestSubnetGateway() {
             const cidrInput = document.getElementById('sub-cidr');
             const gatewayInput = document.getElementById('sub-gw');
-            if (!cidrInput || !gatewayInput || gatewayInput.dataset.manualGateway==='true') return;
+            if (!cidrInput || !gatewayInput || document.getElementById('sub-gateway-state')?.value!=='configured') return;
             const form = cidrInput.closest('form[data-form-action="subnet"]');
             if (!form || form.dataset.subnetId) return; // Never overwrite an existing subnet gateway.
             if (document.getElementById('sub-kind')?.value === 'container') { cidrInput.removeAttribute('aria-invalid'); cidrInput.removeAttribute('aria-describedby'); return; }
-            const range = parseSupportedIpv4Subnet(cidrInput.value.trim());
-            const suggestion = range ? formatIpv4Address(range.first) : '';
-            const previous = gatewayInput.dataset.autoGateway || '';
-            if (!gatewayInput.value.trim() || gatewayInput.value === previous) {
-                gatewayInput.value = suggestion;
-                gatewayInput.dataset.autoGateway = suggestion;
-            }
             const hint = document.getElementById('sub-gw-hint');
             const feedback = subnetCidrFeedback(cidrInput.value);
             if (hint) {
@@ -3875,18 +3910,23 @@ function updateSubnetDhcpForm() {
     for(const id of ['sub-dhcp-from','sub-dhcp-to']){
         const field=document.getElementById(id);field.disabled=!custom;field.required=custom;
     }
-    const bounds=pool&&dhcpPoolBounds({cidr:document.getElementById('sub-cidr').value.trim(),gateway:document.getElementById('sub-gw').value.trim(),dhcpPool:pool});
+    const bounds=pool&&dhcpPoolBounds({cidr:document.getElementById('sub-cidr').value.trim(),gateway:document.getElementById('sub-gateway-state').value==='configured'?document.getElementById('sub-gw').value.trim():'',dhcpPool:pool});
     document.getElementById('sub-dhcp-hint').textContent=bounds?
-        bounds.count+' addresses · '+formatIpv4Address(bounds.first)+' – '+formatIpv4Address(bounds.last)+(pool.mode==='all'?' · gateway excluded':''):
+        bounds.count+' addresses · '+formatIpv4Address(bounds.first)+' – '+formatIpv4Address(bounds.last)+(document.getElementById('sub-gateway-state').value==='configured'&&pool.mode==='all'?' · gateway excluded':'')+(document.getElementById('sub-gateway-state').value==='unknown'?' · '+unknownGatewayGuidance:''):
         visible?'Enter a valid usable range within the subnet, excluding the gateway.':'';
 }
 
 const subnetFormReviews = new WeakMap();
 
-function openSubnetModal(subnetId = null) {
+function openSubnetModal(subnetId = null, createKind = 'network') {
     const subnet = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
-    openIpamModal(renderInterfaceTemplate("ipam/open-subnet-modal-1",[subnet ? (subnet.kind === 'container' ? 'Edit IP Address Block' : 'Edit Subnet') : 'Add Single Subnet',escapeHtml(subnet ? subnet.id : ''),subnet ? 'disabled' : '',subnet?.kind !== 'container' ? 'selected' : '',subnet?.kind === 'container' ? 'selected' : '',escapeHtml(subnet ? subnet.cidr : ''),escapeHtml(subnet ? subnet.name : ''),escapeHtml(subnet ? subnet.vlan : ''),escapeHtml(subnet ? subnet.gateway : ''),appState.subnets.filter(s => s.kind === 'container' && s.id !== subnetId).map(s => `<option value="${escapeHtml(s.id)}" ${subnet?.parentId === s.id ? 'selected' : ''}>${escapeHtml(s.cidr)} — ${escapeHtml(s.name)}</option>`).join(''),escapeHtml(subnet ? (subnet.description || '') : ''),subnet ? `<button type="button" data-action="delete-subnet" data-id="${escapeHtml(subnet.id)}" class="btn btn-outline danger-action">Delete ${subnet.kind === 'container' ? 'IP Address Block' : 'Subnet'}</button>` : '', '<option value="">'+(subnet&&!subnet.purpose?'Not assigned (previously recorded)':'Select a purpose...')+'</option>'+['LAN','Management','VPN'].map(value=>'<option value="'+value+'" '+(subnet?.purpose===value?'selected':'')+'>'+value+'</option>').join(''),subnet?.dhcpPool?'checked':'',subnet?.dhcpPool?.mode!=='custom'?'checked':'',subnet?.dhcpPool?.mode==='custom'?'checked':'',escapeHtml(subnet?.dhcpPool?.from||''),escapeHtml(subnet?.dhcpPool?.to||'')]));
+    openIpamModal(renderInterfaceTemplate("ipam/open-subnet-modal-1",[subnet ? (subnet.kind === 'container' ? 'Edit IP Address Block' : 'Edit Subnet') : createKind==='container'?'Create IP Address Block':'Add Subnet',escapeHtml(subnet ? subnet.id : ''),subnet ? 'disabled' : '',subnet?.kind !== 'container' ? 'selected' : '',subnet?.kind === 'container' ? 'selected' : '',escapeHtml(subnet ? subnet.cidr : ''),escapeHtml(subnet ? subnet.name : ''),escapeHtml(subnet ? subnet.vlan : ''),escapeHtml(subnet ? subnet.gateway : ''),appState.subnets.filter(s => s.kind === 'container' && s.id !== subnetId).map(s => `<option value="${escapeHtml(s.id)}" ${subnet?.parentId === s.id ? 'selected' : ''}>${escapeHtml(s.cidr)} — ${escapeHtml(s.name)}</option>`).join(''),escapeHtml(subnet ? (subnet.description || '') : ''),subnet ? `<button type="button" data-action="delete-subnet" data-id="${escapeHtml(subnet.id)}" class="btn btn-outline danger-action">Delete ${subnet.kind === 'container' ? 'IP Address Block' : 'Subnet'}</button>` : '', '<option value="">'+(subnet&&!subnet.purpose?'Not assigned (previously recorded)':'Select a purpose...')+'</option>'+['LAN','Management','VPN'].map(value=>'<option value="'+value+'" '+(subnet?.purpose===value?'selected':'')+'>'+value+'</option>').join(''),subnet?.dhcpPool?'checked':'',subnet?.dhcpPool?.mode!=='custom'?'checked':'',subnet?.dhcpPool?.mode==='custom'?'checked':'',escapeHtml(subnet?.dhcpPool?.from||''),escapeHtml(subnet?.dhcpPool?.to||'')]));
     const form = document.querySelector('#modal-content form[data-form-action="subnet"]');
+    if(subnet&&['reserved','loopback'].includes(subnet.kind))document.getElementById('sub-kind').add(new Option(subnet.kind==='reserved'?'Reserved Range':'Loopback /32',subnet.kind));
+    document.getElementById('sub-kind').value=subnet?.kind||createKind;
+    document.getElementById('sub-gateway-state').value=subnet?effectiveGatewayState(subnet):'';
+    document.getElementById('sub-network-group').innerHTML=networkGroupOptions(subnet?.networkGroupId);
+    document.getElementById('sub-optional-details').open=!!(subnet&&(subnetHasVlan(subnet)||subnet.parentId||subnet.networkGroupId||subnet.dhcpPool||subnet.description));
     subnetFormReviews.set(form, structuredClone({subnets: subnet ? [subnet] : [], vlans: appState.vlans}));
     // Editing the proposed subnet invalidates its confirmation, not the saved pool.
     form._dhcpPoolReviewRevision=0;
@@ -3905,16 +3945,19 @@ function openSubnetModal(subnetId = null) {
     form.addEventListener('change',invalidatePoolReview);
     const subnetTypeSelect = document.getElementById('sub-kind');
     const updateSubnetTypePreview = () => {
-        const isContainer = subnetTypeSelect.value === 'container';
+        const isContainer = subnetTypeSelect.value === 'container',isLegacy=['reserved','loopback'].includes(subnetTypeSelect.value);
+        document.getElementById('sub-cidr').readOnly=isLegacy;document.getElementById('sub-name').readOnly=isLegacy;document.getElementById('sub-parent').disabled=isLegacy;
+        document.getElementById('sub-cidr-label').textContent=isContainer?'IP Address Block CIDR':'Network Range (CIDR)';
         document.getElementById('sub-name-label').textContent = isContainer ? 'IP Address Block Name' : 'Subnet Name';
         document.querySelectorAll('#modal-content [data-network-only]').forEach(element => {
-            element.hidden = isContainer;
-            element.style.display = isContainer ? 'none' : '';
+            element.hidden = isContainer||isLegacy;
+            element.style.display = isContainer||isLegacy ? 'none' : '';
         });
-        for (const id of ['sub-vlan', 'sub-gw','sub-purpose']) {
+        for (const id of ['sub-vlan', 'sub-gw','sub-purpose','sub-gateway-state','sub-network-group']) {
             const input = document.getElementById(id);
-            if(input){input.disabled=isContainer;input.required=!isContainer&&(id==='sub-purpose'?(!subnet||!!subnet.purpose):id==='sub-gw'?document.getElementById('sub-purpose').value!=='VPN':false);}
+            if(input){input.disabled=isContainer||isLegacy;input.required=!isContainer&&!isLegacy&&(id==='sub-purpose'?(!subnet||!!subnet.purpose):id==='sub-gateway-state'?true:false);}
         }
+        updateSubnetGatewayState();
         updateSubnetDhcpForm();
         const submit = document.querySelector('#modal-content form[data-form-action="subnet"] button[type="submit"]');
         if (submit) {
@@ -3924,14 +3967,15 @@ function openSubnetModal(subnetId = null) {
         }
     };
     subnetTypeSelect.addEventListener('change', updateSubnetTypePreview);
-    document.getElementById('sub-purpose').addEventListener('change',()=>{updateSubnetTypePreview();validateSubnetGatewayField();document.getElementById('sub-gw-required').textContent=document.getElementById('sub-purpose').value==='VPN'?'(Optional)':'*';});
+    document.getElementById('sub-purpose').addEventListener('change',updateSubnetTypePreview);
+    document.getElementById('sub-gateway-state').addEventListener('change',()=>{updateSubnetGatewayState();suggestSubnetGateway();updateSubnetDhcpForm();});
     updateSubnetTypePreview();
     if (!subnet && subnetTypeSelect.value === 'network') suggestSubnetGateway();
     for(const field of document.querySelectorAll('#sub-dhcp-enabled,input[name="sub-dhcp-mode"],#sub-dhcp-from,#sub-dhcp-to')){
         field.addEventListener('input',updateSubnetDhcpForm);field.addEventListener('change',updateSubnetDhcpForm);
     }
     updateSubnetDhcpForm();
-    document.getElementById('sub-gw-required').textContent=subnet?.purpose==='VPN'?'(Optional)':'*';
+    updateSubnetGatewayState();
 }
 
                 // Resolve VLAN card editing by stable record ID and scoped VLAN identity.
@@ -3957,18 +4001,25 @@ function openSubnetModal(subnetId = null) {
 
         async function handleSubnetSubmit(e, subnetId) {
             e.preventDefault();
+            clearSubnetFormErrors(e.target);
             const formReview = subnetFormReviews.get(e.target);
             const requestedKind = document.getElementById('sub-kind')?.value;
+            if(subnetId&&['reserved','loopback'].includes(requestedKind)){
+                const existing=formReview?.subnets[0];if(!existing){showSubnetFormError('Saved subnet no longer exists. Refresh and review again.');return;}
+                const before=JSON.stringify(appState);
+                const record={...existing,description:document.getElementById('sub-desc').value.trim()};
+                appState.subnets=appState.subnets.map(subnet=>subnet.id===subnetId?record:subnet);
+                if(!await ipamPersistenceBridge.saveSubnet(before,undefined,formReview)){appState=JSON.parse(before);return;}
+                closeModal(true);renderContent();return;
+            }
             if (requestedKind === 'container') {
                 const cidr = document.getElementById('sub-cidr').value.trim();
                 const name = document.getElementById('sub-name').value.trim();
                 const description = document.getElementById('sub-desc').value.trim();
                 const parentId = document.getElementById('sub-parent').value || null;
                 const range = hierarchyParseCidr(cidr);
-                if (!range || !range.aligned || !name) {
-                    showSubnetFormError('Enter a valid aligned CIDR and a IP Address Block name.');
-                    return;
-                }
+                if(!name){showSubnetFormError('Enter an IP Address Block name.','sub-name');return;}
+                if(!range||!range.aligned){showSubnetFormError('Enter a valid aligned CIDR, for example 10.0.0.0/16.','sub-cidr');return;}
                 const previous = JSON.stringify(appState);
                 const previousSelection = selectedSubnetId;
                 const existing = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
@@ -4008,30 +4059,30 @@ function openSubnetModal(subnetId = null) {
             const vlanIdVal=vlanText===''?null:Number(vlanText);
             const purpose=document.getElementById('sub-purpose').value;
             const originalSubnet=appState.subnets.find(s=>s.id===subnetId);
-            if((!originalSubnet||originalSubnet.purpose)&&!purpose){showSubnetFormError('Select a subnet purpose.');return;}
             if(subnetNameConflicts({id:subnetId,name},originalSubnet)){showSubnetFormError('A subnet with this name already exists. Choose a unique subnet name.','sub-name');return;}
-            const gateway = document.getElementById('sub-gw').value.trim();
+            const gatewayState=document.getElementById('sub-gateway-state').value;
+            const gateway = gatewayState==='configured'?document.getElementById('sub-gw').value.trim():'';
+            const networkGroupId=document.getElementById('sub-network-group').value;
             const description = document.getElementById('sub-desc').value.trim();
             const parentId = document.getElementById('sub-parent')?.value || null;
 
+            if(!name){showSubnetFormError('Enter a subnet name.','sub-name');return;}
             if (!isValidSupportedIpv4Subnet(cidr)) {
                 showSubnetFormError('Enter a valid network CIDR from /23 to /30 (e.g. 192.168.10.0/24).');
                 return;
             }
-            if (!name) {
-                showSubnetFormError('Subnet name is required.');
-                return;
-            }
+            if((!originalSubnet||originalSubnet.purpose)&&!purpose){showSubnetFormError('Select LAN, Management or VPN.','sub-purpose');return;}
+            if(!['configured','none','unknown'].includes(gatewayState)){showSubnetFormError('Select Gateway Configured, No Gateway or Not Yet Known.','sub-gateway-state');return;}
             if (vlanIdVal!==null&&(!Number.isInteger(vlanIdVal) || vlanIdVal < 1 || vlanIdVal > 4094)) {
-                showSubnetFormError('VLAN ID must be between 1 and 4094.');
+                showSubnetFormError('Enter a whole VLAN ID from 1 to 4094.','sub-vlan');
                 return;
             }
-            if (!(purpose==='VPN'&&!gateway)&&!isValidIpv4(gateway)) {
-                showSubnetFormError('Gateway must be a valid IPv4 address.');
+            if (gatewayState==='configured'&&!isValidIpv4(gateway)) {
+                showSubnetFormError('Enter a gateway IPv4 address.','sub-gw');
                 return;
             }
-            if (!(purpose==='VPN'&&!gateway)&&!isUsableHostAddressInSubnet(gateway, cidr)) {
-                showSubnetFormError('Gateway must be a usable host address within the subnet.');
+            if (gatewayState==='configured'&&!isUsableHostAddressInSubnet(gateway, cidr)) {
+                showSubnetFormError('Enter a usable IP address within '+cidr+'.','sub-gw');
                 return;
             }
 
@@ -4047,9 +4098,10 @@ function openSubnetModal(subnetId = null) {
             const proposedSubnet = {
                 ...(existingSubnet || {}),
                 id: existingSubnet?.id || 'sub_' + Date.now(),
-                cidr, name, description, ...(purpose?{purpose}:{}), ...(vlanIdVal!==null?{vlan:existingSubnet&&Number(existingSubnet.vlan)===vlanIdVal?existingSubnet.vlan:vlanIdVal}:{}), ...(gateway?{gateway}:{})
+                cidr, name, description, gatewayState, ...(purpose?{purpose}:{}), ...(vlanIdVal!==null?{vlan:existingSubnet&&Number(existingSubnet.vlan)===vlanIdVal?existingSubnet.vlan:vlanIdVal}:{}), ...(gateway?{gateway}:{})
             };
-            if(!gateway&&existingSubnet?.gateway!=null&&existingSubnet.gateway!=='')delete proposedSubnet.gateway;
+            if(!gateway)delete proposedSubnet.gateway;
+            if(networkGroupId)proposedSubnet.networkGroupId=networkGroupId;else delete proposedSubnet.networkGroupId;
             const dhcpPool=readSubnetDhcpPool();
             if(dhcpPool){
                 proposedSubnet.dhcpPool=dhcpPool;
@@ -4070,16 +4122,23 @@ function openSubnetModal(subnetId = null) {
             try{poolReviews=await preparePoolReview(e.target,existingSubnet,proposedSubnet);}
             catch(error){showSubnetFormError(error.message,'sub-dhcp-enabled');return;}
             if(poolReviews===null)return;
-            if(formReview)formReview.poolReviews=poolReviews;
+            if(formReview){
+                formReview.poolReviews=poolReviews;
+                formReview.gatewayReviews={};
+                if(existingSubnet?.gateway&&parseIpv4AddressToNumber(existingSubnet.gateway)!==parseIpv4AddressToNumber(gateway)){
+                    if(!confirm('Release gateway protection for '+existingSubnet.gateway+'? Recorded devices and allocations will be retained. '+(effectiveGatewayState(proposedSubnet)==='unknown'?unknownGatewayGuidance:'Verify the real network before using this address.')))return;
+                    formReview.gatewayReviews[proposedSubnet.id]={gateway:existingSubnet.gateway,confirmed:true};
+                }
+            }
             const otherSubnetWithVlan = vlanIdVal===null?null:appState.subnets.find(s => (!s.kind || s.kind === 'network') && Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id !== subnetId);
             if (otherSubnetWithVlan) {
-                showSubnetFormError(`VLAN ${vlanIdVal} is already used by ${otherSubnetWithVlan.name}.`);
+                showSubnetFormError(`VLAN ${vlanIdVal} is already used by ${otherSubnetWithVlan.name}.`,'sub-vlan');
                 return;
             }
 
             const otherVlan = vlanIdVal===null?null:appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
             if (otherVlan && otherVlan.name !== name && !appState.subnets.some(s => Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id === subnetId)) {
-                showSubnetFormError(`VLAN ${vlanIdVal} already exists with the name ${otherVlan.name}.`);
+                showSubnetFormError(`VLAN ${vlanIdVal} already exists with the name ${otherVlan.name}.`,'sub-vlan');
                 return;
             }
 
@@ -4094,7 +4153,7 @@ function openSubnetModal(subnetId = null) {
                 gatewayAllocation?.deviceId === gatewayOwners[0].id &&
                 (!gatewayAllocation.reservedForDeviceId || gatewayAllocation.reservedForDeviceId === gatewayOwners[0].id);
             if ((gatewayOwners.length || gatewayAllocation) && !eligibleExistingGatewayOwner) {
-                showSubnetFormError('Gateway IP is already assigned or reserved. Release that address before using it as a gateway.');
+                showSubnetFormError('Gateway IP is already assigned or reserved. Release that address before using it as a gateway.','sub-gw');
                 return;
             }
 
@@ -4118,10 +4177,12 @@ function openSubnetModal(subnetId = null) {
                         return;
                     }
                 }
+                sub.gatewayState=gatewayState;
+                if(networkGroupId)sub.networkGroupId=networkGroupId;else delete sub.networkGroupId;
                 sub.cidr = cidr;
                 sub.name = name;
                 if(vlanIdVal!==null)sub.vlan=proposedSubnet.vlan;else if(sub.vlan!=null&&sub.vlan!=='')delete sub.vlan;
-                if(gateway)sub.gateway=gateway;else if(sub.gateway!=null&&sub.gateway!=='')delete sub.gateway;
+                if(gateway)sub.gateway=gateway;else delete sub.gateway;
                 if(purpose)sub.purpose=purpose;
                 sub.description = description;
                 if(dhcpPool)sub.dhcpPool=dhcpPool;else delete sub.dhcpPool;
@@ -4176,21 +4237,22 @@ function openSubnetModal(subnetId = null) {
         }
 
         // Keep validation visible inside the editor and identify the field to correct.
+        function clearSubnetFormErrors(form) {
+            form.querySelectorAll('.ipam-field-error').forEach(hint=>hint.remove());
+            form.querySelectorAll('[aria-invalid]').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
+            const summary=form.querySelector('[data-form-error]');if(summary){summary.textContent='';summary.classList.remove('is-visible');}
+        }
         function showSubnetFormError(message, fieldId) {
-            const form=document.querySelector('#modal-content form');
-            if(!form)return;
+            const form=document.querySelector('#modal-content form');if(!form)return;
             const text=formatSubnetValidationMessage(message),summary=form.querySelector('[data-form-error]');
-            if(summary){summary.textContent=text;summary.classList.add('is-visible');}
-            const field=document.getElementById(fieldId||(/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':'sub-cidr'));
-            if(field&&form.contains(field)){
+            const mapped=fieldId||(/changed|permission|unavailable|revoked|refresh|review again/i.test(text)?null:/purpose/i.test(text)?'sub-purpose':/Network Group/i.test(text)?'sub-network-group':/gateway state|Gateway Configured|No Gateway|Not Yet Known/i.test(text)?'sub-gateway-state':/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':/CIDR|range|subnet boundary/i.test(text)?'sub-cidr':null);
+            const field=mapped&&document.getElementById(mapped);
+            clearSubnetFormErrors(form);
+            if(field&&form.contains(field)&&!field.disabled){
                 const details=field.closest('details');if(details)details.open=true;
-                field.setAttribute('aria-invalid','true');
-                let hint=document.getElementById(field.id+'-error');
-                if(!hint){hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';field.after(hint);}
-                hint.textContent=text;field.setAttribute('aria-describedby',[...new Set([...(field.getAttribute('aria-describedby')||'').split(/\s+/),hint.id].filter(Boolean))].join(' '));field.focus();
-            }
-            if(summary)summary.scrollIntoView({block:'nearest'});
-            showNotification(text,'error');
+                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.textContent=text;field.after(hint);
+                field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[...new Set([...(field.getAttribute('aria-describedby')||'').split(/\s+/),hint.id].filter(Boolean))].join(' '));field.focus();
+            }else if(summary){summary.textContent=text;summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
         }
         function formatSubnetValidationMessage(message, records=[]) {
             const all=[...appState.subnets,...(subnetBatchDraft?.parent?[subnetBatchDraft.parent]:[]),...records];
@@ -4216,20 +4278,25 @@ function openSubnetModal(subnetId = null) {
         function subnetHasVlan(subnet) {
             return subnet?.vlan!==undefined&&subnet?.vlan!==null&&subnet?.vlan!=='';
         }
+        function updateSubnetGatewayState() {
+            const state=document.getElementById('sub-gateway-state'),gateway=document.getElementById('sub-gw');
+            const network=document.getElementById('sub-kind').value==='network';
+            const configured=network&&state.value==='configured';
+            gateway.closest('label').hidden=!configured;gateway.closest('label').style.display=configured?'':'none';
+            gateway.disabled=!configured;gateway.required=configured;
+            document.getElementById('sub-gateway-state-hint').textContent=state.value==='unknown'?unknownGatewayGuidance:state.value==='none'?'Confirmed absence of a gateway. No address is implicitly reserved as a gateway.':'';
+        }
         function validateSubnetGatewayField() {
-            const gateway=document.getElementById('sub-gw'),cidr=document.getElementById('sub-cidr')?.value.trim();
-            if(!gateway||gateway.disabled)return;
-            const value=gateway.value.trim(),optional=document.getElementById('sub-purpose')?.value==='VPN';
-            gateway.setCustomValidity(value&&!isUsableHostAddressInSubnet(value,cidr)?'Gateway must be a usable host address within this subnet.':!value&&!optional?'A gateway is required for this subnet purpose.':'');
-            const hint=document.getElementById('sub-gw-hint');
-            if(hint&&gateway.dataset.manualGateway==='true')hint.textContent=gateway.validationMessage||(optional&&!value?'No gateway assigned to this VPN range.':'Gateway is within the selected subnet.');
+            // Attempted saves report one field error; guidance never repeats validation.
+            document.getElementById('sub-gw')?.setCustomValidity('');
         }
         function openMultipleSubnets(resume=false) {
-            if(!resume||!subnetBatchDraft)subnetBatchDraft={organisation:'none',pool:'',parentName:'',parentCidr:'',existing:'',start:'',prefix:'24',count:'',convention:'',spacing:'consecutive',parentId:'sub_'+crypto.randomUUID(),rows:[]};
+            if(!resume||!subnetBatchDraft)subnetBatchDraft={organisation:'none',pool:'',parentName:'',parentCidr:'',existing:'',start:'',prefix:'24',count:'',convention:'',group:'',spacing:'consecutive',parentId:'sub_'+crypto.randomUUID(),rows:[]};
             const draft=subnetBatchDraft,option=(value,label,current)=>'<option value="'+escapeHtml(value)+'" '+(value===current?'selected':'')+'>'+escapeHtml(label)+'</option>';
             openIpamModal(renderInterfaceTemplate("ipam/multiple-subnets-generator",[...['none','existing','new'].map(v=>draft.organisation===v?'selected':''),appState.subnets.filter(s=>s.kind==='container').map(s=>option(s.id,s.name+' — '+s.cidr,draft.existing)).join(''),['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'].map(v=>option(v,v,draft.pool)).join(''),escapeHtml(draft.parentName),escapeHtml(draft.parentCidr),escapeHtml(draft.start),[23,24,25,26,27,28,29,30].map(v=>option(String(v),'/'+v,draft.prefix)).join(''),escapeHtml(draft.count),['First usable IP','Last usable IP'].map(v=>option(v,v,draft.convention)).join(''),[['consecutive','Consecutive'],['tenth','Every 10th Subnet'],['custom','Custom CIDRs']].map(([value,label])=>option(value,label,draft.spacing||'consecutive')).join(''),draft.planningOpen?'open':'']));
             document.getElementById('modal-content').classList.add('ipam-subnet-generator');
             const form=document.getElementById('subnet-batch-generator');
+            document.getElementById('subnet-batch-group').innerHTML=networkGroupOptions(draft.group);
             const organisation=document.getElementById('subnet-batch-organisation');
             const visibility=()=>{
                 for(const [selector,visible]of [['[data-new-parent]',organisation.value==='new'],['[data-existing-parent]',organisation.value==='existing']])form.querySelectorAll(selector).forEach(label=>{label.hidden=!visible;label.style.display=visible?'':'none';const field=label.querySelector('input,select');field.disabled=!visible;field.required=visible;});
@@ -4249,7 +4316,7 @@ function openSubnetModal(subnetId = null) {
             updateSubnetCapacityGuidance();
             form.addEventListener('submit',event=>{
                 event.preventDefault();draft.planningOpen=planning.open;
-                for(const [key,id]of Object.entries({organisation:'organisation',pool:'pool',parentName:'parent-name',parentCidr:'parent-cidr',existing:'existing',start:'start',prefix:'prefix',count:'count',convention:'convention',spacing:'spacing'}))draft[key]=document.getElementById('subnet-batch-'+id).value.trim();
+                for(const [key,id]of Object.entries({organisation:'organisation',pool:'pool',parentName:'parent-name',parentCidr:'parent-cidr',existing:'existing',start:'start',prefix:'prefix',count:'count',convention:'convention',group:'group',spacing:'spacing'}))draft[key]=document.getElementById('subnet-batch-'+id).value.trim();
                 try{generateSubnetBatchPreview();}catch(error){showSubnetFormError(error.message,error.fieldId||'subnet-batch-start');}
             });
         }
@@ -4289,7 +4356,7 @@ function openSubnetModal(subnetId = null) {
             const draft=subnetBatchDraft,count=Number(draft.count),prefix=Number(draft.prefix);
             const reject=(message,field)=>{throw Object.assign(Error(message),{fieldId:'subnet-batch-'+field});};
             if(!Number.isInteger(count)||count<1||count>50)reject('Create between 1 and 50 subnets per operation.','count');
-            if(!['First usable IP','Last usable IP'].includes(draft.convention))reject('Select a gateway convention.','convention');
+            if(!['','First usable IP','Last usable IP'].includes(draft.convention))reject('Choose a suggested gateway convention or No Suggestion.','convention');
             const first=parseSupportedIpv4Subnet(draft.start+'/'+prefix);
             if(!first)reject('Enter an aligned starting address with a /23–/30 prefix.','start');
             const spacing=draft.spacing||'consecutive',stride=spacing==='tenth'?10:1;
@@ -4310,7 +4377,7 @@ function openSubnetModal(subnetId = null) {
                 const start=first.network+first.size*index*stride,old=prior[index];
                 const cidr=spacing==='custom'&&old&&draft.generationKey===key?old.cidr:formatIpv4Address(start)+'/'+prefix;
                 const range=parseSupportedIpv4Subnet(cidr);
-                return {id:old?.id||'sub_'+crypto.randomUUID(),cidr,name:old?.name||'',purpose:old?.purpose||'',vlan:old?.vlan||'',gateway:old?.gatewayEdited?old.gateway:range?formatIpv4Address(draft.convention==='First usable IP'?range.first:range.lastHost):old?.gateway||'',gatewayEdited:old?.gatewayEdited||false,description:old?.description||''};
+                return {id:old?.id||'sub_'+crypto.randomUUID(),cidr,name:old?.name||'',purpose:old?.purpose||'',vlan:old?.vlan||'',gatewayState:old?.gatewayState||'',gateway:old?.gatewayEdited?old.gateway:old?.gatewayState==='configured'&&draft.convention&&range?formatIpv4Address(draft.convention==='First usable IP'?range.first:range.lastHost):'',gatewayEdited:old?.gatewayEdited||false,description:old?.description||''};
             });
             draft.generationKey=key;draft.parent=parent;
             const records=draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,...(parent?{parentId:parent.id}:{})}));
@@ -4326,7 +4393,7 @@ function openSubnetModal(subnetId = null) {
         }
         function getSubnetBatchRecords() {
             const draft=subnetBatchDraft;
-            return draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,name:row.name.trim(),purpose:row.purpose,description:row.description,...(draft.parent?{parentId:draft.parent.id}:{}),...(row.vlan.trim()?{vlan:Number(row.vlan)}:{}),...(row.gateway.trim()?{gateway:row.gateway.trim()}:{})}));
+            return draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,name:row.name.trim(),purpose:row.purpose,description:row.description,gatewayState:row.gatewayState,...(draft.group?{networkGroupId:draft.group}:{}),...(draft.parent?{parentId:draft.parent.id}:{}),...(row.vlan.trim()?{vlan:Number(row.vlan)}:{}),...(row.gatewayState==='configured'&&row.gateway.trim()?{gateway:row.gateway.trim()}:{})}));
         }
         function getSubnetBatchIssues(records) {
             const issues=[],draft=subnetBatchDraft,vlans=new Set(appState.subnets.filter(subnetHasVlan).map(s=>JSON.stringify([s.parentId||'',Number(s.vlan)])));
@@ -4346,7 +4413,8 @@ function openSubnetModal(subnetId = null) {
                     const catalogue=appState.vlans.find(v=>Number(v.vlanId)===record.vlan&&(v.parentId||'')===(record.parentId||''));
                     if(catalogue&&catalogue.name!==record.name)add('vlan','This VLAN already has another catalogue name.');
                 }
-                if(record.gateway||record.purpose!=='VPN'){
+                if(!['configured','none','unknown'].includes(record.gatewayState))add('gatewayState','Select Gateway Configured, No Gateway or Not Yet Known.');
+                if(record.gatewayState==='configured'){
                     if(!isUsableHostAddressInSubnet(record.gateway,record.cidr))add('gateway','Enter a usable gateway within '+record.cidr+'.');
                     else if(appState.ipAllocations[record.gateway]||appState.devices.some(d=>d.primaryIp===record.gateway))add('gateway','Gateway IP is already assigned or reserved.');
                 }
@@ -4359,18 +4427,28 @@ function openSubnetModal(subnetId = null) {
             return issues;
         }
         function showSubnetBatchIssues(issues) {
-            const form=document.getElementById('subnet-batch-preview');
-            form.querySelectorAll('[data-subnet-error]').forEach(el=>{el.textContent='';el.hidden=true;el.classList.remove('is-visible');});
-            form.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
-            for(const issue of issues){const row=form.querySelector('[data-subnet-row="'+issue.index+'"]'),error=row.querySelector('[data-subnet-error]');error.hidden=false;error.classList.add('is-visible');error.textContent+=(error.textContent?' ':'')+issue.message;(row.querySelector('[data-subnet-field="'+issue.field+'"]')||row.querySelector('[data-subnet-field=name]')).setAttribute('aria-invalid','true');}
-            const summary=form.querySelector('[data-form-error]');summary.textContent=issues.length?'Please correct the highlighted subnet rows. Nothing has been saved.':'';summary.classList.toggle('is-visible',!!issues.length);
-            if(issues.length)showNotification(summary.textContent,'error');
+            const form=document.getElementById('subnet-batch-preview');if(!form)return;
+            form.querySelectorAll('.ipam-field-error').forEach(hint=>hint.remove());
+            form.querySelectorAll('[aria-invalid]').forEach(field=>{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');});
+            const unique=[...new Map(issues.map(issue=>[JSON.stringify([issue.index,issue.field,issue.message]),issue])).values()];
+            for(const issue of unique){
+                const row=form.querySelector('[data-subnet-row="'+issue.index+'"]');
+                const field=row?.querySelector('[data-subnet-field="'+issue.field+'"]')||row?.querySelector('[data-subnet-field=name]');if(!field)continue;
+                field.setAttribute('aria-invalid','true');
+                let hint=document.getElementById(field.id+'-error');
+                if(!hint){hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';field.after(hint);}
+                hint.textContent+=(hint.textContent?' ':'')+issue.message;field.setAttribute('aria-describedby',hint.id);
+            }
+            const summary=form.querySelector('[data-form-error]');
+            summary.textContent=unique.length>1?'Correct the highlighted rows. No subnets have been saved.':'';summary.classList.toggle('is-visible',unique.length>1);
+            if(unique.length===1)form.querySelector('.ipam-field-error')?.setAttribute('role','alert');
         }
         function renderSubnetBatchPreview() {
             const draft=subnetBatchDraft,rows=draft.rows;
             const controls=rows.map((row,index)=>{
-                const field=(key,label,type='text')=>'<label class="ipam-field" for="subnet-row-'+index+'-'+key+'"><span class="ipam-preview-label">'+label+'</span><input id="subnet-row-'+index+'-'+key+'" data-subnet-field="'+key+'" type="'+type+'" value="'+escapeHtml(row[key])+'" '+(key==='name'||key==='cidr'||key==='gateway'&&row.purpose!=='VPN'?'required':key==='vlan'?'min="1" max="4094" step="1"':key==='description'?'disabled':'')+' aria-describedby="subnet-row-'+index+'-error"></label>';
-                return '<tr data-subnet-row="'+index+'"><th scope="row">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):escapeHtml(row.cidr))+'<p class="form-error" id="subnet-row-'+index+'-error" data-subnet-error role="alert" hidden></p></th><td>'+field('name','Name *')+'<details><summary tabindex="0">Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class="ipam-field" for="subnet-row-'+index+'-purpose"><span class="ipam-preview-label">Purpose *</span><select id="subnet-row-'+index+'-purpose" data-subnet-field="purpose" required aria-describedby="subnet-row-'+index+'-error"><option value="">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+field('gateway',row.purpose==='VPN'?'Gateway (Optional)':'Gateway *')+'</td></tr>';
+                const field=(key,label,type='text')=>'<label class="ipam-field" for="subnet-row-'+index+'-'+key+'"><span class="ipam-preview-label">'+label+'</span><input id="subnet-row-'+index+'-'+key+'" data-subnet-field="'+key+'" type="'+type+'" value="'+escapeHtml(row[key])+'" '+(key==='name'||key==='cidr'?'required':key==='vlan'?'min="1" max="4094" step="1"':key==='description'?'disabled':'')+'></label>';
+                const state='<label class="ipam-field" for="subnet-row-'+index+'-gateway-state"><span class="ipam-preview-label">Default Gateway *</span><select id="subnet-row-'+index+'-gateway-state" data-subnet-field="gatewayState" required><option value="">Select a gateway state...</option>'+[['configured','Gateway Configured'],['none','No Gateway'],['unknown','Not Yet Known']].map(([value,label])=>'<option value="'+value+'" '+(row.gatewayState===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+                return '<tr data-subnet-row="'+index+'"><th scope="row">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):escapeHtml(row.cidr))+'</th><td>'+field('name','Name *')+'<details><summary>Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class="ipam-field" for="subnet-row-'+index+'-purpose"><span class="ipam-preview-label">Purpose *</span><select id="subnet-row-'+index+'-purpose" data-subnet-field="purpose" required><option value="">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+state+field('gateway','Gateway IP *')+'<small data-row-gateway-hint></small></td></tr>';
             }).join('');
             const context=draft.parent?draft.parent.name+' — '+draft.parent.cidr:'No Address Block';
             openIpamModal(renderInterfaceTemplate("ipam/multiple-subnets-preview",[escapeHtml(rows.length+' subnet'+(rows.length===1?'':'s')+' · '+context+' · '+rows[0].cidr+' – '+rows.at(-1).cidr),controls,rows.length+' '+(rows.length===1?'Subnet':'Subnets')]));
@@ -4379,17 +4457,25 @@ function openSubnetModal(subnetId = null) {
             // Closed descriptions keep their values but stay outside the dialog's keyboard order.
             form.querySelectorAll('details').forEach(details=>details.addEventListener('toggle',()=>{details.querySelector('[data-subnet-field=description]').disabled=!details.open||form.dataset.saving==='true';}));
             document.getElementById('subnet-batch-back').addEventListener('click',()=>openMultipleSubnets(true));
+            const updateGateway=(index,suggest=false)=>{
+                const row=rows[index],element=form.querySelector('[data-subnet-row="'+index+'"]'),gateway=element.querySelector('[data-subnet-field=gateway]');
+                if(suggest&&row.gatewayState==='configured'&&!row.gatewayEdited&&draft.convention){
+                    const range=parseSupportedIpv4Subnet(row.cidr);row.gateway=range?formatIpv4Address(draft.convention==='First usable IP'?range.first:range.lastHost):'';gateway.value=row.gateway;
+                }
+                gateway.disabled=row.gatewayState!=='configured';gateway.required=row.gatewayState==='configured';gateway.closest('label').hidden=gateway.disabled;gateway.closest('label').style.display=gateway.disabled?'none':'';
+                element.querySelector('[data-row-gateway-hint]').textContent=row.gatewayState==='unknown'?unknownGatewayGuidance:row.gatewayState==='none'?'Confirmed absence of a gateway.':'';
+            };
+            rows.forEach((_,index)=>updateGateway(index));
             const capture=event=>{
                 const key=event.target.dataset.subnetField,index=Number(event.target.closest('[data-subnet-row]')?.dataset.subnetRow);
                 if(!key||!rows[index])return;
                 rows[index][key]=event.target.value;if(key==='gateway')rows[index].gatewayEdited=true;
-                if(key==='cidr'&&!rows[index].gatewayEdited){const range=parseSupportedIpv4Subnet(rows[index].cidr);if(range){rows[index].gateway=formatIpv4Address(draft.convention==='First usable IP'?range.first:range.lastHost);event.target.closest('[data-subnet-row]').querySelector('[data-subnet-field=gateway]').value=rows[index].gateway;}}
-                const gateway=event.target.closest('[data-subnet-row]').querySelector('[data-subnet-field=gateway]');gateway.required=rows[index].purpose!=='VPN';gateway.closest('label').querySelector('span').textContent=rows[index].purpose==='VPN'?'Gateway (Optional)':'Gateway *';
-                showSubnetBatchIssues(getSubnetBatchIssues(getSubnetBatchRecords()));
+                updateGateway(index,key==='cidr'||key==='gatewayState');
+                if(form.dataset.attempted==='true')showSubnetBatchIssues(getSubnetBatchIssues(getSubnetBatchRecords()));
             };
             form.addEventListener('input',capture);form.addEventListener('change',capture);
             form.addEventListener('submit',async event=>{
-                event.preventDefault();const records=getSubnetBatchRecords(),issues=getSubnetBatchIssues(records);
+                event.preventDefault();form.dataset.attempted='true';const records=getSubnetBatchRecords(),issues=getSubnetBatchIssues(records);
                 showSubnetBatchIssues(issues);
                 if(issues.length){form.querySelector('[aria-invalid=true]').focus();return;}
                 const before=JSON.stringify(appState);
@@ -4406,7 +4492,7 @@ function openSubnetModal(subnetId = null) {
                 delete form.dataset.saving;
                 if(!saved){
                     appState=JSON.parse(before);controls.forEach((control,index)=>control.disabled=disabled[index]);form.querySelector('[aria-invalid=true]')?.focus();
-                    const error=form.querySelector('[data-form-error]');error.classList.add('is-visible');if(!error.textContent)error.textContent='The batch was not saved. Please review and try again.';showNotification(error.textContent,'error');
+                    const error=form.querySelector('[data-form-error]');error.classList.add('is-visible');if(!error.textContent&&!form.querySelector('.ipam-field-error'))error.textContent='The batch was not saved. Please review and try again.';
                     return;
                 }
                 subnetBatchDraft=null;closeModal(true);renderContent();
@@ -4658,6 +4744,7 @@ function openIpModal(ip) {
     const deviceOwned = Boolean(primaryDevice || alloc.deviceId);
     const orphanedReservation = alloc.reservedForDeviceId && !getDeviceById(alloc.reservedForDeviceId);
     openIpamModal(renderInterfaceTemplate("ipam/open-ip-modal-3",[escapeHtml(ip),escapeHtml(ip),deviceOwned ? renderInterfaceTemplate("ipam/open-ip-modal-1",[escapeHtml(ip),escapeHtml(primaryDevice?.name || alloc.hostname || alloc.deviceId)]) : poolAddress?'<div class="ipam-modal-explain">This address is within the documented DHCP pool. Record its address type or release an existing individual claim; this does not configure the DHCP server.</div>':'<div class="ipam-modal-explain">Configure the selected address using the existing Available, Static Address and Reserved states.</div>',orphanedReservation ? renderInterfaceTemplate("ipam/open-ip-modal-2",[]) : '',deviceOwned ? 'disabled' : '',alloc.status === 'Available' ? 'selected' : '',alloc.status === 'Assigned' ? 'selected' : '',alloc.status === 'Reserved' ? 'selected' : '',escapeHtml(alloc.hostname || ''),deviceOwned ? 'disabled' : '',escapeHtml(alloc.notes || '')]));
+    if(effectiveGatewayState(getSubnetForIp(ip))==='unknown'){const caveat=document.createElement('p');caveat.className='ipam-notice';caveat.textContent=unknownGatewayGuidance;document.querySelector('#modal-content .ipam-modal-body').prepend(caveat);}
     const statusField=document.getElementById('ip-status');
     if(poolAddress){
         statusField.innerHTML=['Available','Assigned','DHCP Reservation'].map(status=>`<option value="${status}">${publicIpStatus(status)}${status==='Available'?' (release to DHCP Pool)':''}</option>`).join('');
@@ -5488,7 +5575,7 @@ function openIpModal(ip) {
             if(dhcp){
                 ipInput.disabled=true;select.disabled=true;
                 if(reserved)reserved.disabled=true;
-                if(hint)hint.textContent='DHCP Assigned. No individual IP address is allocated or reserved.';
+                if(hint)hint.textContent='DHCP Assigned. No individual IP address is allocated or reserved. '+(effectiveGatewayState(appState.subnets.find(s=>s.id===subnetSelect.value))==='unknown'?unknownGatewayGuidance:'');
                 return;
             }
             if(addressMode?.basicIp==='true'){
@@ -5558,7 +5645,7 @@ function openIpModal(ip) {
             select.disabled = available.length === 0;
             ipInput.disabled = false;
             ipInput.placeholder = 'Enter an IP or choose above';
-            if (hint) hint.textContent = `${subnet.name || subnet.cidr} · ${count} available · showing ${includedOwnReservation?available.length+' including current reservation':'first '+available.length} · gateway excluded${fixed?' · DHCP Reservation pool addresses only':subnet.dhcpPool?' · DHCP pool excluded from static suggestions; deliberately type an in-pool static IP to confirm it':''}`;
+            if (hint) hint.textContent = `${subnet.name || subnet.cidr} · ${count} available · showing ${includedOwnReservation?available.length+' including current reservation':'first '+available.length} ${subnet.gateway?' · gateway excluded':''}${effectiveGatewayState(subnet)==='unknown'?' · '+unknownGatewayGuidance:''}${fixed?' · DHCP Reservation pool addresses only':subnet.dhcpPool?' · DHCP pool excluded from static suggestions; deliberately type an in-pool static IP to confirm it':''}`;
         }
 
         function handleDeviceIpSelection() {
@@ -7850,16 +7937,19 @@ function openIpModal(ip) {
             if(oldNetworkGrid){
                 const fields=document.createElement('div');
                 fields.className='device-review-form-grid';
-                for(const id of ['dev-block','dev-subnet','dev-vlan','dev-ip']){
+                for(const id of ['dev-subnet','dev-block','dev-vlan','dev-ip']){
                     const control=networkIdentity.querySelector('#'+id);
                     const label=networkIdentity.querySelector('label[for="'+id+'"]');
                     if(!control||!label)continue;
                     const field=document.createElement('div');field.className='device-review-field';
                     label.className='';field.append(label,control);
+                    if(id==='dev-block'){const reset=networkIdentity.querySelector('[data-action="device-show-all-networks"]');if(reset)field.append(reset);}
                     if(id==='dev-vlan'){const hint=document.createElement('small');hint.id='dev-vlan-hint';hint.textContent='Read-only. VLAN is managed on the selected subnet in IPAM.';control.setAttribute('aria-describedby',hint.id);field.append(hint);}
                     if(id==='dev-ip'){
                         const dhcp=networkIdentity.querySelector('#dev-dhcp-label');
                         if(dhcp)fields.append(dhcp);
+                        const fixedDhcp=networkIdentity.querySelector('#device-fixed-dhcp-control');
+                        if(fixedDhcp)fields.append(fixedDhcp);
                         const available=networkIdentity.querySelector('#dev-ip-available');
                         const availableLabel=networkIdentity.querySelector('label[for="dev-ip-available"]');
                         if(available&&availableLabel){availableLabel.className='';availableLabel.textContent='Choose an Available IP Address';label.textContent='Or Enter a Primary IP Address *';field.prepend(availableLabel,available);}
@@ -8893,7 +8983,7 @@ function openIpModal(ip) {
 
         function openBackupExplanationDialog() {
             openModal('<div class="p-6 text-slate-800 dark:text-slate-100 space-y-4">' +
-                '<h2 class="text-xl font-bold">Understanding Your Backups</h2>' +
+                '<h2 class="text-xl font-bold">Understanding Your Backups</h2>' + '<p>These instructions apply only to the standalone HTML application. For a Docker installation, follow Help &amp; Guides → Database Backup And Recovery and keep a complete stopped-volume backup with the matching image before upgrading. A JSON inventory export is not a Docker backup.</p>' +
                 renderInterfaceTemplate("migration/open-backup-explanation-dialog-1",[]) +
                 renderInterfaceTemplate("migration/open-backup-explanation-dialog-2",[]) +
                 renderInterfaceTemplate("migration/open-backup-explanation-dialog-3",[]) +
@@ -9076,7 +9166,7 @@ function openIpModal(ip) {
         }
 
         function caffootUpdateGuide() {
-            openModal(renderInterfaceTemplate("shared/caffoot-update-guide-1",[]));
+            openModal('<p class="ipam-notice">These instructions apply only to the standalone HTML application. For a Docker installation, follow Help &amp; Guides → Database Backup And Recovery and keep a complete stopped-volume backup with the matching image before upgrading. A JSON inventory export is not a Docker backup.</p>'+renderInterfaceTemplate("shared/caffoot-update-guide-1",[]));
         }
 
         let caffootUpdateChecking = false;
@@ -9102,7 +9192,7 @@ function openIpModal(ip) {
                 const release = await response.json();
                 if (!release || release.draft !== false || release.prerelease !== false || typeof release.tag_name !== 'string') throw new Error('Invalid release');
                 const newer = caffootCompareVersions(release.tag_name, CAFFOOT_LITE_VERSION) > 0;
-                status.textContent = newer ? 'A newer release (' + release.tag_name + ') is available. Download a JSON backup, then follow the safe update guide.' : 'Up to date — no newer stable release found. Installed version: ' + CAFFOOT_LITE_VERSION + '.';
+                status.textContent = newer ? 'A newer release (' + release.tag_name + ') is available. Follow the upgrade guide for your installation and make the required backup before updating.' : 'Up to date — no newer stable release found. Installed version: ' + CAFFOOT_LITE_VERSION + '.';
             } catch (error) {
                 status.textContent = 'Could not check releases. Check your connection or visit Official releases in the safe update guide. Your inventory has not changed.';
             } finally {
@@ -9155,7 +9245,7 @@ function openIpModal(ip) {
                 'Press OK to reset or Cancel to keep everything.'
             ].join('\n'))) return;
             if (!cleanStartBridge) {
-                showToast('This inventory operation is not yet connected to SQLite.', 'error');
+                showToast('This inventory operation is unavailable. Your change has not been saved.', 'error');
                 return;
             }
             void cleanStartBridge.reset();
@@ -10418,6 +10508,11 @@ function openIpModal(ip) {
                 case 'assign-device': openAssignDeviceModal(target.dataset.rackId, Number(target.dataset.u), target.dataset.deviceId || null); break;
                 case 'unassign-device': unassignDevice(id); break;
                 case 'open-subnet-modal': openSubnetModal(); break;
+                case 'create-ipam-block': openSubnetModal(null,'container'); break;
+                case 'create-network-group': openNetworkGroupModal(); break;
+                case 'edit-network-group': openNetworkGroupModal(id); break;
+                case 'ipam-group-view': ipamOrganisationView=event.target.closest('[data-action]').dataset.view;ipamManageBlockFilter=null;renderContent(); break;
+                case 'device-show-all-networks': document.getElementById('dev-block').value='';refreshDeviceSubnetSelectionCascade('block');break;
                 case 'open-multiple-subnets': openMultipleSubnets(); break;
                 case 'edit-subnet': openSubnetModal(id); break;
                 case 'delete-subnet': deleteSubnet(id); break;
@@ -10442,6 +10537,7 @@ function openIpModal(ip) {
                 case 'sidebar-ipam-overview': activeIpamTab = 'overview'; switchTab('ipam'); break;
                 case 'sidebar-ipam-addresses': activeIpamTab = 'addresses'; switchTab('ipam'); break;
                 case 'ipam-open-block': {
+                    ipamOrganisationView='blocks';
                     const blockId = String(target.dataset.id || '');
                     if (blockId && !appState.subnets.some(s => s.id === blockId && s.kind === 'container')) break;
                     ipamManageBlockFilter = blockId;
@@ -10663,7 +10759,7 @@ function openIpModal(ip) {
     
 // Caffoot Lite: published inventory UI, authoritative SQLite persistence.
 void (async () => {
-  const collections = ['devices','subnets','vlans','racks','rackAccessories','ipAllocations'];
+  const collections = ['devices','subnets','networkGroups','vlans','racks','rackAccessories','ipAllocations'];
   const section = {devices:'Devices','it-assets':'IT Assets',suppliers:'Suppliers',purchasing:'Suppliers',ipam:'IPAM',racks:'Racks',staff:'Staff Members',departments:'Departments','service-desk':'Service Desk'};
   let permissions = {};
   let editPermissions = {};
@@ -10803,7 +10899,7 @@ void (async () => {
     }
     return result;
   }
-  const actionCanEditIpam = new Set(['open-subnet-modal','open-multiple-subnets','bulk-ip','apply-bulk-ip-assignment',
+  const actionCanEditIpam = new Set(['create-ipam-block','create-network-group','edit-network-group','open-subnet-modal','open-multiple-subnets','bulk-ip','apply-bulk-ip-assignment',
     'edit-subnet','edit-ipam-block','delete-vlan','reconcile-legacy-vlans',
     'delete-subnet','confirm-delete-subnet','apply-inventory-integrity-repairs',
     'create-subnet-from-device']);
@@ -10858,7 +10954,7 @@ void (async () => {
     if (action === 'reset-smtp-settings') return !sessionIsAdmin;
     if (['open-device-modal','duplicate-device','duplicate-device-from-details'].includes(action))
       return !editPermissions.Devices;
-    if (action === 'open-subnet-modal'||action==='open-multiple-subnets') return !editPermissions.IPAM;
+    if (['create-ipam-block','create-network-group','edit-network-group','open-subnet-modal','open-multiple-subnets'].includes(action)) return !editPermissions.IPAM;
     if (actionCanEditRack.has(action)) return !editPermissions.Racks;
     if (action === 'check-inventory-safety')
       return !['Devices','IPAM','Racks'].every(section => permissions[section]);
@@ -11123,7 +11219,7 @@ void (async () => {
     'view-device','view-hosted-virtual-machine','edit-device','edit-device-from-details',
     'open-device-modal','open-ip','select-next-available-ip-address',
     'open-rack-modal','edit-rack','correct-rack-specifications','edit-rack-accessory',
-    'open-subnet-modal','open-multiple-subnets','edit-subnet','edit-ipam-block','open-subnet-by-vlan','bulk-ip'
+    'create-ipam-block','create-network-group','edit-network-group','open-subnet-modal','open-multiple-subnets','edit-subnet','edit-ipam-block','open-subnet-by-vlan','bulk-ip'
   ]);
   let resumingFreshNavigation = false;
   document.addEventListener('click', event => {
@@ -11629,6 +11725,16 @@ void (async () => {
     } finally { pendingSave=false; }
   }
   ipamPersistenceBridge = {
+    async saveNetworkGroup(payload) {
+      if(!editPermissions.IPAM||pendingSave){showSubnetFormError('IPAM edit permission required or another save is in progress.');return false;}
+      pendingSave=true;
+      try{
+        await postInventory('/api/ipam/network-groups/save',payload);
+        try{await refreshCentralInventory(false);}catch(error){showToast('Network Group saved. Unable to refresh the latest inventory.','error');return true;}
+        showToast('Network Group saved.');return true;
+      }catch(error){showSubnetFormError(error.message,error.message.includes('name')?'network-group-name':null);return false;}
+      finally{pendingSave=false;}
+    },
     async reviewPool(previous,proposed){return postInventory('/api/ipam/pools/review',{previous,proposed});},
     canEdit: () => !!editPermissions.IPAM,
     async saveBulk(changes) {
@@ -11740,7 +11846,7 @@ void (async () => {
         (!vlan.parentId || vlan.parentId === subnet.parentId)));
       pendingSave=true;
       try {
-        await postInventory('/api/ipam/subnets/save', {changes, expectedVlans,...(formReview?.poolReviews?{poolReviews:formReview.poolReviews}:{})});
+        await postInventory('/api/ipam/subnets/save', {changes, expectedVlans,...(formReview?.poolReviews?{poolReviews:formReview.poolReviews}:{}),...(formReview?.gatewayReviews?{gatewayReviews:formReview.gatewayReviews}:{})});
         try{await refreshCentralInventory(false);}catch(error){showToast('Subnets saved. Unable to refresh the latest inventory.','error');return true;}
         showToast(successMessage);
         return true;
@@ -11749,7 +11855,7 @@ void (async () => {
         if(preview&&subnetBatchDraft){
           const message=formatSubnetValidationMessage(error.message,subnetBatchDraft.rows),index=subnetBatchDraft.rows.findIndex(row=>message.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||message.includes(row.cidr));
           if(index>=0)showSubnetBatchIssues([{index,field:/name/i.test(message)?'name':subnetBatchDraft.spacing==='custom'?'cidr':'gateway',message}]);
-          const summary=preview.querySelector('[data-form-error]');summary.textContent=message+' Nothing has been saved.';summary.classList.add('is-visible');
+          if(index<0){const summary=preview.querySelector('[data-form-error]');summary.textContent=message+' No subnets have been saved.';summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
         }else showSubnetFormError(error.message);
         return false;
       } finally { pendingSave=false; }
@@ -12850,7 +12956,7 @@ void (async () => {
     const current=counts.current||{},incoming=counts.backup||{};
     let body='<p class="text-sm">Review the complete inventory replacement before confirming. Existing inventory will not be merged.</p>' +
       renderInterfaceTemplate("migration/inventory-preview-table",[]);
-    for (const [key,label] of [['devices','Devices'],['racks','Racks'],['subnets','Subnets'],['ipAllocations','IPAM allocations']])
+    for (const [key,label] of [['devices','Devices'],['racks','Racks'],['subnets','Subnets'],['networkGroups','Network Groups (Removed By Replacement)'],['ipAllocations','IPAM allocations']])
       body+='<tr class="border-t dark:border-slate-600"><th class="text-left p-2">' + label + '</th><td class="text-right p-2">' +
         (current[key]===undefined?'—':Number(current[key])) + '</td><td class="text-right p-2">' +
         Number(incoming[key]||0) + '</td></tr>';
@@ -13235,7 +13341,7 @@ void (async () => {
         !(editPermissions['IT Assets'] && element.form?.matches('#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form,#stock-correction-form')))) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      showToast(!sessionIsAdmin ? 'Edit permission is required for this action.' : 'This inventory operation is not yet connected to SQLite.', 'error');
+      showToast(!sessionIsAdmin ? 'Edit permission is required for this action.' : 'This inventory operation is unavailable. Your change has not been saved.', 'error');
     }
   },true);
   document.addEventListener('submit',event => {

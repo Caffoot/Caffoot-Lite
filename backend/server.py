@@ -15,6 +15,7 @@ from urllib.parse import urlsplit, parse_qs, quote
 from .device_saves import UNCHANGED_SUPPLIER, DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
 from .ipam_linking import link_device_to_ipam, unique_link_fields
 from .dhcp_claims import reviewed_pool_rows
+from .network_groups import change_network_group
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
@@ -415,6 +416,7 @@ class Handler(BaseHTTPRequestHandler):
                         "subnets": [json.loads(raw) for (raw,) in connection.execute(
                             "SELECT record_json FROM inventory_subnets ORDER BY ordinal"
                         )],
+                        "networkGroups": [json.loads(raw) for (raw,) in connection.execute("SELECT record_json FROM inventory_network_groups ORDER BY ordinal")],
                         "vlans": [json.loads(raw) for (raw,) in connection.execute(
                             "SELECT record_json FROM inventory_vlans ORDER BY ordinal"
                         )],
@@ -475,6 +477,7 @@ class Handler(BaseHTTPRequestHandler):
                         "SELECT record_json FROM inventory_devices ORDER BY ordinal"
                     )]
                 if sections["IPAM"]:
+                    result["networkGroups"] = [json.loads(raw) for (raw,) in connection.execute("SELECT record_json FROM inventory_network_groups ORDER BY ordinal")]
                     result["subnets"] = [json.loads(raw) for (raw,) in connection.execute(
                         "SELECT record_json FROM inventory_subnets ORDER BY ordinal"
                     )]
@@ -620,7 +623,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/devices/edit/save", "/api/devices/create",
                          "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
-                         "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
+                         "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
                          "/api/inventory/record/delete", "/api/inventory/settings/save",
                          "/api/inventory/device-catalogue/change", "/api/inventory/reset",
@@ -1598,7 +1601,7 @@ class Handler(BaseHTTPRequestHandler):
                         expected |= {"expectedRecord"}
                         if payload["collection"] == "subnets":
                             expected |= {"expectedVlans"}
-                    if set(payload) != expected and not rack_location_review:
+                    if set(payload) - ({"poolReview", "gatewayReview"} if payload.get("collection") == "subnets" else set()) != expected and not rack_location_review:
                         raise ValueError("Invalid inventory request")
                     if rack_location_review and (not isinstance(payload["expectedLocation"], str) or
                                                  type(payload["newLocation"]) is not bool):
@@ -1609,6 +1612,7 @@ class Handler(BaseHTTPRequestHandler):
                         **({"expected_location": payload["expectedLocation"], "new_location": payload["newLocation"]}
                            if rack_location_review else {}),
                         expected_record=payload.get("expectedRecord"), expected_vlans=payload.get("expectedVlans"),
+                        pool_review=payload.get("poolReview"), gateway_review=payload.get("gatewayReview"),
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
@@ -1640,11 +1644,17 @@ class Handler(BaseHTTPRequestHandler):
                     if previous != payload['previous']:
                         raise ValueError('Subnet changed. Review again.')
                     result = {'rows':reviewed_pool_rows(connection,actor,state,previous,payload['proposed'])}
+                elif self.path == "/api/ipam/network-groups/save":
+                    if set(payload) != {"id", "record", "expected", "expectedMembers"}:
+                        raise ValueError("Invalid Network Group request")
+                    change_network_group(connection, actor, payload["id"], payload["record"],
+                                         expected=payload["expected"], expected_members=payload["expectedMembers"])
+                    result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/save":
-                    if set(payload) not in ({"changes", "expectedVlans"},{"changes", "expectedVlans", "poolReviews"}):
+                    if set(payload) - {"poolReviews", "gatewayReviews"} != {"changes", "expectedVlans"}:
                         raise ValueError("Invalid subnet save request")
                     change_ipam_subnet_and_vlan_records(
-                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"),
+                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"), gateway_reviews=payload.get("gatewayReviews"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/allocation/bulk":

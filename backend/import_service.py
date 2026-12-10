@@ -2,6 +2,10 @@
 
 The caller supplies the original export. Authentication, source-compatible
 review and final confirmation precede atomic inventory replacement."""
+import json
+from datetime import datetime, timezone
+from backend.audit_events import attribute_event, audit_subject
+
 from backend.import_review import (
     prepare_published_export_review, confirm_detached_import_review,
 )
@@ -15,7 +19,7 @@ def replace_from_published_export(connection, raw_bytes, *,
                                   cookie_header, origin, allowed_origin,
                                   csrf_header, access_point_choices=None,
                                   legacy_mount_approved=False,
-                                  replacement_confirmed=False, now=None):
+                                  replacement_confirmed=False, expected_groups=None, now=None):
     """Replace inventory only after the published v1.3.3 reviews are complete.
 
     Never accept candidate inventory from the client. Rebuild it from original
@@ -32,15 +36,26 @@ def replace_from_published_export(connection, raw_bytes, *,
         replacement_confirmed=replacement_confirmed,
     )
     # The transaction either replaces all inventory or rolls it all back.
-    # Account, permission, session and history tables are never touched.
+    # Account, permission and session records stay intact. Existing history is
+    # retained; reviewed group removals append their own events in this transaction.
     # Recheck identity and permissions after acquiring SQLite's write lock;
     # a concurrent administrator may have revoked access during review.
     def require_current_permission(locked_connection):
-        if authorised_inventory_import(
+        actor = authorised_inventory_import(
             locked_connection, cookie_header, origin, allowed_origin,
             csrf_header, now=now
-        ) is None:
+        )
+        if actor is None:
             raise PermissionError('Inventory import permission was revoked')
+        groups = reconstruct_inventory(locked_connection)['networkGroups']
+        if groups != (expected_groups or []):
+            raise ValueError('Network Groups changed or were not reviewed. Begin the import again before replacing them.')
+        for offset in range(0, len(groups), 60):
+            changes = [dict(action='Deleted', kind='Network Group', label=group['name'], fields=[],
+                            **audit_subject('Network Group', group['id'], group['name'])) for group in groups[offset:offset+60]]
+            event = dict(at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'), reason='Inventory saved', changes=changes, omitted=0)
+            locked_connection.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)',
+                                      (json.dumps(attribute_event(locked_connection, actor, event), ensure_ascii=False),))
 
     stage_inventory(connection, candidate, pre_write_check=require_current_permission)
     return True
@@ -78,6 +93,7 @@ def preview_published_export(connection, raw_bytes, *,
         "counts": preview_inventory_counts(
             review["candidate"], reconstruct_inventory(connection)
         ),
+        "affectedNetworkGroups": reconstruct_inventory(connection)["networkGroups"],
         "approved": False,
         "persistenceAllowed": False,
     }

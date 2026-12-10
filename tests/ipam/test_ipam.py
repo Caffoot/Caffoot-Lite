@@ -30,7 +30,7 @@ class IpamTests(unittest.TestCase):
         confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
         self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
         self.network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
-                            cidr='10.64.0.0/24', gateway='10.64.0.1')
+                            cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured')
         self.save_subnets(self.network)
 
     def save_subnets(self, *records):
@@ -68,7 +68,7 @@ class IpamTests(unittest.TestCase):
             candidate = dict(self.network, **changes)
             with self.subTest(candidate=candidate['id']):
                 self.reject_unchanged(ValueError, self.save_subnets, candidate)
-        vpn = dict(id='vpn', name='Remote Access', kind='network', purpose='VPN', cidr='10.65.0.0/24')
+        vpn = dict(id='vpn', name='Remote Access', kind='network', purpose='VPN', cidr='10.65.0.0/24', gatewayState='unknown')
         self.save_subnets(vpn)
         self.reject_unchanged(ValueError, self.delete_subnet, 'block', [], [])
         self.reject_unchanged(PermissionError, change_ipam_subnet_and_vlan_records,

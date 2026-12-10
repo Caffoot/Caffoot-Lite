@@ -21,7 +21,7 @@ def prepare_restore_confirmation(raw_bytes, *, access_point_choices=None,
 def restore_reviewed_export_offline(connection, raw_bytes, *,
                                     access_point_choices=None,
                                     legacy_mount_approved=False,
-                                    final_confirmed=False):
+                                    final_confirmed=False, expected_groups=None):
     """Offline-only migration: validate, confirm, replace atomically or rollback."""
     if not final_confirmed:
         raise RestoreCancelled("Restore cancelled before final confirmation.")
@@ -37,6 +37,8 @@ def restore_reviewed_export_offline(connection, raw_bytes, *,
     connection.execute("BEGIN IMMEDIATE")
     try:
         current = reconstruct_inventory(connection)
+        if current["networkGroups"] != (expected_groups or []):
+            raise ValueError("Review the current Network Groups before replacing inventory.")
         summary = preview_inventory_counts(candidate, current)
         _write_detached(connection, candidate)
         restored = reconstruct_inventory(connection)

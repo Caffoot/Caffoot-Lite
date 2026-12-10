@@ -8,14 +8,17 @@ async function checkNativeIpam({page}) {
   assert.deepEqual(await page.locator('#sub-kind option').evaluateAll(options => options.map(option => option.value)), ['network', 'container']);
   assert.equal(await page.locator('#main-content .ipam-tabs [aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('#main-content .subnav, #main-content .footer, #modal-container .subnav, #modal-container .footer').count(), 0);
-  await page.locator('#sub-kind').selectOption('container');
+  assert.equal(await page.locator('#sub-gateway-state').inputValue(), '');
+  assert.ok(await page.locator('#sub-gw').isHidden());
+  await page.locator('#sub-gateway-state').selectOption('configured');
+  assert.ok(await page.locator('#sub-gw').isEnabled());
+  assert.notEqual(await page.locator('#sub-gw').getAttribute('required'), null);
+  await page.locator('#sub-gateway-state').selectOption('none');
+  assert.ok(await page.locator('#sub-gw').isDisabled());
+  await page.evaluate(() => {closeModal(true);openSubnetModal(null,'container');});
   assert.ok(await page.locator('#sub-gw').isDisabled());
   assert.ok(await page.locator('#sub-vlan').isDisabled());
-  await page.locator('#sub-kind').selectOption('network');
-  await page.locator('#sub-purpose').selectOption('VPN');
-  assert.equal(await page.locator('#sub-gw').getAttribute('required'), null);
-  await page.locator('#sub-purpose').selectOption('LAN');
-  assert.notEqual(await page.locator('#sub-gw').getAttribute('required'), null);
+  await page.locator('#sub-name').fill('Discarded block');
   await page.locator('#modal-content [data-action="cancel-subnet-modal"]').first().click();
   await page.locator('#discard-dialog').getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -74,7 +77,9 @@ async function checkIpam(session) {
   await page.locator('#sub-cidr').dispatchEvent('change');
   await page.locator('#sub-name').fill('Fictional LAN');
   await page.locator('#sub-purpose').selectOption('LAN');
+  await page.locator('#sub-gateway-state').selectOption('configured');
   await page.locator('#sub-gw').fill('10.80.0.1');
+  await page.locator('#sub-optional-details > summary').click();
   await page.locator('#sub-dhcp-enabled').check();
   await page.locator('input[name="sub-dhcp-mode"][value="custom"]').check();
   await page.locator('#sub-dhcp-from').fill('10.80.0.100');
@@ -170,12 +175,13 @@ async function checkIpam(session) {
   const rows = page.locator('#subnet-batch-preview [data-subnet-row]');
   await rows.last().waitFor();
   assert.equal(await rows.count(), 2);
-  assert.deepEqual(await rows.locator('[data-subnet-field="gateway"]').evaluateAll(inputs => inputs.map(input => input.value)), ['10.81.0.1', '10.81.1.1']);
+  assert.deepEqual(await rows.locator('[data-subnet-field="gatewayState"]').evaluateAll(inputs => inputs.map(input => input.value)), ['', '']);
   await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
   assert.deepEqual(await state(page), beforeBatch);
   for (let index = 0; index < 2; index++) {
     await rows.nth(index).locator('[data-subnet-field="name"]').fill('Fictional Batch ' + index);
     await rows.nth(index).locator('[data-subnet-field="purpose"]').selectOption('LAN');
+    await rows.nth(index).locator('[data-subnet-field="gatewayState"]').selectOption('configured');
   }
   await rows.first().locator('[data-subnet-field="vlan"]').fill('81');
   await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());

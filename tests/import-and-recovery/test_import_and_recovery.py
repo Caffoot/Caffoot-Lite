@@ -144,6 +144,31 @@ class ImportAndRecoveryTests(unittest.TestCase):
             prepare_published_export_review(self.raw(malformed_status))
 
 
+    def test_network_groups_are_disclosed_reviewed_and_removed_atomically(self):
+        from backend.network_groups import change_network_group
+        group = dict(id='office', name='Fictional Office')
+        change_network_group(self.database, self.owner, group['id'], group, expected=None, expected_members=[])
+        drafts = ImportDrafts()
+        identity, preview = drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertEqual(preview['counts']['current']['networkGroups'], 1)
+        self.assertEqual(preview['affectedNetworkGroups'], [group])
+        changed = dict(group, name='Fictional Warehouse')
+        change_network_group(self.database, self.owner, group['id'], changed, expected=group, expected_members=[])
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(ValueError, 'Network Groups changed'):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        with patch('backend.inventory._write_detached', side_effect=sqlite3.OperationalError('Fictional storage failure')):
+            with self.assertRaises(sqlite3.OperationalError):
+                drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(reconstruct_inventory(self.database)['networkGroups'], [])
+        events = [json.loads(raw) for (raw,) in self.database.execute('SELECT record_json FROM inventory_change_history')]
+        self.assertTrue(any(c.get('kind') == 'Network Group' and c['action'] == 'Deleted' for e in events for c in e['changes']))
+
     def test_server_owned_confirmation_and_atomic_replacement(self):
         drafts = ImportDrafts()
         before = list(self.database.iterdump())

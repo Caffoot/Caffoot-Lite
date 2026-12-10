@@ -16,7 +16,7 @@ def project_inventory_response(connection, account_id, result):
     sections = {section: can_access(connection, account_id, section)
                 for section in ("Devices", "IPAM", "Racks")}
     for section, keys in (("Devices", ("devices", "deviceEditors")),
-                          ("IPAM", ("subnets", "vlans", "ipAllocations")),
+                          ("IPAM", ("subnets", "vlans", "ipAllocations", "networkGroups")),
                           ("Racks", ("racks", "rackAccessories"))):
         if not sections[section]:
             for key in keys:

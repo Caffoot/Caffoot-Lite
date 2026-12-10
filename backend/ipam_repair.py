@@ -111,7 +111,7 @@ def apply_ipam_repairs(connection, account_id, expected_fixes):
             )
         event = {
             "at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            "reason": "Phase 11C confirmed IPAM repairs",
+            "reason": "Confirmed IPAM repairs",
             "changes": changes[:60], "omitted": max(0, len(changes) - 60)
         }
         connection.execute(

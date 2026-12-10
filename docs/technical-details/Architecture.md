@@ -2,6 +2,10 @@
 
 > **The v2.3.2 preparation branch starts from the published v2.3.1 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
+## IPAM Organisation — v2.3.2
+
+The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) keep the existing HTML/CSS/JavaScript, Python and SQLite architecture. [Network Groups](../../backend/network_groups.py) provides bounded transactional organisational metadata; CIDR parentage and VLAN ownership remain in the existing subnet writers. The two Organise Networks views show the same saved subnet records. [Database](Database.md#network-organisation-and-gateway-compatibility--v232) describes schema 33, gateway compatibility, permissions, import and recovery boundaries. No Device interface model, IPv6/WAN, parser, DNS or portable JSON feature is introduced.
+
 ## In Simple Terms
 
 The schema number identifies the structure of the database. The application release identifier is separate; see [session handling across application releases](Authentication-and-Permissions.md#application-release-changes--v230-candidate).

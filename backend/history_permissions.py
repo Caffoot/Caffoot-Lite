@@ -23,6 +23,7 @@ _KIND_SECTIONS = {
     "Settings": "Devices",  # Existing managed device catalogue/options writer.
     "IPAM": "IPAM",
     "Subnet": "IPAM",
+    "Network Group": "IPAM",
     "VLAN": "IPAM",
     "Rack": "Racks",
     "IT Assets": "IT Assets",

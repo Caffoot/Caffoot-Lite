@@ -5,7 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const {spawn, spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
-const address = 'https://127.0.0.1:8080';
+const testPort = process.env.CAFFOOT_TEST_PORT || '8080';
+const address = 'https://127.0.0.1:' + testPort;
 function python(code, args = []) {
   const result = spawnSync('python3', ['-c', code, ...args], {cwd: root, encoding: 'utf8'});
   assert.equal(result.status, 0, result.stderr);
@@ -39,10 +40,13 @@ async function run(check, {fresh = false, prepare, profile = 'browser'} = {}) {
       assert.equal(result.status, 0, result.stderr);
     }
     const log = fs.openSync(logfile, 'w');
-    server = spawn('python3', ['-m', 'backend.server'], {cwd: root, stdio: ['ignore', log, log], env: {
+    const serverArguments = process.env.CAFFOOT_TEST_PORT
+      ? ['-c', 'import os; import backend.server as server; server.PORT=int(os.environ["CAFFOOT_TEST_PORT"]); server.main()']
+      : ['-m', 'backend.server'];
+    server = spawn('python3', serverArguments, {cwd: root, stdio: ['ignore', log, log], env: {
       ...process.env, PYTHONDONTWRITEBYTECODE: '1', CAFFOOT_DB_PATH: path.join(tmp, 'inventory.sqlite3'),
       CAFFOOT_TLS_DIR: path.join(tmp, 'tls'), CAFFOOT_WEB_ADDRESS: address,
-      CAFFOOT_SERVER_ADDRESS: '127.0.0.1', CAFFOOT_PORT: '8080', CAFFOOT_HOST: '127.0.0.1'
+      CAFFOOT_SERVER_ADDRESS: '127.0.0.1', CAFFOOT_PORT: testPort, CAFFOOT_HOST: '127.0.0.1'
     }});
     fs.closeSync(log);
     const engine = process.env.CAFFOOT_BROWSER_ENGINE || 'chromium';

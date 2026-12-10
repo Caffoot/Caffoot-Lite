@@ -9,6 +9,7 @@ import sqlite3
 COLLECTIONS = {
     "devices": "inventory_devices",
     "subnets": "inventory_subnets",
+    "networkGroups": "inventory_network_groups",
     "vlans": "inventory_vlans",
     "racks": "inventory_racks",
     "rackAccessories": "inventory_rack_accessories",
@@ -104,6 +105,8 @@ def inspect_export(raw: bytes):
             isinstance(a,dict) and ('staticInDhcpPoolConfirmed' in a or a.get('status') == 'DHCP Reservation')
             for a in data['ipAllocations'].values()):
         raise ImportRejected('DHCP reservation data is not supported by the legacy v1.3.3 JSON importer')
+    if "networkGroups" in data or any("gatewayState" in s or "networkGroupId" in s for s in data["subnets"]):
+        raise ImportRejected("Network Groups and gateway states are not supported by the legacy v1.3.3 importer")
     meta = data.get("caffootBackup")
     if not isinstance(meta, dict) or any((
         meta.get("format") != "caffoot-inventory",
@@ -215,6 +218,8 @@ def preview_inventory_counts(candidate, current):
     # Published v1.3.3 confirmation displays IPAM count for the backup,
     # but only device, rack and subnet counts for current inventory.
     current_counts.pop("ipAllocations")
+    if current.get("networkGroups"):
+        current_counts["networkGroups"] = len(current["networkGroups"])
     return {"backup": backup, "current": current_counts}
 
 

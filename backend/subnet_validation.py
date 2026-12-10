@@ -52,7 +52,7 @@ def validate_subnet_hierarchy(subnets):
         ids[identifier] = subnet
         kind = subnet.get("kind", "network")
         if kind not in ("network", "container", "reserved", "loopback"):
-            errors.append("Invalid subnet kind: " + identifier)
+            errors.append("Unsupported subnet type: " + identifier)
             continue
         parent_id = subnet.get("parentId")
         if parent_id not in (None, "") and not isinstance(parent_id, str):
@@ -186,6 +186,31 @@ def _ip_number(value):
     return result
 
 
+def effective_gateway_state(subnet):
+    """Read older records without inventing a gateway or confirmed absence."""
+    return subnet.get("gatewayState", "configured" if subnet.get("gateway") else "unknown")
+
+
+def effective_pool(subnet):
+    """Compare the addresses a pool actually includes, including its exclusion."""
+    bounds = dhcp_pool_bounds(subnet) if subnet else None
+    if not bounds:
+        return None
+    first, last, gateway = bounds
+    return first, last, gateway if gateway is not None and first <= gateway <= last else None
+
+
+def require_gateway_review(previous, proposed, review):
+    """Confirm release of an implicit exclusion; keep real address records intact."""
+    gateway = (previous or {}).get("gateway")
+    released = bool(gateway and proposed and _ip_number(gateway) != _ip_number(proposed.get("gateway")))
+    expected = {"gateway": gateway, "confirmed": True}
+    if released and review != expected:
+        raise ValueError("Confirm release of the previous gateway protection before saving. Recorded devices and allocations will be retained.")
+    if not released and review is not None:
+        raise ValueError("Unexpected gateway protection review. Review the subnet again.")
+
+
 def validate_subnet_types(subnets):
     """Validate subnet types, including optional VLANs and purpose-aware gateways."""
     import math
@@ -199,7 +224,7 @@ def validate_subnet_types(subnets):
         kind = subnet.get("kind", "network")
         identifier = _js_string(subnet.get("id"))
         if kind not in ("network", "container", "reserved", "loopback"):
-            errors.append("Invalid subnet kind: " + identifier)
+            errors.append("Unsupported subnet type: " + identifier)
             continue
         cidr = subnet.get("cidr")
         parsed = parse_hierarchy_cidr(cidr)
@@ -215,14 +240,23 @@ def validate_subnet_types(subnets):
                      vlan < 1 or vlan > 4094)):
                 errors.append("Network requires VLAN 1–4094: " + identifier)
             gateway = _ip_number(subnet.get("gateway"))
-            if (not (subnet.get("purpose") == "VPN" and
-                     subnet.get("gateway") in (None, "")) and
-                    (gateway is None or gateway <= parsed["start"] or
-                     gateway >= parsed["end"])):
+            state = effective_gateway_state(subnet)
+            legacy_blank = "gatewayState" not in subnet and subnet.get("purpose") == "VPN" and subnet.get("gateway") in (None, "")
+            if state not in ("configured", "none", "unknown"):
+                errors.append("Select Gateway Configured, No Gateway or Not Yet Known: " + identifier)
+            elif state == "configured":
+                if gateway is None or gateway <= parsed["start"] or gateway >= parsed["end"]:
+                    errors.append("Enter a usable gateway within " + str(cidr) + ": " + identifier)
+            elif "gatewayState" in subnet:
+                if "gateway" in subnet:
+                    errors.append("Omit Gateway IP when no gateway is configured: " + identifier)
+            elif not legacy_blank:
                 errors.append("Network requires a usable gateway: " + identifier)
             if "purpose" in subnet and subnet["purpose"] not in ("LAN", "Management", "VPN"):
                 errors.append("Select LAN, Management or VPN purpose: " + identifier)
         else:
+            if "gatewayState" in subnet:
+                errors.append("Gateway state applies only to addressable networks: " + identifier)
             if kind == "loopback" and parsed["prefix"] != 32:
                 errors.append("Loopback requires /32: " + identifier)
             if subnet.get("gateway") is not None and subnet["gateway"] != "":
@@ -290,6 +324,10 @@ def validate_subnet_mutation(record, existing, state):
                other["name"].strip().lower() == name
                for other in state["subnets"]):
             raise ValueError("A subnet with this name already exists: " + record["name"].strip() + ". Choose a unique subnet name.")
+    if existing is None and "gatewayState" not in record:
+        raise ValueError("Select Gateway Configured, No Gateway or Not Yet Known for each new subnet.")
+    if existing is not None and "gatewayState" in existing and "gatewayState" not in record:
+        raise ValueError("A recorded gateway state cannot be cleared.")
     if existing is None:
         if record.get("purpose") not in ("LAN", "Management", "VPN"):
             raise ValueError("Select LAN, Management or VPN for each new subnet.")
@@ -309,15 +347,16 @@ def validate_subnet_mutation(record, existing, state):
     gateway = record.get("gateway")
     if not gateway:
         return
-    owners = [d for d in state["devices"] if d.get("primaryIp") == gateway]
-    allocation = state["ipAllocations"].get(gateway)
-    permitted = (existing is not None and existing.get("gateway") == gateway and
+    owners = [d for d in state["devices"] if _ip_number(d.get("primaryIp")) == _ip_number(gateway)]
+    allocations = [a for ip, a in state["ipAllocations"].items() if _ip_number(ip) == _ip_number(gateway)]
+    allocation = allocations[0] if len(allocations) == 1 else None
+    permitted = (existing is not None and _ip_number(existing.get("gateway")) == _ip_number(gateway) and
                  len(owners) == 1 and
                  owners[0].get("type") in ("Firewall", "Router", "Layer 3 Switch") and
                  allocation is not None and
                  allocation.get("deviceId") == owners[0]["id"] and
                  (not allocation.get("reservedForDeviceId") or
                   allocation["reservedForDeviceId"] == owners[0]["id"]))
-    if (owners or allocation) and not permitted:
+    if (owners or allocations) and not permitted:
         raise ValueError("Gateway IP is already assigned or reserved. "
                          "Release that address before using it as a gateway.")

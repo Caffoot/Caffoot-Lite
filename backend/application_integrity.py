@@ -21,6 +21,8 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
     racks = candidate["racks"]
     errors.extend(validate_subnet_hierarchy(subnets))
     errors.extend(validate_subnet_types(subnets))
+    from .network_groups import validate_network_groups
+    errors.extend(validate_network_groups(candidate))
     if allow_basic:
         errors.extend(validate_dhcp_pools(candidate))
     elif any("dhcpPool" in subnet for subnet in subnets) or any(
@@ -37,7 +39,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
             continue
         if not _valid_supported_cidr(subnet.get("cidr")):
             errors.append(f"Invalid subnet CIDR: {subnet.get('cidr')}")
-        if (not (subnet.get("purpose") == "VPN" and subnet.get("gateway") in (None, "")) and
+        if (not ((subnet.get("purpose") == "VPN" or subnet.get("gatewayState") in ("none", "unknown")) and subnet.get("gateway") in (None, "")) and
                 (not _valid_ipv4(subnet.get("gateway")) or
                  not ip_belongs_to_subnet(subnet.get("gateway"), subnet.get("cidr")))):
             errors.append(

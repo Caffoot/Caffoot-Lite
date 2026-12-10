@@ -92,11 +92,19 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number (Optional)** if known. **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
 4. Complete any relevant **Additional details for this device type**, such as hardware properties, installed software or supported service flags. These vary by device type.
 5. On **General**, choose **Location Area** under **Device Identity**, then **Device Mounting** under **Mounting & Rack Configuration**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Use a free position for the entire height.
-6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **Primary IP Address (Optional)**. For this example use `192.0.2.10`. If the subnet isn't listed, set **IP Address Block (Optional)** to **All Address Blocks / Standalone Subnets** to clear the filter. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
+6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **Primary IP Address (Optional)**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
 7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft.
 8. Reopen the saved record and check the name, hardware, network details and location. In IPAM and Racks, verify the related records where applicable.
 
 The application refuses invalid addresses, incompatible rack positions and other relationship errors; follow the message rather than attempting to force the save. A rejected save is not a successful partial creation. Check the saved record before retrying after an unclear connection failure.
+
+The subnet control comes before the optional block filter in reading and keyboard order. Its label includes the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is derived and read-only.
+
+When the subnet says **Not Yet Known** for its gateway, available addresses reflect recorded inventory only. You may document a known static address, fixed DHCP reservation or DHCP association, but must independently verify the real gateway and DHCP configuration before using an address. Choosing a subnet never invents a gateway or assigns an individual IP to a DHCP Assigned Device.
+
+![Device Networking form with Isolated Bench selected first, optional IP Address Block filter and Show All Networks beside it, and a read-only unassigned VLAN.](screenshots/ipam-organisation/device-subnet.png)
+
+*Select the subnet first. The block filter is optional and VLAN follows the selected network.*
 
 ### Choose The Right Address Workflow
 

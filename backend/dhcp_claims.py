@@ -151,7 +151,8 @@ def apply_pool_review(connection, account_id, state, previous, proposed, review)
             device = next(d for d in state['devices'] if d['id'] == snapshot['id'])
             old_device = dict(device)
             device.pop('dhcpReservation', None)
-            device['ipReserved'] = status == 'Reserved'
+            if status == 'Reserved' or 'ipReserved' in device:
+                device['ipReserved'] = status == 'Reserved'
             if status == RESERVATION:
                 device['dhcpReservation'] = True
             if device != old_device:

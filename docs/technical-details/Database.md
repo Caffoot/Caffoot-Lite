@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.2 development branch uses schema 33; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -10,6 +10,18 @@ accepted together or rolled back together. The database survives container
 replacement only when the installation retains its persistent `/data` mount.
 
 The published [v2.2.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) uses schema 32, as did [v2.2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1). [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531), merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), changes backend behaviour but does not change the schema. A matching schema number does not establish image compatibility, a successful upgrade or recovery.
+
+## Network Organisation And Gateway Compatibility — v2.3.2
+
+Steve approved the [consolidated IPAM implementation](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597243879). Migration 33 adds only `inventory_network_groups` with stable text `id`, JSON `record_json` and unique `ordinal`. It starts empty, runs within the existing upgrade transaction and does not rewrite subnet, Device, allocation, VLAN or history rows. Startup refuses a pre-existing inventory setting named `networkGroups` rather than replacing ambiguous legacy data. Repeated startup checks the new table without regrouping any records.
+
+A group has a trimmed nonblank name (maximum 120 characters, unique by Unicode case folding) and optional description (maximum 500). An addressable subnet may reference one real group through optional `networkGroupId`; omission means ungrouped. Containers, reserved ranges and loopbacks cannot have memberships. Existing `parentId` still means CIDR containment and determines the VLAN domain independently.
+
+New addressable subnets require `gatewayState`: `configured`, `none` or `unknown`. Configured requires a usable IPv4 gateway; the other states omit `gateway`. Existing records without the state retain their stored bytes: a valid gateway reads as configured and an older permitted blank VPN gateway reads as unknown. Invalid legacy data still fails integrity checks. Saving an explicit edit can record the state; rendering and migration do not bulk-convert it.
+
+Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
+
+Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
 
 ## Current Tables And Responsibilities
 
@@ -23,7 +35,7 @@ BLOB means stored bytes, such as an image or attachment.
 | --- | --- | --- |
 | `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
 | `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
-| `inventory_subnets`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
+| `inventory_subnets`, `inventory_network_groups`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
 | `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. For a vertical PDU accessory, the JSON may include `pduOutletCount`; an absent or null value means not recorded. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
 | `inventory_ip_allocations` | IP address primary key and JSON allocation record. | [schema.py](../../backend/schema.py) |
 | `inventory_settings` | Setting `key` and JSON `value_json`; includes managed lists and compatible optional inventory fields. | [schema.py](../../backend/schema.py) |

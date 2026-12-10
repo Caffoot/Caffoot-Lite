@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 32
+SCHEMA_VERSION = 33
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -341,6 +341,17 @@ def _initialise_database(connection):
             validate_ticket_reads(connection)
         if SCHEMA_VERSION >= 31:
             reconcile_employment_logins(connection)
+        if SCHEMA_VERSION >= 33 and 33 not in versions:
+            if connection.execute("SELECT 1 FROM inventory_settings WHERE key='networkGroups'").fetchone():
+                raise RuntimeError('Network Groups storage conflicts with an existing inventory setting. No upgrade changes were saved.')
+            connection.execute("""CREATE TABLE inventory_network_groups (
+                id TEXT PRIMARY KEY,
+                record_json TEXT NOT NULL CHECK(json_valid(record_json)),
+                ordinal INTEGER NOT NULL UNIQUE
+            )""")
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(33)")
+        if SCHEMA_VERSION >= 33:
+            connection.execute("SELECT id,record_json,ordinal FROM inventory_network_groups LIMIT 0")
         connection.commit()
     except BaseException:
         connection.rollback()

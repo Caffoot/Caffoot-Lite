@@ -41,6 +41,14 @@ Use **Title Case** consistently for navigation, page headings, tabs, buttons, fo
 
 Apply the same approved design principles, terminology and labels throughout the light and dark interfaces.
 
+## Everyday Tasks And Error Feedback
+
+Steve approved these principles under [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7596738559). Apply them within each specifically approved change; they do not authorise a global redesign.
+
+Lead with the everyday task. Show essential fields before optional specialist details, use current-purpose wording and reuse existing working controls. Distinguish an organisational Network Group from a containing CIDR IP Address Block and from actual address allocation.
+
+Give each validation error a clear action beside the correct field, with a text cue and accessible association. On attempted Save, focus the first invalid field in reading order and reveal its section. Keep entered values. Use one useful summary for several errors or a failure without a specific field; do not repeat field messages in a toast. Keep meaningful permission, conflict, retry and unexpected-failure feedback, unobtrusive success notices and genuine destructive/security/privacy/integrity/recovery confirmations. Verify focus and contrast in both themes and affected viewport sizes.
+
 ## Refactoring And Compatibility
 
 Renaming existing identifiers for contributor clarity is welcome **when the change has been approved**; it is not limited to cases where the original identifier caused a bug. However, a source-level refactor must be complete and verified. Search for dynamic references, event handlers, selectors, inline attributes, tests and documentation as well as direct function calls.

@@ -6,9 +6,9 @@
 
 ## Understand The Records
 
-An **IP Address Block** is an optional folder for IP ranges. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an address grid. You can use a subnet on its own or explicitly put it inside a larger block.
+A **Network Group** is an optional named collection, such as Head Office or Home Lab. It can contain networks with unrelated ranges and has no CIDR, gateway or VLAN. An **IP Address Block** is an optional containing range for IP networks. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an address grid. You can use a subnet on its own or explicitly put it inside a larger block.
 
-New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. LAN and Management need a usable gateway; VPN may omit one. Existing subnets without a purpose display **Not Assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
+New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. Every new subnet needs an explicit **Default Gateway** choice: **Gateway Configured**, **No Gateway** or **Not Yet Known**. These choices apply to LAN, Management and VPN alike; no choice is preselected. Existing subnets without a purpose display **Not Assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
 
 You need **IPAM Edit** to create/update networks or change independent address allocations. A Devices editor with only IPAM Read cannot alter a primary IP through the device form.
 
@@ -20,16 +20,12 @@ IP Address Management (IPAM) records planned address space and saved allocations
 - Devices and Network Racks are independent features. IPAM alone supports subnets and independent allocations. Device information and Device actions require the corresponding enabled feature/access; IPAM access does not grant general Device editing.
 - Agree the real network plan before saving. Documentation examples must not be copied onto equipment without checking your actual network.
 
-1. Open **IT → IPAM**. **Overview** shows inventory-wide IP Address Blocks, Networks, Usable Addresses and Available Addresses. Expand a group to inspect its networks.
-2. Open **Manage Subnets** for grouped blocks and networks. **Browse IP Addresses** opens one network's addresses; **Edit Subnet** and **Edit Block** open their respective editors when authorised. A block filter can be cleared with **Show All IP Address Blocks**.
+1. Open **IT → IPAM**. **Overview** shows inventory-wide IP Address Blocks, Networks, Usable Addresses and Available In Recorded Inventory. Select an address-block card to inspect its networks.
+2. Open **Organise Networks**. Choose **Network Groups** or **IP Address Blocks** to view the same subnet records organised in two different ways. **Browse IP Addresses** opens one network's addresses; **Edit Subnet** and **Edit Block** open their respective editors when authorised. A block filter can be cleared with **Show All IP Address Blocks**.
 3. Open **IP Addresses** and select the required network. Check its CIDR, VLAN, gateway and usable range before editing. Search by address or saved hostname and filter the status. A /24 has range controls; other supported prefixes use pages of up to 32 usable addresses. Search/status filters apply to the displayed range or page, so check the other pages if a record seems missing.
 4. Use **Next Available: [address]** to open the suggested address, when one is offered. This suggestion does not reserve it. Another editor may use it before you save.
 
-**CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Pick **Subnet / Network** if you want to record individual IPs; pick **IP Address Block** only if you want to group networks.
-
-![Manage Subnets listing Lab Network 192.0.2.0/24 with VLAN 50 and Training Review Network 198.51.100.0/26 without a VLAN.](../v2.2/screenshots/batch-7a/ipam-manage-subnets.png)
-
-*Manage Subnets shows the two standalone fictional networks and their network actions.*
+**CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Use **Add Subnet** to record a network with individual IPs. Use **Create IP Address Block** for CIDR containment, or **Create Network Group** to organise networks by place or purpose.
 
 ### Read Address States And Totals
 
@@ -41,7 +37,7 @@ IP Address Management (IPAM) records planned address space and saved allocations
 | DHCP Pool | An address in the documented DHCP range without an individual managed allocation. It is not proof of an active lease. |
 | DHCP Reservation | A fixed address delivered by the real DHCP service, recorded inside the documented pool. It can stand alone or belong to a Device. |
 
-The gateway is protected and shown separately. Usable capacity excludes the network and broadcast addresses. The configured pool size includes the full documented range, while the **DHCP Pool** count excludes individually recorded addresses. A basic Device IP is not a managed allocation, but can be excluded from **Next Available**. Review any flagged historical records rather than treating them as free.
+A configured gateway is protected and shown separately. **No Gateway** means its absence has been confirmed; **Not Yet Known** means the documentation is incomplete. Neither state fabricates a reserved address. For an unknown gateway, recorded availability and pool counts are not proof that an address is safe: verify the real gateway and DHCP configuration before use. Usable capacity excludes the network and broadcast addresses. The configured pool size includes the full documented range, while the **DHCP Pool** count excludes individually recorded addresses. A basic Device IP is not a managed allocation, but can be excluded from **Next Available**. Review any flagged historical records rather than treating them as free.
 
 On the Dashboard, **Network Allocation Overview** and **IP Address Utilisation** use the same recorded states as IPAM: **Static Address**, **Reserved**, **DHCP Pool**, **DHCP Reservation** and **Available**. Utilisation counts static addresses, ordinary reservations and fixed DHCP reservations. The documented dynamic range is not a live lease count. Historical addresses that need review are shown separately when present and are not counted as available or used.
 
@@ -59,7 +55,7 @@ A **DHCP Pool** card uses **Dynamic Range** for a slot with no individual alloca
 
 ## Document A DHCP Pool
 
-With **IPAM Edit**, open **Add Single Subnet** or **Edit Subnet** and tick **DHCP Enabled**. Choose **All Eligible Host Addresses** or enter an inclusive **Custom DHCP Range** inside the subnet. The network address, broadcast address and gateway are not eligible. For a fictional `192.0.2.0/24` lab with gateway `192.0.2.1`, `192.0.2.100` to `192.0.2.110` is an 11-address pool.
+With **IPAM Edit**, open **Add Subnet** or **Edit Subnet**, expand **Optional Details** and tick **DHCP Enabled**. Choose **All Eligible Host Addresses** or enter an inclusive **Custom DHCP Range** inside the subnet. The network address, broadcast address and any configured gateway are not eligible. You can document a known pool while the gateway is **Not Yet Known**, but must verify the real network independently before using its addresses. For a fictional `192.0.2.0/24` lab with gateway `192.0.2.1`, `192.0.2.100` to `192.0.2.110` is an 11-address pool.
 
 1. Check the range and select **Save Subnet**. If the change affects saved allocations, **Review Affected Addresses** lists each IP, Device or independent allocation, current status and reason. The review keeps the same addresses and ownership. No types are preselected. Resolve blocked rows, such as conflicting ownership, before saving. If the review is refused because you cannot access affected Devices, ask someone with the appropriate access.
 2. Choose a **Confirmed Type** per row. For an address joining the pool, choose **Statically Assigned** or **DHCP Reservation**. For example, set one training device to **Statically Assigned** and a printer to **DHCP Reservation**. An address leaving the pool cannot remain a **DHCP Reservation** there; choose the available **Static Address** or **Reserved** option as appropriate.
@@ -83,25 +79,43 @@ Document pools through individual subnet editing. An IP Address Block has no DHC
 
 Consider this fictional documentation example; substitute your approved real network plan: CIDR **192.0.2.0/24**, name **Lab Network**, purpose **LAN**, optional VLAN **50**, gateway **192.0.2.1**.
 
-1. Open **IT → IPAM → Manage Subnets** and select **Add Single Subnet**.
-2. Keep **Subnet / Network** as the type. Enter an aligned **Subnet CIDR** from /23 to /30 and a unique **Subnet Name**. Names ignore case and outer spaces; historical duplicate names remain usable until deliberately renamed.
-3. Explicitly select **LAN**, **Management** or **VPN**. New records have no preselected purpose.
-4. Leave **VLAN ID** empty if unassigned, or enter 1–4094. Do not enter 0 to mean unassigned.
-5. Supply a usable **Gateway IP** within the subnet for LAN/Management. VPN can leave this empty; an entered VPN gateway must meet the same address checks.
-6. Leave **IP Address Block** at **None (Top Level)** for this standalone example. Optionally add a **Description**, then choose **Save Subnet**. Find **Lab Network** under **Unassigned Networks** and use **Browse IP Addresses** to check its CIDR, purpose, VLAN, gateway and usable range. **Cancel** abandons the unsaved form; a validation error leaves it open for correction.
+1. Open **IT → IPAM** and select **Add Subnet** in the header. The form opens directly for a network.
+2. Enter **Subnet Name**, for example *Lab Network*, and **Network Range (CIDR)**, for example `192.0.2.0/24`. Addressable prefixes are /23–/30. Names must be unique ignoring case and outer spaces; historical duplicates remain usable until deliberately renamed.
+3. Explicitly select **LAN**, **Management** or **VPN** in **Subnet Purpose**.
+4. In **Default Gateway**, choose **Gateway Configured** for this example and enter `192.0.2.1` in **Gateway IP**. A suggestion is guidance, not a saved address: enter and check the actual usable host address. For an isolated network choose **No Gateway**; if you have not established its gateway, choose **Not Yet Known** and read the uncertainty guidance.
+5. Open **Optional Details** only when needed. Leave **VLAN ID** blank or enter 1–4094; 0 does not mean unassigned. Optionally select a **Network Group**, a containing **Parent IP Address Block**, document DHCP or enter a **Description**. **No Network Group** and **No IP Address Block** are valid independent choices.
+6. Select **Save Subnet**. In **Organise Networks**, find Lab Network under **Ungrouped Networks** in Network Groups or **Unassigned Networks** in IP Address Blocks. Use **Browse IP Addresses** to inspect its saved details. **Cancel** abandons the draft; if prompted, **Keep Editing** returns to it and **Discard Changes** leaves saved inventory unchanged.
+7. If validation fails, correct the field beside the message. Focus moves to the first reported field; entered values remain. A permission, conflict or save failure appears in the form without a duplicate toast. After a connection failure, check saved inventory before retrying rather than creating another network.
 
-To create an organisational parent instead, select **IP Address Block** in the same form. A block has no gateway/VLAN and does not allocate addresses to devices; create addressable child subnets as needed. Enter an aligned block CIDR and **IP Address Block Name**, optionally a parent block and Description, then **Save IP Address Block**. A child must fit entirely inside a larger block; see [Fix A Subnet Containment Error](#fix-a-subnet-containment-error). Blocks remain optional. Disabled **Reserved range (coming next)** and **Loopback /32 (coming next)** are not available workflows.
+![Add Subnet for Workshop LAN, with name, CIDR, LAN purpose, Gateway Configured and Gateway IP, followed by collapsed Optional Details.](screenshots/ipam-organisation/add-subnet.png)
 
-![Add Single Subnet form for Training Expansion, 203.0.113.64/26, LAN purpose, gateway 203.0.113.65 and optional VLAN and block fields.](../v2.2/screenshots/batch-7a/ipam-single-subnet-form.png)
+*Enter the network basics first. Optional details stay together below them; this draft has not been saved.*
 
-*Add Single Subnet requires an explicit purpose and a usable LAN gateway. This is an unsaved draft.*
+### Create An IP Address Block
+
+1. With IPAM Edit, open **Organise Networks → Create IP Address Block**.
+2. Enter **IP Address Block Name**, for example *Training Networks*, and an aligned **IP Address Block CIDR**, for example `192.0.2.0/24`. A block can be broader than the addressable /23–/30 sizes.
+3. Under **Optional Details**, leave **Parent IP Address Block** at **No IP Address Block**, or choose a strictly larger containing block. Optionally enter a Description. Blocks have no gateway, VLAN or Network Group membership.
+4. Choose **Save IP Address Block**, then select the **IP Address Blocks** view. The new block starts with no explicitly linked children. Creating it does not adopt existing networks contained by its CIDR. **Cancel** leaves inventory unchanged.
+
+### Choose And Change The Gateway State
+
+| Default Gateway | What To Record |
+| --- | --- |
+| Gateway Configured | Enter the actual usable Gateway IP inside this subnet. Existing address-ownership and conflict checks apply. |
+| No Gateway | Confirm that this network has no gateway. Gateway IP is hidden and no implicit gateway exclusion is created. |
+| Not Yet Known | Record incomplete documentation. Gateway IP is hidden. Known addresses and DHCP pools can still be documented, but availability reflects recorded inventory only. Verify the real network before using an address. |
+
+An existing valid gateway is shown as **Gateway Configured**. An older permitted blank VPN gateway is **Not Yet Known**, not confirmed absence. Opening a record does not rewrite it; an explicit edit records your chosen state. Existing invalid records still need investigation.
+
+To change a gateway, open **Edit Subnet**, choose the state and actual address if configured, and select **Save Subnet**. Removing or changing an existing configured gateway requires confirmation before its implicit protection is released. Real Device records, saved allocations and address notes are retained. A conflicting new gateway is rejected. If the change alters effective DHCP eligibility, **Review Affected Addresses** is required even when the pool settings are unchanged. Review every affected address and confirm its type before saving; a stale review saves nothing. Cancelling either review leaves the saved subnet unchanged.
 
 ## Worked Example: Record A Management Network
 
 Use a separate subnet record if your organisation already has a network for managing switches, access points or other infrastructure. This records the network and its addresses in Caffoot Lite; it does not create the VLAN, configure the gateway or change the equipment.
 
-1. In **Manage Subnets → Add Single Subnet**, choose **Subnet / Network**. For this fictional example, enter **203.0.113.64/27** as **Subnet CIDR** and **Training Management** as **Subnet Name**.
-2. Set the purpose to **Management** and **Gateway IP** to **203.0.113.65**. Enter a **VLAN ID** only if the actual network plan specifies one. Leave **IP Address Block** at **None (Top Level)**.
+1. Select **Add Subnet**. For this fictional example, enter **203.0.113.64/27** as **Network Range (CIDR)** and **Training Management** as **Subnet Name**.
+2. Set the purpose to **Management**, choose **Gateway Configured** and set **Gateway IP** to **203.0.113.65**. Under **Optional Details**, enter a **VLAN ID** only if the actual network plan specifies one. Leave **Parent IP Address Block** at **No IP Address Block**.
 3. Choose **Save Subnet**. Under **Unassigned Networks**, select **Browse IP Addresses** for Training Management. A /27 has 32 addresses here: `203.0.113.64` is the network address and `203.0.113.95` is the broadcast address. The 30 usable host addresses run from `203.0.113.65` to `203.0.113.94`; the gateway at `.65` is already protected.
 
 For an individual switch address, continue to [Give An Address To A Device](#give-an-address-to-a-device). Use the real network's CIDR, gateway and available address in your own inventory, not these documentation examples.
@@ -114,18 +128,18 @@ If the form says the subnet must be **strictly inside** the selected Address Blo
 - **Does not fit:** `203.0.113.128/26` is a larger range than a /27, but in a different part of the /24. It cannot be the parent of `203.0.113.64/27`.
 - **Same size:** A block with exactly the same `203.0.113.64/27` range cannot be its parent. The same CIDR cannot be saved twice.
 
-Choose a containing block or set **IP Address Block** to **None (Top Level)** if no grouping is needed. Clearing the parent does not waive overlap or duplicate checks. A standalone subnet may sit entirely inside a broader block without being linked to it; it cannot overlap another addressable subnet. If the CIDR is wrong, check the real network plan before correcting it. Do not widen the subnet, change its gateway or delete existing records merely to clear the error.
+Choose a containing block or set **Parent IP Address Block** to **No IP Address Block** if no grouping is needed. Clearing the parent does not waive overlap or duplicate checks. A standalone subnet may sit entirely inside a broader block without being linked to it; it cannot overlap another addressable subnet. If the CIDR is wrong, check the real network plan before correcting it. Do not widen the subnet, change its gateway or delete existing records merely to clear the error.
 
 ## Add Multiple Subnets
 
-1. Select **Add Multiple Subnets**. The first section, **Address Block & Private Range Planning (Optional)**, starts collapsed. Leave it alone for standalone subnets, or open it to select/create a block or deliberately use a private-range quick-fill. It creates nothing until Save.
-2. Under **Create Your Subnets**, enter **Starting Subnet Address**, **Subnet Prefix** (/23–/30), **Number of Subnets** (1–50) and **Gateway Convention** (First/Last usable IP). Capacity guidance explains how many equal-sized ranges fit a chosen parent and suggests a suitable prefix. It never changes your prefix: address/device capacity remains your choice. Theoretical capacity does not mean those ranges are free.
+1. Select **Add Multiple Subnets**. The first section, **Address Block & Private Range Planning (Optional)**, starts collapsed. Leave it alone for standalone subnets, or open it to select/create a block or deliberately use a private-range quick-fill. You can also choose one optional Network Group for the batch; it is independent of the block and has no default. It creates nothing until Save.
+2. Under **Create Your Subnets**, enter **Starting Network Address**, **Subnet Size (/Prefix)** (/23–/30), **Number of Subnets** (1–50) and, optionally, **Suggested Gateway** (First/Last usable IP or No Suggestion). Capacity guidance explains how many equal-sized ranges fit a chosen parent and suggests a suitable prefix. It never changes your prefix: address/device capacity remains your choice. Theoretical capacity does not mean those ranges are free.
 3. Leave **Consecutive** for adjacent ranges, choose **Every 10th Subnet** for ten subnet-sized steps (for /24: .10, .20, .30), or **Custom CIDRs** to edit each range in the preview. Guidance accounts for the Every 10th span; Custom ranges are checked individually. A broader /16 block is different from an addressable child prefix. Check the actual starting address, containment and existing inventory before saving.
-4. Select **Preview Subnets**. Give every row a unique name and explicitly selected purpose. VLAN and Description are optional; edit gateways individually where needed. VPN gateways may be cleared. Custom CIDRs must be aligned /23–/30 ranges without overlaps.
+4. Select **Preview Subnets**. Give every row a unique name, explicitly selected purpose and **Default Gateway** state. VLAN and Description are optional. Gateway IP is shown only for **Gateway Configured**; an optional convention suggests a value after that explicit choice. Check or override it for each row. **No Gateway** and **Not Yet Known** apply to every purpose. Custom CIDRs must be aligned /23–/30 ranges without overlaps.
 5. Correct the visible field/row errors. Back lets you revise generation settings; manual gateways remain and are rechecked. Custom CIDRs survive Back with the same start/prefix/mode; changing those generation settings explicitly recalculates ranges.
 6. Review the entire set and select **Save [number] Subnets** (or the singular equivalent). The optional new parent and all subnets save together, or none save. A failed row is never skipped silently. **Cancel** discards the unsaved batch. A rejected save restores the prior inventory and leaves the preview available for correction; wait for the result before retrying.
 
-For a small fictional example, generate two consecutive /26 networks starting at `198.51.100.0`: `198.51.100.0/26` and `198.51.100.64/26`. Name them *Training A* and *Training B*, explicitly choose LAN, and review first-usable gateways `.1` and `.65`. They may be standalone, or explicitly linked to the broader `198.51.100.0/24` block. This example creates 62 usable addresses per child, not 254.
+For a small fictional example, generate two consecutive /26 networks starting at `198.51.100.0`: `198.51.100.0/26` and `198.51.100.64/26`. Name them *Training A* and *Training B*, explicitly choose LAN and Gateway Configured, and review first-usable gateways `.1` and `.65`. They may be standalone, or explicitly linked to the broader `198.51.100.0/24` block. This example creates 62 usable addresses per child, not 254.
 
 An Address Block can strictly contain an independent subnet without adopting it. The independent subnet keeps its saved parent absence, name, VLAN, allocations and devices, and appears under **Unassigned Networks** rather than under that block. New children must avoid every existing network. Equal/partial overlaps, unrelated block overlaps and conflicting ownership remain rejected. Deleting or editing a block never adopts or deletes independent networks; explicitly linked children still protect a block from deletion.
 
@@ -133,9 +147,9 @@ The preview scrolls independently with Back/Cancel/Save visible, and rows stack 
 
 Names/descriptions can explain a real VPN range, for example *London ↔ Bristol VPN*. A tunnel which only routes existing LANs does not need a fictional extra subnet. Tunnel relationships, public-IP/WAN and customer-isolated overlapping ranges are outside this workflow.
 
-![Multiple-subnet preview for Training A 203.0.113.128/26 and Training B 203.0.113.192/26, with LAN purposes and first-usable gateways.](../v2.2/screenshots/batch-7a/ipam-multiple-subnet-preview.png)
+![Review Subnets with two fictional /26 networks: Workshop 1 has Gateway Configured and Workshop 2 has No Gateway.](screenshots/ipam-organisation/multiple-subnets.png)
 
-*Review both generated /26 networks and their individual purposes and gateways before saving; neither exists yet.*
+*Review a separate gateway state for every row. This preview has not created either network.*
 
 ## Edit An Individual IP
 
@@ -170,7 +184,7 @@ An orphaned reservation is a reference to a Device that is no longer present. Or
 ## Give An Address To A Device
 
 1. Ensure Devices and IPAM are enabled. For new managed-IP Device creation, you need Devices Edit and IPAM Edit. Open **Devices → Add Device** or the saved Device's editor.
-2. On **Networking → Network Identity**, choose the subnet by name and CIDR. If it is missing, set **IP Address Block (Optional)** to **All Address Blocks / Standalone Subnets** to clear the filter. To see only standalone choices, select **Networks Without an IP Address Block**. A block groups the choices; you cannot assign an address from a block alone. The read-only **VLAN** comes from the selected subnet or shows **Not assigned**.
+2. On **Networking → Network Identity**, choose the subnet by name and CIDR. If it is missing, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. To see only standalone choices, select **Networks Without an IP Address Block**. A block groups the choices; you cannot assign an address from a block alone. The read-only **VLAN** comes from the selected subnet or shows **Not assigned**.
 3. Use **Choose an Available IP Address**, or enter the exact address in **Primary IP Address (Optional)**. Both set the same saved primary address. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
 4. For the fictional Training Management subnet above, choose or enter **203.0.113.70** for **training-mgmt-switch-01**, provided the address is available and matches the switch's configuration. Do not choose the gateway, an address in the DHCP pool or someone else's allocation. Complete the other Device fields and choose **Save Device**.
 5. Reopen **Device Details → Network** and the subnet's **IP Addresses** grid. Check the saved subnet and that `.70` shows **Static Address** for the Device. If you reserve that same Device IP, it shows **Reserved** instead. Cancelling or discarding unsaved changes leaves both saved records unchanged.
@@ -205,7 +219,7 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 
 This works inside one subnet; it does not create networks or assign Device identities.
 
-1. In **Manage Subnets**, select the intended network context and **Bulk Edit Range**. Check the dialog's IP Address Block, network and VLAN.
+1. In **Organise Networks**, select the intended network context and **Bulk Edit Range**. Check the dialog's IP Address Block, network and VLAN.
 2. Enter **From IP Address** and **To IP Address** as usable addresses in ascending order within that network. The maximum is 512 addresses per operation.
 3. Choose **Allocation Status → Reserve unassigned addresses** or **Release unowned allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
 4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device primary addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
@@ -223,34 +237,50 @@ For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *trai
 
 ## What Unassigned Networks Means
 
-In **IT → IPAM → Manage Subnets**, **Unassigned Networks** is an automatic heading for subnets that are not linked to an existing IP Address Block. It is not a block you can rename. A subnet can remain unassigned and still have a gateway, VLAN and saved IP allocations. A block is a named range that groups subnets; creating one does not automatically move any networks into it.
+In **IT → IPAM → Organise Networks**, **Unassigned Networks** is an automatic heading for subnets that are not linked to an existing IP Address Block. It is not a block you can rename. A subnet can remain unassigned and still have a gateway, VLAN and saved IP allocations. A block is a named range that groups subnets; creating one does not automatically move any networks into it.
+
+## Organise Networks With Network Groups
+
+Network Groups and IP Address Blocks are alternative views of the same records, not copies. **Ungrouped Networks** means no Network Group; **Unassigned Networks** means no IP Address Block. A subnet can have either, both or neither. Changing its group never changes its CIDR parent, VLAN domain, address allocations or Device links.
+
+1. With IPAM Edit, open **Organise Networks → Create Network Group**. Enter **Group Name**, for example *Head Office*, and optionally a **Description**, then choose **Save Group**. Names are trimmed, nonblank, unique ignoring case and at most 120 characters; descriptions are at most 500 characters. **Cancel** abandons the unsaved group.
+2. Select **Network Groups**. Expand Head Office; a new empty group has no members until you deliberately assign them.
+3. Choose **Edit Subnet** on each intended network. Open **Optional Details**, select Head Office in **Network Group (Optional)** and choose **Save Subnet**. For example, `10.71.1.0/27` and `10.72.0.0/26` may share this group even though their ranges differ. Existing block membership remains independent.
+4. To move a network, select another existing group on Edit Subnet, or choose **No Network Group** to ungroup it, then save. There are no nested groups, tags or multiple memberships.
+5. To rename or describe the group, use **Edit Group**, change its fields and **Save Group**. Its identity and subnet memberships stay the same.
+6. To remove it, use **Edit Group → Delete Group**. Read the confirmation showing how many networks will become ungrouped. Confirm only if intended. The group is deleted and all its members become ungrouped together; no subnet, block, VLAN, Device or allocation is deleted. Cancel leaves everything unchanged.
+7. If the group or any reviewed member changed meanwhile, reopen and review current records. A rejected deletion or failed write leaves the group and memberships unchanged. Audit Trail records group changes and deliberate membership changes within existing IPAM visibility rules.
+
+![Organise Networks in Network Groups view, showing Head Office with Office LAN and Warehouse, Home Lab with Isolated Bench, and Ungrouped Networks separately.](screenshots/ipam-organisation/network-groups.png)
+
+*Head Office brings together two different ranges. The same networks are available through the alternative IP Address Blocks view.*
 
 ## Worked Example: Rename And Group An Imported Subnet
 
 IP Address Management must be enabled and you need **IPAM Edit**. This example uses the fictional subnet **Imported Test Network** (`192.0.2.64/26`). Use names and ranges from your own approved network plan.
 
-1. **Rename the subnet.** In **Manage Subnets**, expand **Unassigned Networks**, find the subnet by its CIDR and choose **Edit Subnet**. Change **Subnet Name** to **Training Lab**. Leave the CIDR, gateway, purpose and VLAN as they are, then select **Save Subnet**.
-2. **Create a block.** Select **Add Single Subnet**. Set **Subnet Type** to **IP Address Block**, enter `192.0.2.0/24` in **Subnet CIDR** and enter **Training Networks** in **IP Address Block Name**. Leave the parent as **None (Top Level)** and select **Save IP Address Block**. The subnet stays under **Unassigned Networks** for now.
-3. **Move the existing subnet into the block.** Choose **Edit Subnet** on **Training Lab** again. In the **IP Address Block** field, select **192.0.2.0/24 — Training Networks**. Check that everything else is unchanged and select **Save Subnet**. Expand the new block and check that the subnet appears there. Use **Browse IP Addresses** to check its CIDR, gateway and any existing assignments and reservations.
+1. **Rename the subnet.** In **Organise Networks → IP Address Blocks**, expand **Unassigned Networks**, find the subnet by its CIDR and choose **Edit Subnet**. Change **Subnet Name** to **Training Lab**. Leave the CIDR, gateway, purpose and VLAN as they are, then select **Save Subnet**.
+2. **Create a block.** Select **Create IP Address Block**, enter `192.0.2.0/24` in **IP Address Block CIDR** and enter **Training Networks** in **IP Address Block Name**. Under Optional Details, leave the parent as **No IP Address Block** and select **Save IP Address Block**. The subnet stays under **Unassigned Networks** for now.
+3. **Move the existing subnet into the block.** Choose **Edit Subnet** on **Training Lab** again. Under Optional Details, in **Parent IP Address Block**, select **192.0.2.0/24 — Training Networks**. Check that everything else is unchanged and select **Save Subnet**. Expand the new block and check that the subnet appears there. Use **Browse IP Addresses** to check its CIDR, gateway and any existing assignments and reservations.
 4. **Rename the block.** Select **Edit Block** on **Training Networks**. Change **IP Address Block Name** to **Training Infrastructure**, leave the CIDR and parent unchanged, and select **Save IP Address Block**. Reopen the group to check that **Training Lab** is still listed beneath it.
 
 A subnet must fit entirely inside a larger block. If the save is rejected, check the ranges, any overlap and, for a subnet with a VLAN, whether its VLAN number conflicts in the destination block. Fix the reported conflict or choose **Cancel** to leave the saved records unchanged. If the subnet or its VLAN changed while you were editing or reviewing deletion, reopen the form and check the current records before saving or confirming again. These edits organise your inventory without deleting or recreating the subnet. They do not reconfigure routers or switches.
 
 ## Edit Subnets, Blocks And VLANs
 
-1. Open **Manage Subnets → Edit Subnet** or **Edit Block** for the exact record. Check CIDR and current parent before editing. Existing record kind is fixed; a network cannot be converted into a block by editing it.
+1. Open **Organise Networks**, choose the appropriate view and select **Edit Subnet** or, in IP Address Blocks, **Edit Block** for the exact record. Check CIDR and current parent before editing. Existing record kind is fixed; a network cannot be converted into a block by editing it.
 2. Change the permitted name, Description, purpose, VLAN, gateway or parent and select **Save Subnet** or **Save IP Address Block**. Reopen and inspect the saved values. Cancel abandons unsaved changes.
-3. An existing unclassified subnet may retain **Not assigned (previously recorded)**. A purpose already assigned cannot be cleared. An entered VPN gateway must still be usable; LAN and Management require one.
+3. An existing unclassified subnet may retain **Not assigned (previously recorded)**. A purpose already assigned cannot be cleared. All purposes offer the three gateway states. A configured gateway must be a usable host within the subnet.
 4. CIDR changes are blocked while dependent Devices/IPAM allocations remain. The form also checks saved basic addresses within the old range, so investigate a refusal even where no managed assignment is shown. Parent changes must preserve strict containment and valid child/ownership relationships.
 
 VLAN IDs are optional integers 1–4094. Zero is not an unassigned VLAN. VLAN identity is scoped by its parent IP Address Block, with all standalone networks sharing the **Unassigned VLAN Domain**. The same number can exist in different block domains, but conflicting reuse inside one domain is rejected. Subnet Save maintains the corresponding VLAN record together with the network. A Device's displayed VLAN follows its subnet. These records document the network; they do not configure a switch or permit overlapping address ranges.
 
 ### Review Historical VLAN Ownership
 
-1. In **Manage Subnets**, read **VLAN Ownership Check**. It distinguishes uniquely identified block ownership, valid unassigned-domain records, ambiguous matches and orphaned records.
+1. In **Organise Networks**, read **VLAN Ownership Check**. It distinguishes uniquely identified block ownership, valid unassigned-domain records, ambiguous matches and orphaned records.
 2. Investigate records matching multiple subnets or no subnet. **Edit VLAN & Subnet** opens a resolvable existing record; it does not create a missing subnet automatically.
 3. Only when the check offers **Update VLAN Ownership ([number])** and has no unresolved ambiguous/orphaned matches, review and confirm its proposed update. Cancel leaves ownership unchanged. A conflicting or changed inventory rejects the update.
-4. Reopen Manage Subnets and confirm the correct group. An unassigned domain is permitted and need not be put in an invented block.
+4. Reopen Organise Networks and confirm the correct group. An unassigned domain is permitted and need not be put in an invented block.
 
 A linked VLAN cannot be removed independently while a subnet uses it: delete or reassign the subnet association first through the reviewed network workflow. Do not use ownership reconciliation to adopt independent networks silently.
 
@@ -288,7 +318,7 @@ The safety-check screen reports problems; it does not provide an automatic repai
 
 **Why can't I select an IP for a device?** Check that an addressable subnet exists, that the address belongs to it, and that the address isn't reserved or assigned incompatibly.
 
-**Why won't a subnet save?** Check valid CIDR/network address, required name/purpose, whether LAN/Management has a required usable gateway, optional VLAN range and overlap/duplicate rules. If a block is selected, [check containment or choose no block](#fix-a-subnet-containment-error).
+**Why won't a subnet save?** Check valid CIDR/network address, required name/purpose, the explicit gateway state and any configured usable Gateway IP, optional VLAN range and overlap/duplicate rules. If a block is selected, [check containment or choose no block](#fix-a-subnet-containment-error).
 
 **Why can't I edit from Devices?** Read rights in IPAM do not permit changing IP-related device fields.
 
