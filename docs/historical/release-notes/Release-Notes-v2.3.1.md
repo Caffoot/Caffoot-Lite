@@ -25,7 +25,7 @@ Records first setup, completed sign-ins and approved rejected credential proofs 
 ### IPAM And Hardware Inventory
 
 - Review affected addresses together when changing a documented DHCP pool. Confirm static exceptions and fixed DHCP reservations individually, or apply the same valid type to selected unconfirmed addresses without replacing earlier choices. A single reminder explains that the real DHCP server must exclude static exceptions from dynamic allocation. The Dashboard now shows the same five recorded address states and includes fixed DHCP reservations in utilisation. Caffoot Lite records these details without configuring your DHCP server ([#572](https://github.com/Caffoot/Caffoot-Lite/issues/572)).
-- Record more accurate Ethernet port totals and type-specific hardware specifications. Place a tracked vertical PDU Device on a rack side rail without using central rack units, separately from ordinary rack accessories ([#573](https://github.com/Caffoot/Caffoot-Lite/issues/573)).
+- Record more accurate Ethernet port totals and type-specific hardware specifications. Place a tracked vertical PDU Device through its Device mounting form, or use **Add Vertical Accessory** directly on the rack side for a separate PDU or cable manager. A PDU accessory can record an optional outlet count. Neither route uses central rack units ([#573](https://github.com/Caffoot/Caffoot-Lite/issues/573)).
 
 ### Equipment Identification, Record History And Profile Photographs
 

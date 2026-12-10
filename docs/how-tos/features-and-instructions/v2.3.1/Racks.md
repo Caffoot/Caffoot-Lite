@@ -149,12 +149,16 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
 1. In **Rack View**, choose the intended face. Use the left or right side's **Add Vertical Accessory** control; these accessories are not added through the central horizontal placement dialog.
-2. In **Add Vertical Accessory**, choose **Vertical PDU** or **Vertical Cable Manager** as the **Vertical Accessory Type** and enter a useful **Name**. For a PDU, optionally enter the **Number of Power Outlets**. If the PDU already has a Device record, use its Device mounting form instead.
-3. Choose **Face**, **Side** (Left or Right), **Start U** and **Vertical Span (U)**. Left/right is as viewed from that face, not from the opposite face.
+2. In **Add Vertical Accessory**, choose **Vertical PDU** or **Vertical Cable Manager** as the **Vertical Accessory Type** and enter a useful **Name**. For **Vertical PDU**, **Number of Power Outlets (Optional)** accepts a positive whole number. Leave it blank if the count is unknown. The field is not shown for a **Vertical Cable Manager**. If the PDU already has a Device record, use its Device mounting form instead.
+3. The form opens directly with the selected **Face** and **Side**. Check those values, then set **Vertical Span (U)** and choose an available **Start U**. Left/right is as viewed from that face, not from the opposite face.
 4. Select **Place accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
-5. Open an existing rail item to edit and **Save changes**, or drag it to an available position on the intended rail using the preview. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
+5. Open an existing rail item to edit it and select **Save changes**, or drag it to an available position on the intended rail using the preview. To remove an outlet count, clear the field and save. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
 
-For example, a fictional independent Rear Right PDU accessory spanning U1–U12 uses that 0U rail, leaving central rear U available in the diagram. Check actual depth and power suitability separately.
+For example, open the rear-right control and record **Training Rear PDU** with 12 outlets and a span of 12U starting at U1. This gives the accessory U1–U12 on the side rail without using any central positions. The count is an inventory detail, not power monitoring; check physical fit and power suitability separately.
+
+![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](screenshots/4fbd673-vertical-accessory/573-add-vertical-accessory-light-1440.png)
+
+*This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.*
 
 ## Place A Vertical PDU Device
 
