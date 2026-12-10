@@ -80,8 +80,11 @@ async function checkDhcpReservations({page,context,address}) {
   assert.equal(await save.innerText(),'Save Subnet');
   assert.deepEqual((await state(page)).subnets,saved.subnets);
   assert.deepEqual((await state(page)).ipAllocations,saved.ipAllocations);
-  // A fictional review response exercises the blocked-row interface without
-  // altering stored records. The existing backend checks cover real conflicts.
+  // Open a fresh editor so the previous range input cannot fire a delayed
+  // change event and invalidate this fictional blocked-address review.
+  // The existing backend checks cover real conflicts without changing these records.
+  await page.evaluate(()=>{closeModal(true);openSubnetModal('net-0');});
+  await page.locator('#sub-dhcp-to').waitFor();
   await page.evaluate(()=>renderPoolReview(document.querySelector('form[data-form-action="subnet"]'),[
     {ip:'192.0.2.10',owner:'Fictional entering',status:'Reserved',entering:true,blocked:false,reason:'Address enters the proposed pool'},
     {ip:'192.0.2.11',owner:'Fictional leaving',status:'DHCP Reservation',entering:false,blocked:false,reason:'Address leaves the documented pool'},
