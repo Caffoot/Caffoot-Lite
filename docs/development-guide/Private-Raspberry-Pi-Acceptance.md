@@ -24,7 +24,7 @@ Expect the private Portainer stack and container `caffoot-test` on HTTPS port 84
 
 ## 2. Back Up Test Data Where Required
 
-Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.1/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
+Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
 
 <a id="2-the-four-familiar-ssh-commands"></a>
 

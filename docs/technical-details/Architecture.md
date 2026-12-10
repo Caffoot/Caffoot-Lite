@@ -1,6 +1,6 @@
 # Architecture
 
-> **The v2.3.1 preparation branch starts from the published v2.3.0 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.2 preparation branch starts from the published v2.3.1 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -18,7 +18,7 @@ The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/
 | --- | --- | --- |
 | Container image | [`Dockerfile`](../../Dockerfile) | Python 3.12 Alpine image, copies the backend, browser pages and selected assets; runs as UID/GID 10001 |
 | Local build/Compose | [`compose.yaml`](../../compose.yaml) | Builds the application, maps a configurable host port and mounts persistent `/data` |
-| Portainer installation example | [`portainer-v2.3.1.yaml`](../../portainer-v2.3.1.yaml) | Uses the v2.3.1 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. The [v2.3.0 example](../historical/portainer/portainer-v2.3.0.yaml) and the [v2.2.1 example](../historical/portainer/portainer-v2.2.1.yaml) are retained historically. |
+| Portainer installation example | [`portainer-v2.3.2.yaml`](../../portainer-v2.3.2.yaml) | Uses the v2.3.2 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. [Previous Portainer examples](../historical/portainer/) remain available, including [v2.3.1](../historical/portainer/portainer-v2.3.1.yaml). |
 | HTTP/HTTPS server | [`backend/server.py`](../../backend/server.py) | Python standard-library `ThreadingHTTPServer`, route dispatch, SQLite connections |
 | Pages | [`setup.html`](../../setup.html) and [`inventory.html`](../../inventory.html) | Account setup/sign-in and familiar inventory screens |
 | Backend domain modules | [`backend/`](../../backend/) | Authentication, authorisation, inventory operations, validation and import |
@@ -78,7 +78,7 @@ The browser still maintains temporary display/form state and personal appearance
 - `CAFFOOT_PORT` defaults to 8080 for the host-published port; the container remains on port 8080.
 - A first-start self-signed certificate is generated and persisted; installers must verify its identity/fingerprint and establish trust. A reverse proxy must also connect to the backend over HTTPS, with upstream certificate trust handled explicitly.
 
-For production see the [v2.3.1 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.1/Installation.md).
+For the published baseline see the [v2.3.1 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.1/Installation.md).
 
 ## Boundaries Worth Preserving
 

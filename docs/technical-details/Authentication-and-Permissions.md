@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **The v2.3.1 preparation branch starts from the published v2.3.0 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.2 preparation branch starts from the published v2.3.1 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 

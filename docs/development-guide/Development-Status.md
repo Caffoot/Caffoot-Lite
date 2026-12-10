@@ -6,13 +6,19 @@
 
 <a id="v222-candidate"></a>
 
-## Current Boundary — v2.3.1
+## Current Boundary — v2.3.2
 
-Caffoot Lite v2.3.1 consolidates the existing IT platform and keeps database schema 32. Steve accepted the scoped application, documentation and offline website evidence. See the [release notes](../historical/release-notes/Release-Notes-v2.3.1.md), [historical acceptance record](../historical/development-handovers/v2.3.1.md) and [roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan).
+Steve approved repository preparation for v2.3.2 (Advanced Networking & Inventory). v2.3.1 remains the published application and website baseline. The v2.3.2 image and release are not yet available. Verify both before promoting or using the installation examples.
 
-Verify the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases) and Docker image availability for your architecture before installation or promotion. Preparation and acceptance do not establish publication or live website verification. The release and website switch require separate approvals.
+This branch starts from protected main at [`aa87086`](https://github.com/Caffoot/Caffoot-Lite/commit/aa87086d5f1c1dbfd965c715a6ad1f0dcd50cc95) and retains schema 32. It prepares the target documentation, examples and version references without implementing features. Application work begins only after Alan’s technical review and Steve’s explicit repository readiness approval. The first substantive activity is the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576); its proposed changes require approval before implementation.
 
-The [development evidence at the accepted documentation revision](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/development-guide/Development-Status.md#current-boundary--v231) retains the detailed checkpoints. Sales & CRM remains scheduled for v2.4.0. Wider inventory research is not implementation scope.
+The [approved roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan) retains networking and inventory scope with [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) provisional. [#575](https://github.com/Caffoot/Caffoot-Lite/issues/575) remains separate website maintenance after v2.3.2 publication and before v2.3.3. [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) is research only. Target-version functional, private acceptance, migration and recovery, final guide pins, strict publication verification and the separate website switch remain later gates.
+
+<a id="current-boundary--v231"></a>
+
+## v2.3.1 Published Record
+
+The [published v2.3.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.1) was built from [`ff3b9cf`](https://github.com/Caffoot/Caffoot-Lite/commit/ff3b9cfc35b1cc1ff7bb3580ed5aefc1e903043f). All nine [publication jobs](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) passed, including anonymous registry access and AMD64/ARM64 availability. See the [historical acceptance record](../historical/development-handovers/v2.3.1.md) for the accepted scope and limits and [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566#issuecomment-7592445526) for Steve’s separately accepted website verification and limitations. Help & Guides remains pinned in the published application to [the accepted v2.3.1 snapshot](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md). The [accepted development evidence](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/development-guide/Development-Status.md#current-boundary--v231) remains available at its original checkpoint.
 
 <a id="current-boundary--v230"></a>
 

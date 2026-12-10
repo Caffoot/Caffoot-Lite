@@ -4,7 +4,7 @@ Caffoot Lite is released under the [MIT licence](../../LICENSE). This page expla
 
 ## Application Runtime
 
-The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named. The v2.3.1 examples use the intended tag; that does not establish a published image, runtime versions or package inventory.
+The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named. The [published v2.3.1 build](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) verified anonymous access and AMD64 and ARM64 availability for image index `sha256:afe5e94b5618be9a559653207b51f14d88417fb404f7f551193a50f698518ff3`. The build logged OpenSSL 3.5.10-r0 and 39 Alpine packages on each architecture; that is not a complete runtime inspection, package inventory or SBOM. The v2.3.2 examples identify the intended tag, not verified runtime versions.
 
 The published Caffoot Lite v2.2.2 image was built from [`c5ee2656fdccd849033e2f9be1a07ad2d90cabcd`](https://github.com/Caffoot/Caffoot-Lite/commit/c5ee2656fdccd849033e2f9be1a07ad2d90cabcd) in [Publish Release #561](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47376259070). Its [image index](https://github.com/Caffoot/Caffoot-Lite/pkgs/container/caffoot-lite) is `sha256:09f764f532fedc0e276b944b26c62384bb62a2068ded7dae9b63a13440774130`. Both AMD64 and ARM64 were published, and unauthenticated registry manifest access was verified.
 
