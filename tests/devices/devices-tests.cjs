@@ -366,12 +366,33 @@ async function checkServerSoftwareQuickAdd(session) {
   await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
   assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/already exists/);
   await editor('services').getByRole('button',{name:'Cancel',exact:true}).click();
+  const verifyManagerButtons=async(kind)=>{
+    const manager=page.locator('.device-catalogue-manager');
+    await manager.waitFor();
+    const buttons=manager.locator('button.btn');
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>caffootSetTheme(theme),theme);
+      await page.mouse.move(0,0);
+      const add=manager.locator('[data-action="add-'+kind+'"]');
+      assert.ok(await add.evaluate(el=>el.classList.contains('btn-primary')));
+      const done=manager.getByRole('button',{name:'Done',exact:true});
+      assert.ok(await done.evaluate(el=>el.classList.contains('btn-outline')));
+      assert.ok(await manager.locator('[data-action="rename-'+kind+'"]').first().evaluate(el=>el.classList.contains('btn-outline')));
+      assert.ok(await manager.locator('[data-action="delete-'+kind+'"]').first().evaluate(el=>el.classList.contains('danger-button')));
+      assert.ok(await buttons.evaluateAll(es=>es.every(el=>getComputedStyle(el).boxShadow==='none')));
+      assert.equal(await add.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(237, 133, 50)');
+      await add.focus();assert.ok(await add.evaluate(el=>el===document.activeElement));
+    }
+    await page.evaluate(()=>caffootSetTheme('light'));
+  };
   await page.locator('#manage-server-services-button').click();
+  await verifyManagerButtons('service');
   await page.locator('[data-action="close-modal"]').first().click();
   await page.locator('#device-editor-form').waitFor();
   assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');
   assert.ok(await page.locator('[data-device-detail-field="'+service.key+'"]').isChecked());
   await page.locator('#manage-installed-software-button').click();
+  await verifyManagerButtons('software');
   await page.locator('[data-action="close-modal"]').first().click();
   await page.locator('#device-editor-form').waitFor();
   assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');

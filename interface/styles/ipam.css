@@ -272,9 +272,44 @@ html.dark .ipam-address-card.reserved,html.dark .ipam-legend .reserved,html.dark
 html.dark .ipam-address-card.dhcp-pool,html.dark .ipam-legend .dhcp-pool,html.dark .ipam-status.dhcp-pool {background:#1e3a8a;color:#dbeafe}
 html.dark .ipam-address-card.dhcp-reservation,html.dark .ipam-legend .dhcp-reservation,html.dark .ipam-status.dhcp-reservation {background:#134e4a;color:#ccfbf1}
 .ipam-address-card .status,html.dark .ipam-address-card .status {background:transparent;color:inherit}
-.ipam-review-address {border:1px solid #64748b;border-radius:10px;padding:12px;margin:12px 0;display:grid;gap:8px}
-.ipam-review-address .device-review-checkbox {align-items:flex-start;font-size:13px}
-.ipam-review-address select {width:100%;min-height:44px}
+/* DHCP pool review: compact, explicit draft choices with the existing theme and form controls. */
+#modal-content:has(#dhcp-pool-review){width:min(1030px,100%);max-width:1030px}
+.ipam-pool-review{padding:16px 23px 20px;color:var(--ink)}
+.ipam-pool-review h3{font-size:17px;font-weight:750;scroll-margin-top:12px;margin:0 0 8px}
+.ipam-pool-review p{font-size:13px;line-height:1.55;margin:8px 0}
+.ipam-review-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.ipam-review-toolbar .device-review-checkbox{margin:0}
+.ipam-review-bulk{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.ipam-review-bulk .btn{min-height:40px;white-space:normal}
+.ipam-review-help{color:var(--muted)}
+.ipam-review-table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px;margin:12px 0}
+.ipam-review-table th,.ipam-review-table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+.ipam-review-table th{font-weight:750;background:var(--canvas);color:var(--ink)}
+.ipam-review-table th:first-child{width:46px}
+.ipam-review-table th:nth-child(2){width:38%}
+.ipam-review-table th:nth-child(3){width:21%}
+.ipam-review-table input[type=checkbox]{width:17px;height:17px;accent-color:var(--orange);margin:0}
+.ipam-review-identity strong,.ipam-review-identity span,.ipam-review-identity small{display:block}
+.ipam-review-identity small{color:var(--muted);font-size:11.5px;line-height:1.5}
+.ipam-review-table .ipam-field{margin:0}
+.ipam-review-table select{width:100%;min-height:44px}
+.ipam-review-mobile-label{display:none}
+.ipam-review-blocked{font-weight:700;color:var(--theme-danger-text,#a52626)}
+.ipam-review-summary{font-size:12px;font-weight:700;line-height:1.65;margin:12px 0;color:var(--ink)}
+.ipam-pool-review .ipam-warning{margin-top:12px}
+.ipam-pool-review .ipam-warning[hidden]{display:none}
+.ipam-pool-review .ipam-warning .device-review-checkbox{align-items:flex-start;margin-top:8px}
+@media(max-width:720px){
+ .ipam-pool-review{padding:16px 17px}
+ .ipam-review-bulk{margin-left:0;width:100%}
+ .ipam-review-bulk .btn{flex:1 1 145px}
+ .ipam-review-table,.ipam-review-table tbody{display:block}
+ .ipam-review-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .ipam-review-table tr{display:grid;grid-template-columns:30px minmax(0,1fr);border-bottom:1px solid var(--line);padding:10px 0}
+ .ipam-review-table td{display:block;border:0;padding:4px 6px}
+ .ipam-review-status,.ipam-review-choice{grid-column:2}
+ .ipam-review-mobile-label{display:block;font-size:11px;font-weight:730;color:var(--muted);margin-bottom:3px}
+}
 
 /* System-generated address descriptions must remain readable on narrow cards. */
 .ipam-address-card .ipam-owner.ipam-owner-label{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}

@@ -118,6 +118,97 @@ const defaultData = {
             return ['Assigned','Reserved','Available'].includes(status)?status:status?'Unknown':owner?'Assigned':'Available';
         }
         const dhcpStaticWarning='The real DHCP server must exclude this manually assigned address from dynamic allocation to avoid conflicts. Caffoot Lite only documents this confirmation; it does not configure, verify or enforce DHCP exclusions.';
+        function poolReviewChoices(row) {
+            return row.blocked ? [] : row.entering ? ['Assigned','DHCP Reservation'] : row.status==='DHCP Reservation' ? ['Assigned','Reserved'] : [row.status];
+        }
+        function renderPoolReview(form,rows) {
+            const section=document.createElement('section');
+            section.id='dhcp-pool-review';
+            section.className='ipam-modal-section ipam-pool-review';
+            const label=(row,status)=>row.entering&&status==='Assigned'?'Statically Assigned':publicIpStatus(status);
+            section.innerHTML=`<h3 tabindex="-1">Review Affected Addresses</h3>
+                <p>Confirm how the existing addresses are configured. IP addresses and ownership will remain unchanged. Cancel or adjust the range to leave records unchanged.</p>
+                <div class="ipam-review-toolbar">
+                    <label class="device-review-checkbox"><input type="checkbox" id="pool-select-all"><span>Select All Unconfirmed</span></label>
+                    <span id="pool-selected-count" aria-live="polite"></span>
+                    <div class="ipam-review-bulk">
+                        <button type="button" id="pool-bulk-static" class="btn btn-outline" disabled>Set Selected To Static</button>
+                        <button type="button" id="pool-bulk-dhcp" class="btn btn-outline" disabled>Set Selected To DHCP</button>
+                    </div>
+                </div>
+                <p class="ipam-review-help">Bulk actions affect only selected, unconfirmed addresses when the choice is valid for every selected address. DHCP means a fixed DHCP Reservation. Individual choices take effect immediately.</p>
+                <table class="ipam-review-table" role="table" aria-label="Affected addresses">
+                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="sr-only">Select</span></th><th scope="col" role="columnheader">IP Address / Device</th><th scope="col" role="columnheader">Current Status</th><th scope="col" role="columnheader">Confirmed Type</th></tr></thead>
+                    <tbody role="rowgroup">${rows.map((row,index)=>`<tr role="row" class="ipam-review-address">
+                        <td role="cell" class="ipam-review-selection">${row.blocked?'':`<input type="checkbox" id="pool-select-${index}" aria-label="Select ${escapeHtml(row.ip)}">`}</td>
+                        <td role="cell" class="ipam-review-identity"><strong>${escapeHtml(row.ip)}</strong><span>${escapeHtml(row.owner||'Independent address')}</span><small>${escapeHtml(row.reason)}</small></td>
+                        <td role="cell" class="ipam-review-status"><span class="ipam-review-mobile-label">Current Status</span>${escapeHtml(publicIpStatus(row.status))}</td>
+                        <td role="cell" class="ipam-review-choice">${row.blocked?'<span class="ipam-review-blocked" role="alert">Blocked: resolve basic, ambiguous, orphaned or conflicting ownership first.</span>':`<label class="ipam-field"><span class="ipam-review-mobile-label">Confirmed Type</span><select id="pool-action-${index}" aria-label="Confirmed Address Type for ${escapeHtml(row.ip)}" required><option value="">Not Confirmed</option>${poolReviewChoices(row).map(status=>`<option value="${escapeHtml(status)}">${escapeHtml(label(row,status))}</option>`).join('')}</select></label>`}</td>
+                    </tr>`).join('')}</tbody>
+                </table>
+                <div class="ipam-review-summary" id="pool-review-summary" aria-live="polite"></div>
+                <div id="pool-static-warning" class="ipam-warning" hidden>
+                    <strong>Static Address Confirmation</strong>
+                    <p>The real DHCP server must exclude the confirmed manually assigned addresses from dynamic allocation to avoid conflicts. Caffoot Lite only documents this confirmation; it does not configure, verify or enforce DHCP exclusions.</p>
+                    <label class="device-review-checkbox"><input type="checkbox" id="pool-static-ack"><span>I acknowledge this requirement for all affected addresses confirmed as statically assigned inside the proposed pool.</span></label>
+                </div>`;
+            form.querySelector('.ipam-modal-actions').before(section);
+            const selectAll=section.querySelector('#pool-select-all');
+            const ack=section.querySelector('#pool-static-ack');
+            const staticButton=section.querySelector('#pool-bulk-static');
+            const dhcpButton=section.querySelector('#pool-bulk-dhcp');
+            const save=form.querySelector('button[type="submit"]');
+            const controls=rows.map((row,index)=>({row,choice:section.querySelector('#pool-action-'+index),selected:section.querySelector('#pool-select-'+index)}));
+            const remaining=()=>controls.filter(item=>item.choice&&!item.choice.value);
+            const selected=()=>remaining().filter(item=>item.selected.checked);
+            const canApply=(items,status)=>items.length>0&&items.every(item=>poolReviewChoices(item.row).includes(status));
+            const refresh=()=>{
+                for(const item of controls){
+                    if(!item.choice)continue;
+                    item.selected.disabled=!!item.choice.value;
+                    if(item.selected.disabled)item.selected.checked=false;
+                }
+                const unconfirmed=remaining(),marked=selected();
+                selectAll.disabled=!unconfirmed.length;
+                selectAll.checked=unconfirmed.length>0&&marked.length===unconfirmed.length;
+                selectAll.indeterminate=marked.length>0&&marked.length<unconfirmed.length;
+                section.querySelector('#pool-selected-count').textContent=marked.length+' selected';
+                staticButton.disabled=!canApply(marked,'Assigned');
+                dhcpButton.disabled=!canApply(marked,'DHCP Reservation');
+                const requiresAck=controls.some(item=>item.row.entering&&item.choice?.value==='Assigned');
+                section.querySelector('#pool-static-warning').hidden=!requiresAck;
+                ack.disabled=!requiresAck;
+                if(!requiresAck)ack.checked=false;
+                const confirmed=controls.filter(item=>item.choice?.value);
+                const count=status=>confirmed.filter(item=>item.choice.value===status).length;
+                const blocked=controls.filter(item=>!item.choice).length;
+                const other=confirmed.length-count('Assigned')-count('DHCP Reservation')-count('Reserved');
+                section.querySelector('#pool-review-summary').textContent=
+                    `${confirmed.length} of ${rows.length} confirmed · ${count('Assigned')} Static · ${count('DHCP Reservation')} DHCP Reservations`+
+                    (count('Reserved')?` · ${count('Reserved')} Reserved`:'')+(other?` · ${other} Other Confirmed`:'')+
+                    ` · ${unconfirmed.length} Not Confirmed`+(blocked?` · ${blocked} Blocked`:'');
+                save.disabled=confirmed.length!==rows.length||(requiresAck&&!ack.checked);
+            };
+            const apply=status=>{
+                const marked=selected();
+                if(!canApply(marked,status))return;
+                for(const item of marked){item.choice.value=status;item.selected.checked=false;}
+                ack.checked=false;
+                refresh();
+            };
+            selectAll.addEventListener('change',()=>{for(const item of remaining())item.selected.checked=selectAll.checked;refresh();});
+            for(const item of controls){
+                item.selected?.addEventListener('change',refresh);
+                item.choice?.addEventListener('change',()=>{item.selected.checked=false;ack.checked=false;refresh();});
+            }
+            staticButton.addEventListener('click',()=>apply('Assigned'));
+            dhcpButton.addEventListener('click',()=>apply('DHCP Reservation'));
+            ack.addEventListener('change',refresh);
+            save.textContent='Save Changes';
+            refresh();
+            section.querySelector('h3').focus({preventScroll:true});
+            section.querySelector('h3').scrollIntoView({block:'start'});
+        }
         async function preparePoolReview(form,previous,proposed) {
             if(JSON.stringify(previous?.dhcpPool)===JSON.stringify(proposed?.dhcpPool))return {};
             const signature=JSON.stringify({previous,proposed});
@@ -130,16 +221,14 @@ const defaultData = {
                 review={signature,rows:result.rows};form._dhcpPoolReview=review;
                 form.querySelector('#dhcp-pool-review')?.remove();
                 if(!review.rows.length)return {[proposed.id]:{rows:[],actions:[]}};
-                const section=document.createElement('section');section.id='dhcp-pool-review';section.className='ipam-modal-section';
-                section.innerHTML='<h3>Review Every Affected Address</h3><p>Keep the same IP and ownership. No choice is preconfirmed. Cancel or adjust the range to leave records unchanged.</p>'+review.rows.map((row,index)=>`<div class="ipam-review-address"><strong>${escapeHtml(row.ip)} · ${escapeHtml(publicIpStatus(row.status))}</strong><p>${escapeHtml(row.owner||'Independent address')} · ${escapeHtml(row.reason)}</p>${row.blocked?'<p role="alert">Blocked: resolve basic, ambiguous, orphaned or conflicting ownership first.</p>':`<label for="pool-action-${index}">Confirmed Address Type</label><select id="pool-action-${index}" required><option value="">Not Confirmed</option>${(row.entering?['Assigned','DHCP Reservation']:row.status==='DHCP Reservation'?['Assigned','Reserved']:[row.status]).map(status=>`<option value="${status}">${row.entering&&status==='Assigned'?'Statically Assigned':publicIpStatus(status)}</option>`).join('')}</select>${row.entering?`<label class="device-review-checkbox"><input type="checkbox" id="pool-static-ack-${index}"><span>I acknowledge: ${escapeHtml(dhcpStaticWarning)}</span></label>`:''}`}</div>`).join('');
-                form.querySelector('.ipam-modal-actions').before(section);section.scrollIntoView({block:'nearest'});section.querySelector('select')?.focus();
+                renderPoolReview(form,review.rows);
                 return null;
             }
             const actions=[];
             for(const [index,row] of review.rows.entries()){
                 const status=document.getElementById('pool-action-'+index)?.value||'';
-                const staticAcknowledged=document.getElementById('pool-static-ack-'+index)?.checked===true;
-                if(row.blocked||!status||row.entering&&status==='Assigned'&&!staticAcknowledged){showSubnetFormError('Resolve and explicitly confirm every affected address and static warning.','sub-dhcp-enabled');return null;}
+                const staticAcknowledged=row.entering&&status==='Assigned'&&form.querySelector('#pool-static-ack')?.checked===true;
+                if(!poolReviewChoices(row).includes(status)||row.entering&&status==='Assigned'&&!staticAcknowledged){showSubnetFormError('Resolve and explicitly confirm every affected address and static warning.','sub-dhcp-enabled');return null;}
                 actions.push({ip:row.ip,status,staticAcknowledged});
             }
             return {[proposed.id]:{rows:review.rows,actions}};
@@ -3815,7 +3904,12 @@ function openSubnetModal(subnetId = null) {
         if(event.target.closest('#dhcp-pool-review'))return;
         form._dhcpPoolReviewRevision++;
         delete form._dhcpPoolReview;
-        form.querySelector('#dhcp-pool-review')?.remove();
+        if(form.querySelector('#dhcp-pool-review')){
+            form.querySelector('#dhcp-pool-review').remove();
+            const submit=form.querySelector('button[type="submit"]');
+            submit.disabled=false;
+            submit.textContent=document.getElementById('sub-kind').value==='container'?'Save IP Address Block':'Save Subnet';
+        }
     };
     form.addEventListener('input',invalidatePoolReview);
     form.addEventListener('change',invalidatePoolReview);
@@ -5876,7 +5970,7 @@ function openIpModal(ip) {
         function openServerServiceManager() {
             preserveDeviceFormDuringOptionsDialog();
             const items=getConfiguredServerServiceCatalogueEntries().filter(item=>!deviceOptionsReturnContent||deviceOptionsReturnContent.querySelector('#dev-type')?.value!=='Server - Physical'||item.key!=='serverService_Hypervisor');
-            openModal(renderInterfaceTemplate("device-management/open-server-service-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-server-service-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-server-service-manager-1",[escapeHtml(x.key),deviceDetailFormValues[x.key]===true?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="h-11 px-4 rounded-xl border border-slate-400">Back To Types</button>']));
+            openModal(renderInterfaceTemplate("device-management/open-server-service-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-server-service-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-server-service-manager-1",[escapeHtml(x.key),deviceDetailFormValues[x.key]===true?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="btn btn-outline h-11">Back To Types</button>']));
         }
         function captureServerServiceSelections() {
             if(!deviceOptionsReturnContent)return;
@@ -6152,7 +6246,7 @@ function openIpModal(ip) {
         function openConfiguredSoftwareCatalogueManager(){
             preserveDeviceFormDuringOptionsDialog();
             const items=getConfiguredSoftwareCatalogueEntries().filter(item=>!deviceOptionsReturnContent||!isDeviceEditorHypervisorProduct(item));
-            openModal(renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-1",[escapeHtml(x.key),deviceDetailFormValues[x.key]===true?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="h-11 px-4 rounded-xl border border-slate-400">Back To Types</button>']));
+            openModal(renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-1",[escapeHtml(x.key),deviceDetailFormValues[x.key]===true?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="btn btn-outline h-11">Back To Types</button>']));
         }
         function captureInstalledSoftwareSelections(){
             if(!deviceOptionsReturnContent)return;

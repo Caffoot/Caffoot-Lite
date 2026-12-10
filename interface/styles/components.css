@@ -618,3 +618,7 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 :is(#app,#modal-container) .context-profile-avatar {position:relative;overflow:hidden;flex:none;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:var(--theme-disabled,#e8f0f5);color:var(--muted);font-size:12px;font-weight:850;}
 :is(#app,#modal-container) .context-profile-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden;}
 :is(#app,#modal-container) .context-profile-avatar img.loaded {visibility:visible;}
+
+/* Reuse the established action styles in the two device catalogue managers. */
+#modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn {appearance:none;box-shadow:none;}
+#modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn.danger-button {width:auto;}

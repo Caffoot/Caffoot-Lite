@@ -8,6 +8,8 @@ async function checkDhcpReservations({page,context,address}) {
   const post=async(url,data)=>{const r=await context.request.post(address+url,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
   await post('/api/ipam/allocation/save',{ip:'10.0.10.100',record:{status:'Reserved',hostname:'Fictional static equipment',notes:'Retain fictional address note'}});
   await post('/api/devices/create',{record:{id:'fixed-printer',name:'Fictional Fixed Printer',type:'Printer',mountType:'On A Desk',location:'Office',primaryIp:'10.0.10.101'}});
+  await post('/api/ipam/allocation/save',{ip:'10.0.10.108',record:{status:'Reserved',hostname:'Fictional second static'}});
+  await post('/api/ipam/allocation/save',{ip:'10.0.10.109',record:{status:'Reserved',hostname:'Fictional second fixed reservation'}});
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>{switchTab('ipam');openSubnetModal('net-0');});
   await page.locator('#sub-purpose').selectOption('LAN');
@@ -15,24 +17,97 @@ async function checkDhcpReservations({page,context,address}) {
   await page.locator('#sub-dhcp-from').fill('10.0.10.100');await page.locator('#sub-dhcp-to').fill('10.0.10.110');
   const save=page.locator('form[data-form-action="subnet"] button[type="submit"]');
   await save.click();await page.locator('#dhcp-pool-review').waitFor();
-  assert.deepEqual(await page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value)),['','']);
+  const choices=()=>page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value));
+  const ack=page.locator('#pool-static-ack');
+  const bulkStatic=page.locator('#pool-bulk-static'),bulkDhcp=page.locator('#pool-bulk-dhcp');
+  const choice=i=>page.locator('#pool-action-'+i),select=i=>page.locator('#pool-select-'+i);
+  assert.deepEqual(await choices(),['','','','']);
+  assert.ok(await save.isDisabled());
+  assert.ok(await bulkStatic.isDisabled());assert.ok(await bulkDhcp.isDisabled());
   assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
-  await page.locator('#pool-action-0').selectOption('Assigned');await page.locator('#pool-action-1').selectOption('DHCP Reservation');
-  await save.click();assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
-  await page.locator('#pool-static-ack-0').check();await save.click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  // Steve's reported overwrite case: select all, make individual choices, then
+  // ensure no bulk action can override those four explicit confirmations.
+  await page.locator('#pool-select-all').check();
+  for(const [i,status] of ['Assigned','DHCP Reservation','Assigned','DHCP Reservation'].entries())await choice(i).selectOption(status);
+  assert.deepEqual(await choices(),['Assigned','DHCP Reservation','Assigned','DHCP Reservation']);
+  for(let i=0;i<4;i++){assert.ok(await select(i).isDisabled());assert.ok(!await select(i).isChecked());}
+  assert.ok(await bulkStatic.isDisabled());assert.ok(await bulkDhcp.isDisabled());
+  assert.ok(await save.isDisabled());
+  // Reopen the draft choices and exercise both named bulk operations.
+  for(let i=0;i<4;i++)await choice(i).selectOption('');
+  await select(0).check();await select(2).check();await bulkStatic.click();
+  assert.deepEqual(await choices(),['Assigned','','Assigned','']);
+  await page.locator('#pool-select-all').check();
+  assert.ok(!await select(0).isChecked());assert.ok(!await select(2).isChecked());
+  await bulkDhcp.click();
+  assert.deepEqual(await choices(),['Assigned','DHCP Reservation','Assigned','DHCP Reservation']);
+  assert.ok(await save.isDisabled());
+  await ack.check();assert.ok(await save.isEnabled());
+  await choice(2).selectOption('DHCP Reservation');assert.ok(!await ack.isChecked());assert.ok(await save.isDisabled());
+  await choice(2).selectOption('Assigned');assert.ok(!await ack.isChecked());
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:950});
+      assert.ok(await page.locator('#modal-content > .modal-scroll-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'DHCP review overflow');
+      assert.ok(await choice(0).evaluate(el=>el.getBoundingClientRect().width>0));
+      await choice(0).focus();assert.ok(await choice(0).evaluate(el=>el===document.activeElement));
+      assert.equal(await page.locator('#pool-static-warning').count(),1);
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+  assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
+  await ack.check();await save.click();await page.locator('#modal-container').waitFor({state:'hidden'});
   let saved=await state(page);
   assert.equal(saved.ipAllocations['10.0.10.100'].staticInDhcpPoolConfirmed,true);
   assert.equal(saved.devices.find(d=>d.id==='fixed-printer').dhcpReservation,true);
+  // A smaller range must retain each leaving address and must not offer a new
+  // fixed DHCP reservation outside the proposed pool.
+  await page.evaluate(()=>openSubnetModal('net-0'));
+  await page.locator('#sub-dhcp-to').fill('10.0.10.102');
+  await save.click();await page.locator('#dhcp-pool-review').waitFor();
+  assert.deepEqual(await choices(),['','']);
+  await page.locator('#pool-select-all').check();
+  assert.ok(await bulkDhcp.isDisabled());assert.ok(await bulkStatic.isEnabled());
+  await bulkStatic.click();
+  assert.deepEqual(await choices(),['Assigned','Assigned']);
+  assert.ok(!await ack.isVisible());assert.ok(await save.isEnabled());
+  assert.deepEqual(await choice(0).locator('option').evaluateAll(es=>es.map(e=>e.value)),['','Assigned']);
+  assert.deepEqual(await choice(1).locator('option').evaluateAll(es=>es.map(e=>e.value)),['','Assigned','Reserved']);
+  await choice(1).selectOption('Reserved');assert.ok(await save.isEnabled());
+  await page.locator('#sub-dhcp-to').fill('10.0.10.110');
+  assert.equal(await page.locator('#dhcp-pool-review').count(),0);
+  assert.equal(await save.innerText(),'Save Subnet');
+  assert.deepEqual((await state(page)).subnets,saved.subnets);
+  assert.deepEqual((await state(page)).ipAllocations,saved.ipAllocations);
+  // A fictional review response exercises the blocked-row interface without
+  // altering stored records. The existing backend checks cover real conflicts.
+  await page.evaluate(()=>renderPoolReview(document.querySelector('form[data-form-action="subnet"]'),[
+    {ip:'192.0.2.10',owner:'Fictional entering',status:'Reserved',entering:true,blocked:false,reason:'Address enters the proposed pool'},
+    {ip:'192.0.2.11',owner:'Fictional leaving',status:'DHCP Reservation',entering:false,blocked:false,reason:'Address leaves the documented pool'},
+    {ip:'192.0.2.12',owner:'Fictional conflict',status:'Assigned',entering:true,blocked:true,reason:'Conflicting ownership'}
+  ]));
+  await page.locator('#pool-select-all').check();
+  assert.equal(await select(2).count(),0);assert.equal(await choice(2).count(),0);
+  assert.ok(await page.locator('.ipam-review-blocked').isVisible());
+  assert.ok(await bulkDhcp.isDisabled());assert.ok(await bulkStatic.isEnabled());
+  await bulkStatic.click();assert.ok(await save.isDisabled());
+  await ack.check();assert.ok(await save.isDisabled());
+  assert.match(await page.locator('#pool-review-summary').innerText(),/1 Blocked/);
+  await page.evaluate(()=>closeModal(true));
+  assert.deepEqual((await state(page)).subnets,saved.subnets);
   await page.evaluate(()=>{selectedSubnetId='net-0';activeIpamTab='addresses';ipViewRange='all';renderContent();});
   const summary=await page.evaluate(()=>calculateSubnetUtilisationSummary(appState.subnets.find(s=>s.id==='net-0')));
-  assert.equal(summary.reservation,1);assert.equal(summary.inPoolStatic,1);assert.equal(summary.dhcp,9);assert.equal(summary.poolTotal,11);
+  assert.equal(saved.ipAllocations['10.0.10.108'].staticInDhcpPoolConfirmed,true);
+  assert.equal(saved.ipAllocations['10.0.10.109'].status,'DHCP Reservation');
+  assert.equal(summary.reservation,2);assert.equal(summary.inPoolStatic,2);assert.equal(summary.dhcp,7);assert.equal(summary.poolTotal,11);
   const report=await page.evaluate(()=>buildInventoryReportData().subnets.find(n=>n.cidr==='10.0.10.0/24'));
-  assert.equal(report.reservation,1);assert.equal(report.dhcp,9);
+  assert.equal(report.reservation,2);assert.equal(report.dhcp,7);
   const pendingReport=page.waitForEvent('download');
   await page.evaluate(()=>downloadInventoryReportCsv('subnets'));
   const subnetCsv=fs.readFileSync(await (await pendingReport).path(),'utf8');
   assert.match(subnetCsv,/"DHCP Reservation","DHCP Pool"/);
-  assert.ok(subnetCsv.split('\r\n').some(row=>row.includes('"10.0.10.0/24"')&&row.endsWith(',"1","9"')));
+  assert.ok(subnetCsv.split('\r\n').some(row=>row.includes('"10.0.10.0/24"')&&row.endsWith(',"2","7"')));
   assert.equal(summary.assigned+summary.reserved+summary.reservation+summary.dhcp+summary.available,254);
   // Exercise all supported CIDRs with fictional in-memory display state only.
   // Unknown historical records must not silently become Available or DHCP Pool.
@@ -100,8 +175,8 @@ async function checkDhcpReservations({page,context,address}) {
   assert.match(await explanation.innerText(),/Configured pool total: 11.*not live free leases/);
   assert.ok(!summary.next.startsWith('10.0.10.10'));
   await page.locator('#ipam-status-filter').selectOption('DHCP Reservation');
-  assert.equal(await page.locator('.ipam-address-card').count(),1);
-  assert.match(await page.locator('.ipam-address-card').innerText(),/DHCP Reservation/);
+  assert.equal(await page.locator('.ipam-address-card').count(),2);
+  for(const card of await page.locator('.ipam-address-card').all())assert.match(await card.innerText(),/DHCP Reservation/);
   await page.locator('#ipam-status-filter').selectOption('All');
   // Individual address editor: explicit fixed reservation and release; native confirmation is deliberate.
   await page.evaluate(()=>openIpModal('10.0.10.102'));
