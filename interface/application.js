@@ -4115,7 +4115,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const proposedSubnets = appState.subnets.filter(s => s.id !== proposedSubnet.id).concat(proposedSubnet);
             const hierarchyIssues = [...hierarchyValidate(proposedSubnets), ...hierarchyValidateTypes(proposedSubnets)];
             if (hierarchyIssues.length) {
-                showSubnetFormError(formatSubnetValidationMessage(hierarchyIssues[0],proposedSubnets),'sub-parent');
+                showSubnetFormError(formatSubnetValidationMessage(hierarchyIssues[0],proposedSubnets),/parent/i.test(hierarchyIssues[0])?'sub-parent':'sub-cidr');
                 return;
             }
             let poolReviews;
@@ -4422,7 +4422,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const hierarchy=hierarchyValidate([...appState.subnets,...(draft.organisation==='new'?[draft.parent]:[]),...records]);
             hierarchy.forEach(message=>{
                 const affected=records.map((record,index)=>message.includes(record.cidr)||message.includes(record.id)?index:-1).filter(index=>index>=0);
-                for(const index of affected.length?affected:[0])issues.push({index,field:draft.spacing==='custom'?'cidr':'name',message:formatSubnetValidationMessage(message,records)});
+                for(const index of affected.length?affected:[0])issues.push({index,field:'cidr',message:formatSubnetValidationMessage(message,records)+(draft.spacing==='custom'?'':' Use Back to change the generated ranges.')});
             });
             return issues;
         }
@@ -4448,7 +4448,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const controls=rows.map((row,index)=>{
                 const field=(key,label,type='text')=>'<label class="ipam-field" for="subnet-row-'+index+'-'+key+'"><span class="ipam-preview-label">'+label+'</span><input id="subnet-row-'+index+'-'+key+'" data-subnet-field="'+key+'" type="'+type+'" value="'+escapeHtml(row[key])+'" '+(key==='name'||key==='cidr'?'required':key==='vlan'?'min="1" max="4094" step="1"':key==='description'?'disabled':'')+'></label>';
                 const state='<label class="ipam-field" for="subnet-row-'+index+'-gateway-state"><span class="ipam-preview-label">Default Gateway *</span><select id="subnet-row-'+index+'-gateway-state" data-subnet-field="gatewayState" required><option value="">Select a gateway state...</option>'+[['configured','Gateway Configured'],['none','No Gateway'],['unknown','Not Yet Known']].map(([value,label])=>'<option value="'+value+'" '+(row.gatewayState===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
-                return '<tr data-subnet-row="'+index+'"><th scope="row">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):escapeHtml(row.cidr))+'</th><td>'+field('name','Name *')+'<details><summary>Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class="ipam-field" for="subnet-row-'+index+'-purpose"><span class="ipam-preview-label">Purpose *</span><select id="subnet-row-'+index+'-purpose" data-subnet-field="purpose" required><option value="">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+state+field('gateway','Gateway IP *')+'<small data-row-gateway-hint></small></td></tr>';
+                return '<tr data-subnet-row="'+index+'"><th scope="row">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):'<span id="subnet-row-'+index+'-cidr" data-subnet-field="cidr" tabindex="-1">'+escapeHtml(row.cidr)+'</span>')+'</th><td>'+field('name','Name *')+'<details><summary>Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class="ipam-field" for="subnet-row-'+index+'-purpose"><span class="ipam-preview-label">Purpose *</span><select id="subnet-row-'+index+'-purpose" data-subnet-field="purpose" required><option value="">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+state+field('gateway','Gateway IP *')+'<small data-row-gateway-hint></small></td></tr>';
             }).join('');
             const context=draft.parent?draft.parent.name+' — '+draft.parent.cidr:'No Address Block';
             openIpamModal(renderInterfaceTemplate("ipam/multiple-subnets-preview",[escapeHtml(rows.length+' subnet'+(rows.length===1?'':'s')+' · '+context+' · '+rows[0].cidr+' – '+rows.at(-1).cidr),controls,rows.length+' '+(rows.length===1?'Subnet':'Subnets')]));
@@ -4492,7 +4492,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 delete form.dataset.saving;
                 if(!saved){
                     appState=JSON.parse(before);controls.forEach((control,index)=>control.disabled=disabled[index]);form.querySelector('[aria-invalid=true]')?.focus();
-                    const error=form.querySelector('[data-form-error]');error.classList.add('is-visible');if(!error.textContent&&!form.querySelector('.ipam-field-error'))error.textContent='The batch was not saved. Please review and try again.';
+                    const error=form.querySelector('[data-form-error]');if(!error.textContent&&!form.querySelector('.ipam-field-error'))error.textContent='The batch was not saved. Please review and try again.';error.classList.toggle('is-visible',!!error.textContent);
                     return;
                 }
                 subnetBatchDraft=null;closeModal(true);renderContent();
@@ -11854,7 +11854,7 @@ void (async () => {
         const preview=document.getElementById('subnet-batch-preview');
         if(preview&&subnetBatchDraft){
           const message=formatSubnetValidationMessage(error.message,subnetBatchDraft.rows),index=subnetBatchDraft.rows.findIndex(row=>message.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||message.includes(row.cidr));
-          if(index>=0)showSubnetBatchIssues([{index,field:/name/i.test(message)?'name':subnetBatchDraft.spacing==='custom'?'cidr':'gateway',message}]);
+          if(index>=0)showSubnetBatchIssues([{index,field:/name/i.test(message)?'name':/gateway/i.test(message)?'gateway':/purpose/i.test(message)?'purpose':/VLAN/i.test(message)?'vlan':'cidr',message}]);
           if(index<0){const summary=preview.querySelector('[data-form-error]');summary.textContent=message+' No subnets have been saved.';summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
         }else showSubnetFormError(error.message);
         return false;

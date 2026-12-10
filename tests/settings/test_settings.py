@@ -88,7 +88,7 @@ class SettingsTests(unittest.TestCase):
             save_inventory_setting(self.database, self.owner, 'installedSoftware', [dict(key='editor', label='x' * 101)])
         self.assertEqual(list(self.database.iterdump()), before)
         subnet = dict(id='office', name='Office LAN', kind='network', purpose='LAN',
-                      cidr='192.0.2.0/24', gateway='192.0.2.1')
+                      cidr='192.0.2.0/24', gateway='192.0.2.1', gatewayState='configured')
         change_ipam_subnet_and_vlan_records(self.database, self.owner, [
             dict(collection='subnets', id=subnet['id'], record=subnet, expected=None)
         ], expected_vlans=[])

@@ -214,7 +214,7 @@ class DeviceTests(unittest.TestCase):
 
     def test_dhcp_assignment_preserves_addresses_and_permissions(self):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
-                       cidr='10.64.0.0/24', gateway='10.64.0.1')
+                       cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured')
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
             [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
         record = self.device(primaryIp='10.64.0.20', ipReserved=True)

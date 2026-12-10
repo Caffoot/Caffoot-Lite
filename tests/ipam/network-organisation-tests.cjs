@@ -119,6 +119,17 @@ async function checkOrganisation({page, context, address}) {
   await page.locator('#subnet-batch-generator').evaluate(form=>form.requestSubmit());
   assert.equal(await page.locator('[data-subnet-row="0"] [data-subnet-field=gateway]').inputValue(),'10.96.0.2');
   assert.equal(await page.locator('[data-subnet-row="1"] [data-subnet-field=gateway]').inputValue(),'192.0.2.1');
+  await page.locator('[data-subnet-row="1"] [data-subnet-field=gateway]').fill('10.96.1.1');
+  const batchProof=await(await context.request.get(address+'/api/session')).json();
+  const collision={id:'concurrent-network',name:'Fictional concurrent network',kind:'network',cidr:'10.96.0.0/24',purpose:'LAN',gatewayState:'none'};
+  const collisionResult=await context.request.post(address+'/api/ipam/subnets/save',{headers:{Origin:address,'X-CSRF-Token':batchProof.csrf_token},data:{changes:[{collection:'subnets',id:collision.id,record:collision,expected:null}],expectedVlans:[]}});
+  assert.equal(collisionResult.status(),200,await collisionResult.text());
+  const rejected=page.waitForResponse(response=>response.url()===address+'/api/ipam/subnets/save'&&response.status()===400);
+  await page.locator('#subnet-batch-preview').evaluate(form=>form.requestSubmit());await rejected;
+  await page.locator('#subnet-row-0-cidr[aria-invalid="true"]').waitFor();
+  assert.equal(await page.locator('#subnet-batch-preview [data-form-error]').textContent(),'');
+  assert.equal((await state(page)).subnets.filter(network=>network.name.startsWith('Fictional gateway batch')).length,0);
+  assert.equal(await page.locator('[data-subnet-row="0"] [data-subnet-field=name]').inputValue(),'Fictional gateway batch 0');
   await page.evaluate(()=>closeModal(true));
   // A changed membership rejects a deletion based on an older review.
   const proof=await (await context.request.get(address+'/api/session')).json();

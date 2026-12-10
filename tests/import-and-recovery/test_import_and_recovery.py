@@ -105,7 +105,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def test_legacy_replacement_preserves_confirmed_static_pool_claim(self):
         from backend.ipam_saves import change_independent_allocation
         network=dict(id='network',name='Office LAN',kind='network',purpose='LAN',
-                     cidr='10.64.0.0/24',gateway='10.64.0.1',dhcpPool={'mode':'all'})
+                     cidr='10.64.0.0/24',gateway='10.64.0.1',gatewayState='configured',dhcpPool={'mode':'all'})
         change_ipam_subnet_and_vlan_records(self.database,self.owner,
             [dict(collection='subnets',id='network',record=network,expected=None)],expected_vlans=[])
         change_independent_allocation(self.database,self.owner,'10.64.0.100',
@@ -249,7 +249,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
 
     def test_legacy_replacement_cannot_remove_dhcp_subnet_association(self):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
-                       cidr='10.64.0.0/24', gateway='10.64.0.1', dhcpPool={'mode':'all'})
+                       cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured', dhcpPool={'mode':'all'})
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
             [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
         create_device(self.database, self.owner, dict(self.backup['devices'][0],
