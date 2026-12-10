@@ -11,16 +11,19 @@ from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
-CURRENT = '2.3.0'
-VERSIONS = ('2.2', '2.2.1', '2.2.2', CURRENT)
-# Set this only after publication and approval of the public website switch.
-PUBLISHED_GUIDE_REVISION = 'ec9c9239c90d2da2d09582842377778a1b088a02'
+CURRENT = '2.3.1'
+VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', CURRENT)
+# The preview uses the accepted guide snapshot. Set the public pin only after
+# publication has been verified and Steve has approved the public website switch.
+PREVIEW_GUIDE_REVISION = '4efb8d438d3df6fdf0de1cb4b646f0205bd927bd'
+PUBLISHED_GUIDE_REVISION = ''
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
 ARCHIVE_REVISIONS = {
     '2.2': '4197126a4cde4e48c0b9333087fd9bc585e3c3b1',
     '2.2.1': '0fa4335b368d6e0ffa6489380f7db8d101295294',
     '2.2.2': '9b97863891702f38ffe7c285bfd3164359bb7a0b',
+    '2.3.0': 'ec9c9239c90d2da2d09582842377778a1b088a02',
 }
 
 def archived_guide(version, source=None):
@@ -119,8 +122,8 @@ def check_public_release_boundary(repo):
 def render(repo, output, *, private_preview=False):
     if not private_preview:
         check_public_release_boundary(repo)
-    guide_revision = PUBLISHED_GUIDE_REVISION
-    if not private_preview and not re.fullmatch(r'[0-9a-f]{40}', PUBLISHED_GUIDE_REVISION):
+    guide_revision = PREVIEW_GUIDE_REVISION if private_preview else PUBLISHED_GUIDE_REVISION
+    if not re.fullmatch(r'[0-9a-f]{40}', guide_revision):
         raise ValueError('Set the approved, published guide revision before rendering')
     def source_file(name):
         path = repo / name
@@ -200,6 +203,18 @@ def render(repo, output, *, private_preview=False):
         GITHUB+'releases/tag/v'+version for version in ('1.3.3', *VERSIONS)
     } | {GITHUB+'issues/'+issue for issue in ('525', '526', '532', '534', '538')} | {GITHUB+'commit/b20a323984372f98e732a8ef1a2895dfc246adc5'}
     public_links.update(['https://github.com/Caffoot/Caffoot-Lite/issues/561', 'https://github.com/Caffoot/Caffoot-Lite/releases', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428', 'https://github.com/Caffoot/Caffoot-Lite/commit/540e28d877351f12317b6d48571cddedc751752f', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7522817517'])
+    public_links.add(GITHUB + 'commit/d69357ec5ce674492f153d4af9e00833bd3064a5')
+    pending_release = GITHUB + 'releases/tag/v' + CURRENT
+    tagged_stack = GITHUB + 'blob/v' + CURRENT + '/portainer-v' + CURRENT + '.yaml'
+    def preview_destinations(page):
+        if not private_preview:
+            return page
+        notes = GITHUB + 'blob/' + guide_revision + '/docs/historical/release-notes/Release-Notes-v' + CURRENT + '.md'
+        stack = GITHUB + 'blob/' + guide_revision + '/portainer-v' + CURRENT + '.yaml'
+        page = page.replace(pending_release + '">Release Notes<', notes + '">Release Notes<')
+        page = page.replace(pending_release + '"', GITHUB + 'releases"')
+        return page.replace(tagged_stack + '"', stack + '"')
+
     home_installation = None
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
@@ -297,15 +312,29 @@ def render(repo, output, *, private_preview=False):
         if not h1:
             raise ValueError(f'Missing guide heading: {source}')
         top_anchors = html[:h1.start()]
-        legacy_anchor = {
-            '/documentation/guides/': 'v222-user-and-administrator-guides',
-            '/documentation/installation/': 'install-caffoot-lite-v222',
-            '/documentation/personal-details/': 'personal-details-in-manage-permissions--v222',
-            '/documentation/sign-in-throttling/': 'temporary-sign-in-restrictions--v222',
-        }.get(page)
-        if legacy_anchor and legacy_anchor not in anchors[source]:
-            top_anchors += f'<a id="{legacy_anchor}"></a>'
+        legacy_anchors = {
+            '/documentation/guides/': ('v222-user-and-administrator-guides', 'v230-user-and-administrator-guides'),
+            '/documentation/installation/': ('install-caffoot-lite-v222', 'install-caffoot-lite-v230'),
+            '/documentation/personal-details/': ('personal-details-in-manage-permissions--v222', 'personal-details-in-manage-permissions--v230'),
+            '/documentation/sign-in-throttling/': ('temporary-sign-in-restrictions--v222', 'temporary-sign-in-restrictions--v230'),
+        }.get(page, ())
+        for alias in legacy_anchors:
+            if alias not in anchors[source]:
+                top_anchors += f'<a id="{alias}"></a>'
         body = html[h1.end():]
+        historical_bookmarks = {
+            '/documentation/guides/': (
+                ('what-changed-in-v230', 'README.md', 'Read What Changed In v2.3.0'),
+                ('v230-screenshot-provenance', 'README.md', 'Read The v2.3.0 Screenshot Provenance'),
+            ),
+            '/documentation/legacy-import-and-docker-upgrade/': (
+                ('rehearse-an-upgrade-from-v221', 'Legacy-Import-and-Docker-Upgrade.md', 'Read The v2.2.1 To v2.3.0 Upgrade Rehearsal'),
+            ),
+        }.get(page, ())
+        for alias, filename, label in reversed(historical_bookmarks):
+            if alias not in anchors[source]:
+                archived = archived_guide('2.3.0', BASE + 'v2.3.0/' + filename) + '#' + alias
+                body = f'<p id="{alias}"><a href="{escape(archived)}">{escape(label)}</a></p>' + body
         if page == "/documentation/installation/":
             body, home_installation = installation_panels(body)
         def a(dest, label, current=False):
@@ -353,13 +382,13 @@ def render(repo, output, *, private_preview=False):
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
         if page == '/documentation/installation/':
             result = installation_assets(result)
-        write(page+'index.html', result.encode())
+        write(page+'index.html', preview_destinations(result).encode())
     home = source_file('website/index.html').read_text(encoding='utf-8')
     marker = '<!-- installation-selector -->'
     if home_installation is None or home.count(marker) != 1:
         raise ValueError('Missing homepage installation selector')
     home = installation_assets(home.replace(marker, home_installation, 1))
-    write('index.html', home.encode())
+    write('index.html', preview_destinations(home).encode())
     # Publish the approved 404 document without the old review robots directive.
     # The hosting configuration still returns HTTP 404 for missing pages.
     not_found = output / '404.html'
@@ -371,6 +400,12 @@ def render(repo, output, *, private_preview=False):
                                  b'<meta name="robots" content="index,follow"/>', 1)
         if final != original:
             not_found.write_bytes(final)
+    machine_guide = output / 'llms.txt'
+    if private_preview and machine_guide.is_file():
+        text = machine_guide.read_text(encoding='utf-8')
+        notes = '/docs/historical/release-notes/Release-Notes-v' + CURRENT + '.md'
+        text = text.replace(GITHUB + 'blob/v' + CURRENT + notes, GITHUB + 'blob/' + guide_revision + notes)
+        machine_guide.write_text(text, encoding='utf-8')
     print(f'Rendered {len(metadata[CURRENT]["guides"]) + 1} current guide pages.')
 
 

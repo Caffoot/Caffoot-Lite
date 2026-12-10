@@ -28,7 +28,8 @@ class PublicReleaseBoundaryTests(unittest.TestCase):
         path.write_text(text)
 
     def test_existing_published_baseline_remains_renderable(self):
-        render_guides.check_public_release_boundary(self.repo)
+        with patch.object(render_guides, 'CURRENT', '2.3.0'):
+            render_guides.check_public_release_boundary(self.repo)
 
     def test_development_target_cannot_be_public_even_without_guide_notices(self):
         with patch.object(render_guides, 'CURRENT', '2.3.1'):
@@ -37,8 +38,9 @@ class PublicReleaseBoundaryTests(unittest.TestCase):
 
     def test_missing_completed_public_acceptance_blocks_rendering(self):
         self.write('docs/historical/development-handovers/v2.3.0.md', 'Acceptance pending\n')
-        with self.assertRaises(ValueError):
-            render_guides.check_public_release_boundary(self.repo)
+        with patch.object(render_guides, 'CURRENT', '2.3.0'):
+            with self.assertRaisesRegex(ValueError, 'completed archived acceptance'):
+                render_guides.check_public_release_boundary(self.repo)
 
 
 if __name__ == '__main__':

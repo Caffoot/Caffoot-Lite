@@ -61,7 +61,7 @@ Complete the repository setup before any application development begins.
 
 - Dave prepares the website from the accepted documentation and audits the whole site for accuracy, simplicity and consistency. Remove unnecessary duplication, redundant navigation and unnecessary version labels. Retain meaningful version identifiers, approved design, URLs, accessibility and privacy behaviour.
 - Alan technically reviews the consolidated offline preview. Steve reviews it using the established [Safari preview procedure](../../website/README.md#safari-website-preview): one ZIP download link, one complete copyable Terminal command and one Safari URL.
-- Steve accepts the website. For the localhost Safari preview, serve only prepared website files on `127.0.0.1` with analytics disabled. Keep normal production indexing configuration; do not add temporary `noindex` directives or a disallow-all `robots.txt`. Include any needed renderer or verifier changes in the reviewed v2.3.1 readiness work. Never expose or deploy the preview. Production indexing checks and separate deployment approval still apply.
+- Steve accepts the website. For the localhost Safari preview, serve only prepared website files on `127.0.0.1`. Keep analytics disabled in public GitHub source. A privately prepared localhost preview may retain the verified production analytics configuration and matching privacy wording; verify that choosing Allow Analytics on localhost sends no analytics requests. The existing HTTPS and production-hostname safeguards still apply. Keep normal production indexing configuration; do not add temporary `noindex` directives or a disallow-all `robots.txt`. Include any needed renderer or verifier changes in the reviewed v2.3.1 readiness work. Never expose or deploy the preview. Production indexing checks and separate deployment approval still apply.
 
 ### 5. Final Repository Verification
 
@@ -80,7 +80,7 @@ Complete the repository setup before any application development begins.
 
 ### 7. Website Deployment
 
-- Steve approves website deployment. Deploy the accepted website following [website/README.md](../../website/README.md#publishing-updates). Restore approved production analytics settings and matching privacy wording only after separate analytics authorisation.
+- Steve approves website deployment. Deploy the accepted website following [website/README.md](../../website/README.md#publishing-updates). Carry forward the verified and separately authorised production analytics configuration and matching privacy wording from private preparation through staging. Do not disable and re-enable an already approved configuration solely for deployment. New activation requires separate approval; verify live analytics after deployment.
 - Verify live pages, installation instructions, links, historical redirects and analytics as applicable. Confirm the existing security and privacy safeguards remain intact.
 
 ### 8. Release Completion

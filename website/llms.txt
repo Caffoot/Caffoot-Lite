@@ -1,6 +1,6 @@
-# Caffoot Lite v2.3.0
+# Caffoot Lite v2.3.1
 
-[GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v2.3.0/docs/historical/release-notes/Release-Notes-v2.3.0.md).
+[GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v2.3.1/docs/historical/release-notes/Release-Notes-v2.3.1.md).
 
 Free, open-source, self-hosted IT management software for small businesses, IT teams and homelabs. Keep infrastructure, people, equipment and support work together.
 
@@ -14,7 +14,7 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 - [Free, Open-Source IT Management Software](https://caffoot.co.uk/): Manage infrastructure, IT assets, equipment assignments and IT support with free, open-source, self-hosted Caffoot Lite.
 - [User And Administrator Documentation](https://caffoot.co.uk/documentation/): Practical instructions for managing infrastructure, equipment, people, access and IT support with Caffoot Lite.
-- [v2.3.0 User And Administrator Guides](https://caffoot.co.uk/documentation/guides/): Choose a guide by audience or task.
+- [v2.3.1 User And Administrator Guides](https://caffoot.co.uk/documentation/guides/): Choose a guide by audience or task.
 - [Associated Equipment And Direct Handovers](https://caffoot.co.uk/documentation/associated-equipment/): Associate accessories and record checked handovers.
 - [Read The Audit Trail](https://caffoot.co.uk/documentation/audit-trail/): Search event history, inspect readable changes and export authorised records.
 - [Connected Equipment Journey](https://caffoot.co.uk/documentation/connected-equipment-journey/): Follow equipment from receipt through custody, return and reuse.
@@ -47,7 +47,7 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 - [Frequently Asked Questions About Caffoot Lite](https://caffoot.co.uk/faq/): Find answers about getting started, managing your IT equipment and keeping your data safe. Choose the documentation for your installed version for detailed instructions.
 - [IT Device Inventory Management Software](https://caffoot.co.uk/features/device-inventory/): Record computers, servers, virtual machines, hardware, software and equipment locations with free, self-hosted Caffoot Lite Device Inventory.
 - [IT Equipment Lifecycle Management](https://caffoot.co.uk/features/equipment-lifecycle/): Review IT equipment purchase, first-service, warranty and planned replacement dates in Caffoot Lite, with configurable warnings and retained physical Device history.
-- [Free, Self-Hosted IP Address Management (IPAM)](https://caffoot.co.uk/features/ip-address-management/): Document IPv4 subnets, VLANs, reservations and allocations with free, self-hosted Caffoot Lite IPAM. Link addresses to your Device inventory.
+- [Free, Self-Hosted IP Address Management (IPAM)](https://caffoot.co.uk/features/ip-address-management/): Document IPv4 subnets, VLANs, reservations and allocations with free, self-hosted Caffoot Lite IPAM. Link addresses to your Device inventory. Record DHCP pools and fixed reservations, not live leases.
 - [Open-Source IT Asset And Stock Management](https://caffoot.co.uk/features/it-assets-and-stock/): Track IT stock receipts, readiness, equipment issues, returns and write-offs with self-hosted Caffoot Lite. Keep permanent Device identities and accurate custody history.
 - [Self-Hosted IT Service Desk & Support Ticketing Software](https://caffoot.co.uk/features/it-service-desk/): Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.
 - [Network Rack Management And Documentation](https://caffoot.co.uk/features/network-racks/): Document network racks, front and rear elevations, rack units, accessories and shelf-mounted equipment in free, self-hosted Caffoot Lite.
@@ -58,7 +58,7 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 ## Installation, Upgrade And Recovery Boundaries
 
-Verify the published v2.3.0 release and image availability for your server architecture before deployment. Follow the new-installation or upgrade guidance for your situation.
+Verify the published v2.3.1 release and image availability for your server architecture before deployment. Follow the new-installation or upgrade guidance for your situation.
 
 Choose the correct server address, an unused host port and an appropriate IANA time zone.
 For a new installation, use a persistent data mount and establish HTTPS trust before creating the first administrator and enrolling MFA.
@@ -66,7 +66,7 @@ Back up the complete persistent data and verify recovery. A named volume is not 
 
 A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.
 
-Before upgrading, back up your complete stopped installation, including the database, TLS files and account-email key when present. Retain the existing data storage (/data), ports, HTTPS configuration, environment settings and secrets. Never replace an existing installation with a new-installation stack. A private v2.2.1-to-v2.3.0 upgrade and stopped-volume recovery rehearsal was completed on ARM64 Raspberry Pi. The rehearsal did not cover a backup containing ticket attachments. Earlier releases have separate recovery evidence. These checks do not guarantee recovery on every installation. Always verify your own backups and follow the [Upgrade, Backup and Recovery guide](https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/) before upgrading an existing installation.
+Before upgrading, back up your complete stopped installation, including the database, TLS files and account-email key when present. Retain the existing data storage (/data), ports, HTTPS configuration, environment settings and secrets. Never replace an existing installation with a new-installation stack. Use the version-specific evidence rather than assuming that an earlier rehearsal verifies this release or guarantees recovery on every installation. Always verify your own backups and follow the [Upgrade, Backup and Recovery guide](https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/) before upgrading an existing installation.
 
 ## Earlier Editions
 
@@ -91,4 +91,4 @@ The original standalone v1.3.3 edition remains available separately for browser-
 
 llms.txt is supplementary guidance, not a promise of indexing.
 
-Previous published guides: [v2.2.2](https://github.com/Caffoot/Caffoot-Lite/blob/9b97863891702f38ffe7c285bfd3164359bb7a0b/docs/how-tos/features-and-instructions/v2.2.2/README.md).
+Previous published guides: [v2.3.0](https://github.com/Caffoot/Caffoot-Lite/blob/ec9c9239c90d2da2d09582842377778a1b088a02/docs/how-tos/features-and-instructions/v2.3.0/README.md), [v2.2.2](https://github.com/Caffoot/Caffoot-Lite/blob/9b97863891702f38ffe7c285bfd3164359bb7a0b/docs/how-tos/features-and-instructions/v2.2.2/README.md).
