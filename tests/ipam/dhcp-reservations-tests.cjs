@@ -117,7 +117,7 @@ async function checkDhcpReservations({page,context,address}) {
   await page.evaluate(()=>downloadInventoryReportCsv('subnets'));
   const subnetCsv=fs.readFileSync(await (await pendingReport).path(),'utf8');
   assert.match(subnetCsv,/"DHCP Reservation","DHCP Pool"/);
-  assert.ok(subnetCsv.split('\r\n').some(row=>row.includes('"10.0.10.0/24"')&&row.endsWith(',"2","7"')));
+  assert.ok(subnetCsv.split('\r\n').some(row=>row.includes('"10.0.10.0/24"')&&row.endsWith(',"2","7","Gateway Configured","10.0.10.1","","Recorded inventory only"')));
   assert.equal(summary.assigned+summary.reserved+summary.reservation+summary.dhcp+summary.available,254);
   // Exercise all supported CIDRs with fictional in-memory display state only.
   // Unknown historical records must not silently become Available or DHCP Pool.
