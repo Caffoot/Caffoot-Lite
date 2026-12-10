@@ -39,7 +39,17 @@ Before renaming a directory, review all Markdown links, GitHub issue and pull-re
 
 Use **Title Case** consistently for navigation, page headings, tabs, buttons, form labels, table headings and brief statuses: **Add User**, **Back To All Users**, **No Access**, **Read Only**, **MFA Enrolled**. Keep technical acronyms correctly capitalised: IPAM, MFA, VLAN, LDAP, SQLite. Use ordinary sentence case for help text, instructions, error details and paragraphs, prioritising readability and accessibility.
 
-Apply the same approved design principles, terminology and labels throughout the light and dark interfaces.
+Use the same term for the same action or record across navigation, screens, notifications and guides. Use straightforward British English. In everyday screens, describe the current task rather than a development phase, former release or internal implementation. Keep useful version information, historical records and compatibility guidance where they belong.
+
+## Application Design
+
+**Powerful when needed, simple by default.** Design for small businesses with up to 50 employees and for home labs. These principles apply across the application and to all future development.
+
+- Organise navigation and actions around tasks people recognise. Make the ordinary path clear from first use to completion. Put essential information and controls first; keep optional specialist details available without making everyone work through them.
+- Put a clear, actionable error next to the field it concerns. Say what needs correcting, for example, “Enter a device name.” Keep the user's entries and move focus to the first invalid field when submission fails. Make errors available to assistive technology and do not rely on colour alone.
+- Do not repeat the same field error in a toast or summary. A short summary can help people find multiple errors. Give a clear message and next step when a save fails for a reason that is not tied to a field. Keep success feedback unobtrusive and retain warnings or confirmations where they prevent real harm.
+- Keep terminology, layout and interaction consistent and accessible in Light and Dark Mode and on smaller screens. Check complete journeys, including empty states, validation and recovery from errors, using the relevant roles. Reuse the [existing verification guidance](Testing-and-Maintenance.md#rendered-accessibility-checks).
+- Preserve security, permissions, privacy, data integrity and recovery safeguards. Simplify how users encounter these controls without weakening them. Changes to accepted behaviour or workflows still require Steve's explicit approval.
 
 ## Refactoring And Compatibility
 
