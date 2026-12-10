@@ -78,6 +78,22 @@ class RackTests(unittest.TestCase):
             operation(*arguments, **keywords)
         self.assertEqual(list(self.database.iterdump()), before)
 
+    def test_optional_vertical_pdu_outlet_count(self):
+        pdu = self.accessory('pdu', 'pdu_vertical', 1, 3, side='left')
+        self.save('rackAccessories', pdu)
+        self.assertNotIn('pduOutletCount', self.record('rackAccessories', 'pdu'))
+        self.save('rackAccessories', dict(pdu, pduOutletCount=8))
+        self.assertEqual(self.record('rackAccessories', 'pdu')['pduOutletCount'], 8)
+        for invalid in (0, -1, 1.5, True, '8'):
+            self.rejected(ValueError, 'invalid number of power outlets', self.save,
+                          'rackAccessories', dict(pdu, pduOutletCount=invalid))
+        self.rejected(ValueError, 'invalid number of power outlets', self.save,
+                      'rackAccessories', dict(pdu, type='cable_vertical', pduOutletCount=8))
+        self.save('rackAccessories', dict(pdu, pduOutletCount=12, side='right'))
+        self.assertEqual(self.record('rackAccessories', 'pdu')['pduOutletCount'], 12)
+        self.save('rackAccessories', dict(pdu, pduOutletCount=None))
+        self.assertIsNone(self.record('rackAccessories', 'pdu')['pduOutletCount'])
+
     def test_rack_placement_and_dependencies(self):
         device = self.mounted_device('moving', 1, 2)
         self.mounted_device('fixed', 5, 2)

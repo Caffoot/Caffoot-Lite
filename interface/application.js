@@ -9341,6 +9341,10 @@ function openIpModal(ip) {
                 if (!validAccessoryTypes.has(accessory.type)) {
                     issues.push(label + ' has an unsupported accessory type.'); continue;
                 }
+                const count=accessory.pduOutletCount;
+                if(count!=null&&(accessory.type!=='pdu_vertical'||!Number.isSafeInteger(count)||count<1)){
+                    issues.push(label + ' has an invalid number of power outlets.');continue;
+                }
                 const vertical = accessory.type === 'pdu_vertical' || accessory.type === 'cable_vertical';
                 if (vertical && !['left', 'right'].includes(accessory.side)) {
                     issues.push(label + ' has an invalid side rail.'); continue;
@@ -9711,15 +9715,7 @@ function openIpModal(ip) {
                 if(a.deviceId)return `<button type="button" draggable="true" data-vertical-pdu-device="${escapeHtml(a.deviceId)}" data-action="edit-vertical-pdu-device" data-id="${escapeHtml(a.deviceId)}" title="${title}" aria-label="${title}" class="rack-vertical-accessory-placed rack-vertical-pdu" style="position:absolute;bottom:${bottom}%;height:${span}%;left:0;right:0"><span>${escapeHtml(label)}</span></button>`;
                 return renderInterfaceTemplate("racks/blocks-1",[escapeHtml(a.id),title,title,escapeHtml(a.id),a.type==='pdu_vertical'?'rack-vertical-pdu':'rack-vertical-cable cable',bottom,span,escapeHtml(label)]);
             }).join('');
-            return `<div class="rack-side-rail rack-vertical-rail vertical-rack-accessory-rail" data-rack-id="${escapeHtml(rack.id)}" data-side="${side}" aria-label="${side} 0U rail as viewed from ${activeRackFace} face"><button type="button" data-action="add-vertical-rack-accessory" data-side="${side}" data-rack-id="${escapeHtml(rack.id)}" class="rail-add vertical-rack-accessory-add-control" title="Add vertical 0U accessory on ${side}" aria-label="Add vertical 0U accessory on ${side}"></button>${blocks}</div>`;
-        }
-        function openVerticalRailChooser(rackId,side) {
-            if(!rackPersistenceBridge?.canEdit())return showToast('Racks edit permission required.','error');
-            openModal(`<div class="p-6"><h2 class="text-xl font-semibold">Place Equipment On The 0U Rail</h2><p class="device-help">Choose one inventory route for each physical item.</p><div class="device-review-form-grid"><button type="button" id="rail-existing-pdu" class="btn btn-outline">Place Existing PDU Device</button><button type="button" id="rail-add-pdu" class="btn btn-outline">Add Vertical PDU Accessory</button><button type="button" id="rail-add-cable" class="btn btn-outline">Add Vertical Cable Manager</button></div><button type="button" data-action="close-modal" class="btn btn-outline mt-4">Cancel</button></div>`);
-            document.getElementById('rail-existing-pdu').onclick=()=>openVerticalPduEditor(rackId,side);
-            const accessory=type=>{selectedRackAccessoryType=type;openRackAccessoryEditor(rackId,1);selectedRackAccessoryType='blank';const field=document.querySelector('#rack-accessory-form [name="side"]');if(field){field.value=side;field.dispatchEvent(new Event('change'));rememberForm(field.form);}};
-            document.getElementById('rail-add-pdu').onclick=()=>accessory('pdu_vertical');
-            document.getElementById('rail-add-cable').onclick=()=>accessory('cable_vertical');
+            return `<div class="rack-side-rail rack-vertical-rail vertical-rack-accessory-rail" data-rack-id="${escapeHtml(rack.id)}" data-side="${side}" aria-label="${side} 0U rail as viewed from ${activeRackFace} face"><button type="button" data-action="add-vertical-rack-accessory" data-side="${side}" data-rack-id="${escapeHtml(rack.id)}" class="rail-add vertical-rack-accessory-add-control" title="Add vertical accessory on ${side}" aria-label="Add vertical accessory on ${side}"></button>${blocks}</div>`;
         }
         function openVerticalPduEditor(rackId,side,deviceId='') {
             if(!rackPersistenceBridge?.canEdit()||!inventoryIntegrityRepairBridge?.canViewSection('Devices'))return showToast('Racks edit and Devices read permissions are required.','error');
@@ -9781,7 +9777,7 @@ function openIpModal(ip) {
             const modal=document.getElementById('modal-container');
             const modalContent = document.getElementById('modal-content');
             modalContent.classList.remove('rack-balanced-modal', 'modal-scroll-shell');
-            modalContent.innerHTML=renderInterfaceTemplate("racks/open-rack-accessory-editor-2",[existing?(verticalWorkflow?'Edit Vertical 0U Accessory':'Edit Horizontal Accessory Placement'):verticalWorkflow?'Add Vertical 0U Accessory':'Place Horizontal Accessory',verticalWorkflow?'Manage a vertical 0U accessory on the left or right rail. Rail accessories do not occupy central rack U slots.':'Place a horizontal rack accessory into free U positions on the selected face.',verticalWorkflow?'Vertical Accessory Type':'Horizontal Accessory Type',Object.entries(rackAccessoryTypeDefinitions).filter(([key,item])=>!!item.vertical===verticalWorkflow).map(([key,item])=>`<option value="${key}" ${type===key?'selected':''}>${item.label}</option>`).join(''),type==='patch'?'':'display:none;',type==='patch'?'required':'disabled',Number(existing?.portCount)===12?'selected':'',![12,48].includes(Number(existing?.portCount))?'selected':'',Number(existing?.portCount)===48?'selected':'',escapeHtml(existing?.name||''),face==='front'?'selected':'',face==='rear'?'selected':'',rackAccessoryTypeDefinitions[type]?.vertical?'':'display:none;',existing?.side==='left'?'selected':'',existing?.side==='right'?'selected':'',verticalWorkflow?'Vertical Span (U)':'Height (U)',rackAccessoryTypeDefinitions[type]?.vertical?rackLimit:12,height,existing?renderInterfaceTemplate("racks/open-rack-accessory-editor-1",[]):'',existing?'Save changes':'Place accessory']);
+            modalContent.innerHTML=renderInterfaceTemplate("racks/open-rack-accessory-editor-2",[existing?(verticalWorkflow?'Edit Vertical Accessory':'Edit Horizontal Accessory Placement'):verticalWorkflow?'Add Vertical Accessory':'Place Horizontal Accessory',verticalWorkflow?'Manage a vertical accessory on the left or right side of the rack. Vertical accessories do not occupy central rack space.':'Place a horizontal rack accessory into free U positions on the selected face.',verticalWorkflow?'Vertical Accessory Type':'Horizontal Accessory Type',Object.entries(rackAccessoryTypeDefinitions).filter(([key,item])=>!!item.vertical===verticalWorkflow).map(([key,item])=>`<option value="${key}" ${type===key?'selected':''}>${item.label}</option>`).join(''),type==='patch'?'':'display:none;',type==='patch'?'required':'disabled',Number(existing?.portCount)===12?'selected':'',![12,48].includes(Number(existing?.portCount))?'selected':'',Number(existing?.portCount)===48?'selected':'',escapeHtml(existing?.name||''),face==='front'?'selected':'',face==='rear'?'selected':'',rackAccessoryTypeDefinitions[type]?.vertical?'':'display:none;',existing?.side==='left'?'selected':'',existing?.side==='right'?'selected':'',verticalWorkflow?'Vertical Span (U)':'Height (U)',rackAccessoryTypeDefinitions[type]?.vertical?rackLimit:12,height,existing?renderInterfaceTemplate("racks/open-rack-accessory-editor-1",[]):'',existing?'Save changes':'Place accessory']);
             containModalScrolling(modalContent.firstElementChild);
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -9790,6 +9786,9 @@ function openIpModal(ip) {
             const typeSelect=modal.querySelector('#rack-accessory-form [name="type"]');
             const portField=modal.querySelector('#rack-port-field');
             const portSelect=modal.querySelector('#rack-accessory-form [name="portCount"]');
+            const outletField=modal.querySelector('#rack-pdu-outlet-field');
+            const outletInput=form.elements.pduOutletCount;
+            outletInput.value=existing?.pduOutletCount??'';
             const faceSelect=modal.querySelector('#rack-accessory-form [name="face"]');
             const startSelect=modal.querySelector('#rack-accessory-form [name="startU"]');
             const heightInput=modal.querySelector('#rack-accessory-form [name="heightU"]');
@@ -9805,6 +9804,9 @@ function openIpModal(ip) {
                 portField.style.display=isPatch?'':'none';
                 portSelect.disabled=!isPatch;
                 portSelect.required=isPatch;
+                const isVerticalPdu=typeSelect.value==='pdu_vertical';
+                outletField.style.display=isVerticalPdu?'':'none';
+                outletInput.disabled=!isVerticalPdu;
                 const h=Number(heightInput.value);
                 const options=[];
                 if(Number.isInteger(h)&&h>=1&&h<=(isVertical?rackLimit:12)) {
@@ -9827,7 +9829,7 @@ function openIpModal(ip) {
                     ? 'No available positions for this height and face. Change the height or face.'
                     : !positionAvailable
                         ? 'The selected U position is unavailable. Choose another Start U before saving.'
-                        : options.length+' available starting position'+(options.length===1?'':'s')+' on the '+faceSelect.value+(isVertical?' '+sideSelect.value+' 0U rail.':' face.');
+                        : options.length+' available starting position'+(options.length===1?'':'s')+' on the '+faceSelect.value+(isVertical?' '+sideSelect.value+' side.':' face.');
             }
             typeSelect.addEventListener('change',refreshAccessoryOptions);
             sideSelect.addEventListener('change',refreshAccessoryOptions);
@@ -9846,6 +9848,11 @@ function openIpModal(ip) {
                 if(startSelect.disabled || !startSelect.value){modal.querySelector('#rack-accessory-form-error').textContent='Choose an available Start U before saving this accessory.';showToast('Choose an available Start U before saving this accessory.','error');return;}
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
+                if(candidate.type==='pdu_vertical'&&outletInput.value!==''){
+                    const count=Number(outletInput.value);
+                    if(!Number.isSafeInteger(count)||count<1){modal.querySelector('#rack-accessory-form-error').textContent='Enter a positive whole number of power outlets, or leave it blank.';return;}
+                    candidate.pduOutletCount=count;
+                }else if(existing&&Object.hasOwn(existing,'pduOutletCount'))candidate.pduOutletCount=null;
                 const error=(!!rackAccessoryTypeDefinitions[candidate.type]?.vertical!==verticalWorkflow)?'Choose an accessory type for this placement.':(candidate.type==='patch' && ![12,24,48].includes(candidate.portCount))?'Choose a valid patch panel port count.':validateRackAccessoryPlacement(candidate,existing?.id);
                 if(error){modal.querySelector('#rack-accessory-form-error').textContent=error;showToast(error,'error');return;}
                 const before=JSON.stringify(appState);
@@ -10379,7 +10386,14 @@ function openIpModal(ip) {
                 case 'correct-rack-specifications': openRackModal(id, true); break;
                 case 'delete-rack': deleteRack(id); break;
                 case 'add-rack-accessory': openRackAccessoryEditor(selectedRackId,1); break;
-                case 'add-vertical-rack-accessory': openVerticalRailChooser(target.dataset.rackId,target.dataset.side);break;
+                case 'add-vertical-rack-accessory': {
+                    selectedRackAccessoryType='pdu_vertical';
+                    openRackAccessoryEditor(target.dataset.rackId,1);
+                    selectedRackAccessoryType='blank';
+                    const field=document.querySelector('#rack-accessory-form [name="side"]');
+                    if(field){field.value=target.dataset.side;field.dispatchEvent(new Event('change'));rememberForm(field.form);}
+                    break;
+                }
                 case 'edit-vertical-pdu-device': {const d=getDeviceById(id);if(d)openVerticalPduEditor(d.rackId,d.rackSide,d.id);break;}
                 case 'edit-rack-accessory': {const a=(appState.rackAccessories||[]).find(a=>a.id===id);if(a)openRackAccessoryEditor(a.rackId,a.startU,id);break;}
                 case 'delete-rack-accessory': requestRackAccessoryDeletion(id); break;

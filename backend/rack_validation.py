@@ -102,6 +102,10 @@ def find_rack_import_conflicts(candidate):
         if kind not in ACCESSORY_TYPES:
             issues.append(label + " has an unsupported accessory type.")
             continue
+        count = accessory.get("pduOutletCount")
+        if count is not None and (kind != "pdu_vertical" or type(count) is not int or not 1 <= count <= 9007199254740991):
+            issues.append(label + " has an invalid number of power outlets.")
+            continue
         vertical = kind in VERTICAL_TYPES
         if vertical and accessory.get("side") not in ("left", "right"):
             issues.append(label + " has an invalid side rail.")

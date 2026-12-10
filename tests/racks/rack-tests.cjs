@@ -421,12 +421,23 @@ async function checkAccessories(page, rackId) {
   await persisted(page, inventory => accessoryById(inventory, panel.id).startU === 8, 'Horizontal accessory movement');
   await page.locator(`${panelSelector}[data-rack-drop-u="8"]`).waitFor();
   await page.locator('.vertical-rack-accessory-rail[data-side="left"] [data-action="add-vertical-rack-accessory"]').click();
-  await page.locator('#rail-add-pdu').click();
   const form = '#rack-accessory-form';
+  await page.locator(form).waitFor();
+  assert.equal(await page.locator('#modal-content h2').innerText(),'Add Vertical Accessory');
+  assert.equal(await page.locator('#rail-add-pdu').count(),0);
+  assert.equal(await page.locator(`${form} [name="side"]`).inputValue(),'left');
+  const type=page.locator(`${form} [name="type"]`),outlets=page.locator(`${form} [name="pduOutletCount"]`);
+  assert.deepEqual(await type.locator('option').evaluateAll(es=>es.map(e=>e.value)),['pdu_vertical','cable_vertical']);
+  assert.equal(await outlets.inputValue(),'');
+  assert.ok(await outlets.isVisible());
+  assert.ok(!await outlets.evaluate(e=>e.required));
+  await type.selectOption('cable_vertical');assert.ok(!await outlets.isVisible());assert.ok(await outlets.isDisabled());
+  await type.selectOption('pdu_vertical');await outlets.fill('8');
   await page.locator(`${form} [name="name"]`).fill('Test Vertical PDU');
   await page.keyboard.press('Escape');
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await page.locator(`${form} [name="name"]`).inputValue(), 'Test Vertical PDU');
+  assert.equal(await outlets.inputValue(),'8');
   await page.locator(`${form} [name="heightU"]`).fill('3');
   await page.locator(`${form} [name="heightU"]`).dispatchEvent('change');
   await page.locator(`${form} [name="startU"]`).selectOption('1');
@@ -434,10 +445,19 @@ async function checkAccessories(page, rackId) {
   const withRail = await persisted(page, inventory => inventory.rackAccessories.some(item => item.name === 'Test Vertical PDU'), 'Vertical accessory');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   const rail = withRail.rackAccessories.find(item => item.name === 'Test Vertical PDU');
+  assert.equal(rail.pduOutletCount,8);
   await dragEquipment(page, `[data-vertical-accessory="${rail.id}"]`, '.vertical-rack-accessory-rail[data-side="right"]', false, true);
   await persisted(page, inventory => accessoryById(inventory, rail.id).side === 'right', 'Vertical rail movement');
-  await page.locator(`.vertical-rack-accessory-rail[data-side="right"] [data-vertical-accessory="${rail.id}"]`).waitFor();
-  return {panel, rail};
+  const mounted=page.locator(`.vertical-rack-accessory-rail[data-side="right"] [data-vertical-accessory="${rail.id}"]`);
+  await mounted.waitFor();
+  assert.equal(accessoryById(await state(page),rail.id).pduOutletCount,8);
+  await mounted.click();
+  assert.equal(await outlets.inputValue(),'8');
+  await outlets.fill('12');
+  await submit(page,form);
+  await persisted(page,inventory=>accessoryById(inventory,rail.id).pduOutletCount===12,'Edited PDU outlet count');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  return {panel, rail:accessoryById(await state(page),rail.id)};
 }
 
 async function checkVerticalPduDrag(session) {

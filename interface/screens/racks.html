@@ -289,9 +289,10 @@
                     <label class="rack-field">{{slot:2}}<select name="type" required class="rack-accessory-field">{{slot:3}}</select></label>
                     <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}><option value="12" {{slot:6}}>12 ports</option><option value="24" {{slot:7}}>24 ports</option><option value="48" {{slot:8}}>48 ports</option></select></label>
                   <label class="rack-field">Name<input name="name" maxlength="80" class="rack-accessory-field" value="{{slot:9}}" placeholder="e.g. Rack PDU or fibre patch panel"></label>
+                    <label id="rack-pdu-outlet-field" class="rack-field" style="display:none;">Number of Power Outlets (Optional)<input name="pduOutletCount" type="number" min="1" step="1" class="rack-accessory-field" disabled></label>
                   
                       <label class="rack-field">Face<select name="face" class="rack-accessory-field"><option value="front" {{slot:10}}>Front</option><option value="rear" {{slot:11}}>Rear</option></select></label>
-                      <label id="rack-side-field" class="rack-field" style="{{slot:12}}">0U Rail Side<select name="side" class="rack-accessory-field"><option value="left" {{slot:13}}>Left (L)</option><option value="right" {{slot:14}}>Right (R)</option></select></label>
+                      <label id="rack-side-field" class="rack-field" style="{{slot:12}}">Side<select name="side" class="rack-accessory-field"><option value="left" {{slot:13}}>Left (L)</option><option value="right" {{slot:14}}>Right (R)</option></select></label>
                       <label class="rack-field">Start U<select name="startU" required class="rack-accessory-field" aria-describedby="rack-position-hint"></select></label>
                       <label class="rack-field">{{slot:15}}<input name="heightU" type="number" min="1" max="{{slot:16}}" required class="rack-accessory-field" value="{{slot:17}}"></label>
                     </div>

@@ -148,9 +148,9 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 
 Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
-1. In **Rack View**, choose the intended face. Use its left or right rail's **Add vertical 0U accessory** control; these accessories are not added through the central horizontal placement dialog.
-2. In **Place Equipment On The 0U Rail**, select **Add Vertical PDU Accessory** or **Add Vertical Cable Manager**. The **Add Vertical 0U Accessory** editor opens with the corresponding **Vertical Accessory Type**. Enter a useful **Name**. If the item already has a PDU Device record, use **Place Existing PDU Device** instead.
-3. Choose **Face**, **0U Rail Side** (Left or Right), **Start U** and **Vertical Span (U)**. Left/right is as viewed from that face, not from the opposite face.
+1. In **Rack View**, choose the intended face. Use the left or right side's **Add Vertical Accessory** control; these accessories are not added through the central horizontal placement dialog.
+2. In **Add Vertical Accessory**, choose **Vertical PDU** or **Vertical Cable Manager** as the **Vertical Accessory Type** and enter a useful **Name**. For a PDU, optionally enter the **Number of Power Outlets**. If the PDU already has a Device record, use its Device mounting form instead.
+3. Choose **Face**, **Side** (Left or Right), **Start U** and **Vertical Span (U)**. Left/right is as viewed from that face, not from the opposite face.
 4. Select **Place accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
 5. Open an existing rail item to edit and **Save changes**, or drag it to an available position on the intended rail using the preview. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
 
@@ -158,11 +158,11 @@ For example, a fictional independent Rear Right PDU accessory spanning U1–U12 
 
 ## Place A Vertical PDU Device
 
-Use **Place Existing PDU Device** from a rail's add control when the physical PDU already has a Device record. Use **Add Vertical PDU Accessory** only for a separate item tracked as an accessory, or **Add Vertical Cable Manager** for a cable manager. Do not create both records for the same physical PDU.
+Use the Device mounting form when the physical PDU already has a Device record. Use **Add Vertical Accessory** for a separate item tracked as a simple accessory. Do not create both records for the same physical PDU.
 
-1. Open **Rack View**, select the intended face and open the target rail's add control. Choose **Place Existing PDU Device**.
-2. Select the eligible Device and explicitly check the **Face**, rail side, start position and vertical span. Left and right are as seen from the selected face. Check that the whole span fits and does not overlap another item on that rail.
-3. Select **Save Placement** and check the elevation and **Device Details → Location**. The PDU uses the rail only and does not reduce available central U. Use the Device editor for an orientation change or a move to another rack. To remove a placement, open the mounted PDU on its rail, choose **Unmount Device** and confirm. This keeps the Device, orientation and Location Area.
+1. Open the PDU in **Devices** and edit its mounting configuration. Choose rack mounting, vertical orientation and the intended rack.
+2. Check the face, side, start position and vertical span. Left and right are as seen from the selected face. Check that the whole span fits and does not overlap another item on that side.
+3. Save the Device and check the elevation and **Device Details → Location**. The PDU uses the side only and does not reduce available central U. To adjust or remove a placement, open the mounted PDU on its side, or edit it through Devices. **Unmount Device** keeps the Device, orientation and Location Area.
 
 From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
 
