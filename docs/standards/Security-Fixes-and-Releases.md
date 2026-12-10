@@ -80,8 +80,13 @@ Complete the repository setup before any application development begins.
 
 ### 7. Website Deployment
 
-- Steve approves website deployment. Deploy the accepted website following [website/README.md](../../website/README.md#publishing-updates). Carry forward the verified and separately authorised production analytics configuration and matching privacy wording from private preparation through staging. Do not disable and re-enable an already approved configuration solely for deployment. New activation requires separate approval; verify live analytics after deployment.
-- Verify live pages, installation instructions, links, historical redirects and analytics as applicable. Confirm the existing security and privacy safeguards remain intact.
+After verified application publication and Steve’s separate deployment approval, follow the [three-step website deployment procedure](../../website/README.md#publishing-updates):
+
+1. Back up the existing website privately, including its matching approved analytics settings and privacy wording.
+2. Verify the approved production package and publish it using the existing Nginx public mount. Combine the checks, backup and any dry run into one practical command where safe. Carry forward the verified active analytics and privacy wording together; new activation requires separate approval.
+3. Verify the live website and analytics externally. Record the results and limitations; use the documented rollback if a required check fails, keeping analytics inactive if consent cannot be assured.
+
+Reuse existing acceptance evidence for unchanged output. Do not add a staging server, repeat Safari acceptance or require a separate handover or inactive fallback ZIP.
 
 ### 8. Release Completion
 
