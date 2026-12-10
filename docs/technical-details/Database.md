@@ -24,7 +24,7 @@ BLOB means stored bytes, such as an image or attachment.
 | `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
 | `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
 | `inventory_subnets`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
-| `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
+| `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. For a vertical PDU accessory, the JSON may include `pduOutletCount`; an absent or null value means not recorded. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
 | `inventory_ip_allocations` | IP address primary key and JSON allocation record. | [schema.py](../../backend/schema.py) |
 | `inventory_settings` | Setting `key` and JSON `value_json`; includes managed lists and compatible optional inventory fields. | [schema.py](../../backend/schema.py) |
 | `inventory_change_history` | Increasing numeric `id` and JSON event record; shared infrastructure, account and domain audit history. | [schema.py](../../backend/schema.py) |

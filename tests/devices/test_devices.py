@@ -67,6 +67,132 @@ class DeviceTests(unittest.TestCase):
                  model=model, sharedSpecifications={}), quantity=quantity, readyQuantity=quantity,
                  receivedOn=date.today().isoformat(), checks=dict(itemsChecked=True, conditionChecked=True)))
 
+    def test_quick_add_catalogues_keep_devices_edit_and_name_limits(self):
+        from backend.settings_saves import save_inventory_setting
+        for field in ('installedSoftware','serverFunctions'):
+            before=list(self.database.iterdump())
+            with self.assertRaises(PermissionError):
+                save_inventory_setting(self.database,2,field,[dict(key='fictional',label='Fictional catalogue item')])
+            self.assertEqual(list(self.database.iterdump()),before)
+            with self.assertRaises(ValueError):
+                save_inventory_setting(self.database,self.owner,field,[dict(key='fictional',label='x'*101)])
+            self.assertEqual(list(self.database.iterdump()),before)
+
+    def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
+        from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware
+        for key, (kind, choices) in HARDWARE_CHOICES.items():
+            for index, value in enumerate(choices):
+                record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value, 'custom':'Retain'})
+                self.assertEqual(record['typeDetails'][key], value)
+            for value in ('', None, True, 'Unexpected'):
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, typeDetails={key:value})
+            self.reject_unchanged(ValueError, self.device, 'unsupported-'+key, type='Desktop', typeDetails={key:choices[0]})
+            old = dict(type=kind, typeDetails={key:'Historical custom value'})
+            validate_device_hardware(dict(old, notes='Unrelated edit'), old)
+        for key, (kind, whole) in HARDWARE_NUMBERS.items():
+            for index, value in enumerate(('12', 12, '12.5') if not whole else ('12', 12)):
+                record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value})
+                revision = self.reserve(record['id'])
+                save_reserved_device(self.database,self.owner,record['id'],revision,dict(record,typeDetails={}))
+                self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])['typeDetails'],{})
+            for value in (0,-1,True,None,'', 'invalid','NaN','Infinity', *([1.5,9007199254740992] if whole else [])):
+                self.reject_unchanged(ValueError,self.device,'bad-'+key,type=kind,typeDetails={key:value})
+        for kind in ('Switch','Layer 3 Switch','Router','Firewall'):
+            for value in (0,True,1.5,'0','1.5','１２','-2','1e2',9007199254740992):
+                self.reject_unchanged(ValueError,self.device,'invalid-port',type=kind,typeDetails={'portCount':value})
+            self.device('ports-'+kind,type=kind,typeDetails={'portCount':'10'})
+        self.device('sas-nas',type='NAS',typeDetails={'storageType':'SAS HDD'})
+        self.reject_unchanged(ValueError,self.device,'structured-nas',type='NAS',typeDetails={'bootStorage':{'source':'independent'}})
+
+    def test_switch_poe_saves_validation_permissions_and_audit_boundary(self):
+        from backend.audit_events import safe_device_differences
+        from backend.device_saves import validate_device_poe
+        for kind in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall'):
+            for index, details in enumerate(({}, {'poeSupport': 'all'}, {'poeSupport': 'none'},
+                    {'poeSupport': 'some'}, {'portCount': '10', 'poeSupport': 'some', 'poePortCount': 3})):
+                identity = f'{kind}-{index}'
+                record = self.device(identity, type=kind, typeDetails=dict(details, legacyNote='Retain'))
+                self.assertEqual(record['typeDetails'], dict(details, legacyNote='Retain'))
+                revision = self.reserve(identity)
+                self.reject_unchanged(PermissionError, save_reserved_device, self.database, 2,
+                                      identity, revision, dict(record, typeDetails={'poeSupport': 'all'}))
+                save_reserved_device(self.database, self.owner, identity, revision, dict(record, notes='Changed'))
+        blank = self.device('blank-poe', type='Switch', typeDetails={'portCount': '24'})
+        blank_revision = self.reserve('blank-poe')
+        for details in ({'portCount': '24', 'poeSupport': None},
+                        {'portCount': '24', 'poePortCount': None}):
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'blank-poe', blank_revision, dict(blank, typeDetails=details))
+        original = self.device('poe', type='Switch', typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
+        revision = self.reserve('poe')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'poe', revision, dict(original, type='Desktop'))
+        invalid = [{'poeSupport': 'unexpected'}, {'poeSupport': ''}, {'poeSupport': 'all', 'poePortCount': 8},
+                   {'poeSupport': 'none', 'poePortCount': 0}]
+        invalid += [dict(portCount='24', poeSupport='some', poePortCount=count)
+                    for count in (0, -1, 1.5, 8.0, True, '8', 24, 25, 9007199254740992)]
+        invalid += [dict(portCount=total, poeSupport='some', poePortCount=8)
+                    for total in ('', None, '7', '8', 8.5, True, 'not recorded')]
+        for details in invalid:
+            with self.subTest(details=details):
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      'poe', revision, dict(original, typeDetails=details))
+                self.reject_unchanged(ValueError, self.device, 'invalid', type='Switch', typeDetails=details)
+        self.reject_unchanged(ValueError, self.device, 'unrelated', type='Desktop', typeDetails={'poeSupport': 'all'})
+        # Unchanged historical values are preserved on ordinary edits, not silently repaired.
+        legacy = dict(original, typeDetails={'portCount': '10', 'poeSupport': 'legacy', 'poePortCount': -1})
+        validate_device_poe(dict(legacy, notes='Changed'), legacy)
+        self.assertEqual(safe_device_differences(original, dict(original, typeDetails={'poeSupport': 'none'})), {})
+        save_reserved_device(self.database, self.owner, 'poe', revision,
+                             dict(original, typeDetails={'portCount': '24', 'poeSupport': 'none'}))
+        self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']=='poe')
+                         ['typeDetails'], {'portCount': '24', 'poeSupport': 'none'})
+
+    def test_physical_network_poe_virtual_exclusions_and_type_changes(self):
+        self.device('poe-host', type='Server - Physical',
+                    typeDetails={'serverService_Hypervisor': True, 'hypervisorProduct': 'KVM'})
+        for kind in ('Router', 'Firewall'):
+            physical = self.device('physical-'+kind, type=kind,
+                typeDetails={'portCount': 10, 'poeSupport': 'some', 'poePortCount': 3, 'legacyNote': 'Retain'})
+            revision = self.reserve(physical['id'])
+            for change in ({'poeSupport': 'invalid'}, {'poePortCount': 0}, {'poePortCount': -1},
+                           {'poePortCount': 1.5}, {'poePortCount': True}, {'poePortCount': '3'},
+                           {'poePortCount': 9007199254740992}, {'poePortCount': 10},
+                           {'portCount': 3}, {'portCount': ''}, {'poeSupport': 'all'}):
+                details = dict(physical['typeDetails'], **change)
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      physical['id'], revision, dict(physical, typeDetails=details))
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+kind, type=kind, typeDetails=details)
+            copy = dict(physical, id='copy-'+kind, name='Copy '+kind)
+            create_device(self.database, self.owner, copy)
+            self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices']
+                                  if d['id']==copy['id'])['typeDetails'], physical['typeDetails'])
+            vm = self.device('virtual-'+kind, type=kind, isVirtual=True, status='Powered Off',
+                             virtualHostId='poe-host', virtualPlatform='KVM', mountType='Not Applicable',
+                             typeDetails={'legacyNote': 'Retain virtual data'})
+            vm_revision = self.reserve(vm['id'])
+            for details in ({'poeSupport': 'all'}, {'poeSupport': 'none'}, {'poeSupport': 'some'},
+                            {'portCount': '8', 'poeSupport': 'some', 'poePortCount': 2}):
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      vm['id'], vm_revision, dict(vm, typeDetails=details))
+                self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                                      dict(vm, id='invalid-vm-'+kind, name='Invalid virtual '+kind, typeDetails=details))
+            if kind == 'Firewall':
+                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                      vm['id'], vm_revision, dict(vm, typeDetails={'portCount': '8'}))
+            save_reserved_device(self.database, self.owner, vm['id'], vm_revision, dict(vm, notes='Unrelated edit'))
+        record = self.device('type-change-poe', type='Switch',
+                             typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
+        for kind in ('Layer 3 Switch', 'Router', 'Firewall'):
+            revision = self.reserve(record['id'])
+            record = dict(record, type=kind)
+            save_reserved_device(self.database, self.owner, record['id'], revision, record)
+        revision = self.reserve(record['id'])
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              record['id'], revision, dict(record, type='Desktop'))
+        save_reserved_device(self.database, self.owner, record['id'], revision,
+                             dict(record, type='Desktop', typeDetails={'legacyNote': 'Retained after type change'}))
+
     def test_reserved_edit_and_deletion(self):
         record = self.device()
         # Wrong owners, expired forms and stale revisions cannot replace a saved Device.
@@ -276,6 +402,25 @@ class DeviceTests(unittest.TestCase):
                               'current', revision, dict(old, location='Previous Office'))
         save_reserved_device(self.database, self.owner, 'current', revision, dict(old, location='New Office'))
         self.assertNotIn('Previous Office', reconstruct_inventory(self.database)['deviceLocations'])
+
+    def test_sas_media_across_existing_storage_paths(self):
+        for medium in ('HDD','SATA HDD','SAS HDD','SATA SSD','SAS SSD','NVMe SSD','Other'):
+            details=dict(
+                bootStorage=dict(source='independent',method='Hardware RAID',configuration='RAID 1',driveCount=2,driveType=medium,capacity=512,unit='GB',capacityMeaning='perDrive'),
+                additionalStorage=[dict(id='data',method='Hardware RAID',raidLevel='RAID 1',driveCount=2,driveType=medium,capacity=2,unit='TB')],
+                zfsPools=[dict(id='pool',name='Fictional pool',vdevs=[dict(id='vdev',layout='Mirror',driveCount=2,driveType=medium,capacity=2,unit='TB')])])
+            record=self.device('media-'+medium,typeDetails=details)
+            self.assertEqual(record['typeDetails'],details)
+            revision=self.reserve(record['id'])
+            save_reserved_device(self.database,self.owner,record['id'],revision,dict(record,notes='Unrelated edit'))
+            saved=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])
+            self.assertEqual(saved['typeDetails'],details)
+            for kind in ('NAS','Laptop','Server - Physical'):
+                legacy=self.device(kind+'-'+medium,type=kind,typeDetails=dict(storageType=medium,storage='2',storageUnit='TB'))
+                self.assertEqual(legacy['typeDetails']['storageType'],medium)
+        restored=sqlite3.connect(':memory:');self.addCleanup(restored.close)
+        self.database.backup(restored);initialise_database(restored)
+        self.assertEqual(reconstruct_inventory(restored),reconstruct_inventory(self.database))
 
     def test_shared_storage_configurations(self):
         boot = dict(source='independent', method='Hardware RAID', configuration='RAID 1',

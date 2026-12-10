@@ -4,7 +4,7 @@ This directory preserves version-specific release material and completed website
 
 ## Archived materials
 
-**Release acceptance records:** Retain version-specific handovers required by published release documentation and release preflight. They are historical records, never permission to restart completed tasks. Use Git history for other completed development material.
+**Release acceptance records:** Retain version-specific handovers required by published release documentation and release preflight. They are historical records, never permission to restart completed tasks. See the [v2.3.1 acceptance record](development-handovers/v2.3.1.md) and use Git history for other completed development material.
 
 - [Release notes](release-notes/) — version history, including earlier releases and v2.2.1 preparation notes; the original release-preparation wording is preserved inside the records.
 - [Complete v2.1 feature guides](features-and-instructions/v2.1/README.md) — all eight original guides, with their existing screenshot paths retained.
@@ -13,6 +13,6 @@ This directory preserves version-specific release material and completed website
 
 When a newer version is prepared for release, keep its Portainer YAML in the repository root and move the superseded version's YAML into this historical folder. Do not remove existing users' referenced files or alter their data volume mappings. Moving a file in `main` does not change previously published Git tags, releases or Docker images.
 
-The [root README](../../README.md) and [root installation page](../../INSTALLATION.md) identify v2.3.0 and preserve earlier version records. Earlier guidance includes the [v2.2.2 installation guide](../how-tos/features-and-instructions/v2.2.2/Installation.md), [v2.2.2 Portainer stack](portainer/portainer-v2.2.2.yaml), [v2.2.1 installation archive](installation/INSTALLATION-v2.2.1.md), [v2.2.1 Portainer stack](portainer/portainer-v2.2.1.yaml) and [v2.2 installation archive](installation/INSTALLATION-v2.2.md).
+The [root README](../../README.md) and [root installation page](../../INSTALLATION.md) identify v2.3.1 and preserve earlier version records. Earlier guidance includes the [v2.2.2 installation guide](../how-tos/features-and-instructions/v2.2.2/Installation.md), [v2.2.2 Portainer stack](portainer/portainer-v2.2.2.yaml), [v2.2.1 installation archive](installation/INSTALLATION-v2.2.1.md), [v2.2.1 Portainer stack](portainer/portainer-v2.2.1.yaml) and [v2.2 installation archive](installation/INSTALLATION-v2.2.md).
 
 Earlier standalone and Docker releases remain accessible through [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases).

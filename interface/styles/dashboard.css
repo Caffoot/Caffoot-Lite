@@ -223,3 +223,15 @@
 .db-empty-note{font-size:11.5px;color:#7b8da0}
 @media(max-width:1120px){.db-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.db-two{grid-template-columns:minmax(0,1fr)}.db-insights-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.db-insights-4,.db-grid{grid-template-columns:minmax(0,1fr)}.db-card{padding:18px}.db-summary{gap:10px}.db-metric{padding:15px}.db-metric strong{font-size:25px}.db-metric-head .iconwrap{width:30px;height:30px}.db-actionrow .btn{flex:1;min-width:110px}.db-filters select{min-width:0;flex:1}}
+
+/* IPAM status dots use the approved text colours against the dashboard card. */
+.db-ipam-legend .db-dot.ipam-static{background:#6b21a8}
+.db-ipam-legend .db-dot.ipam-reserved{background:#854d0e}
+.db-ipam-legend .db-dot.ipam-pool{background:#1e40af}
+.db-ipam-legend .db-dot.ipam-reservation{background:#115e59}
+.db-ipam-legend .db-dot.ipam-available{background:#475569}
+html.dark .db-ipam-legend .db-dot.ipam-static{background:#f3e8ff}
+html.dark .db-ipam-legend .db-dot.ipam-reserved{background:#fef3c7}
+html.dark .db-ipam-legend .db-dot.ipam-pool{background:#dbeafe}
+html.dark .db-ipam-legend .db-dot.ipam-reservation{background:#ccfbf1}
+html.dark .db-ipam-legend .db-dot.ipam-available{background:#e2e8f0}

@@ -34,6 +34,54 @@ async function checkDashboard(session) {
   const {page, context, address} = session;
   const before = await state(page);
   await checkNativeDashboard(session);
+  // Render fictional snapshots without saving them. Both dashboard summaries must
+  // agree with IPAM, including historical addresses that require review.
+  const addressSummaries = await page.evaluate(() => {
+    const original = appState;
+    const subnet = {id:'dashboard-address-test',name:'Fictional Network',kind:'network',
+      cidr:'192.0.2.0/28',gateway:'192.0.2.1',
+      dhcpPool:{mode:'custom',from:'192.0.2.2',to:'192.0.2.5'}};
+    const capture = (subnets,ipAllocations) => {
+      appState = {...original,devices:[],subnets,ipAllocations};
+      const root = document.createElement('div');
+      root.innerHTML = renderDashboardHTML();
+      const rows = [...root.querySelectorAll('.db-ipam-legend')].map(legend =>
+        Object.fromEntries([...legend.children].map(row =>
+          [row.querySelector('span:nth-child(2)').textContent,Number(row.querySelector('strong').textContent)])));
+      const percent = root.querySelector('.db-insights-4 [data-dashboard-sections="IPAM"] .db-stat-number')?.textContent;
+      const review = [...root.querySelectorAll('.db-card[data-dashboard-sections="IPAM"] .db-muted')]
+        .filter(note=>note.textContent.startsWith('Addresses Requiring Review:')).map(note=>note.textContent);
+      const restricted = document.createElement('div');
+      restricted.innerHTML = filterDashboardReadAccess(root.innerHTML,{Devices:true,IPAM:false,Racks:true});
+      return {rows,percent,review,restricted:restricted.querySelectorAll('.db-ipam-legend').length};
+    };
+    try {
+      const mixed = capture([subnet],{
+        '192.0.2.2':{status:'Assigned',staticInDhcpPoolConfirmed:true},
+        '192.0.2.3':{status:'DHCP Reservation'},
+        '192.0.2.5':{status:'Historical status'},
+        '192.0.2.6':{status:'Reserved'}
+      });
+      const {dhcpPool,...ordinary} = subnet;
+      const noPool = capture([ordinary],{'192.0.2.2':{status:'Assigned'}});
+      const unsupported = capture([{...ordinary,cidr:'192.0.2.0/31',gateway:''}],{});
+      const empty = capture([],{});
+      return {mixed,noPool,unsupported,empty};
+    } finally {appState = original;}
+  });
+  const checkSummary = (result,counts,percent,reviewCount) => {
+    assert.deepEqual(result.rows,[counts,counts]);
+    assert.equal(result.percent,percent);
+    assert.equal(result.restricted,0);
+    assert.equal(result.review.length,reviewCount);
+    for(const note of result.review) assert.match(note,/Addresses Requiring Review: 1\./);
+  };
+  checkSummary(addressSummaries.mixed,{'Static Address':1,Reserved:2,'DHCP Pool':1,'DHCP Reservation':1,Available:8},'29%',2);
+  checkSummary(addressSummaries.noPool,{'Static Address':1,Reserved:1,'DHCP Pool':0,'DHCP Reservation':0,Available:12},'14%',0);
+  const zeroCounts = {'Static Address':0,Reserved:0,'DHCP Pool':0,'DHCP Reservation':0,Available:0};
+  checkSummary(addressSummaries.unsupported,zeroCounts,'0%',0);
+  checkSummary(addressSummaries.empty,zeroCounts,'0%',0);
+  assert.deepEqual(await state(page),before);
   for (const [name, count] of [['Devices', 6], ['Subnets', 3], ['Racks', 3]]) {
     assert.ok(await page.getByRole('button', {name: `${name}: ${count}. Open section`, exact: true}).isVisible());
   }

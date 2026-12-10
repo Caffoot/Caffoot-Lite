@@ -51,6 +51,73 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def raw(self, value=None):
         return json.dumps(self.backup if value is None else value).encode()
 
+    def test_optional_network_details_import_and_sqlite_recovery(self):
+        # The historical import keeps optional details; it is not a new JSON export.
+        details = [{}, {'portCount': '10', 'legacyNote': 'Keep fictional detail'},
+                   {'poeSupport': 'all'}, {'portCount': '24', 'poeSupport': 'none'},
+                   {'poeSupport': 'some'},
+                   {'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8}]
+        self.backup['devices'] = [dict(id=f'switch-{index}', name=f'Fictional switch {index}',
+            type=device_type, mountType='Desktop', location='Office', primaryIp='',
+            typeDetails=copy.deepcopy(value))
+            for index, (device_type, value) in enumerate(
+                (kind, value) for kind in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') for value in details)]
+        self.backup['devices'] += [dict(id='import-host', name='Fictional import host', type='Server - Physical',
+            mountType='Desktop', location='Office', primaryIp='', status='Active',
+            typeDetails={'serverService_Hypervisor': True, 'hypervisorProduct': 'KVM'})]
+        self.backup['devices'] += [dict(id='virtual-'+kind, name='Fictional virtual '+kind, type=kind,
+            isVirtual=True, virtualHostId='import-host', virtualPlatform='KVM', status='Powered Off',
+            mountType='Not Applicable', location='Office', primaryIp='',
+            typeDetails={'legacyNote': 'Unrelated virtual detail', 'portCount': 10}) for kind in ('Router', 'Firewall')]
+        expected = [item['typeDetails'] for item in self.backup['devices']]
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(self.database)['devices']], expected)
+        # Exercise SQLite serialisation and a separate restored database, not just an in-memory copy.
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / 'inventory.sqlite3'
+            with closing(sqlite3.connect(destination)) as backup:
+                self.database.backup(backup)
+            with closing(sqlite3.connect(destination)) as restored:
+                initialise_database(restored)
+                self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+                self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(restored)['devices']], expected)
+
+    def test_legacy_import_rejects_new_reservation_intent_before_repair(self):
+        for key, value in [('dhcpReservation',True)]:
+            candidate=copy.deepcopy(self.backup);candidate['devices'][0][key]=value
+            with self.assertRaisesRegex(ValueError,'DHCP reservation'):
+                prepare_published_export_review(self.raw(candidate))
+        for record in ({'status':'DHCP Reservation'},{'status':'Assigned','staticInDhcpPoolConfirmed':True}):
+            candidate=copy.deepcopy(self.backup);candidate['ipAllocations']={'192.0.2.10':record}
+            with self.assertRaisesRegex(ValueError,'DHCP reservation'):
+                prepare_published_export_review(self.raw(candidate))
+        self.database.execute("INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?)",('192.0.2.10',json.dumps({'status':'DHCP Reservation'})))
+        self.database.commit()
+        before=list(self.database.iterdump())
+        drafts=ImportDrafts()
+        with self.assertRaises(ValueError):
+            identity,_=drafts.begin(self.database,self.raw(),**self.proofs)
+            drafts.confirm(self.database,identity,replacement_confirmed=True,**self.proofs)
+        self.assertEqual(list(self.database.iterdump()),before)
+
+    def test_legacy_replacement_preserves_confirmed_static_pool_claim(self):
+        from backend.ipam_saves import change_independent_allocation
+        network=dict(id='network',name='Office LAN',kind='network',purpose='LAN',
+                     cidr='10.64.0.0/24',gateway='10.64.0.1',dhcpPool={'mode':'all'})
+        change_ipam_subnet_and_vlan_records(self.database,self.owner,
+            [dict(collection='subnets',id='network',record=network,expected=None)],expected_vlans=[])
+        change_independent_allocation(self.database,self.owner,'10.64.0.100',
+            dict(status='Assigned',notes='Fictional static address'),
+            confirmation={'confirmed':True,'staticAcknowledged':True})
+        before=list(self.database.iterdump())
+        drafts=ImportDrafts()
+        with self.assertRaises(ValueError):
+            identity,_=drafts.begin(self.database,self.raw(),**self.proofs)
+            drafts.confirm(self.database,identity,replacement_confirmed=True,**self.proofs)
+        self.assertEqual(list(self.database.iterdump()),before)
+
     def test_import_format_and_integrity_gates(self):
         # Untrusted JSON must be rejected before a draft or database write is possible.
         malformed = [b'[]', b'{', b'{"devices":[],"devices":[]}', b'{"__proto__":{}}', b'{"x":NaN}']
@@ -91,10 +158,12 @@ class ImportAndRecoveryTests(unittest.TestCase):
             drafts.confirm(self.database, identity, replacement_confirmed=True,
                            **dict(self.proofs, csrf_header='0' * 64))
         accounts = self.database.execute('SELECT * FROM accounts').fetchall()
+        history = self.database.execute('SELECT * FROM inventory_change_history ORDER BY id').fetchall()
         self.assertTrue(drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs))
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['name'], 'Imported workstation')
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
         self.assertEqual(session_account(self.database, self.token), self.owner)
+        self.assertEqual(self.database.execute('SELECT * FROM inventory_change_history ORDER BY id LIMIT ?', (len(history),)).fetchall(), history)
         with self.assertRaises(ValueError):
             drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
         # A failed write must roll back every replacement, including the original inventory.
@@ -210,6 +279,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
         inventory = reconstruct_inventory(self.database)
         with self.assertRaises(ValueError):
             recover_sole_administrator(self.database, 'different username', 'New password')
+        history = self.database.execute('SELECT * FROM inventory_change_history ORDER BY id').fetchall()
         recover_sole_administrator(self.database, 'owner', 'New password')
         row = self.database.execute('SELECT id,password_hash,mfa_secret,mfa_confirmed FROM accounts').fetchone()
         self.assertEqual(row[0], self.owner)
@@ -218,3 +288,9 @@ class ImportAndRecoveryTests(unittest.TestCase):
         self.assertEqual(row[3], 0)
         self.assertIsNone(session_account(self.database, self.token))
         self.assertEqual(reconstruct_inventory(self.database)['devices'], inventory['devices'])
+
+        event=json.loads(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()[0])
+        self.assertEqual(event['actor'],'Local host operator')
+        self.assertNotIn('actorId',event)
+        self.assertEqual(event['changes'][0]['recordSubject']['id'],str(self.owner))
+        self.assertEqual(self.database.execute('SELECT * FROM inventory_change_history ORDER BY id LIMIT ?', (len(history),)).fetchall(),history)

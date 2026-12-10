@@ -2,15 +2,15 @@
 
 <!-- interface-template:settings/appearance-panel --><section class="settings-panel settings-appearance"><h3>Appearance</h3><p>Choose how Caffoot Lite looks on this device. Your selection is remembered in this browser.</p><div class="theme-options"><!-- /interface-template -->
 
-<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Online links open the v2.3.0 guides. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
+<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Online links open the v2.3.1 guides. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
 
 <!-- interface-template:settings/about-summary --><div><h3>Caffoot Lite</h3><strong>Infrastructure, Simplified.</strong><p>For HomeLabs and Small Teams</p><p>People, equipment and support work in one self-hosted application.</p></div></div><!-- /interface-template -->
 
 <!-- interface-template:settings/repository-link --><a href="https://github.com/Caffoot/Caffoot-Lite" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i> Official GitHub Repository <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
-<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/ec9c9239c90d2da2d09582842377778a1b088a02/docs/how-tos/features-and-instructions/v2.3.0/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> v2.3.0 User Guides <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
+<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> v2.3.1 User Guides <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
-<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/ec9c9239c90d2da2d09582842377778a1b088a02/docs/how-tos/features-and-instructions/v2.3.0/Installation.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> v2.3.0 Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
+<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/Installation.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> v2.3.1 Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
 <!-- interface-template:settings/releases-link --><a href="https://github.com/Caffoot/Caffoot-Lite/releases" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-tag" aria-hidden="true"></i> Release Notes <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
@@ -32,7 +32,7 @@
 <div class="settings-grid">
 <div class="settings-stack">
 <div class="card card-padded">
-<div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Database Backup Guide</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
+<div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Database Backup Guide</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
 <ol class="steps">
 <li><span class="step-index">01</span><div><strong>Locate Your Data Volume</strong><p>In Portainer, open the Caffoot Lite stack and check what is mounted at <code>/data</code>. A Compose volume may have a stack-name prefix. Do not assume the volume's name.</p></div></li>
@@ -71,7 +71,7 @@
 <div class="settings-grid">
 <div class="settings-stack">
 <div class="card card-padded">
-<div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-mail"></use></svg></span><div class="heading-fill"><h3>Outgoing Email Settings</h3><p class="sub">Configure an optional SMTP server for sending email.</p></div><span class="mini-tag" id="smtp-config-status">Not Configured</span></div>
+<div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-mail"></use></svg></span><div class="heading-fill"><h3>Outgoing Email Settings</h3><p class="sub">Configure an optional SMTP server for sending email.</p></div><span class="mini-tag" id="smtp-config-status">Not Configured</span></div>
 <div class="divider"></div>
 <form id="smtp-settings-form">
 <div class="mini-section">SMTP Server</div>
@@ -117,7 +117,7 @@
 </section>
 <section class="account-panel" data-section="maintenance" role="tabpanel">
 <div class="settings-grid settings-maintenance-grid">
-<div class="card card-padded"><div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory using Caffoot Lite's existing consistency rules.</p></div><span class="mini-tag" id="safety-status">Not Run</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button></div>
+<div class="card card-padded"><div class="card-head settings-badge-heading"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory using Caffoot Lite's existing consistency rules.</p></div><span class="mini-tag" id="safety-status">Not Run</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Maintenance Safeguards</h3><p class="sub">Administrator access and confirmations protect maintenance actions.</p></div></div><div class="divider"></div><p class="card-copy">Administrator permissions, confirmation steps and safety checks protect saved data.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing operational records and restoring default catalogues.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div><h3>Backups First</h3><p class="sub">Good backups make maintenance safer.</p></div></div><div class="divider"></div><button class="btn btn-outline full-button" data-action="select-settings-tab" data-tab="data" type="button">Review Backup Guidance</button></div>

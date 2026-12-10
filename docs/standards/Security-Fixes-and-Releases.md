@@ -16,7 +16,7 @@ Keep `main` as the only permanent stable branch. Each agreed application release
 
 *Example: one temporary development branch per release, merged only following approval. The issue numbers illustrate the planned v2.3.0 grouping.*
 
-For v2.3.0, retain the following agreed branch procedure. From v2.3.1 onwards follow the [eight-stage application release procedure](#application-release-procedure-from-v231-onwards) below.
+v2.3.0 followed the branch procedure below, retained as a historical reference. From v2.3.1 onwards follow the [eight-stage application release procedure](#application-release-procedure-from-v231-onwards) below.
 
 1. Open one consolidated draft pull request from the release branch into `main`. Record each feature's agreed design and acceptance in its existing GitHub issue.
 2. Complete each approved feature, related documentation and affected tests on the same branch. Commit and push coherent checkpoints. Reuse valid test results; do not repeat checks without a technical reason.
@@ -29,7 +29,7 @@ Approved standalone documentation-only changes may use temporary task branches, 
 
 ## Application Release Procedure From v2.3.1 Onwards
 
-This is the authoritative sequence for application releases from v2.3.1 onwards, implementing the mandatory repository-readiness rule in [AGENTS.md](../../AGENTS.md#development). Complete v2.3.0 using its already agreed procedure. The existing security-fix route, protected-main controls, publication safeguards and separate owner approvals remain in force. The legacy candidate-validation instructions below describe the existing verifier; the approved workflow, verifier and affected test changes must be reviewed and implemented before the next release's readiness gate. Do not weaken strict publication checks.
+This is the authoritative sequence for application releases from v2.3.1 onwards, implementing the mandatory repository-readiness rule in [AGENTS.md](../../AGENTS.md#development). The existing security-fix route, protected-main controls, publication safeguards and separate owner approvals remain in force. The shared verifier supports central development status and prepared public installation examples from v2.3.1 onwards. Do not weaken strict publication checks.
 
 ### 1. Repository Preparation
 
@@ -61,7 +61,7 @@ Complete the repository setup before any application development begins.
 
 - Dave prepares the website from the accepted documentation and audits the whole site for accuracy, simplicity and consistency. Remove unnecessary duplication, redundant navigation and unnecessary version labels. Retain meaningful version identifiers, approved design, URLs, accessibility and privacy behaviour.
 - Alan technically reviews the consolidated offline preview. Steve reviews it using the established [Safari preview procedure](../../website/README.md#safari-website-preview): one ZIP download link, one complete copyable Terminal command and one Safari URL.
-- Steve accepts the website. For the localhost Safari preview, serve only prepared website files on `127.0.0.1` with analytics disabled. Keep normal production indexing configuration; do not add temporary `noindex` directives or a disallow-all `robots.txt`. Include any needed renderer or verifier changes in the reviewed v2.3.1 readiness work. Never expose or deploy the preview. Production indexing checks and separate deployment approval still apply.
+- Steve accepts the website. For the localhost Safari preview, serve only prepared website files on `127.0.0.1`. Keep analytics disabled in public GitHub source. A privately prepared localhost preview may retain the verified production analytics configuration and matching privacy wording; verify that choosing Allow Analytics on localhost sends no analytics requests. The existing HTTPS and production-hostname safeguards still apply. Keep normal production indexing configuration; do not add temporary `noindex` directives or a disallow-all `robots.txt`. Include any needed renderer or verifier changes in the reviewed v2.3.1 readiness work. Never expose or deploy the preview. Production indexing checks and separate deployment approval still apply.
 
 ### 5. Final Repository Verification
 
@@ -80,7 +80,7 @@ Complete the repository setup before any application development begins.
 
 ### 7. Website Deployment
 
-- Steve approves website deployment. Deploy the accepted website following [website/README.md](../../website/README.md#publishing-updates). Restore approved production analytics settings and matching privacy wording only after separate analytics authorisation.
+- Steve approves website deployment. Deploy the accepted website following [website/README.md](../../website/README.md#publishing-updates). Carry forward the verified and separately authorised production analytics configuration and matching privacy wording from private preparation through staging. Do not disable and re-enable an already approved configuration solely for deployment. New activation requires separate approval; verify live analytics after deployment.
 - Verify live pages, installation instructions, links, historical redirects and analytics as applicable. Confirm the existing security and privacy safeguards remain intact.
 
 ### 8. Release Completion
@@ -127,11 +127,11 @@ Once those checks pass, GitHub creates the new tag at the **exact tested commit*
 
 Website publication, production deployment and any security-advisory disclosure remain separate decisions.
 
-During development, `python3 scripts/verify_release.py` can validate candidate files without granting publication rights. After finalisation it checks the prepared release files. Candidate validation uses the target version rather than completed milestone-specific procedures. The normal `release-documentation` job uses the shared verifier, including both legacy-guide byte-equality checks.
+During development, `python3 scripts/verify_release.py` can validate candidate files without granting publication rights. After finalisation it checks the prepared release files. From v2.3.1, development verification reads the target, published baseline and availability gate from Development Status, checks the prepared public installation methods and preserves the separate source-build/private acceptance path. Earlier candidate fixtures retain their original checks. The normal `release-documentation` job uses the shared verifier, including both legacy-guide byte-equality checks.
 
 **Historical example:** `python3 scripts/verify_release.py --version v2.2.1` was the strict check for v2.2.1. Its accepted handover is [the v2.2.1 release testing record](../historical/development-handovers/v2.2.1.md). Neither v2.2 nor v2.2.1 evidence verifies v2.2.2.
 
-**For each next release:** After separate approval of the exact final revision and the required acceptance gates, run the strict preflight with `--version` set to the agreed target version. Prepare the intended public tag in the root and permanent-guide Portainer examples, with availability conditional on successful publication. Reconcile final instructions and notices, and archive the completed handover under the version-specific historical path. Mark it historical and record `Release acceptance: complete` only after actual owner acceptance. Reconcile active handover links. Report pending gates rather than declaring completion.
+**For each next release:** After separate approval of the exact final revision and the required acceptance gates, run the strict preflight with `--version` set to the agreed target version. Verify the already prepared intended public tag in all three installation methods and matching root and permanent-guide Portainer examples, with availability conditional on successful publication. Reconcile final instructions and notices, and archive the completed handover under the version-specific historical path. Mark it historical and record `Release acceptance: complete` only after actual owner acceptance. Reconcile active handover links. Report pending gates rather than declaring completion.
 
 The public image need not exist before the workflow that creates it. The unchanged workflow builds/pushes the exact tested revision, verifies AMD64/ARM64 and anonymous access, then publishes the GitHub Release. Public installation directions and announcements wait for successful verification and their separate approvals.
 
@@ -139,7 +139,7 @@ The publication workflow still enforces its separate owner-only protected-main/m
 
 ### Mandatory Publication Notice, Link And Version Scan
 
-During release preparation, inventory and prepare the final wording after verified native, upgrade and recovery evidence. Keep truthful candidate notices until the owner authorises finalisation after the required offline website preparation and independent audit. Recheck affected acceptance/audit evidence after final changes. Record the inventory, exceptions and exact final-head results in the agreed issue and release PR; obtain independent review and separate owner acceptance. Unresolved notices or links block release.
+During release preparation, inventory and prepare the final wording after verified native, upgrade and recovery evidence. Keep the central development boundary truthful until Steve authorises finalisation after the required offline website preparation and independent audit. Recheck affected acceptance/audit evidence after final changes. Record the inventory, exceptions and exact final-head results in the agreed issue and release PR; obtain independent review and separate owner acceptance. Unresolved notices or links block release.
 
 Explicit `--version` preflight for v2.2 and later runs `check_publication_notices` automatically. The existing publishing workflow uses that preflight without a workflow change. A successful explicit CLI run lists every scanned surface so its output can be retained as release evidence. The v2.2.1 inventory has 73 surfaces:
 
@@ -152,9 +152,9 @@ The scan rejects unreleased, private/isolated-review and release/review-candidat
 
 Exceptions are deliberate: older release notes/archives/tags, dated milestone evidence and screenshot provenance are not active release claims; original compatibility labels and retained HTML anchors/image addresses may contain old draft wording. Ordinary product actions such as **Save as Draft**, email-template drafts and cancelled form drafts remain valid. Historical v2.1 installation access stays prominent in root installation during and after finalisation. External availability and exact immutable content still require separate verification; local link checks do not prove public image access or owner acceptance.
 
-Read-only candidate checks require truthful unreleased notices, the approved private image reference and versioned examples. Preserve the compatibility indexes, section anchors and earlier installation, Portainer and release-note records.
+From v2.3.1, read-only development checks require the central truthful target/baseline status and availability gate, target public-image examples for Portainer, Docker Compose and Docker CLI, and separate source-build configuration. The development boundary cannot pass explicit-version publication preflight. Earlier candidate checks retain their unreleased notices and private image reference. Preserve the compatibility indexes, section anchors and earlier installation, Portainer and release-note records.
 
-The coordinated v2.2.2 switch retained exactly one active root Portainer stack, with an identical permanent-guide copy and the previous v2.2.1 stack and installation guide in the archive. For a future candidate, commit the reviewed guide content before pinning its Help links in `interface/application.js`, `interface/screens/settings.html` and `interface/screens/my-account.html` to that same immutable guide revision. Reconcile both About version displays and their unreleased notices. Preserve the published v2.2.1 image and its pinned Help snapshot.
+The coordinated v2.2.2 switch retained exactly one active root Portainer stack, with an identical permanent-guide copy and the previous v2.2.1 stack and installation guide in the archive. For a future candidate, commit the reviewed guide content before pinning its Help links in `interface/application.js`, `interface/screens/settings.html` and `interface/screens/my-account.html` to that same immutable guide revision. Reconcile both About version displays with the target; keep development status in the central record. Preserve the published v2.2.1 image and its pinned Help snapshot.
 
 The current [release verifier](../../scripts/verify_release.py) checks the time-zone setting in the Portainer stack and in the versioned candidate Compose example. The approved editable `TZ: "Europe/London"` example is accepted for v2.2.2 and later Portainer stacks and candidate Compose examples, provided the value is a valid IANA time zone. The earlier published v2.2.1 Portainer exception remains unchanged. Missing or invalid time zones still fail preflight. A documentation ZIP is not a passing preflight.
 

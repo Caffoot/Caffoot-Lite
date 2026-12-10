@@ -189,3 +189,10 @@
 @media(max-width:1150px){.settings-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.settings-stack{gap:13px}.card-padded{padding:17px}.header{align-items:center}.settings-grid{gap:13px}}
 @media(max-width:510px){.smtp-fields{grid-template-columns:1fr}.danger-panel{flex-wrap:wrap}.danger-button{width:100%}.command{flex-direction:column}.command button{align-self:flex-end}.card-head{flex-wrap:wrap}.mini-tag{margin-left:52px}}
+
+/* Let these three Settings cards place their status under the heading on mobile. */
+@media(max-width:510px){
+  .settings-grid .settings-badge-heading{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .settings-badge-heading>.heading-fill{grid-column:2;min-width:0}
+  .settings-badge-heading>.mini-tag{grid-column:2;justify-self:start;margin-left:0;white-space:normal;max-width:100%}
+}

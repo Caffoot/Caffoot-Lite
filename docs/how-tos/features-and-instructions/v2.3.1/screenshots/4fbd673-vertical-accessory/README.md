@@ -1,0 +1,3 @@
+# Vertical Accessory Capture
+
+[`573-add-vertical-accessory-light-1440.png`](573-add-vertical-accessory-light-1440.png) was captured at [`4fbd673`](https://github.com/Caffoot/Caffoot-Lite/commit/4fbd6739a3654326c1c0a0de33c9eb243a0a3ca6) on 10 December 2026. It shows a fictional unsaved PDU accessory in a disposable local instance, using Chromium 151.0.7922.34 and Playwright 1.62.1 at 1440 × 950 in Light Mode. This is a viewport capture for documentation, not native Safari, Raspberry Pi or release acceptance. The earlier elevation and Device Location screenshots still depict the separate tracked PDU Device.

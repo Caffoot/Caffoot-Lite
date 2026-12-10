@@ -4,7 +4,7 @@ Caffoot Lite is released under the [MIT licence](../../LICENSE). This page expla
 
 ## Application Runtime
 
-The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named.
+The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named. The v2.3.1 examples use the intended tag; that does not establish a published image, runtime versions or package inventory.
 
 The published Caffoot Lite v2.2.2 image was built from [`c5ee2656fdccd849033e2f9be1a07ad2d90cabcd`](https://github.com/Caffoot/Caffoot-Lite/commit/c5ee2656fdccd849033e2f9be1a07ad2d90cabcd) in [Publish Release #561](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47376259070). Its [image index](https://github.com/Caffoot/Caffoot-Lite/pkgs/container/caffoot-lite) is `sha256:09f764f532fedc0e276b944b26c62384bb62a2068ded7dae9b63a13440774130`. Both AMD64 and ARM64 were published, and unauthenticated registry manifest access was verified.
 
@@ -55,7 +55,7 @@ The Font Awesome and Inter requests go to external browser resource providers. T
 
 ## Installation And Optional Services
 
-Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For v2.3.0, follow the [installation guide](../how-tos/features-and-instructions/v2.3.0/Installation.md) after verifying the release image is available for your host. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
+Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For v2.3.1, follow the [installation guide](../how-tos/features-and-instructions/v2.3.1/Installation.md) after verifying the release image is available for your host. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
 
 An administrator may configure an external SMTP mail service for verification, account security messages and Service Desk notifications. The application uses Python's standard-library SMTP and TLS support, not an installed third-party mail package. The selected mail service has its own configuration, version and terms.
 

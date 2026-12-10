@@ -22,12 +22,80 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.waitForFunction(() => document.getElementById('staff-form-feedback').textContent.includes('passwords do not match'));
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
   await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-username').fill('  AdMiN  ');
+  await form.locator('button[type="submit"]').click();
+  const usernameError=page.locator('#staff-username-error');
+  await usernameError.waitFor();
+  assert.equal(await usernameError.innerText(),'This name is reserved. Please choose another.');
+  assert.equal(await page.locator('#staff-form-first-name').inputValue(),'Morgan');
+  assert.equal(await page.locator('#staff-form-initial-password').inputValue(),'');
+  assert.equal(await page.locator('#staff-form-confirm-initial-password').inputValue(),'');
+  assert.equal(await page.locator('#staff-form-username').getAttribute('aria-invalid'),'true');
+  assert.ok(await page.locator('#staff-form-username').evaluate(input=>input===document.activeElement));
+  // A server rejection uses the same correction path if client checking is bypassed.
+  await page.locator('#staff-form-username').fill('morgan');
+  assert.ok(await usernameError.isHidden());
+  await page.locator('#staff-form-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
+  await page.route('**/api/staff-members', async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const data=route.request().postDataJSON();data.login.username='system';
+    await route.continue({postData:JSON.stringify(data)});
+  });
+  await form.locator('button[type="submit"]').click();
+  await usernameError.waitFor();
+  assert.equal(await usernameError.innerText(),'This name is reserved. Please choose another.');
+  assert.equal(await page.locator('#staff-form-first-name').inputValue(),'Morgan');
+  assert.equal(await page.locator('#staff-form-initial-password').inputValue(),'');
+  await page.unroute('**/api/staff-members');
+  await page.locator('#staff-form-username').fill('morgan');
+  await page.locator('#staff-form-initial-password').fill('Fictional staff password');
+  await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
   await form.locator('button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
   const response = await context.request.get(address + '/api/staff-members?query=Morgan');
   assert.equal(response.status(), 200, await response.text());
   const saved = (await response.json()).staffMembers.find(item => item.firstName === 'Morgan' && item.lastName === 'Reed');
   assert.ok(saved?.accountId);
+  // Use the same upload validation, with a fictional profile image in the disposable fixture.
+  python(`import sqlite3,sys,base64
+from backend.profiles import save_profile_photo
+with sqlite3.connect(sys.argv[1]) as db:
+    save_profile_photo(db,int(sys.argv[2]),'image/png',base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGOUbKpgYGBgYGBgYoABBAsAHi0BGYjmHPwAAAAASUVORK5CYII='))
+`, [require('node:path').join(tmp,'inventory.sqlite3'),String(saved.accountId)]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('staff'));
+  const staffRow=page.locator('[data-staff-id="'+saved.id+'"]');
+  await staffRow.locator('img[data-context-profile-photo].loaded').waitFor();
+  assert.equal(await staffRow.locator('img').getAttribute('alt'),'');
+  assert.match(await staffRow.innerText(),/Morgan Reed/);
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:950});
+      await staffRow.locator('img.loaded').waitFor();
+      const avatar=staffRow.locator('.context-profile-avatar');
+      assert.deepEqual(await avatar.evaluate(el=>[getComputedStyle(el).width,getComputedStyle(el).height]),['37px','37px']);
+      const size=await avatar.boundingBox();
+      // Browser transforms can introduce tiny fractional differences in rendered bounds.
+      assert.ok(Math.abs(size.width-37)<0.1 && Math.abs(size.height-37)<0.1,JSON.stringify(size));
+      // Check long and missing-name labels in the real cell without saving invented Staff data.
+      const nameFits=await staffRow.locator('.directory-record-name').evaluate(el=>{
+        const original=el.textContent;
+        try{
+          return ['Fictional Long Staff Member Name','Name Not Recorded'].every(name=>{
+            el.textContent=name;
+            return el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
+              el.getBoundingClientRect().right<=el.closest('.who').getBoundingClientRect().right+1;
+          });
+        }finally{el.textContent=original;}
+      });
+      assert.ok(nameFits,'Staff name clipped in '+theme+' at '+width);
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await staffRow.getByRole('button',{name:'View Details'}).click();
   await page.locator('[data-staff-action="staff-edit"]').click();
   await page.locator('#staff-form-job-title').fill('Unsaved engineer');
   // A genuine concurrent change must keep the unsaved form and offer an explicit refresh.
@@ -78,6 +146,11 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('staff'));
+  const former=page.locator('[data-staff-id="'+saved.id+'"]');
+  await former.waitFor();
+  assert.equal(await former.locator('img[data-context-profile-photo]').count(),0);
+  assert.equal(await former.locator('.context-profile-avatar').innerText(),'M');
+  assert.equal((await context.request.get(address+'/api/staff-members/'+saved.id+'/photo')).status(),404);
   await page.locator('[data-staff-action="staff-details"][data-id="' + saved.id + '"]').click();
   const heading = page.locator("#main-content .section-heading");
   await heading.waitFor({state:'visible'});

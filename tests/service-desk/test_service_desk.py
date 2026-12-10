@@ -20,6 +20,10 @@ from backend.device_handovers import device_handover_context, reassign_device
 from backend.device_saves import create_device
 from backend.http_security import COOKIE_NAME
 from backend.mfa import code_at
+from backend.profiles import save_profile_photo, read_profile_photo, remove_profile_photo
+from backend.device_assignments import read_assignments
+from backend.stock_intake import receive_stock, stock_item, update_stock_readiness
+from backend.stock_circulation import issue_stock
 from backend.request_auth import csrf_for_session
 from backend.roles import confirm_role_change, preview_role_change
 from backend.schema import initialise_database
@@ -31,7 +35,7 @@ from backend.service_desk_reads import acknowledge_conversation, conversation_re
 from backend.service_desk_reporting import read_service_desk_report, save_report_period
 from backend.server import Handler
 from backend.sessions import _digest, login_session
-from backend.staff_directory import save_department, save_staff_member
+from backend.staff_directory import save_department, save_staff_member, read_staff_member
 from uuid import uuid4
 from enabled_inventory import enable_inventory_features
 
@@ -330,6 +334,133 @@ class ServiceDeskTests(unittest.TestCase):
         with closing(sqlite3.connect(filename)) as db:
             self.assertEqual(db.execute('SELECT * FROM service_desk_message_reads ORDER BY account_id,message_id').fetchall(), before)
         self.assertEqual(unread(), {})
+
+    def test_contextual_photo_routes_preserve_identity_and_audience(self):
+        employee_image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGOUbKpgYGBgYGBgYoABBAsAHi0BGYjmHPwAAAAASUVORK5CYII=')
+        owner_image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGPc4i3JwMDAwMDAxAADCBYAH7MBHuT2+zkAAAAASUVORK5CYII=')
+        save_profile_photo(self.database, self.employee, 'image/png', employee_image)
+        save_profile_photo(self.database, self.owner, 'image/png', owner_image)
+        employee_token = login_session(self.database, 'morgan', 'Fictional staff password')
+        reader, reader_token = self.create_it_reader()
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Staff Members','read')", (reader,))
+        self.database.commit()
+        staff_id = self.database.execute('SELECT id FROM staff_members WHERE account_id=?', (self.employee,)).fetchone()[0]
+        duplicate = save_staff_member(self.database, self.owner, self.token,
+                                      dict(firstName='Morgan', lastName='Reed'))
+        ticket = self.write(self.employee, 'personal', self.payload)['id']
+        other = self.write(self.owner, 'it', dict(self.payload, subject='Technician-created ticket'))['id']
+        reply = self.write(self.employee, 'personal', {'body': 'Employee reply'}, ticket_id=ticket, action='messages')['id']
+        private = self.write(self.owner, 'it', {'body': 'Internal note'}, ticket_id=ticket, action='messages')['id']
+        public = self.write(self.owner, 'it', {'body': 'Visible reply', 'employeeVisible': True},
+                            ticket_id=ticket, action='messages')['id']
+        foreign = self.write(self.owner, 'it', {'body': 'Other ticket reply', 'employeeVisible': True},
+                             ticket_id=other, action='messages')['id']
+        # These two identities differ: the ticket's employee is not its creator.
+        detail = read_ticket(self.database, self.owner, 'it', other)
+        self.assertNotEqual(detail['author'], detail['employee'])
+        self.assertTrue(detail['creatorHasPhoto'])
+        with self.assertRaises(PermissionError):
+            read_profile_photo(self.database, self.employee, self.owner)
+        path = self.start_http()
+        staff_url = f'/api/staff-members/{staff_id}/photo'
+        person_url = f'/api/service-desk/personal/tickets/{ticket}'
+        it_url = f'/api/service-desk/it/tickets/{ticket}'
+        for url, token, expected in [
+            (staff_url, reader_token, employee_image),
+            (person_url+'/creatorphoto', employee_token, employee_image),
+            (it_url+'/creatorphoto', reader_token, employee_image),
+            (f'/api/service-desk/it/tickets/{other}/creatorphoto', reader_token, owner_image),
+            (person_url+f'/messagephoto/{public}', employee_token, owner_image),
+            (it_url+f'/messagephoto/{private}', reader_token, owner_image),
+        ]:
+            status, body, headers = self.request(url, token)
+            self.assertEqual((status, body), (200, expected))
+            self.assertEqual(headers['Content-Type'], 'image/png')
+            self.assertEqual(headers['Cache-Control'], 'private, no-store')
+            self.assertEqual(headers['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(self.request(staff_url, employee_token)[0], 403)
+        self.assertEqual(self.request(staff_url, employee_token, headers={'Cookie':''})[0], 401)
+        self.assertEqual(self.request(staff_url, reader_token, headers={'Sec-Fetch-Site':'cross-site'})[0], 403)
+        self.assertEqual(self.request(f'/api/staff-members/{duplicate["id"]}/photo', reader_token)[0], 404)
+        self.assertEqual(self.request(person_url+f'/messagephoto/{private}', employee_token)[0], 404)
+        self.assertEqual(self.request(person_url+f'/messagephoto/{foreign}', employee_token)[0], 404)
+        self.assertEqual(self.request(person_url+'/creatorphoto/1', employee_token)[0], 404)
+        self.assertEqual(self.request(it_url+'/creatorphoto', employee_token)[0], 403)
+        self.assertEqual(self.request(it_url+'/creatorphoto', reader_token, payload={})[0], 404)
+        visible = json.loads(self.request(person_url+'/messages', employee_token)[1])
+        self.assertEqual([m['id'] for m in visible['messages']], [reply, public])
+        self.assertTrue(visible['messages'][0]['hasPhoto'])
+        self.assertNotIn('actorId', visible['messages'][0])
+        directory = json.loads(self.request('/api/staff-members/'+staff_id, reader_token)[1])['staffMember']
+        self.assertTrue(directory['hasPhoto'])
+        self.assertNotIn('accountId', directory)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute('PRAGMA foreign_keys=ON')
+            save_profile_photo(db, self.employee, 'image/png', owner_image)
+            self.assertEqual(self.request(staff_url, reader_token)[:2], (200, owner_image))
+            remove_profile_photo(db, self.employee)
+            self.assertEqual(self.request(it_url+'/creatorphoto', reader_token)[0], 404)
+            save_profile_photo(db, self.employee, 'image/png', employee_image)
+            self.transfer_laptop(db)
+            self.assertEqual(self.request(person_url+'/creatorphoto', employee_token)[0], 404)
+            self.assertEqual(self.request(person_url+f'/messagephoto/{public}', employee_token)[0], 404)
+            # Leaving the company keeps the saved author label but not the photograph.
+            revision = read_staff_member(db, self.owner, staff_id)['revision']
+            record = save_staff_member(db, self.owner, self.token, {'active':False,'revision':revision},
+                staff_id=staff_id)
+            self.assertFalse(record['active'])
+            self.assertEqual(self.request(staff_url, reader_token)[0], 404)
+            self.assertEqual(self.request(it_url+'/creatorphoto', reader_token)[0], 404)
+            detail = json.loads(self.request(it_url, reader_token)[1])
+            self.assertFalse(detail['creatorHasPhoto'])
+            self.assertEqual(detail['author'], 'morgan')
+            self.assertNotIn('createdById', detail)
+            self.assertEqual(self.request(it_url+f'/messagephoto/{reply}', reader_token)[0], 404)
+            self.assertEqual(self.request(it_url+f'/messagephoto/{public}', reader_token)[:2], (200, owner_image))
+            db.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'")
+            db.commit()
+            self.assertEqual(self.request(it_url+f'/messagephoto/{public}', reader_token)[0], 404)
+
+    def test_asset_ticket_type_and_original_issue_category(self):
+        self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='it_assets'")
+        self.database.commit()
+        staff = self.database.execute('SELECT id FROM staff_members WHERE account_id=?', (self.employee,)).fetchone()[0]
+        today = datetime.now(timezone.utc).date().isoformat()
+        for tracking, category in [('quantity', 'Keyboard'), ('individual', 'Mouse')]:
+            individual = tracking == 'individual'
+            receipt = receive_stock(self.database, self.owner, self.token,
+                dict(operationId=uuid4().hex, item=dict(category=category, trackingMode=tracking,
+                     manufacturer='Fictional', model='Fictional '+category, sharedSpecifications={}),
+                     quantity=1 if individual else 3, readyQuantity=0 if individual else 3,
+                     receivedOn=today, checks=dict(itemsChecked=True, conditionChecked=True),
+                     **({'serialNumber':'TYPE-TEST-1'} if individual else {})))
+            item = stock_item(self.database, receipt['stockItemId'])
+            unit = item['units'][0]['id'] if individual else None
+            if individual:
+                update_stock_readiness(self.database, self.owner, self.token,
+                    dict(operationId=uuid4().hex, stockItemId=item['id'], version=item['version'],
+                         readyQuantity=1, readyUnitIds=[unit], minimumStockLevel=None,
+                         checks=dict(itemsChecked=True, conditionChecked=True), reason='Checked'))
+                item = stock_item(self.database, item['id'])
+            issue_stock(self.database, self.owner, self.token,
+                dict(operationId=uuid4().hex, stockItemId=item['id'], version=item['version'],
+                     quantity=1 if individual else 2, recipientKind='staff', recipientId=staff,
+                     issuedOn=today, note='Issued', **({'stockUnitIds':[unit]} if individual else {})))
+            issue_key = 'stockUnitId' if individual else 'stockItemId'
+            issue_identity = unit if individual else item['id']
+            issue = next(x for x in read_assignments(self.database, self.owner, staff_id=staff)['assetCurrent']
+                         if x[issue_key] == issue_identity)
+            self.assertEqual(issue['specification']['category'], category)
+            self.assertEqual(issue['outstanding'], 1 if individual else 2)
+            payload = dict(self.payload, equipmentKind='stockUnit' if individual else 'stockItem',
+                           equipmentId=unit if individual else item['id'], stockIssueId=issue['id'],
+                           subject='Fictional '+category+' fault')
+            ticket = self.write(self.employee, 'personal', payload)['id']
+            for actor, scope in [(self.employee,'personal'), (self.owner,'it')]:
+                self.assertEqual(read_ticket(self.database, actor, scope, ticket)['equipmentType'], category)
+        device = self.write(self.employee, 'personal', self.payload)['id']
+        self.assertEqual(read_ticket(self.database, self.employee, 'personal', device)['equipmentType'], 'Laptop')
+        self.assertNotIn('equipmentType', read_ticket(self.database, self.owner, 'it', device))
 
     def test_http_attachment_download_headers_and_current_audience(self):
         employee_token = login_session(self.database, 'morgan', 'Fictional staff password')

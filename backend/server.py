@@ -1,5 +1,6 @@
 """Caffoot Lite HTTPS routes for accounts, shared inventory and protected resources."""
 import json
+import logging
 import re
 import secrets
 import os
@@ -13,12 +14,13 @@ from urllib.parse import urlsplit, parse_qs, quote
 
 from .device_saves import UNCHANGED_SUPPLIER, DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
 from .ipam_linking import link_device_to_ipam, unique_link_fields
+from .dhcp_claims import reviewed_pool_rows
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
 from .settings_saves import save_inventory_setting
-from .inventory import ProtectedDeviceConflict
+from .inventory import ProtectedDeviceConflict, reconstruct_inventory
 from .inventory_projection import project_inventory_response
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
 from .equipment_suppliers import assign_equipment_supplier, read_supplier_choices
@@ -40,7 +42,7 @@ from .device_catalogue import change_device_catalogue
 from .reset_inventory import reset_inventory
 from .service_desk import (read_ticket, read_ticket_assignment_choices, read_ticket_attachment,
                            read_ticket_categories, read_ticket_equipment_choices, read_ticket_list,
-                           read_ticket_software_choices, require_ticket, save_ticket_request)
+                           read_ticket_software_choices, read_ticket_photo, require_ticket, save_ticket_request)
 from .service_desk_access import linked_ticket_staff, ticket_scope_filter
 from .service_desk_reads import (acknowledge_conversation, conversation_read_proof,
                                  read_unread_counts)
@@ -50,7 +52,7 @@ from .service_desk_settings import read_service_desk_settings, save_service_desk
 from .service_desk_reporting import read_service_desk_report, save_report_period
 from .service_desk_attachments import MAX_RETAINED_TICKET_BYTES, validate_ticket_attachments
 from .ipam_repair import apply_ipam_repairs
-from .audit_events import record_actor_event
+from .audit_events import record_actor_event, record_credential_observation
 from .account_email import (MAIL_REQUESTS, REQUEST_MESSAGE, issue_email_proof,
                             confirm_email_proof, queue_email, security_recipients,
                             notify_security_change, record_blocked_sign_in,
@@ -59,7 +61,7 @@ from .profiles import (read_profile, save_profile, read_profile_photo,
                        save_profile_photo, remove_profile_photo, reconcile_saved_staff_profiles,
                        StaleProfileEdit, MAX_PHOTO_BYTES)
 from .schema import initialise_database as migrate_database
-from .accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
+from .accounts import ReservedAccountName, bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
 from .authentication import MFACodeRequired, MFAEnrolmentRequired
 from .account_security import (begin_mfa_enrolment, complete_mfa_enrolment,
                                start_required_mfa_enrolment, confirm_required_mfa_enrolment, remove_own_mfa)
@@ -90,7 +92,7 @@ from .device_assignments import (assignment_recipients, assignment_device_choice
 from .equipment_associations import read_equipment_associations, add_associated_equipment
 from .device_handovers import reassign_device
 from .staff_directory import (require_directory_access, list_directory,
-                               read_staff_member, read_department,
+                               read_staff_member, read_staff_photo, read_department,
                                save_staff_member, save_department, unique_directory_fields,
                                DuplicateStaffLoginUsername, StaleStaffEdit,
                                list_staff_department_choices)
@@ -203,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk"):
             self.handle_feature_settings()
             return
-        if self.path in ("/interface/sign-in.js", "/interface/styles/sign-in.css",
+        if self.path in ("/interface/account-names.js", "/interface/sign-in.js", "/interface/styles/sign-in.css",
                          "/interface/styles/sign-in-controls.css"):
             path = INTERFACE_FILES[self.path]
             body = path.read_bytes()
@@ -618,7 +620,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/devices/edit/save", "/api/devices/create",
                          "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
-                         "/api/ipam/subnets/save", "/api/ipam/subnets/delete",
+                         "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
                          "/api/inventory/record/delete", "/api/inventory/settings/save",
                          "/api/inventory/device-catalogue/change", "/api/inventory/reset",
@@ -695,6 +697,11 @@ class Handler(BaseHTTPRequestHandler):
             peer, username = self.client_address[0], payload["username"]
             feedback = sign_in_throttle_feedback(peer, username)
             if feedback is not None:
+                try:
+                    with connect() as connection:
+                        record_blocked_sign_in(connection, peer, username, operation='required_mfa_blocked')
+                except sqlite3.Error:
+                    logging.getLogger(__name__).warning('Credential audit observation could not be stored')
                 self.respond(401, feedback)
                 return
             with connect() as connection:
@@ -715,8 +722,13 @@ class Handler(BaseHTTPRequestHandler):
                 except (PermissionError, ValueError):
                     THROTTLE.failed(peer, username)
                     feedback = sign_in_throttle_feedback(peer, username)
+                    if feedback is not None:
+                        record_blocked_sign_in(connection, peer, username, operation='required_mfa_blocked')
                     self.respond(401, feedback if feedback is not None else
                                  {"error": "invalid credentials or MFA request"})
+                    return
+                except sqlite3.Error:
+                    self.respond(503, {'error': 'database unavailable'})
                     return
             THROTTLE.succeeded(peer, username)
             notify_security_change(smtp_config_path(DB_PATH), recipients, database_path=DB_PATH)
@@ -731,6 +743,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != "/api/setup" and not THROTTLE.allowed(
                 self.client_address[0], payload["username"]
             ):
+                try:
+                    with connect() as connection:
+                        record_blocked_sign_in(connection, self.client_address[0], payload['username'], operation='setup_blocked')
+                except sqlite3.Error:
+                    logging.getLogger(__name__).warning('Credential audit observation could not be stored')
                 self.respond(400, {"error": "Invalid administrator credentials"})
                 return
             with connect() as connection:
@@ -749,6 +766,9 @@ class Handler(BaseHTTPRequestHandler):
                         ).fetchone()
                         if row is None or not verify_password(payload["password"], row[1]):
                             THROTTLE.failed(self.client_address[0], payload["username"])
+                            record_credential_observation(connection, 'setup_password_failed')
+                            if not THROTTLE.allowed(self.client_address[0], payload['username']):
+                                record_blocked_sign_in(connection, self.client_address[0], payload['username'], operation='setup_blocked')
                             raise ValueError("Invalid administrator credentials")
                         if self.path == "/api/setup/mfa-secret":
                             pending = connection.execute("SELECT mfa_secret FROM accounts WHERE id=? AND mfa_confirmed=0", (row[0],)).fetchone()
@@ -762,6 +782,8 @@ class Handler(BaseHTTPRequestHandler):
                                 confirm_admin_mfa(connection, row[0], payload.get("mfa_code"))
                             except ValueError:
                                 THROTTLE.failed(self.client_address[0], payload["username"])
+                                if not THROTTLE.allowed(self.client_address[0], payload['username']):
+                                    record_blocked_sign_in(connection, self.client_address[0], payload['username'], operation='setup_blocked')
                                 raise
                             THROTTLE.succeeded(self.client_address[0], payload["username"])
                             self.respond(200, {"status": "mfa enrolled"})
@@ -769,6 +791,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(400, {"error": str(exc)})
                 except sqlite3.IntegrityError:
                     self.respond(400, {"error": "administrator already exists"})
+                except sqlite3.Error:
+                    self.respond(503, {'error': 'database unavailable'})
             return
         try:
             with connect() as connection:
@@ -784,6 +808,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         except PasswordChangeRequired as exc:
             self.respond(200, {"status": "password change required", "proof": exc.proof})
+            return
+        except sqlite3.Error:
+            self.respond(503, {'error': 'database unavailable'})
             return
         if token is None:
             feedback = sign_in_throttle_feedback(self.client_address[0], payload["username"])
@@ -984,9 +1011,9 @@ class Handler(BaseHTTPRequestHandler):
                 or (collection not in ('tickets', 'report') and not reading)
                 or (collection == 'report' and scope != 'it')
                 or (collection == 'software' and scope == 'it')
-                or (reading and resource not in (None, 'messages', 'history', 'attachments', 'technicians'))
+                or (reading and resource not in (None, 'messages', 'history', 'attachments', 'technicians', 'creatorphoto', 'messagephoto'))
                 or (resource == 'technicians' and scope != 'it')
-                or (reading and bool(child_id) != (resource == 'attachments'))
+                or (reading and bool(child_id) != (resource in ('attachments', 'messagephoto')))
                 or (not reading and ticket_id and resource not in
                     ('messages', 'assign', 'hold', 'resume', 'close', 'reopen', 'priority', 'category', 'attachments', 'read'))
                 or (not reading and child_id and resource not in ('messages', 'attachments'))
@@ -1090,6 +1117,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = read_ticket_assignment_choices(connection, actor_id, ticket_id)
                 elif reading and resource == 'attachments':
                     result = read_ticket_attachment(connection, actor_id, scope, ticket_id, child_id)
+                elif reading and resource in ('creatorphoto', 'messagephoto'):
+                    result = read_ticket_photo(connection, actor_id, scope, ticket_id, child_id)
                 elif reading:
                     result = read_ticket(connection, actor_id, scope, ticket_id, resource)
                     if resource == 'messages':
@@ -1127,7 +1156,9 @@ class Handler(BaseHTTPRequestHandler):
                 notification = result.pop('notification', None)
                 if notification is not None:
                     queue_ticket_email(DB_PATH, PUBLIC_ORIGIN, ticket_id or result['id'], notification)
-            if reading and resource == 'attachments':
+            if reading and resource in ('creatorphoto', 'messagephoto'):
+                self.send_context_photo(result)
+            elif reading and resource == 'attachments':
                 filename, contents = result
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/octet-stream')
@@ -1224,14 +1255,26 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError) as exc:
             self.respond(400, {'error': str(exc)})
 
+    def send_context_photo(self, photo):
+        """Send an already authorised contextual profile image without caching."""
+        mime, data = photo
+        self.send_response(200)
+        self.send_header('Content-Type', mime)
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'private, no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(data)
+
     def handle_directory_request(self):
         """Protect directory reads and saves with the established request checks."""
         parsed = urlsplit(self.path)
         parts = parsed.path.strip('/').split('/')
         section = {'staff-members': 'Staff Members', 'departments': 'Departments'}.get(parts[1] if len(parts) > 1 else '')
         action = parts[3] if len(parts) == 4 else None
+        photo = self.command == 'GET' and section == 'Staff Members' and action == 'photo'
         if (section is None or len(parts) not in (2, 3, 4)
-                or (len(parts) == 4 and (self.command != 'POST' or action !=
+                or (len(parts) == 4 and not photo and (self.command != 'POST' or action !=
                     ('login' if section == 'Staff Members' else 'delete')))
                 or parsed.path.endswith('/') or (self.command == 'POST' and parsed.query)):
             self.respond(404, {'error': 'not found'})
@@ -1263,6 +1306,11 @@ class Handler(BaseHTTPRequestHandler):
                     parameters = parse_qs(parsed.query, keep_blank_values=True)
                     if set(parameters) - {'query', 'limit', 'offset'} or any(len(value) != 1 for value in parameters.values()):
                         raise ValueError('Invalid search parameters')
+                    if photo:
+                        if parameters or choices:
+                            raise ValueError('Invalid photo request')
+                        self.send_context_photo(read_staff_photo(connection, actor, record_id))
+                        return
                     if choices:
                         if parameters:
                             raise ValueError('No search parameters for Department choices')
@@ -1300,6 +1348,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(404, {'error': str(exc)})
         except StaleStaffEdit as exc:
             self.respond(409, {'error': str(exc), 'code': 'stale_staff_edit'})
+        except ReservedAccountName as exc:
+            self.respond(400, {'error': str(exc), 'code': 'reserved_name'})
         except DuplicateStaffLoginUsername as exc:
             self.respond(409, {'error': str(exc), 'code': 'duplicate_username'})
         except (FileExistsError, sqlite3.IntegrityError):
@@ -1563,11 +1613,12 @@ class Handler(BaseHTTPRequestHandler):
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
                     expected = ({"ip", "record"} if self.path.endswith("/save") else {"ip"})
-                    if set(payload) != expected:
+                    if set(payload) not in (expected,expected | {"expected","confirmation"}):
                         raise ValueError("Invalid IPAM request")
                     change_independent_allocation(
                         connection, actor, payload["ip"],
                         payload["record"] if self.path.endswith("/save") else None,
+                        expected=payload.get("expected"),confirmation=payload.get("confirmation"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/delete":
@@ -1581,11 +1632,19 @@ class Handler(BaseHTTPRequestHandler):
                         expected_allocations=payload["expectedAllocations"],
                     )
                     result = {"status": "deleted"}
+                elif self.path == "/api/ipam/pools/review":
+                    if set(payload) != {'previous','proposed'} or not can_access(connection,actor,'IPAM',edit=True):
+                        raise PermissionError('IPAM edit permission required')
+                    state = reconstruct_inventory(connection)
+                    previous = next((s for s in state['subnets'] if s['id'] == (payload['proposed'] or payload['previous'])['id']),None)
+                    if previous != payload['previous']:
+                        raise ValueError('Subnet changed. Review again.')
+                    result = {'rows':reviewed_pool_rows(connection,actor,state,previous,payload['proposed'])}
                 elif self.path == "/api/ipam/subnets/save":
-                    if set(payload) != {"changes", "expectedVlans"}:
+                    if set(payload) not in ({"changes", "expectedVlans"},{"changes", "expectedVlans", "poolReviews"}):
                         raise ValueError("Invalid subnet save request")
                     change_ipam_subnet_and_vlan_records(
-                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],
+                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/allocation/bulk":
@@ -1594,29 +1653,29 @@ class Handler(BaseHTTPRequestHandler):
                     change_bulk_allocations(connection, actor, payload["changes"])
                     result = {"status": "saved"}
                 elif self.path == "/api/devices/delete":
-                    if set(payload) not in ({"deviceId", "revision"},
+                    if set(payload) - {"addressReview"} not in ({"deviceId", "revision"},
                                             {"deviceId", "revision", "relatedDevices"}):
                         raise ValueError("Invalid device delete request")
                     delete_reserved_device(connection, actor, payload["deviceId"],
-                                           payload["revision"], payload.get("relatedDevices"))
+                                           payload["revision"], payload.get("relatedDevices"),address_review=payload.get("addressReview"))
                     result = {"status": "deleted"}
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
-                    if set(payload) not in ({"record"}, {"record", "supplier"}):
+                    if set(payload) - {"addressReview"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
                     result = {"revision": create_device(connection, actor, payload["record"],
-                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER))}
+                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER),address_review=payload.get("addressReview"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview"}:
                         raise ValueError("Invalid device save request")
                     result = {"revision": save_reserved_device(
                         connection, actor, payload["deviceId"], payload["revision"],
                         payload["record"], payload.get("section", "Devices"),
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
-                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE))}
+                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE),address_review=payload.get("addressReview"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")
@@ -1713,6 +1772,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Current and new passwords required")
                     current_password = payload["currentPassword"]
                     new_password = payload["newPassword"]
+                    rejected_proof = False
                     connection.execute("BEGIN IMMEDIATE")
                     try:
                         # Recheck both the session and password after the writer lock:
@@ -1725,6 +1785,7 @@ class Handler(BaseHTTPRequestHandler):
                             "SELECT password_hash FROM accounts WHERE id=?", (actor,)
                         ).fetchone()
                         if row is None or not verify_password(current_password, row[0]):
+                            rejected_proof = row is not None
                             raise ValueError("Current password is incorrect")
                         replacement_hash = hash_password(new_password)
                         connection.execute(
@@ -1747,6 +1808,8 @@ class Handler(BaseHTTPRequestHandler):
                         connection.commit()
                     except BaseException:
                         connection.rollback()
+                        if rejected_proof:
+                            record_credential_observation(connection, 'password_change_failed', actor_id=actor, subject_id=actor)
                         raise
                     result = {"status": "password changed"}
                 elif self.path in ("/api/settings/email", "/api/settings/email/test"):
@@ -1901,6 +1964,8 @@ class Handler(BaseHTTPRequestHandler):
                 if private:
                     row = connection.execute("SELECT password_hash FROM accounts WHERE id=?", (actor,)).fetchone()
                     if not row or not verify_password(payload["password"], row[0]):
+                        if row:
+                            record_credential_observation(connection, 'email_verify_failed', actor_id=actor, subject_id=actor)
                         raise ValueError("Current credentials are invalid")
                 if requesting:
                     if not private:

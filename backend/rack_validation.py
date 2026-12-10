@@ -4,6 +4,7 @@ Mirrors findRackImportConflicts. Does not approve or persist imports.
 Run only after published normalisation and integrity validation are complete.
 """
 import math
+from .device_placement import placement_kind, validate_device_placement
 from .shelf_associations import validate_device_shelf_association
 
 ACCESSORY_TYPES = frozenset((
@@ -75,6 +76,7 @@ def find_rack_import_conflicts(candidate):
 
     for device in candidate["devices"]:
         try:
+            validate_device_placement(device)
             if validate_device_shelf_association(device, candidate):
                 continue
         except ValueError as error:
@@ -84,7 +86,7 @@ def find_rack_import_conflicts(candidate):
             continue
         place(_label(device, "Device"), device["rackId"],
               device.get("face") or "front", device.get("rackUStart"),
-              device.get("rackUHeight"), "horizontal")
+              device.get("rackUHeight"), "rail-" + device["rackSide"] if placement_kind(device) == "vertical" else "horizontal")
 
     accessories = candidate.get("rackAccessories", [])
     for accessory in accessories if isinstance(accessories, list) else []:
@@ -99,6 +101,10 @@ def find_rack_import_conflicts(candidate):
         kind = accessory.get("type")
         if kind not in ACCESSORY_TYPES:
             issues.append(label + " has an unsupported accessory type.")
+            continue
+        count = accessory.get("pduOutletCount")
+        if count is not None and (kind != "pdu_vertical" or type(count) is not int or not 1 <= count <= 9007199254740991):
+            issues.append(label + " has an invalid number of power outlets.")
             continue
         vertical = kind in VERTICAL_TYPES
         if vertical and accessory.get("side") not in ("left", "right"):

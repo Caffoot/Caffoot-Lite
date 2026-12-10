@@ -2,9 +2,27 @@
 
 Thank you for helping improve Caffoot Lite. Whether you report a problem, suggest a feature, improve a guide or write code, you're welcome here. The same standards apply to maintainers and community contributors.
 
+## Who Is Caffoot Lite For?
+
+Caffoot Lite is designed for small businesses with up to 50 employees and home lab enthusiasts. It helps them document and manage their infrastructure, equipment and everyday work without the cost or complexity of an enterprise management platform. Large enterprises and data centres are not our target market. The employee figure describes our intended audience, not a software-enforced limit.
+
+**Powerful when needed, simple by default.** Useful capabilities should make everyday work easier, not require users to learn unnecessary technical distinctions or administrative processes.
+
+Before proposing or designing a feature, ask:
+
+- Does it solve a genuine problem for a small business or home lab?
+- Is it proportionate to the needs of those users, rather than justified only by a specialist enterprise or data centre use case?
+- Can the ordinary task be completed with fewer fields, decisions or steps, using familiar application controls?
+- Can existing features or optional details meet the need without duplicating records or workflows?
+- Does the benefit justify the complexity of using, documenting, testing and maintaining it?
+
+Keep optional details optional; use clear language and sensible, safe workflows. Avoid unnecessary confirmations and warnings, especially where Caffoot Lite only records information rather than configuring external equipment. Retain genuine security, privacy, permission, data integrity, recovery and destructive-action safeguards. Simplicity never means bypassing them.
+
+Read this section before reviewing a feature request, agreeing a design or starting implementation. In the existing GitHub issue, briefly explain the benefit to our intended users and the simplest supported approach. If a proposal does not fit, stop and discuss it with Steve before proceeding. Apply the same test to existing roadmap proposals; scheduling alone does not establish that a feature is needed. Do not remove existing functionality, change saved data or redesign approved workflows without Steve's explicit approval.
+
 ## Start With An Agreed Scope
 
-For v2.3.0 release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
+For v2.3.1 release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 

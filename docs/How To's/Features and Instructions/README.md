@@ -1,5 +1,9 @@
 # Caffoot Lite — Versioned Guides
 
+## v2.3.1 — Sales And Customer Foundations
+
+Read the [v2.3.1 guides](../../how-tos/features-and-instructions/v2.3.1/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.1/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.1.md). Check [Development Status](../../development-guide/Development-Status.md) and [GitHub Releases][github-releases] before using the installation examples.
+
 ## v2.3.0 — Infrastructure And Technical Improvements
 
 Read the [v2.3.0 guides](../../how-tos/features-and-instructions/v2.3.0/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.0/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.0.md). Verify availability on [GitHub Releases][github-releases] before installing.

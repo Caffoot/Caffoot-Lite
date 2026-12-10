@@ -1,0 +1,34 @@
+# IMPORTANT — CHANGE THE EXAMPLE IP ADDRESSES BEFORE DEPLOYING.
+# Replace 192.168.1.100 in CAFFOOT_WEB_ADDRESS and
+# CAFFOOT_SERVER_ADDRESS with your own Docker server's IP address.
+# These addresses are examples only, not installation defaults.
+# Match CAFFOOT_PORT to the host side of ports. For direct access, also
+# match the browser URL port. For a proxy, use its public HTTPS origin.
+
+# Caffoot Lite v2.3.1. Verify public image availability and architecture before deploying.
+# Change the example server IP address and port to suit your installation.
+# New installations use a Docker-managed named volume for persistent data.
+# IMPORTANT: Existing installations must keep their current /data mount.
+services:
+  caffoot-lite:
+    image: ghcr.io/caffoot/caffoot-lite:v2.3.1
+    container_name: caffoot-lite
+    restart: unless-stopped
+    environment:
+      # Change this to your local time zone. Europe/London is a UK example.
+      TZ: "Europe/London"
+      CAFFOOT_WEB_ADDRESS: "https://192.168.1.100:8443"
+      CAFFOOT_SERVER_ADDRESS: "192.168.1.100"
+      CAFFOOT_PORT: "8443"
+    ports:
+      - "8443:8080"
+    volumes:
+      - caffoot_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://127.0.0.1:8080/health',context=ssl._create_unverified_context(),timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  caffoot_data:

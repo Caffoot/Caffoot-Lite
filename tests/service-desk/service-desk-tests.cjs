@@ -3,6 +3,11 @@ const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
 async function checkServiceDesk({page, context, address, browser, errors}) {
+  const photoSession=await(await context.request.get(address+'/api/session')).json();
+  const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGPc4i3JwMDAwMDAxAADCBYAH7MBHuT2+zkAAAAASUVORK5CYII=','base64');
+  const uploaded=await context.request.post(address+'/api/account/photo',{
+    headers:{Origin:address,'X-CSRF-Token':photoSession.csrf_token,'Content-Type':'image/png'},data:photo});
+  assert.equal(uploaded.status(),200,await uploaded.text());
   await page.evaluate(() => switchTab('service-desk'));
   await page.locator('[data-ticket-create]').click();
   const form = page.locator('#service-desk-create-form');
@@ -27,6 +32,11 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.locator('[data-ticket-rows] [data-ticket-open="' + ticket.id + '"]').first().click();
   await page.locator('[data-ticket-tabs]').waitFor();
   assert.equal(await page.locator('.service-desk-dialog img[src="x"]').count(), 0);
+  const creator=page.locator('.service-desk-dialog .service-desk-person img.loaded');
+  await creator.waitFor();
+  assert.ok((await creator.getAttribute('src')).endsWith(ticketPath+'/creatorphoto'));
+  assert.equal(await creator.getAttribute('alt'),'');
+  assert.match(await page.locator('.service-desk-dialog').innerText(),/Created By/);
   const tabs = page.locator('[data-ticket-tabs] [role="tab"]');
   await tabs.first().focus();
   await page.keyboard.press('End');
@@ -46,6 +56,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.locator('[data-ticket-tab="Updates"]').click();
   const original = page.getByRole('link', {name: 'original.txt', exact: true});
   await original.waitFor();
+  await page.locator('.service-desk-message img.loaded').first().waitFor();
   const downloadPromise = page.waitForEvent('download');
   await original.click();
   const download = await downloadPromise;
@@ -117,6 +128,8 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   const entry = page.locator('.service-desk-message').filter({hasText: 'Fictional progress update'});
   assert.equal(await entry.count(), 1);
   assert.match(await entry.innerText(), /Employee Visible/);
+  await entry.locator('img[data-context-profile-photo].loaded').waitFor();
+  assert.match(await entry.locator('img').getAttribute('src'),/\/messagephoto\/\d+$/);
   const updateDownload = page.waitForEvent('download');
   await entry.getByRole('link', {name: 'steps.txt', exact: true}).click();
   assert.equal(require('node:fs').readFileSync(await (await updateDownload).path(), 'utf8'), 'Fictional steps');
@@ -183,6 +196,10 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     await employee.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//, route => route.abort());
     const signedIn = await employee.request.post(address + '/api/login', {headers: {Origin: address}, data: login});
     assert.equal(signedIn.status(), 200, await signedIn.text());
+    const employeeSession=await(await employee.request.get(address+'/api/session')).json();
+    assert.equal((await employee.request.post(address+'/api/account/photo',{
+      headers:{Origin:address,'X-CSRF-Token':employeeSession.csrf_token,'Content-Type':'image/png'},
+      data:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGOUbKpgYGBgYGBgYoABBAsAHi0BGYjmHPwAAAAASUVORK5CYII=','base64')})).status(),200);
     const myTickets = await employee.newPage();
     myTickets.on('pageerror', error => errors.push(error.message));
     myTickets.setDefaultTimeout(15000);
@@ -212,6 +229,9 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     assert.equal(await reply.locator('textarea').inputValue(), 'Fictional employee reply');
     await reply.getByRole('button', {name: 'Send Reply', exact: true}).click();
     await myTickets.getByText('Fictional employee reply', {exact: true}).waitFor();
+    const replyEntry=myTickets.locator('.service-desk-message').filter({hasText:'Fictional employee reply'});
+    await replyEntry.locator('img.loaded').waitFor();
+    assert.match(await replyEntry.locator('img').getAttribute('src'),/\/personal\/tickets\/\d+\/messagephoto\/\d+$/);
     const replyPath = '/api/service-desk/personal/tickets/' + employeeTicket.id;
     await myTickets.route('**' + replyPath, route => route.fulfill({status: 503, json: {error: 'Fictional refresh failure'}}));
     const committed = myTickets.waitForResponse(r => r.url().endsWith(replyPath + '/messages') && r.request().method() === 'POST');
@@ -229,4 +249,80 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   }
 }
 
-if (require.main === module) run(checkServiceDesk).catch(error => {console.error(error); process.exitCode = 1;});
+// Exercise the actual stock, custody and both ticket audiences for #502.
+async function checkAssetIdentification({page,context,address,browser,errors}){
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async (route,data)=>{
+    const response=await context.request.post(address+route,{headers,data});
+    assert.ok(response.ok(),await response.text());
+    return response.json();
+  };
+  await post('/api/settings/features',{feature:'it_assets',enabled:true});
+  const login={username:'asset.reader',password:'Fictional asset password'};
+  const staff=(await post('/api/staff-members',{firstName:'Asset',lastName:'Reader',login})).staffMember;
+  const uuid=()=>require('node:crypto').randomUUID().replace(/-/g,'');
+  const today=new Date().toISOString().slice(0,10);
+  const receipt=await post('/api/it-assets/receive',{operationId:uuid(),item:{category:'Keyboard',
+    trackingMode:'quantity',manufacturer:'Fictional',model:'Example Board',sharedSpecifications:{}},
+    quantity:3,readyQuantity:3,receivedOn:today,checks:{itemsChecked:true,conditionChecked:true}});
+  const stock=async()=>await(await context.request.get(address+'/api/it-assets/stock')).json();
+  const item=(await stock()).items.find(x=>x.id===receipt.stockItemId);
+  assert.ok(item);
+  await post('/api/it-assets/issue',{operationId:uuid(),stockItemId:item.id,version:item.version,
+    quantity:2,recipientKind:'staff',recipientId:staff.id,issuedOn:today,note:'Fictional issue'});
+  const issue=(await stock()).issues.find(x=>x.stockItemId===item.id);
+  assert.equal(issue.outstanding,2);
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('staff'));
+  const row=page.locator('[data-staff-id="'+staff.id+'"]');
+  await row.waitFor();
+  assert.equal(await row.locator('img[data-context-profile-photo]').count(),0);
+  assert.equal(await row.locator('.context-profile-avatar').innerText(),'A');
+  await row.getByRole('button',{name:'View Details'}).click();
+  const assignment=page.locator('section[aria-label="Current Equipment Assignments"] tbody tr').filter({hasText:item.name});
+  await assignment.waitFor();
+  assert.equal(await assignment.locator('.device-detail').innerText(),'Keyboard');
+  assert.match(await assignment.innerText(),/IT Asset · Quantity: 2/);
+  const employee=await browser.newContext({ignoreHTTPSErrors:true});
+  try{
+    await employee.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//,route=>route.abort());
+    assert.equal((await employee.request.post(address+'/api/login',{headers:{Origin:address},data:login})).status(),200);
+    const proof=await(await employee.request.get(address+'/api/session')).json();
+    const categories=await(await employee.request.get(address+'/api/service-desk/personal/categories')).json();
+    const created=await employee.request.post(address+'/api/service-desk/personal/tickets',{
+      headers:{Origin:address,'X-CSRF-Token':proof.csrf_token},data:{equipmentKind:'stockItem',
+        equipmentId:item.id,stockIssueId:issue.id,categoryId:categories.categories[0].id,
+        subject:'Fictional Asset fault',description:'Example keyboard fault'}});
+    assert.equal(created.status(),201,await created.text());
+    const ticket=await created.json();
+    const personal=await employee.newPage();personal.on('pageerror',error=>errors.push(error.message));
+    await personal.goto(address+'/account#my-tickets');
+    await personal.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
+    await personal.getByText('Linked Equipment',{exact:true}).waitFor();
+    assert.match(await personal.locator('[data-ticket-subtitle]').innerText(),/ — Keyboard · /);
+    await page.evaluate(()=>switchTab('service-desk'));
+    await page.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
+    const equipment=page.locator('[data-ticket-equipment]');
+    await equipment.waitFor();
+    assert.equal(await equipment.innerText(),'Device / Asset: '+item.name+' — Keyboard');
+    const panel=page.locator('.device-review-panel').filter({has:page.getByRole('heading',{name:'Equipment & Requester'})});
+    assert.match(await panel.innerText(),/Equipment Type\s+Keyboard/);
+    // Unrecorded categories do not produce invented types or empty suffixes.
+    const route='**/api/service-desk/it/tickets/'+ticket.id;
+    await page.getByRole('button',{name:'Close Window',exact:true}).click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.route(route,async r=>{
+      const response=await r.fetch();
+      await r.fulfill({response,json:{...await response.json(),equipmentType:null}});
+    });
+    await page.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
+    await equipment.waitFor();
+    assert.equal(await equipment.innerText(),'Device / Asset: '+item.name);
+    assert.match(await panel.innerText(),/Equipment Type\s+Not Recorded/);
+    await page.unroute(route);
+    console.log('#502 assigned Asset name/category, quantity, both ticket audiences and missing-category fallback passed.');
+  }finally{await employee.close();}
+}
+
+if (require.main === module) run(checkServiceDesk).then(()=>run(checkAssetIdentification)).catch(error => {console.error(error); process.exitCode = 1;});

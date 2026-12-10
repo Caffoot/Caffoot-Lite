@@ -81,13 +81,13 @@
       <td>${escapeHtml(item.actor)}</td></tr>`).join('')}</tbody></table></div>`:'';
   }
   function assignmentHistory(history,deviceView=false){
-    if(!history.length)return '<p class="sub">No equipment assignment history.</p>';
+    if(!history.length)return '<p class="sub">No Device assignment history.</p>';
     if(!deviceView)return `<table class="staff-history-list"><tbody>${history.map(item=>`<tr><td>${escapeHtml(dateLabel(item.assignedAt))}</td><td><strong>Assigned · ${escapeHtml(item.deviceName)}</strong><small>Assigned To ${escapeHtml(item.recipientLabel)} · Recorded By ${escapeHtml(item.actorLabel)}</small>${item.closure?`<small>${({returned:'Returned',written_off:'Written Off',reassigned:'Reassigned'})[item.closure.kind]||'Closed'} ${escapeHtml(dateLabel(item.closure.date))} · Recorded By ${escapeHtml(item.closure.actor)}</small>`:''}</td></tr>`).join('')}</tbody></table>`;
     return `<h4 class="text-xs font-semibold mt-3 mb-1">Physical Assignment History</h4><div class="table-scroll"><table class="small-table"><thead><tr><th>Staff Member / Department</th><th>Issue Date</th><th>Return / End Date</th><th>Movement</th></tr></thead><tbody>${history.map(item=>`<tr><td>${escapeHtml(item.recipientLabel)}</td><td>${escapeHtml(dateLabel(item.assignedAt))}</td><td>${escapeHtml(dateLabel(item.closure?.date||item.endedAt))}</td><td>Assigned<br>Recorded By ${escapeHtml(item.actorLabel)}${item.closure?`<br>${({returned:'Returned',written_off:'Written Off',reassigned:'Reassigned'})[item.closure.kind]||'Closed'} · Recorded By ${escapeHtml(item.closure.actor)}`:''}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function assetMovementHistory(history,deviceView=false){
     const labels={registered:'Device Registered',issued:'Equipment Issued',reassigned:'Device Reassigned',returned:'Equipment Returned',readiness_changed:'Equipment Prepared',written_off:'Equipment Written Off'};
-    if(deviceView&&history?.some(item=>item.physicalReturnConfirmed))return `<div class="table-scroll"><table class="small-table"><thead><tr><th>Date</th><th>Movement</th><th>Recorded By</th></tr></thead><tbody>${history.map(item=>`<tr><td>${escapeHtml(dateLabel(item.date))}</td><td><strong>${labels[item.kind]||'Equipment Movement'}</strong><br>${escapeHtml(item.name)}<br>Quantity: ${item.quantity}</td><td>${escapeHtml(item.actor)}</td></tr>`).join('')}</tbody></table></div>`;
+    if(deviceView)return history?.length?`<h4 class="text-xs font-semibold mt-3 mb-1">Equipment Movement History</h4><div class="table-scroll" tabindex="0" role="region" aria-label="Equipment Movement History"><table class="small-table"><thead><tr><th scope="col">Date</th><th scope="col">Movement</th><th scope="col">Device / Equipment</th><th scope="col">Quantity</th><th scope="col">Recorded By</th></tr></thead><tbody>${history.map(item=>`<tr><td>${escapeHtml(dateLabel(item.date))}</td><td>${labels[item.kind]||'Equipment Movement'}</td><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.quantity)}</td><td>${escapeHtml(item.actor)}</td></tr>`).join('')}</tbody></table></div>`:'';
     return history?.length?`<table class="staff-history-list"><tbody>${history.map(item=>`<tr><td>${escapeHtml(dateLabel(item.date))}</td><td><strong>${labels[item.kind]||'Equipment Movement'} · ${escapeHtml(item.name)}</strong><small>Quantity: ${item.quantity} · Recorded By ${escapeHtml(item.actor)}</small></td></tr>`).join('')}</tbody></table>`:'';
   }
   function staffPlaceholder(record){
@@ -99,7 +99,7 @@
     try{
       const result=await request('/api/equipment/assignments?staffId='+encodeURIComponent(id));
       if(!host.isConnected)return;
-      const rows=result.current.map(item=>`<tr><td>${escapeHtml(item.deviceName)}</td><td>Device</td><td>${escapeHtml(dateLabel(item.assignedAt))}</td><td>${button('View Device','view-device',item.deviceId)}</td></tr>`).join('')+(result.assetCurrent||[]).map(item=>`<tr><td>${escapeHtml(item.name)}</td><td>IT Asset · Quantity: ${item.outstanding}</td><td>${escapeHtml(dateLabel(item.issuedOn))}</td><td>${result.canIssueStock?button('Return Equipment','return-stock',String(item.id)):'Read Only'}</td></tr>`).join('');
+      const rows=result.current.map(item=>`<tr><td>${escapeHtml(item.deviceName)}</td><td>Device</td><td>${escapeHtml(dateLabel(item.assignedAt))}</td><td>${button('View Device','view-device',item.deviceId)}</td></tr>`).join('')+(result.assetCurrent||[]).map(item=>`<tr><td>${escapeHtml(item.name)}${typeof item.specification?.category==='string'&&item.specification.category.trim()?'<div class="device-detail">'+escapeHtml(item.specification.category)+'</div>':''}</td><td>IT Asset · Quantity: ${item.outstanding}</td><td>${escapeHtml(dateLabel(item.issuedOn))}</td><td>${result.canIssueStock?button('Return Equipment','return-stock',String(item.id)):'Read Only'}</td></tr>`).join('');
       host.innerHTML=`<section class="card" aria-label="Current Equipment Assignments"><div class="staff-assignment-top"><div><h3>Assigned Equipment</h3><p class="sub">Current equipment assigned to this Staff Member.</p></div>${result.canAssign&&host.dataset.active==='true'?button('Assign Equipment','assign-staff',id):''}${result.canIssueStock&&host.dataset.active==='true'?button('Issue Equipment','issue-stock-staff',id):''}</div>${host.dataset.active!=='true'?'<p class="staff-assignment-tip">This staff member has left the company. Outstanding assignments are retained. New assignments are unavailable.</p>':''}<div class="staff-assign-table table-scroll"><table class="small-table"><thead><tr><th>Equipment</th><th>Tracking</th><th>Issue Date</th><th>Manage</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No assigned equipment.</td></tr>'}</tbody></table></div><div class="staff-assign-foot">Current assignments only. Equipment history remains on its original record.</div></section><div class="staff-detail-stack"><section class="card staff-detail-card" aria-label="Assignment History"><h3>Assignment History</h3><p class="sub">The same canonical history shown on each Device.</p><div class="divider"></div>${assignmentHistory(result.history)}${assetMovementHistory(result.assetMovements)}</section><section class="card staff-detail-card"><h3>How Assignments Work</h3><p class="sub">Assign existing Devices here or from Device Details. Both actions record the same relationship.</p><div class="divider"></div><p class="staff-assignment-tip">Return Equipment records physical returns and preserves outstanding quantities. Device reissue remains a separate workflow.</p></section></div>`;
     }catch(error){if(host.isConnected)host.innerHTML='<p class="card cardpad" role="status">'+escapeHtml(error.message)+'</p>';}
   }
@@ -151,7 +151,7 @@
       <div><label class="device-search-label" for="my-equipment-search">Search Equipment</label><div class="device-search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input class="device-search" id="my-equipment-search" type="search" autocomplete="off" placeholder="Search by name, type, manufacturer, model or operating system" disabled></div></div>
       <div class="device-filters"><label class="device-filter">Equipment Type<select data-equipment-type disabled><option value="">All types</option></select></label><label class="device-filter">Equipment Kind<select data-equipment-kind disabled><option value="">All equipment</option><option>Device</option><option>IT Asset</option></select></label></div></section>
       <div class="my-equipment-error" data-equipment-error hidden role="alert">Equipment could not be loaded. Please try again. <button type="button" class="btn btn-outline" data-equipment-retry>Try Again</button></div>
-      <div data-equipment-sections>${section('personal','Assigned to Me')}${section('shared','Shared with My Department','<p>Shared equipment remains assigned to your Department.</p>')}</div>
+      <div data-equipment-sections>${section('personal','Assigned To Me')}${section('shared','Shared With My Department','<p>Shared equipment remains assigned to your Department.</p>')}</div>
       <dialog class="my-equipment-details" aria-labelledby="my-equipment-detail-title"><div class="modal-scroll-body">
         <header class="my-equipment-detail-head"><div><div class="eyebrow">EQUIPMENT DETAILS</div><h2 id="my-equipment-detail-title"></h2><p data-equipment-detail-scope></p></div><button type="button" class="btn btn-outline" data-equipment-detail-close aria-label="Close equipment details">Close ×</button></header>
         <div class="my-equipment-detail-body" data-equipment-detail-body></div>
@@ -160,9 +160,9 @@
       </div></div>`;
   }
   const equipmentKind=item=>item.equipmentKind==='IT Asset'?'IT Asset':'Device';
-  const equipmentType=item=>item.type?displayDeviceType(item.type):'Not recorded';
-  const equipmentOS=item=>equipmentKind(item)==='IT Asset'?'Not applicable':item.operatingSystem||'Not recorded';
-  const equipmentDate=item=>item.assignedAt?dateLabel(item.assignedAt):'Not recorded';
+  const equipmentType=item=>item.type?displayDeviceType(item.type):'Not Recorded';
+  const equipmentOS=item=>equipmentKind(item)==='IT Asset'?'Not Applicable':item.operatingSystem||'Not Recorded';
+  const equipmentDate=item=>item.assignedAt?dateLabel(item.assignedAt):'Not Recorded';
   function equipmentReport(item,scope,primary=false){
     if(!window.caffootServiceDesk.canUseEmployee())return '';
     return `<button type="button" class="btn ${primary?'btn-primary':'btn-outline'}" data-ticket-report-equipment="${escapeHtml(item.id)}" data-equipment-scope="${scope}" ${equipmentKind(item)==='IT Asset'?'data-ticket-report-asset':''} aria-label="Report A Problem With ${escapeHtml(item.name)}">Report A Problem</button>`;
@@ -176,18 +176,18 @@
     const sections=root.querySelector('[data-equipment-sections]'),error=root.querySelector('[data-equipment-error]'),dialog=root.querySelector('.my-equipment-details');
     const hosts={personal:root.querySelector('[data-personal-equipment]'),department:root.querySelector('[data-shared-equipment]')};
     let data={personal:[],department:[]},loading=false,detailGeneration=0;
-    const heading=scope=>scope==='personal'?'Assigned to Me':'Shared with My Department';
+    const heading=scope=>scope==='personal'?'Assigned To Me':'Shared With My Department';
     const empty=scope=>scope==='personal'?'No equipment is currently assigned to you.':'No shared equipment is currently available for your Department.';
     const controls=disabled=>[search,type,kind,clear].forEach(control=>control.disabled=disabled);
     const read=async()=>{const result=await request('/api/my-equipment');return {personal:result.assignedToMe,department:result.sharedWithMyDepartment};};
-    const rows=(items,scope)=>items.map(item=>`<tr><td><b class="device-name">${escapeHtml(item.name)}</b><div class="device-detail">${equipmentKind(item)}${item.quantity?' · Quantity: '+escapeHtml(item.quantity):''}</div></td><td><span class="device-chip">${escapeHtml(equipmentType(item))}</span></td><td>${escapeHtml([item.manufacturer,item.model].filter(Boolean).join(' · ')||'Not recorded')}</td><td>${escapeHtml(equipmentOS(item))}</td><td class="my-equipment-date">${escapeHtml(equipmentDate(item))}</td><td><div class="device-actions"><button type="button" class="device-action-details" data-my-equipment-detail="${escapeHtml(item.id)}" data-equipment-scope="${scope}" aria-label="Details for ${escapeHtml(item.name)}">Details</button>${equipmentReport(item,scope)}</div></td></tr>`).join('');
+    const rows=(items,scope)=>items.map(item=>`<tr><td><b class="device-name">${escapeHtml(item.name)}</b><div class="device-detail">${equipmentKind(item)}${item.quantity?' · Quantity: '+escapeHtml(item.quantity):''}</div></td><td><span class="device-chip">${escapeHtml(equipmentType(item))}</span></td><td>${escapeHtml([item.manufacturer,item.model].filter(Boolean).join(' · ')||'Not Recorded')}</td><td>${escapeHtml(equipmentOS(item))}</td><td class="my-equipment-date">${escapeHtml(equipmentDate(item))}</td><td><div class="device-actions"><button type="button" class="device-action-details" data-my-equipment-detail="${escapeHtml(item.id)}" data-equipment-scope="${scope}" aria-label="Details for ${escapeHtml(item.name)}">Details</button>${equipmentReport(item,scope)}</div></td></tr>`).join('');
     function render(){
       const query=search.value.trim().toLowerCase();
       for(const [scope,host] of Object.entries(hosts)){
         const all=data[scope],matches=all.filter(item=>(!type.value||equipmentType(item)===type.value)&&(!kind.value||equipmentKind(item)===kind.value)&&[item.name,equipmentType(item),item.manufacturer,item.model,item.operatingSystem].filter(Boolean).join(' ').toLowerCase().includes(query));
         host.parentElement.querySelector('[data-equipment-count]').textContent=`Showing ${matches.length} of ${all.length} equipment records`;
         host.parentElement.querySelector('.my-equipment-scroll-tip').hidden=!matches.length;
-        host.innerHTML=matches.length?`<div class="device-table-scroll" tabindex="0" role="region" aria-label="${heading(scope)} equipment table"><table class="device-table"><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Hardware</th><th scope="col">Operating System</th><th scope="col">Assigned date</th><th scope="col" class="my-equipment-actions-heading">Actions</th></tr></thead><tbody>${rows(matches,scope)}</tbody></table></div>`:`<div class="device-empty"><strong>${all.length?'No matching equipment':'No equipment available'}</strong>${all.length?'Try a different search or clear your filters.':empty(scope)}</div>`;
+        host.innerHTML=matches.length?`<div class="device-table-scroll" tabindex="0" role="region" aria-label="${heading(scope)} equipment table"><table class="device-table"><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Hardware</th><th scope="col">Operating System</th><th scope="col">Assigned Date</th><th scope="col" class="my-equipment-actions-heading">Actions</th></tr></thead><tbody>${rows(matches,scope)}</tbody></table></div>`:`<div class="device-empty"><strong>${all.length?'No matching equipment':'No equipment available'}</strong>${all.length?'Try a different search or clear your filters.':empty(scope)}</div>`;
       }
     }
     async function refresh(){
@@ -214,9 +214,9 @@
         const item=next[scope].find(entry=>entry.id===id);
         if(!item)throw Error('This equipment is no longer available.');
         title.textContent=item.name;
-        const fields=[['Equipment Type',equipmentType(item)],['Equipment Kind',equipmentKind(item)],['Manufacturer',item.manufacturer||'Not recorded'],['Model',item.model||'Not recorded']];
-        if(equipmentKind(item)==='Device')fields.push(['Serial Number',item.serialNumber||'Not recorded']);
-        fields.push(['Operating System',equipmentOS(item)],['Assigned date',equipmentDate(item)]);
+        const fields=[['Equipment Type',equipmentType(item)],['Equipment Kind',equipmentKind(item)],['Manufacturer',item.manufacturer||'Not Recorded'],['Model',item.model||'Not Recorded']];
+        if(equipmentKind(item)==='Device')fields.push(['Serial Number',item.serialNumber||'Not Recorded']);
+        fields.push(['Operating System',equipmentOS(item)],['Assigned Date',equipmentDate(item)]);
         if(item.quantity)fields.push(['Outstanding Quantity',item.quantity]);
         const apps=item.installedSoftware||[];
         body.innerHTML=`<dl class="my-equipment-facts">${fields.map(([key,value])=>`<div><dt>${key}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>${equipmentKind(item)==='Device'&&['Laptop','Desktop'].includes(item.type)?`<section class="my-equipment-software"><h3>Recorded Installed Software</h3><p>${apps.length?'Software names recorded against this Device. This is not a live scan.':'No installed software is recorded for this Device.'}</p>${apps.length?'<ul>'+apps.map(app=>`<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>${escapeHtml(app)}</li>`).join('')+'</ul>':''}</section>`:''}`;

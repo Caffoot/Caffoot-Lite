@@ -102,8 +102,8 @@ def validate_device_storage(record, previous=None):
     physical = not record.get('isVirtual') and record.get('type') in ('Desktop', 'Laptop', 'Server - Physical')
     medium = details.get('storageType')
     if medium != before.get('storageType') and medium not in (None, ''):
-        if not physical:
-            raise ValueError('Storage Type applies to physical Desktop, Laptop and Server Devices')
+        if not physical and not (record.get('type') == 'NAS' and not record.get('isVirtual')):
+            raise ValueError('Storage Type applies to physical Desktop, Laptop, Server and NAS Devices')
         storage_text(medium, 'Storage Type')
     pools, boot, additional = (details.get(key) for key in ('zfsPools', 'bootStorage', 'additionalStorage'))
     if (pools, boot, additional) == tuple(before.get(key) for key in ('zfsPools', 'bootStorage', 'additionalStorage')):

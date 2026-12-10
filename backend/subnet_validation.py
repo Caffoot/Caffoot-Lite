@@ -258,34 +258,14 @@ def dhcp_pool_bounds(subnet):
 
 def validate_dhcp_pools(state):
     """Check pool conflicts against actual inventory without creating allocations."""
+    from .dhcp_claims import validate_claims
     errors = []
-    pools = []
-    for subnet in state["subnets"]:
+    for subnet in state['subnets']:
         try:
-            bounds = dhcp_pool_bounds(subnet)
+            dhcp_pool_bounds(subnet)
         except ValueError as error:
             errors.append(str(error))
-            continue
-        if bounds:
-            pools.append(bounds)
-    if not pools:
-        return errors
-
-    def in_pool(ip):
-        number = _ip_number(ip)
-        return number is not None and any(
-            start <= number <= end and number != gateway for start, end, gateway in pools)
-
-    for device in state["devices"]:
-        ip = device.get("primaryIp")
-        if in_pool(ip):
-            errors.append("Recorded Device address " + str(ip) + " conflicts with a DHCP pool")
-    for ip, allocation in state["ipAllocations"].items():
-        if in_pool(ip) and (not isinstance(allocation, dict) or
-                allocation.get("status") not in (None, "", "Available") or
-                allocation.get("deviceId") or allocation.get("reservedForDeviceId")):
-            errors.append("IPAM assignment or reservation " + ip + " conflicts with a DHCP pool")
-    return errors
+    return errors or validate_claims(state)
 
 
 def validate_subnet_mutation(record, existing, state):

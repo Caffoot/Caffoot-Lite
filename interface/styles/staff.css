@@ -194,3 +194,6 @@ html.dark #app .staff-live .btn[data-staff-action="staff-status"]:not(.primary){
 .department-empty strong{display:block;color:var(--ink)}
 .department-empty p{margin:7px 0 0}
 @media(max-width:720px){.department-details .department-metrics{grid-template-columns:1fr}.department-details .small-table{min-width:560px}.department-details .tabs{gap:18px}}
+
+/* Staff names are meaningful identities and must remain readable in narrow cells. */
+.staff-live .staff-directory-list .userrow .username.directory-record-name{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}

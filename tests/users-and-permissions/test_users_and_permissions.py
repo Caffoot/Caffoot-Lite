@@ -35,6 +35,88 @@ class UsersAndPermissionsTests(unittest.TestCase):
         self.user = create_user(self.database, self.owner, 'reader', 'Fictional reader password',
             dict(firstName='Morgan', lastName='Reed', displayName='Morgan', email='morgan@example.test'))
 
+    def test_reserved_usernames_and_initial_profiles_are_atomic(self):
+        names = ('root', 'admin', 'administrator', 'sudo', 'system', 'sysadmin',
+                 'superuser', 'support', 'security', 'caffoot', 'caffoot-admin', 'caffoot-system')
+        before = list(self.database.iterdump())
+        for name in names:
+            for candidate in (name, name.upper(), '  ' + name.title() + '  '):
+                with self.subTest(name=candidate):
+                    with self.assertRaisesRegex(ValueError, '^This name is reserved'):
+                        create_user(self.database, self.owner, candidate, 'Fictional password')
+                    with self.assertRaisesRegex(ValueError, '^This name is reserved'):
+                        create_user(self.database, self.owner, 'new-person', 'Fictional password',
+                                    dict(firstName='Root', lastName='Admin', displayName=candidate, email=''))
+                    self.assertEqual(list(self.database.iterdump()), before)
+        with self.assertRaises(PermissionError):
+            create_user(self.database, self.user, 'admin', 'Fictional password')
+        self.assertEqual(list(self.database.iterdump()), before)
+        for name in ('admin-team', 'support.person', 'caffoot admin', 'sys admin', 'rooted', 'admin_'):
+            user = create_user(self.database, self.owner, name, 'Fictional password',
+                               dict(firstName='Root', lastName='Admin', displayName='', email=''))
+            self.assertEqual(read_profile(self.database, user)['displayName'], '')
+
+    def test_reserved_profile_changes_preserve_legacy_values_and_history(self):
+        from backend.profiles import reconcile_saved_staff_profiles
+        names = ('root', 'admin', 'administrator', 'sudo', 'system', 'sysadmin',
+                 'superuser', 'support', 'security', 'caffoot', 'caffoot-admin', 'caffoot-system')
+        for actor in (self.owner, self.user):
+            profile = read_profile(self.database, actor, self.user)
+            fields = {key: profile[key] for key in ('firstName', 'lastName', 'displayName', 'email', 'revision')}
+            before = list(self.database.iterdump())
+            for name in names:
+                for candidate in (name, name.upper(), '  ' + name.title() + '  '):
+                    with self.subTest(actor=actor, name=candidate), self.assertRaisesRegex(ValueError, '^This name is reserved'):
+                        save_profile(self.database, actor, dict(fields, firstName='Changed', displayName=candidate), self.user)
+                    self.assertEqual(list(self.database.iterdump()), before)
+        with self.assertRaises(PermissionError):
+            save_profile(self.database, self.user, dict(fields, displayName='admin'), self.owner)
+        # A historical reserved display name may stay, including normal field trimming.
+        self.database.execute("UPDATE account_profiles SET display_name='Admin' WHERE account_id=?", (self.user,))
+        self.database.commit()
+        history = self.database.execute('SELECT * FROM inventory_change_history').fetchall()
+        before = list(self.database.iterdump())
+        reconcile_saved_staff_profiles(self.database)
+        self.assertEqual(list(self.database.iterdump()), before)
+        for actor in (self.user, self.owner):
+            profile = read_profile(self.database, actor, self.user)
+            fields = {key: profile[key] for key in ('firstName', 'lastName', 'displayName', 'email', 'revision')}
+            saved = save_profile(self.database, actor, dict(fields, firstName='Root', lastName='System',
+                                 displayName='  Admin  ', email='updated@example.test'), self.user)
+            self.assertEqual(saved['displayName'], 'Admin')
+            self.assertEqual(saved['firstName'], 'Root')
+            before = list(self.database.iterdump())
+            with self.assertRaisesRegex(ValueError, '^This name is reserved'):
+                save_profile(self.database, actor, dict(fields, revision=saved['revision'], displayName='ADMIN'), self.user)
+            with self.assertRaises(StaleProfileEdit):
+                save_profile(self.database, actor, dict(fields, revision='0' * 64, displayName='root'), self.user)
+            self.assertEqual(list(self.database.iterdump()), before)
+        self.assertEqual(self.database.execute('SELECT * FROM inventory_change_history ORDER BY id LIMIT ?',
+                         (len(history),)).fetchall(), history)
+        fields['revision'] = saved['revision']
+        for name in ('admin-team', ''):
+            saved = save_profile(self.database, self.user, dict(fields, displayName=name), self.user)
+            fields['revision'] = saved['revision']
+            self.assertEqual(saved['displayName'], name)
+
+    def test_observations_preserve_role_confirmation_but_current_sessions_do_not(self):
+        from backend.audit_events import record_credential_observation
+        from backend.sessions import logout_session
+        action = dict(type='override.set', userId=self.user, section='Devices', level='read')
+        preview = preview_role_change(self.database, self.owner, self.token, action)
+        record_credential_observation(self.database, 'password_change_failed', actor_id=self.owner, subject_id=self.owner)
+        # Sign in and end only the new session: the original security state remains.
+        temporary = login_session(self.database, 'owner', 'Fictional owner password',
+                                  mfa_code=code_at(self.secret, time.time()))
+        logout_session(self.database, temporary)
+        result = confirm_role_change(self.database, self.owner, self.token, action, preview['proof'])
+        self.assertEqual(result['status'], 'updated')
+        self.assertEqual(confirm_role_change(self.database, self.owner, self.token, action, preview['proof'])['status'], 'confirmation required')
+        action = dict(type='override.set', userId=self.user, section='Devices', level='edit')
+        preview = preview_role_change(self.database, self.owner, self.token, action)
+        login_session(self.database, 'owner', 'Fictional owner password', mfa_code=code_at(self.secret, time.time()))
+        self.assertEqual(confirm_role_change(self.database, self.owner, self.token, action, preview['proof'])['status'], 'confirmation required')
+
     def confirm(self, action):
         before = list(self.database.iterdump())
         preview = preview_role_change(self.database, self.owner, self.token, action)

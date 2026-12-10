@@ -78,6 +78,22 @@ class RackTests(unittest.TestCase):
             operation(*arguments, **keywords)
         self.assertEqual(list(self.database.iterdump()), before)
 
+    def test_optional_vertical_pdu_outlet_count(self):
+        pdu = self.accessory('pdu', 'pdu_vertical', 1, 3, side='left')
+        self.save('rackAccessories', pdu)
+        self.assertNotIn('pduOutletCount', self.record('rackAccessories', 'pdu'))
+        self.save('rackAccessories', dict(pdu, pduOutletCount=8))
+        self.assertEqual(self.record('rackAccessories', 'pdu')['pduOutletCount'], 8)
+        for invalid in (0, -1, 1.5, True, '8'):
+            self.rejected(ValueError, 'invalid number of power outlets', self.save,
+                          'rackAccessories', dict(pdu, pduOutletCount=invalid))
+        self.rejected(ValueError, 'invalid number of power outlets', self.save,
+                      'rackAccessories', dict(pdu, type='cable_vertical', pduOutletCount=8))
+        self.save('rackAccessories', dict(pdu, pduOutletCount=12, side='right'))
+        self.assertEqual(self.record('rackAccessories', 'pdu')['pduOutletCount'], 12)
+        self.save('rackAccessories', dict(pdu, pduOutletCount=None))
+        self.assertIsNone(self.record('rackAccessories', 'pdu')['pduOutletCount'])
+
     def test_rack_placement_and_dependencies(self):
         device = self.mounted_device('moving', 1, 2)
         self.mounted_device('fixed', 5, 2)
@@ -119,6 +135,70 @@ class RackTests(unittest.TestCase):
         self.assertEqual(self.record('racks', 'rack')['heightU'], 'Old height')
         self.save('racks', dict(historical, heightU=100))
         self.assertEqual(self.record('racks', 'rack')['heightU'], 100)
+
+    def test_vertical_pdu_device_rail_collisions_and_permissions(self):
+        pdu = dict(id='pdu',name='Fictional PDU',type='PDU',status='Active',location='Room',primaryIp='',
+                   mountType='Rack Mounted',rackId='rack',face='front',rackSide='left',
+                   pduMountingOrientation='Vertical (0U)',rackUStart=2,rackUHeight=4,rackUEnd=5)
+        create_device(self.database,1,pdu)
+        self.mounted_device('central',2,4)
+        self.save('rackAccessories',self.accessory('opposite','pdu_vertical',2,4,side='right'))
+        self.save('rackAccessories',self.accessory('rear','cable_vertical',2,4,face='rear',side='left'))
+        self.rejected(ValueError,'overlaps',self.save,'rackAccessories',self.accessory('collision','cable_vertical',3,2,side='left'))
+        self.rejected(ValueError,'overlaps',create_device,self.database,1,dict(pdu,id='copy',name='Copy'))
+        self.rejected(ValueError,'exceeds rack capacity',self.save,'racks',dict(self.rack,heightU=4))
+        for changes in (dict(rackSide=''),dict(face=''),dict(rackUStart=True),dict(rackShelfAccessoryId='missing'),dict(type='UPS'),dict(isVirtual=True)):
+            self.rejected(ValueError,'.',create_device,self.database,1,dict(pdu,id='bad',name='Bad',**changes))
+        revision=self.reserve('pdu',account=3)
+        self.rejected(PermissionError,'Devices read',save_reserved_device,self.database,3,'pdu',revision,dict(pdu,rackUStart=6,rackUEnd=9),section='Racks')
+        revision=self.reserve('pdu')
+        save_reserved_device(self.database,1,'pdu',revision,dict(pdu,rackUStart=6,rackUEnd=9),section='Racks')
+        self.save('rackAccessories',self.accessory('released','cable_vertical',2,4,side='left'))
+        restored=sqlite3.connect(':memory:');self.addCleanup(restored.close);self.database.backup(restored);initialise_database(restored)
+        self.assertEqual(reconstruct_inventory(restored),self.inventory())
+        revision=self.reserve('pdu')
+        unmounted=dict(pdu,mountType='Unknown',rackId='',face=None,rackSide='',rackUStart=None,rackUEnd=None,rackUHeight=None)
+        save_reserved_device(self.database,1,'pdu',revision,unmounted,section='Racks')
+        self.assertEqual(self.record('devices','pdu')['pduMountingOrientation'],'Vertical (0U)')
+
+    def test_vertical_pdu_existing_accessory_and_edit_boundaries(self):
+        self.save('rackAccessories', self.accessory('cable','cable_vertical',1,4,side='left'))
+        pdu=dict(id='rail-device',name='Fictional Rail Device',type='PDU',status='Active',
+                 location='Room',primaryIp='',mountType='Rack Mounted',rackId='rack',
+                 face='front',rackSide='left',pduMountingOrientation='Vertical (0U)',
+                 rackUStart=3,rackUHeight=4,rackUEnd=6)
+        self.rejected(ValueError,'overlaps',create_device,self.database,1,pdu)
+        pdu=dict(pdu,rackSide='right')
+        create_device(self.database,1,pdu)
+        pdu=self.record('devices','rail-device')
+        self.rejected(ValueError,'missing rack',self.remove,'racks','rack')
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(3,'Devices','read')")
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','edit')")
+        self.database.commit()
+        revision=self.reserve('rail-device',account=3)
+        self.rejected(ValueError,'overlaps',save_reserved_device,self.database,3,'rail-device',revision,dict(pdu,rackSide='left'),section='Racks')
+        self.rejected(PermissionError,'rack placement',save_reserved_device,self.database,3,'rail-device',revision,dict(pdu,pduMountingOrientation='Horizontal',rackSide=''),section='Racks')
+        moved=dict(pdu,face='rear',rackSide='left')
+        save_reserved_device(self.database,3,'rail-device',revision,moved,section='Racks')
+        self.rejected(ValueError,'no longer valid',save_reserved_device,self.database,3,'rail-device',revision,pdu,section='Racks')
+        moved=self.record('devices','rail-device')
+        revision=self.reserve('rail-device',account=2)
+        self.rejected(PermissionError,'Racks edit',save_reserved_device,self.database,2,'rail-device',revision,dict(moved,pduMountingOrientation='Horizontal',rackSide=''))
+        # An unmounted PDU may record orientation with Devices Edit alone.
+        standalone=dict(id='spare-pdu',name='Fictional Spare PDU',type='PDU',status='Active',
+                        location='Room',primaryIp='',mountType='Unknown')
+        create_device(self.database,2,standalone)
+        revision=self.reserve('spare-pdu',account=2)
+        save_reserved_device(self.database,2,'spare-pdu',revision,dict(self.record('devices','spare-pdu'),pduMountingOrientation='Vertical (0U)'))
+        self.assertEqual(self.record('devices','spare-pdu')['pduMountingOrientation'],'Vertical (0U)')
+        # Hidden rack fields, including orientation and rail, must be preserved.
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+        self.database.commit()
+        revision=self.reserve('rail-device')
+        self.rejected(PermissionError,'Hidden Rack placement',save_reserved_device,self.database,1,'rail-device',revision,dict(moved,rackSide='right'))
+        plain={k:v for k,v in moved.items() if k not in ('mountType','rackId','face','rackSide','rackUStart','rackUHeight','rackUEnd','pduMountingOrientation','location')}
+        save_reserved_device(self.database,1,'rail-device',revision,dict(plain,name='Renamed PDU'))
+        self.assertEqual(self.record('devices','rail-device'),dict(moved,name='Renamed PDU'))
 
     def test_accessory_positions(self):
         self.mounted_device('switch', 5, 2)

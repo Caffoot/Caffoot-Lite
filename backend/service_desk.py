@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 import json
 
 from backend.permissions import can_access
+from backend.profiles import context_photo_available_sql, read_context_profile_photo
 from backend.role_policy import SERVICE_DESK_SECTION
 from backend.service_desk_access import (EQUIPMENT_COLUMNS, employee_ticket_equipment,
                                         ticket_equipment_for_creation, ticket_scope_filter)
@@ -34,6 +35,7 @@ TICKET_SUMMARY = f"""
     coalesce(ticket.device_id,ticket.stock_unit_id,ticket.stock_item_id) AS equipmentId,
     {TICKET_EQUIPMENT_LABEL} AS equipmentLabel,
     ticket.created_by_label AS author, ticket.employee_label AS employee,
+    {context_photo_available_sql('ticket.created_by')} AS creatorHasPhoto,
     (SELECT username FROM accounts WHERE id=ticket.technician_id) AS technician,
     ticket.created_at AS createdAt, ticket.updated_at AS updatedAt
 """
@@ -244,9 +246,10 @@ def read_ticket(connection, actor_id, scope, ticket_id, resource=None):
     access = require_ticket(connection, actor_id, scope, ticket_id)
     visibility = '' if scope == 'it' else ' AND employee_visible=1'
     if resource == 'messages':
-        messages = ticket_rows(connection.execute("""
+        messages = ticket_rows(connection.execute(f"""
             SELECT id,kind,body,actor_label AS author,created_at AS createdAt,
                    edited_at AS editedAt,employee_visible AS employeeVisible,
+                   {context_photo_available_sql('service_desk_messages.actor_id')} AS hasPhoto,
                    (actor_id=? AND kind<>'Resolution Note' AND NOT EXISTS (
                        SELECT 1 FROM service_desk_events event WHERE event.ticket_id=service_desk_messages.ticket_id
                        AND event.kind='Created' AND json_extract(event.details,'$.attachmentMessageId')=service_desk_messages.id
@@ -287,16 +290,34 @@ def read_ticket(connection, actor_id, scope, ticket_id, resource=None):
     if scope == 'it':
         ticket.update(technicianId=access[3], statusBeforeHold=access[2],
                       canEdit=can_access(connection, actor_id, SERVICE_DESK_SECTION, edit=True))
-    else:
-        kind, identity = ticket['equipmentKind'], ticket['equipmentId']
+    kind, identity = ticket['equipmentKind'], ticket['equipmentId']
+    if scope != 'it' or kind != 'device':
         equipment_type = {
             'device': "SELECT json_extract(record_json,'$.type') FROM inventory_devices WHERE id=?",
             'stockItem': 'SELECT category FROM it_asset_stock_items WHERE id=?',
             'stockUnit': """SELECT item.category FROM it_asset_stock_items item
                             JOIN it_asset_stock_units unit ON unit.stock_item_id=item.id WHERE unit.id=?""",
         }
-        ticket['equipmentType'] = connection.execute(equipment_type[kind], (identity,)).fetchone()[0]
+        row = connection.execute(equipment_type[kind], (identity,)).fetchone()
+        ticket['equipmentType'] = row[0] if row else None
     return ticket
+
+
+def read_ticket_photo(connection, actor_id, scope, ticket_id, message_id=None):
+    """Resolve only the actual creator or visible message author of this ticket."""
+    require_ticket(connection, actor_id, scope, ticket_id)
+    if message_id is None:
+        row = connection.execute(
+            'SELECT created_by FROM service_desk_tickets WHERE id=?', (ticket_id,)
+        ).fetchone()
+    else:
+        row = connection.execute("""
+            SELECT actor_id FROM service_desk_messages
+            WHERE ticket_id=? AND id=? AND (? OR employee_visible=1)
+        """, (ticket_id, message_id, scope == 'it')).fetchone()
+    if row is None:
+        raise LookupError('Photo not found.')
+    return read_context_profile_photo(connection, row[0])
 
 
 def read_ticket_attachment(connection, actor_id, scope, ticket_id, attachment_id):

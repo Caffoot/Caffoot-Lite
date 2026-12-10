@@ -69,3 +69,6 @@
  .documentation-categories{grid-template-columns:1fr}.documentation-page .hero{padding:32px 0}
  .guide-body th,.guide-body td{padding:10px;min-width:110px}.guide-pagination a{max-width:100%}
 }
+
+/* Match the Documentation and FAQs header button across pages. */
+header .navlinks a.navcta{line-height:1.75}

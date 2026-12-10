@@ -45,6 +45,19 @@ async function checkNativePermissions({page}) {
 
 async function checkUsersAndPermissions(session) {
   const {page, context, address} = session;
+  await page.evaluate(()=>switchTab('account'));
+  const ownForm=page.locator('#personal-details-form');
+  await ownForm.waitFor();
+  await ownForm.locator('[name="displayName"]').fill('Support');
+  await ownForm.locator('button[type="submit"]').click();
+  await page.waitForFunction(()=>document.getElementById('toast-message').textContent==='This name is reserved. Please choose another.');
+  assert.ok(await ownForm.locator('[name="displayName"]').evaluate(el=>el===document.activeElement));
+  assert.equal((await (await context.request.get(address+'/api/account/profile')).json()).displayName,'');
+  await ownForm.locator('[name="displayName"]').fill('support.person');
+  const ownSaved=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
+  await ownForm.locator('button[type="submit"]').click();
+  assert.equal((await ownSaved).status(),200);
+  await page.waitForFunction(()=>document.getElementById('toast-message').textContent==='Personal details saved.');
   await checkNativePermissions(session);
   await page.locator('[data-role-command="create"]').click();
   await page.locator('#role-name').fill('Fictional Readers');
@@ -75,6 +88,14 @@ async function checkUsersAndPermissions(session) {
   const done = modal.locator('[data-action="users-done-editor"]');
   const close = modal.locator('[data-action="users-close-editor"]').first();
   assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
+  await page.locator('#user-display-name').fill('  AdMiN  ');
+  await done.click();
+  const reservedFeedback=modal.locator('[data-profile-error]');
+  await reservedFeedback.waitFor();
+  assert.equal(await reservedFeedback.innerText(),'This name is reserved. Please choose another.');
+  assert.ok(await reservedFeedback.evaluate(el=>el===document.activeElement));
+  assert.equal(await page.locator('#user-display-name').inputValue(),'  AdMiN  ');
+  assert.equal((await profile()).displayName,'');
   await page.locator('#user-display-name').fill('Unsaved reader');
   await modal.locator('[data-account-tab="controls"]').click();
   const active = modal.locator('[data-user-editor-operation="active"]');

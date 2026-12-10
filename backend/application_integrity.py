@@ -3,6 +3,7 @@
 Returns diagnostics in the exact source stage order. This is not an import
 approval or persistence API.
 """
+from backend.dhcp_claims import expected_status
 from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors, dhcp_relationships
 from backend.inventory import RECOGNISED_MOUNTS
 from backend.shelf_associations import validate_device_shelf_association
@@ -23,7 +24,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
     if allow_basic:
         errors.extend(validate_dhcp_pools(candidate))
     elif any("dhcpPool" in subnet for subnet in subnets) or any(
-            "dhcpAssigned" in device or "dhcpSubnetId" in device for device in devices):
+            "dhcpAssigned" in device or "dhcpSubnetId" in device or "dhcpReservation" in device for device in devices):
         errors.append("DHCP configuration is not supported in published v1.3.3 imports")
     subnet_ids, vlan_numbers, device_ids, primary_ips = set(), set(), set(), set()
 
@@ -86,7 +87,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
             if not basic and not any(ip_belongs_to_subnet(ip, s.get("cidr")) for s in subnets):
                 errors.append(f"Primary IP {ip} on {name} has no subnet.")
             allocation = candidate["ipAllocations"].get(ip)
-            expected = "Reserved" if device.get("ipReserved") else "Assigned"
+            expected = expected_status(device)
             if not basic and (not isinstance(allocation, dict) or
                     allocation.get("deviceId") != identifier or
                     allocation.get("status") != expected):
@@ -122,7 +123,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
                 errors.append(f"IPAM allocation {ip} references a missing device.")
             elif (is_basic_address(device) or device.get("primaryIp") != ip or
                   allocation.get("status") !=
-                  ("Reserved" if device.get("ipReserved") else "Assigned")):
+                  expected_status(device)):
                 errors.append(f"IPAM/device mismatch for {ip}.")
     return errors
 

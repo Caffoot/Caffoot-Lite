@@ -483,10 +483,93 @@ def check_candidate_files(root, version):
     return version
 
 
+def development_baseline(root, version):
+    """Read the central target/baseline boundary without inferring publication."""
+    name = "docs/development-guide/Development-Status.md"
+    if not (Path(root) / name).is_file():
+        return None
+    status = _read_required(root, name)
+    boundary = _current_section(status, "Current Boundary", name)
+    match = re.search(r"(v[0-9]+\.[0-9]+(?:\.[0-9]+)?) remains the published application and website baseline", boundary)
+    if not match:
+        return None
+    baseline = match[1]
+    if (f"## Current Boundary — {version}\n" not in status
+            or f"repository preparation for {version}" not in boundary
+            or f"The {version} image and release are not yet available." not in boundary
+            or "Verify both before promoting or using the installation examples." not in boundary
+            or tuple(map(int, baseline[1:].split("."))) >= tuple(map(int, version[1:].split(".")))):
+        raise ReleasePreflightError("Central development target, published baseline or availability gate disagrees")
+    acceptance = _read_required(root, f"docs/historical/development-handovers/{baseline}.md")
+    if "Release acceptance: complete" not in acceptance:
+        raise ReleasePreflightError("Published baseline needs completed archived acceptance")
+    _read_required(root, f"docs/how-tos/features-and-instructions/{baseline}/README.md")
+    return baseline
+
+
+def _check_public_installation_methods(root, version, stack):
+    """Check the public image methods while retaining the separate source build."""
+    directory = f"docs/how-tos/features-and-instructions/{version}"
+    installation = _read_required(root, f"{directory}/Installation.md")
+    sections = {heading: _current_section(installation.replace("### ", "## "), heading, "Installation.md")
+                for heading in ("Portainer", "Docker Compose", "Docker CLI")}
+    examples = re.findall(r"```yaml\n(.*?)```", sections["Portainer"], re.S)
+    if examples != [stack]:
+        raise ReleasePreflightError("Public Portainer YAML differs from the root stack")
+    image = f"ghcr.io/caffoot/caffoot-lite:{version}"
+    if re.findall(r"^\s*image:\s*(.+?)\s*$", stack, re.M) != [image]:
+        raise ReleasePreflightError("Public installation requires the target public image")
+    compose = sections["Docker Compose"]
+    if ("[complete YAML above](#portainer)" not in compose
+            or not all(command in compose for command in ("config --quiet", "pull", "up -d --no-build", " ps"))):
+        raise ReleasePreflightError("Public Docker Compose must use the shared YAML and image commands")
+    cli = sections["Docker CLI"]
+    commands = re.findall(r"```sh\n(.*?)```", cli, re.S)
+    if len(commands) != 1 or not commands[0].rstrip().endswith(image):
+        raise ReleasePreflightError("Public Docker CLI must run the target public image")
+    for required in ("docker run -d", "--publish", "--volume", ":/data", "--env CAFFOOT_WEB_ADDRESS=", "--env CAFFOOT_SERVER_ADDRESS=", "--env CAFFOOT_PORT="):
+        if required not in commands[0]:
+            raise ReleasePreflightError(f"Public Docker CLI missing {required}")
+    # Literal public settings must agree across the YAML and CLI examples.
+    for key, value in re.findall(r'^\s*(CAFFOOT_(?:WEB_ADDRESS|SERVER_ADDRESS|PORT)):\s*"([^"\n]+)"\s*$', stack, re.M):
+        if f"--env {key}={value}" not in commands[0]:
+            raise ReleasePreflightError(f"Public Docker CLI disagrees with YAML setting {key}")
+    mappings = re.findall(r'^\s*-\s*"?([0-9]+:8080|[A-Za-z0-9_./-]+:/data)"?\s*$', stack, re.M)
+    for mapping in mappings:
+        option = "--volume" if mapping.endswith(":/data") else "--publish"
+        if f"{option} {mapping}" not in commands[0]:
+            raise ReleasePreflightError(f"Public Docker CLI disagrees with YAML mapping {mapping}")
+    zone = re.search(r"--env TZ=([^\s]+)", commands[0])
+    _check_required_time_zone('TZ: "' + (zone[1] if zone else "") + '"', allow_literal=True)
+    source = _read_required(root, f"{directory}/compose-{version}.yaml")
+    _check_required_time_zone(source, allow_literal=True)
+    if "build:" not in source or "build:" not in _read_required(root, "compose.yaml"):
+        raise ReleasePreflightError("Keep the separate Compose source-build path")
+
+
+def check_development_files(root, version, baseline):
+    """Validate prepared public examples under the central development boundary."""
+    previous_guides = root / f"docs/how-tos/features-and-instructions/{baseline}"
+    for path in previous_guides.iterdir():
+        if path.suffix == ".md" or path.name in (f"compose-{baseline}.yaml", f"portainer-{baseline}.yaml"):
+            _read_required(root, f"docs/how-tos/features-and-instructions/{version}/{path.name.replace(baseline, version)}")
+    documents = _release_documents(root, version)
+    stack = _read_required(root, f"portainer-{version}.yaml")
+    _check_common_release_files(root, version, documents, stack)
+    _check_public_installation_methods(root, version, stack)
+    for name, text in publication_notice_scope(root, version).items():
+        _check_publication_links(root, name.split(" [", 1)[0], text)
+    return version
+
+
 def check_repository_files(root):
     """Read-only development check; use the same strict checks for a prepared release."""
     root = Path(root)
     version = _heading_version(_read_required(root, "INSTALLATION.md"), "INSTALLATION.md")
+    if tuple(map(int, version[1:].split("."))) >= (2, 3, 1):
+        baseline = development_baseline(root, version)
+        if baseline:
+            return check_development_files(root, version, baseline)
     documents = _release_documents(root, version)
     stack = _read_required(root, f"portainer-{version}.yaml")
     if (any(UNRELEASED_PATTERN.search(text) for text in (*documents.values(), stack))
@@ -500,6 +583,8 @@ def check_release_files(root, version):
     """Strict explicit-version publication check; never accept a development candidate."""
     root = Path(root)
     version = normalise_version(version)
+    if tuple(map(int, version[1:].split("."))) >= (2, 3, 1) and development_baseline(root, version):
+        raise ReleasePreflightError("Publication rejects the central development boundary")
     documents = _release_documents(root, version)
     stack = _read_required(root, f"portainer-{version}.yaml")
     modern = tuple(map(int, version[1:].split("."))) >= (2, 2)
@@ -518,6 +603,8 @@ def check_release_files(root, version):
     if modern:
         check_publication_notices(root, version)
     _check_common_release_files(root, version, documents, stack)
+    if tuple(map(int, version[1:].split("."))) >= (2, 3, 1):
+        _check_public_installation_methods(root, version, stack)
     handover = _read_required(root, f"docs/historical/development-handovers/{version}.md")
     if modern:
         for name in ("interface/screens/my-account.html", "interface/screens/settings.html", "interface/application.js"):

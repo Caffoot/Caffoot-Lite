@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.1 preparation branch starts from the published v2.3.0 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 
@@ -29,7 +29,27 @@ The configured `CAFFOOT_WEB_ADDRESS` defines the permitted HTTPS origin; alterin
 
 `LoginThrottle.remaining_seconds` reads counted failures under the existing lock, using monotonic time and the expiry that brings the total below five. `allowed` uses the same calculation. `request_auth.sign_in_throttle_feedback` rounds positive seconds up to whole minutes and supplies `code: login_throttled`, `retry_after_minutes` and the approved human-readable `error`. HTTP 401 remains unchanged. Normal `/api/login` and required enrolment `/api/login/mfa/start` and `/api/login/mfa/confirm` use this feedback on the threshold-reaching failure and blocked retries. Non-throttled errors and MFA challenge responses retain their existing contracts.
 
-Blocked retries add no failure timestamps; normal successful sign-in and enrolment confirmation retain their existing clearing. Password-only challenges and enrolment starts do not clear failed proofs. Peer/normalised username scope and account-existence privacy remain unchanged. The existing normal-login blocked audit/notification path remains in place; enrolment retains its existing notification behaviour. Setup and recovery are outside this change. The browser renders the approved heading and server message as text in the existing alert and theme styles, without a timer. See the [user instructions](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
+Blocked retries add no failure timestamps; normal successful sign-in and enrolment confirmation retain their existing clearing. Password-only challenges and enrolment starts do not clear failed proofs. Peer/normalised username scope and account-existence privacy remain unchanged. The v2.2.1 feedback change did not change setup or recovery. For v2.3.1 recording on setup and enrolment routes, see [Authentication Audit Observations](#authentication-audit-observations--v231); the existing notification decisions remain in force. The browser renders the approved heading and server message as text in the existing alert and theme styles, without a timer. See the [user instructions](../how-tos/features-and-instructions/v2.2.1/Sign-In-Throttling.md).
+
+## Reserved Account Names — v2.3.1
+
+The [user-facing rules and complete list](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#reserved-account-names) apply to new usernames, including the first administrator, and new or changed explicit display names. `accounts.validate_account_name` compares the trimmed lower-case value against the 12 exact names; it does not expand substrings, punctuation or internal spaces.
+
+`bootstrap_first_admin` checks after confirming that setup is available under its existing write transaction. `permissions.create_user_in_transaction` checks the username and optional initial profile display name after administrator authorisation, covering direct account creation and both combined Staff/login and login-only saves. `profiles.save_profile` checks a changed, already-trimmed display name against the saved value after authorisation and revision validation, before any shared Staff/profile writes. Rejection rolls back the existing transaction, including proposed audit events. Startup reconciliation and unrelated Staff edits do not acquire a naming restriction.
+
+`interface/account-names.js` supplies one browser rule to setup creation mode, Staff login creation, My Account and administrator Personal Details. The server remains authoritative. Staff naming rejection returns HTTP 400 with `reserved_name`, using the existing username correction feedback, draft retention and password clearing. Sign-in, setup resume, MFA, recovery, fixed usernames, roles, permissions and historical audit records retain their existing behaviour. Existing reserved display names may remain unchanged; a changed value cannot become reserved. There is no schema migration.
+
+## Authentication Audit Observations — v2.3.1
+
+The existing history table remains at schema 32. `audit_events.record_actor_event` serves successful account, permission and security changes. Its explicit operation actors distinguish first setup and local host recovery from a signed-in account. A completed `sessions.login_session` records **Security / Signed in / Succeeded** in the same transaction as session creation. Challenges and temporary proofs do not produce that success.
+
+`audit_events.record_credential_observation` records fixed rejected-proof and blocked-operation descriptions after the credential transaction ends. Independently verified account IDs may supply a subject; public failures have no claimed actor ID. Failed normal sign-ins alone may separately retain the canonical account ID and event-time stored username from the account lookup, even when the password fails. That lookup does not verify the actor or subject. An explicit no-match is retained as a null target; older events without lookup metadata stay absent. Blocked and unrelated observations do not get this metadata. Under `BEGIN IMMEDIATE`, committed history enforces a shared 100-observation public budget per fixed UTC 15-minute period plus one suppression marker, including recognised legacy blocked observations. There is no new table, peer-address storage or raw credential/error payload. A fixed diagnostic reports SQLite recording failure without changing the rejected proof, throttle or notification decision.
+
+For failed normal sign-ins, `verify_active_password` supplies a canonical account lookup snapshot to `login_session` without changing proof verification. The separate `targetAccount` metadata records the stored username and ID, including incorrect-password and disabled-account cases; explicit null means the lookup found no match. It never supplies an actor ID or changes other credential-event policies. Older absent metadata stays absent. `sign_in_target_metadata` limits the shape retained by the writer and administrator-only restricted projection. The browser uses the existing Activity Details row for Target account, and retains the original presentation when no lookup result was recorded.
+
+`account_email.record_blocked_sign_in` retains its existing per-peer/identity coalescing and normal-login notification decision. Required-MFA and setup routes use that blocked convention without new email notifications. Durable email-code attempt accounting remains independent; only failures against a valid current challenge are observed. The unused-by-live-password-route `change_own_password` helper remains unchanged; the live route retains its existing successful event.
+
+`history_permissions.visible_change_history` recognises the fixed observation catalogue and legacy blocked reason for verified-administrator restricted history, preserving safe outcomes, reasons and compatible subjects while withholding unrelated values. Existing authorised administrator views and JSON exports may include the explicitly permitted sign-in target; ordinary Read/Edit grants never expose it. The raw submitted username is not copied into the audit event. Ordinary account access and Audit Trail navigation are unchanged. `roles._security_snapshot` excludes recognised observations from historical security-change sequencing while retaining current sessions and actual account/permission changes as preview dependencies. See the [user-facing coverage and privacy limits](../how-tos/features-and-instructions/v2.3.1/Audit-Trail.md#credential-recording-and-privacy-limits).
 
 ## Roles And Permissions
 
@@ -88,6 +108,8 @@ and a password different from the temporary one. It changes the hash, clears the
 mandatory-change flag, revokes existing proofs/sessions and records the change
 atomically. It does not sign the user in. The browser clears the proof and asks
 for a fresh sign-in.
+
+<a id="application-release-changes--v230-candidate"></a>
 
 <a id="application-release-changes--v230-candidate"></a>
 
@@ -168,7 +190,7 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the current guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.3.0/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
 
 ### Related Reading
 

@@ -501,16 +501,7 @@ class CandidatePreflightTests(unittest.TestCase):
                         self.prepare_final_release()
                     else:
                         self.prepare_candidate()
-                    files = [(p.relative_to(self.root), p.read_text())
-                             for p in self.root.rglob("*") if p.is_file()]
-                    for name, content in files:
-                        if name.parts[:3] == ("docs", "historical", "features-and-instructions"):
-                            continue
-                        target = str(name).replace("v2.2", version).replace("milestone-01.md", "milestone-07.md")
-                        if target != str(name):
-                            (self.root / name).unlink()
-                        variable = "CAFFOOT_V" + version[1:].replace(".", "") + "_PREVIEW_IMAGE"
-                        self.write(target, content.replace("v2.2", version).replace("CAFFOOT_V22_PREVIEW_IMAGE", variable))
+                    self.retarget_release(version)
                     if version == 'v3.1.4':
                         with self.assertRaisesRegex(ReleasePreflightError, "Missing release file: backend/sessions.py"):
                             check_repository_files(self.root)
@@ -518,6 +509,8 @@ class CandidatePreflightTests(unittest.TestCase):
                         with self.assertRaisesRegex(ReleasePreflightError, "session release identifier"):
                             check_repository_files(self.root)
                         self.write('backend/sessions.py', f'APPLICATION_RELEASE = "{version}"\n')
+                    if version == 'v3.1.4' and published:
+                        self.write_public_methods(version)
                     before = {p.relative_to(self.root): p.read_bytes()
                               for p in self.root.rglob("*") if p.is_file()}
                     self.assertEqual(check_repository_files(self.root), version)
@@ -534,6 +527,8 @@ class CandidatePreflightTests(unittest.TestCase):
                              f"docs/how-tos/features-and-instructions/{version}/portainer-{version}.yaml")
                     for name in paths:
                         self.change(name, "${TZ:?Set TZ to your organisation's IANA time zone}", "Europe/London")
+                    if version == "v3.1.4" and published:
+                        self.write_public_methods(version)
                     if published or version != "v2.2.1":
                         self.assertEqual(check_repository_files(self.root), version)
                         if published:
@@ -556,6 +551,37 @@ class CandidatePreflightTests(unittest.TestCase):
                     with self.assertRaisesRegex(ReleasePreflightError, "IANA TZ"):
                         check_repository_files(self.root)
 
+    def retarget_release(self, version, guide_revision="a" * 40):
+        """Reuse the isolated historical fixture for another version and pin."""
+        files = [(path.relative_to(self.root), path.read_text())
+                 for path in self.root.rglob("*") if path.is_file()]
+        for name, content in files:
+            if name.parts[:3] == ("docs", "historical", "features-and-instructions"):
+                continue
+            target = str(name).replace("v2.2", version).replace("milestone-01.md", "milestone-07.md")
+            if target != str(name):
+                (self.root / name).unlink()
+            variable = "CAFFOOT_V" + version[1:].replace(".", "") + "_PREVIEW_IMAGE"
+            self.write(target, content.replace("v2.2", version)
+                       .replace("CAFFOOT_V22_PREVIEW_IMAGE", variable)
+                       .replace("a" * 40, guide_revision))
+        self.version = version
+
+    def write_public_methods(self, version):
+        stack = (self.root / f"portainer-{version}.yaml").read_text()
+        self.write(f"docs/how-tos/features-and-instructions/{version}/Installation.md",
+                   "### Portainer\n```yaml\n" + stack + "```\n"
+                   "### Docker Compose\n[complete YAML above](#portainer)\n"
+                   "config --quiet pull up -d --no-build ps\n"
+                   "### Docker CLI\n```sh\ndocker run -d --publish 8443:8080 "
+                   "--volume data:/data --env TZ=Europe/London "
+                   "--env CAFFOOT_WEB_ADDRESS=https://example.test "
+                   "--env CAFFOOT_SERVER_ADDRESS=example.test --env CAFFOOT_PORT=8443 "
+                   f"ghcr.io/caffoot/caffoot-lite:{version}\n```\n")
+        self.write("compose.yaml", "build: .\n")
+        self.write(f"docs/how-tos/features-and-instructions/{version}/compose-{version}.yaml",
+                   'build: .\nTZ: "Europe/London"\n')
+
     def test_inconsistent_release_versions_are_rejected_in_both_modes(self):
         self.prepare_final_release()
         self.write("README.md", "# Caffoot Lite v2.3\nv2.3 is unreleased.\n")
@@ -576,6 +602,139 @@ class CandidatePreflightTests(unittest.TestCase):
         self.write(name, "Draft — unreleased. [Guide](README.md)")
         self.assertEqual(check_repository_files(self.root), "v2.2")
 
+
+
+class PreparedDevelopmentTests(unittest.TestCase):
+    """Exercise isolated development and finalised states across release versions."""
+
+    setUp = ReleasePreflightTests.setUp
+    write = ReleasePreflightTests.write
+    write_files = ReleasePreflightTests.write_files
+    prepare_candidate = CandidatePreflightTests.prepare_candidate
+    prepare_final_release = CandidatePreflightTests.prepare_final_release
+    retarget_release = CandidatePreflightTests.retarget_release
+    write_public_methods = CandidatePreflightTests.write_public_methods
+
+    def change(self, name, before, after):
+        path = self.root / name
+        original = path.read_text()
+        self.assertIn(before, original)
+        path.write_text(original.replace(before, after))
+
+    def prepare_development(self, version="v3.1.4", baseline="v3.1.3", guide_revision="c" * 40):
+        self.prepare_final_release()
+        self.retarget_release(version, guide_revision)
+        self.baseline = baseline
+        self.guide_revision = guide_revision
+        self.guide_directory = f"docs/how-tos/features-and-instructions/{version}"
+        stack = (f"services:\n  caffoot-lite:\n    image: ghcr.io/caffoot/caffoot-lite:{version}\n"
+                 '    environment:\n      TZ: "Europe/London"\n'
+                 '      CAFFOOT_WEB_ADDRESS: "https://example.test"\n'
+                 '      CAFFOOT_SERVER_ADDRESS: "example.test"\n'
+                 '      CAFFOOT_PORT: "8443"\n'
+                 '    ports:\n      - "8443:8080"\n'
+                 '    volumes:\n      - data:/data\n')
+        self.write(f"portainer-{version}.yaml", stack)
+        self.write(f"{self.guide_directory}/portainer-{version}.yaml", stack)
+        self.write_public_methods(version)
+        self.write('backend/sessions.py', f'APPLICATION_RELEASE = "{version}"\n')
+        self.write('README.md', (self.root / 'README.md').read_text() + '[Installation](INSTALLATION.md)\n')
+        for name in ("AGENTS.md", "CONTRIBUTING.md"):
+            self.change(name, f"{version} is the current release.",
+                        f"{version} is the development target; {baseline} remains the published baseline.")
+        self.write('docs/development-guide/Development-Status.md',
+                   f"## Current Boundary — {version}\n"
+                   f"Steve approved repository preparation for {version}. "
+                   f"{baseline} remains the published application and website baseline. "
+                   f"The {version} image and release are not yet available. "
+                   "Verify both before promoting or using the installation examples.\n")
+        self.write(f'docs/historical/development-handovers/{baseline}.md',
+                   'HISTORICAL\nRelease acceptance: complete\n')
+        self.write(f'docs/historical/portainer/portainer-{baseline}.yaml',
+                   stack.replace(version, baseline))
+        self.write(f'docs/historical/release-notes/Release-Notes-{baseline}.md',
+                   f'# Caffoot Lite {baseline} — Release notes\n')
+        for path in (self.root / self.guide_directory).iterdir():
+            self.write(f'docs/how-tos/features-and-instructions/{baseline}/{path.name.replace(version, baseline)}',
+                       path.read_text().replace(version, baseline))
+        (self.root / f'docs/historical/development-handovers/{version}.md').unlink()
+        self.write('docs/development-handovers/milestone-07.md', f'Active {version} development.\n')
+
+    def finalise_release(self):
+        self.write('docs/development-guide/Development-Status.md',
+                   f'## Current Boundary — {self.version}\n{self.version} is the current release.\n')
+        for name in ('AGENTS.md', 'CONTRIBUTING.md'):
+            self.change(name, f'{self.version} is the development target; {self.baseline} remains the published baseline.',
+                        f'{self.version} is the current release.')
+        (self.root / 'docs/development-handovers/milestone-07.md').unlink()
+        self.write(f'docs/historical/development-handovers/{self.version}.md',
+                   'HISTORICAL\nRelease acceptance: complete\n')
+
+    def test_development_and_finalised_states_across_versions_and_pins(self):
+        for version, baseline, pin in (('v2.3.1', 'v2.3.0', 'b' * 40),
+                                      ('v4.5.6', 'v4.5.5', 'd' * 40)):
+            with self.subTest(version=version, pin=pin):
+                self.prepare_development(version, baseline, pin)
+                before = {p.relative_to(self.root): p.read_bytes()
+                          for p in self.root.rglob('*') if p.is_file()}
+                self.assertEqual(check_repository_files(self.root), version)
+                with self.assertRaisesRegex(ReleasePreflightError, 'central development boundary'):
+                    check_release_files(self.root, version)
+                self.assertEqual(before, {p.relative_to(self.root): p.read_bytes()
+                                          for p in self.root.rglob('*') if p.is_file()})
+                self.finalise_release()
+                self.assertEqual(check_repository_files(self.root), version)
+                self.assertEqual(check_release_files(self.root, version), version)
+
+    def test_central_status_requires_target_baseline_and_availability_gate(self):
+        self.prepare_development()
+        name = 'docs/development-guide/Development-Status.md'
+        original = (self.root / name).read_text()
+        for before, after in ((f'repository preparation for {self.version}', 'repository preparation for v9.9.9'),
+                              (f'{self.baseline} remains the published application', f'{self.version} remains the published application'),
+                              ('Verify both before promoting or using the installation examples.', 'Ready to deploy.')):
+            with self.subTest(before=before):
+                self.change(name, before, after)
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
+                (self.root / name).write_text(original)
+
+    def test_all_public_methods_and_source_build_are_checked(self):
+        self.prepare_development()
+        name = f'{self.guide_directory}/Installation.md'
+        original = (self.root / name).read_text()
+        for before, after in ((f'image: ghcr.io/caffoot/caffoot-lite:{self.version}', 'image: private:test'),
+                              ('up -d --no-build', 'up -d --build'),
+                              (f'--env CAFFOOT_PORT=8443 ghcr.io/caffoot/caffoot-lite:{self.version}',
+                               f'--env CAFFOOT_PORT=8443 ghcr.io/caffoot/caffoot-lite:{self.baseline}'),
+                              ('--env TZ=Europe/London', '--env TZ=Invalid/Zone'),
+                              ('--volume data:/data', '--volume data:/tmp'),
+                              ('--publish 8443:8080', '--publish 9999:8080'),
+                              ('--env CAFFOOT_PORT=8443', '--env CAFFOOT_PORT=9999')):
+            with self.subTest(before=before):
+                self.change(name, before, after)
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
+                (self.root / name).write_text(original)
+        self.change('compose.yaml', 'build:', 'image:')
+        with self.assertRaisesRegex(ReleasePreflightError, 'source-build'):
+            check_repository_files(self.root)
+
+    def test_development_keeps_versions_pins_links_stacks_and_acceptance(self):
+        self.prepare_development()
+        faults = (('backend/sessions.py', f'APPLICATION_RELEASE = "{self.version}"', f'APPLICATION_RELEASE = "{self.baseline}"'),
+                  ('interface/application.js', self.guide_revision, 'main'),
+                  ('interface/application.js', f'Caffoot Lite {self.version}</strong>', f'Caffoot Lite {self.baseline}</strong>'),
+                  (f'portainer-{self.version}.yaml', '8443:8080', '9999:8080'),
+                  (f'docs/historical/development-handovers/{self.baseline}.md', 'Release acceptance: complete', 'Release acceptance: pending'),
+                  ('README.md', '](INSTALLATION.md)', '](missing.md)'))
+        for name, before, after in faults:
+            with self.subTest(name=name):
+                original = (self.root / name).read_text()
+                self.change(name, before, after)
+                with self.assertRaises(ReleasePreflightError):
+                    check_repository_files(self.root)
+                (self.root / name).write_text(original)
 
 
 class RepositoryStandardsTests(unittest.TestCase):

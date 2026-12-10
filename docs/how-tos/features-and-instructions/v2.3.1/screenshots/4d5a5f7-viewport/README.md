@@ -1,0 +1,5 @@
+# v2.3.1 corrected viewport captures
+
+Captured on 9 December 2026 from [application checkpoint `4d5a5f7cf8d4d187921dc3b4da977f1d579830a3`](https://github.com/Caffoot/Caffoot-Lite/commit/4d5a5f7cf8d4d187921dc3b4da977f1d579830a3). The existing disposable HTTPS and SQLite browser fixture was used with Playwright 1.62.1 and headless Chrome for Testing 151.0.7922.34. All records and profile illustrations are fictional. These are unedited viewport PNGs; desktop and mobile-sized viewports are 1440 × 950 and 390 × 950 CSS pixels. The browser was scrolled to the relevant controls where necessary. Temporary notifications expired before capture.
+
+These images replace current guide references, not the original evidence. The earlier [capture record](../4d5a5f7-review/README.md) and PNGs remain intact. Unchanged captures from this checkpoint remain in the current guides. The later presentation refresh records the affected replacements separately. The full visual review set is separate, with both themes and widths. This is not evidence of native Safari, physical-device acceptance or measured accessibility.

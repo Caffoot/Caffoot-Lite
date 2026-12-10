@@ -3,13 +3,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const {run} = require('../fixtures/browser-session.cjs');
 
-async function checkAudit({page}) {
+async function checkAudit({page, context, address}) {
   // Recorded names must be shown safely even after the live record has changed.
   const events = [
+    {at:'2026-12-01T09:00:00Z',actor:'Unauthenticated',outcome:'Failed',reason:'Sign-in credentials rejected',
+      changes:[{kind:'Security',action:'Failed',label:'Sign In',fields:[]}]},
     {at: '2026-12-03T10:00:00Z', actor: 'Recorded owner', outcome: 'Succeeded', reason: 'Inventory saved',
       changes: [{kind: 'Device', action: 'Updated', label: 'Old label', fields: ['name', 'status'],
         recordSubject: {kind: 'Device', id: 'reusable-id', name: '<img src=x onerror=alert(1)>'},
         before: {name: 'Old name', status: 'Active'}, after: {name: 'New name', status: 'Active'}}]},
+    {at: '2026-12-04T10:00:00Z', actor:'Unauthenticated', outcome:'Blocked', reason:'Repeated sign-in failures; temporary login throttle applied',
+      changes:[{kind:'Security',action:'Blocked',label:'Sign In',fields:[]}]},
+    {at:'2026-12-01T10:00:00Z',actor:'Local host operator',reason:'Historical operation',
+      changes:[{kind:'Security',label:'Sign In',fields:[]}]},
     {at: '2026-12-02T10:00:00Z', reason: 'Account changed', changes: [
       {kind: 'Account', action: 'Disabled', label: 'Reader', fields: ['Active'],
         recordSubject: {kind: 'Account', id: '2', name: 'Recorded reader'}, before: {active: true}, after: {active: false}}]}
@@ -24,9 +30,9 @@ async function checkAudit({page}) {
   await page.evaluate(() => switchTab('audit'));
   assert.equal(await page.locator('#main-content .audit-tabs [aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('#main-content .subnav, #sidebar .subnav').count(), 0);
-  await page.locator('.section-heading h2').filter({hasText: 'Recent activity'}).waitFor({state:'visible'});
+  await page.locator('.section-heading h2').filter({hasText: 'Recent Activity'}).waitFor({state:'visible'});
   // Shared heading typography and spacing, with the existing narrow wrapping and theme colours.
-  const heading = page.locator('.section-heading').filter({has: page.getByRole('heading', {name: 'Recent activity', exact: true})});
+  const heading = page.locator('.section-heading').filter({has: page.getByRole('heading', {name: 'Recent Activity', exact: true})});
   const viewport = page.viewportSize();
   const originalTheme = await page.evaluate(() => caffootThemePreference());
   for (const theme of ['light', 'dark']) {
@@ -48,7 +54,25 @@ async function checkAudit({page}) {
   await heading.waitFor({state:'visible'});
   assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const rows = page.locator('#activity-results tr[data-audit-index]');
-  assert.equal(await rows.count(), 2);
+  assert.equal(await rows.count(), 5);
+  assert.equal(await page.locator('#stat-actors').innerText(),'1');
+  await page.getByLabel('Performed By').selectOption('Unauthenticated');
+  assert.equal(await rows.filter({visible:true}).count(),2);
+  await rows.filter({visible:true}).first().getByRole('button',{name:'View Details'}).click();
+  assert.match(await page.getByRole('dialog').innerText(),/Blocked/);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="audit-reset-filters"]').click();
+  await page.getByLabel('Action',{exact:true}).selectOption('Failed');
+  await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
+  assert.ok(!await page.getByRole('dialog').getByText('Target account',{exact:true}).count());
+  assert.ok(!await page.getByRole('dialog').getByText('Unknown account',{exact:true}).count());
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="audit-reset-filters"]').click();
+  await page.getByLabel('Action',{exact:true}).selectOption('Not recorded');
+  await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
+  assert.match(await page.getByRole('dialog').innerText(),/Result[\s\S]*Not recorded/);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="audit-reset-filters"]').click();
   assert.equal(await page.locator('.audit-screen img').count(), 0);
   await page.getByLabel('Search actor, record or event').fill('newly absent record');
   assert.ok(await page.locator('#audit-no-matches').isVisible());
@@ -68,13 +92,43 @@ async function checkAudit({page}) {
   assert.equal(await rows.filter({visible: true}).count(), 1);
   assert.match(await rows.filter({visible: true}).innerText(), /Recorded reader/);
   await page.locator('[data-action="audit-reset-filters"]').click();
-  await page.getByLabel('Performed by').selectOption('unknown');
+  await page.getByLabel('Performed By').selectOption('unknown');
   assert.equal(await rows.filter({visible: true}).count(), 1);
+  await page.locator('#tab-coverage').click();
+  const coverage=page.locator('#pane-coverage');
+  assert.equal(await coverage.locator('.coverage-row').filter({hasText:'User and permission changes'}).locator('.coverage-status').innerText(),'Recorded');
+  assert.equal(await coverage.locator('.coverage-row').filter({hasText:'Sign-in & MFA'}).locator('.coverage-status').innerText(),'Recorded');
+  assert.ok(await coverage.getByText('Account creation, enable/disable, deletion, roles and individual section permissions',{exact:true}).isVisible());
+  assert.ok(await coverage.getByText('Completed sign-ins, rejected and blocked credential attempts (subject to limits), confirmed MFA and security-related account changes',{exact:true}).isVisible());
+  assert.ok(await coverage.getByText('New events record the actor and outcome where known. Older records retain the information originally recorded.',{exact:true}).isVisible());
+  assert.match(await coverage.innerText(),/100 observations per fixed UTC 15-minute period/);
   await page.locator('#tab-assets').click();
   assert.equal(await page.locator('#tab-assets').getAttribute('aria-selected'), 'true');
-  await page.getByLabel('Find a record').fill('Recorded reader');
+  await page.getByLabel('Find A Record').fill('Recorded reader');
   assert.equal(await page.locator('#asset-list .asset-item').count(), 1);
   assert.match(await page.locator('#asset-timeline').innerText(), /Recorded reader/);
+  const timeline=page.locator('#asset-timeline .timeline-entry');
+  const timelineCount=await timeline.count();
+  assert.equal(await page.locator('#asset-timeline .subtitle').innerText().then(text=>text.split(' · ')[0]),timelineCount+' saved '+(timelineCount===1?'change':'changes'));
+  assert.deepEqual(await page.locator('.audit-stat .label').allTextContents(),['Recorded Events','Inventory Activity','Accounts & Security','People Represented']);
+  const detailAction=timeline.getByRole('button',{name:'View Event Details'});
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:950});
+      await timeline.waitFor();
+      assert.equal(await timeline.evaluate(el=>getComputedStyle(el).flexDirection),width===390?'column':'row');
+      assert.equal(await timeline.evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
+      await detailAction.focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog').waitFor();
+      assert.match(await page.getByRole('dialog').innerText(),/Recorded reader/);
+      await page.keyboard.press('Escape');
+      assert.ok(await detailAction.evaluate(el=>el===document.activeElement));
+    }
+  }
+  await page.setViewportSize(viewport);
+  await page.evaluate(theme=>caffootSetTheme(theme),originalTheme);
   const downloadPromise = page.waitForEvent('download');
   await page.locator('[data-action="export-audit"]').click();
   const download = await downloadPromise;
@@ -82,6 +136,50 @@ async function checkAudit({page}) {
   const exported = JSON.parse(await fs.readFile(await download.path(), 'utf8'));
   assert.deepEqual(exported.events, events);
   assert.ok(Number.isFinite(Date.parse(exported.exportedAt)));
+  // Exercise real server events and the authorised download as well as legacy rendering.
+  await page.unroute('**/api/inventory/state');
+  const current=await (await context.request.get(address+'/api/session')).json();
+  const created=await context.request.post(address+'/api/users/create',{headers:{Origin:address,'X-CSRF-Token':current.csrf_token},
+    data:{username:'Morgan.Reed',password:'Fictional target password'}});
+  assert.equal(created.status(),200);
+  const targetId=(await created.json()).id;
+  const known=await context.request.post(address+'/api/login',{headers:{Origin:address},
+    data:{username:' MORGAN.REED ',password:'untrusted-attempted-password'}});
+  assert.equal(known.status(),401);
+  const rejection=await context.request.post(address+'/api/login',{headers:{Origin:address},
+    data:{username:'untrusted-attempted-name',password:'untrusted-attempted-password'}});
+  assert.equal(rejection.status(),401);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('audit'));
+  await page.locator('#tab-activity').click();
+  await page.getByLabel('Area',{exact:true}).selectOption('Security');
+  await page.getByLabel('Action',{exact:true}).selectOption('Failed');
+  assert.equal(await page.locator('#stat-actors').innerText(),'1');
+  const failed=page.locator('#activity-results tr[data-audit-index]').filter({visible:true});
+  assert.equal(await failed.count(),2);
+  for(const [index,target] of ['Unknown account','Morgan.Reed'].entries()){
+    await failed.nth(index).getByRole('button',{name:'View Details'}).click();
+    const dialog=page.getByRole('dialog');
+    assert.match(await dialog.innerText(),/Sign-in credentials rejected/);
+    assert.match(await dialog.innerText(),/Result[\s\S]*Failed/);
+    assert.match(await dialog.innerText(),/Performed by[\s\S]*Unauthenticated/);
+    assert.ok(await dialog.getByText('Target account',{exact:true}).isVisible());
+    assert.ok(await dialog.getByText(target,{exact:true}).isVisible());
+    await page.keyboard.press('Escape');
+  }
+  const liveDownload=page.waitForEvent('download');
+  await page.locator('[data-action="export-audit"]').click();
+  const liveExport=JSON.parse(await fs.readFile(await (await liveDownload).path(),'utf8'));
+  assert.ok(liveExport.events.some(event=>event.authenticationObservation==='sign_in'));
+  assert.ok(liveExport.events.some(event=>event.authenticationObservation==='sign_in_failed'));
+  const failures=liveExport.events.filter(event=>event.authenticationObservation==='sign_in_failed');
+  assert.deepEqual(failures.map(event=>event.changes[0].targetAccount),[{id:String(targetId),username:'Morgan.Reed'},null]);
+  assert.ok(failures.every(event=>event.actor==='Unauthenticated'&&!Object.hasOwn(event,'actorId')));
+  for(const privateValue of ['untrusted-attempted-name','untrusted-attempted-password',' MORGAN.REED ','127.0.0.1'])
+    assert.ok(!JSON.stringify(liveExport.events).includes(privateValue));
 }
 
 if (require.main === module) run(checkAudit).catch(error => {console.error(error); process.exitCode = 1;});
+
+module.exports={checkAudit};

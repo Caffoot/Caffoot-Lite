@@ -33,7 +33,7 @@ def recover_sole_administrator(connection, username, password):
         connection.execute("DELETE FROM device_edit_reservations WHERE account_id=?", (account_id,))
         connection.execute("DELETE FROM account_email_proofs WHERE account_id=?", (account_id,))
         record_actor_event(
-            connection, account_id, kind="Security", action="Updated", label=username,
+            connection, None, operation_actor="Local host operator", kind="Security", action="Updated", label=username,
             reason="Sole administrator recovered by local Docker host operator; fresh MFA required",
             subject=("Account", account_id, username),
             fields=["Credentials", "Sessions", "MFA enrolment"],

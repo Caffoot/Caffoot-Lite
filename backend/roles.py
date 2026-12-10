@@ -11,7 +11,7 @@ import secrets
 import sqlite3
 import time
 
-from backend.audit_events import record_actor_event
+from backend.audit_events import is_authentication_observation, record_actor_event
 from backend.permissions import _admin, _target, feature_enabled
 from backend import role_policy
 from backend.sessions import revoke_password_change_proof, session_account
@@ -189,6 +189,8 @@ def _security_snapshot(connection, account_ids, action):
     for event_id, raw in connection.execute("SELECT id,record_json FROM inventory_change_history ORDER BY id"):
         event = json.loads(raw)
         if not isinstance(event, dict) or not isinstance(event.get("changes"), list):
+            continue
+        if is_authentication_observation(event):
             continue
         if any(change.get("kind") in ("Role", "Account", "Security")
                and (change.get("kind") == "Role" or change.get("label") in names)

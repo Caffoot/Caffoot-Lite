@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import reconstruct_inventory
+from .dhcp_claims import pool_networks, STATIC_CONFIRMATION, RESERVATION
 from .ipam_validation import IP_ALLOCATION_STATUSES, _ip_number
 from .permissions import can_access
 
@@ -14,7 +15,7 @@ def gateway_addresses(subnets):
     return {_ip_number(subnet.get("gateway")) for subnet in subnets} - {None}
 
 
-def change_independent_allocation(connection, account_id, ip, record):
+def change_independent_allocation(connection, account_id, ip, record, *, expected=None, confirmation=None):
     """Save or delete an unassigned IP allocation without altering device-owned links."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
@@ -27,9 +28,35 @@ def change_independent_allocation(connection, account_id, ip, record):
         state = reconstruct_inventory(connection)
         if _ip_number(ip) in gateway_addresses(state["subnets"]):
             raise ValueError("Gateway addresses are protected. Edit the network Device instead.")
-        if record is not None and record.get("status") not in IP_ALLOCATION_STATUSES:
+        if record is not None and record.get("status") not in (*IP_ALLOCATION_STATUSES, RESERVATION):
             raise ValueError("Choose Available, Assigned or Reserved for the IP allocation.")
         before = state["ipAllocations"].get(ip)
+        if record and record.get('status') not in ('Available',None,'') and any((before or {}).get(k) != record.get(k) for k in ('status','deviceId','reservedForDeviceId')):
+            if any(key != ip and _ip_number(key) == _ip_number(ip) for key in state['ipAllocations']):
+                raise ValueError('Resolve the existing numeric IPv4 alias before changing this claim')
+        if record and record.get('status') == RESERVATION and record.get('reservedForDeviceId') and not any(d['id'] == record['reservedForDeviceId'] for d in state['devices']):
+            raise ValueError('DHCP Reservation references an unavailable Device')
+        special = bool(pool_networks(state,ip) or before and before.get('status') == RESERVATION)
+        notes_only = bool(before and record and {key for key in set(before)|set(record)
+                                                 if before.get(key)!=record.get(key)} <= {'notes'})
+        def unclaimed(value):
+            return (not value or value.get('status') in (None, '', 'Available') and
+                    not value.get('deviceId') and not value.get('reservedForDeviceId') and
+                    STATIC_CONFIRMATION not in value)
+        note_only_available = bool(record and record.get('status') == 'Available' and
+                                   unclaimed(record) and unclaimed(before))
+        if special and not note_only_available and not notes_only:
+            if before != expected or not isinstance(confirmation,dict) or confirmation.get('confirmed') is not True:
+                raise ValueError('Review and confirm this individual pool address before saving')
+            if record and record.get('status') == 'Assigned' and confirmation.get('staticAcknowledged') is not True:
+                raise ValueError('Acknowledge the real DHCP server exclusion warning')
+            if record and record.get('status') == 'Reserved':
+                raise ValueError('Ordinary Reserved addresses must remain outside DHCP pools')
+        if record and record.get('reservedForDeviceId') and record.get('reservedForDeviceId') != (before or {}).get('reservedForDeviceId'):
+            if not any(d['id'] == record['reservedForDeviceId'] for d in state['devices']):
+                raise ValueError('Reservation references a missing Device')
+        if record and STATIC_CONFIRMATION in record and not (before or {}).get(STATIC_CONFIRMATION) and not special:
+            raise ValueError('Static confirmation requires an authorised in-pool review')
         if before and before.get("deviceId"):
             if (record is None or
                     {key for key in set(before) | set(record)
@@ -37,6 +64,12 @@ def change_independent_allocation(connection, account_id, ip, record):
                 raise ValueError("Device-linked IP assignments must be edited through the device")
         elif record is not None and record.get("deviceId"):
             raise ValueError("Device-linked IP assignments must be edited through the device")
+        if record is not None and not record.get('deviceId'):
+            record = dict(record)
+            if special and record.get('status') == 'Assigned' and not notes_only:
+                record[STATIC_CONFIRMATION] = True
+            elif record.get('status') != 'Assigned' or not pool_networks(state,ip):
+                record.pop(STATIC_CONFIRMATION,None)
         if record is None:
             if before is None:
                 raise ValueError("IPAM allocation not found")
@@ -99,7 +132,9 @@ def change_bulk_allocations(connection, account_id, changes):
                 raise ValueError("Duplicate IPAM address in bulk operation")
             seen.add(ip)
             previous = state["ipAllocations"].get(ip)
-            if (_ip_number(ip) in gateways or ip in primary_ips or
+            if any(key != ip and _ip_number(key) == _ip_number(ip) for key in state['ipAllocations']):
+                raise ValueError('Resolve the existing numeric IPv4 alias before a bulk claim')
+            if (pool_networks(state,ip) or (previous or {}).get('status') == RESERVATION or STATIC_CONFIRMATION in record or _ip_number(ip) in gateways or ip in primary_ips or
                     (previous and (previous.get("deviceId") or previous.get("status") == "Assigned")) or
                     record.get("deviceId") or record.get("status") not in ("Reserved", "Available")):
                 raise ValueError("Protected IP address " + ip + " cannot be changed in bulk")

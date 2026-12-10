@@ -26,7 +26,7 @@ def dhcp_device_errors(device, state, relationships=None):
         return ["Invalid DHCP subnet reference"]
     if not device.get("dhcpAssigned"):
         return ["DHCP subnet requires DHCP Assigned"] if subnet_id else []
-    if device.get("primaryIp") or device.get("ipReserved"):
+    if device.get("primaryIp") or device.get("ipReserved") or device.get("dhcpReservation"):
         return ["DHCP Assigned cannot have an individual Primary IP or reservation"]
     networks, linked = relationships if relationships is not None else dhcp_relationships(state)
     if subnet_id and subnet_id not in networks:
@@ -72,7 +72,7 @@ def prepare_device_address(connection, account_id, record, previous=None):
     if not record.get('primaryIp') and not is_basic_address(previous):
         record.pop('primaryIpMode', None)
     basic_change = is_basic_address(previous) or is_basic_address(record)
-    changed = any(previous.get(key) != record.get(key) for key in ('primaryIp', 'ipReserved'))
+    changed = any(previous.get(key) != record.get(key) for key in ('primaryIp', 'ipReserved', 'dhcpReservation'))
     managed_operation = changed and not basic_change and bool(
         previous.get('primaryIp') or record.get('primaryIp'))
     if managed_operation and not can_access(connection, account_id, 'IPAM', edit=True):

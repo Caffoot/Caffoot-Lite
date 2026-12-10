@@ -1,0 +1,5 @@
+# v2.3.1 presentation captures
+
+Captured on 9 December 2026 from [application checkpoint `5fa28dbab1d6f8f7a1cf6db4400c51415f8f6d1c`](https://github.com/Caffoot/Caffoot-Lite/commit/5fa28dbab1d6f8f7a1cf6db4400c51415f8f6d1c). The existing disposable HTTPS and SQLite browser fixture, Playwright 1.62.1 and headless Chrome for Testing 151.0.7922.34 were used. Records and profile illustrations are fictional. All images are unedited viewport PNGs captured at 1440 × 950 or 390 × 950 CSS pixels, with natural scrolling where needed and after temporary messages had cleared.
+
+The current guides reuse the relevant unaffected examples from this checkpoint. The final wording refresh has its own capture record. Other refreshed viewport/theme variants are for acceptance review, not added to the repository. Unaffected previous captures and the [original evidence](../4d5a5f7-review/README.md) are preserved. These captures are not native Safari or physical-device evidence and do not establish accessibility compliance.

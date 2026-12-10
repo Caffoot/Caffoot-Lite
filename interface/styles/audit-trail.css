@@ -91,3 +91,22 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 @media(max-width:730px) { .audit-modal .identity-grid { grid-template-columns:1fr; } }
 
 .audit-screen #activity-results tr[hidden] { display:none!important; }
+
+/* History by record: use the existing inventory list rhythm and theme tokens. */
+.audit-screen #pane-assets .asset-item {color:var(--ink);padding:13px 14px;min-width:0;}
+.audit-screen #pane-assets .asset-item > span:first-child {min-width:0;overflow-wrap:anywhere;}
+.audit-screen #pane-assets .asset-item b {font-size:13px;}
+.audit-screen #pane-assets .asset-item small {color:var(--muted);font-size:12px;}
+.audit-screen #pane-assets .asset-item .num {flex:none;}
+.audit-screen #pane-assets .timeline {color:var(--ink);min-width:0;}
+.audit-screen #pane-assets .timeline h3 {color:var(--ink);overflow-wrap:anywhere;}
+.audit-screen #pane-assets .timeline .subtitle {color:var(--muted);font-size:12px;}
+.audit-screen #pane-assets .timeline-entry {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line);}
+.audit-screen #pane-assets .timeline-entry-text {min-width:0;overflow-wrap:anywhere;}
+.audit-screen #pane-assets .timeline-entry strong {font-size:13px;color:var(--ink);}
+.audit-screen #pane-assets .timeline-entry p {font-size:12px;line-height:1.5;margin:5px 0 0;color:var(--muted);}
+.audit-screen #pane-assets .timeline-entry .audit-row-button {flex:none;white-space:nowrap;}
+@media(max-width:730px){
+  .audit-screen #pane-assets .asset-layout {grid-template-columns:minmax(0,1fr);}
+  .audit-screen #pane-assets .timeline-entry {flex-direction:column;align-items:flex-start;gap:10px;}
+}
