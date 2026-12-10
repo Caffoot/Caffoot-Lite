@@ -97,17 +97,34 @@ async function checkInventoryCompleteness({page,context,address}) {
   const unmounted=(await state(page)).devices.find(d=>d.id==='hardware-pdu');
   assert.equal(unmounted.rackId,'');assert.ok(!unmounted.rackSide);assert.equal(unmounted.pduMountingOrientation,'Vertical (0U)');
   assert.equal(unmounted.location,'Office');assert.equal((await state(page)).rackAccessories.length,usage.count);
-  // Place the same Device through the approved three-route chooser.
+  // The rail Add control opens the direct accessory form, not a Device chooser.
   await page.locator('.vertical-rack-accessory-rail[data-side="left"] .rail-add').click();
-  for(const label of ['Place Existing PDU Device','Add Vertical PDU Accessory','Add Vertical Cable Manager'])
-    assert.ok(await page.getByRole('button',{name:label,exact:true}).isVisible());
-  await page.locator('#rail-existing-pdu').click();await page.locator('#rail-pdu-device').selectOption('hardware-pdu');
-  await page.locator('#rail-pdu-face').selectOption('rear');await page.locator('#rail-pdu-side').selectOption('left');
-  await page.locator('#rail-pdu-span').fill('8');await page.locator('#rail-pdu-start').fill('1');
-  await page.locator('#vertical-pdu-placement button[type="submit"]').click();
+  const accessoryForm=page.locator('#rack-accessory-form');
+  await accessoryForm.waitFor();
+  assert.equal(await page.locator('#modal-content h2').innerText(),'Add Vertical Accessory');
+  assert.deepEqual(await accessoryForm.locator('[name="type"] option').evaluateAll(es=>es.map(e=>e.value)),['pdu_vertical','cable_vertical']);
+  assert.equal(await accessoryForm.locator('[name="side"]').inputValue(),'left');
+  await accessoryForm.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.equal((await state(page)).rackAccessories.length,usage.count);
+  assert.equal((await state(page)).devices.find(d=>d.id==='hardware-pdu').rackId,'');
+  // Remount the same tracked PDU through the approved Device mounting form.
+  const openPdu=async()=>{await page.evaluate(()=>{switchTab('devices');openDeviceModal('hardware-pdu');});await page.locator('#dev-pdu-orientation').waitFor();};
+  const submitPdu=async()=>{const saved=page.waitForResponse(response=>response.url()===address+'/api/devices/edit/save'&&response.request().method()==='POST');await page.locator('button[form="device-editor-form"][type="submit"]').click();const response=await saved;assert.equal(response.status(),200,await response.text());await page.locator('#modal-container').waitFor({state:'hidden'});};
+  await openPdu();
+  assert.equal(await page.locator('#dev-pdu-orientation').inputValue(),'Vertical (0U)');
+  await page.locator('#dev-mount-type').selectOption('Rack Mounted');
+  await page.locator('#dev-rack-id').selectOption('rack-0');
+  await page.locator('#dev-rack-face').selectOption('rear');
+  await page.locator('#dev-rack-side').selectOption('left');
+  await page.locator('#dev-rack-height').fill('8');
+  await page.locator('#dev-rack-u').selectOption('1');
+  await submitPdu();
   const placed=await state(page);assert.equal(placed.devices.filter(d=>d.id==='hardware-pdu').length,1);
-  assert.equal(placed.devices.find(d=>d.id==='hardware-pdu').face,'rear');assert.equal(placed.rackAccessories.length,usage.count);
+  const remounted=placed.devices.find(d=>d.id==='hardware-pdu');
+  assert.equal(remounted.rackId,'rack-0');assert.equal(remounted.face,'rear');assert.equal(remounted.rackSide,'left');
+  assert.equal(remounted.rackUStart,1);assert.equal(remounted.rackUHeight,8);assert.equal(remounted.rackUEnd,8);
+  assert.equal(remounted.pduMountingOrientation,'Vertical (0U)');assert.equal(placed.rackAccessories.length,usage.count);
   const printable=await page.evaluate(()=>{
     const original=window.open;let html='';
     try{window.open=()=>({document:{open(){},write(value){html=value;},close(){}},focus(){},print(){}});
@@ -120,8 +137,6 @@ async function checkInventoryCompleteness({page,context,address}) {
   const rows=csv.split('\r\n').filter(row=>row.startsWith('"Fictional Vertical PDU",'));
   assert.equal(rows.length,1);assert.ok(rows[0].endsWith(',"Vertical (0U)","left"'));
   // Change orientation only in the Device editor, never the Racks rail editor.
-  const openPdu=async()=>{await page.evaluate(()=>{switchTab('devices');openDeviceModal('hardware-pdu');});await page.locator('#dev-pdu-orientation').waitFor();};
-  const submitPdu=async()=>{const saved=page.waitForResponse(response=>response.url()===address+'/api/devices/edit/save'&&response.request().method()==='POST');await page.locator('button[form="device-editor-form"][type="submit"]').click();const response=await saved;assert.equal(response.status(),200,await response.text());await page.locator('#modal-container').waitFor({state:'hidden'});};
   await openPdu();await page.locator('#dev-pdu-orientation').selectOption('Horizontal');
   assert.equal(await page.locator('#dev-rack-u').inputValue(),'');
   await page.locator('#dev-rack-height').fill('1');await page.locator('#dev-rack-u').selectOption('1');
