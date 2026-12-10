@@ -162,7 +162,8 @@ class SchemaTests(unittest.TestCase):
                   for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
                   if name != 'schema_migrations'}
         schema.initialise_database(db)
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (32,))
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (33,))
+        self.assertEqual(db.execute('SELECT * FROM inventory_network_groups').fetchall(), [])
         self.assertEqual(db.execute('SELECT * FROM service_desk_ticket_reads').fetchall(), [])
         for name, rows in before.items():
             self.assertEqual(db.execute(f'SELECT * FROM "{name}"').fetchall(), rows, name)
