@@ -4,7 +4,7 @@
 
 **v2.2.2 maintenance release (published 4 December 2026):** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
 
-Caffoot Lite starts with everyday IT management. Our long-term aim is a complete, simple, self-hosted business management system that connects the work of several departments. Departmental features are optional, so organisations can use only the areas they need. For small businesses and home labs, the guiding principle is **powerful when needed, simple by default**.
+Caffoot Lite starts with everyday IT management. Our long-term aim is a complete, simple, self-hosted business management system that connects the work of several departments. Departmental features are optional, so organisations can use only the areas they need. For small businesses with up to 50 employees and home labs, the guiding principle is **powerful when needed, simple by default**. Apply the standing [product direction](CONTRIBUTING.md#who-is-caffoot-lite-for) to every future proposal. Large enterprises and data centres are not our target market. Existing provisional roadmap entries, including those for larger organisations, must be reassessed against this direction before detailed design; they are retained for review, not approved for implementation.
 
 This page helps visitors see what is available, what is being developed and which ideas are being considered. **An idea is not a promised feature or release date.** The product owner decides priorities and approves changes before development.
 

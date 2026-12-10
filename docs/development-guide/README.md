@@ -30,6 +30,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 
 | Guide | What it answers |
 | --- | --- |
+| [Who Is Caffoot Lite For?](../../CONTRIBUTING.md#who-is-caffoot-lite-for) | Mandatory target-market and simplicity criteria to consult before every feature proposal, design and implementation |
 | [Coding and naming conventions](../standards/Coding-and-Naming-Conventions.md) | Mandatory standards for naming, UI labels, refactoring and documentation |
 | [Testing and maintenance](../standards/Testing-and-Maintenance.md) | How to check a change and protect the published baseline |
 | [Security fixes and releases](../standards/Security-Fixes-and-Releases.md) | The safe path from a private report or approved change to a verified release |

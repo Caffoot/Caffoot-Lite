@@ -4,13 +4,15 @@
 
 ## Everyday IT Management, Simplified.
 
-**Free, open-source IT management software for small businesses, IT teams and homelabs.**
+**Free, open-source IT management software for small businesses with up to 50 employees and home lab enthusiasts.**
 
 Your infrastructure. Your users. Your data.
 
 Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place.
 
 *Simplicity in everything.*
+
+Designed for everyday IT management, not large enterprises or data centres. Our [product direction and development principles](CONTRIBUTING.md#who-is-caffoot-lite-for) guide every feature decision.
 
 > **v2.3.1:** [Release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md) · [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.1). Confirm both the GitHub release and Docker image are available for your host architecture before installing or upgrading. Otherwise use the [published v2.3.0 installation guide](docs/how-tos/features-and-instructions/v2.3.0/Installation.md).
 
