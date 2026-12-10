@@ -11,6 +11,8 @@ A service ticket records a problem or a piece of support work on an existing Dev
 
 For examples of directly assigned and shared equipment, see [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) and [Departments And Shared Equipment](Departments-and-Shared-Equipment.md).
 
+If **Create Ticket** reports “No equipment is available. Ask IT to check your equipment assignment.”, select **Close** and ask IT to check your personal or Department equipment assignment. No ticket is created. This message appears only after the equipment and categories have loaded successfully; a loading failure is shown separately. Equipment is still required for a ticket.
+
 ## Raise A Support Request
 
 1. Select the affected **Device / Asset**. The choices identify equipment assigned to you and equipment shared with your current Department. If you have several issues of the same IT Asset, check the issue shown in the picker. Ask IT to check your assignment if the correct equipment is missing.
@@ -276,6 +278,8 @@ If the equipment disappears or the category is unavailable, reopen the form and 
 ![Create Ticket with the required Device or Asset, category, subject and description fields and the optional attachment picker.](../../../development-handovers/evidence/it-service-desk/create-desktop-light.png)
 
 *The integrated Create Ticket form starts with no category selected.*
+
+If no authorised equipment is available after loading, the window explains that you must add or check the equipment record before creating a ticket. Select **Close**, check the real record and your equipment access, then reopen **Create Ticket**. A failed load is shown as an error, rather than an empty equipment list.
 
 ## Review And Correct Ticket Details
 

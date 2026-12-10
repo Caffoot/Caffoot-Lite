@@ -22,6 +22,8 @@ The earlier analysis used the published [v2.2.1 release](https://github.com/Caff
 
 The earlier static analysis and its caller notes are preserved through Git history in the [Function Index](Function-Index.md). Current source links describe the named development checkpoint. Static reference checks do not establish runtime coverage or successful execution.
 
+The approved [#576 first correction batch](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7596168381) keeps `openCreateTicket` in `interface/service-desk.js`. After all equipment and category requests succeed, an empty eligible list shows role-appropriate guidance and Close. A supplied stale equipment link retains the existing form/error handling. The server’s `create_ticket` equipment and access requirements are unchanged. No runtime functions are added, removed or renamed; the pinned Function Index remains the existing navigation reference.
+
 ## Entry Points And Ownership
 
 | Source | Responsibility and connections |

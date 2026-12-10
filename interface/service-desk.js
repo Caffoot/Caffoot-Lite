@@ -902,6 +902,17 @@ window.caffootServiceDesk = (() => {
                 ...shared.equipment.map(item => ({...item, scope:'department', label:item.label + ' · Shared with ' + shared.department}))
             ] : equipment;
             const choices = dialog.equipment;
+            if (!choices.length && !linkedEquipment) {
+                const body = dialog.root.querySelector('[data-ticket-body]');
+                const message = document.createElement('p');
+                message.textContent = employee
+                    ? 'No equipment is available. Ask IT to check your equipment assignment.'
+                    : 'No authorised equipment is available. Add or check the equipment record before creating a ticket.';
+                body.replaceChildren(message);
+                dialog.root.querySelector('[data-ticket-footer]').innerHTML =
+                    '<button type="button" class="btn btn-outline" data-ticket-dismiss>Close</button>';
+                return;
+            }
             const selected = linkedEquipment ? choices.findIndex(item => item.scope === linkedEquipment.scope
                 && (linkedEquipment.asset ? 'stock-issue-' + item.stockIssueId : item.id) === linkedEquipment.id) : -1;
             const equipmentField = `<label class="service-desk-field">Device / Asset <span aria-hidden="true">*</span><select name="equipment" required>

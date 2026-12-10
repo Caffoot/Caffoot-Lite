@@ -5,6 +5,7 @@ const {run, state, persisted} = require('../fixtures/browser-session.cjs');
 
 async function checkNativeIpam({page}) {
   await page.evaluate(() => {switchTab('ipam'); openSubnetModal();});
+  assert.deepEqual(await page.locator('#sub-kind option').evaluateAll(options => options.map(option => option.value)), ['network', 'container']);
   assert.equal(await page.locator('#main-content .ipam-tabs [aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('#main-content .subnav, #main-content .footer, #modal-container .subnav, #modal-container .footer').count(), 0);
   await page.locator('#sub-kind').selectOption('container');

@@ -76,6 +76,26 @@ class IpamTests(unittest.TestCase):
         self.delete_subnet('vpn', [], [])
         self.assertNotIn('vpn', [item['id'] for item in reconstruct_inventory(self.database)['subnets']])
 
+    def test_retained_reserved_and_loopback_records(self):
+        records = [dict(id='reserved-range', name='Recorded Reserve', kind='reserved', cidr='10.66.0.0/24'),
+                   dict(id='loopback', name='Recorded Loopback', kind='loopback', cidr='10.67.0.1/32')]
+        self.save_subnets(*records)
+        for record in records:
+            with self.subTest(kind=record['kind']):
+                saved = next(item for item in reconstruct_inventory(self.database)['subnets']
+                             if item['id'] == record['id'])
+                self.assertEqual(saved['kind'], record['kind'])
+                self.assertEqual(saved['cidr'], record['cidr'])
+                self.save_subnets(dict(saved, description='Updated recorded description'))
+                updated = next(item for item in reconstruct_inventory(self.database)['subnets']
+                               if item['id'] == record['id'])
+                self.assertEqual(updated['kind'], record['kind'])
+                self.assertEqual(updated['cidr'], record['cidr'])
+                self.assertEqual(updated['description'], 'Updated recorded description')
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(validate_subnet_hierarchy(state['subnets']), [])
+        self.assertEqual(validate_subnet_types(state['subnets']), [])
+
     def test_bulk_and_device_owned_addresses(self):
         record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Desktop',
                       primaryIp='10.64.0.10', location='Office')
