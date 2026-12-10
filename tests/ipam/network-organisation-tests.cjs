@@ -43,6 +43,11 @@ async function checkOrganisation({page, context, address}) {
     assert.ok(await page.locator('#sub-gw').isHidden());
     assert.match(await page.locator('#sub-gateway-state-hint').textContent(),/recorded inventory only/);
     assert.equal(await page.locator('#sub-name').inputValue(),'Fictional isolated network');
+    await page.locator('#sub-gateway-state').focus();await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.parentElement.id),'sub-optional-details');
+    await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Cancel');
+    await page.keyboard.press('Shift+Tab');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.getElementById('sub-optional-details').open&&!document.getElementById('sub-vlan').disabled);await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'sub-vlan');
     assert.ok(await page.locator('#modal-content button[type="submit"]').isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.evaluate(()=>closeModal(true));

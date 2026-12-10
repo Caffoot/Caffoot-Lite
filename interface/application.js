@@ -3901,14 +3901,15 @@ function updateSubnetDhcpForm() {
     const enabled=document.getElementById('sub-dhcp-enabled');
     if(!enabled)return;
     const network=document.getElementById('sub-kind').value==='network';
-    enabled.disabled=!network;
+    const detailsOpen=document.getElementById('sub-optional-details')?.open!==false;
+    enabled.disabled=!network||!detailsOpen;
     const visible=network&&enabled.checked;
     document.getElementById('sub-dhcp-controls').hidden=!visible;
-    document.querySelectorAll('input[name="sub-dhcp-mode"]').forEach(input=>input.disabled=!visible);
+    document.querySelectorAll('input[name="sub-dhcp-mode"]').forEach(input=>input.disabled=!visible||!detailsOpen);
     const pool=readSubnetDhcpPool(), custom=visible&&pool?.mode==='custom';
     document.getElementById('sub-dhcp-range').hidden=!custom;
     for(const id of ['sub-dhcp-from','sub-dhcp-to']){
-        const field=document.getElementById(id);field.disabled=!custom;field.required=custom;
+        const field=document.getElementById(id);field.disabled=!custom||!detailsOpen;field.required=custom;
     }
     const bounds=pool&&dhcpPoolBounds({cidr:document.getElementById('sub-cidr').value.trim(),gateway:document.getElementById('sub-gateway-state').value==='configured'?document.getElementById('sub-gw').value.trim():'',dhcpPool:pool});
     document.getElementById('sub-dhcp-hint').textContent=bounds?
@@ -3945,6 +3946,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
     form.addEventListener('change',invalidatePoolReview);
     const subnetTypeSelect = document.getElementById('sub-kind');
     const updateSubnetTypePreview = () => {
+        const optional=document.getElementById('sub-optional-details');
+        optional.querySelectorAll('input,select,textarea,button').forEach(field=>field.disabled=false);
         const isContainer = subnetTypeSelect.value === 'container',isLegacy=['reserved','loopback'].includes(subnetTypeSelect.value);
         document.getElementById('sub-cidr').readOnly=isLegacy;document.getElementById('sub-name').readOnly=isLegacy;document.getElementById('sub-parent').disabled=isLegacy;
         document.getElementById('sub-cidr-label').textContent=isContainer?'IP Address Block CIDR':'Network Range (CIDR)';
@@ -3959,6 +3962,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
         }
         updateSubnetGatewayState();
         updateSubnetDhcpForm();
+        if(!optional.open)optional.querySelectorAll('input,select,textarea,button').forEach(field=>field.disabled=true);
         const submit = document.querySelector('#modal-content form[data-form-action="subnet"] button[type="submit"]');
         if (submit) {
             submit.disabled = false;
@@ -3966,6 +3970,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             submit.textContent = isContainer ? 'Save IP Address Block' : 'Save Subnet';
         }
     };
+    document.getElementById('sub-optional-details').addEventListener('toggle',updateSubnetTypePreview);
     subnetTypeSelect.addEventListener('change', updateSubnetTypePreview);
     document.getElementById('sub-purpose').addEventListener('change',updateSubnetTypePreview);
     document.getElementById('sub-gateway-state').addEventListener('change',()=>{updateSubnetGatewayState();suggestSubnetGateway();updateSubnetDhcpForm();});
@@ -4248,6 +4253,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const mapped=fieldId||(/changed|permission|unavailable|revoked|refresh|review again/i.test(text)?null:/purpose/i.test(text)?'sub-purpose':/Network Group/i.test(text)?'sub-network-group':/gateway state|Gateway Configured|No Gateway|Not Yet Known/i.test(text)?'sub-gateway-state':/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':/CIDR|range|subnet boundary/i.test(text)?'sub-cidr':null);
             const field=mapped&&document.getElementById(mapped);
             clearSubnetFormErrors(form);
+            const optional=field?.closest('details');
+            if(optional&&!optional.open){optional.open=true;optional.dispatchEvent(new Event('toggle'));}
             if(field&&form.contains(field)&&!field.disabled){
                 const details=field.closest('details');if(details)details.open=true;
                 const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.textContent=text;field.after(hint);
@@ -4448,7 +4455,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const controls=rows.map((row,index)=>{
                 const field=(key,label,type='text')=>'<label class="ipam-field" for="subnet-row-'+index+'-'+key+'"><span class="ipam-preview-label">'+label+'</span><input id="subnet-row-'+index+'-'+key+'" data-subnet-field="'+key+'" type="'+type+'" value="'+escapeHtml(row[key])+'" '+(key==='name'||key==='cidr'?'required':key==='vlan'?'min="1" max="4094" step="1"':key==='description'?'disabled':'')+'></label>';
                 const state='<label class="ipam-field" for="subnet-row-'+index+'-gateway-state"><span class="ipam-preview-label">Default Gateway *</span><select id="subnet-row-'+index+'-gateway-state" data-subnet-field="gatewayState" required><option value="">Select a gateway state...</option>'+[['configured','Gateway Configured'],['none','No Gateway'],['unknown','Not Yet Known']].map(([value,label])=>'<option value="'+value+'" '+(row.gatewayState===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
-                return '<tr data-subnet-row="'+index+'"><th scope="row">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):'<span id="subnet-row-'+index+'-cidr" data-subnet-field="cidr" tabindex="-1">'+escapeHtml(row.cidr)+'</span>')+'</th><td>'+field('name','Name *')+'<details><summary>Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class="ipam-field" for="subnet-row-'+index+'-purpose"><span class="ipam-preview-label">Purpose *</span><select id="subnet-row-'+index+'-purpose" data-subnet-field="purpose" required><option value="">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+state+field('gateway','Gateway IP *')+'<small data-row-gateway-hint></small></td></tr>';
+                return '<tr data-subnet-row="'+index+'"><th scope="row">'+(draft.spacing==='custom'?field('cidr','Subnet CIDR *'):'<span id="subnet-row-'+index+'-cidr" data-subnet-field="cidr" tabindex="-1">'+escapeHtml(row.cidr)+'</span>')+'</th><td>'+field('name','Name *')+'<details><summary tabindex="0">Description (Optional)</summary>'+field('description','Description')+'</details></td><td><label class="ipam-field" for="subnet-row-'+index+'-purpose"><span class="ipam-preview-label">Purpose *</span><select id="subnet-row-'+index+'-purpose" data-subnet-field="purpose" required><option value="">Select a purpose...</option>'+['LAN','Management','VPN'].map(value=>'<option '+(row.purpose===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label></td><td>'+field('vlan','VLAN (Optional)','number')+'</td><td>'+state+field('gateway','Gateway IP *')+'<small data-row-gateway-hint></small></td></tr>';
             }).join('');
             const context=draft.parent?draft.parent.name+' — '+draft.parent.cidr:'No Address Block';
             openIpamModal(renderInterfaceTemplate("ipam/multiple-subnets-preview",[escapeHtml(rows.length+' subnet'+(rows.length===1?'':'s')+' · '+context+' · '+rows[0].cidr+' – '+rows.at(-1).cidr),controls,rows.length+' '+(rows.length===1?'Subnet':'Subnets')]));
