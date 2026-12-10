@@ -296,9 +296,7 @@ html.dark .ipam-address-card.dhcp-reservation,html.dark .ipam-legend .dhcp-reser
 .ipam-review-mobile-label{display:none}
 .ipam-review-blocked{font-weight:700;color:var(--theme-danger-text,#a52626)}
 .ipam-review-summary{font-size:12px;font-weight:700;line-height:1.65;margin:12px 0;color:var(--ink)}
-.ipam-pool-review .ipam-warning{margin-top:12px}
-.ipam-pool-review .ipam-warning[hidden]{display:none}
-.ipam-pool-review .ipam-warning .device-review-checkbox{align-items:flex-start;margin-top:8px}
+.ipam-pool-review #pool-static-advisory[hidden]{display:none}
 @media(max-width:720px){
  .ipam-pool-review{padding:16px 17px}
  .ipam-review-bulk{margin-left:0;width:100%}

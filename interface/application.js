@@ -147,14 +147,9 @@ const defaultData = {
                     </tr>`).join('')}</tbody>
                 </table>
                 <div class="ipam-review-summary" id="pool-review-summary" aria-live="polite"></div>
-                <div id="pool-static-warning" class="ipam-warning" hidden>
-                    <strong>Static Address Confirmation</strong>
-                    <p>The real DHCP server must exclude the confirmed manually assigned addresses from dynamic allocation to avoid conflicts. Caffoot Lite only documents this confirmation; it does not configure, verify or enforce DHCP exclusions.</p>
-                    <label class="device-review-checkbox"><input type="checkbox" id="pool-static-ack"><span>I acknowledge this requirement for all affected addresses confirmed as statically assigned inside the proposed pool.</span></label>
-                </div>`;
+                <p id="pool-static-advisory" class="ipam-review-help" hidden>Ensure statically assigned addresses within the DHCP pool are excluded from dynamic allocation on your DHCP server.</p>`;
             form.querySelector('.ipam-modal-actions').before(section);
             const selectAll=section.querySelector('#pool-select-all');
-            const ack=section.querySelector('#pool-static-ack');
             const staticButton=section.querySelector('#pool-bulk-static');
             const dhcpButton=section.querySelector('#pool-bulk-dhcp');
             const save=form.querySelector('button[type="submit"]');
@@ -175,10 +170,7 @@ const defaultData = {
                 section.querySelector('#pool-selected-count').textContent=marked.length+' selected';
                 staticButton.disabled=!canApply(marked,'Assigned');
                 dhcpButton.disabled=!canApply(marked,'DHCP Reservation');
-                const requiresAck=controls.some(item=>item.row.entering&&item.choice?.value==='Assigned');
-                section.querySelector('#pool-static-warning').hidden=!requiresAck;
-                ack.disabled=!requiresAck;
-                if(!requiresAck)ack.checked=false;
+                section.querySelector('#pool-static-advisory').hidden=!controls.some(item=>item.row.entering&&item.choice?.value==='Assigned');
                 const confirmed=controls.filter(item=>item.choice?.value);
                 const count=status=>confirmed.filter(item=>item.choice.value===status).length;
                 const blocked=controls.filter(item=>!item.choice).length;
@@ -187,23 +179,21 @@ const defaultData = {
                     `${confirmed.length} of ${rows.length} confirmed · ${count('Assigned')} Static · ${count('DHCP Reservation')} DHCP Reservations`+
                     (count('Reserved')?` · ${count('Reserved')} Reserved`:'')+(other?` · ${other} Other Confirmed`:'')+
                     ` · ${unconfirmed.length} Not Confirmed`+(blocked?` · ${blocked} Blocked`:'');
-                save.disabled=confirmed.length!==rows.length||(requiresAck&&!ack.checked);
+                save.disabled=confirmed.length!==rows.length;
             };
             const apply=status=>{
                 const marked=selected();
                 if(!canApply(marked,status))return;
                 for(const item of marked){item.choice.value=status;item.selected.checked=false;}
-                ack.checked=false;
                 refresh();
             };
             selectAll.addEventListener('change',()=>{for(const item of remaining())item.selected.checked=selectAll.checked;refresh();});
             for(const item of controls){
                 item.selected?.addEventListener('change',refresh);
-                item.choice?.addEventListener('change',()=>{item.selected.checked=false;ack.checked=false;refresh();});
+                item.choice?.addEventListener('change',()=>{item.selected.checked=false;refresh();});
             }
             staticButton.addEventListener('click',()=>apply('Assigned'));
             dhcpButton.addEventListener('click',()=>apply('DHCP Reservation'));
-            ack.addEventListener('change',refresh);
             save.textContent='Save Changes';
             refresh();
             section.querySelector('h3').focus({preventScroll:true});
@@ -227,9 +217,9 @@ const defaultData = {
             const actions=[];
             for(const [index,row] of review.rows.entries()){
                 const status=document.getElementById('pool-action-'+index)?.value||'';
-                const staticAcknowledged=row.entering&&status==='Assigned'&&form.querySelector('#pool-static-ack')?.checked===true;
-                if(!poolReviewChoices(row).includes(status)||row.entering&&status==='Assigned'&&!staticAcknowledged){showSubnetFormError('Resolve and explicitly confirm every affected address and static warning.','sub-dhcp-enabled');return null;}
-                actions.push({ip:row.ip,status,staticAcknowledged});
+                if(!poolReviewChoices(row).includes(status)){showSubnetFormError('Resolve and explicitly confirm every affected address.','sub-dhcp-enabled');return null;}
+                // Retain the existing action format without claiming an acknowledgement.
+                actions.push({ip:row.ip,status,staticAcknowledged:false});
             }
             return {[proposed.id]:{rows:review.rows,actions}};
         }

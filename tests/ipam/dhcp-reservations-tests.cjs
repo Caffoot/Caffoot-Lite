@@ -18,7 +18,9 @@ async function checkDhcpReservations({page,context,address}) {
   const save=page.locator('form[data-form-action="subnet"] button[type="submit"]');
   await save.click();await page.locator('#dhcp-pool-review').waitFor();
   const choices=()=>page.locator('#dhcp-pool-review select').evaluateAll(es=>es.map(e=>e.value));
-  const ack=page.locator('#pool-static-ack');
+  const advisory=page.locator('#pool-static-advisory');
+  assert.equal(await page.locator('#pool-static-ack').count(),0);
+  assert.ok(!await advisory.isVisible());
   const bulkStatic=page.locator('#pool-bulk-static'),bulkDhcp=page.locator('#pool-bulk-dhcp');
   const choice=i=>page.locator('#pool-action-'+i),select=i=>page.locator('#pool-select-'+i);
   assert.deepEqual(await choices(),['','','','']);
@@ -32,7 +34,8 @@ async function checkDhcpReservations({page,context,address}) {
   assert.deepEqual(await choices(),['Assigned','DHCP Reservation','Assigned','DHCP Reservation']);
   for(let i=0;i<4;i++){assert.ok(await select(i).isDisabled());assert.ok(!await select(i).isChecked());}
   assert.ok(await bulkStatic.isDisabled());assert.ok(await bulkDhcp.isDisabled());
-  assert.ok(await save.isDisabled());
+  assert.ok(await save.isEnabled());
+  assert.ok(await advisory.isVisible());
   // Reopen the draft choices and exercise both named bulk operations.
   for(let i=0;i<4;i++)await choice(i).selectOption('');
   await select(0).check();await select(2).check();await bulkStatic.click();
@@ -41,10 +44,13 @@ async function checkDhcpReservations({page,context,address}) {
   assert.ok(!await select(0).isChecked());assert.ok(!await select(2).isChecked());
   await bulkDhcp.click();
   assert.deepEqual(await choices(),['Assigned','DHCP Reservation','Assigned','DHCP Reservation']);
-  assert.ok(await save.isDisabled());
-  await ack.check();assert.ok(await save.isEnabled());
-  await choice(2).selectOption('DHCP Reservation');assert.ok(!await ack.isChecked());assert.ok(await save.isDisabled());
-  await choice(2).selectOption('Assigned');assert.ok(!await ack.isChecked());
+  assert.ok(await save.isEnabled());
+  assert.equal(await advisory.innerText(),'Ensure statically assigned addresses within the DHCP pool are excluded from dynamic allocation on your DHCP server.');
+  await choice(2).selectOption('');assert.ok(await save.isDisabled());
+  await choice(2).selectOption('DHCP Reservation');assert.ok(await save.isEnabled());
+  await choice(0).selectOption('DHCP Reservation');assert.ok(!await advisory.isVisible());
+  await choice(0).selectOption('Assigned');
+  await choice(2).selectOption('Assigned');assert.ok(await advisory.isVisible());assert.ok(await save.isEnabled());
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
     for(const width of [1440,390]){
@@ -52,12 +58,13 @@ async function checkDhcpReservations({page,context,address}) {
       assert.ok(await page.locator('#modal-content > .modal-scroll-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'DHCP review overflow');
       assert.ok(await choice(0).evaluate(el=>el.getBoundingClientRect().width>0));
       await choice(0).focus();assert.ok(await choice(0).evaluate(el=>el===document.activeElement));
-      assert.equal(await page.locator('#pool-static-warning').count(),1);
+      assert.ok(await advisory.isVisible());
+      assert.equal(await page.locator('#pool-static-ack').count(),0);
     }
   }
   await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
   assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
-  await ack.check();await save.click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  await save.click();await page.locator('#modal-container').waitFor({state:'hidden'});
   let saved=await state(page);
   assert.equal(saved.ipAllocations['10.0.10.100'].staticInDhcpPoolConfirmed,true);
   assert.equal(saved.devices.find(d=>d.id==='fixed-printer').dhcpReservation,true);
@@ -71,7 +78,7 @@ async function checkDhcpReservations({page,context,address}) {
   assert.ok(await bulkDhcp.isDisabled());assert.ok(await bulkStatic.isEnabled());
   await bulkStatic.click();
   assert.deepEqual(await choices(),['Assigned','Assigned']);
-  assert.ok(!await ack.isVisible());assert.ok(await save.isEnabled());
+  assert.ok(!await advisory.isVisible());assert.ok(await save.isEnabled());
   assert.deepEqual(await choice(0).locator('option').evaluateAll(es=>es.map(e=>e.value)),['','Assigned']);
   assert.deepEqual(await choice(1).locator('option').evaluateAll(es=>es.map(e=>e.value)),['','Assigned','Reserved']);
   await choice(1).selectOption('Reserved');assert.ok(await save.isEnabled());
@@ -95,7 +102,7 @@ async function checkDhcpReservations({page,context,address}) {
   assert.ok(await page.locator('.ipam-review-blocked').isVisible());
   assert.ok(await bulkDhcp.isDisabled());assert.ok(await bulkStatic.isEnabled());
   await bulkStatic.click();assert.ok(await save.isDisabled());
-  await ack.check();assert.ok(await save.isDisabled());
+  assert.ok(await advisory.isVisible());
   assert.match(await page.locator('#pool-review-summary').innerText(),/1 Blocked/);
   await page.evaluate(()=>closeModal(true));
   assert.deepEqual((await state(page)).subnets,saved.subnets);
@@ -214,7 +221,7 @@ async function checkDhcpReservations({page,context,address}) {
   await page.evaluate(()=>{caffootSetTheme('light');openIpModal('10.0.10.102');});
   await page.locator('#ip-status').selectOption('Available');page.once('dialog',d=>d.accept());await page.locator('form[data-form-action="ip"] button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.equal((await state(page)).ipAllocations['10.0.10.102'].status,'Available');
-  console.log('#572 mixed pool review, unchecked choices/acknowledgement, exact counts, filter, independent reservation/release, rendered palette and responsive keyboard checks passed.');
+  console.log('#572 mixed pool review, explicit choices and advisory-only static guidance, exact counts, filter, independent reservation/release, rendered palette and responsive keyboard checks passed.');
 }
 if(require.main===module)run(checkDhcpReservations).then(()=>run(checkDeviceAddressModes)).catch(e=>{console.error(e);process.exitCode=1});
 module.exports={checkDhcpReservations};

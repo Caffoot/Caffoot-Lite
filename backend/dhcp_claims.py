@@ -122,12 +122,14 @@ def apply_pool_review(connection, account_id, state, previous, proposed, review)
         if row['blocked']:
             raise ValueError('Resolve basic, conflicting or unavailable address relationships before changing the pool')
         action = choices[row['ip']]
+        # Keep the existing action format for compatibility. The pool review records
+        # the selected address type, not an acknowledgement of server configuration.
         if set(action) != {'ip', 'status', 'staticAcknowledged'}:
             raise ValueError('Invalid DHCP pool confirmation')
         status = action['status']
         if row['entering']:
-            if status not in ('Assigned', RESERVATION) or status == 'Assigned' and action['staticAcknowledged'] is not True:
-                raise ValueError('Confirm Statically Assigned with the server exclusion warning, or DHCP Reservation')
+            if status not in ('Assigned', RESERVATION):
+                raise ValueError('Choose Statically Assigned or DHCP Reservation for each entering address')
         elif row['status'] == RESERVATION:
             if status not in ('Assigned', 'Reserved'):
                 raise ValueError('Explicitly retain the same IP as Static Address or Reserved')

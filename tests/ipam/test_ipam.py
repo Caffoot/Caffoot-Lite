@@ -198,11 +198,15 @@ class IpamTests(unittest.TestCase):
         proposed=dict(previous,dhcpPool=dict(mode='custom',**{'from':'10.64.0.100','to':'10.64.0.110'}))
         rows=reviewed_pool_rows(self.database,self.owner,before,previous,proposed)
         self.assertEqual([r['ip'] for r in rows],['10.64.0.100','10.64.0.101'])
-        review=dict(rows=rows,actions=[dict(ip=r['ip'],status='DHCP Reservation' if r['ip'].endswith('100') else 'Assigned',staticAcknowledged=True) for r in rows])
+        review=dict(rows=rows,actions=[dict(ip=r['ip'],status='DHCP Reservation' if r['ip'].endswith('100') else 'Assigned',staticAcknowledged=False) for r in rows])
         changes=[dict(collection='subnets',id=previous['id'],record=proposed,expected=previous)]
         self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[])
-        forged=json.loads(json.dumps(review));forged['actions'][1]['staticAcknowledged']=False
+        # The advisory is not a mandatory acknowledgement. Invalid or missing
+        # explicit choices must still be rejected, with all records unchanged.
+        forged=json.loads(json.dumps(review));forged['actions'][1]['status']='Reserved'
         self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[],pool_reviews={'network':forged})
+        missing=json.loads(json.dumps(review));missing['actions'].pop()
+        self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[],pool_reviews={'network':missing})
         self.database.execute('UPDATE inventory_devices SET revision=revision+1 WHERE id=?',('fixed',));self.database.commit()
         self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,changes,expected_vlans=[],pool_reviews={'network':review})
         review['rows']=reviewed_pool_rows(self.database,self.owner,reconstruct_inventory(self.database),previous,proposed)
