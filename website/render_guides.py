@@ -15,8 +15,8 @@ CURRENT = '2.3.1'
 VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', CURRENT)
 # The preview uses the accepted guide snapshot. Set the public pin only after
 # publication has been verified and Steve has approved the public website switch.
-PREVIEW_GUIDE_REVISION = '4efb8d438d3df6fdf0de1cb4b646f0205bd927bd'
-PUBLISHED_GUIDE_REVISION = ''
+PREVIEW_GUIDE_REVISION = '8791dfbef4d9041783dc92fd233f5e5827862108'
+PUBLISHED_GUIDE_REVISION = '8791dfbef4d9041783dc92fd233f5e5827862108'
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
 ARCHIVE_REVISIONS = {
