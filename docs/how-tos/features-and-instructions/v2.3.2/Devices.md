@@ -81,9 +81,9 @@ Removing one from the rack through Network Racks records **Unknown** rather than
 
 ### Laptops And Tablets
 
-Laptops and tablets do not need a mounting choice. Record their Location Area and equipment assignments as usual. Previously recorded mounting information is retained.
+Laptops and tablets do not need a mounting choice. Choose a **Location** and record equipment assignments as usual. Previously recorded mounting information is retained.
 
-Choose **Mobile Working** in Location Area if equipment is used away from a fixed location. This optional shared location is offered on new installations, after upgrading and after a Clean Start. Existing devices keep their locations. Use the usual Locations manager to rename it or remove it when unused; restarting the application does not recreate a deleted location. If a legacy import does not contain Mobile Working, you can add it through the usual Add Location control.
+Choose **Mobile Working** in **Location** on **General** if equipment is used away from a fixed location. This optional shared location is offered on new installations, after upgrading and after a Clean Start. Existing devices keep their locations. Use the usual Locations manager to rename it or remove it when unused; restarting the application does not recreate a deleted location. If a legacy import does not contain Mobile Working, you can add it through the usual Add Location control.
 
 For tablets, Hardware & Lifecycle includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry. If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
 
@@ -344,7 +344,7 @@ Use the labelled × control or **Close** to leave read-only details. Escape also
 
 ## Shared Locations
 
-Devices and Network Racks now use the same Location Area list ([#561](https://github.com/Caffoot/Caffoot-Lite/issues/561)). Existing recorded Rack locations are available without re-entering them. Choose a **Location** on General or use **Add Location** to record a new name. Creating a Rack from the Device editor preselects that location; saving the Rack remains separate from saving the Device. Cancelling the Rack form returns to the unsaved Device. Selecting an existing Rack still suggests its location unless you deliberately chose another. If a selected Location Area has been renamed or removed, reopen the Device editor and select an available location before saving.
+Devices and Network Racks now use the same Location Area list ([#561](https://github.com/Caffoot/Caffoot-Lite/issues/561)). Existing recorded Rack locations are available without re-entering them. Choose a **Location** on General or use **Add Location** to record a new name. Creating a Rack from the Device editor preselects that location; saving the Rack remains separate from saving the Device. Cancelling the Rack form returns to the unsaved Device. Selecting an existing Rack still suggests its location unless you deliberately chose another. If your selected location has been renamed or removed, reopen the Device editor and choose an available **Location** before saving.
 
 With Devices Edit, open **Locations → Manage Locations** to rename a location or delete an unused one. Renaming updates matching Devices and Racks together; Rack changes additionally require Racks Edit. Active Device edits or protected hidden placement may block the change. A location in use cannot be deleted, even if the associated records are not visible to you. Unknown remains protected. Users with Devices or Racks read access can see location names, but not records outside their section permissions. Existing distinct historic names remain unchanged until deliberately renamed. Check the affected records after saving; if a change is blocked, review the latest records and permissions rather than creating duplicates.
 

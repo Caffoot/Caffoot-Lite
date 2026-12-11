@@ -48,7 +48,7 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
 3. Verify the prefilled physical Device Type, Manufacturer and Model. In **Hardware**, check compatible common details such as Processor, memory, storage capacity and Storage Type.
 4. Enter an individual, unique **Device Name**. If you know the genuine **Serial Number**, enter it; otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
-5. Select the real **Location Area** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional.
+5. Select the real **Location** on **General** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional.
 6. Review all relevant Device tabs and select **Save Device**.
 7. After success, check the Device record and **IT Assets → Stock Inventory**. One unregistered Ready unit has become one registered Ready Device; overall Physically Held is unchanged. The Device is still unassigned.
 

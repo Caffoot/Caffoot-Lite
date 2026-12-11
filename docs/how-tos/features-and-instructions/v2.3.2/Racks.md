@@ -125,8 +125,17 @@ For new Racks or a change to an existing Rack’s height, enter a whole number f
 
 1. In Rack View, use the mounted item's **Edit placement** action to choose another offered face/start position and save with **Mount Device**. Check the result before making another change. Cancel leaves the prior position.
 2. Alternatively drag a mounted Device to a new valid U position. Review the footprint/target preview before dropping. A drop is a save action; there is no later page-wide Save. Invalid or colliding targets are rejected with the original position retained.
-3. For another rack, use **Device Details → Edit Device → General → Mounting & Rack Configuration** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not use **Remove from rack** as a shortcut to the destination's placement chooser: unmounting sets the mounting method to Free Standing, which is ineligible for that chooser. If already unmounted, restore an eligible **Rack Mounted** configuration and select the destination rack and position together in the Device editor.
-4. **Remove from rack** removes the current placement immediately when permitted; it has no separate confirmation dialog in Caffoot Lite. Check the named item before using it. It clears the active rack/U position and displays the mounting method as Free Standing while preserving Location Area. It does not delete the Device, release its IP, end custody or physically move equipment.
+3. For an eligible Device, use **Device Details → Edit Device → General → Mounting & Rack Configuration** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not unmount as a shortcut: a historical placement may not be available again after removal.
+4. **Remove from rack** clears the current placement immediately when permitted. Check the named Device before selecting it; the ordinary action has no separate confirmation. It preserves the Device and its Location Area. It does not release its IP, end custody or physically move equipment.
+
+After removal, the recorded mounting depends on the Device:
+
+| Device | Mounting Recorded |
+| --- | --- |
+| Historical directly mounted Laptop or Tablet | **Not Applicable**. The ordinary portable Device form still has no mounting selector. |
+| Historical directly mounted Printer or Scanner | **Unknown**. A new direct rack placement is not available. |
+| Vertical PDU Device | **Unknown**. Use the separate **Unmount Device** confirmation described below. |
+| Other ordinary rack-mounted Device | **Free Standing**. |
 
 If removal is rejected by type/mounting validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack mounting method with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation.
 
@@ -170,7 +179,7 @@ Use the Device mounting form when the physical PDU already has a Device record. 
 
 1. Open the PDU in **Devices** and edit its mounting configuration. Choose rack mounting, vertical orientation and the intended rack.
 2. Check the face, side, start position and vertical span. Left and right are as seen from the selected face. Check that the whole span fits and does not overlap another item on that side.
-3. Save the Device and check the elevation and **Device Details → Location**. The PDU uses the side only and does not reduce available central U. To adjust or remove a placement, open the mounted PDU on its side, or edit it through Devices. **Unmount Device** keeps the Device, orientation and Location Area.
+3. Save the Device and check the elevation and **Device Details → Location**. The PDU uses the side only and does not reduce available central U. To adjust or remove a placement, open the mounted PDU on its side, or edit it through Devices. **Unmount Device** asks for confirmation. It records **Unknown**, clears the rail placement and keeps the Device, orientation and Location Area.
 
 From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
 
@@ -186,7 +195,7 @@ From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit*
 
 Existing shelf links stay in place and now display **On A Shelf**. Legacy **Tabletop / Shelf Mounted** records without a shelf link keep their original wording until deliberately changed; they are not silently assigned to a shelf.
 
-**Remove from rack** is a separate action, not a shortcut for moving equipment to another rack. It clears a rack-mounted Device’s active rack position and uses the mounting method displayed as **Free Standing**. To move it between racks, choose the destination and position in the Device editor instead. To remove a shelf that holds equipment, use the existing shelf removal review with both Edit permissions. Check every linked Device and resolve its placement or retirement before confirming. The review does not issue, return or write off stock.
+For an existing shelf-linked Laptop or Tablet, use [Recorded Rack Shelf in the Device editor](Devices.md#laptops-and-tablets) with Devices Edit and Racks Edit. To detach only that Device, select **Remove From Shelf** and **Save Device**. This records **Not Applicable** without retiring the Device or removing the shelf. To remove the shelf itself, use [Remove A Shelf That Holds Devices](#remove-a-shelf-that-holds-devices) instead.
 
 See [Device Types And Mounting Defaults](Devices.md#device-types-and-mounting-defaults) and [the shelf procedures below](#record-equipment-resting-on-a-shelf).
 
