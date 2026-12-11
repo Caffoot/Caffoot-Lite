@@ -29,6 +29,18 @@ async function checkOnboarding({page, address, context}) {
     await page.setViewportSize({width,height:900});
     await page.evaluate(theme=>document.documentElement.classList.toggle('dark',theme==='dark'),theme);
     assert.ok(await form.evaluate(node=>node.scrollWidth<=node.clientWidth));
+    for (const row of await form.locator('label.db-slimrow').all()) {
+      const layout = await row.evaluate(node=>{
+        const title=node.querySelector('strong').getBoundingClientRect();
+        const description=node.querySelector('.db-muted').getBoundingClientRect();
+        const control=node.querySelector('.switch').getBoundingClientRect();
+        return {gap:description.top-title.bottom, width:control.width, height:control.height,
+          textRight:Math.max(title.right,description.right), controlLeft:control.left};
+      });
+      assert.ok(layout.gap>=3.5, 'Onboarding description must be separated from its heading');
+      assert.ok(layout.width>=36.5 && layout.height>=20.5, 'Onboarding switch must retain its normal track size');
+      assert.ok(layout.textRight<=layout.controlLeft, 'Onboarding text must not overlap the switch');
+    }
     await form.locator('[name="devices"]').focus();
     assert.ok(await form.locator('[name="devices"]').evaluate(node=>node===document.activeElement));
   }
