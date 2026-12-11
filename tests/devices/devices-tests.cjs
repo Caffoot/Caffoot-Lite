@@ -892,6 +892,38 @@ async function checkDhcpDevice({page}) {
   assert.deepEqual(cleared.ipAllocations, before.ipAllocations);
 }
 
+async function checkTabletHardware(session) {
+  const {page}=session;
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  const form=page.locator('#device-editor-form');
+  await form.waitFor();
+  await form.locator('#dev-type').selectOption('Tablet');
+  await form.locator('#device-form-tab-hardware').click();
+  for(const key of ['processor','memory','memoryUnit','storage','storageUnit','networkConnection'])
+    assert.ok(await form.locator('#device-detail-'+key).isVisible(),key);
+  for(const key of ['graphics','networkCard'])assert.equal(await form.locator('#device-detail-'+key).count(),0,key);
+  assert.equal(await form.locator('#device-tablet-recorded-hardware').count(),0);
+  await page.evaluate(()=>closeModal(true));
+  // A detached fictional historical record exercises existing-value disclosure and capture.
+  const result=await page.evaluate(()=>{
+    const old=deviceEditorSoftwareSource;
+    try{
+      const values={graphics:'Recorded graphics',networkCard:'Recorded network'};
+      deviceEditorSoftwareSource={type:'Tablet',typeDetails:values};
+      const div=document.createElement('div');
+      div.innerHTML=renderDeviceDetailFields('Tablet',values,'hardware',false);
+      const historical=div.querySelector('#device-tablet-recorded-hardware');
+      return {open:historical.open,graphics:historical.querySelector('#device-detail-graphics').value,
+        network:historical.querySelector('#device-detail-networkCard').value,
+        active:getDetailFieldsForDeviceType('Tablet',false)};
+    }finally{deviceEditorSoftwareSource=old;}
+  });
+  assert.equal(result.open,false);
+  assert.equal(result.graphics,'Recorded graphics');
+  assert.equal(result.network,'Recorded network');
+  assert.ok(!result.active.includes('graphics')&&!result.active.includes('networkCard'));
+}
+
 async function checkDevices(session) {
   const {page} = session;
   // Use the actual shared helper loaded before the feature modules.
@@ -899,6 +931,7 @@ async function checkDevices(session) {
     .map(value => escapeHtml(value))), ['', '', '', '0', '&amp;&lt;&gt;&quot;&#39;', '&amp;amp;']);
   await checkRequiredDeviceName(session);
   await checkMountingDefaults(session);
+  await checkTabletHardware(session);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
   await checkServerSoftwareQuickAdd(session);

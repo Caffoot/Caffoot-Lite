@@ -5997,8 +5997,12 @@ function openIpModal(ip) {
             const scannerHistory=d.type==='Scanner'?['printerColour','printerDesign']
                 .filter(key=>Object.hasOwn(deviceDetails,key)&&deviceDetails[key]!==null&&deviceDetails[key]!=='')
                 .map(key=>field(getDeviceDetailFieldLabel(key,'Printer'),deviceDetails[key])).join(''):'';
+            const tabletHistory=d.type==='Tablet'?historicalTabletHardwareFields
+                .filter(key=>deviceDetails[key]!==undefined&&deviceDetails[key]!==null&&deviceDetails[key]!=='')
+                .map(key=>field(getDeviceDetailFieldLabel(key,'Tablet'),deviceDetails[key])).join(''):'';
             const historyRows = historicalSnapshots.map((snapshot,index)=>renderInterfaceTemplate("devices/history-rows-1",[safe(snapshot.type||'Previous type'),index+1,Object.entries(snapshot.details||{}).map(([key,value])=>field(getDeviceDetailFieldLabel(key,snapshot.type),typeof value==='boolean'?(value?'Yes':'No'):value)).join('')])).join('')+
-                (scannerHistory?'<details open class="rounded-xl border border-slate-300 dark:border-slate-600 p-3"><summary class="cursor-pointer font-semibold">Previously recorded printer fields</summary><dl class="device-details-layout-grid mt-3">'+scannerHistory+'</dl></details>':'');
+                (scannerHistory?'<details open class="rounded-xl border border-slate-300 dark:border-slate-600 p-3"><summary class="cursor-pointer font-semibold">Previously recorded printer fields</summary><dl class="device-details-layout-grid mt-3">'+scannerHistory+'</dl></details>':'')+
+                (tabletHistory?'<details open class="rounded-xl border border-slate-300 dark:border-slate-600 p-3"><summary class="cursor-pointer font-semibold">Previously recorded tablet hardware</summary><dl class="device-details-layout-grid mt-3">'+tabletHistory+'</dl></details>':'');
             // read-only hosted guest visibility, including preserved legacy references.
             const hostedGuests = d.type === 'Server - Physical'
                 ? appState.devices.filter(guest => guest.id !== d.id && guest.virtualHostId === d.id)
@@ -6669,11 +6673,12 @@ function openIpModal(ip) {
         function supportsPhysicalDevicePoe(type,virtual=false) {
             return !virtual && ['Switch','Layer 3 Switch','Router','Firewall'].includes(type);
         }
+        const historicalTabletHardwareFields=['graphics','networkCard'];
         function getDetailFieldsForDeviceType(type,virtual=false) {
             const group=deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
             if(supportsPhysicalDevicePoe(type,virtual))return ['portCount','poeSupport','poePortCount',
                 ...(type==='Layer 3 Switch'?deviceDetailFieldProfiles.network:(deviceDetailFieldProfiles[group]||[])).filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
-            if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)),...getSoftwareFieldsForDeviceType(type)];
+            if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)&&(type!=='Tablet'||!historicalTabletHardwareFields.includes(k))),...getSoftwareFieldsForDeviceType(type)];
             if(group==='server')return [...(type==='Server - Physical'?['storageType']:[]),...deviceDetailFieldProfiles.server.filter(k=>!legacyServerServiceFieldKeys.includes(k)),...getAvailableServerServiceFieldKeys(),...getSoftwareFieldsForDeviceType(type)];
             return [...(deviceDetailFieldProfiles[group] || []).filter(key=>!virtual||!optionalPhysicalHardwareFields.has(key)&&!(group==='nas'&&key==='storageType')),...getSoftwareFieldsForDeviceType(type)];
         }
@@ -7315,6 +7320,9 @@ function openIpModal(ip) {
             const keys=getDetailFieldsForDeviceType(type,virtual).filter(key =>
                 !(sharedStorage&&storageSummaryKeys.includes(key)) &&
                 key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && !isSoftwareDetailField(key)) || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
+            const recordedTabletFields=type==='Tablet'&&!virtual&&(section==='all'||section==='hardware')&&deviceEditorSoftwareSource?.type==='Tablet'
+                ? historicalTabletHardwareFields.filter(key=>{const value=deviceEditorSoftwareSource.typeDetails?.[key];return value!==undefined&&value!==null&&value!=='';}) : [];
+            const historicalTabletEditor=recordedTabletFields.length?'<details class="rounded-xl border border-slate-300 dark:border-slate-600 p-3" id="device-tablet-recorded-hardware"><summary class="cursor-pointer font-semibold">Previously Recorded Hardware</summary><div class="device-review-form-grid mt-3">'+recordedTabletFields.map(key=>renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(key),escapeHtml(getDeviceDetailFieldLabel(key,'Tablet')),escapeHtml(key),escapeHtml(key),'text','',escapeHtml(String(values[key]??''))])).join('')+'</div></details>':'';
             if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===a)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===a)?.label||deviceDetailFieldLabels[a]||a).localeCompare(String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===b)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===b)?.label||deviceDetailFieldLabels[b]||b),undefined,{sensitivity:'base'}));
             if (!keys.length) return '<p class="text-sm text-slate-600 dark:text-slate-300">'+(type ? 'No additional fields are configured for this type yet.' : 'Select a device type above to display its additional fields.')+'</p>';
             return '<div class="device-review-form-grid">'+keys.map(key=>{
@@ -7332,7 +7340,7 @@ function openIpModal(ip) {
                     ['storageType','raid'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value?[String(value)]:[])])]:optionalPhysicalHardwareFields.has(key)&&deviceDetailFieldChoices[key]?[...new Set([...deviceDetailFieldChoices[key],...(value!==''?[String(value)]:[])])]:deviceDetailFieldChoices[key];
                 if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${(physicalPortCount||optionalPhysicalHardwareFields.has(key)?String(value)===opt:value===opt)?'selected':''}>${escapeHtml(key==='storageType'?storageMediumLabel(opt):['scannerAdf','scannerDuplex'].includes(key)?(opt==='yes'?'Yes':'No'):opt)}</option>`).join('')]);
                 return renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),numericDeviceDetailFields.has(key)?'number':'text',numericDeviceDetailFields.has(key)?'min="0" step="any"':'',escapeHtml(String(value))]);
-            }).join('')+'</div>'+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
+            }).join('')+'</div>'+historicalTabletEditor+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
         }
         document.addEventListener('change',event=>{
             if(event.target.id!=='device-detail-poeSupport')return;
@@ -7930,7 +7938,7 @@ function openIpModal(ip) {
             captureSoftwarePlatformFields();
             captureDeviceStorageValues();
             document.querySelectorAll('[data-device-detail-field]').forEach(el=>{
-                if((optionalPhysicalHardwareFields.has(el.dataset.deviceDetailField)||el.dataset.deviceDetailField==='portCount')&&
+                if((optionalPhysicalHardwareFields.has(el.dataset.deviceDetailField)||el.dataset.deviceDetailField==='portCount'||el.closest('#device-tablet-recorded-hardware'))&&
                     ((el.value===''&&deviceDetailFormValues[el.dataset.deviceDetailField]==null)||String(deviceDetailFormValues[el.dataset.deviceDetailField])===el.value))return;
                 deviceDetailFormValues[el.dataset.deviceDetailField]=el.type==='checkbox'?el.checked:el.value;
             });
@@ -9051,6 +9059,9 @@ function openIpModal(ip) {
                 return showDeviceEditorFeedback('Choose a valid Device Status.','dev-status');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
+            // A new tablet does not inherit computer-only fields from a different draft type.
+            if(type==='Tablet'&&!originalDevice&&deviceEditorSoftwareSource?.type!=='Tablet')
+                for(const key of historicalTabletHardwareFields)delete typeDetails[key];
             if(!prepareOptionalHardwareDetails(type,typeDetails,isVirtualServer,originalDevice?.typeDetails||{}))return;
             if(!prepareDevicePoeDetails(type,typeDetails,isVirtualServer,originalDevice?.typeDetails||{}))return;
             // #164: Optional VM allocations must be whole, positive numbers when supplied.

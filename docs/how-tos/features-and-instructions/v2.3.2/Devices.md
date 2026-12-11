@@ -83,6 +83,8 @@ Removing one from the rack through Network Racks records **Unknown** rather than
 
 Laptops and tablets do not need a mounting choice. Record their Location Area and equipment assignments as usual. Previously recorded mounting information is retained.
 
+For tablets, Hardware & Lifecycle includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry. If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
+
 If an existing laptop or tablet is associated with a rack shelf, **Recorded Rack Shelf** appears in its Device editor when you have Devices Edit and Racks Edit. Keep the recorded shelf, select another existing shelf, or select **Remove From Shelf** and save the Device. Removing the association does not retire the equipment or remove the shelf.
 
 Previously recorded direct rack placements can be managed through Network Racks with the appropriate permissions. If Network Racks is disabled or you cannot edit Racks, the saved placement remains unchanged.
