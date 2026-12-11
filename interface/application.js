@@ -11525,7 +11525,7 @@ void (async () => {
           (editPermissions.Devices&&editPermissions.IPAM&&button.form.id==='device-ipam-link-form') ||
           button.form?.matches('#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#personal-details-form,#account-email-verification-form') ||
           canSubmitLifecycleSettings(button.form) ||
-          (sessionIsAdmin && (button.closest('#user-editor-profile-form,#smtp-settings-form,#smtp-test-form') || button.form?.matches('#role-definition-form,#staff-password-reset'))) ||
+          (sessionIsAdmin && (button.closest('#user-editor-profile-form,#smtp-settings-form,#smtp-test-form') || button.form?.matches('#role-definition-form,#staff-password-reset,#onboarding-form'))) ||
           (editPermissions['Staff Members'] && button.form?.matches('#staff-record-form')) ||
           (editPermissions.Departments && button.form?.matches('#staff-department-form')) ||
           canSubmitSupplierForm(button.form) || canSubmitServiceDeskForm(button.form) ||
