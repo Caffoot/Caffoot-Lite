@@ -1,59 +1,103 @@
 # Caffoot Lite — Function Index
 
-## Service Desk, Directory And Account Form Definitions — v2.3.2
+## Settings, Audit Trail And Help Definitions — v2.3.2
 
-The focused Block C [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) named-definition reference is pinned to [`8008641`](https://github.com/Caffoot/Caffoot-Lite/commit/800864177e161793512cf98a542da11cc7cdeba5). Service Desk locations are updated to [`62e3864`](https://github.com/Caffoot/Caffoot-Lite/commit/62e3864482dee5b9665fe5f3bad2a752a0c7243b) for the draft validation follow-up. These locations were checked against the exact source. They supplement the preserved earlier index snapshots and identify the affected form-feedback, save-label, directory and responsive equipment helpers. This is not a regenerated full-project call graph or evidence of successful runtime tests.
+The focused Block D [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) named-definition reference is pinned to [`465f43e`](https://github.com/Caffoot/Caffoot-Lite/commit/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e). All locations were checked against the exact source. The Block C definitions below are also refreshed against this revision. Older source-pinned references are retained as historical snapshots. These are scoped definitions, not a full-project regeneration or runtime evidence.
 
 | Source | Definition | Line : Column |
 | --- | --- | --- |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L876) | `clearTicketFieldFeedback` | 876 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L888) | `ticketErrorField` | 888 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L910) | `showTicketFormFeedback` | 910 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1260) | `syncTicketSaveCloseLabel` | 1260 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1275) | `showTicketTab` | 1275 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1490) | `ticketAttachmentSizeError` | 1490 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1498) | `ticketUpdateValidation` | 1498 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1507) | `ticketAttachmentPayload` | 1507 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1525) | `saveTicketForm` | 1525 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1610) | `saveAndCloseTicket` | 1610 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1687) | `clearCorrectedTicketFeedback` | 1687 : 5 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L45) | `staffFieldErrorMarkup` | 45 : 1 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L48) | `staffFieldErrorAttributes` | 48 : 1 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L53) | `field` | 53 : 1 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L56) | `sharedStaffField` | 56 : 1 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L69) | `renderStaffForm` | 69 : 1 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L126) | `renderDepartmentOverview` | 126 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L160) | `renderDepartmentDetails` | 160 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L199) | `request` | 199 : 9 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L239) | `render` | 239 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L288) | `clearStaffFieldFeedback` | 288 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L300) | `showStaffFieldFeedback` | 300 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L313) | `staffErrorField` | 313 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L335) | `clearCorrectedStaffFeedback` | 335 : 3 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L402) | `openDepartmentDialog` | 402 : 3 |
-| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/equipment.js#L143) | `renderMyEquipment` | 143 : 3 |
-| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/equipment.js#L171) | `loadMyEquipment` | 171 : 9 |
-| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/equipment.js#L184) | `placeEquipmentActions` | 184 : 5 |
-| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/equipment.js#L201) | `render` | 201 : 5 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12586) | `initialiseAccountEmailVerification` | 12586 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12611) | `closeEmailVerification` | 12611 : 5 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12687) | `hydrateAccount` | 12687 : 18 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12817) | `renderRoleImpact` | 12817 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12842) | `previewRoleAction` | 12842 : 9 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12848) | `clearAccountFormFeedback` | 12848 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12858) | `showAccountFormFeedback` | 12858 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12884) | `accountWideFeedback` | 12884 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12888) | `isSelfAccountForm` | 12888 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12891) | `roleFormFeedback` | 12891 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12900) | `openRoleEditor` | 12900 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L12922) | `clearCorrectedAccountFormFeedback` | 12922 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13135) | `updateUserWorkspace` | 13135 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13182) | `syncUserWorkspaceCloseLabel` | 13182 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13186) | `clearUserProfileFeedback` | 13186 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13198) | `profileValidationField` | 13198 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13204) | `showUserProfileFeedback` | 13204 : 3 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13230) | `saveUserWorkspace` | 13230 : 9 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/application.js#L13447) | `selfAccountValidationField` | 13447 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L1262) | `showAuditDetail` | 1262 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9214) | `renderPersonalSettingsBody` | 9214 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9291) | `syncSmtpForm` | 9291 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9313) | `updateSmtpFields` | 9313 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9326) | `hydrateSettings` | 9326 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9351) | `settingsDraftForms` | 9351 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9354) | `settingsFormSaving` | 9354 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9357) | `leaveSettingsDraft` | 9357 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9428) | `renderInventorySafetyResult` | 9428 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9465) | `checkInventorySafety` | 9465 : 15 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13791) | `smtpValidationField` | 13791 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13647) | `openLifecycleSettings` | 13647 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9389) | `caffootUpdateGuide` | 9389 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L1791) | `browserStorageWarning` | 1791 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L9204) | `openBackupExplanationDialog` | 9204 : 9 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L214) | `renderSupportWeek` | 214 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L229) | `readSupportWeek` | 229 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L289) | `supportValidationFields` | 289 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L309) | `hydrateServiceDeskSettings` | 309 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L322) | `showSupportFeedback` | 322 : 9 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L335) | `saveSupportSettings` | 335 : 15 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L10) | `requestEmailSettings` | 10 : 11 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L83) | `mountEmailEditor` | 83 : 5 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L124) | `clearEmailValidation` | 124 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L135) | `showEmailValidation` | 135 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L155) | `clearEditedEmailValidation` | 155 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L161) | `wordingValidationFields` | 161 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L172) | `brandingValidationFields` | 172 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L414) | `editEmailWording` | 414 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L360) | `updateEmailPreview` | 360 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L391) | `updateBrandingPreview` | 391 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L421) | `changeEmailTemplate` | 421 : 15 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L468) | `sendTemplateTest` | 468 : 15 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L508) | `chooseCompanyLogo` | 508 : 15 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L542) | `saveCompanyBranding` | 542 : 15 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L587) | `insertEmailLink` | 587 : 9 |
+| [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/email-templates.js#L718) | `hydrateEmailTemplates` | 718 : 11 |
+
+## Service Desk, Directory And Account Form Definitions — v2.3.2
+
+The focused Block C [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) named-definition reference is updated to the Block D source revision [`465f43e`](https://github.com/Caffoot/Caffoot-Lite/commit/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e). All locations below were checked against that exact source, including the shared feedback helpers reused by Settings. They supplement preserved earlier index snapshots; they do not establish runtime acceptance.
+
+| Source | Definition | Line : Column |
+| --- | --- | --- |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L931) | `clearTicketFieldFeedback` | 931 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L943) | `ticketErrorField` | 943 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L965) | `showTicketFormFeedback` | 965 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1315) | `syncTicketSaveCloseLabel` | 1315 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1330) | `showTicketTab` | 1330 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1545) | `ticketAttachmentSizeError` | 1545 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1553) | `ticketUpdateValidation` | 1553 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1562) | `ticketAttachmentPayload` | 1562 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1580) | `saveTicketForm` | 1580 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1665) | `saveAndCloseTicket` | 1665 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/service-desk.js#L1742) | `clearCorrectedTicketFeedback` | 1742 : 5 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L45) | `staffFieldErrorMarkup` | 45 : 1 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L48) | `staffFieldErrorAttributes` | 48 : 1 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L53) | `field` | 53 : 1 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L56) | `sharedStaffField` | 56 : 1 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L69) | `renderStaffForm` | 69 : 1 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L126) | `renderDepartmentOverview` | 126 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L160) | `renderDepartmentDetails` | 160 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L199) | `request` | 199 : 9 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L239) | `render` | 239 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L288) | `clearStaffFieldFeedback` | 288 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L300) | `showStaffFieldFeedback` | 300 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L313) | `staffErrorField` | 313 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L335) | `clearCorrectedStaffFeedback` | 335 : 3 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/staff-directory.js#L402) | `openDepartmentDialog` | 402 : 3 |
+| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/equipment.js#L143) | `renderMyEquipment` | 143 : 3 |
+| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/equipment.js#L171) | `loadMyEquipment` | 171 : 9 |
+| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/equipment.js#L184) | `placeEquipmentActions` | 184 : 5 |
+| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/equipment.js#L201) | `render` | 201 : 5 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12633) | `initialiseAccountEmailVerification` | 12633 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12658) | `closeEmailVerification` | 12658 : 5 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12734) | `hydrateAccount` | 12734 : 18 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12864) | `renderRoleImpact` | 12864 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12889) | `previewRoleAction` | 12889 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12895) | `clearAccountFormFeedback` | 12895 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12905) | `showAccountFormFeedback` | 12905 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12931) | `accountWideFeedback` | 12931 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12935) | `isSelfAccountForm` | 12935 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12938) | `roleFormFeedback` | 12938 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12947) | `openRoleEditor` | 12947 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L12969) | `clearCorrectedAccountFormFeedback` | 12969 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13183) | `updateUserWorkspace` | 13183 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13230) | `syncUserWorkspaceCloseLabel` | 13230 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13234) | `clearUserProfileFeedback` | 13234 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13246) | `profileValidationField` | 13246 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13252) | `showUserProfileFeedback` | 13252 : 3 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13278) | `saveUserWorkspace` | 13278 : 9 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e/interface/application.js#L13495) | `selfAccountValidationField` | 13495 : 3 |
 
 
 ## Stock Form Feedback — v2.3.2
