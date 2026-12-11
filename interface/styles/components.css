@@ -636,3 +636,19 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 /* Reuse the established action styles in the two device catalogue managers. */
 #modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn {appearance:none;box-shadow:none;}
 #modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn.danger-button {width:auto;}
+
+/* #576: wrap the approved record-level tab strips without changing desktop or workspace navigation. */
+@media(max-width:700px){
+ .device-review-head .device-form-tabs{
+  flex-wrap:wrap;gap:4px 8px;padding:2px 2px 4px;overflow:visible;
+ }
+ .device-review-head .device-form-tabs > button{
+  min-height:44px;max-width:100%;padding:9px 8px 11px;white-space:normal;overflow-wrap:anywhere;
+ }
+ #main-content .rack-subtabs[aria-label="Selected rack sections"]{
+  flex-wrap:wrap;gap:4px 7px;padding:2px 2px 4px;overflow:visible;
+ }
+ #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{
+  flex:none;min-height:44px;max-width:100%;padding:8px 9px;white-space:normal;overflow-wrap:anywhere;
+ }
+}

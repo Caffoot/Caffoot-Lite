@@ -517,6 +517,38 @@ async function checkVerticalPduDrag(session) {
   console.log('#573 vertical PDU drag: occupied rail rejection, persisted opposite-side move, exact preview range, failed-save rollback, unchanged accessory count and central capacity passed.');
 }
 
+async function checkWrappedRackTabs(page){
+  const strip=page.getByRole('tablist',{name:'Selected rack sections'});
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const geometry=await strip.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        const tabs=[...el.querySelectorAll('[role="tab"]')].map(tab=>{
+          const b=tab.getBoundingClientRect();
+          return {height:b.height,top:b.top,fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
+        });
+        return {tabs,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,overflow:el.scrollWidth-el.clientWidth};
+      });
+      assert.equal(geometry.tabs.length,3);
+      assert.ok(geometry.tabs.every(tab=>tab.fits)&&geometry.overflow<=1,JSON.stringify({width,theme,geometry}));
+      assert.equal(geometry.rows,width===1440?1:2);
+      if(width!==1440)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify(geometry));
+      if(width===390){
+        const tabs=strip.getByRole('tab');
+        await tabs.first().focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await tabs.nth(1).evaluate(el=>el===document.activeElement));
+        await page.keyboard.press('Tab');
+        assert.ok(await tabs.nth(2).evaluate(el=>el===document.activeElement));
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 async function checkRackNavigation(page, rackId) {
   const before = savedRecords(await state(page));
   await page.locator('[data-action="select-rack-section"][data-section-tab="accessories"]').click();
@@ -527,6 +559,7 @@ async function checkRackNavigation(page, rackId) {
   // The hidden rack elevation also contains this name; check the Equipment tab.
   const panel = page.locator('section[aria-label="Mounted equipment"]');
   await panel.getByRole('cell', {name: 'Test Patch Panel', exact: true}).waitFor({state: 'visible'});
+  await checkWrappedRackTabs(page);
   await page.locator('[data-action="select-rack-tab"][data-tab="settings"]').click();
   await page.waitForFunction(() => activeRackTab === 'settings');
   await page.locator('[data-action="select-rack-tab"][data-tab="view"]').click();
@@ -699,6 +732,7 @@ async function checkShelfEditor(page) {
   assert.equal(await page.locator('#dev-mount-type option').filter({hasText: /^On A Shelf$/}).count(), 1);
   await page.locator('#dev-name').fill('Unsaved printer name');
   const reservations = (await state(page)).deviceEditors;
+  await page.setViewportSize({width:390,height:844});
   await page.locator('[data-action="create-rack-shelf-from-device"]').click();
   await page.locator('#rack-accessory-form').waitFor();
   await page.locator('#rack-accessory-form [name="name"]').fill('Unsaved Shelf');
@@ -717,6 +751,7 @@ async function checkShelfEditor(page) {
   assert.equal(accessoryById(await state(page), selected).name, 'Replacement Shelf');
   assert.deepEqual((await state(page)).deviceEditors, reservations);
   await closeEditor(page);
+  await page.setViewportSize({width:1440,height:950});
   const before = savedRecords(await state(page));
   await page.evaluate(() => requestRackAccessoryDeletion('shelf-a'));
   await page.locator('#rack-shelf-removal-form').waitFor();

@@ -15,6 +15,52 @@ async function checkSoftwareAlignment(page) {
   assert.ok(Math.abs(input.height-button.height)<=1,'Search and Add Software must have equal heights');
 }
 
+// Measure every visible tab together, not just the focused one.
+async function checkWrappedDeviceTabs(page) {
+  const strip=page.locator('.device-review-head .device-form-tabs');
+  const expected=['General','Hardware','Software & Firmware','Networking','Notes'];
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,701,700,390,320]){
+      await page.setViewportSize({width,height:width<=700?844:950});
+      const geometry=await strip.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        const tabs=[...el.querySelectorAll('[role="tab"]')].filter(tab=>!tab.hidden).map(tab=>{
+          const b=tab.getBoundingClientRect();
+          return {label:tab.textContent,height:b.height,top:b.top,
+            fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
+        });
+        const footer=el.closest('.device-editor-dialog').querySelector('.device-review-footer');
+        const f=footer.getBoundingClientRect();
+        return {tabs,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,
+          overflow:el.scrollWidth-el.clientWidth,documentOverflow:document.documentElement.scrollWidth-innerWidth,
+          footerVisible:f.top>=0&&f.bottom<=innerHeight+1};
+      });
+      assert.deepEqual(geometry.tabs.map(tab=>tab.label),expected);
+      assert.ok(geometry.tabs.every(tab=>tab.fits),JSON.stringify({theme,width,geometry}));
+      assert.ok(geometry.overflow<=1&&geometry.documentOverflow<=1&&geometry.footerVisible,JSON.stringify({theme,width,geometry}));
+      if(width<=700)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify({theme,width,geometry}));
+      if(width===1440||width===701)assert.equal(geometry.rows,1);
+      if(width===390)assert.equal(geometry.rows,2);
+      if(width===320)assert.equal(geometry.rows,3);
+      if(width===390){
+        await strip.getByRole('tab',{name:'Software & Firmware',exact:true}).focus();
+        await page.keyboard.press('ArrowRight');
+        const next=strip.getByRole('tab',{name:'Networking',exact:true});
+        assert.equal(await next.getAttribute('aria-selected'),'true');
+        assert.ok(await next.evaluate(el=>el===document.activeElement));
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(await strip.getByRole('tab',{name:'Software & Firmware',exact:true}).getAttribute('aria-selected'),'true');
+        await page.keyboard.press('Home');
+        assert.equal(await strip.getByRole('tab',{name:'General',exact:true}).getAttribute('aria-selected'),'true');
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+  await strip.getByRole('tab',{name:'General',exact:true}).click();
+}
+
 async function checkNativeDevices({page}) {
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-4');});
   const form = page.locator('#device-editor-form');
@@ -27,6 +73,7 @@ async function checkNativeDevices({page}) {
   assert.equal(await general.getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#dev-name').inputValue(), 'Reception-PC');
   assert.ok(await page.locator('#dev-type').isDisabled());
+  await checkWrappedDeviceTabs(page);
   await checkSoftwareAlignment(page);
   await general.click();
   const mount = page.locator('#dev-mount-type');
@@ -128,6 +175,8 @@ async function checkMountingDefaults({page}) {
   await mount.selectOption({value: 'Rack Mounted'});
   assert.ok(await rackHint.isVisible());
   assert.equal(await rackHint.innerText(),'End U is calculated automatically from Start U and U Height. Choose a position that fits without overlapping other equipment.');
+  // The approved narrow layout must keep the actual rack controls reachable.
+  await page.setViewportSize({width:390,height:844});
   await form.locator('[data-action="create-rack-from-device"]').click();
   assert.equal(await page.locator('#rack-location').inputValue(), 'Office');
   await page.locator('form[data-form-action="rack"] [data-action="cancel-rack-from-device"]').click();
@@ -136,6 +185,7 @@ async function checkMountingDefaults({page}) {
   assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
   assert.equal(await type.inputValue(), 'Switch');
   assert.equal(await mount.inputValue(), 'Rack Mounted');
+  await page.setViewportSize({width:1440,height:950});
   await type.selectOption({value: 'Printer'});
   assert.equal(await mount.inputValue(), 'On A Desk');
   assert.equal(await mount.locator('option[value="Rack Mounted"]').count(),0);
