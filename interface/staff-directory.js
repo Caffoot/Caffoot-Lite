@@ -42,17 +42,25 @@ function renderStaffLogin(record) {
     :'<p class="sub">This Staff Member has no Caffoot login.</p><div class="record-details-actions">'+button('Create Login','staff-create-login',record.id)+'</div>';
   return '<div class="card cardpad staff-login-details"><h3 class="cardtitle">Caffoot Login</h3>'+details+'</div>';
 }
-function field(label, name, fieldId, value = '', type = 'text', required = false, help = '', markRequired = required) {
-  return `<div class="field record-form-field"><label for="${fieldId}">${label}${markRequired ? ' *' : ''}</label><input class="input" id="${fieldId}" name="${name}" type="${type}" value="${escapeHtml(value)}" ${required ? 'required' : ''} ${type === 'password' ? 'autocomplete="new-password"' : ''}>${help ? '<small class="field-help">' + help + '</small>' : ''}</div>`;
+function staffFieldErrorMarkup(name, feedback) {
+  return feedback?.name===name?'<small class="staff-field-error" id="staff-field-error" data-staff-error-field="'+escapeHtml(name)+'" role="alert">'+escapeHtml(feedback.message)+'</small>':'';
+}
+function staffFieldErrorAttributes(name, feedback, description='') {
+  const invalid=feedback?.name===name;
+  const describedBy=[description,invalid?'staff-field-error':''].filter(Boolean).join(' ');
+  return (invalid?' aria-invalid="true"':'')+(describedBy?' aria-describedby="'+escapeHtml(describedBy)+'"':'');
+}
+function field(label, name, fieldId, value = '', type = 'text', required = false, help = '', markRequired = required, feedback = null) {
+  return `<div class="field record-form-field"><label for="${fieldId}">${label}${markRequired ? ' *' : ['email','jobTitle','telephone','location'].includes(name) ? ' <span class="optional">Optional</span>' : ''}</label><input class="input" id="${fieldId}" name="${name}" type="${type}" value="${escapeHtml(value)}" ${required ? 'required' : ''} ${type === 'password' ? 'autocomplete="new-password"' : ''}${staffFieldErrorAttributes(name,feedback)}>${staffFieldErrorMarkup(name,feedback)}${help ? '<small class="field-help">' + help + '</small>' : ''}</div>`;
 }
 function sharedStaffField(label,name,fieldId,record,draft,type='text',required=false) {
   const conflict=isAdministrator()&&record.profileConflicts?.[name];
-  if(!conflict)return field(label,name,fieldId,record[name],type,required);
+  if(!conflict)return field(label,name,fieldId,record[name],type,required,'',required,draft?.fieldError);
   const selected=draft?.values['resolve-'+name]||'';
   return `<div class="field record-form-field">
     <label for="staff-resolve-${name}">${label} · Resolve Difference</label>
     <div class="field-help" id="staff-saved-${name}"><div>Staff: <strong>${escapeHtml(conflict.staff||'Blank')}</strong></div><div>Account: <strong>${escapeHtml(conflict.account||'Blank')}</strong></div></div>
-    <select class="input" id="staff-resolve-${name}" name="resolve-${name}" aria-describedby="staff-saved-${name}"><option value="">Leave Both Values Unchanged</option><option value="staff" ${selected==='staff'?'selected':''}>Keep Staff Value</option><option value="account" ${selected==='account'?'selected':''}>Keep Account Value</option></select>
+    <select class="input" id="staff-resolve-${name}" name="resolve-${name}"${staffFieldErrorAttributes('resolve-'+name,draft?.fieldError,'staff-saved-'+name)}><option value="">Leave Both Values Unchanged</option><option value="staff" ${selected==='staff'?'selected':''}>Keep Staff Value</option><option value="account" ${selected==='account'?'selected':''}>Keep Account Value</option></select>${staffFieldErrorMarkup('resolve-'+name,draft?.fieldError)}
   </div>`;
 }
 function equipmentAccessGuidance(active){
@@ -65,26 +73,27 @@ function renderStaffForm(record, createLogin=false, draft=null) {
     record={...record,...draft.values,departmentId:draft.values.departmentId||null,active:draft.values.active==='true',revision:draft.revision};
     createLogin=draft.createLogin;
   }
+  const staffField=(label,name,id,value,type='text',required=false,help='',markRequired=required)=>field(label,name,id,value,type,required,help,markRequired,draft?.fieldError);
   const options=departments.filter(item=>!item.archived||item.id===record.departmentId).map(item=>`<option value="${item.id}" ${item.id===record.departmentId?'selected':''}>${escapeHtml(item.name)}${item.archived?' · Archived · Existing Membership':''}</option>`).join('');
   const cardHeading=(title,description,symbol,colour='')=>`<div class="card-head"><span class="iconwrap ${colour}">${icon(symbol)}</span><div><h3>${title}</h3><p class="sub">${description}</p></div></div><div class="divider"></div>`;
   const personal=`<div class="card card-padded staff-details-card">${cardHeading('Personal Details','Basic information about the person, whether or not they sign in.','users')}<div class="staff-fields">
     ${sharedStaffField('First Name','firstName','staff-form-first-name',record,draft,'text',!editing)}${sharedStaffField('Surname','lastName','staff-form-surname',record,draft,'text',!editing)}
     <div class="staff-span-two">${sharedStaffField('Email Address','email','staff-form-email',record,draft,'email')}</div>
-    <div class="field record-form-field"><label for="staff-form-department">Department <span class="optional">Optional</span></label><select class="input" id="staff-form-department" name="departmentId"><option value="">No Department</option>${options}</select></div>
-    ${field('Job Title','jobTitle','staff-form-job-title',record.jobTitle)}${field('Telephone Number','telephone','staff-form-telephone',record.telephone,'tel')}${field('Location','location','staff-form-location',record.location)}
-    <div class="field record-form-field staff-span-two"><label for="staff-form-employment-status">Staff Status</label><select class="input" id="staff-form-employment-status" name="active" ${record.canChangeEmploymentStatus===false?'disabled':''}><option value="true" ${record.active?'selected':''}>Active</option><option value="false" ${!record.active?'selected':''}>Left Company</option></select><small class="field-help">Left Company disables a linked login. Reactivation does not enable it. Linked Staff status changes require administrator authority and Staff Members Edit.</small></div>
+    <div class="field record-form-field"><label for="staff-form-department">Department <span class="optional">Optional</span></label><select class="input" id="staff-form-department" name="departmentId"${staffFieldErrorAttributes('departmentId',draft?.fieldError)}><option value="">No Department</option>${options}</select>${staffFieldErrorMarkup('departmentId',draft?.fieldError)}</div>
+    ${staffField('Job Title','jobTitle','staff-form-job-title',record.jobTitle)}${staffField('Telephone Number','telephone','staff-form-telephone',record.telephone,'tel')}${staffField('Location','location','staff-form-location',record.location)}
+    <div class="field record-form-field staff-span-two"><label for="staff-form-employment-status">Staff Status</label><select class="input" id="staff-form-employment-status" name="active" ${record.canChangeEmploymentStatus===false?'disabled':''}${staffFieldErrorAttributes('active',draft?.fieldError)}><option value="true" ${record.active?'selected':''}>Active</option><option value="false" ${!record.active?'selected':''}>Left Company</option></select>${staffFieldErrorMarkup('active',draft?.fieldError)}<small class="field-help">Left Company disables a linked login. Reactivation does not enable it. Linked Staff status changes require administrator authority and Staff Members Edit.</small></div>
     ${editing&&!record.firstName&&!record.lastName?'<p class="formhint staff-span-two">This migrated record has blank names. Keep missing details blank until known.</p>':''}
     <p class="formhint staff-span-two">Email Address, Department, Job Title, Telephone Number and Location are optional. Archived Departments cannot be selected for new membership.</p>
   </div></div>`;
   let loginContent;
   if(!isAdministrator())loginContent='<div class="staff-restricted">'+badge('Staff Directory Access Only','amber')+'<p>Creating or managing Caffoot logins is restricted to authorised administrators. You can maintain permitted Staff details. Ask an administrator to change the email address for a linked login.</p></div>';
   else if(record.accountId)loginContent=`<div class="linked-account">${badge('Linked Account','green')}<strong>${escapeHtml(record.username||'Account Recorded')}</strong><p>First name, surname and email are shared with the account. Manage account access from Staff Details.</p></div>`;
-  else loginContent=`<label class="switch-row-staff" for="staff-create-login"><span><strong>Create Caffoot Login</strong><small>Enable this if the person needs to sign in to Caffoot Lite.</small></span><span class="switch-control"><input type="checkbox" id="staff-create-login" ${createLogin?'checked':''} aria-controls="staff-login-fields"><span class="switch-slider" aria-hidden="true"></span></span></label>
+  else loginContent=`<label class="switch-row-staff" for="staff-create-login"><span><strong>Create Caffoot Login</strong><small>Only create a login if this person needs to sign in.</small></span><span class="switch-control"><input type="checkbox" id="staff-create-login" ${createLogin?'checked':''} aria-controls="staff-login-fields"><span class="switch-slider" aria-hidden="true"></span></span></label>
     <div class="staff-account-fields" id="staff-login-fields" ${createLogin?'':'hidden'}><div class="divider"></div>
-    ${field('Username','username','staff-form-username',draft?.values.username||'','text',createLogin,
+    ${staffField('Username','username','staff-form-username',draft?.values.username||'','text',createLogin,
       '<span id="staff-username-error" role="alert" hidden></span>A unique username used to sign in.',true)}
-    ${field('Initial Password','password','staff-form-initial-password',draft?.values.password||'','password',createLogin,'Share the password using a secure channel.',true)}
-    ${field('Confirm Initial Password','confirmPassword','staff-form-confirm-initial-password',draft?.values.confirmPassword||'','password',createLogin,'',true)}
+    ${staffField('Initial Password','password','staff-form-initial-password',draft?.values.password||'','password',createLogin,'Share the password using a secure channel.',true)}
+    ${staffField('Confirm Initial Password','confirmPassword','staff-form-confirm-initial-password',draft?.values.confirmPassword||'','password',createLogin,'',true)}
     <div class="staff-role-note"><span class="role-name">Staff Member</span><strong>Default Role</strong><p>The baseline role is assigned to every new ordinary login. It does not grant general Devices, IT Assets, IPAM or Network Racks access.</p><p>After saving, use Manage Permissions in Staff Details to review individual access.</p></div>
     <div class="staff-mfa-hint"><strong>MFA And Security</strong><p>Existing password, MFA and account safeguards still apply. Any enabled additional role requires MFA.</p></div></div>`;
   const login=`<div class="card card-padded staff-login-card">${cardHeading('Caffoot Login','Optional account access, managed using the existing permissions system.','shield','orange')}${loginContent}</div>`;
@@ -120,8 +129,8 @@ function renderDepartments() {
     const deviceCount=assignments&&departmentDetails.deviceAccess?String(assignments.current.length):'Not Available';
     const assetCount=assignments&&departmentDetails.assetAccess?(assignments.assetCurrent||[]).reduce((sum,item)=>sum+BigInt(item.outstanding),0n).toLocaleString('en-GB'):'Not Available';
     const status=record.archived?'Archived':'Active';
-    const information=detailRow('Department Name',record.name)+detailRow('Status',status)+detailRow('Structure','Independent Department')+detailRow('New Membership',record.archived?'Unavailable':'Available');
-    const summary=detailRow('Staff Members',staffCount)+detailRow('Shared Devices',deviceCount)+detailRow('IT Assets',assetCount)+detailRow('Permissions','Independent Section Rights');
+    const information=detailRow('Department Name',record.name)+detailRow('Status',status)+detailRow('New Membership',record.archived?'Unavailable':'Available');
+    const summary=detailRow('Staff Members',staffCount)+detailRow('Shared Devices',deviceCount)+detailRow('IT Assets',assetCount);
     const metrics=[['Staff Members',staffCount,people?'Currently linked Staff records.':'Staff Members information is not available.'],['Shared Devices',deviceCount,assignments&&departmentDetails.deviceAccess?'Devices assigned to this Department.':'Device information is not available.'],['Department Status',status,'Membership does not grant additional permissions.']];
     return `<div class="two-col">${departmentCard('Department Information','Recorded Department details and status.',information)}${departmentCard('Department Summary','Each total requires access to its own section.',summary)}</div><div class="cards4 department-metrics">${metrics.map(([label,value,help])=>`<div class="card card-padded stat"><div class="stathead">${label}</div><div class="statnum">${value}</div><div class="statfoot">${help}</div></div>`).join('')}</div>`;
   }
@@ -153,7 +162,7 @@ function renderDepartments() {
     if(!record)return header('Department Details','',button('Back To Departments','department-back'))+departmentNotice(detail?.loading?'Loading Department Details…':'Department Details Not Available',detail?.error||'');
     const tabs=[['overview','Overview'],['staff','Staff Members'],['equipment','Equipment'],['history','History']];
     const panels=[renderDepartmentOverview(record),renderDepartmentStaff(),renderDepartmentEquipment(),renderDepartmentHistory()];
-    return `<div class="department-details">${header(record.name,'Department Details · Current Staff and shared equipment',button('Back To Departments','department-back')+(canEditDepartments()?button('Manage Department','department-edit',record.id):''))}<div class="department-status">${badge(record.archived?'Archived':'Active',record.archived?'amber':'green')}<p class="sub">${record.archived?'Existing relationships are retained. New membership and assignments are unavailable.':'Membership does not grant additional permissions.'}</p></div><nav class="tabs" role="tablist" aria-label="Department Details">${tabs.map(([key,label])=>`<button class="tab${departmentTab===key?' active':''}" type="button" id="department-tab-${key}" role="tab" aria-selected="${departmentTab===key}" aria-controls="department-panel-${key}" tabindex="${departmentTab===key?'0':'-1'}" data-staff-action="department-tab" data-tab="${key}">${label}</button>`).join('')}</nav>${tabs.map(([key],index)=>`<section class="department-tab-panel" id="department-panel-${key}" role="tabpanel" aria-labelledby="department-tab-${key}" tabindex="0" ${departmentTab===key?'':'hidden'}>${panels[index]}</section>`).join('')}</div>`;
+    return `<div class="department-details">${header(record.name,'Department Details · Current Staff and shared equipment',button('Back To Departments','department-back')+(canEditDepartments()?button('Manage Department','department-edit',record.id):''))}<div class="department-status">${badge(record.archived?'Archived':'Active',record.archived?'amber':'green')}<p class="sub">${record.archived?'Existing relationships are retained. New membership and assignments are unavailable.':'Joining a department does not change what a person can access.'}</p></div><nav class="tabs" role="tablist" aria-label="Department Details">${tabs.map(([key,label])=>`<button class="tab${departmentTab===key?' active':''}" type="button" id="department-tab-${key}" role="tab" aria-selected="${departmentTab===key}" aria-controls="department-panel-${key}" tabindex="${departmentTab===key?'0':'-1'}" data-staff-action="department-tab" data-tab="${key}">${label}</button>`).join('')}</nav>${tabs.map(([key],index)=>`<section class="department-tab-panel" id="department-panel-${key}" role="tabpanel" aria-labelledby="department-tab-${key}" tabindex="0" ${departmentTab===key?'':'hidden'}>${panels[index]}</section>`).join('')}</div>`;
   }
   function selectDepartmentTab(tab){
     if(!['overview','staff','equipment','history'].includes(tab)||!currentDepartmentId)return;
@@ -194,6 +203,7 @@ function renderDepartments() {
     if(!response.ok){
       const error=Error(payload.error||'Unable to complete the Staff operation.');
       error.code=payload.code;
+      error.status=response.status;
       throw error;
     }
     return payload;
@@ -241,7 +251,11 @@ function renderDepartments() {
       const draft=form&&form.dataset.id===(currentStaffId||'')?{
         values:Object.fromEntries(new FormData(form)),revision:form.dataset.revision,
         createLogin:!!form.querySelector('#staff-create-login')?.checked,
-        feedback:form.querySelector('#staff-form-feedback')?.outerHTML
+        feedback:form.querySelector('#staff-form-feedback')?.outerHTML,
+        fieldError:form.querySelector('[data-staff-error-field]') ? {
+          name:form.querySelector('[data-staff-error-field]').dataset.staffErrorField,
+          message:form.querySelector('[data-staff-error-field]').textContent
+        }:null
       }:null;
       return renderStaffForm(record,createLoginIntent,draft);
     }
@@ -271,6 +285,59 @@ function renderDepartments() {
     });
   }
   function redraw(){config?.redraw();}
+  function clearStaffFieldFeedback(form){
+    const hint=form?.querySelector('[data-staff-error-field]');
+    if(!hint)return;
+    const field=form.elements.namedItem(hint.dataset.staffErrorField);
+    if(field){
+      field.removeAttribute('aria-invalid');
+      const remaining=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==hint.id);
+      if(remaining.length)field.setAttribute('aria-describedby',remaining.join(' '));
+      else field.removeAttribute('aria-describedby');
+    }
+    hint.remove();
+  }
+  function showStaffFieldFeedback(form,field,message){
+    clearStaffFieldFeedback(form);
+    if(!field||field.disabled||!field.getClientRects().length)return false;
+    const feedback=form.querySelector('#staff-form-feedback,#staff-department-feedback');
+    if(feedback)feedback.textContent='';
+    const hint=document.createElement('small');
+    hint.id='staff-field-error';hint.className='staff-field-error';hint.dataset.staffErrorField=field.name;
+    hint.setAttribute('role','alert');hint.textContent=message;
+    field.setAttribute('aria-invalid','true');
+    field.setAttribute('aria-describedby',[field.getAttribute('aria-describedby'),hint.id].filter(Boolean).join(' '));
+    field.after(hint);field.focus();
+    return true;
+  }
+  function staffErrorField(form,error){
+    if(error.code==='stale_staff_edit'||(error.status!==undefined&&error.status!==400&&
+      !(error.status===409&&error.message==='Archived Department cannot receive new Staff associations')))return null;
+    if(form.id==='staff-department-form'){
+      return /^(Invalid Department name|Department name is required)$/i.test(error.message)?form.elements.name:null;
+    }
+    if(error.message==='First Name and Surname are required')
+      return [form.elements.firstName,form.elements.lastName].find(field=>field&&!field.value.trim())||null;
+    if(error.message==='Username and initial password are required.')
+      return !form.elements.username?.value.trim()?form.elements.username:form.elements.password;
+    const rules=[
+      [/^The initial passwords do not match\.$/,'confirmPassword'],
+      [/^Username is required$/,'username'],
+      [/^Invalid firstName$/,'firstName'],[/^Invalid lastName$/,'lastName'],
+      [/^Invalid email$|^Enter a valid email address$/,'email'],
+      [/^Invalid jobTitle$/,'jobTitle'],[/^Invalid telephone$/,'telephone'],[/^Invalid location$/,'location'],
+      [/^Invalid Department$|^Archived Department cannot receive new Staff associations$/,'departmentId'],
+      [/^Invalid Staff status$/,'active']
+    ];
+    const name=rules.find(([pattern])=>pattern.test(error.message))?.[1];
+    return name?form.elements.namedItem(name):null;
+  }
+  function clearCorrectedStaffFeedback(event){
+    const form=event.target.form;
+    const hint=form?.querySelector('[data-staff-error-field]');
+    if(hint?.dataset.staffErrorField===event.target.name&&event.target.validity.valid)
+      clearStaffFieldFeedback(form);
+  }
   function showStaffConflict(error,feedback,id){
     if(!feedback)return;
     feedback.textContent=error.message;
@@ -340,7 +407,7 @@ function renderDepartments() {
     const deleteButton=item?.canDelete?'<button class="btn danger" type="button" data-staff-action="department-delete" data-id="'+escapeHtml(item.id)+'">Delete Department</button>':'';
     const toggleButton=item?'<button class="btn" type="button" data-staff-action="department-toggle" data-id="'+escapeHtml(item.id)+'">'+(item.archived?'Reactivate':'Archive')+'</button>':'';
     const layer=document.createElement('div');layer.className='users-live';layer.dataset.staffDialog='';layer._returnFocus=opener;
-    layer.innerHTML='<div class="modal-layer users-management-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="staff-department-dialog-title"><div class="modal-head"><div><h2 id="staff-department-dialog-title">'+title+'</h2><p>Group staff and share equipment with a department. Archiving preserves current and historical associations.</p></div><button class="close app-modal-close" type="button" data-staff-action="department-close" aria-label="Close Department editor">Close ×</button></div><div class="modal-body"><form id="staff-department-form" data-id="'+escapeHtml(item?.id||'')+'"><div class="field"><label for="staff-department-name">Department Name *</label><input id="staff-department-name" class="input" name="name" maxlength="120" required value="'+escapeHtml(item?.name||'')+'"></div><p class="formhint" role="status" id="staff-department-feedback"></p><div class="modal-actions">'+deleteButton+toggleButton+'<button type="button" class="btn" data-staff-action="department-close">Cancel</button><button type="submit" class="btn primary">Save Department</button></div></form></div></div></div>';
+    layer.innerHTML='<div class="modal-layer users-management-modal staff-department-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="staff-department-dialog-title"><div class="modal-head"><div><h2 id="staff-department-dialog-title">'+title+'</h2><p>Group staff and share equipment with a department. Archiving preserves current and historical associations.</p></div><button class="close app-modal-close" type="button" data-staff-action="department-close" aria-label="Close Department editor">Close ×</button></div><div class="modal-body"><form id="staff-department-form" data-id="'+escapeHtml(item?.id||'')+'"><div class="field"><label for="staff-department-name">Department Name *</label><input id="staff-department-name" class="input" name="name" maxlength="120" required value="'+escapeHtml(item?.name||'')+'"></div><p class="formhint" role="status" id="staff-department-feedback"></p><div class="modal-actions">'+deleteButton+toggleButton+'<button type="button" class="btn" data-staff-action="department-close">Cancel</button><button type="submit" class="btn primary">Save Department</button></div></form></div></div></div>';
     host.append(layer);config.remember(layer.querySelector('form'));layer.querySelector('input').focus();
   }
   function closeDepartmentDialog(restoreFocus=false){
@@ -460,11 +527,28 @@ function renderDepartments() {
       void request('/api/departments/'+encodeURIComponent(id)+'/delete',{}).then(async()=>{closeDepartmentDialog();if(currentDepartmentId===id){currentDepartmentId=null;departmentDetails=null;departmentRequest++;}await refresh();config.notify('Unused Department deleted.');}).catch(e=>config.notify(e.message,'error'));
     }
   },true);
+  document.addEventListener('invalid',event=>{
+    const form=event.target.form;
+    if(!form?.matches('#staff-record-form,#staff-department-form'))return;
+    event.preventDefault();
+    if(form.staffValidationPending)return;
+    form.staffValidationPending=true;
+    queueMicrotask(()=>{
+      delete form.staffValidationPending;
+      if(!form.isConnected)return;
+      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
+      if(field)showStaffFieldFeedback(form,field,field.validationMessage);
+    });
+  },true);
+  document.addEventListener('input',clearCorrectedStaffFeedback);
+  document.addEventListener('change',clearCorrectedStaffFeedback);
   document.addEventListener('submit',event=>{
     const form=event.target;if(!config||!['staff-record-form','staff-department-form'].includes(form.id))return;
     event.preventDefault();event.stopImmediatePropagation();
-    const button=form.querySelector('button[type="submit"]'),feedback=form.querySelector('[role="status"]');
+    const button=form.querySelector('button[type="submit"]'),feedback=form.querySelector('#staff-form-feedback,#staff-department-feedback');
     if(form.dataset.saving==='true')return;
+    clearStaffFieldFeedback(form);
+    feedback.textContent='';
     form.dataset.saving='true';
     if(button)button.disabled=true;
     void (form.id==='staff-record-form'?saveStaff(form):saveDepartment(form)).catch(error=>{
@@ -477,8 +561,10 @@ function renderDepartments() {
         feedback.textContent='';username.focus();
         return;
       }
-      showStaffConflict(error,feedback,form.dataset.id);
-      config.notify(error.message,'error');
+      if(!showStaffFieldFeedback(form,staffErrorField(form,error),error.message)){
+        showStaffConflict(error,feedback,form.dataset.id);
+        feedback.tabIndex=-1;feedback.focus();
+      }
     }).finally(()=>{delete form.dataset.saving;if(button?.isConnected)button.disabled=false;});
   },true);
   document.addEventListener('input',event=>{
@@ -509,7 +595,9 @@ function renderDepartments() {
     }
     if(event.target?.id==='staff-create-login'){
       const checked=event.target.checked,fields=document.getElementById('staff-login-fields');
-      if(fields){fields.hidden=!checked;fields.querySelectorAll('[name="username"],[name="password"],[name="confirmPassword"]').forEach(input=>input.required=checked);}
+      if(fields){fields.hidden=!checked;fields.querySelectorAll('[name="username"],[name="password"],[name="confirmPassword"]').forEach(input=>input.required=checked);
+        if(!checked&&fields.querySelector('[data-staff-error-field]'))clearStaffFieldFeedback(event.target.form);
+      }
     }
   });
   document.addEventListener('keydown',event=>{

@@ -19,7 +19,10 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.locator('#staff-form-initial-password').fill('Fictional staff password');
   await page.locator('#staff-form-confirm-initial-password').fill('Mismatch');
   await form.locator('button[type="submit"]').click();
-  await page.waitForFunction(() => document.getElementById('staff-form-feedback').textContent.includes('passwords do not match'));
+  await form.locator('#staff-field-error').filter({hasText:'passwords do not match'}).waitFor();
+  assert.equal(await page.locator('#staff-form-confirm-initial-password').getAttribute('aria-invalid'),'true');
+  assert.ok(await page.locator('#staff-form-confirm-initial-password').evaluate(input=>input===document.activeElement));
+  assert.equal(await page.locator('#staff-form-feedback').innerText(),'');
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
   await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
   await page.locator('#staff-form-username').fill('  AdMiN  ');

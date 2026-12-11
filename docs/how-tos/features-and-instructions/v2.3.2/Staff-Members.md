@@ -48,7 +48,7 @@ An active Staff Member with a linked active login can show their current profile
 2. Enter **First Name** and **Surname**. Both are required for a new person.
 3. Complete any known optional fields described below.
 4. Check **Staff Status**. **Active** permits eligible new equipment assignments; **Left Company** retains a person and their existing relationships without permitting new assignments.
-5. Leave **Create Caffoot Login** switched off when no login is needed. A non-administrator cannot enable account creation here.
+5. Leave **Create Caffoot Login** switched off when no login is needed. The form explains: “Only create a login if this person needs to sign in.” A non-administrator cannot enable account creation here.
 6. Choose **Save Staff Member**. A successful save opens Staff Details and reports that the Staff Member was saved.
 7. Check the saved name, Department and status. Choose **Edit Staff Member** if a correction is needed.
 
@@ -64,7 +64,7 @@ An active Staff Member with a linked active login can show their current profile
 
 Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Location 200 and Email Address 254. Use printable text without control characters. A nonblank email needs an address in a valid form such as `alex.morgan@example.org`; `alex@` is invalid. Existing migrated blank names may remain blank until the true name is known.
 
-**Cancel** or **Back To Staff Members** leaves without saving. If you have changed the form, choose **Keep Editing** or **Discard Changes** before leaving. If validation rejects a save, correct the displayed problem and try again. A failed save does not leave a partial Staff record.
+**Cancel** or **Back To Staff Members** leaves without saving. If you have changed the form, choose **Keep Editing** or **Discard Changes** before leaving. If validation rejects a save, correct the identified field and try again. Record-wide problems appear once for the form. A failed save does not leave a partial Staff record.
 
 For a fictional example, create **Alex Morgan**, select **Accounts**, enter `alex.morgan@example.org`, leave Create Caffoot Login off and save. Alex can now receive eligible equipment but has no credentials and cannot open My Equipment. Department membership has granted no application access.
 

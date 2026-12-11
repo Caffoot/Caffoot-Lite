@@ -39,7 +39,7 @@ Details can show **No Staff Members In This Department** or **No Recorded Activi
 3. Choose **+ Add Department**.
 4. Enter a unique **Department Name**, for example fictional **Accounts**, using no more than 120 characters.
 5. Choose **Save Department**. The Department appears as **Active**, with **Available For New Membership**.
-6. If the save is rejected, read the message, correct the name or conflict and save again. Empty and duplicate names are not accepted.
+6. If the save is rejected, correct the name using its inline message, or review the record-wide conflict, and save again. Empty and duplicate names are not accepted.
 
 **Cancel**, **Close ×** or Escape leaves without saving. If you changed the form, choose **Keep Editing** or **Discard Changes**. Creating a Department does not add members, assign equipment or grant anyone access.
 
@@ -71,7 +71,7 @@ Moving someone from Accounts to Sales changes their Department-shared equipment 
 ## Department Details
 
 1. Open **Staff → Departments → View Details** beside the group.
-2. Start with **Overview** to confirm its name and status.
+2. Start with **Overview** to confirm its name and status. Joining a department does not change what a person can access.
 3. Choose the relevant tab below. On narrow screens, scroll the tab row or wide tables sideways. Arrow keys, Home and End also move between tabs.
 4. Use **View Staff Details** or **View Device**, where offered, to open the original permitted record.
 5. Choose **Back To Departments** to return to the directory. Viewing tabs saves no changes.
