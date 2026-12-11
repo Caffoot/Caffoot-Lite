@@ -27,7 +27,7 @@ async function checkWrappedDeviceTabs(page) {
         const bounds=el.getBoundingClientRect();
         const tabs=[...el.querySelectorAll('[role="tab"]')].filter(tab=>!tab.hidden).map(tab=>{
           const b=tab.getBoundingClientRect();
-          return {label:tab.textContent,height:b.height,top:b.top,
+          return {label:tab.textContent,width:b.width,height:b.height,top:b.top,
             fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
         });
         const footer=el.closest('.device-editor-dialog').querySelector('.device-review-footer');
@@ -40,9 +40,15 @@ async function checkWrappedDeviceTabs(page) {
       assert.ok(geometry.tabs.every(tab=>tab.fits),JSON.stringify({theme,width,geometry}));
       assert.ok(geometry.overflow<=1&&geometry.documentOverflow<=1&&geometry.footerVisible,JSON.stringify({theme,width,geometry}));
       if(width<=700)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify({theme,width,geometry}));
-      if(width===1440||width===701)assert.equal(geometry.rows,1);
-      if(width===390)assert.equal(geometry.rows,2);
-      if(width===320)assert.equal(geometry.rows,3);
+      const diagnostic=JSON.stringify({theme,width,geometry});
+      if(width===1440||width===701)assert.equal(geometry.rows,1,diagnostic);
+      if(width===390||width===320){
+        const rows=[...new Set(geometry.tabs.map(tab=>Math.round(tab.top)))].map(top=>
+          geometry.tabs.filter(tab=>Math.round(tab.top)===top).map(tab=>tab.label));
+        const expectedRows=width===390?[expected.slice(0,3),expected.slice(3)]:
+          [expected.slice(0,2),expected.slice(2,4),expected.slice(4)];
+        assert.deepEqual(rows,expectedRows,diagnostic);
+      }
       if(width===390){
         await strip.getByRole('tab',{name:'Software & Firmware',exact:true}).focus();
         await page.keyboard.press('ArrowRight');

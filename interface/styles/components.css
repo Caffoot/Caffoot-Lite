@@ -645,6 +645,13 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
  .device-review-head .device-form-tabs > button{
   min-height:44px;max-width:100%;padding:9px 8px 11px;white-space:normal;overflow-wrap:anywhere;
  }
+ /* Minimum widths reconstructed from the accepted preview, independent of font metrics.
+    Keep them bounded by the strip so enlarged or longer labels can still wrap. */
+ .device-review-head .device-form-tabs #device-form-tab-general{min-width:min(100%,62px)}
+ .device-review-head .device-form-tabs #device-form-tab-hardware{min-width:min(100%,73px)}
+ .device-review-head .device-form-tabs #device-form-tab-software{min-width:min(100%,138px)}
+ .device-review-head .device-form-tabs #device-form-tab-networking{min-width:min(100%,85px)}
+ .device-review-head .device-form-tabs #device-form-tab-notes{min-width:min(100%,50px)}
  #main-content .rack-subtabs[aria-label="Selected rack sections"]{
   flex-wrap:wrap;gap:4px 7px;padding:2px 2px 4px;overflow:visible;
  }
