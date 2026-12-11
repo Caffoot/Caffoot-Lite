@@ -2,18 +2,21 @@
 
 ## Service Desk, Directory And Account Form Definitions — v2.3.2
 
-The focused Block C [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) named-definition reference is pinned to [`8008641`](https://github.com/Caffoot/Caffoot-Lite/commit/800864177e161793512cf98a542da11cc7cdeba5). These locations were checked against the exact source. They supplement the preserved earlier index snapshots and identify the affected form-feedback, save-label, directory and responsive equipment helpers. This is not a regenerated full-project call graph or evidence of successful runtime tests.
+The focused Block C [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) named-definition reference is pinned to [`8008641`](https://github.com/Caffoot/Caffoot-Lite/commit/800864177e161793512cf98a542da11cc7cdeba5). Service Desk locations are updated to [`62e3864`](https://github.com/Caffoot/Caffoot-Lite/commit/62e3864482dee5b9665fe5f3bad2a752a0c7243b) for the draft validation follow-up. These locations were checked against the exact source. They supplement the preserved earlier index snapshots and identify the affected form-feedback, save-label, directory and responsive equipment helpers. This is not a regenerated full-project call graph or evidence of successful runtime tests.
 
 | Source | Definition | Line : Column |
 | --- | --- | --- |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L876) | `clearTicketFieldFeedback` | 876 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L888) | `ticketErrorField` | 888 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L910) | `showTicketFormFeedback` | 910 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L1260) | `syncTicketSaveCloseLabel` | 1260 : 5 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L1276) | `showTicketTab` | 1276 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L1511) | `saveTicketForm` | 1511 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L1596) | `saveAndCloseTicket` | 1596 : 11 |
-| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/service-desk.js#L1675) | `clearCorrectedTicketFeedback` | 1675 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L876) | `clearTicketFieldFeedback` | 876 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L888) | `ticketErrorField` | 888 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L910) | `showTicketFormFeedback` | 910 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1260) | `syncTicketSaveCloseLabel` | 1260 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1275) | `showTicketTab` | 1275 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1490) | `ticketAttachmentSizeError` | 1490 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1498) | `ticketUpdateValidation` | 1498 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1507) | `ticketAttachmentPayload` | 1507 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1525) | `saveTicketForm` | 1525 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1610) | `saveAndCloseTicket` | 1610 : 11 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/62e3864482dee5b9665fe5f3bad2a752a0c7243b/interface/service-desk.js#L1687) | `clearCorrectedTicketFeedback` | 1687 : 5 |
 | [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L45) | `staffFieldErrorMarkup` | 45 : 1 |
 | [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L48) | `staffFieldErrorAttributes` | 48 : 1 |
 | [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/800864177e161793512cf98a542da11cc7cdeba5/interface/staff-directory.js#L53) | `field` | 53 : 1 |
