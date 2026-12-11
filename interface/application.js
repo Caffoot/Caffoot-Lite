@@ -6769,6 +6769,7 @@ function openIpModal(ip) {
                     nested.firstElementChild.append(feedback);
                 }
             } else if (field && form.contains(field) && !field.closest('.device-form-panel')?.classList.contains('hidden')) {
+                const advanced=field.closest('[data-device-storage-advanced]');if(advanced)advanced.open=true;
                 const panel = field.closest('[role="tabpanel"]');
                 const tab = panel && dialog.querySelector('[aria-controls="' + panel.id + '"]');
                 if (panel?.hidden && !tab?.hidden) tab?.click();
@@ -7181,13 +7182,13 @@ function openIpModal(ip) {
                 if(additional.length)return null;
                 if(!boot)return {};
                 if(boot.source!=='independent'||boot.capacityMeaning!=='recorded'||
-                    Object.keys(boot).some(key=>!['source','capacityMeaning',...simpleStorageKeys].includes(key)))return null;
+                    Object.keys(boot).some(key=>boot[key]!==undefined&&!['source','capacityMeaning',...simpleStorageKeys].includes(key)))return null;
                 return boot;
             }
             if(type!=='Desktop'||boot||additional.length>1)return null;
             const entry=additional[0];
             if(!entry)return {};
-            if(Object.keys(entry).some(key=>!['id','method',...simpleStorageKeys].includes(key))||entry.method)return null;
+            if(Object.keys(entry).some(key=>entry[key]!==undefined&&!['id','method',...simpleStorageKeys].includes(key))||entry.method)return null;
             return entry;
         }
         function renderSimpleStorageFields(type,entry) {

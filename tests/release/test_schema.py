@@ -197,11 +197,20 @@ class SchemaTests(unittest.TestCase):
         schema.initialise_database(db)
         self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (34,))
         # Schema 34 adds only the optional location; every original row is retained.
-        before['inventory_settings'].append(('deviceLocations', '["Unknown","Mobile Working"]'))
+        old_locations = next((value for key, value in before['inventory_settings'] if key == 'deviceLocations'), None)
+        expected_locations = json.loads(old_locations) if old_locations is not None else ['Unknown']
+        if not any(name.casefold() == 'mobile working' for name in expected_locations):
+            expected_locations.append('Mobile Working')
+            before['inventory_settings'] = [(key, value) for key, value in before['inventory_settings'] if key != 'deviceLocations']
+            before['inventory_settings'].append(('deviceLocations', json.dumps(expected_locations, ensure_ascii=False, separators=(',', ':'))))
         self.assertEqual(db.execute('SELECT * FROM inventory_network_groups').fetchall(), [])
         self.assertEqual(db.execute('SELECT * FROM service_desk_ticket_reads').fetchall(), [])
         for name, rows in before.items():
-            self.assertEqual(db.execute(f'SELECT * FROM "{name}"').fetchall(), rows, name)
+            actual = db.execute(f'SELECT * FROM "{name}"').fetchall()
+            if name == 'inventory_settings':
+                self.assertEqual(sorted(actual), sorted(rows), name)
+            else:
+                self.assertEqual(actual, rows, name)
         self.assertEqual(read_unread_counts(db, 2, 'it')['tickets']['it'], {str(ticket): 1})
         db.executemany('INSERT INTO service_desk_ticket_reads VALUES(?,?)', [(1, ticket), (2, ticket)])
         for values in ((1, ticket), (999, ticket), (2, 999)):

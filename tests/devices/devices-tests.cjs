@@ -555,6 +555,9 @@ async function checkStorageControls({page}) {
     const original=JSON.stringify(legacy);
     const workstation=storageEditorValues('Desktop',legacy);
     const laptop=storageEditorValues('Laptop',{storage:'512',storageUnit:'GB',storageType:'NVMe SSD'});
+    const ordinaryWorkstation=storageEditorValues('Desktop',{storage:'512',storageUnit:'GB',storageType:'NVMe SSD'});
+    if(!simpleStorageEntry('Laptop',laptop)||!simpleStorageEntry('Desktop',ordinaryWorkstation)||simpleStorageEntry('Desktop',workstation))
+      throw Error('Legacy ordinary capacity must remain simple; recorded RAID must remain advanced');
     return {workstation,laptop,unchanged:JSON.stringify(legacy)===original,
       source:appState.devices.find(d=>d.id==='visual-device-0').typeDetails,
       nas:usesSharedStorage('NAS'),vm:usesSharedStorage('Desktop',true)};
