@@ -392,6 +392,27 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(projected['warrantyWarning'], 'upcoming')
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails'], details)
 
+    def test_mobile_working_is_an_ordinary_optional_location(self):
+        from backend.inventory import read_shared_location_names
+        self.assertIn('Mobile Working', read_shared_location_names(self.database))
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'location', 'add', '', 'mobile working', [])
+        old = self.device('portable-mobile', type='Laptop', mountType='Not Applicable', location='Mobile Working')
+        self.assertEqual(old['location'], 'Mobile Working')
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'location', 'delete', 'Mobile Working', '', [old['id']])
+        change_device_catalogue(self.database, self.owner, 'location', 'rename', 'Mobile Working',
+                                'Remote Working', [old['id']])
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == old['id'])
+        self.assertEqual(saved['location'], 'Remote Working')
+        self.assertEqual(saved['mountType'], 'Not Applicable')
+        revision = self.reserve(old['id'])
+        save_reserved_device(self.database, self.owner, old['id'], revision, dict(saved, location='Unknown'))
+        change_device_catalogue(self.database, self.owner, 'location', 'delete', 'Remote Working', '', [])
+        initialise_database(self.database)
+        self.assertNotIn('Mobile Working', read_shared_location_names(self.database))
+        self.assertNotIn('Remote Working', read_shared_location_names(self.database))
+
     def test_device_location_selection_is_checked_against_current_catalogue(self):
         change_device_catalogue(self.database, self.owner, 'location', 'add', '', 'Previous Office', [])
         old = self.device('current')
