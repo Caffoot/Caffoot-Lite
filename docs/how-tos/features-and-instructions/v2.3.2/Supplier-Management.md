@@ -34,27 +34,27 @@ An archived supplier is still searchable. Retired categories remain visible on s
 You need Suppliers Edit and the feature enabled.
 
 1. In the directory, choose **Add Supplier**. Enter **Supplier Name**. An existing name, including a name on an archived record, remains in use regardless of capitalisation.
-2. Enter a **Website** using its full HTTP or HTTPS address, and a **Supplier Description** if useful.
-3. Under **Main Office Address**, enter any known **Address**, **Town / City**, **Postcode** and **Country**. These fields are optional. The form starts with United Kingdom in Country, which you can change or clear. Caffoot Lite creates an editable Main Office Location even when the address is blank.
-4. Under **Supplier Categories**, tick any applicable categories. A company can have several. You can leave them blank.
-5. Under **Contacts**, the first entry is already open. For each contact, enter **Contact Name**, optional **Role / Job Title**, **Telephone Numbers** and **Email Addresses**. Put each telephone number or email address on a separate line. Choose **Main Office** or **Company-wide** in **Contact Scope**. A wholly unused entry can be left blank. A contact with other details requires a name.
-6. Select **Add Another Contact** to open a further entry. Use **Remove** on an entry you no longer want to include.
+2. Enter a **Website** using its full HTTP or HTTPS address, and a **Description** if useful.
+3. Under **Main Office Address (Optional)**, enter any known **Address**, **Town / City**, **Postcode** and **Country**. These fields are optional. The form starts with United Kingdom in Country, which you can change or clear. Caffoot Lite creates an editable Main Office Location even when the address is blank.
+4. Under **Supplier Categories (Optional)**, tick any applicable categories. A company can have several. You can leave them blank.
+5. Under **Contacts (Optional)**, choose **Add Contact** when you want to add someone. For each contact, enter **Contact Name**, optional **Role / Job Title**, **Telephone Numbers** and **Email Addresses**. Put each telephone number or email address on a separate line. Choose **Main Office** or **Company-wide** in **Contact Scope**. A wholly unused entry can be left blank. A contact with other details requires a name.
+6. Select **Add Contact** to open a further entry. Use **Remove** on an entry you no longer want to include.
 7. Select **Add Supplier** to save the company, address, categories and contacts together. Caffoot Lite opens Overview after a successful save. If the save is rejected, the form keeps what you typed so you can correct the reported field. **Cancel**, the close button or **Escape** opens the discard confirmation when there are changes. Choose **Keep Editing** to return to the form or **Discard Changes** to leave it.
-8. To correct an existing company, choose **Edit Supplier** in its details or **Edit** in Company Information. Change the necessary values and select **Save Supplier**. Corrections to the company address update the same location shown in Locations.
+8. To correct an existing company, choose **Edit Supplier Details** in its details. Change the necessary values and select **Save Supplier**. Corrections to the company address update the same location shown in Locations.
 
 **Example.** Add Northlight Technology Ltd with Hardware and Networking. Record Manchester as its Main Office. Enter Kim Cooper as a company-wide account manager and Jo Patel as a Main Office technical support contact. Add a Leeds branch later and assign Jo to both locations.
 
 ### Valid Fields And Empty Results
 
-Supplier Name, Location Name and Contact Name are required in their respective forms and allow up to 160 characters. Supplier/Contact role and town/country fields allow 160; Category Name allows 70, Address 400, Postcode 40, Supplier Description 4,000 and notes 12,000. Telephone entries allow 80 characters each; email entries 254 each. Use one valid email per line; `jo@` is invalid. Website/professional-link URLs allow up to 2,048 characters and must begin with HTTP or HTTPS, include a host and contain no embedded username/password or spaces. `example.org` alone and `javascript:` links are rejected. Professional links need both a label and URL.
+Supplier Name, Location Name and Contact Name are required in their respective forms and allow up to 160 characters. Supplier/Contact role and town/country fields allow 160; Category Name allows 70, Address 400, Postcode 40, Description 4,000 and notes 12,000. Telephone entries allow 80 characters each; email entries 254 each. Use one valid email per line; `jo@` is invalid. Website/professional-link URLs allow up to 2,048 characters and must begin with HTTP or HTTPS, include a host and contain no embedded username/password or spaces. `example.org` alone and `javascript:` links are rejected. Professional links need both a label and URL.
 
 Choose company-wide scope **or** one or more locations; neither and conflicting scope are rejected. Newly linked categories/locations must be active. Existing archived assignments can remain when editing the same record. A case-only spelling change does not free a name used by another Supplier/category. Invalid values or stale revisions save none of the requested operation.
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
-![Add Supplier form showing Northlight company details, Hardware category, address fields and Jo Patel contact.](../v2.2/screenshots/batch-7c/supplier-add.png)
+![Add Supplier with a fictional company name, optional address and categories, and the Add Contact action.](screenshots/supplier-entry/after.png)
 
-*A representative unsaved Northlight company/contact draft. The continuing journey already has its saved Northlight record; this demonstration draft is discarded, rather than creating a duplicate.*
+*A company name is enough to save a Supplier. Choose Add Contact to enter any contacts you already have.*
 
 ![Supplier Details Overview with company information and actions beside the heading.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/supplier-details-light-1440.png)
 
@@ -67,7 +67,7 @@ Supplier categories classify companies. Suppliers Edit can create, rename, archi
 1. Choose **Manage Categories** on the directory. Review the catalogue and each category's **Active** or **Archived** status.
 2. Choose **Add Category**, enter a distinctive **Category Name** and select **Add Category** again to save. Use **Cancel** to return to the catalogue. A duplicate name is rejected, including differences only in capitalisation.
 3. Select **Rename** on a category, make the correction and choose **Save Category**. Existing Supplier assignments use the corrected name.
-4. Select **Archive** and confirm to remove the category from new selections. Existing assignments keep their original category. Open **Edit Supplier** to keep or remove an existing archived assignment.
+4. Select **Archive** and confirm to remove the category from new selections. Existing assignments keep their original category. Open **Edit Supplier Details** to keep or remove an existing archived assignment.
 5. Choose **Reactivate** and confirm to make the same category available again.
 
 Initial categories include Hardware, Software, Licensing, Networking, Telecommunications, Office Supplies, Professional Services and Other. A rename or archive is retained when the feature is switched off and back on.

@@ -25,9 +25,9 @@ Supplier access is independent of Devices and IT Assets. To see the infrastructu
 2. Compare **Total Suppliers**, which includes every retained Supplier company, with **Available Suppliers**, which includes only companies that are neither archived nor disabled. Permanent deletion of an eligible unused Supplier removes it from both counts. Choose either card to open the Supplier Directory.
 3. **Open Supplier Issues** counts Issues at **Open**. **Issues In Progress** counts Issues at **In Progress**. Choose either card to open the full Issues list with that status already selected.
 4. In **Supplier Issue Status**, read the counts for **Open**, **In Progress**, **Resolved** and **Closed**. An Issue contributes once, according to its current status. Archived and disabled companies still contribute the Issues they retain.
-5. In **Recent Supplier Issues**, choose an Issue title to open its details. This list shows up to five **Open** or **In Progress** Issues, newest update first. Choose **View All Issues** for the full list across Suppliers, including **Resolved** and **Closed**. **Back To Purchasing Dashboard** returns to the summary.
+5. In **Recent Supplier Issues**, choose an Issue title to open its details. This list shows up to five **Open** or **In Progress** Issues, newest update first. Choose **View All Supplier Issues** for the full list across Suppliers, including **Resolved** and **Closed**. **Back To Purchasing Dashboard** returns to the summary.
 
-On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. In the full Issues list, scroll within the table to reach columns that extend beyond the visible area. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
+On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. In the full Issues list, scroll within the table to reach columns that extend beyond the visible area. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Supplier Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
 
 ![Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.](../v2.2/screenshots/batch-7c/purchasing-journey.png)
 
@@ -39,7 +39,7 @@ You need Suppliers Edit. First check the company's Issues list for an existing r
 
 1. Open **Purchasing → Suppliers** and locate the company. Select its name or **View** to open Supplier Details.
 2. Open **Notes & Issues**, select **Issues** and choose **Add Issue**.
-3. Enter the required **Issue Title** and **Main Description**. For example, use *Three monitors arrived damaged* and describe which delivery was affected and what was found. Keep the main description focused on the problem so later progress can be recorded separately.
+3. Enter the required **Issue Title** and **Description**. For example, use *Three monitors arrived damaged* and describe which delivery was affected and what was found. Keep the main description focused on the problem so later progress can be recorded separately.
 4. Optionally choose one **Issue Category**, such as **Damaged Equipment**. **No Category** is valid. If you need a reusable category, select **Add Issue Category**, enter a distinct **Category Name** and choose **Save Category**. The new category is selected for this Issue. The category is saved separately and stays in the catalogue if you later cancel the Issue. The inline **Cancel** closes just the new category entry.
 5. Under **Associated Contacts**, tick any of the company's active contacts who are handling the issue. You can select none, one or several.
 6. Choose **Add Issue**. The saved record starts **Open**. If validation rejects a field, fix the reported problem and save again. The footer **Cancel**, header close button and **Escape** use the standard discard confirmation when there are unsaved changes. Choose **Keep Editing** to continue or **Discard Changes** to leave without saving the Issue.
@@ -54,7 +54,7 @@ The creation form sets Open automatically. It lets you link active contacts and 
 
 ## Find And Update An Existing Issue
 
-1. Open the company's **Notes & Issues → Issues**, or open **Purchasing → View All Issues**. Use **Filter Issues By Status** and **Filter Issues By Category** together to narrow the list. The default **All Statuses** and **All Categories** show the full list. Retired categories remain available for finding earlier assignments.
+1. Open the company's **Notes & Issues → Issues**, or open **Purchasing → View All Supplier Issues**. Use **Filter Issues By Status** and **Filter Issues By Category** together to narrow the list. The default **All Statuses** and **All Categories** show the full list. Retired categories remain available for finding earlier assignments.
 2. Choose the **Issue Title** or **View Details**. The dialog shows the same Supplier Issue from either list, the Purchasing Dashboard and any associated Contact Details.
 3. With Edit access, correct the title or main description if necessary. You can also change the selected category or contacts. Creation time and creator stay with the record. Read users can view current details, contacts and chronological updates and use **Close** to return.
 4. To record progress, enter text in **New Dated Update (Optional)** and choose **Save Issue Changes**. The application dates and attributes the new entry. Older entries and the main description remain in place. Use one update per meaningful step so another colleague can follow the timeline.
@@ -112,7 +112,7 @@ The same catalogue keeps retired categories visible for review and reactivation.
 
 ## Validation, Empty Lists And Cancellation
 
-Issue Title is required and allows up to 160 characters. Main Description and each dated Issue Update allow up to 12,000 characters; the description and a corrected update cannot be blank. A new dated update is optional when saving other Issue changes. Issue Category names allow up to 70 characters. New category/contact assignments must be active and contacts must belong to the same Supplier. There is no Issue deletion, move-to-another-company or update-deletion control.
+Issue Title is required and allows up to 160 characters. Description and each dated Issue Update allow up to 12,000 characters; the description and a corrected update cannot be blank. A new dated update is optional when saving other Issue changes. Issue Category names allow up to 70 characters. New category/contact assignments must be active and contacts must belong to the same Supplier. There is no Issue deletion, move-to-another-company or update-deletion control.
 
 **No Issues Match These Filters** is different from **No Active Supplier Issues** on the recent Dashboard. Clear both status/category filters to inspect completed records. **No Contacts Available.** does not prevent an otherwise valid Issue with no contact links. **No Updates Yet.** is valid before a dated update is added. Cancelling an unsaved Issue or update leaves saved records unchanged, while an inline category already saved remains in its separate catalogue. Reopen after a stale-save rejection and review the current version before reapplying text; do not create another Issue to bypass it.
 
@@ -131,7 +131,7 @@ Issue Title is required and allows up to 160 characters. Main Description and ea
 | Purchasing is missing | Ask your administrator to verify the Suppliers switch, effective access and any required MFA. |
 | You can see an Issue but cannot change it | Your account needs Suppliers Edit. Confirm it in the role and individual permission view. |
 | A Contact or category is unavailable | Check that it belongs to the right catalogue or company and is active. Existing archived contact links and retired category assignments can remain on the Issue. |
-| The Issue is absent from Recent Supplier Issues | Check **View All Issues** and clear the filters. Resolved and Closed appear in the full list and status counts. |
+| The Issue is absent from Recent Supplier Issues | Check **View All Supplier Issues** and clear the filters. Resolved and Closed appear in the full list and status counts. |
 | A save reports that someone else changed the record | Reopen the latest record and check its fields before reapplying your intended correction. |
 
 ![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)

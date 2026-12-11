@@ -18,7 +18,8 @@ async function checkSuppliers({page, context, address}) {
   assert.equal((await (await context.request.get(address + '/api/suppliers')).json()).suppliers.length, 0);
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   await page.locator('#supplier-name').fill('Fictional <img src=x> Supplier');
-  await page.locator('#supplier-website').fill('https://example.test');
+  assert.equal(await page.locator('[data-supplier-contact-entry]').count(),0);
+  assert.equal(await page.locator('#supplier-country').inputValue(),'United Kingdom');
   await page.locator('[data-supplier-form] button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Fictional <img src=x> Supplier', exact: true}).waitFor();
   assert.equal(await page.locator('#main-content img[src="x"]').count(), 0);
@@ -30,6 +31,7 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#supplier-directory-rows tr').filter({hasText: name}).getByRole('button', {name: 'View', exact: true}).click();
   const heading = page.locator("#main-content .section-heading:has(h2:text-is('Supplier Overview'))");
   await heading.waitFor({state:'visible'});
+  assert.equal(await page.getByRole('button',{name:'Edit Supplier Details',exact:true}).count(),1);
   assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
   assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const supplier = (await (await context.request.get(address + '/api/suppliers')).json()).suppliers.find(item => item.name === name);
@@ -46,7 +48,7 @@ async function checkSuppliers({page, context, address}) {
   await page.getByRole('button', {name: 'Issues', exact: true}).click();
   await page.getByRole('button', {name: 'Add Issue', exact: true}).click();
   await dialog.getByLabel('Issue Title').fill('Fictional delivery problem');
-  await dialog.getByLabel('Main Description').fill('Delivery was incomplete.');
+  await dialog.getByLabel('Description').fill('Delivery was incomplete.');
   await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
   const issue = page.getByRole('button', {name: 'Fictional delivery problem', exact: true});
   await issue.waitFor();
@@ -71,6 +73,11 @@ async function checkSuppliers({page, context, address}) {
   await page.getByRole('button', {name: 'Back To Purchasing Dashboard', exact: true}).click();
   await dashboard.waitFor();
   assert.deepEqual(await dashboard.locator('.db-metric strong').allTextContents(), ['1', '1', '0', '0']);
+  const allIssues=dashboard.getByRole('button',{name:'View All Supplier Issues',exact:true});
+  assert.equal(await allIssues.count(),1);
+  await allIssues.click();
+  assert.equal(await page.getByLabel('Filter Issues By Status').inputValue(),'');
+  await page.getByText('Fictional delivery problem',{exact:true}).waitFor();
   // Assign an existing Device through the current inventory selection controls.
   const deviceId = 'supplier-browser-device';
   const savedDevice = await context.request.post(address + '/api/devices/create', {
@@ -93,6 +100,24 @@ async function checkSuppliers({page, context, address}) {
   assert.equal((await result.json()).updated, 1);
   const inventory = await (await context.request.get(address + '/api/inventory/state')).json();
   assert.equal(inventory.deviceSuppliers[deviceId].id, supplier.id);
+  await page.evaluate(()=>switchTab('suppliers'));
+  await page.locator('[data-supplier-action="supplier-form"]').first().click();
+  await page.locator('#supplier-name').fill('Fictional Contacts Supplier');
+  const addContact=dialog.getByRole('button',{name:'Add Contact',exact:true});
+  const entries=dialog.locator('[data-supplier-contact-entry]');
+  for(const contact of ['First Fictional Contact','Discard This Contact','Second Fictional Contact']){
+    await addContact.click();
+    await entries.last().getByLabel('Contact Name').fill(contact);
+  }
+  await entries.nth(1).getByRole('button',{name:'Remove',exact:true}).click();
+  await addContact.click();
+  await entries.last().getByLabel('Contact Name').fill('Third Fictional Contact');
+  assert.equal(await entries.evaluateAll(cards=>new Set(cards.map(card=>card.dataset.prefix)).size),3);
+  await dialog.getByRole('button',{name:'Add Supplier',exact:true}).click();
+  await page.getByRole('heading',{name:'Fictional Contacts Supplier',exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Contacts',exact:true}).click();
+  for(const contact of ['First Fictional Contact','Second Fictional Contact','Third Fictional Contact'])
+    assert.ok(await page.getByRole('button',{name:contact,exact:true}).isVisible());
 }
 
 if (require.main === module) run(checkSuppliers).catch(error => {console.error(error); process.exitCode = 1;});
