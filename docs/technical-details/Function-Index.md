@@ -1,5 +1,31 @@
 # Caffoot Lite — Function Index
 
+## Onboarding And General IT Requests — v2.3.2
+
+These 19 named definitions are pinned to [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b). Lines and one-based columns were checked against that source. This is a scoped supplement for [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576), not a full-project re-index. Earlier source snapshots remain unchanged. See [Function and Code Reference](Function-and-Code-Reference.md#onboarding-and-general-requests--v232).
+
+| Source | Definition | Line : Column |
+| --- | --- | --- |
+| [backend/feature_settings.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/feature_settings.py#L11) | `unique_feature_fields` | 11 : 1 |
+| [backend/feature_settings.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/feature_settings.py#L77) | `validate_onboarding_state` | 77 : 1 |
+| [backend/feature_settings.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/feature_settings.py#L84) | `read_onboarding_settings` | 84 : 1 |
+| [backend/feature_settings.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/feature_settings.py#L92) | `save_onboarding_settings` | 92 : 1 |
+| [backend/server.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/server.py#L1365) | `handle_feature_settings` | 1365 : 5 |
+| [backend/server.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/server.py#L1003) | `handle_service_desk_request` | 1003 : 5 |
+| [backend/service_desk_schema.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk_schema.py#L264) | `general_ticket_schema` | 264 : 1 |
+| [backend/service_desk_schema.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk_schema.py#L283) | `general_ticket_identity_guard` | 283 : 1 |
+| [backend/service_desk_schema.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk_schema.py#L290) | `migrate_general_requests` | 290 : 1 |
+| [backend/service_desk_schema.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk_schema.py#L316) | `validate_general_requests` | 316 : 1 |
+| [backend/service_desk_access.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk_access.py#L61) | `ticket_scope_filter` | 61 : 1 |
+| [backend/service_desk.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk.py#L235) | `require_ticket` | 235 : 1 |
+| [backend/service_desk.py](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/backend/service_desk.py#L357) | `create_ticket` | 357 : 1 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/interface/application.js#L12360) | `loadOnboardingChoices` | 12360 : 3 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/interface/service-desk.js#L182) | `ticketCreator` | 182 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/interface/service-desk.js#L189) | `ticketEquipmentType` | 189 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/interface/service-desk.js#L193) | `ticketEquipmentHeading` | 193 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/interface/service-desk.js#L1004) | `openCreateTicket` | 1004 : 5 |
+| [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/6800b42d903471591a1187c087615c2b0502814b/interface/service-desk.js#L1131) | `openTicketDetails` | 1131 : 5 |
+
 ## Settings, Audit Trail And Help Definitions — v2.3.2
 
 The focused Block D [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) named-definition reference is pinned to [`465f43e`](https://github.com/Caffoot/Caffoot-Lite/commit/465f43e2b3bc3cf5f4ec86b67e0d801cb62bee0e). All locations were checked against the exact source. The Block C definitions below are also refreshed against this revision. Older source-pinned references are retained as historical snapshots. These are scoped definitions, not a full-project regeneration or runtime evidence.

@@ -83,6 +83,8 @@ Fresh installations create IT Staff enabled but unassigned. Newly created ordina
 
 **Cancel** leaves without saving. If prompted, choose **Keep Editing** or **Discard Changes**. If the username is in use or the passwords do not match, correct the issue in the Staff form. Check whether the person already has a login before creating one. See the full [Staff and login creation procedure](Staff-Members.md#create-and-link-an-optional-caffoot-login).
 
+Access to General IT Requests is separate from equipment permissions. An active linked Staff account can use **My Tickets** without equipment features. The IT queue uses **Service Desk Read** or **Edit**; creating on behalf of Staff requires **Edit**. See [Service Desk administration](Service-Desk-Administration.md#general-it-requests-and-requester-privacy).
+
 ## Reserved Account Names
 
 New sign-in usernames and new or changed **Display Name** values cannot be an exact match for any of these names: `root`, `admin`, `administrator`, `sudo`, `system`, `sysadmin`, `superuser`, `support`, `security`, `caffoot`, `caffoot-admin` or `caffoot-system`.

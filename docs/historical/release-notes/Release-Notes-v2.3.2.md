@@ -4,15 +4,21 @@ See [Development Status](../../development-guide/Development-Status.md) for deve
 
 ## What's Changed
 
-See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Roadmap entries, including First-Run Onboarding, General IT Requests and provisional Portable JSON Export & Import, are planning only and are not release claims. Deferred network configuration import (#558) is not part of this release.
+See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Provisional Portable JSON Export & Import is planning only, not a release claim. Deferred network configuration import (#558) is not part of this release.
 
-The approved first [simplicity corrections (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) remove obsolete development wording from Dashboard reports, Departments, Network Racks and the Device form. Subnet creation now opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types and placement rules are retained. When no eligible equipment is available for a new Service Desk ticket, a short explanation and **Close** replace the unusable form. Ticket access and equipment association requirements are unchanged.
+The approved first [simplicity corrections (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) remove obsolete development wording from Dashboard reports, Departments, Network Racks and the Device form. Subnet creation now opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types and placement rules are retained. Equipment-linked tickets retain their existing access and association requirements.
 
 On narrow screens, tabs wrap as needed in the Device editor, Device Details, the selected Network Rack view, My Account and Manage Permissions. Service Desk Ticket Details keeps its single row with evenly sized touch targets. Desktop layouts are unchanged.
 
 The approved consolidated IPAM improvements provide **Add Subnet**, **Add Multiple Subnets** and **Organise Networks**. Optional Network Groups organise disjoint ranges independently of CIDR IP Address Blocks. New networks explicitly distinguish **Gateway Configured**, **No Gateway** and **Not Yet Known**, with uncertainty explained beside recorded availability. Gateway changes review effective DHCP eligibility and retain real address records. Device networking places Subnet before its optional block filter. Field-level errors retain entered values without duplicate notifications. Remaining approved catalogue, Dashboard, Device, account and legacy-backup clarification text is corrected; historical events are preserved.
 
 Schema **33** adds an initially empty Network Groups collection without rewriting existing networks or adopting them. See [IPAM instructions](../../how-tos/features-and-instructions/v2.3.2/IPAM.md) and [database compatibility](../../technical-details/Database.md#network-organisation-and-gateway-compatibility--v232). The legacy v1.3.3 importer remains one-way and discloses groups removed by a confirmed replacement; it is not a schema-33 backup format.
+
+On a new installation, **Choose Your Features** lets the first administrator choose any of the six optional features, or none. The Dashboard still offers the core workspace with inventory features off. Upgrades keep existing choices and skip onboarding.
+
+Staff can raise **General IT Requests** from **My Tickets** without recording equipment. Service Desk editors can raise them on behalf of active Staff. The original requester's access is separate from Department and equipment access, and internal IT notes stay private.
+
+Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. A passed schema 35 Compose lifecycle is not a matching-image recovery rehearsal.
 
 ## Installation And Documentation
 

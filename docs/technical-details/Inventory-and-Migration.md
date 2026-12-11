@@ -6,6 +6,8 @@
 
 The supported one-way v1.3.3 import does not accept `networkGroups`, `networkGroupId` or `gatewayState` fields, and does not promise a new JSON export/import format. Its full replacement review discloses existing groups that will be removed. Server-held group snapshots are checked again inside the final transaction; changed or unreviewed groups reject the replacement. Explicitly confirmed replacement clears those reviewed groups and memberships with the replaced subnets, retaining historical events and adding group-removal events. Existing protected Device and DHCP restrictions still apply. Use a complete stopped-volume backup with its matching image for schema-33 recovery; do not run an older schema-32 image against the upgraded database.
 
+General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+
 ## In Simple Terms
 
 The shared application stores Devices, IPAM, Racks, their relationships and Change History in SQLite. Its one-way migration accepts a fresh inventory backup exported by published **Caffoot Lite v1.3.3**. This import replaces the inventory collections after an explicit server-owned review; it is separate from a full persistent-volume restore.

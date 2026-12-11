@@ -78,6 +78,12 @@ Only administrators can manage other users. The code prevents administrators fro
 
 Administrator role lifecycle, membership and individual override requests now use [`roles.py`](../../backend/roles.py). A server-computed before/after preview is required; confirmation repeats authorisation and checks dependencies under the SQLite write lock before atomically applying values, audit and affected revocation. Membership assignment/removal always revokes that account's sessions; other role/override changes revoke only where effective rights or MFA requirements change. Staff Member and separate Administrator safeguards remain protected. Notification work happens after commit and cannot undo access changes. See the [endpoint and security contract](Role-Permissions.md#administrator-role-operations). The old direct-permission HTTP write is retired.
 
+## Onboarding And General Request Access — v2.3.2
+
+First-run feature selection uses an active administrator session with confirmed MFA, origin and session-bound CSRF checks. The Settings writer revalidates the session and administrator role in the transaction; neither dashboard visibility nor browser controls grant access. See [Optional Features](Optional-Features.md#first-run-onboarding--v232).
+
+Personal **My Tickets** authorisation is independent of equipment navigation. General request access follows the original account and its current active Staff link, not Department membership or ownership of a new login. Equipment-linked access and **My Equipment** retain their own gates. See [general requester identity](Service-Desk-Foundation.md#general-it-requests-and-requester-identity).
+
 ## My Account, Users And Settings
 
 Individual account controls are in Staff Details → Manage Permissions; shared

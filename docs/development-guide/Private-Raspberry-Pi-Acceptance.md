@@ -85,6 +85,8 @@ Check the approved changed journeys and representative existing test records. Us
 
 <a id="5-acceptance-and-evidence"></a>
 
+When onboarding or general requests are in scope, verify a fresh installation separately from the restored-data path. Leave all six features off on the fresh copy; check **Your Workspace**, personal requests and an IT on-behalf request using fictional Staff identities. Check the existing requester and Department visibility rules. For a restored existing copy, check onboarding is not re-offered and existing choices, tickets and attachments remain available to the correct accounts. Reuse accepted test evidence. The full matching-image stopped-volume rehearsal remains a separate release gate.
+
 ## 8. Record Results, Tidy Up And Finish
 
 Record the exact commit, image ID and revision, architecture, native browser/device, checks performed and reused, actual outcomes and remaining limitations in the existing acceptance record. Keep unrun or blocked checks separate from passes. Follow the [existing release safeguards](../standards/Security-Fixes-and-Releases.md); private acceptance does not approve release, merge, publication or production deployment.

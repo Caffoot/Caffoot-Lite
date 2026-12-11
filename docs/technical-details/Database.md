@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **The v2.3.2 development branch uses schema 33; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.2 development branch uses schema 35; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -22,6 +22,14 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## First-Run Onboarding And General IT Requests — Schema 35
+
+Schema 34 adds the optional Mobile Working location once without rewriting existing equipment. Schema 35 adds the checked singleton `organisation_onboarding`. Freshness is decided before database creation: fresh installations start pending with six optional features off, while existing databases start complete and keep their choices. Completion and feature changes are saved in one transaction.
+
+The migration rebuilds `service_desk_tickets` with immutable `ticket_kind` and `requester_account_id`. Existing tickets migrate as equipment tickets without changing IDs, attribution, categories, dependent messages/attachments/closures/read receipts or the AUTOINCREMENT high-water mark. Equipment still requires exactly one canonical equipment reference; general requests require a Staff requester and prohibit equipment, custody and affected-software references. The historical account snapshot does not add a live-account foreign key. The rebuild retains the established foreign-key-safe transaction, post-copy foreign-key/integrity checks and rollback on failure. The **General Question** category is added only if no case-insensitive match exists; existing IDs and custom or hidden matches remain unchanged.
+
+See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
 
 ## Current Tables And Responsibilities
 

@@ -1,8 +1,12 @@
 # Function And Code Reference
 
-> **v2.3.0 technical reference.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The [Function Index](Function-Index.md) and the current references in this guide use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
+> **v2.3.0 technical reference.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
 
 This guide connects user actions, browser components, API operations and SQLite writers. Its earlier source baseline is recorded below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
+
+## Onboarding And General Requests — v2.3.2
+
+[Function Index](Function-Index.md#onboarding-and-general-it-requests--v232) links to exact definitions for the one-time Dashboard, transactional feature selection, schema 35 and Service Desk request audiences. The named paths reuse the current HTTPS settings and Service Desk handlers. Read [Optional Features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for the contracts. The app's immutable Help snapshot is not repinned by this documentation-only update; see [Development Status](../development-guide/Development-Status.md#current-boundary--v232).
 
 ## Settings, Audit Trail And Help Feedback — v2.3.2
 
@@ -56,7 +60,7 @@ The approved [#576 first correction batch](https://github.com/Caffoot/Caffoot-Li
 | [application.js](../../interface/application.js) | Main inventory state, navigation, delegated action handling, shared modal/notification components and configured domain bridges |
 | [request_auth.py](../../backend/request_auth.py), [http_security.py](../../backend/http_security.py) | Live session/CSRF/Origin checks, cookies and request security; domain permissions are additional |
 | [permissions.py](../../backend/permissions.py), [role_policy.py](../../backend/role_policy.py) | Shared effective role/override, account, MFA and feature decisions |
-| [schema.py](../../backend/schema.py) | Owns numbered migrations through schema 32 in one upgrade transaction; domain schema modules define and validate their objects |
+| [schema.py](../../backend/schema.py) | Owns numbered migrations through schema 35 in one upgrade transaction; domain schema modules define and validate their objects |
 | [inventory.py](../../backend/inventory.py), [inventory_projection.py](../../backend/inventory_projection.py) | Reconstruct source-shaped inventory, preserve protected rows during replacement, project only authorised collections/metadata |
 | [audit_events.py](../../backend/audit_events.py), [history_permissions.py](../../backend/history_permissions.py) | Attribute bounded human-readable changes and filter visible history without rewriting stored facts |
 

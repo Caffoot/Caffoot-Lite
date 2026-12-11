@@ -8,22 +8,34 @@
 4. In **My Tickets**, check the appropriate tab and use **Clear Filters** to include Closed tickets. If you are testing a Department assignment, have a current member check an eligible ticket raised by a colleague or by IT. Compare the result with your authorised technician view. The employee can read shared updates and permitted files for that assignment. Internal notes and their files are visible in the authorised IT view.
 5. For a returning problem on an eligible Closed ticket, the current assigned employee or any current member of the assigned Department can use **Reopen Ticket**. Confirm that it returns to **Open** and keeps its number, technician and closure history. **Reply To IT** and uploads become available after the reopen. Assigning, closing, changing priority and correcting categories require technician access.
 
-An employee needs no general inventory, directory or Service Desk grant for these personal views. An active linked Staff record lets the employee open **My Tickets** while an equipment feature is enabled. Current assignment determines which tickets and options appear. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
+An employee needs no general inventory, directory or Service Desk grant for these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
 ![Employee Department Tickets in Purchasing with its current shared-equipment support requests.](../../../development-handovers/evidence/employee-service-desk/department-tickets-desktop-light.png)
 
 *Verify the view using an employee’s signed-in account. The Department name identifies the active shared audience.*
+
+### General IT Requests And Requester Privacy
+
+Test with two fictional Staff accounts. One raises a [General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request), and an authorised Service Desk editor raises another on that person's behalf. The same requester should see both in **My Tickets**, never in **Department Tickets**. The colleague should not see either request. Check requester and creator separately in the IT view.
+
+A personal request stays with the original Staff record and the account linked when it was raised. Unlinking or deactivating either removes personal access. Restoring the same active pair restores access; a replacement login does not inherit it. A request created for Staff without an active linked login remains IT-only. Employee-visible updates and their attachments follow the requester boundary; IT-only notes, history and attachments remain restricted.
+
+Read or Edit access to the general queue depends on the **Service Desk** section, even without equipment features or grants. Creating requests on behalf of Staff requires **Edit**. Equipment-linked tickets still require the relevant feature, equipment permission and custody rules.
+
+![IT Service Desk Create Ticket showing the Requester selector for a General IT Request.](screenshots/general-it-requests/on-behalf-desktop-light.png)
+
+*Select the Staff requester. The application records the signed-in IT user separately as the creator.*
 
 ## Give A Technician Access
 
 Sign in as an administrator using your authenticator. Check that the prospective technician has an enabled account and the required access to the equipment they support. Devices and IT Assets have independent feature switches and permissions.
 
 1. Open **Staff → Permissions → Manage Roles**. Select **Manage** beside the role you want to change. To grant access to just one authorised person, open **Staff Details → Manage Permissions → Permissions** and review their **Inherited**, **Override** and **Effective** section levels instead.
-2. Find **Service Desk**. Choose **Read** for someone who may review the technician queue or **Edit** for someone who may record technician actions. Review their effective **Devices** and **IT Assets** access as well. Each ticket is subject to its equipment section's enabled state and effective Read permission.
+2. Find **Service Desk**. Choose **Read** for someone who may review the technician queue or **Edit** for someone who may record technician actions. Review their effective **Devices** and **IT Assets** access as well. Equipment-linked tickets are also subject to their equipment section's enabled state and effective Read permission.
 3. Review the proposed changes and the accounts affected. The IT Staff role was assigned automatically during an earlier upgrade, so check the actual list before granting access to the whole role. Use an individual grant if the role has members who should have employee access only.
 4. Confirm the change when the preview is correct or cancel it to keep the current permissions. Review any individual **No Access** override if an expected inherited permission is missing. The application applies its existing account, MFA and session rules to the change.
 
-Ordinary Staff use equipment-scoped access through their Staff account link. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
+Ordinary Staff use their active Staff account link for eligible personal requests and equipment-scoped tickets. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 
 ![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-permissions-1440-light.png)
 
@@ -31,18 +43,18 @@ Ordinary Staff use equipment-scoped access through their Staff account link. The
 
 ## Verify A Technician’s Access
 
-1. Ask the technician to sign in with their own account and open **IT → Service Desk**. With at least one authorised equipment section they should see **Current Workload** and **Ticket Queue**. The queue begins with Open tickets.
+1. Ask the technician to sign in with their own account and open **IT → Service Desk**. They should see **Current Workload** and **Ticket Queue**, including eligible general requests even with no equipment grant. The queue begins with Open tickets.
 2. With **Read**, check that the technician can open **Overview**, **Updates** and **History** and download an authorised attachment. **Create Ticket** and the edit and technician action controls require **Edit**.
 3. With **Edit**, open a ticket for the equipment section they support. Confirm they appear as an eligible technician in **Assign Ticket** for that section, unless they are already the assignee. A technician who can support Device tickets may have different permissions for IT Asset tickets.
 4. To remove the grant, review their role and individual override, preview and confirm the change. To revoke account access, use the established account controls. Refresh any open screen and confirm that a saved ticket URL or download link now follows the new permissions.
 
-When troubleshooting, check the effective role and individual override, account status, MFA, the equipment feature switch and the equipment section’s Read access. The Service Desk uses the existing permission model and the Devices and IT Assets switches.
+When troubleshooting, check the effective role and individual override, account status, MFA, the equipment feature switch and the equipment section’s Read access. The Devices and IT Assets switches affect equipment tickets, not the general queue.
 
 <a id="understand-unread-reply-indicators"></a>
 
 ## Understand Unread Indicators
 
-IT Service Desk counts one original-request item for each other authorised account entitled to access the equipment's ticket. It also counts existing eligible replies by other accounts. The creator is excluded from their own original-request count; initial attachments do not duplicate it. Existing private tickets are eligible too. Per-ticket accessible labels say **unread items**; the sidebar still counts distinct tickets. Employee **My Tickets** and **Department Tickets** retain reply-only indicators and their existing access rules.
+IT Service Desk counts one original-request item for each other authorised account entitled to access the ticket. It also counts existing eligible replies by other accounts. The creator is excluded from their own original-request count; initial attachments do not duplicate it. Existing private tickets are eligible too. Per-ticket accessible labels say **unread items**; the sidebar still counts distinct tickets. Employee **My Tickets** and **Department Tickets** retain reply-only indicators and their existing access rules.
 
 Read status is saved separately for each account, original ticket and reply message, and survives restart. An authorised reader can acknowledge their own state without editing rights. **Overview**, **History** and background requests do not acknowledge anything. Select **Updates** and wait for the original request and conversation to display successfully; a failed or incomplete load retains unread state. A later reply outside that loaded snapshot remains unread. Internal IT notes and their files remain restricted to authorised IT, and Department/shared-custody restrictions remain unchanged.
 
@@ -79,12 +91,12 @@ The **Ticket Created** email alerts IT when someone raises a request for their o
 | IT closes a ticket | The currently authorised employee audience receives the required resolution note and secure link. |
 | An employee or technician reopens a ticket | The retained technician receives the reopening alert if still eligible. The ticket returns to Open and remains in the shared queue even if that technician is unavailable. |
 
-Employee and technician recipients need an active account, a verified email address and current ticket access. Employee access also requires an active linked Staff Member record and the current equipment assignment. For Department equipment, Caffoot Lite sends a separate email to each eligible current member. Previous equipment assignments and former Department memberships give no access. The mail contains a ticket link, and readers must complete sign-in and any required MFA. Ticket files remain inside the protected ticket.
+Employee and technician recipients need an active account, a verified email address and current ticket access. Employee access also requires an active linked Staff record. Equipment tickets follow current assignment; General IT Requests follow the original requester account and Staff link. For Department equipment, Caffoot Lite sends a separate email to each eligible current member. Previous equipment assignments and former Department memberships give no access. The mail contains a ticket link, and readers must complete sign-in and any required MFA. Ticket files remain inside the protected ticket.
 
 ## Troubleshoot Missing Ticket Email
 
 1. Find the ticket in **IT → Service Desk → Ticket Queue**. Use **All Tickets** and search for the reference. A ticket or action can be saved even when the mailbox is blank, SMTP is unavailable or the email queue is full. Use the queue to review tickets even if you normally rely on mail alerts.
-2. Match the action to the table above. Check the saved **IT Support Email Address** for a new Staff Member ticket. For a technician alert, check who was assigned at the time of the action and whether the technician still has ticket access. A later reassignment can make a queued reply or reopening alert obsolete. For an employee update, check that the message was deliberately marked visible and that the recipient still belongs to the active assignment.
+2. Match the action to the table above. Check the saved **IT Support Email Address** for a new Staff Member ticket. For a technician alert, check who was assigned at the time of the action and whether the technician still has ticket access. A later reassignment can make a queued reply or reopening alert obsolete. For an employee update, check that the message was deliberately marked visible and that the recipient still has access through the current equipment assignment or the original requester account and Staff link, as applicable.
 3. For account-based recipients, ask them to check and verify their address in **My Account**. Check their Staff record link, active account, Department membership, equipment assignment and effective permissions as applicable. [Employee access checks](#verify-employee-access)
 4. Send an SMTP test and check the destination’s junk folder, filtering and delivery records. If the preview looks right but a live message uses older wording, check the template’s **Published** state. **Saved Draft Ready** means the current draft still needs publishing.
 5. A successful ticket operation confirms its database save. Live alerts use a bounded background queue and have no per-ticket inbox receipt or automatic resend. After correcting an email problem, check affected tickets in the queue and use a new authorised test ticket or action to verify future delivery.
@@ -257,3 +269,7 @@ The reset is one database operation, including ticket attachments. An error roll
 For employee-facing explanations, see [Service Desk Tickets](Service-Desk-Tickets.md).
 
 [Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)
+
+### General IT Request Screenshot Source
+
+The fictional workshop example was captured in Chromium, desktop Light Mode, on 11 December 2026 at [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b).

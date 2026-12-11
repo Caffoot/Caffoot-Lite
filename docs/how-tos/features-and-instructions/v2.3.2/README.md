@@ -12,6 +12,8 @@ For another version, see the [published v2.3.1 guides](../v2.3.1/README.md) or t
 
 Start with the task you need to complete. Each feature guide explains its permissions, controls, numbered procedures, examples and recovery steps. A missing section may mean the feature is switched off or your account lacks permission; ask an administrator to check before creating duplicate records.
 
+On a fresh installation, the first administrator can [choose the optional features or leave them all off](Optional-Features-and-Link-To-IPAM.md#first-run-onboarding).
+
 ## Move Around The Application
 
 On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom. For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
@@ -26,7 +28,7 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 ## Help & Guides And About
 
-Open **My Account → Help & Guides** to read eleven expandable Quick Help topics offline. Their online links lead to the matching version-specific instructions. **About** shows the installed version, official project resources and offline **Software Licences**. Caffoot Lite is free, open-source, self-hosted IT management for small businesses and home labs.
+Open **My Account → Help & Guides** to read eleven expandable Quick Help topics offline. Their online links lead to the version-specific documentation snapshot built into that application revision. **About** shows the installed version, official project resources and offline **Software Licences**. Caffoot Lite is free, open-source, self-hosted IT management for small businesses and home labs.
 
 ## Import, Upgrade And Recovery
 
@@ -143,7 +145,7 @@ Equipment Lifecycle is independently optional and starts switched off. Enabling 
 | Configure the IT support mailbox, check notification recipients and troubleshoot missing mail | [Service Desk Email Settings](Service-Desk-Administration.md#configure-the-it-support-mailbox) |
 | Edit and publish templates, set company branding and send a sample | [Email Templates And Company Branding](Email-Templates-and-Company-Branding.md) |
 
-Employees use My Tickets and Department Tickets for eligible equipment. Technicians use the separately permissioned IT Service Desk. Administrators manage its calendar, categories and email settings.
+Employees use **My Tickets** for [General IT Requests](Service-Desk-Tickets.md#raise-a-general-it-request) and eligible personal equipment tickets, and **Department Tickets** for eligible shared equipment. Technicians use the separately permissioned IT Service Desk. Administrators manage its calendar, categories and email settings.
 
 ## Audit Trail
 

@@ -6,6 +6,18 @@ Caffoot Lite lets an administrator decide which areas the whole organisation use
 
 An **optional feature** is an organisation-wide choice. A **permission** decides what a particular account may read or change. Both must allow the action. For example, enabling IPAM does not give a Staff Member access to it, and a saved IPAM Edit permission cannot override the organisation's decision to disable IPAM.
 
+### First-Run Onboarding
+
+A new installation offers **Choose Your Features** after the administrator signs in with MFA. **Devices**, **IP Address Management**, **Network Racks**, **Suppliers**, **Equipment Lifecycle** and **IT Assets** all start off. Choose any combination, including none, and select **Save & Continue**. This saves the organisation's choices, not your personal preferences.
+
+With all six off, the administrator Dashboard shows **Your Workspace** without disabled inventory statistics. Staff Members, Departments, Service Desk and My Account remain available to eligible users. You can change individual choices later in **Settings & Data → Optional Features**. Upgraded installations do not show the one-time form and keep their saved choices.
+
+![The Your Workspace dashboard with Staff Members, Departments and Service Desk after leaving optional features off.](screenshots/first-run-onboarding/workspace-desktop-light.png)
+
+*An administrator can use Your Workspace without setting up any inventory features.*
+
+Screenshot: fictional installation, Chromium, desktop Light Mode, 11 December 2026, [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b).
+
 ### Before You Start
 
 - To change feature switches, sign in as an active **Administrator** and complete the required MFA verification. MFA is the additional authenticator check used to protect privileged access.

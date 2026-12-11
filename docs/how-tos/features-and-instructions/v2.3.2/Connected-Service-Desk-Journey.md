@@ -4,6 +4,8 @@
 
 At fictional **Aster Services**, **Alex Morgan** in **Accounts** uses laptop **AST-LAP-014**, issued by technician **Sam Taylor** in the [Connected Equipment Journey](Connected-Equipment-Journey.md). During Alex's continuing personal custody, the laptop's display flickers after waking. The ticket number below is illustrative: use the number your installation actually returns.
 
+This example follows an equipment-linked ticket. For help not tied to equipment, follow [Raise A General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request) instead.
+
 ## Prepare Access And Protect The Conversation
 
 Alex needs an enabled sign-in account linked to an active Staff Member record, the real current personal assignment of AST-LAP-014, and Devices enabled. Alex completes any required MFA; no general Devices, directory or Service Desk grant is needed for this employee view. Sam needs **Service Desk Edit**, effective **Devices Read**, Devices enabled and the required enrolled MFA to work on this Device ticket. Job title, Department membership and IT Staff role name alone do not establish effective access.

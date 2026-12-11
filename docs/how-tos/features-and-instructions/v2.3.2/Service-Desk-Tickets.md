@@ -1,5 +1,19 @@
 # Service Desk Tickets
 
+## Raise A General IT Request
+
+1. Open **My Tickets** from **My Account** or the sidebar and select **Create Ticket**. You need an active login linked to your Staff record, not assigned equipment.
+2. Choose **General IT Request** as the **Ticket Type**. The form selects it automatically if no eligible equipment is available. Choose a **Ticket Category** such as **General Question** (if available), enter a **Subject** and **Description**, then attach any useful files. There is no equipment or affected-software field.
+3. Select **Create Ticket** and keep the ticket number. The request appears in **My Tickets**, even when Devices and IT Assets are off. It does not appear in **Department Tickets** or on equipment records. Use the same reply and reopening controls as for permitted equipment tickets.
+
+For example, Morgan asks how to set up workshop email without choosing a laptop. Morgan and authorised Service Desk staff can see the request. Department membership does not give colleagues access. IT-only notes stay private.
+
+IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
+
+![Create Ticket in My Tickets showing General IT Request, subject, description and an optional attachment without equipment fields.](screenshots/general-it-requests/personal-request-desktop-light.png)
+
+*Use General IT Request for questions or help that do not need an equipment record.*
+
 ## Check Which Equipment Is Assigned To You
 
 A service ticket records a problem or a piece of support work on an existing Device or IT Asset. A laptop might be assigned directly to you, while a shared printer might be assigned to your Department.
@@ -11,9 +25,11 @@ A service ticket records a problem or a piece of support work on an existing Dev
 
 For examples of directly assigned and shared equipment, see [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) and [Departments And Shared Equipment](Departments-and-Shared-Equipment.md).
 
-If **Create Ticket** reports “No equipment is available. Ask IT to check your equipment assignment.”, select **Close** and ask IT to check your personal or Department equipment assignment. No ticket is created. This message appears only after the equipment and categories have loaded successfully; a loading failure is shown separately. Equipment is still required for a ticket.
+If no equipment is available, the form defaults to **General IT Request**. Ask IT to check your assignment if you need to link the ticket to a specific item. A failed load is reported separately.
 
-## Raise A Support Request
+<a id="raise-a-support-request"></a>
+
+## Raise An Equipment-Linked Ticket
 
 1. Select the affected **Device / Asset**. The choices identify equipment assigned to you and equipment shared with your current Department. If you have several issues of the same IT Asset, check the issue shown in the picker. Ask IT to check your assignment if the correct equipment is missing.
 2. Select one **Ticket Category**. It starts empty. Choose **Other / Not Listed** if the list has no suitable category. **LAN / Shared Drive Issues**, **Email / Sending & Receiving Issues** and **Other / Not Listed** are at the end.
@@ -66,7 +82,7 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 
 ## Find And Review Your Tickets
 
-1. Select **My Tickets** directly below **My Equipment** at the top of the sidebar. The **My Tickets** tab shows tickets for your current personal equipment assignments. Switch to **Department Tickets** for equipment shared with your current Department. A shared-equipment ticket stays in the Department tab, including when you raised it yourself.
+1. Select **My Tickets** directly below **My Equipment** at the top of the sidebar. The **My Tickets** tab shows your eligible General IT Requests and tickets for your current personal equipment assignments. Switch to **Department Tickets** for equipment shared with your current Department. A shared-equipment ticket stays in the Department tab, including when you raised it yourself.
 2. Each tab starts with **Open** selected. Choose **Open**, **In Progress** or **On Hold** in **Current Tickets** to change the status filter. The cards show totals for the selected tab even when a search or equipment filter narrows the list. Choose **Closed** or **All Tickets** from **Ticket Status** for other views.
 3. In **Search Tickets**, enter a ticket number, subject, requester or equipment name. Choose an item under **Device / Asset** to narrow the list. **Clear Filters** clears both fields, shows **All Tickets** and resets **Sort By** to **Updated · Newest**.
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
@@ -155,6 +171,7 @@ For Department tickets, other authorised current members can read your replies a
 
 | Equipment Assignment | Employee Ticket Visibility |
 | --- | --- |
+| General IT Request | The original requester can see it using the same active account linked to the original Staff record. Authorised IT staff can see it in the IT queue. It is not shared with the Department. |
 | Assigned directly to you | You can see eligible employee-visible tickets from your current personal assignment in **My Tickets**. |
 | Assigned to your current Department | Verified current members of that Department can see eligible employee-visible content for the current assignment in **Department Tickets**. A ticket you raise for shared equipment appears in the Department view. |
 | Unassigned or assigned to someone else | An authorised IT technician can handle the ticket within their equipment permissions. |
@@ -176,6 +193,8 @@ A ticket begins **Open**, with **Medium** priority and **Unassigned** technician
 
 ## When Equipment Or A Ticket Is Missing
 
+If no equipment qualifies, you can still create a General IT Request. For a specific equipment problem, ask IT to check your existing assignment rather than picking an unrelated record.
+
 - **The equipment is missing from My Equipment.** Ask IT to check the genuine equipment assignment and confirm which Staff Member and Department are linked to your account. A disabled equipment feature can temporarily hide its records.
 - **A colleague can see a shared ticket that you cannot.** Ask IT to check your current Department membership and the equipment's assignment. The ticket may belong to a previous equipment assignment.
 - **An attachment is unavailable.** A download follows the visibility of its message and your current access to the ticket. Ask IT to check the conversation if you still need the file. If you can see the file but a normal click fails in Edge over direct HTTPS, report the browser and connection type to IT; [#534](https://github.com/Caffoot/Caffoot-Lite/issues/534) records a correction in the development baseline and outstanding confirmation on the affected installation.
@@ -186,7 +205,7 @@ A ticket begins **Open**, with **Medium** priority and **Unassigned** technician
 
 ## Find Tickets In The IT Queue
 
-Sign in with **Service Desk Read** or **Edit**. You also need Read access to **Devices**, **IT Assets**, or both, with the corresponding optional feature enabled. A ticket is visible only through the section that owns its equipment. Ask an administrator to check your effective access if the page or expected tickets are missing. [Access and permissions](Service-Desk-Administration.md#give-a-technician-access)
+Sign in with **Service Desk Read** or **Edit**. General IT Requests do not require an equipment grant. To see an equipment-linked ticket, you also need Read access to its enabled equipment section (**Devices** or **IT Assets**). Ask an administrator to check your effective access if the page or expected tickets are missing. [Access and permissions](Service-Desk-Administration.md#give-a-technician-access)
 
 1. Expand **IT** in the sidebar and select **Service Desk**. **Ticket Queue** initially shows **Open** tickets.
 2. Select **Open**, **In Progress** or **On Hold** under **Current Workload** to select that status, clear the Assignment filter and jump to the matching part of the Ticket Queue. The cards show totals for your authorised scope, even while a search narrows the table.
@@ -279,7 +298,7 @@ If the equipment disappears or the category is unavailable, reopen the form and 
 
 *The integrated Create Ticket form starts with no category selected.*
 
-If no authorised equipment is available after loading, the window explains that you must add or check the equipment record before creating a ticket. Select **Close**, check the real record and your equipment access, then reopen **Create Ticket**. A failed load is shown as an error, rather than an empty equipment list.
+If no authorised equipment is available, **Create Ticket** defaults to **General IT Request**. To report a problem against equipment, check the real record and your equipment access before reopening the form. A failed load is shown separately.
 
 ## Review And Correct Ticket Details
 
@@ -350,3 +369,7 @@ Capture provenance: owner-supplied and approved, 4 December 2026; [v2.2.2 `b20a3
 The [administrator guide](Service-Desk-Administration.md) covers access, historical privacy and retention.
 
 [Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)
+
+### General IT Request Screenshot Source
+
+The fictional workshop example was captured in Chromium, desktop Light Mode, on 11 December 2026 at [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b). It is scoped visual evidence, not native Safari or release acceptance.

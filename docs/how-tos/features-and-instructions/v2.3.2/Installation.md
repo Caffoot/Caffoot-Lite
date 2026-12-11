@@ -183,6 +183,10 @@ A fresh database has no fixed/default administrator password and no public regis
 6. After sign-in, use **My Account** to review personal/security settings and verify an email address when SMTP is configured. A successful SMTP test is not account verification or recovery eligibility. Later promotion of another administrator has its own verified-email/MFA/no-pending-password-change requirements; the first administrator can enrol MFA without first verifying an email address. Reserved usernames are still rejected during initial setup. [Accounts and MFA](Roles-Section-Permissions-and-MFA.md)
 7. An administrator reviews **Settings & Data → Optional Features**, granting section access separately, and checks **Service Desk → Working Hours → Installation Time Zone**. Fresh feature choices and employee equipment eligibility follow their guides; do not assume every optional section is enabled. [Initial workflow index](README.md)
 
+### Choose Your Features
+
+On the first administrator sign-in to a new installation, **Dashboard → Choose Your Features** starts with all six optional features off. Choose what your organisation needs now, or leave them all off, and select **Save & Continue**. **Your Workspace** then shows the core areas you can use without inventory: Staff Members, Departments and Service Desk. To change your choices later, use **Settings & Data → Optional Features**. Existing installations keep their choices and skip first-run onboarding. See [Optional Features](Optional-Features-and-Link-To-IPAM.md#first-run-onboarding).
+
 ## Confirm Startup And Persistence
 
 1. Confirm the intended container is running/healthy and read its relevant logs for migration, origin, TLS or storage errors. Health confirms local liveness; check access and data separately.

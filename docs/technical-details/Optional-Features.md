@@ -32,6 +32,12 @@ The interface asks for confirmation every time, including empty inventories; can
 
 The service owns a write transaction, rechecks session validity and administrator/MFA status after obtaining the database lock, and commits the setting with its audit entry. A failure rolls both back. These endpoints do not depend on inventory section permissions.
 
+## First-Run Onboarding — v2.3.2
+
+Schema 35 stores completion in the database, not the browser. Only genuinely fresh databases are pending; upgrading an existing database preserves choices and marks onboarding complete even if its inventory is empty. `GET /api/settings/onboarding` reads state for an active, MFA-enrolled administrator. `POST` also requires session-bound CSRF and same-origin proof and accepts complete expected/proposed maps containing the six known strict-boolean fields. Duplicate, missing and extra fields are rejected.
+
+The writer rechecks administrator access and the expected choices under the database write lock. Feature choices, per-feature audit records, completion audit and completion itself commit or roll back together. Stale or completed submissions conflict without duplicate changes. Existing individual Settings controls and confirmation on disable are unchanged. Core areas, including Service Desk and linked Staff **My Tickets**, do not require an inventory feature.
+
 ## Effective Access And Response Filtering
 
 `permissions.can_access` requires the organisation feature to be enabled and the existing account/role/override/MFA policy to allow the operation. Missing and unknown choices deny access. Feature switches never change saved grants or MFA requirements. Administrator identity remains separate for Settings & Data, Users & Permissions and My Account.

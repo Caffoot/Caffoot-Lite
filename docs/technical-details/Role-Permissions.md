@@ -20,6 +20,8 @@ Lifecycle is an optional feature projected through authorised Device operations.
 See [Optional Features](Optional-Features.md) and
 [Service Desk](Service-Desk-Foundation.md).
 
+In v2.3.2, general request access for technicians uses the existing Service Desk Read/Edit permission without an equipment feature or grant. IT on-behalf creation requires Edit. The personal audience follows [the saved Staff/account pair](Service-Desk-Foundation.md#general-it-requests-and-requester-identity); Department membership alone grants no access.
+
 ## Account Naming And Access — v2.3.1
 
 [Reserved account names](Authentication-and-Permissions.md#reserved-account-names--v231) govern new usernames and explicit display-name changes. They do not grant or remove any role, permission or administrator status. Existing reserved usernames remain usable, and an unchanged legacy reserved display name does not prevent unrelated profile or Staff edits. Account creation still requires the same verified administrator; there is no new account-renaming operation or schema change.
