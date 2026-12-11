@@ -41,7 +41,8 @@ def validate_new_device_placement(device, previous=None):
     if kind not in ('printer', 'scanner', 'laptop', 'tablet'):
         return
     shelf = bool(device.get('rackShelfAccessoryId'))
-    direct = not shelf and (device.get('mountType') == 'Rack Mounted' or bool(device.get('rackId')))
+    direct = not shelf and (device.get('mountType') == 'Rack Mounted' or (
+        bool(device.get('rackId')) and not device.get('mountType')))
     previous = previous or {}
     already_mounted = (previous.get('rackId') and not previous.get('rackShelfAccessoryId') and
                        previous.get('mountType') in (None, '', 'Rack Mounted'))

@@ -170,6 +170,18 @@ class RackTests(unittest.TestCase):
             save_reserved_device(self.database, 1, identifier, revision, dict(record, notes='Checked'))
             saved = self.record('devices', identifier)
             self.assertEqual(saved, dict(record, notes='Checked'))
+            self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+            self.database.commit()
+            revision = self.reserve(identifier)
+            self.rejected(PermissionError, 'Hidden Rack placement', save_reserved_device,
+                          self.database, 1, identifier, revision, dict(saved, rackShelfAccessoryId='new-shelf'))
+            hidden = {key: value for key, value in saved.items() if key not in (
+                'mountType', 'rackId', 'rackShelfAccessoryId', 'face', 'rackUStart', 'rackUEnd', 'rackUHeight', 'location')}
+            save_reserved_device(self.database, 1, identifier, revision, dict(hidden, notes='Hidden placement retained'))
+            saved = self.record('devices', identifier)
+            self.assertEqual(saved['rackShelfAccessoryId'], 'old-shelf')
+            self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='racks'")
+            self.database.commit()
             revision = self.reserve(identifier)
             save_reserved_device(self.database, 1, identifier, revision, dict(saved, rackShelfAccessoryId='new-shelf'))
             moved = self.record('devices', identifier)

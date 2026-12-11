@@ -844,6 +844,78 @@ async function checkRemoval(page, rackId, accessories) {
   await persisted(page, inventory => !inventory.racks.some(rack => rack.id === rackId), 'Empty rack removal');
 }
 
+async function checkRecordedPortableShelf(session) {
+  const {page,context,address}=session;
+  // Use an isolated historical fixture rather than create a newly prohibited placement.
+  session.python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.type','Laptop','$.status','Active') WHERE id='shelf'")
+`, [path.join(session.tmp,'inventory.sqlite3')]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const original=deviceById(await state(page),'shelf');
+  const originalShelves=(await state(page)).rackAccessories;
+  async function open(target=page){
+    await target.evaluate(()=>{switchTab('devices');openDeviceModal('shelf');});
+    await target.locator('#device-editor-form').waitFor();
+    assert.ok(await target.locator('#device-form-mounting-options').isHidden());
+  }
+  await open();
+  const recorded=page.locator('#device-recorded-rack-shelf');
+  assert.ok(await recorded.isVisible());
+  assert.equal(await recorded.locator('#dev-shelf-rack').inputValue(),'rack');
+  assert.equal(await recorded.locator('#dev-rack-shelf').inputValue(),'shelf-a');
+  assert.ok(await recorded.locator('[data-action="create-rack-shelf-from-device"]').isHidden());
+  await recorded.locator('#dev-remove-recorded-shelf').click();
+  assert.equal(await recorded.locator('#dev-shelf-rack').inputValue(),'');
+  await closeEditor(page);
+  assert.deepEqual(deviceById(await state(page),'shelf'),original);
+  // Device editing without Racks access must not expose or change the recorded shelf.
+  const restricted=await openAccountContext(session,'editor');
+  try{
+    const other=await restricted.newPage();
+    await other.goto(address+'/inventory');
+    await other.locator('#app[aria-busy="false"]').waitFor();
+    await open(other);
+    assert.ok(await other.locator('#device-recorded-rack-shelf').isHidden());
+    await closeEditor(other);
+  }finally{await restricted.close();}
+  await post(context,address,'/api/settings/features',{feature:'racks',enabled:false,confirmDisable:true});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await open();
+  assert.ok(await recorded.isHidden());
+  await page.locator('#dev-name').fill('Historical portable shelf');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await persisted(page,inventory=>deviceById(inventory,'shelf')?.name==='Historical portable shelf','Edit portable with Racks disabled');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await post(context,address,'/api/settings/features',{feature:'racks',enabled:true});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const retained=deviceById(await state(page),'shelf');
+  for(const key of ['mountType','rackId','rackShelfAccessoryId','face','rackUStart','rackUEnd','rackUHeight','location'])
+    assert.deepEqual(retained[key],original[key],key);
+  await open();
+  await recorded.locator('#dev-shelf-rack').selectOption('rack-b');
+  await recorded.locator('#dev-rack-shelf').selectOption('shelf-b');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await persisted(page,inventory=>deviceById(inventory,'shelf')?.rackShelfAccessoryId==='shelf-b','Move recorded portable shelf');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await open();
+  await recorded.locator('#dev-remove-recorded-shelf').click();
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  const saved=await persisted(page,inventory=>deviceById(inventory,'shelf')?.mountType==='Not Applicable','Remove recorded portable shelf');
+  assert.equal(deviceById(saved,'shelf').rackId,'');
+  assert.equal(deviceById(saved,'shelf').rackShelfAccessoryId,'');
+  assert.equal(deviceById(saved,'shelf').status,'Active');
+  assert.deepEqual(saved.rackAccessories,originalShelves);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await open();
+  assert.equal(await recorded.count(),0);
+  await closeEditor(page);
+}
+
 async function checkRacks(session) {
   await checkRackFieldFeedback(session.page);
   await checkNativeControls(session);
@@ -908,6 +980,7 @@ async function checkRackFieldFeedback(page) {
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
   run(checkRacks, {profile: 'placement'})
+    .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
     .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
     .catch(error => {console.error(error); process.exitCode = 1;});
