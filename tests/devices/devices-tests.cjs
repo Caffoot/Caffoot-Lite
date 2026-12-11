@@ -1162,10 +1162,36 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     const text=await page.locator('#device-details-panel-hardware').innerText();
     assert.match(text,/All Ports Support PoE/);assert.match(text,/Number of Non-PoE Ports/);
     await close();
+    const sourceBeforeCopy=await saved(id);
     await page.evaluate(id=>duplicateDevice(id),id);await page.locator('#device-editor-form').waitFor();
-    await page.locator('#dev-name').fill('Fictional duplicate '+id);await save();
+    await page.locator('#dev-name').fill('Fictional duplicate '+id);
+    if(id==='layer-switch'){
+      // Historical mounting is retained on the source, not offered to a new copy.
+      assert.equal(sourceBeforeCopy.mountType,'Desktop');
+      const mount=page.locator('#dev-mount-type'),rack=page.locator('#dev-rack-id');
+      assert.equal(await mount.inputValue(),'Rack Mounted');
+      assert.equal(await rack.inputValue(),'');
+      const beforeRejectedCopy=(await state(page)).devices;
+      await page.locator('button[form="device-editor-form"][type="submit"]').click();
+      await page.locator('#device-editor-field-error').waitFor({state:'visible'});
+      assert.match(await page.locator('#device-editor-field-error').innerText(),/rack/i);
+      assert.equal(await rack.getAttribute('aria-invalid'),'true');
+      assert.ok(await page.locator('#modal-container').isVisible());
+      assert.deepEqual((await state(page)).devices,beforeRejectedCopy);
+      // The PoE copy needs no physical rack placement; choose a valid mounting deliberately.
+      await mount.selectOption('On A Desk');
+      assert.equal(await mount.inputValue(),'On A Desk');
+    }
+    await save();
     const duplicate=(await state(page)).devices.find(d=>d.name==='Fictional duplicate '+id);
+    assert.ok(duplicate);
     assert.equal(duplicate.typeDetails.poeSupport,'all');assert.equal(duplicate.typeDetails.portCount,'4');
+    assert.deepEqual(await saved(id),sourceBeforeCopy);
+    if(id==='layer-switch'){
+      assert.equal(duplicate.mountType,'On A Desk');
+      assert.ok(!duplicate.rackId&&!duplicate.rackShelfAccessoryId);
+      console.log('Layer 3 Switch: historical source, required rack rejection and deliberate desk-mounted PoE copy passed.');
+    }
   }
   // An absent legacy total stays absent after an ordinary edit and after recording unknown capability.
   const record={id:'unknown-ports',name:'Fictional Unknown Ports',type:'Switch',mountType:'Desktop',location:'Office',primaryIp:'',status:'Active',typeDetails:{legacyNote:'Unknown total'}};
