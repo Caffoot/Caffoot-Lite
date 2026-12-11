@@ -235,7 +235,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     myTickets.setDefaultTimeout(15000);
     await myTickets.goto(address + '/account#my-tickets');
     await myTickets.locator('#app[aria-busy="false"]').waitFor();
-    await myTickets.evaluate(()=>switchTab('my-equipment'));
+    await myTickets.evaluate(()=>switchTab('equipment'));
     const equipmentRow=myTickets.locator('.my-equipment tbody tr').filter({has:myTickets.locator('[data-my-equipment-detail="visual-device-4"]')});
     await myTickets.setViewportSize({width:1440,height:950});
     await equipmentRow.locator('.my-equipment-actions-cell [data-my-equipment-detail]').waitFor();
