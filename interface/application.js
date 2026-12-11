@@ -1492,7 +1492,7 @@ function hierarchyValidateTypes(subnets) {
             const group=document.createElement('div');group.className='device-review-form-grid device-editor-shelf-placement';group.hidden=true;
             group.innerHTML='<div class="device-review-field"><label for="dev-shelf-rack">Rack (Optional)</label><select id="dev-shelf-rack"><option value="">No Rack Association</option></select></div>'
                 +'<div class="device-review-field" data-device-shelf-field><label for="dev-rack-shelf">Rack Shelf <span class="required-mark">*</span></label><select id="dev-rack-shelf"></select><small>The shelf owns its rack U position; this device uses no additional U.</small><div class="device-review-catalogue-actions"><button type="button" class="device-review-smallbtn" data-action="create-rack-shelf-from-device">+ Add Rack Shelf</button></div></div>';
-            card.querySelector(':scope > .device-review-hint').before(group);
+            card.appendChild(group);
             const rack=group.querySelector('#dev-shelf-rack');
             for(const r of appState.racks)rack.add(new Option(r.name,r.id));
             const recorded=form.querySelector('#dev-rack-id')?.value||'';
@@ -1714,7 +1714,7 @@ function hierarchyValidateTypes(subnets) {
             });
             const status = document.getElementById('ipam-overview-search-status');
             if (status) status.textContent = count
-                ? 'Showing ' + count + ' matching ' + (count === 1 ? 'card.' : 'cards.')
+                ? 'Showing ' + count + ' matching network ' + (count === 1 ? 'card.' : 'cards.')
                 : 'No matching IP Address Blocks or networks found.';
         });
         document.addEventListener('input', function(event) {
@@ -3672,7 +3672,7 @@ function hierarchyValidateTypes(subnets) {
                     const search = [title,cidr,...list.flatMap(n => [n.name,n.cidr,n.vlan,n.description])].join(' ').toLowerCase();
                     return renderInterfaceTemplate("ipam/network-groups-1",[escapeHtml(block?.id || ''),escapeHtml(search),escapeHtml(title),escapeHtml(cidr),list.length,list.length===1?'network':'networks']);
                 }).join('');
-                return renderInterfaceTemplate("ipam/render-ipam-html-2",[overviewStats.map(([label,value])=>renderInterfaceTemplate("ipam/render-ipam-html-1",[escapeHtml(label),Number(value).toLocaleString('en-GB')])).join(''),networkGroups || '<p class="ipam-empty">No networks yet. Add a Network / VLAN subnet to begin.</p>',groups.length]);
+                return renderInterfaceTemplate("ipam/render-ipam-html-2",[overviewStats.map(([label,value])=>renderInterfaceTemplate("ipam/render-ipam-html-1",[escapeHtml(label),Number(value).toLocaleString('en-GB')])).join(''),networkGroups || '<p class="ipam-empty">No networks yet. Add a Network / VLAN subnet to begin.</p>',groups.length+' network '+(groups.length===1?'card':'cards')]);
             }
             const availableNetworks = appState.subnets.filter(s => (s.kind || 'network') === 'network' &&
                 (activeIpamTab !== 'manage' || ipamManageBlockFilter === null ||
@@ -8333,13 +8333,11 @@ function openIpModal(ip) {
             const mountingHeading = sections[2].querySelector(':scope > .form-section-heading');
             const mountingTitle = document.createElement('h3');
             mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Mounting & Rack Configuration';
-            const mountingSubtitle = document.createElement('p');
-            mountingSubtitle.textContent = 'Choose the rack face and position. Caffoot Lite checks that the device fits without overlapping another item.';
-            mountingHeading?.replaceWith(mountingTitle, mountingSubtitle);
+            mountingHeading?.replaceWith(mountingTitle);
             const mountingFields = document.createElement('div');
             mountingFields.className = 'device-review-form-grid';
             Array.from(sections[2].children).forEach(child => {
-                if (child === mountingTitle || child === mountingSubtitle) return;
+                if (child === mountingTitle) return;
                 mountingFields.appendChild(child);
             });
             const rackFields=mountingFields.querySelector('#racked-options');
@@ -8358,9 +8356,10 @@ function openIpModal(ip) {
             sections[2].appendChild(mountingFields);
             const mountingHint = document.createElement('div');
             mountingHint.className = 'device-review-hint';
-            mountingHint.style.marginTop='15px';
-            mountingHint.textContent = 'End U is calculated from Start U + U Height - 1. Conflicting or out-of-range positions must still be rejected in the live application.';
-            sections[2].appendChild(mountingHint);
+            mountingHint.id = 'device-rack-position-hint';
+            mountingHint.style.gridColumn='1 / -1';
+            mountingHint.textContent = 'End U is calculated automatically from Start U and U Height. Choose a position that fits without overlapping other equipment.';
+            rackFields?.appendChild(mountingHint);
             const hardwareHeading = sections[1].querySelector(':scope > .form-section-heading');
             const hardwareTitle = document.createElement('h3');
             hardwareTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Hardware & Lifecycle';
@@ -13069,7 +13068,7 @@ void (async () => {
         '<p class="sub">Enabled additional roles and wider Read/Edit access require MFA.</p>'+
         bars([['Enrolled',enrolled,''],['Not Enrolled',total-enrolled,'orange']])+
         '<div class="card-end"><span class="tiny">Required enrolment starts at sign-in.</span></div></div></div>';
-      html+='<div class="card cardpad" style="margin-top:17px"><div class="section-heading"><div><h2>Access, made simple</h2>'+
+      html+='<div class="card cardpad" style="margin-top:17px"><div class="section-heading"><div><h2>Account Access</h2>'+
         '<p>Enabled roles supply inherited access; individual overrides take precedence.</p></div></div>'+
         renderInterfaceTemplate("users/read-access-guide",[])+
         '<div class="guide-item"><strong>Read</strong><p>Users can view permitted records without changing information in that section.</p></div>'+

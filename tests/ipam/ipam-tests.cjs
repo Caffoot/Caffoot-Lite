@@ -70,6 +70,16 @@ async function checkAllocationColours(page, subnetId) {
 
 async function checkIpam(session) {
   const {page, context, address, python, tmp} = session;
+  await page.evaluate(() => {switchTab('ipam');activeIpamTab='overview';renderContent();});
+  const overviewStatus=page.locator('#ipam-overview-search-status');
+  const cards=page.locator('#ipam-overview-list [data-ipam-network-group]');
+  const count=await cards.count();
+  assert.ok(count>0);
+  assert.match(await overviewStatus.innerText(),new RegExp('^Showing '+count+' network '+(count===1?'card':'cards')+'\\.'));
+  await page.locator('#ipam-overview-search').fill('no-matching-fictional-network-576');
+  assert.equal(await overviewStatus.innerText(),'No matching IP Address Blocks or networks found.');
+  await page.locator('#ipam-overview-search').fill('');
+  assert.equal(await overviewStatus.innerText(),'Showing '+count+' matching network '+(count===1?'card.':'cards.'));
   await checkNativeIpam(session);
   const before = await state(page);
   await page.evaluate(() => openSubnetModal());

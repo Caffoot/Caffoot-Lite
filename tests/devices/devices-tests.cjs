@@ -84,10 +84,14 @@ async function checkMountingDefaults({page}) {
   assert.ok(await form.locator('#racked-options').isHidden());
   assert.equal(await mount.locator('option[value="Shelf Mounted"]').innerText(), 'On A Shelf');
   assert.equal(await mount.locator('option[value="Under-Desk Mounted"]').innerText(), 'Under A Desk');
+  const rackHint=form.locator('#device-rack-position-hint');
+  assert.ok(await rackHint.isHidden());
   await mount.selectOption('Shelf Mounted');
   assert.ok(await form.locator('#dev-shelf-rack').isVisible());
+  assert.ok(await rackHint.isHidden());
   await mount.selectOption('On A Desk');
   assert.ok(await form.locator('#dev-shelf-rack').isHidden());
+  assert.ok(await rackHint.isHidden());
   await mount.selectOption('Wall Mounted');
   await page.evaluate(() => refreshDeviceEditorContext());
   assert.equal(await mount.inputValue(), 'Wall Mounted');
@@ -116,6 +120,8 @@ async function checkMountingDefaults({page}) {
   await form.locator('#dev-name').fill('Unsaved printer draft');
   await form.locator('#dev-location').selectOption('Office');
   await mount.selectOption({value: 'Rack Mounted'});
+  assert.ok(await rackHint.isVisible());
+  assert.equal(await rackHint.innerText(),'End U is calculated automatically from Start U and U Height. Choose a position that fits without overlapping other equipment.');
   await form.locator('[data-action="create-rack-from-device"]').click();
   assert.equal(await page.locator('#rack-location').inputValue(), 'Office');
   await page.locator('form[data-form-action="rack"] [data-action="cancel-rack-from-device"]').click();

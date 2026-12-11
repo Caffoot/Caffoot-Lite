@@ -77,6 +77,8 @@ async function checkSettings(session) {
   }
   await page.evaluate(()=>caffootSetTheme('light'));
   await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
+  const maintenance=page.locator('.card').filter({has:page.getByRole('heading',{name:'Maintenance Safeguards',exact:true})});
+  assert.equal(await maintenance.innerText(),'Maintenance Safeguards\nAdministrator permissions, confirmation steps and safety checks protect your saved data.');
   const safetyStatus=page.locator('#safety-status'),safetyResult=page.locator('#safety-result');
   const safetyButton=page.locator('[data-action="check-inventory-safety"]');
   assert.equal(await safetyStatus.innerText(),'Ready To Check');
