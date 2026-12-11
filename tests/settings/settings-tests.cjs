@@ -86,7 +86,7 @@ async function checkSettings(session) {
   await safetyButton.click();
   await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Passed');
   assert.match(await safetyResult.innerText(),/IPAM records checked/);
-  await page.locator('[data-action="select-settings-tab"][data-tab="data"]').click();
+  await page.locator('button[role="tab"][data-action="select-settings-tab"][data-tab="data"]').click();
   await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
   assert.equal(await safetyStatus.innerText(),'Passed');
   await page.route('**/api/inventory/state',route=>route.fulfill({status:503,json:{error:'Fictional storage failure'}}));
