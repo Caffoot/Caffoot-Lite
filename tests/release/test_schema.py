@@ -1,4 +1,5 @@
 """Schema-only checks; no application inventory or compatibility claims."""
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -28,6 +29,38 @@ class SchemaTests(unittest.TestCase):
             "SELECT version FROM schema_migrations ORDER BY version"
         )]
         self.assertEqual(versions, list(range(1, SCHEMA_VERSION + 1)))
+        from backend.inventory import read_shared_location_names
+        self.assertEqual(read_shared_location_names(self.connection), ['Unknown', 'Mobile Working'])
+
+    def test_mobile_working_is_seeded_once_without_reassigning_equipment(self):
+        from backend.inventory import read_shared_location_names
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 33):
+            initialise_database(db)
+        db.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?)",
+                   (json.dumps(['Unknown', 'Workshop']),))
+        record = dict(id='laptop', name='Laptop', type='Laptop', location='Workshop', mountType='Vehicle Mounted')
+        raw = json.dumps(record)
+        db.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES('laptop','Laptop',?,0)", (raw,))
+        db.commit()
+        initialise_database(db)
+        self.assertEqual(read_shared_location_names(db), ['Unknown', 'Workshop', 'Mobile Working'])
+        self.assertEqual(db.execute("SELECT record_json FROM inventory_devices WHERE id='laptop'").fetchone(), (raw,))
+        db.execute("UPDATE inventory_settings SET value_json=? WHERE key='deviceLocations'", (json.dumps(['Unknown', 'Workshop']),))
+        db.commit()
+        initialise_database(db)
+        self.assertEqual(read_shared_location_names(db), ['Unknown', 'Workshop'])
+
+    def test_mobile_working_reuses_existing_case_insensitive_name(self):
+        from backend.inventory import read_shared_location_names
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 33):
+            initialise_database(db)
+        db.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?)",
+                   (json.dumps(['Unknown', 'mobile working']),))
+        db.commit()
+        initialise_database(db)
+        self.assertEqual(read_shared_location_names(db), ['Unknown', 'mobile working'])
 
     def test_reject_newer_database_without_downgrade(self):
         initialise_database(self.connection)
@@ -162,7 +195,9 @@ class SchemaTests(unittest.TestCase):
                   for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
                   if name != 'schema_migrations'}
         schema.initialise_database(db)
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (33,))
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (34,))
+        # Schema 34 adds only the optional location; every original row is retained.
+        before['inventory_settings'].append(('deviceLocations', '["Unknown","Mobile Working"]'))
         self.assertEqual(db.execute('SELECT * FROM inventory_network_groups').fetchall(), [])
         self.assertEqual(db.execute('SELECT * FROM service_desk_ticket_reads').fetchall(), [])
         for name, rows in before.items():

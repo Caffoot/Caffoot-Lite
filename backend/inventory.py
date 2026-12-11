@@ -419,6 +419,20 @@ def read_shared_location_names(connection):
     return shared_location_names(state)
 
 
+def seed_mobile_working_location(connection):
+    """Offer an optional shared location once without changing recorded equipment."""
+    if any(name.casefold() == 'mobile working' for name in read_shared_location_names(connection)):
+        return
+    row = connection.execute("SELECT value_json FROM inventory_settings WHERE key='deviceLocations'").fetchone()
+    names = json.loads(row[0]) if row else ['Unknown']
+    if not isinstance(names, list):
+        raise ValueError('Invalid saved Locations catalogue. No upgrade changes were saved.')
+    connection.execute(
+        "INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?) "
+        "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json",
+        (_json([*names, 'Mobile Working']),))
+
+
 def retain_location_names(connection, state, previous_names):
     """Preserve prior names and include new names within the caller's transaction."""
     names = list(dict.fromkeys([*previous_names, *shared_location_names(state)]))
