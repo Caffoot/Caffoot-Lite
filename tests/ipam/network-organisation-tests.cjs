@@ -215,29 +215,48 @@ async function checkGroupCorrections({page, context, address, tmp, python}) {
   await page.evaluate(()=>closeModal(true));
 
   // Simulate inconsistent saved records only in this disposable browser database.
-  const checkSafety=async pattern=>{
-    const message=new Promise(resolve=>page.once('dialog',async dialog=>{
-      const text=dialog.message();
-      await dialog.accept();
-      resolve(text);
-    }));
-    await page.evaluate(()=>checkInventorySafety());
-    assert.match(await message,pattern);
+  await page.evaluate(()=>switchTab('settings'));
+  await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
+  const safetyButton=page.locator('[data-action="check-inventory-safety"]');
+  const safetyStatus=page.locator('#safety-status'),safetyResult=page.locator('#safety-result');
+  const unexpectedDialogs=[];
+  const unexpectedDialog=async dialog=>{
+    unexpectedDialogs.push(dialog.message());
+    await dialog.dismiss();
   };
-  await checkSafety(/SAFETY CHECK PASSED/);
-  const db=tmp+'/inventory.sqlite3';
-  python(`import json, sqlite3, sys
+  page.on('dialog',unexpectedDialog);
+  const checkSafety=async (status, finding)=>{
+    await safetyButton.click();
+    await page.waitForFunction(({status,finding})=>
+      document.getElementById('safety-status')?.textContent===status &&
+      document.getElementById('safety-result')?.textContent.includes(finding) &&
+      !document.querySelector('[data-action="check-inventory-safety"]')?.disabled,
+      {status,finding},{timeout:15000});
+    assert.ok(await safetyStatus.isVisible());
+    assert.ok(await safetyResult.isVisible());
+    assert.equal(await safetyStatus.innerText(),status);
+    assert.ok((await safetyResult.innerText()).includes(finding));
+    assert.deepEqual(unexpectedDialogs,[],'Inventory Safety Check must not open a popup');
+    console.log('Network Organisation safety: '+status+' — '+finding);
+  };
+  try {
+    await checkSafety('Passed','IPAM records checked');
+    const db=tmp+'/inventory.sqlite3';
+    python(`import json, sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
     identifier, raw = db.execute('SELECT id, record_json FROM inventory_subnets LIMIT 1').fetchone()
     record = json.loads(raw)
     record['networkGroupId'] = 'missing-group'
     db.execute('UPDATE inventory_subnets SET record_json=? WHERE id=?', (json.dumps(record), identifier))`,[db]);
-  await checkSafety(/ACTION REQUIRED[\s\S]*Choose an existing Network Group/);
-  python(`import json, sqlite3, sys
+    await checkSafety('Action Required','Choose an existing Network Group');
+    python(`import json, sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
     record = dict(id='duplicate-group', name='Fictional STRASSE')
     db.execute('INSERT INTO inventory_network_groups VALUES(?,?,?)', (record['id'], json.dumps(record), 100))`,[db]);
-  await checkSafety(/ACTION REQUIRED[\s\S]*A Network Group with this name or reference already exists/);
+    await checkSafety('Action Required','A Network Group with this name or reference already exists');
+  } finally {
+    page.off('dialog',unexpectedDialog);
+  }
   console.log('Network Group field focus, draft retry and Inventory Safety Check regressions passed.');
 }
 if(require.main===module)run(checkGroupCorrections).then(()=>run(checkOrganisation))

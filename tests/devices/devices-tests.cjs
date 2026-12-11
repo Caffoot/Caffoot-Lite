@@ -204,7 +204,9 @@ async function checkInventoryAndDuplication({page}) {
   assert.equal(await form.getAttribute('data-duplicate-source-id'), 'visual-device-4');
   for (const field of ['name', 'serial', 'ip']) assert.equal(await form.locator('#dev-' + field).inputValue(), '');
   assert.equal(await form.locator('#dev-type').inputValue(), 'Desktop');
-  assert.equal(await form.locator('#dev-mount-type').inputValue(), before.devices.find(item => item.id === 'visual-device-4').mountType);
+  // Retired mounting remains on the source; a new copy uses the current default.
+  assert.equal(before.devices.find(item => item.id === 'visual-device-4').mountType, 'Desktop');
+  assert.equal(await form.locator('#dev-mount-type').inputValue(), 'On A Desk');
   assert.equal(await form.locator('#dev-location').inputValue(), 'Office');
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
