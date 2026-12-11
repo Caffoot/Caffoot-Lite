@@ -33,7 +33,7 @@
     return rows?`<div class="table-scroll"><table class="small-table"><thead><tr>${headings.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:stockNotice(empty,'Only recorded stock and actions are shown.');
   }
   function stockMetrics(balances){
-    return `<div class="cards4 stock-metrics">${[['Physically Held','physicallyHeld'],['Ready To Issue','readyToIssue'],['Awaiting Checks','awaitingChecks']].map(([label,key])=>`<div class="card card-padded stat"><div class="stathead">${label}</div><div class="statnum">${balances[key].toLocaleString('en-GB')}</div><div class="statfoot">${key==='physicallyHeld'?'Includes stock awaiting checks.':key==='readyToIssue'?'Explicitly checked and confirmed.':'Held but not available to issue.'}</div></div>`).join('')}</div>`;
+    return `<div class="cards4 stock-metrics">${[['Physically Held','physicallyHeld'],['Ready To Issue','readyToIssue'],['Awaiting Checks Or Preparation','awaitingChecks']].map(([label,key])=>`<div class="card card-padded stat"><div class="stathead">${label}</div><div class="statnum">${balances[key].toLocaleString('en-GB')}</div><div class="statfoot">${key==='physicallyHeld'?'Includes stock awaiting checks or preparation.':key==='readyToIssue'?'Explicitly checked and confirmed.':'Held but not available to issue.'}</div></div>`).join('')}</div>`;
   }
   function stockSpecText(item){
     const spec=item.sharedSpecifications||{};
@@ -52,17 +52,17 @@
       ${stockSelect('Equipment Type','category',[['Desktop',displayStockType('Desktop')],['Laptop','Laptop'],['Server - Physical','Server'],['Monitor','Monitor'],['Keyboard','Keyboard'],['Mouse','Mouse'],['Docking Station','Docking Station'],['Other','Other / Not Listed']])}
       ${stockSelect('Tracking Method','trackingMode',[['quantity','Quantity-Based Stock'],['individual','Individually Tracked']])}
       ${stockField('Manufacturer (Optional)','manufacturer','text','','maxlength="120"')}
-      ${stockField('Model / Description','model','text','','required maxlength="120"')}</div>
-      <fieldset id="stock-computer-fields"><h3>Shared Computer Specifications</h3><p class="formhint">Only common fields for this equipment. Individual Device identities are entered separately in a later workflow.</p><div class="staff-fields">
+      ${stockField('Model / Description','model','text','','required maxlength="120"')}</div></fieldset>
+      <fieldset id="stock-individual-fields" hidden disabled><h3>Individual Equipment</h3><p class="formhint">Receive one individually tracked unit at a time. Each unit keeps its own identity, even without a serial number.</p><div class="staff-fields">
+      ${stockField('Serial Number (Optional)','serialNumber','text','','maxlength="200"')}
+      ${stockField('Asset Tag (Optional)','assetTag','text','','maxlength="200"')}</div></fieldset>`;
+    const specifications=`<fieldset id="stock-computer-fields"><h3>Shared Computer Specifications (Optional)</h3><p class="formhint">Only common fields for this equipment. Individual Device identities are entered separately in a later workflow.</p><div class="staff-fields">
       ${stockField('Processor (Optional)','processor','text','','maxlength="200"')}
       ${stockField('Memory Size (Optional)','memory','number','','min="0" step="any"')}
       ${stockSelect('Memory Unit','memoryUnit',[['GB','GB'],['MB','MB'],['TB','TB']])}
       ${stockField('Storage Capacity (Optional)','storage','number','','min="0" step="any"')}
       ${stockSelect('Storage Unit','storageUnit',[['GB','GB'],['TB','TB'],['PB','PB']])}
-      ${stockSelect('Storage Type (Optional)','storageMedium',[['','Not Specified'],['NVMe SSD','NVMe SSD'],['SATA SSD','SATA SSD'],['HDD','HDD'],['Other','Other']])}</div></fieldset></fieldset>
-      <fieldset id="stock-individual-fields" hidden disabled><h3>Individual Equipment</h3><p class="formhint">Receive one individually tracked unit at a time. Each unit keeps its own identity, even without a serial number.</p><div class="staff-fields">
-      ${stockField('Serial Number (Optional)','serialNumber','text','','maxlength="200"')}
-      ${stockField('Asset Tag (Optional)','assetTag','text','','maxlength="200"')}</div></fieldset>`;
+      ${stockSelect('Storage Type (Optional)','storageMedium',[['','Not Specified'],['NVMe SSD','NVMe SSD'],['SATA SSD','SATA SSD'],['HDD','HDD'],['Other','Other']])}</div></fieldset>`;
     const receipt=`<div class="staff-fields">${stockField('Quantity Received','quantity','number','1','required min="1" max="9007199254740991" step="1"')}
       ${stockField('Date Received','receivedOn','date',stockTodayIso(),'required')}
       ${stockField('Supplier (Optional)','supplier','text','','maxlength="200"')}
@@ -70,7 +70,8 @@
       <div class="divider"></div><h3>Receipt &amp; Condition Checks</h3><p class="formhint">All received units are physically held. Only explicitly checked units become Ready To Issue. Brand-new equipment does not need a data wipe.</p>
       <label class="stock-check"><input type="checkbox" name="itemsChecked">Received Quantity And Items Checked</label>
       <label class="stock-check"><input type="checkbox" name="conditionChecked">Condition Checked And Working</label>
-      ${stockField('Checked &amp; Ready To Issue','readyQuantity','number','0','required min="0" max="1" step="1" disabled')}`;
+      ${stockField('Checked &amp; Ready To Issue','readyQuantity','number','0','required min="0" max="1" step="1" disabled')}
+      ${specifications}`;
     return `<form id="stock-receipt-form" class="aligned-record-form" data-stock-cancellable="true" data-receipt-mode="${receiptMode}"><div class="staff-main-grid"><div class="stock-card-stack">${stockCard('Record Equipment Received','Create a stock item or retain the identity of an existing compatible item.',fields)}${stockCard('Receipt Details','Keep this delivery’s date and optional purchasing Supplier separately from Manufacturer.',receipt)}
       <p class="formhint" data-stock-feedback role="alert"></p></div>
       <aside class="staff-side-stack">${stockCard('Receipt Summary','Calculated from this form before anything is saved.',`<div class="info-row"><label>New Physical Stock</label><b data-stock-summary="held">1</b></div><div class="info-row"><label>Ready To Issue</label><b data-stock-summary="ready">0</b></div><div class="info-row"><label>Awaiting Checks</label><b data-stock-summary="awaiting">1</b></div><p class="formhint">Receiving stock does not create managed Devices. Each delivery keeps its original date, Supplier, checks and actor.</p>`)}</aside></div><div class="stock-form-actions">${stockButton('Cancel','cancel-stock')}<button class="btn btn-primary" type="submit">Record Receipt</button></div></form>`;
@@ -121,7 +122,7 @@
     const categoryControl=stockSelect('Equipment Category','report-category', [['','All Categories'],...report.categories.map(name=>[name,name])], '',reportCategory);
     const periodControl=stockSelect('Reporting Period','report-days', [['30','Last 30 Days'],['90','Last 90 Days']], '',String(reportDays));
     const controls=`<div class="card card-padded stock-report-controls">${categoryControl}${periodControl}<div class="sub">${stockDate(report.start)} – ${stockDate(report.end)}<br>Reporting dates affect movements and Written Off. Other figures show current stock.</div></div>`;
-    const metrics=`<div class="stock-report-metrics">${stockReportMetric('Physically Held','physicallyHeld','Ready stock plus stock awaiting checks or preparation.','held')}${stockReportMetric('Ready To Issue','readyToIssue','Checked, available equipment.','ready')}${stockReportMetric('Awaiting Checks / Preparation','awaitingChecks','Held but unavailable to issue.','awaiting')}${stockReportMetric('Currently Issued','currentlyIssued','Equipment currently with a recipient.','issued')}${stockReportMetric('Written Off','writtenOff',`During the last ${reportDays} days; excluded from held stock.`,'written_off')}${stockReportMetric('Stock Categories','categories','Categories represented in current stock records.','all')}${stockReportMetric('Items Below Minimum','itemsBelowMinimum','Quantity items with Ready To Issue strictly below their own minimum.','low')}</div>`;
+    const metrics=`<div class="stock-report-metrics">${stockReportMetric('Physically Held','physicallyHeld','Ready stock plus stock awaiting checks or preparation.','held')}${stockReportMetric('Ready To Issue','readyToIssue','Checked, available equipment.','ready')}${stockReportMetric('Awaiting Checks Or Preparation','awaitingChecks','Held but unavailable to issue.','awaiting')}${stockReportMetric('Currently Issued','currentlyIssued','Equipment currently with a recipient.','issued')}${stockReportMetric('Written Off','writtenOff',`During the last ${reportDays} days; excluded from held stock.`,'written_off')}${stockReportMetric('Stock Categories','categories','Categories represented in current stock records.','all')}${stockReportMetric('Items Below Minimum','itemsBelowMinimum','Quantity items with Ready To Issue strictly below their own minimum.','low')}</div>`;
     const max=report.distribution.reduce((top,row)=>{const size=BigInt(row.physicallyHeld)+BigInt(row.currentlyIssued);return size>top?size:top;},1n);
     const distribution=report.distribution.map(row=>{
       const content=`<span>${safe(displayStockType(row.category))}</span><span class="stock-report-track" aria-hidden="true">${stockReportBar(row.physicallyHeld,max,'stock-report-held')}${stockReportBar(row.currentlyIssued,max,'stock-report-issued')}</span><span>${stockReportNumber(row.physicallyHeld)} / ${stockReportNumber(row.currentlyIssued)}</span>`;
@@ -130,8 +131,8 @@
     const distributionTable=stockReportTable('Equipment Distribution',['Category','Physically Held','Currently Issued'],report.distribution.map(row=>`<tr><th scope="row">${safe(displayStockType(row.category))}</th><td>${stockReportNumber(row.physicallyHeld)}</td><td>${stockReportNumber(row.currentlyIssued)}</td></tr>`).join(''));
     const equipment=stockCard('Equipment Distribution','Physically held / currently issued by category.',(distribution||'<p class="sub">No stock categories recorded.</p>')+distributionTable);
     const pct=held?Number(ready*10000n/held)/100:0;
-    const readiness=`<div class="stock-readiness"><div class="stock-readiness-donut" style="--ready-share:${pct}%" role="img" aria-label="${counts.readyToIssue} ready and ${counts.awaitingChecks} awaiting checks or preparation"><span>${stockReportNumber(counts.physicallyHeld)}<small>Physically Held</small></span></div><div><p><b>${stockReportNumber(counts.readyToIssue)}</b> Ready To Issue</p><p><b>${stockReportNumber(counts.awaitingChecks)}</b> Awaiting Checks / Preparation</p>${held?'':'<p class="sub">No equipment is physically held.</p>'}</div></div>`;
-    const readinessTable=stockReportTable('Stock Readiness',['State','Units'],`<tr><th scope="row">Ready To Issue</th><td>${stockReportNumber(counts.readyToIssue)}</td></tr><tr><th scope="row">Awaiting Checks / Preparation</th><td>${stockReportNumber(counts.awaitingChecks)}</td></tr>`);
+    const readiness=`<div class="stock-readiness"><div class="stock-readiness-donut" style="--ready-share:${pct}%" role="img" aria-label="${counts.readyToIssue} ready and ${counts.awaitingChecks} awaiting checks or preparation"><span>${stockReportNumber(counts.physicallyHeld)}<small>Physically Held</small></span></div><div><p><b>${stockReportNumber(counts.readyToIssue)}</b> Ready To Issue</p><p><b>${stockReportNumber(counts.awaitingChecks)}</b> Awaiting Checks Or Preparation</p>${held?'':'<p class="sub">No equipment is physically held.</p>'}</div></div>`;
+    const readinessTable=stockReportTable('Stock Readiness',['State','Units'],`<tr><th scope="row">Ready To Issue</th><td>${stockReportNumber(counts.readyToIssue)}</td></tr><tr><th scope="row">Awaiting Checks Or Preparation</th><td>${stockReportNumber(counts.awaitingChecks)}</td></tr>`);
     let classification=stockCard('Held Stock Classification','Individual Device classification needs Devices Read.','<p class="sub">Complete stock totals above include registered Devices. Individual Device records and their separate breakdown are restricted.</p>');
     if(report.classification){
       classification=stockCard('Held Stock Classification','Each physical unit is counted once.',Object.entries({unregistered:'Unregistered Quantity Stock',registered:'Registered Canonical Devices',individual:'Individually Tracked IT Assets'}).map(([key,label])=>`<button type="button" class="stock-classification-row" data-stock-action="report-drill" data-status="${key}"><span>${label}</span><b>${stockReportNumber(report.classification[key])}</b></button>`).join(''));
@@ -143,8 +144,8 @@
     const movementTable=stockReportTable('Stock Movements',['Dates',...Object.values(kinds)],movementRows);
     const movementsCard=stockCard('Stock Movements',`Last ${reportDays} days. Effective corrected quantities use the original business date.`,movementChart+movementTable+(report.canDrillAggregates?stockButton('View Movement History','report-drill').replace('data-id=""','data-status="movements"'):''));
     const warnings=report.items.filter(row=>row.lowStock).map(row=>`<div class="stock-attention-row"><div><b>${safe(row.name)} · Low Stock</b><p class="sub">${stockReportNumber(row.counts.readyToIssue)} ready · Minimum ${stockReportNumber(row.minimum)}</p></div>${stockButton(canEdit()?'View / Update':'View Details','details',row.id)}</div>`).join('');
-    const awaiting=BigInt(counts.awaitingChecks)>0n?`<div class="stock-attention-row"><div><b>Awaiting Checks / Preparation</b><p class="sub">${stockReportNumber(counts.awaitingChecks)} held units are unavailable to issue.</p></div>${report.canDrillAggregates?'<button class="btn" type="button" data-stock-action="report-drill" data-status="awaiting">View Stock</button>':''}</div>`:'';
-    const attention=stockCard('Attention Required','Minimum Stock Levels apply independently to quantity-based items.',awaiting+warnings||'<p class="sub">No items below minimum or awaiting checks in this selection.</p>');
+    const awaiting=BigInt(counts.awaitingChecks)>0n?`<div class="stock-attention-row"><div><b>Awaiting Checks Or Preparation</b><p class="sub">${stockReportNumber(counts.awaitingChecks)} held units are unavailable to issue.</p></div>${report.canDrillAggregates?'<button class="btn" type="button" data-stock-action="report-drill" data-status="awaiting">View Stock</button>':''}</div>`:'';
+    const attention=stockCard('Attention Required','Minimum Stock Levels apply independently to quantity-based items.',awaiting+warnings||'<p class="sub">No items below minimum or awaiting checks or preparation in this selection.</p>');
     const activityRows=report.recentActivity.map(event=>`<tr><td>${stockDate(event.date)}</td><td>${safe(event.name)}</td><td>${safe(({readiness_changed:'Readiness Changed',registered:'Registered',corrected:'Corrected',reassigned:'Reassigned',...kinds})[event.kind]||event.kind)}</td><td>${event.kind==='corrected'?`${event.previousQuantity} → ${event.correctedQuantity}`:stockReportNumber(event.effectiveQuantity)}</td><td><button type="button" class="btn" data-stock-action="report-movement" data-id="${event.entryId}">View Movement</button></td></tr>`).join('');
     const activity=stockCard('Recent Activity','Latest authorised activity by business date within this reporting period.',stockTable(['Date','Equipment','Movement','Effective Quantity','Details'],activityRows,'No Authorised Activity In This Period'));
     return `<div id="stock-overview" class="stock-card-stack">${controls}${metrics}${!report.canDrillAggregates?'<p class="sub">Figures show complete organisation-wide stock. Device details require Devices Read; aggregate cards are informational. Stock-item warnings open authorised stock details.</p>':''}<div class="stock-report-grid"><div class="stock-card-stack">${equipment}</div>${stockCard('Stock Readiness','Ready and awaiting equipment make up Physically Held.',readiness+readinessTable)}${classification}${attention}</div>${movementsCard}${activity}</div>`;
@@ -280,7 +281,7 @@
       const individual=receiptTracking(form)==='individual';
       const computer=['Desktop','Laptop','Server - Physical'].includes(form.elements.category.value);
       const technical=form.querySelector('#stock-computer-fields');
-      technical.hidden=!computer;technical.disabled=!computer||receiptMode!=='new';
+      technical.hidden=!computer||receiptMode!=='new';technical.disabled=technical.hidden;
       const identifiers=form.querySelector('#stock-individual-fields');
       identifiers.hidden=!individual;identifiers.disabled=!individual;
       form.elements.quantity.readOnly=individual;if(individual)form.elements.quantity.value='1';
@@ -314,7 +315,7 @@
       readiness.querySelector('#stock-readiness-checks').hidden=!increasing;
       readiness.elements.reason.required=decreasing;
       readiness.querySelector('#stock-reason-required').textContent=decreasing?'(Required For Rechecking)':'(Optional)';
-      readiness.querySelector('#stock-readiness-summary').textContent=`After saving: ${item.balances.physicallyHeld} physically held · ${ready} ready · ${item.balances.physicallyHeld-ready} awaiting checks.`;
+      readiness.querySelector('#stock-readiness-summary').textContent=`After saving: ${item.balances.physicallyHeld} physically held · ${ready} ready · ${item.balances.physicallyHeld-ready} awaiting checks or preparation.`;
     }
   }
   async function openStockDetails(id){
@@ -576,7 +577,7 @@
       <label class="stock-check"><input type="checkbox" name="cleanedWorking"><span data-stock-working-label>Cleaned And Checked Working</span></label><label class="stock-check" data-stock-wipe><input type="checkbox" name="dataPreparationConfirmed"><span data-stock-data-label>Data Wiped / Reset</span></label>
       <p class="formhint" data-stock-preparation-note>Only equipment that passes the applicable checks can become Ready.</p>${stockField('Damaged / Write-Off Reason','writeOffReason','text','','maxlength="2000"')}${stockNote('Return Note (Optional)','returnNote')}`;
     return stockWorkflowForm('return','Record An Equipment Return',unassigned?'Record the actual physical return of this existing Device. No recorded issue or current assignment is being closed.':'Return against the original outstanding issue. Unreturned equipment stays with its original holder.',content,
-      '<div id="stock-return-summary" aria-live="polite"></div><p class="formhint">'+(unassigned?'This Device enters Awaiting Preparation. Complete the applicable checks later in Stock Inventory.':'Awaiting Checks is calculated as Returned − Ready − Written Off. Written-off units do not remain physically held.')+'</p>','Record Return',unassigned?'Recording this return confirms that this Device has been physically returned to stock.':'');
+      '<div id="stock-return-summary" aria-live="polite"></div><p class="formhint">'+(unassigned?'This Device enters Awaiting Preparation. Complete the applicable checks later in Stock Inventory.':'Awaiting Preparation is calculated as Returned − Ready − Written Off. Written-off units do not remain physically held.')+'</p>','Record Return',unassigned?'Recording this return confirms that this Device has been physically returned to stock.':'');
   }
   function renderStockWriteOff(){
     if(!canEdit())return stockNotice('Read Only','IT Assets Edit is required to write off equipment.');
@@ -856,7 +857,7 @@
       returned.querySelector('#stock-original-issue').textContent=unassigned?`${source.name} · No recorded issue or current assignment is being closed.`:source?`${source.name} · ${source.recipientLabel} · Issued ${source.issuedOn} · ${source.outstanding} Outstanding`:'Select an original outstanding issue.';
       returned.querySelector('#stock-return-correction').hidden=!stockReturnCorrectionEntry(source)||!!returnCorrection?.refreshRequired;
       returned.querySelector('[data-stock-preparation-note]').textContent=unassigned?'This physical return records Awaiting Preparation only. Confirm the applicable checks later in Stock Inventory.':source?.category==='Printer'?'Clear stored documents, credentials and user data where applicable; a factory reset is not always required.':'Confirm the applicable preparation requirements before returned equipment becomes Ready.';
-      returned.querySelector('#stock-return-summary').textContent=unassigned&&valid?'1 Device Returned · 1 Physically Held · 1 Awaiting Preparation · 0 Ready To Issue.':valid?`${quantity} Returned · ${ready} Ready · ${written} Written Off · ${quantity-ready-written} Awaiting Checks. Physically Held increases by ${quantity-written}.`:'Check whole quantities: Returned cannot exceed outstanding; Ready + Written Off cannot exceed Returned.';
+      returned.querySelector('#stock-return-summary').textContent=unassigned&&valid?'1 Device Returned · 1 Physically Held · 1 Awaiting Preparation · 0 Ready To Issue.':valid?`${quantity} Returned · ${ready} Ready · ${written} Written Off · ${quantity-ready-written} Awaiting Preparation. Physically Held increases by ${quantity-written}.`:'Check whole quantities: Returned cannot exceed outstanding; Ready + Written Off cannot exceed Returned.';
       const checked=!ready||(returned.elements.cleanedWorking.checked&&(!requirements.dataConfirmationRequired||returned.elements.dataPreparationConfirmed.checked));
       returned.querySelector('[type="submit"]').disabled=!!returnCorrection?.refreshRequired||!valid||!checked||(written>0&&!returned.elements.writeOffReason.value.trim());
     }

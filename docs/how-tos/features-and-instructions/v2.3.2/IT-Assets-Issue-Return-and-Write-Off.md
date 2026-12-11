@@ -38,7 +38,7 @@ Before saving, identify the actual equipment, its original issue where applicabl
 | --- | --- |
 | **Physically Held** | Equipment recorded as held by the organisation for stock purposes: Ready plus Awaiting Checks and Awaiting Preparation. It excludes equipment currently issued or written off. |
 | **Ready To Issue** | Held equipment explicitly checked and available for a new issue. This is a subset of Physically Held, not an additional quantity. |
-| **Awaiting Checks** | Received equipment still needing its receipt checks. Return summaries also use this label for their calculated unchecked balance. |
+| **Awaiting Checks** | Received equipment still needing its receipt checks. |
 | **Awaiting Preparation** | Returned equipment held but awaiting the appropriate cleaning, working or data checks. |
 | **Currently Issued** | The quantity still outstanding against its original holder. A partial return reduces this quantity without closing the remainder. |
 | **Written Off** | Equipment removed from usable stock by an explicit historical action. It cannot simultaneously remain held or Ready. |
@@ -92,11 +92,11 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check its original issue date, recipient and outstanding quantity. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.
 2. Enter **Date Returned** and **Quantity Returned**. Return only what has physically come back. The remainder stays assigned to the original recipient.
-3. Enter the returned quantity which is **Cleaned & Checked** (marked **Ready To Issue**) and the quantity **Damaged** (marked **Write Off**). The summary calculates **Awaiting Checks = Returned − Ready − Written Off**; you cannot edit that calculated balance.
+3. Enter the returned quantity which is **Cleaned & Checked** (marked **Ready To Issue**) and the quantity **Damaged** (marked **Write Off**). The summary calculates **Awaiting Preparation = Returned − Ready − Written Off**; you cannot edit that calculated balance.
 4. Complete the applicable preparation confirmations below before making any returned quantity Ready. Enter a **Damaged / Write-Off Reason** whenever damaged stock is written off. Add a **Return Note** if helpful.
 5. Review **Selected Equipment**, including the calculated outstanding and returned balances, then choose **Record Return**. The return and its Ready/write-off dispositions save together. A failed or outdated request saves none of them. On success, check **Stock Inventory** and **Movement History** for the return and any associated write-off.
 
-For example, return five mice from an eight-unit issue. Confirm three cleaned and working, write off two with a reason, and leave zero Awaiting Checks. Three become held and Ready, two become Written Off, and three remain outstanding with the original person. Neither the issued quantity nor the physical stock is duplicated.
+For example, return five mice from an eight-unit issue. Confirm three cleaned and working, write off two with a reason, and leave zero Awaiting Preparation. Three become held and Ready, two become Written Off, and three remain outstanding with the original person. Neither the issued quantity nor the physical stock is duplicated.
 
 Continuing the fictional Department example, the balances are now:
 

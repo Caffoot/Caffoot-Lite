@@ -14,13 +14,25 @@ async function checkStock({page, context, address}) {
   const form = page.locator('#stock-receipt-form');
   await form.waitFor();
   assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
+  assert.ok(await page.locator('#stock-computer-fields').isVisible());
+  assert.ok(await form.evaluate(element=>{
+    const date=element.querySelector('#stock-receivedOn');
+    const shared=element.querySelector('#stock-computer-fields');
+    return Boolean(date.compareDocumentPosition(shared)&Node.DOCUMENT_POSITION_FOLLOWING);
+  }));
+  await form.locator('[data-stock-action="mode-existing"]').click();
+  assert.ok(await page.locator('#stock-computer-fields').isHidden());
+  assert.ok(await page.locator('#stock-memory').isDisabled());
+  await form.locator('[data-stock-action="mode-new"]').click();
   await page.locator('#stock-category').selectOption('Mouse');
+  assert.ok(await page.locator('#stock-computer-fields').isHidden());
   await page.locator('#stock-model').fill('Fictional Mouse');
   await page.locator('#stock-quantity').fill('5');
   await form.locator('[name="itemsChecked"]').check();
   await form.locator('[name="conditionChecked"]').check();
   await page.locator('#stock-readyQuantity').fill('3');
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
+  assert.match(await page.locator('.staff-side-stack').innerText(), /Awaiting Checks\s+2/);
   await page.locator('#stock-tab-overview').click();
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   await page.evaluate(() => switchTab('account'));
@@ -31,6 +43,7 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-tab-overview').click();
   await page.locator('#stock-overview').waitFor();
   assert.match(await page.locator('.stock-readiness-donut').getAttribute('aria-label'), /3 ready and 2 awaiting/);
+  assert.equal(await page.locator('[data-stock-action="report-drill"][data-status="awaiting"] .stathead').innerText(),'Awaiting Checks Or Preparation');
   await page.getByText('Equipment Distribution — Data Table', {exact: true}).click();
   assert.ok(await page.getByRole('cell', {name: '5', exact: true}).first().isVisible());
   await page.locator('[data-stock-action="report-drill"][data-status="ready"]').first().click();
@@ -87,6 +100,7 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-quantityReturned').fill('1');
   const returnForm = page.locator('#stock-return-form');
   assert.ok(await returnForm.locator('[data-stock-wipe]').isHidden());
+  assert.match(await returnForm.locator('#stock-return-summary').innerText(), /1 Awaiting Preparation/);
   await returnForm.locator('[name="returnNote"]').fill('Unsubmitted return note');
   await page.locator('#stock-tab-inventory').click();
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
@@ -300,6 +314,7 @@ async function prepareSwitchMovements(session) {
   session.python(require('node:fs').readFileSync(require('node:path').join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
 }
 
+module.exports.checkStock = checkStock;
 if (require.main === module) run(checkStock).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDeviceMovementHistory=checkDeviceMovementHistory;

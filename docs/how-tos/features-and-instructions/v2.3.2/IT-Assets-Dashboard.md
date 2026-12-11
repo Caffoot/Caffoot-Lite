@@ -20,7 +20,7 @@ The switch and permissions are separate. The built-in **IT Staff** role defaults
 ## Open And Read The Overview
 
 1. Choose **IT → IT Assets**. **Overview** is the first/default tab. From another stock tab, choose **Overview** to return.
-2. Start with **Physically Held**, **Ready To Issue**, **Awaiting Checks / Preparation** and **Currently Issued**. These are current-state figures for the selected equipment category.
+2. Start with **Physically Held**, **Ready To Issue**, **Awaiting Checks Or Preparation** and **Currently Issued**. These are current-state figures for the selected equipment category.
 3. Check **Items Below Minimum** for quantity-based items whose Ready balance is below their own optional threshold.
 4. Review **Equipment Distribution**, **Stock Readiness** and, if permitted, **Held Stock Classification** to understand the same stock figures in context.
 5. Read **Attention Required**, **Stock Movements** and **Recent Activity** for outstanding checks, Low Stock details and dated activity.
@@ -29,13 +29,13 @@ The switch and permissions are separate. The built-in **IT Staff** role defaults
 | --- | --- |
 | **Physically Held** | Ready equipment plus equipment Awaiting Checks or Awaiting Preparation. Issued and written-off quantities are excluded. |
 | **Ready To Issue** | Held equipment which has passed its applicable checks and is available for issue. It is part of Physically Held, not an extra quantity. |
-| **Awaiting Checks / Preparation** | Held equipment unavailable for issue until the relevant receipt or return-preparation checks are completed. |
+| **Awaiting Checks Or Preparation** | Held equipment unavailable for issue until the relevant receipt or return-preparation checks are completed. |
 | **Currently Issued** | Equipment still outstanding with its current Staff Member or Department recipient. |
 | **Written Off** | Effective write-off quantities within the selected reporting period, not all historical write-offs or current physical stock. |
 | **Stock Categories** | Categories represented in the current stock records for the selection. It counts categories, not units. |
 | **Items Below Minimum** | The number of qualifying quantity-based stock items, not the number of missing units or a procurement quantity. |
 
-If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks / Preparation, there are 25 held units altogether. Adding the Ready and awaiting figures explains the held figure; adding all three would count the same equipment twice.
+If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks Or Preparation, there are 25 held units altogether. Adding the Ready and awaiting figures explains the held figure; adding all three would count the same equipment twice.
 
 ![Empty IT Assets Overview before any stock has been received.](../v2.2/screenshots/batch-7c/stock-empty.png)
 
@@ -124,7 +124,7 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 | What Seems Wrong | What To Check |
 | --- | --- |
-| Held stock is higher than Ready | The difference is equipment Awaiting Checks / Preparation. Inspect the backlog and complete only work actually done. |
+| Held stock is higher than Ready | The difference is equipment Awaiting Checks Or Preparation. Inspect the backlog and complete only work actually done. |
 | A large held balance still shows **Low Stock** | The warning uses this item's Ready total, not all held equipment or another item's availability. |
 | No warning appears at the exact minimum | Equality is not Low Stock. Warnings require Ready to be strictly below the configured minimum. |
 | **Items Below Minimum** is a small number despite a larger shortage | The indicator counts qualifying items, not units needed. Read each warning's Ready and Minimum figures. |
