@@ -197,6 +197,53 @@ class RackTests(unittest.TestCase):
                           self.database, 1, identifier, revision, moved)
         self.assertEqual(len(self.inventory()['rackAccessories']), 2)
 
+    def test_historical_direct_portable_placement_retains_existing_permissions(self):
+        for index, kind in enumerate(('Laptop', 'Tablet')):
+            identifier = 'direct-' + kind.lower()
+            previous = self.mounted_device(identifier, 1 + index * 4)
+            previous['type'] = kind
+            self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                                  (json.dumps(previous), identifier))
+            self.database.commit()
+            self.rejected(ValueError, 'cannot be newly associated', create_device,
+                          self.database, 1, dict(previous, id='new-' + identifier, name='New ' + kind))
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision, dict(previous, notes='Checked'))
+            saved = self.record('devices', identifier)
+            self.assertEqual(saved, dict(previous, notes='Checked'))
+            moved = dict(saved, rackUStart=2 + index * 4, rackUEnd=2 + index * 4)
+            revision = self.reserve(identifier, account=2)
+            self.rejected(PermissionError, 'edit permission', save_reserved_device,
+                          self.database, 2, identifier, revision, moved, section='Racks')
+            revision = self.reserve(identifier, account=3)
+            save_reserved_device(self.database, 3, identifier, revision, moved, section='Racks')
+            placed = self.record('devices', identifier)
+            self.assertEqual(placed['rackUStart'], 2 + index * 4)
+            self.assertEqual(placed['type'], kind)
+            self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+            self.database.commit()
+            revision = self.reserve(identifier)
+            self.rejected(PermissionError, 'Hidden Rack placement', save_reserved_device,
+                          self.database, 1, identifier, revision, saved)
+            hidden = {key: value for key, value in placed.items() if key not in (
+                'mountType', 'rackId', 'face', 'rackUStart', 'rackUEnd', 'rackUHeight', 'location')}
+            save_reserved_device(self.database, 1, identifier, revision, dict(hidden, notes='Hidden placement retained'))
+            retained = self.record('devices', identifier)
+            self.assertEqual(retained, dict(placed, notes='Hidden placement retained'))
+            self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='racks'")
+            self.database.commit()
+            revision = self.reserve(identifier, account=3)
+            save_reserved_device(self.database, 3, identifier, revision,
+                                 dict(retained, rackId='', mountType='Not Applicable', face=None,
+                                      rackUStart=None, rackUEnd=None, rackUHeight=None), section='Racks')
+            detached = self.record('devices', identifier)
+            self.assertEqual(detached['mountType'], 'Not Applicable')
+            self.assertEqual(detached['status'], 'Active')
+            self.assertFalse(detached['rackId'])
+            revision = self.reserve(identifier)
+            self.rejected(ValueError, 'cannot be newly associated', save_reserved_device,
+                          self.database, 1, identifier, revision, retained, section='Racks')
+
     def test_rack_height_is_validated_without_rewriting_saved_values(self):
         baseline = self.record('racks', 'rack')
         for height in (0, 101, True, 4.5, 'Old height'):

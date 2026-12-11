@@ -84,6 +84,47 @@ class ImportAndRecoveryTests(unittest.TestCase):
                 self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
                 self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(restored)['devices']], expected)
 
+    def test_historical_placement_and_tablet_hardware_import_and_sqlite_restore(self):
+        rack = dict(id='historical-rack', name='Historical Rack', location='Office', heightU=12)
+        self.backup['racks'] = [rack]
+        self.backup['devices'] = [
+            dict(id=kind.lower(), name='Historical ' + kind, type=kind, mountType='Rack Mounted',
+                 rackId=rack['id'], rackUStart=index, rackUEnd=index, rackUHeight=1,
+                 face='front', location='Office', primaryIp='')
+            for index, kind in enumerate(('Printer', 'Scanner'), 1)
+        ]
+        details = dict(graphics='Recorded graphics', networkCard='Recorded network', processor='Recorded processor')
+        self.backup['devices'].append(dict(id='tablet', name='Historical Tablet', type='Tablet',
+            mountType='Desktop', location='Office', primaryIp='', typeDetails=details))
+        drafts = ImportDrafts()
+        identity, preview = drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertFalse(preview['requiresLegacyMountReview'])
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        imported = {d['id']: d for d in reconstruct_inventory(self.database)['devices']}
+        for index, kind in enumerate(('printer', 'scanner'), 1):
+            self.assertEqual(imported[kind]['mountType'], 'Rack Mounted')
+            self.assertEqual(imported[kind]['rackId'], rack['id'])
+            self.assertEqual(imported[kind]['rackUStart'], index)
+        self.assertEqual(imported['tablet']['typeDetails'], details)
+        # A current database may contain a historical directly racked Tablet. A
+        # SQLite restoration is not a v1.3.3 import or a new placement operation.
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,"
+            "'$.mountType','Rack Mounted','$.rackId','historical-rack','$.rackUStart',3,"
+            "'$.rackUEnd',3,'$.rackUHeight',1,'$.face','front') WHERE id='tablet'")
+        self.database.commit()
+        expected = reconstruct_inventory(self.database)
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / 'inventory.sqlite3'
+            with closing(sqlite3.connect(destination)) as backup:
+                self.database.backup(backup)
+            with closing(sqlite3.connect(destination)) as restored:
+                initialise_database(restored)
+                self.assertEqual(restored.execute('SELECT MAX(version) FROM schema_migrations').fetchone()[0], 34)
+                self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+                actual = reconstruct_inventory(restored)
+                self.assertEqual(actual['devices'], expected['devices'])
+                self.assertEqual(actual['racks'], expected['racks'])
+
     def test_legacy_import_rejects_new_reservation_intent_before_repair(self):
         for key, value in [('dhcpReservation',True)]:
             candidate=copy.deepcopy(self.backup);candidate['devices'][0][key]=value

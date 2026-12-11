@@ -539,6 +539,47 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(reassign_device(self.database, self.owner, self.token, payload), result)
         self.assertEqual(len(read_assignments(self.database, self.owner, device_id='printer')['history']), 2)
 
+    def test_stock_registration_rejects_new_portable_placement_atomically(self):
+        from backend.collection_saves import change_inventory_record
+        rack = dict(id='stock-rack', name='Stock Rack', heightU=12, location='Office')
+        change_inventory_record(self.database, self.owner, 'racks', rack['id'], rack)
+        shelf = dict(id='stock-shelf', name='Stock Shelf', type='shelf', rackId=rack['id'],
+                     face='front', startU=5, heightU=1)
+        change_inventory_record(self.database, self.owner, 'rackAccessories', shelf['id'], shelf)
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        record = dict(id='portable-stock', name='Stock Laptop', type='Laptop', status='Active',
+                      mountType='Not Applicable', primaryIp='', location='Office', typeDetails={})
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
+                       version=source['version'], record=record)
+        for placement in (
+            dict(mountType='Rack Mounted', rackId=rack['id'], face='front',
+                 rackUStart=1, rackUEnd=1, rackUHeight=1),
+            dict(mountType='Shelf Mounted', rackId=rack['id'], rackShelfAccessoryId=shelf['id']),
+        ):
+            with self.subTest(placement=placement):
+                before = list(self.database.iterdump())
+                with self.assertRaisesRegex(ValueError, 'cannot be newly associated'):
+                    register_stock_device(self.database, self.owner, self.token,
+                                          dict(payload, record=dict(record, **placement)))
+                self.assertEqual(list(self.database.iterdump()), before)
+        result = register_stock_device(self.database, self.owner, self.token, payload)
+        self.assertEqual(result['deviceId'], record['id'])
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == record['id'])
+        self.assertEqual(saved['mountType'], 'Not Applicable')
+        self.assertFalse(saved.get('rackId'))
+        self.assertFalse(saved.get('rackShelfAccessoryId'))
+        self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)
+
+    def test_catalogue_cannot_merge_custom_type_into_existing_portable_type(self):
+        change_device_catalogue(self.database, self.owner, 'type', 'add', '', 'Fictional Appliance', [])
+        original = self.device('custom-appliance', type='Fictional Appliance')
+        for name in ('Laptop', 'Tablet', 'Printer', 'Scanner'):
+            with self.subTest(name=name):
+                self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                      'type', 'rename', 'Fictional Appliance', name, [original['id']])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0], original)
+
     def test_registration_reissue_and_associated_equipment(self):
         receipt = self.receipt('Laptop', 'Fictional Laptop')
         source = device_stock_sources(self.database, self.owner)['sources'][0]

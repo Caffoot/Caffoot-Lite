@@ -972,6 +972,75 @@ async function checkTabletHardware(session) {
   assert.ok(!result.active.includes('graphics')&&!result.active.includes('networkCard'));
 }
 
+// Exercise the actual persisted historical Tablet, not just detached markup.
+async function checkPersistedTabletHardware({page,context,address,python,tmp}) {
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const record={id:'historical-tablet-576',name:'Historical Tablet',type:'Tablet',
+    status:'Active',mountType:'Not Applicable',location:'Office',primaryIp:'',typeDetails:{processor:'Recorded processor'}};
+  const response=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+  assert.equal(response.status(),200,await response.text());
+  // Seed values from an older version without requiring ordinary new Tablet entry to expose them.
+  python(
+    "import sqlite3,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n    db.execute(\"UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.graphics','Recorded graphics','$.typeDetails.networkCard','Recorded network') WHERE id='historical-tablet-576'\")",
+    [path.join(tmp,'inventory.sqlite3')]);
+  const open=async()=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},record.id);
+    await page.locator('#device-editor-form').waitFor();
+    await page.locator('#device-form-tab-hardware').click();
+  };
+  const save=async()=>{
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  };
+  const read=async()=>(await state(page)).devices.find(d=>d.id===record.id);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const original=await read();
+  await open();
+  const disclosure=page.locator('#device-tablet-recorded-hardware');
+  assert.equal(await disclosure.evaluate(el=>el.open),false);
+  await disclosure.locator('summary').click();
+  assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Recorded graphics');
+  assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
+  await disclosure.locator('#device-detail-graphics').fill('Corrected graphics');
+  await save();
+  const corrected=await read();
+  assert.equal(corrected.typeDetails.graphics,'Corrected graphics');
+  assert.equal(corrected.typeDetails.networkCard,'Recorded network');
+  assert.equal(corrected.typeDetails.processor,original.typeDetails.processor);
+  assert.equal(corrected.mountType,original.mountType);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await open();
+  assert.equal(await disclosure.evaluate(el=>el.open),false);
+  await disclosure.locator('summary').click();
+  assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Corrected graphics');
+  assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
+  await page.locator('#device-form-tab-notes').click();
+  await page.locator('#dev-notes').fill('Unrelated Tablet edit');
+  await save();
+  const source=await read();
+  assert.deepEqual(source.typeDetails,corrected.typeDetails);
+  await page.evaluate(id=>duplicateDevice(id),record.id);
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-name').fill('Historical Tablet copy');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await disclosure.evaluate(el=>el.open),false);
+  await disclosure.locator('summary').click();
+  assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Corrected graphics');
+  assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
+  await save();
+  const inventory=await persisted(page,s=>s.devices.some(d=>d.name==='Historical Tablet copy'),'Historical Tablet copy');
+  const copy=inventory.devices.find(d=>d.name==='Historical Tablet copy');
+  assert.equal(copy.mountType,'Not Applicable');
+  assert.ok(!copy.rackId&&!copy.rackShelfAccessoryId);
+  assert.equal(copy.typeDetails.graphics,'Corrected graphics');
+  assert.equal(copy.typeDetails.networkCard,'Recorded network');
+  assert.deepEqual(inventory.devices.find(d=>d.id===record.id),source);
+  console.log('Historical Tablet: saved correction, reload, unrelated edit and duplicate preservation passed.');
+}
+
 async function checkDevices(session) {
   const {page} = session;
   // Use the actual shared helper loaded before the feature modules.
@@ -1329,7 +1398,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices);
-if (require.main === module) run(checkDevices).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDevices).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
