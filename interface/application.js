@@ -3194,6 +3194,15 @@ function hierarchyValidateTypes(subnets) {
             if(activeDeviceDetailsTab==='software')return renderSoftwareCatalogueHtml();
             if(activeDeviceDetailsTab==='services')return renderServerServicesCatalogueHtml();
 
+            const activeSpecialistFilters = [
+                ['assignment', 'Network Assignment', {assigned:'Assigned', unassigned:'Unassigned', dhcp:'DHCP Assigned'}[deviceAssignmentFilter]],
+                ['mounting', 'Mounting', {racked:'Rack Mounted', unracked:'Not In Rack'}[deviceMountFilter]]
+            ].filter(([, , value]) => value);
+            const specialistFilterValues = activeSpecialistFilters.map(([key, label, value]) =>
+                '<li><button type="button" class="btn btn-outline" data-action="remove-device-filter" data-filter="'+key+
+                '" aria-label="Remove '+label+' filter: '+value+'">'+label+': '+value+' <span aria-hidden="true">×</span></button></li>'
+            ).join('');
+
             // Live saved-inventory values in the approved Hardware cards.
             const renderHardwareMetric=(label,field,icon,tone='')=>{
                 const count=appState.devices.filter(d=>String(d[field]||'').trim()).length;
@@ -3271,7 +3280,9 @@ function hierarchyValidateTypes(subnets) {
                                         `<td class="equipment-supplier-select"><input type="checkbox" data-select-device-supplier="${escapeHtml(d.id)}" aria-label="Select ${escapeHtml(d.name)}"></td>` : '']);
                                 }).join(''),getVisibleDevices().length === 0 ? renderInterfaceTemplate("devices/render-devices-html-5",[appState.devices.length?'No matching devices':'Your inventory is empty',appState.devices.length?'Try another search or remove your filters.':'Add your first device to get started.',appState.devices.length?'clear-device-filters':'open-device-modal',appState.devices.length?'Clear search and filters':'Add Device',appState.devices.length?'':'btn btn-primary',assignSupplier?8:7]) : '','hidden','',
                 assignSupplier ? '<button type="button" class="btn btn-outline" id="assign-device-supplier" disabled>Assign Supplier</button>' : '',
-                assignSupplier ? '<th scope="col" class="equipment-supplier-select">Select</th>' : '',deviceAssignmentFilter==='dhcp'?'selected':'']);
+                assignSupplier ? '<th scope="col" class="equipment-supplier-select">Select</th>' : '',deviceAssignmentFilter==='dhcp'?'selected':'',document.getElementById('device-more-filters')?.open?'open':'',
+                activeSpecialistFilters.length?' ('+activeSpecialistFilters.length+' Active)':'',
+                specialistFilterValues?'<ul class="device-active-filters" aria-label="Active More Filters">'+specialistFilterValues+'</ul>':'']);
         }
 
         // --- MANAGED TYPES & LOCATIONS ---
@@ -9784,7 +9795,13 @@ function openIpModal(ip) {
                 renderContent();
                 return;
             }
-            if (event.target.id === 'device-assignment-filter') { deviceAssignmentFilter = event.target.value; renderContent(); return; }
+            if (['device-assignment-filter','device-mount-filter'].includes(event.target.id)) {
+                if (event.target.id === 'device-assignment-filter') deviceAssignmentFilter = event.target.value;
+                else deviceMountFilter = event.target.value;
+                renderContent();
+                document.getElementById(event.target.id)?.focus();
+                return;
+            }
             if (event.target.id === 'device-status-filter') {
                 deviceStatusFilter = event.target.value;
                 renderContent();
@@ -9796,7 +9813,6 @@ function openIpModal(ip) {
                 return;
             }
             if (event.target.id === 'device-location-filter') { deviceLocationFilter = event.target.value; renderContent(); return; }
-            if (event.target.id === 'device-mount-filter') { deviceMountFilter = event.target.value; renderContent(); return; }
             if (event.target.id === 'device-sort') {
                 deviceSort = event.target.value;
                 renderContent();
@@ -10421,6 +10437,12 @@ function openIpModal(ip) {
                     break;
                 }
                 case 'clear-device-filters': deviceServiceFilter = ''; deviceMissingFilter = ''; deviceOsFilter = ''; deviceSearchTerm = ''; deviceTypeFilter = ''; deviceStatusFilter = ''; deviceLocationFilter = ''; deviceMountFilter = ''; deviceAssignmentFilter = ''; deviceHardwareFilter = null; renderContent(); break;
+                case 'remove-device-filter':
+                    if (target.dataset.filter === 'assignment') deviceAssignmentFilter = '';
+                    if (target.dataset.filter === 'mounting') deviceMountFilter = '';
+                    renderContent();
+                    document.querySelector('#device-more-filters summary')?.focus();
+                    break;
                 case 'inventory-tab': if (['inventory','manage'].includes(target.dataset.tab)) { activeDeviceDetailsTab=target.dataset.tab==='manage'?'types':target.dataset.tab; switchTab('devices'); } break;
                 case 'sidebar-devices-overview': activeDeviceDetailsTab='overview'; switchTab('devices'); break;
                 case 'device-intelligence-tab': if (['overview','hardware','os','software','quality'].includes(target.dataset.tab)) { deviceIntelligenceTab=target.dataset.tab; renderContent(); } break;
@@ -11003,7 +11025,7 @@ void (async () => {
     'archived-software-remove','archived-software-confirm-uninstall'
   ]);
   const readOnlyActions = new Set([
-    'clear-device-filters','clear-catalogue-list-search','change-appearance-theme',
+    'clear-device-filters','remove-device-filter','clear-catalogue-list-search','change-appearance-theme',
     'export-audit','export-selected-inventory-csv'
   ]);
   const blockedActions = /^(add|create|edit|delete|remove|save|restore|reset|import|export|repair|assign|reserve|release|clear|bulk|duplicate|move|place|unplace|update|change|apply|confirm|choose-backup)/i;

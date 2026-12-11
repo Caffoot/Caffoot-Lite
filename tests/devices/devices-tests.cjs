@@ -777,12 +777,37 @@ async function checkDhcpDevice({page}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
   const inventory = page.locator('[data-device-panel="inventory"]');
+  const moreFilters = inventory.locator('#device-more-filters summary');
+  assert.ok(await inventory.locator('#device-assignment-filter').isHidden());
+  for (const id of ['device-search', 'device-type-filter', 'device-status-filter', 'device-location-filter']) {
+    assert.ok(await inventory.locator('#'+id).isVisible());
+  }
+  await moreFilters.focus();
+  await page.keyboard.press('Enter');
   await inventory.locator('#device-assignment-filter').selectOption('dhcp');
   assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), [device.name]);
-  assert.match(await inventory.innerText(), /DHCP Assigned/);
+  await inventory.locator('#device-mount-filter').selectOption('unracked');
+  await moreFilters.click();
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>caffootSetTheme('dark'));
+  assert.equal(await moreFilters.textContent(), 'More Filters (2 Active)');
+  assert.ok(await inventory.locator('#device-assignment-filter').isHidden());
+  const removeMounting = inventory.getByRole('button',{name:'Remove Mounting filter: Not In Rack'});
+  const removeAssignment = inventory.getByRole('button',{name:'Remove Network Assignment filter: DHCP Assigned'});
+  assert.ok(await removeAssignment.isVisible());
+  assert.ok(await inventory.locator('.device-toolbar').evaluate(toolbar=>toolbar.scrollWidth<=toolbar.clientWidth));
+  await removeMounting.click();
+  assert.equal(await moreFilters.textContent(), 'More Filters (1 Active)');
+  assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), [device.name]);
+  await moreFilters.click();
   await inventory.locator('#device-assignment-filter').selectOption('unassigned');
   assert.ok(!(await inventory.locator('button.device-name').allTextContents()).includes(device.name));
+  await moreFilters.click();
   await inventory.locator('[data-action="clear-device-filters"]').click();
+  assert.equal(await moreFilters.textContent(), 'More Filters');
+  assert.equal(await inventory.locator('.device-active-filters').count(), 0);
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
   await page.evaluate(() => {activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';switchTab('devices');});
   await page.getByRole('tab', {name:'Data Quality', exact:true}).click();
   const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
@@ -1114,6 +1139,7 @@ module.exports.runNative = () => run(checkNativeDevices);
 if (require.main === module) run(checkDevices).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
+module.exports.checkDhcpDevice=checkDhcpDevice;
 
 module.exports.checkServerSoftwareQuickAdd=checkServerSoftwareQuickAdd;
 

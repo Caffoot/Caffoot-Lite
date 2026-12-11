@@ -11,11 +11,15 @@ A device can describe a physical server, switch, workstation, printer or another
 ## Find Equipment And Understand Your Inventory
 
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
-2. Choose **Device Inventory** to see the list. **Search Devices** helps find an existing record. Combine filters for **Network Assignment**, **Device Type**, **Device Status**, **Location** and **Mounting**. Use **Clear Filters** to return to the full permitted list.
+2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The disclosure shows how many of its filters are active, and you can remove each active value while it is collapsed. **Clear Filters** clears the search, visible filters and any filters applied by a linked view.
 3. Use **Sort by** to order the results. Read the **Name**, **Type**, **Location Area**, **Primary IP**, **Status** and **Hardware** columns to identify the record before selecting **Details**.
-4. Open **Overview** for Device Intelligence, including saved hardware, operating systems, software and data completeness. A **Missing Primary IP** count means an address was not recorded; an intentionally address-free Device is allowed, and Devices recorded as DHCP Assigned are excluded from this count. Do not assign a made-up IP merely to reduce that count.
+4. Open **Overview** for the **Devices Dashboard**, including saved hardware, operating systems, software and data completeness. A **Missing Primary IP** count means an address was not recorded; an intentionally address-free Device is allowed, and Devices recorded as DHCP Assigned are excluded from this count. Do not assign a made-up IP merely to reduce that count.
 
 For example, filter by location and device type to find the switch in a fictional Training Room. If it does not appear, clear filters and check access before creating another record. The inventory is based on recorded information, not a live network discovery scan.
+
+![Device Inventory with More Filters collapsed and removable buttons for Assigned and Not In Rack.](screenshots/device-inventory/filters-after.png)
+
+*Both selections still apply while More Filters is collapsed. Select either button to remove that filter alone.*
 
 The Devices section also provides **Device Types**, **Locations**, **Manufacturers**, **Models**, **Software** and **Server Services** tabs. Use these to [maintain the catalogue](#maintain-hardware-software-and-service-catalogues). To record what is on a particular server, use [Software & Firmware in its Device editor](#server-software-and-firmware).
 
@@ -425,7 +429,7 @@ With **Devices Edit**, open **Add Device** or **Edit Device** and select **Netwo
 
 If an existing Device has an individually recorded IP address or reservation, explicitly remove the address and resolve its protected relationships, then save before selecting DHCP. The checkbox does not release an existing assignment automatically.
 
-Select **Save Device**. Reopen Device Details and check the recorded network and **DHCP Assigned** status. Device Inventory displays DHCP Assigned instead of an individual Primary IP. Use **Network Assignment → DHCP Assigned** to find these Devices. They are not included in the missing-Primary-IP statistic or the Unassigned filter. A blank Primary IP on an older Device is not automatically treated as DHCP, and a duplicated Device starts without the DHCP selection.
+Select **Save Device**. Reopen Device Details and check the recorded network and **DHCP Assigned** status. Device Inventory displays DHCP Assigned instead of an individual Primary IP. Use **More Filters → Network Assignment → DHCP Assigned** to find these Devices. They are not included in the missing-Primary-IP statistic or the Unassigned filter. A blank Primary IP on an older Device is not automatically treated as DHCP, and a duplicated Device starts without the DHCP selection.
 
 To stop recording DHCP, reopen Networking and clear the checkbox with the appropriate permissions. Saving clears the DHCP subnet association; you can enter a static address where permitted. Existing protected subnet associations cannot be changed when IPAM is disabled or its edit permission is unavailable. A linked DHCP Device must be explicitly reassigned or unlinked before its subnet can be deleted. Cancel or discard unsaved changes to leave the original record intact.
 

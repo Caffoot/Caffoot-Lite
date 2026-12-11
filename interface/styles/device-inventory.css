@@ -236,7 +236,11 @@
 .device-search-wrap{position:relative}.device-search-wrap svg{position:absolute;top:13px;left:13px;color:#7e93a6;width:18px;height:18px;pointer-events:none}
 .device-search{width:100%;min-height:44px;background:#fff;border:1px solid #d5e0e9;border-radius:9px;font-size:13px;padding:11px 13px 11px 41px;color:#2e485e}
 .device-search:focus,.device-filter select:focus{outline:3px solid rgba(237,133,50,.19);border-color:#eda064}
-.device-filters{display:grid;grid-template-columns:repeat(5,minmax(140px,1fr));gap:13px}
+.device-filters{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:13px}
+#device-more-filters summary{width:fit-content;cursor:pointer;font-weight:700}
+#device-more-filters .device-filters{margin-top:12px}
+.device-active-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.device-active-filters .btn{max-width:100%;white-space:normal;text-align:left}
 .device-filter{color:#4e6880;font-size:12px;font-weight:700;min-width:0}.device-filter select{margin-top:7px;background:#fff;border:1px solid #d5e0e9;border-radius:9px;padding:11px 11px;height:43px;color:#334e65;font-size:12.5px;width:100%;min-width:0}
 .device-results-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:24px 0 13px}
 .device-results-head h2{font-size:17px;margin:0 0 5px;letter-spacing:-.3px;color:#253e55}
