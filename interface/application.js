@@ -12956,7 +12956,7 @@ void (async () => {
   }
   document.addEventListener('invalid',event=>{
     const form=event.target.form;
-    if(form?.id!=='role-definition-form'&&!isSelfAccountForm(form))return;
+    if(form?.id!=='role-definition-form'&&!isSelfAccountForm(form)&&!form?.matches('#smtp-settings-form,#smtp-test-form'))return;
     event.preventDefault();
     if(form.accountValidationPending)return;
     form.accountValidationPending=true;
@@ -13783,14 +13783,35 @@ void (async () => {
     const form=event.target.closest('#smtp-settings-form');
     if(form&&['authenticate','security'].includes(event.target.name)){
       updateSmtpFields(form);
+      if(form.accountFormFeedback?.attributes.some(([field])=>field.disabled||!field.getClientRects().length))
+        clearAccountFormFeedback(form);
     }
   });
+  function smtpValidationField(form,message){
+    if(form.id==='smtp-test-form')
+      return /^(Invalid recipient address|Enter a valid recipient address|recipient address is required)$/.test(message)?form.elements.recipient:null;
+    const rules=[
+      [/^(Invalid SMTP server address|SMTP server address is required)$/,'host'],
+      [/^SMTP port must be between 1 and 65535$/,'port'],
+      [/^Unsupported SMTP connection security$/,'security'],
+      [/^Confirm the risks of unencrypted SMTP$/,'insecureConfirmed'],
+      [/^SMTP authentication requires encrypted transport$/,'security'],
+      [/^(Invalid SMTP username|SMTP username is required)$/,'username'],
+      [/^(Invalid SMTP password|SMTP password is required)$/,'password'],
+      [/^Invalid sender name$/,'fromName'],
+      [/^(Invalid sender email address|Enter a valid sender email address|sender email address is required)$/,'fromEmail'],
+      [/^(Invalid IT support email address|Enter a valid IT support email address|IT support email address is required)$/,'itSupportEmail']
+    ];
+    const name=rules.find(([pattern])=>pattern.test(message))?.[1];
+    return name?form.elements.namedItem(name):null;
+  }
   document.addEventListener('submit',event=>{
     if(!['smtp-settings-form','smtp-test-form'].includes(event.target.id))return;
     event.preventDefault();event.stopImmediatePropagation();
     if(!sessionIsAdmin)return;
     const form=event.target,button=form.querySelector('button[type="submit"]');
     if(button?.disabled)return;
+    clearAccountFormFeedback(form);
     if(button)button.disabled=true;
     void (async()=>{
       if(form.id==='smtp-settings-form'){
@@ -13820,7 +13841,7 @@ void (async () => {
         if(button)button.disabled=false;
       }
     })().catch(error=>{
-      showToast(error.message,'error');
+      showAccountFormFeedback(form,error.message,[smtpValidationField(form,error.message)]);
       if(button)button.disabled=false;
     }).finally(()=>{delete form.dataset.saving;});
   },true);
