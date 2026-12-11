@@ -199,9 +199,11 @@ async function checkIpam(session) {
     await rows.nth(index).locator('[data-subnet-field="purpose"]').selectOption('LAN');
     await rows.nth(index).locator('[data-subnet-field="gatewayState"]').selectOption('configured');
   }
+  assert.deepEqual(await rows.locator('[data-subnet-field="gateway"]').evaluateAll(inputs => inputs.map(input => input.value)), ['10.81.0.1', '10.81.1.1']);
   await rows.first().locator('[data-subnet-field="vlan"]').fill('81');
   await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
   const batch = await persisted(page, value => value.subnets.some(item => item.cidr === '10.81.1.0/24'), 'Subnet batch');
+  assert.deepEqual(['10.81.0.0/24', '10.81.1.0/24'].map(cidr => batch.subnets.find(item => item.cidr === cidr)?.gateway), ['10.81.0.1', '10.81.1.1']);
   assert.ok(batch.vlans.some(item => item.vlanId === 81 && item.name === 'Fictional Batch 0'));
   const vlan = batch.vlans.find(item => item.vlanId === 81);
   await page.evaluate(id => deleteVlan(id), vlan.id);

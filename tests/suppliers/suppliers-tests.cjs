@@ -22,6 +22,7 @@ async function checkSuppliers({page, context, address}) {
   assert.equal((await (await context.request.get(address + '/api/suppliers')).json()).suppliers.length, 0);
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   await page.locator('#supplier-name').fill('Fictional <img src=x> Supplier');
+  await page.locator('#supplier-website').fill('https://example.test');
   assert.equal(await page.locator('[data-supplier-contact-entry]').count(),0);
   assert.equal(await page.locator('#supplier-country').inputValue(),'United Kingdom');
   await page.locator('[data-supplier-form] button[type="submit"]').click();
@@ -35,6 +36,9 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#supplier-directory-rows tr').filter({hasText: name}).getByRole('button', {name: 'View', exact: true}).click();
   const heading = page.locator("#main-content .section-heading:has(h2:text-is('Supplier Overview'))");
   await heading.waitFor({state:'visible'});
+  const website = page.getByRole('link', {name: 'https://example.test', exact: true});
+  await website.waitFor({state:'visible'});
+  assert.equal(await website.getAttribute('href'), 'https://example.test/');
   assert.equal(await page.getByRole('button',{name:'Edit Supplier Details',exact:true}).count(),1);
   assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
   assert.equal(await page.locator('#main-content .group-title').count(), 0);
