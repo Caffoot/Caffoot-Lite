@@ -176,5 +176,57 @@ async function checkSettings(session) {
   assert.equal(await personal.inputValue(), savedName);
 }
 
+async function checkLifecycleSettings({page,context,address}) {
+  const proof=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':proof.csrf_token};
+  const enabled=await context.request.post(address+'/api/settings/features',{
+    headers,data:{feature:'equipment_lifecycle',enabled:true}
+  });
+  assert.equal(enabled.status(),200,await enabled.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('settings'));
+  await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  await page.locator('[data-action="open-lifecycle-settings"]').click();
+  const form=page.locator('#lifecycle-settings-form');
+  const warning=form.locator('[name="warrantyDays"]');
+  const lifespan=form.locator('[data-type-name="Desktop"]');
+  const feedback=form.locator('[data-lifecycle-settings-feedback]');
+  const submit=form.getByRole('button',{name:'Save Settings'});
+  assert.equal(await lifespan.getAttribute('aria-label'),'Workstation PC lifespan in years');
+  const toast=await page.locator('#toast-message').textContent();
+  await warning.fill('3651');
+  await submit.click();
+  assert.equal(await warning.getAttribute('aria-describedby'),'lifecycle-settings-feedback');
+  assert.ok(await warning.evaluate(input=>input===document.activeElement));
+  assert.equal(await feedback.textContent(),'Enter a whole warning period from 0 to 3,650 days.');
+  assert.equal(await page.locator('#toast-message').textContent(),toast);
+  await lifespan.fill('101');
+  assert.ok(await feedback.isVisible());
+  await warning.fill('0');
+  assert.ok(await feedback.isHidden());
+  await submit.click();
+  assert.ok(await lifespan.evaluate(input=>input===document.activeElement));
+  assert.equal(await feedback.textContent(),'Enter a whole lifespan from 1 to 100 years, or leave it blank.');
+  await lifespan.fill('4');
+  const route='**/api/settings/lifecycle';
+  await page.route(route,request=>request.fulfill({
+    status:409,json:{error:'Lifecycle Settings changed. Reopen Lifecycle Settings and try again.'}
+  }));
+  await submit.click();
+  await feedback.waitFor();
+  assert.match(await feedback.textContent(),/Lifecycle Settings changed/);
+  assert.equal(await form.locator('[aria-invalid]').count(),0);
+  assert.equal(await lifespan.inputValue(),'4');
+  await page.unroute(route);
+  await submit.click();
+  await form.waitFor({state:'hidden'});
+  const saved=(await (await context.request.get(address+'/api/settings/lifecycle')).json()).lifecycle;
+  assert.equal(saved.warrantyDays,0);
+  assert.deepEqual(saved.types.find(type=>type.name==='Desktop'),{name:'Desktop',label:'Workstation PC',years:4,archived:false});
+}
+
 module.exports.runNative = () => run(checkNativeSettings);
-if (require.main === module) run(checkSettings).catch(error => {console.error(error); process.exitCode = 1;});
+module.exports.checkLifecycleSettings = checkLifecycleSettings;
+if (require.main === module) run(checkSettings).then(()=>run(checkLifecycleSettings))
+  .catch(error => {console.error(error); process.exitCode = 1;});

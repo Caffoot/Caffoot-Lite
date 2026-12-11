@@ -98,7 +98,7 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 2. Under **Additional Features**, find **Equipment Lifecycle**. Enable it and wait for **Optional feature setting saved**.
 3. Select **Lifecycle Settings**. In **Warning Periods**, enter **Warranty Expiry (Days)** and **Planned Replacement (Days)** independently. Both start at **90** and accept whole numbers from **0** to **3,650**.
 4. In **Expected Equipment Lifespan**, enter a whole number from **1** to **100** years, or leave the input blank. Custom Device Types and **Unknown** start blank.
-5. Choose **Save Settings**. A validation failure leaves the previous settings saved. If another administrator changed the settings or the Device Type Manager changed while the form was open, reopen **Lifecycle Settings** and reapply the intended edits. Select **Cancel** or **Back To Optional Features** to abandon the form, then confirm the discard if asked.
+5. Choose **Save Settings**. For an invalid warning period or lifespan, correct the highlighted field and save again. The form keeps your other entries and the previous settings stay saved until a valid save succeeds. If another administrator changed the settings or the Device Type Manager changed while the form was open, reopen **Lifecycle Settings** and reapply the intended edits. Select **Cancel** or **Back To Optional Features** to abandon the form, then confirm the discard if asked.
 
 | Default Lifespan | Device Types |
 | --- | --- |

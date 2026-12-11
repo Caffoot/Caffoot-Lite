@@ -1,5 +1,17 @@
 # Caffoot Lite — Function Index
 
+## Rack Form Feedback — v2.3.2
+
+The Rack editor and placement paths below are pinned to [`952c40d4`](https://github.com/Caffoot/Caffoot-Lite/commit/952c40d40abbd262fa1688cdf2c844d080fc959c), the Rack checkpoint for [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576).
+
+| Definition | Source |
+| --- | --- |
+| `showRackFormFeedback` | [Rack field and form feedback](https://github.com/Caffoot/Caffoot-Lite/blob/952c40d40abbd262fa1688cdf2c844d080fc959c/interface/application.js#L5274) |
+| `handleRackSubmit` | [Rack creation, editing and physical correction](https://github.com/Caffoot/Caffoot-Lite/blob/952c40d40abbd262fa1688cdf2c844d080fc959c/interface/application.js#L5320) |
+| `openRackSlotPlacementDialog` | [Device or horizontal accessory placement](https://github.com/Caffoot/Caffoot-Lite/blob/952c40d40abbd262fa1688cdf2c844d080fc959c/interface/application.js#L5428) |
+| `openVerticalPduEditor` | [Existing vertical PDU placement](https://github.com/Caffoot/Caffoot-Lite/blob/952c40d40abbd262fa1688cdf2c844d080fc959c/interface/application.js#L10071) |
+| `openRackAccessoryEditor` | [Rack accessory editor](https://github.com/Caffoot/Caffoot-Lite/blob/952c40d40abbd262fa1688cdf2c844d080fc959c/interface/application.js#L10113) |
+
 ## Consolidated IPAM Definitions — v2.3.2
 
 This regenerated affected-source index is pinned to [`b9facfd6`](https://github.com/Caffoot/Caffoot-Lite/commit/b9facfd6ac5fe730597f5e89629e0031b1b7f81e), implementing Steve’s [approved #576 plan](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597243879). Python definitions were compared by syntax tree and named JavaScript functions/methods by parsed source against accepted checkpoint `ebf2b5c0ccc251efa70eb6b434f593d9f77bda75`. The table lists 83 added or changed definitions, including nested helpers and the persistence bridge; it is a navigation aid, not test or unused-code evidence. Earlier complete source snapshots below remain preserved. See [workflow and transaction responsibilities](Function-and-Code-Reference.md#consolidated-ipam-workflows--v232).

@@ -13474,6 +13474,35 @@ void (async () => {
     const settings=panel.querySelector('#lifecycle-settings');
     const form=settings.querySelector('form');
     const baseline=modalFormSnapshot(form);
+    const feedback=form.querySelector('[data-lifecycle-settings-feedback]');
+    let errorField=null;
+    const clearFeedback=()=>{
+      if(errorField){
+        errorField.removeAttribute('aria-invalid');
+        errorField.removeAttribute('aria-describedby');
+        errorField=null;
+      }
+      feedback.hidden=true;
+      feedback.textContent='';
+    };
+    const showFeedback=(message,field=null)=>{
+      clearFeedback();
+      errorField=field;
+      if(field){
+        field.setAttribute('aria-invalid','true');
+        field.setAttribute('aria-describedby',feedback.id);
+        field.after(feedback);
+      }else{
+        form.querySelector('.form-actions').before(feedback);
+        feedback.tabIndex=-1;
+      }
+      feedback.textContent=message;
+      feedback.hidden=false;
+      (field||feedback).focus();
+    };
+    form.addEventListener('input',event=>{
+      if(event.target===errorField&&errorField.validity.valid)clearFeedback();
+    });
     let saving=false;
     const close=()=>{
       settings.remove();
@@ -13490,7 +13519,14 @@ void (async () => {
     };
     form.addEventListener('submit',async event=>{
       event.preventDefault();
-      if(!canSubmitLifecycleSettings(form)||saving||!form.reportValidity())return;
+      if(!canSubmitLifecycleSettings(form)||saving)return;
+      const invalid=form.querySelector('input:invalid');
+      if(invalid){
+        const message=invalid.hasAttribute('data-type-name')
+          ? 'Enter a whole lifespan from 1 to 100 years, or leave it blank.'
+          : 'Enter a whole warning period from 0 to 3,650 days.';
+        return showFeedback(message,invalid);
+      }
       const payload={
         revision:config.revision,warrantyDays:form.elements.warrantyDays.valueAsNumber,
         replacementDays:form.elements.replacementDays.valueAsNumber,
@@ -13499,6 +13535,7 @@ void (async () => {
         })),
       };
       saving=true;
+      clearFeedback();
       const button=form.querySelector('[type="submit"]');
       button.disabled=true;
       try{
@@ -13507,8 +13544,11 @@ void (async () => {
         void refreshCentralInventory(false).catch(error=>showToast(error.message,'error'));
         showToast('Lifecycle Settings saved.');
       }catch(error){
-        form.querySelector('[data-lifecycle-settings-feedback]').textContent=error.message;
-        showToast(error.message,'error');
+        const field=error.message.startsWith('Warranty Expiry Warning Period')?form.elements.warrantyDays:
+          error.message.startsWith('Planned Replacement Warning Period')?form.elements.replacementDays:
+          [...form.querySelectorAll('[data-type-name]')].find(input=>config.types.some(type=>
+            type.name===input.dataset.typeName&&error.message.startsWith(type.label+' lifespan must be')));
+        showFeedback(error.message,field||null);
       }finally{saving=false;button.disabled=false;}
     });
     settings.querySelector('[data-action="close-lifecycle-settings"]').focus();

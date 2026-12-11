@@ -203,6 +203,7 @@ class SettingsTests(unittest.TestCase):
     def test_lifecycle_and_service_desk_configuration_conflicts(self):
         save_feature_setting(self.database, self.owner, self.token, dict(feature='equipment_lifecycle', enabled=True))
         current = read_lifecycle_settings(self.database, self.owner)
+        self.assertEqual(next(item['label'] for item in current['types'] if item['name'] == 'Desktop'), 'Workstation PC')
         payload = dict(revision=current['revision'], warrantyDays=45, replacementDays=90,
                        types=[dict(name=item['name'], years=item['years']) for item in current['types']])
         updated = save_lifecycle_settings(self.database, self.owner, self.token, payload)
