@@ -244,8 +244,34 @@ async function checkStorageActionGaps(page, storage) {
 async function checkServerSoftwareLayout(page, hosting=false) {
   for(const theme of ['light','dark']){
     await page.evaluate(value=>caffootSetTheme(value),theme);
-    for(const width of [1440,1200,1024,701,700,390]){
+    for(const width of [1440,1200,1199,1024,701,700,390]){
       await page.setViewportSize({width,height:950});
+      const dialog = page.locator('.device-editor-dialog');
+      const expectedWidth = width<=700?width:Math.min(width-40,width>=1200?1320:1030);
+      for(const name of ['General','Hardware','Software & Firmware']){
+        const tab=dialog.getByRole('tab',{name,exact:true});
+        if(!await tab.isVisible())continue;
+        await tab.click();
+        const dimensions=await dialog.evaluate(element=>{
+          const body=element.querySelector('.device-review-body');
+          return {width:element.getBoundingClientRect().width,overflow:body.scrollWidth-body.clientWidth};
+        });
+        assert.ok(Math.abs(dimensions.width-expectedWidth)<2,JSON.stringify({name,width,theme,dimensions}));
+        assert.ok(dimensions.overflow<=1,JSON.stringify({name,width,theme,dimensions}));
+      }
+      if(width===390){
+        const software=dialog.getByRole('tab',{name:'Software & Firmware',exact:true});
+        await software.focus();
+        await page.keyboard.press('End');
+        const notes=dialog.getByRole('tab',{name:'Notes',exact:true});
+        await page.waitForFunction(()=>{
+          const tab=document.getElementById('device-form-tab-notes');
+          const bounds=tab.getBoundingClientRect(),strip=tab.parentElement.getBoundingClientRect();
+          return tab===document.activeElement && bounds.left>=strip.left-1 && bounds.right<=strip.right+1;
+        });
+        assert.equal(await notes.getAttribute('aria-selected'),'true');
+        await software.click();
+      }
       const layout=await page.locator('.device-editor-dialog').evaluate(dialog=>{
         const grid=dialog.querySelector('.device-server-software-grid');
         const cards=[...grid.children].filter(el=>!el.hidden&&!el.classList.contains('hidden'));
@@ -259,7 +285,7 @@ async function checkServerSoftwareLayout(page, hosting=false) {
       assert.equal(layout.columns,width<=700?1:hosting||width<1200?2:3,JSON.stringify({width,theme,hosting,layout}));
       assert.equal(layout.align,'start');
       assert.equal(layout.gap,width<=700?'12px':'16px');
-      assert.ok(Math.abs(layout.width-(width<=700?width:Math.min(width-40,width>=1200?1320:1030)))<2,JSON.stringify(layout));
+      assert.ok(Math.abs(layout.width-expectedWidth)<2,JSON.stringify(layout));
       assert.ok(layout.overflow<=1,JSON.stringify({width,theme,layout}));
       assert.equal(layout.fixedFooter,'0');
       if(width>=1200&&!hosting)assert.ok(Math.max(...layout.widths)-Math.min(...layout.widths)<1);
@@ -286,11 +312,14 @@ async function checkServerSoftwareQuickAdd(session) {
   const {page,context,address}=session;
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  assert.equal(await page.locator('#dev-location').inputValue(),'');
+  assert.equal(await page.locator('#dev-location option').nth(1).textContent(),'Unknown');
+  assert.equal(await page.locator('#dev-location-help').textContent(),'Select Unknown if you do not yet know where the device is located.');
   await page.locator('#dev-type').selectOption('Server - Physical');
   await page.locator('#device-form-tab-software').click();
   await checkServerSoftwareLayout(page);
   await page.locator('#device-form-tab-general').click();
-  assert.ok((await page.locator('.device-editor-dialog').boundingBox()).width<=1031);
+  assert.equal((await page.locator('.device-editor-dialog').boundingBox()).width,1320);
   await page.locator('#device-hosting-enabled').check();
   await page.locator('#device-form-tab-software').click();
   assert.ok(await page.locator('#software-platform').isHidden());
@@ -303,7 +332,7 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-vm-purpose').selectOption('Desktop');
   await page.locator('#device-form-tab-software').click();
-  assert.ok((await page.locator('.device-editor-dialog').boundingBox()).width<=1031);
+  assert.equal((await page.locator('.device-editor-dialog').boundingBox()).width,1320);
   assert.equal(await page.locator('.device-server-software-grid').count(),0);
   for(const id of ['visual-device-0','visual-device-1','visual-device-5']){
     await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();

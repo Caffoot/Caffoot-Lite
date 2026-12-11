@@ -226,8 +226,10 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 html.dark #app .switch-row.account-status-control[data-account-status="active"] :is(strong,small){color:var(--theme-good-text)}
 html.dark #app .switch-row.account-status-control[data-account-status="disabled"] :is(strong,small){color:var(--theme-danger-text)}
 
-/* Keep the mounting condition wrappers from adding columns to the source grid. */
-.device-review-dialog #racked-options:not([hidden]):not(.hidden),
+/* Keep rack, face and the two U fields together within the mounting card. */
+.device-editor-dialog #racked-options:not([hidden]):not(.hidden) {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:16px;
+}
 .device-review-dialog #racked-options > .rack-grid { display:contents; }
 .device-review-dialog #dev-rack-range-hint { grid-column:1 / -1; }
 
@@ -345,6 +347,9 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 /* Device form amendments are isolated from the read-only Details window. */
 .device-editor-dialog .device-editor-hosting{grid-column:1/-1;min-width:0}
 .device-editor-dialog .device-editor-hosting>.device-review-form-grid{margin-top:13px}
+.device-editor-record-fields:not(:empty){margin-top:16px}
+.device-editor-record-fields .device-review-catalogue-actions{margin:0}
+.device-editor-record-fields #dev-location-help{margin:0}
 .device-editor-dialog [hidden]{display:none!important}
 .device-editor-dialog>.device-editor-feedback{flex:none;margin:0 24px 12px;max-height:25dvh;overflow:auto}
 .device-editor-feedback{overflow-wrap:anywhere}
@@ -358,6 +363,9 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .device-editor-notes .notes-workspace .device-review-field{display:flex;flex-direction:column;flex:1;min-height:min-content}
 .device-editor-notes #dev-notes,.device-editor-notes #notes-preview{flex:1;min-height:125px!important;height:auto!important;max-height:100%;width:100%;resize:none;overflow:auto;box-sizing:border-box}
 @media(max-width:700px){.device-editor-dialog>.device-editor-feedback{margin:0 15px 12px}}
+@media(max-width:700px){
+ .device-editor-dialog #racked-options:not([hidden]):not(.hidden){grid-template-columns:minmax(0,1fr);gap:12px}
+}
 
 /* The source field grid supplies the spacing around retained rack controls. */
 .device-editor-dialog #racked-options>.device-review-catalogue-actions,
@@ -400,7 +408,10 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 .device-editor-dialog .device-server-software-grid .device-review-inline-tools .device-review-field{min-width:min(170px,100%)}
 .device-editor-dialog .device-server-software-grid .device-review-inline-tools > button{max-width:100%;white-space:normal;align-self:flex-end;height:38px}
 @media(min-width:1200px){
- .device-review-dialog.device-editor-server-software{width:min(1320px,100%)}
+ .device-review-dialog.device-editor-dialog{width:min(1320px,100%)}
+ .device-editor-dialog :is(.device-editor-identity-fields,.device-editor-record-fields,.device-editor-hardware-fields){
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
  .device-editor-dialog .device-server-software-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .device-editor-dialog .device-server-software-grid.device-server-software-hosting{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

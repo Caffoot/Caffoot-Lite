@@ -6686,7 +6686,6 @@ function openIpModal(ip) {
             if(!grid)return;
             const type=form.querySelector('#dev-type')?.value||'';
             const server=deviceTypeDetailGroups[String(type).toLowerCase().trim()]==='server';
-            form.closest('.device-review-dialog')?.classList.toggle('device-editor-server-software',server&&form.dataset.activeDeviceTab==='software');
             grid.classList.toggle('device-server-software-grid',server);
             grid.classList.toggle('device-server-software-hosting',server&&!!form.querySelector('#software-platform')?.hidden);
             let row=tab.querySelector(':scope > .device-software-quick-row');
@@ -7902,8 +7901,7 @@ function openIpModal(ip) {
             });
             form.insertBefore(nav, sections[0]);
             labels.forEach(([id]) => form.insertBefore(panels.get(id), sections[0]));
-            // The device editor uses a two-column card grid within the General tab.
-            // Work with the original input elements so native saves and listeners survive.
+            // Move the original controls so their values and event handlers survive.
             const generalGrid = document.createElement('div');
             generalGrid.className = 'device-review-grid';
             panels.get('general').appendChild(generalGrid);
@@ -8047,8 +8045,6 @@ function openIpModal(ip) {
             const location = form.querySelector('#dev-location');
             const locationRow = location?.parentElement;
             if (locationRow && locationRow.contains(form.querySelector('#dev-custom-location'))) {
-                // The source puts Location Area inside Device Identity, not in
-                // Mounting or a separate card. Keep native location validation.
                 sections[0].appendChild(locationRow);
                 locationRow.classList.add('device-review-field');
                 const locationActions = document.createElement('div');
@@ -8064,7 +8060,7 @@ function openIpModal(ip) {
                     locationSelect.dispatchEvent(new Event('change', {bubbles:true}));
                 });
                 locationActions.appendChild(addLocation);
-                locationRow.appendChild(locationActions);
+                locationRow.querySelector('#dev-location-help').after(locationActions);
             }
             // Preserve every original field, but use the approved card headings
             // and field grids rather than the old free-form section layout.
@@ -8075,7 +8071,7 @@ function openIpModal(ip) {
             identitySubtitle.textContent = 'Name, classification and deployment';
             identityHeading?.replaceWith(identityTitle, identitySubtitle);
             const identityFields = document.createElement('div');
-            identityFields.className = 'device-review-form-grid';
+            identityFields.className = 'device-review-form-grid device-editor-identity-fields';
             Array.from(sections[0].children).forEach(child => {
                 if (child === identityTitle || child === identitySubtitle ||
                     (child.id === 'dev-status' && child.type === 'hidden')) return;
@@ -8110,12 +8106,6 @@ function openIpModal(ip) {
                 deployment.appendChild(help);
             }
             if(locationRow)locationRow.dataset.deviceEditorLocation='';
-            const locationActions=locationRow?.querySelector('.device-review-catalogue-actions');
-            if(locationActions){
-                locationActions.dataset.deviceEditorLocation='';
-                locationActions.style.margin='0 0 2px';
-                identityFields.appendChild(locationActions);
-            }
             const locationPanel=locationRow?.querySelector('#dev-create-location-panel');
             if(locationPanel){
                 locationPanel.className='device-review-inline-create';
@@ -8129,15 +8119,17 @@ function openIpModal(ip) {
                 if(label&&input){label.className='';label.textContent='Location name';input.className='';input.placeholder='Enter location name';input.maxLength=100;field.append(label,input);row.append(field);}
                 buttons.forEach((button,index)=>{button.className='device-review-smallbtn'+(index===0?' primary':'');if(index===0)button.textContent='Add & Select';actions.append(button);});
                 locationPanel.replaceChildren(title,row,actions);
-                identityFields.appendChild(locationPanel);
             }
             const statusField=identityFields.querySelector('#dev-status')?.parentElement;
+            const recordFields = document.createElement('div');
+            recordFields.className = 'device-review-form-grid device-editor-record-fields';
+            if(locationRow)recordFields.append(locationRow);
             if(statusField&&statusField!==identityFields){
                 const previousHelp=statusField.querySelector('p');
                 if(previousHelp){const help=document.createElement('small');help.textContent='Retiring a device does not automatically release its IP or rack position.';previousHelp.replaceWith(help);}
-                identityFields.appendChild(statusField);
+                recordFields.append(statusField);
             }
-            sections[0].appendChild(identityFields);
+            sections[0].append(identityFields, recordFields);
             const mountingHeading = sections[2].querySelector(':scope > .form-section-heading');
             const mountingTitle = document.createElement('h3');
             mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Mounting & Rack Configuration';
@@ -8275,7 +8267,14 @@ function openIpModal(ip) {
                     panels.get(key).hidden = !selected;
                 });
                 syncDeviceSoftwareEditorLayout();
-                if (focusButton) buttons.get(id).focus();
+                const selected = buttons.get(id);
+                if (focusButton) selected.focus({preventScroll:true});
+                requestAnimationFrame(() => {
+                    if (active!==id||!selected.isConnected) return;
+                    const tab = selected.getBoundingClientRect(), strip = nav.getBoundingClientRect();
+                    if (tab.left<strip.left) nav.scrollLeft+=tab.left-strip.left;
+                    else if (tab.right>strip.right) nav.scrollLeft+=tab.right-strip.right;
+                });
             }
             labels.forEach(([id], index) => {
                 const button = buttons.get(id);
@@ -8367,7 +8366,7 @@ function openIpModal(ip) {
             const isDuplicate = !deviceId && !!draft?.duplicatedFrom;
             deviceFormDraft = null;
             const types = getUniqueDeviceTypes();
-            const locations = getUniqueDeviceLocations();
+            const locations = getUniqueDeviceLocations().sort((a,b)=>Number(b==='Unknown')-Number(a==='Unknown'));
             const requestedType = draft?.type ?? device?.type ?? '';
             const selectableType = type => !deviceTypeAvailability.archived.includes(type) || device?.type === type;
             const currentType = selectableType(requestedType) ? requestedType : '';
@@ -11618,7 +11617,7 @@ void (async () => {
   function installDeviceSupplier(deviceId, draft) {
     if (!suppliersEnabled || !editPermissions.Devices) return;
     const form = document.querySelector('[data-device-form="true"]');
-    const identity = form?.querySelector('#device-form-panel-general .form-section-card .device-review-form-grid');
+    const identity = form?.querySelector('#device-form-panel-general .device-editor-record-fields');
     if (!identity) return;
     const field = document.createElement('div');
     field.className = 'device-review-field';
