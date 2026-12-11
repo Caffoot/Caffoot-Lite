@@ -87,11 +87,11 @@ Fresh installations create IT Staff enabled but unassigned. Newly created ordina
 
 New sign-in usernames and new or changed **Display Name** values cannot be an exact match for any of these names: `root`, `admin`, `administrator`, `sudo`, `system`, `sysadmin`, `superuser`, `support`, `security`, `caffoot`, `caffoot-admin` or `caffoot-system`.
 
-Capital letters and surrounding spaces do not make a reserved name available: `ADMIN` and ` admin ` are rejected too. Longer names such as `alex.admin` or `Admin Support Team` are allowed. Punctuation and spaces within a name are not removed. Display Name remains optional, and this rule does not restrict ordinary First Name or Last Name fields.
+Capital letters and surrounding spaces do not make a reserved name available: `ADMIN` and ` admin ` are rejected too. Longer names such as `alex.admin` or `Admin Support Team` are allowed. Punctuation and spaces within a name are not removed. Display Name remains optional, and this rule does not restrict ordinary First Name or Surname fields.
 
 The rule also applies when creating the first administrator; there is no exception for a new `admin` account. Choose a personal username such as `aster.admin`. This naming safeguard does not grant or remove administrator status or other permissions.
 
-If you see **This name is reserved. Please choose another.**, enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Done** again; in My Account, correct it and select **Save Personal Details**. Rejection saves none of the submitted Staff, account or profile changes.
+If you see **This name is reserved. Please choose another.**, enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Save Personal Details & Close Window** again; in My Account, correct it and select **Save Personal Details**. Rejection saves none of the submitted Staff, account or profile changes.
 
 Existing accounts with reserved usernames keep their usernames and can still sign in, finish interrupted authenticator setup and use the usual recovery procedures. Usernames remain read-only after creation. An existing reserved display name may stay unchanged while you edit other fields; changing its capitalisation or replacing it with another reserved name is rejected. You may replace it with an allowed name or clear it. Existing Audit Trail history is retained.
 
@@ -101,23 +101,23 @@ Existing accounts with reserved usernames keep their usernames and can still sig
 2. Select **View Details** and check **Caffoot Login** for the username, account status, authenticator state and assigned roles.
 3. Select **Manage Permissions** below **Assigned Roles**. The dialogue is wider on desktop and adapts to smaller screens. Its heading, account badges, **Close**, tabs and footer stay visible; only the selected tab content scrolls.
 4. Choose a tab using the mouse or keyboard. Arrow keys, Home and End move between tabs; Tab reaches the selected tab's controls. On narrow screens, the tab row can scroll sideways.
-5. Select **Done** from any tab to save changed Personal Details and close after success. **Close** or Escape offers **Keep Editing** or **Discard Changes** when those details changed. Role, permission and account operations still save independently.
+5. Select **Save Personal Details & Close Window** from any tab to save changed Personal Details and close after success. **Close** or Escape offers **Keep Editing** or **Discard Changes** when those details changed. Role, permission and account operations still save independently.
 
 | Tab | What To Review Or Change |
 | --- | --- |
-| Personal Details | Read-only Sign-in Username, First Name, Last Name, Display Name and E-Mail Address, with verification shown below the email input. **Done** saves changed details before closing; there is no separate Save Personal Details button here. |
+| Personal Details | Read-only Sign-in Username, First Name, Surname, Display Name and Email Address, with verification shown below the email input. **Save Personal Details & Close Window** saves changed details before closing; the button reads **Close Window** when details are unchanged. |
 | Roles | Assigned Roles and the existing individual role-change previews and confirmations. |
 | Permissions | Inherited, Override and Effective section levels. Individual changes still require the existing review and confirmation. |
 | Account Controls | Employment Status, Enable Login/Disable Login, administrator eligibility, Reset Password and Delete User, with their existing restrictions. |
 
-Switching tabs retains personal details you have typed. Immediate account changes and role confirmations also retain an unsaved personal-details draft. If another user changes those saved personal details, the original revision is retained so a stale save is rejected; reopen the dialogue and review the newer values. Close/Escape asks whether to keep editing or discard changed Personal Details. Done saves only those details; already saved or confirmed role, permission and account changes remain effective.
+Switching tabs retains personal details you have typed. Immediate account changes and role confirmations also retain an unsaved personal-details draft. If another user changes those saved personal details, the original revision is retained so a stale save is rejected; reopen the dialogue and review the newer values. Close/Escape asks whether to keep editing or discard changed Personal Details. Save Personal Details & Close Window saves only those details; already saved or confirmed role, permission and account changes remain effective.
 
 Check **Feature Disabled** beside a section: configured rights remain subject to its organisation switch. **MFA Required · Setup Pending** means the person must enrol before normal sign-in. Your own administrator account retains its protected controls; use **My Account** for your own personal and security settings.
 
 ### Save Personal Details
 
-1. Check the read-only username, then edit **First Name**, **Last Name**, **Display Name** or **E-Mail Address**. First name, surname and email are shared with the linked Staff Member; display name belongs to the account.
-2. Switch tabs if needed; your personal draft stays in the dialogue. Select **Done** from any tab. Changed details save before closing; unchanged details simply close. Independent role/account controls keep their existing behaviour.
+1. Check the read-only username, then edit **First Name**, **Surname**, **Display Name** or **Email Address**. First name, surname and email are shared with the linked Staff Member; display name belongs to the account.
+2. Switch tabs if needed; your personal draft stays in the dialogue. Select **Save Personal Details & Close Window** from any tab if details have changed; otherwise select **Close Window**. Independent role/account controls keep their existing behaviour.
 3. On validation or save failure, the dialogue stays open and Personal Details becomes visible for correction. A stale revision is rejected; reopen and review the latest values before editing again. A confirmed save followed by refresh failure is reported as saved: reload rather than submit again.
 4. **Close** or Escape offers **Keep Editing** or **Discard Changes** for changed details. Keep Editing retains the draft; Discard Changes loses only unsaved personal details. Already confirmed account changes remain effective. Drafts do not survive a reload or ended session.
 5. A changed email clears prior verification and outstanding proofs. Ask the owner to verify it in My Account before password recovery. My Account retains its own **Save Personal Details** control.
@@ -196,7 +196,7 @@ Notification feedback is separate from saving access. **Notices Queued** means a
 
 ## Enable, Disable Or Delete A Login
 
-Account controls are separate from role previews. Check the account identity before selecting them: **Disable Login**, **Enable Login**, **Make admin** and **Remove admin** apply their own operation directly when selected. **Done** saves any changed Personal Details before closing; it does not reapply or undo these earlier actions.
+Account controls are separate from role previews. Check the account identity before selecting them: **Disable Login**, **Enable Login**, **Make admin** and **Remove admin** apply their own operation directly when selected. **Save Personal Details & Close Window** saves any changed Personal Details before closing; it does not reapply or undo these earlier actions.
 
 1. Open **Staff → Staff Members → Staff Details → Manage Permissions → Account Controls** for the person.
 2. An active account has a green status panel. In **Account Controls**, select **Disable Login** to end its sessions and prevent sign-in while retaining the account.
@@ -237,7 +237,7 @@ Use an existing administrator session protected by MFA. The proposed administrat
 1. Open **Staff → Staff Members → Staff Details → Manage Permissions** for the intended account. Confirm the **Sign-in Username**, for example `alex.morgan`.
 2. Under **Account controls → Make administrator**, review **Authenticator** and **Email Address**. If Alex sees **Not Enrolled** or **Not Verified**, ask them to [complete MFA enrolment](#required-enrolment-at-sign-in) or [verify their email](#prepare-verified-email-recovery). If Alex still uses a temporary password, ask them to [change it](#after-an-administrator-gives-you-a-temporary-password).
 3. Reopen **Manage Permissions** after the person completes the checks. With **Enrolled** and **Verified** displayed and the password change complete, select **Make admin**. The choice takes effect immediately and ends that person’s existing sessions. They must sign in again with their authenticator.
-4. Confirm that the account now shows **Administrator · All Sections**. Enabled features determine which sections they can use. **Done** saves any changed Personal Details before closing.
+4. Confirm that the account now shows **Administrator · All Sections**. Enabled features determine which sections they can use. **Save Personal Details & Close Window** saves any changed Personal Details before closing.
 
 If **Make admin** stays disabled, check the guidance beside it. If an email address was just changed, the user must verify the new address. The server checks eligibility again when it receives the promotion request.
 

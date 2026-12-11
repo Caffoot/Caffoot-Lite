@@ -65,6 +65,8 @@ async function checkUsersAndPermissions(session) {
   await page.locator('button[form="role-definition-form"]').click();
   await page.locator('[data-role-command="confirm"]').waitFor();
   assert.match(await page.locator('[data-role-layer]').last().innerText(), /Affected Accounts/);
+  assert.match(await page.locator('[data-role-layer]').last().innerText(), /Before: No role/);
+  assert.match(await page.locator('[data-role-layer]').last().innerText(), /Review what will change before confirming\./);
   const before = await (await context.request.get(address + '/api/users')).json();
   assert.ok(!JSON.stringify(before).includes('Fictional Readers'));
   await page.locator('[data-role-command="confirm"]').click();
@@ -86,6 +88,7 @@ async function checkUsersAndPermissions(session) {
   await openStaffAccount(page, 'morgan.reader');
   const modal = page.locator('[data-staff-account-modal]');
   const done = modal.locator('[data-action="users-done-editor"]');
+  assert.equal(await done.innerText(),'Close Window');
   const close = modal.locator('[data-action="users-close-editor"]').first();
   assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
   await page.locator('#user-display-name').fill('  AdMiN  ');
@@ -93,7 +96,8 @@ async function checkUsersAndPermissions(session) {
   const reservedFeedback=modal.locator('[data-profile-error]');
   await reservedFeedback.waitFor();
   assert.equal(await reservedFeedback.innerText(),'This name is reserved. Please choose another.');
-  assert.ok(await reservedFeedback.evaluate(el=>el===document.activeElement));
+  assert.ok(await modal.locator('#user-display-name').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
+  assert.equal(await done.innerText(),'Save Personal Details & Close Window');
   assert.equal(await page.locator('#user-display-name').inputValue(),'  AdMiN  ');
   assert.equal((await profile()).displayName,'');
   await page.locator('#user-display-name').fill('Unsaved reader');

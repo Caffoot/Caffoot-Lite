@@ -12810,7 +12810,7 @@ void (async () => {
   function renderRoleImpact(preview){
     if(!preview.available)return '<p>The target or change is no longer available. Close this preview and refresh the list.</p>';
     let html='<p>'+preview.accountCount+' Affected Accounts · '+preview.revokedSessionCount+' Sessions To End</p>';
-    if('roleBefore' in preview)html+='<div class="note-row"><div><strong>Role Definition</strong><p>Before: '+renderRoleDefinition(preview.roleBefore)+'</p><p>After: '+renderRoleDefinition(preview.roleAfter)+'</p></div></div>';
+    if('roleBefore' in preview)html+='<div class="note-row"><div><strong>Role Definition</strong><p>Before: '+(preview.roleBefore?renderRoleDefinition(preview.roleBefore):'No role')+'</p><p>After: '+renderRoleDefinition(preview.roleAfter)+'</p></div></div>';
     html+='<div class="role-impact-list">'+preview.users.map(user=>{
       const access=state=>roleSections.map(section=>{
         const rights=state.sections[section];
@@ -12834,7 +12834,7 @@ void (async () => {
   }
   async function previewRoleAction(action){
     const preview=await requestRoleChange('preview',{action});
-    const layer=openRoleLayer('Review Access Change','Review the server-computed consequences before confirming.','<div data-role-impact>'+renderRoleImpact(preview)+'</div>','<button type="button" class="btn" data-role-command="close">Cancel</button><button type="button" class="btn primary" data-role-command="confirm">Confirm Change</button>');
+    const layer=openRoleLayer('Review Access Change','Review what will change before confirming.','<div data-role-impact>'+renderRoleImpact(preview)+'</div>','<button type="button" class="btn" data-role-command="close">Cancel</button><button type="button" class="btn primary" data-role-command="confirm">Confirm Change</button>');
     layer.rolePreview=preview;
   }
   function openRoleEditor(roleId){
@@ -12843,6 +12843,7 @@ void (async () => {
     const grants=role?.grants||{};
     const body='<form id="role-definition-form"><div class="field"><label for="role-name">Role Name</label><input class="input" id="role-name" name="name" required maxlength="80" '+(role?.isBuiltin?'readonly ':'')+'value="'+escapeHtml(role?.name||'')+'"></div><label class="role-membership"><input type="checkbox" name="enabled" '+(!role||role.enabled?'checked':'')+' '+(!role?'disabled':'')+'>Enabled</label><p class="formhint">Enabled additional roles require MFA. Built-in names are protected; custom role renaming retains assignments.</p><div class="access-grid">'+roleSections.map(section=>'<div class="access-option"><label for="role-grant-'+(section==='Service Desk'?'service-desk':section)+'">'+section+'</label><select class="input" id="role-grant-'+(section==='Service Desk'?'service-desk':section)+'" name="'+section+'">'+[['','No Access'],['read','Read'],['edit','Edit']].map(([value,label])=>'<option value="'+value+'" '+((grants[section]||'')===value?'selected':'')+'>'+label+'</option>').join('')+'</select></div>').join('')+'</div></form>';
     const layer=openRoleLayer(role?'Manage '+role.name:'Create Role','New roles start unassigned. Administrator status is managed separately.',body,(role&&!role.isBuiltin?'<button class="btn danger" type="button" data-role-command="delete" data-role-id="'+role.id+'">Delete Role</button>':'')+'<button type="submit" form="role-definition-form" class="btn primary">Review Changes</button>');
+    layer.classList.add('role-definition-editor');
     layer.roleId=role?.id;layer.roleKey='custom_'+crypto.randomUUID().replaceAll('-','');
     layer.querySelector('#role-name').focus();
   }
@@ -12873,7 +12874,7 @@ void (async () => {
           layer.rolePreview=result.preview;
           const body=layer.querySelector('.modal-body');
           body.querySelector('[data-role-impact]').innerHTML=renderRoleImpact(result.preview);
-          const feedback=layer.querySelector('[data-role-feedback]');feedback.textContent='The preview changed or expired. Nothing was saved. Review the latest consequences and confirm again.';feedback.focus();showNotification(feedback.textContent,'error');
+          const feedback=layer.querySelector('[data-role-feedback]');feedback.textContent='The preview changed or expired. Nothing was saved. Review the latest consequences and confirm again.';feedback.focus();
           button.disabled=!result.preview.available;return;
         }
         while(roleLayers.length)closeRoleLayer();
@@ -13069,6 +13070,7 @@ void (async () => {
       staffAccountEditor.savedProfile=Object.fromEntries(new FormData(layer.querySelector('#user-editor-profile-form')));
     }
     selectAccountTab(staffAccountEditor.tab||'personal');
+    syncUserWorkspaceCloseLabel();
     layer.querySelector('.users-modal-scroll').scrollTop=scroll;
     layer.querySelector('[data-action="users-close-editor"]')?.focus({preventScroll:true});
   }
@@ -13093,6 +13095,39 @@ void (async () => {
     if(!form)return false;
     return [...new FormData(form)].some(([name,value])=>value!==editor.savedProfile[name]);
   }
+  function syncUserWorkspaceCloseLabel(){
+    const button=staffAccountEditor?.layer.querySelector('[data-action="users-done-editor"]');
+    if(button)button.textContent=userProfileChanged()?'Save Personal Details & Close Window':'Close Window';
+  }
+  function clearUserProfileFeedback(form){
+    const feedback=form.querySelector('[data-profile-error]');
+    if(!feedback)return;
+    const field=feedback.dataset.profileErrorField?form.elements.namedItem(feedback.dataset.profileErrorField):null;
+    if(field){
+      field.removeAttribute('aria-invalid');
+      const descriptions=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==feedback.id);
+      if(descriptions.length)field.setAttribute('aria-describedby',descriptions.join(' '));else field.removeAttribute('aria-describedby');
+    }
+    delete feedback.dataset.profileErrorField;
+    feedback.hidden=true;feedback.textContent='';form.append(feedback);
+  }
+  function showUserProfileFeedback(form,message,field=null){
+    clearUserProfileFeedback(form);
+    const feedback=form.querySelector('[data-profile-error]');
+    feedback.textContent=message;feedback.hidden=false;
+    if(field){
+      feedback.id='user-editor-profile-error';feedback.dataset.profileErrorField=field.name;
+      field.setAttribute('aria-invalid','true');
+      field.setAttribute('aria-describedby',[(field.getAttribute('aria-describedby')||''),feedback.id].filter(Boolean).join(' '));
+      field.insertAdjacentElement('afterend',feedback);field.focus();
+    }else feedback.focus();
+  }
+  document.addEventListener('input',event=>{
+    const form=event.target.closest('#user-editor-profile-form');
+    if(!form||!staffAccountEditor?.layer.contains(form))return;
+    if(form.querySelector('[data-profile-error]')?.dataset.profileErrorField===event.target.name)clearUserProfileFeedback(form);
+    syncUserWorkspaceCloseLabel();
+  });
   function requestUserWorkspaceClose(){
     if(!staffAccountEditor||staffAccountEditor.savingProfile||roleLayers.length)return;
     if(!userProfileChanged()){closeUserWorkspace();return;}
@@ -13106,12 +13141,12 @@ void (async () => {
     if(!editor||editor.savingProfile||roleLayers.length||!sessionIsAdmin)return;
     if(!userProfileChanged()){closeUserWorkspace();return;}
     const form=editor.layer.querySelector('#user-editor-profile-form');
-    // Reveal invalid fields before asking the browser to explain how to correct them.
-    if(!form.checkValidity()){selectAccountTab('personal');form.reportValidity();return;}
+    // Reveal the first invalid field and give one inline correction.
+    const invalid=[...form.elements].find(field=>field.willValidate&&!field.validity.valid);
+    if(invalid){selectAccountTab('personal');showUserProfileFeedback(form,invalid.validationMessage,invalid);return;}
     const profile=Object.fromEntries(new FormData(form));
     profile.revision=form.dataset.revision;
-    const feedback=form.querySelector('[data-profile-error]');
-    feedback.hidden=true;feedback.textContent='';
+    clearUserProfileFeedback(form);
     editor.savingProfile=true;
     form.setAttribute('aria-busy','true');
     const controls=[...editor.layer.querySelectorAll('button,input,select')].map(control=>[control,control.disabled]);
@@ -13122,8 +13157,9 @@ void (async () => {
       await postInventory('/api/users/profile',{userId:editor.accountId,profile});
     }catch(error){
       if(staffAccountEditor===editor){
-        selectAccountTab('personal');feedback.textContent=error.message;feedback.hidden=false;feedback.focus();
-        showToast(error.message,'error');
+        selectAccountTab('personal');
+        controls.forEach(([control,disabled])=>control.disabled=disabled);
+        showUserProfileFeedback(form,error.message,error.message===RESERVED_ACCOUNT_NAME_MESSAGE?form.elements.namedItem('displayName'):null);
       }
       return;
     }finally{
