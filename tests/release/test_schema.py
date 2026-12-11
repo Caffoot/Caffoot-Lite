@@ -195,14 +195,17 @@ class SchemaTests(unittest.TestCase):
                   for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
                   if name != 'schema_migrations'}
         schema.initialise_database(db)
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (34,))
-        # Schema 34 adds only the optional location; every original row is retained.
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (35,))
+        # The optional location and General Question are additive; ticket identities remain equipment.
         old_locations = next((value for key, value in before['inventory_settings'] if key == 'deviceLocations'), None)
         expected_locations = json.loads(old_locations) if old_locations is not None else ['Unknown']
         if not any(name.casefold() == 'mobile working' for name in expected_locations):
             expected_locations.append('Mobile Working')
             before['inventory_settings'] = [(key, value) for key, value in before['inventory_settings'] if key != 'deviceLocations']
             before['inventory_settings'].append(('deviceLocations', json.dumps(expected_locations, ensure_ascii=False, separators=(',', ':'))))
+        before['service_desk_tickets'] = [(*row, 'equipment', None) for row in before['service_desk_tickets']]
+        before['service_desk_categories'].append((13, 'General Question', 0))
+        self.assertEqual(db.execute('SELECT * FROM organisation_onboarding').fetchall(), [(1, 1)])
         self.assertEqual(db.execute('SELECT * FROM inventory_network_groups').fetchall(), [])
         self.assertEqual(db.execute('SELECT * FROM service_desk_ticket_reads').fetchall(), [])
         for name, rows in before.items():

@@ -25,7 +25,8 @@ from .inventory import ProtectedDeviceConflict, reconstruct_inventory
 from .inventory_projection import project_inventory_response
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
 from .equipment_suppliers import assign_equipment_supplier, read_supplier_choices
-from .feature_settings import read_feature_settings, save_feature_setting, unique_feature_fields
+from .feature_settings import (read_feature_settings, save_feature_setting, unique_feature_fields,
+                               read_onboarding_settings, save_onboarding_settings)
 from .stock_reporting import read_stock_report
 from .stock_intake import stock_access, read_stock, receive_stock, update_stock_readiness
 from .stock_corrections import stock_correction_context, preview_stock_correction, save_stock_correction
@@ -203,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/settings/email-templates":
             self.handle_email_templates()
             return
-        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk"):
+        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk", "/api/settings/onboarding"):
             self.handle_feature_settings()
             return
         if self.path in ("/interface/account-names.js", "/interface/sign-in.js", "/interface/styles/sign-in.css",
@@ -564,6 +565,7 @@ class Handler(BaseHTTPRequestHandler):
                     },
                     "can_use_my_tickets": linked_ticket_staff(connection, account_id) is not None
                     and any(feature_enabled(connection, section) for section in ("Devices", "IT Assets")),
+                    "onboarding_pending": bool(account[1]) and not read_onboarding_settings(connection, account_id)['complete'],
                     "suppliers_enabled": feature_enabled(connection, "Suppliers"),
                     "supplier_permissions": {"read": can_access(connection, account_id, "Suppliers"),
                                              "edit": can_access(connection, account_id, "Suppliers", edit=True)},
@@ -600,7 +602,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/settings/email-templates":
             self.handle_email_templates()
             return
-        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk"):
+        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk", "/api/settings/onboarding"):
             self.handle_feature_settings()
             return
         if self.path in ("/api/users/roles/preview", "/api/users/roles/confirm",
@@ -1364,6 +1366,7 @@ class Handler(BaseHTTPRequestHandler):
         """Use existing session and request proofs for organisation settings."""
         settings = self.path.rsplit("/", 1)[-1]
         read, save, key, limit = {
+            "onboarding": (read_onboarding_settings, save_onboarding_settings, "onboarding", MAX_LOGIN_BYTES),
             "features": (read_feature_settings, save_feature_setting, "features", MAX_LOGIN_BYTES),
             "lifecycle": (read_lifecycle_settings, save_lifecycle_settings, "lifecycle", MAX_IMPORT_BYTES),
             "service-desk": (read_service_desk_settings, save_service_desk_settings, "serviceDesk", MAX_LOGIN_BYTES),

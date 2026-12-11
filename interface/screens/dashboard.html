@@ -297,3 +297,28 @@
 <tr role="row"><td role="cell"><button type="button" class="db-quicklink" data-lifecycle-device="{{slot:0}}">{{slot:1}}</button><span class="db-muted">{{slot:2}}</span></td>
 <td role="cell" data-label="Status">{{slot:3}}</td><td role="cell" data-label="Warranty Expiry">{{slot:4}}</td><td role="cell" data-label="Planned Replacement">{{slot:5}}</td><td role="cell" data-label="Attention">{{slot:6}}</td></tr>
 <!-- /interface-template -->
+
+<!-- interface-template:dashboard/onboarding -->
+<div class="caffoot-dashboard"><section class="card db-card" aria-labelledby="onboarding-heading">
+  <h2 id="onboarding-heading">Welcome / Choose Your Features</h2>
+  <p>Choose the features you need, or leave them all off. Staff Members, Departments and Service Desk are always available with the appropriate permissions. You can change these choices later in Settings &amp; Data.</p>
+  <form id="onboarding-form"><fieldset><legend>Optional Features</legend>{{slot:0}}</fieldset>
+    <p role="status" aria-live="polite">{{slot:1}}</p>
+    <button type="submit" class="btn btn-primary" {{slot:2}}>Save &amp; Continue</button>
+    <button type="button" class="btn btn-outline" data-onboarding-reload>Reload Saved Choices</button>
+  </form>
+</section></div>
+<!-- /interface-template -->
+
+<!-- interface-template:dashboard/core-next-steps -->
+<div class="caffoot-dashboard"><section class="card db-card" aria-labelledby="dashboard-core-heading">
+  <h2 id="dashboard-core-heading">Your Workspace</h2>
+  <p>Start with your Staff Members and Departments, or manage support in Service Desk. Choose optional features whenever you need them in Settings &amp; Data.</p>
+  <div class="db-actionrow">
+    <button type="button" class="btn btn-outline" data-action="tab-staff">Staff Members</button>
+    <button type="button" class="btn btn-outline" data-action="tab-departments">Departments</button>
+    <button type="button" class="btn btn-outline" data-action="tab-service-desk">Service Desk</button>
+    <button type="button" class="btn btn-outline" data-action="tab-settings">Settings &amp; Data</button>
+  </div>
+</section></div>
+<!-- /interface-template -->

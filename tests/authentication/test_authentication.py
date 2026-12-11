@@ -983,3 +983,30 @@ class AuthenticationTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM account_email_attempts WHERE account_id=? AND purpose='recover'",
                                         (self.owner,)).fetchone(), (MAX_FAILURES,))
             self.assertIsNone(issue_email_proof(db, self.owner, 'recover', now=self.now))
+
+    def test_onboarding_http_requires_live_admin_session_origin_and_csrf(self):
+        self.enrol_owner()
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, time.time()))
+        staff = self.create_staff_account('onboarding-staff')
+        staff_token = login_session(self.database, 'onboarding-staff', self.password)
+        self.start_http()
+        route = '/api/settings/onboarding'
+        payload = {'expectedFeatures': dict.fromkeys(('devices','ipam','racks','suppliers','equipment_lifecycle','it_assets'), False)}
+        payload['features'] = payload['expectedFeatures'].copy()
+        for identity, expected in ((None, 401), (staff_token, 403), (token, 200)):
+            with closing(http.client.HTTPConnection(*self.address, timeout=10)) as client:
+                headers = {'Cookie': session_cookie(identity)} if identity else {}
+                client.request('GET', route, headers=headers)
+                response = client.getresponse()
+                self.assertEqual(response.status, expected)
+                response.read()
+        for identity, origin in ((None, self.origin), (staff_token, self.origin), (token, 'https://other.test')):
+            self.assertEqual(self.post(route, payload, token=identity, origin=origin)[0], 403)
+        with closing(http.client.HTTPConnection(*self.address, timeout=10)) as client:
+            client.request('POST', route, json.dumps(payload), {'Origin': self.origin,
+                'Cookie': session_cookie(token), 'Content-Type': 'application/json'})
+            response = client.getresponse()
+            self.assertEqual(response.status, 403)
+            response.read()
+        self.assertEqual(self.post(route, payload, token=token)[0], 200)
+        self.assertEqual(self.post(route, payload, token=token)[0], 409)

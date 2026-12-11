@@ -1312,6 +1312,7 @@ function hierarchyValidateTypes(subnets) {
         let rackPersistenceBridge = null;
         let settingsPersistenceBridge = null;
         let optionalFeatureSettingsBridge = null;
+        let onboardingBridge = null;
         let deviceIpamLinkBridge = null;
         let deviceCatalogueBridge = null;
         let cleanStartBridge = null;
@@ -2124,6 +2125,8 @@ function hierarchyValidateTypes(subnets) {
             tabs[next].click();
         });
         function renderDashboardHTML() {
+            const welcome = onboardingBridge?.render();
+            if (welcome) return welcome;
             const readSections = Object.fromEntries(['Devices','IPAM','Racks'].map(section=>[section,!!inventoryIntegrityRepairBridge?.canViewSection(section)]));
             const devices = Array.isArray(appState.devices) ? appState.devices : [];
             const racks = Array.isArray(appState.racks) ? appState.racks : [];
@@ -11461,7 +11464,8 @@ void (async () => {
       const area=section[button.dataset.tab];
       if(area)button.hidden=!permissions[area];
       if(button.dataset.tab==='my-tickets')button.hidden=!sessionCanUseMyTickets;
-      if(['dashboard','audit'].includes(button.dataset.tab))button.hidden=!inventorySectionAccess();
+      if(button.dataset.tab==='dashboard')button.hidden=!sessionIsAdmin&&!inventorySectionAccess();
+      if(button.dataset.tab==='audit')button.hidden=!inventorySectionAccess();
     });
     document.querySelectorAll('#sidebar [data-nav-group]').forEach(group=>{
       const anyVisible=[...group.querySelectorAll('.sidebar-group-children [data-tab]')]
@@ -11469,7 +11473,7 @@ void (async () => {
       const heading=group.querySelector('.department-nav-row [data-tab]');
       if (group.dataset.navGroup === 'it' && heading) {
         heading.hidden=false;
-        heading.disabled=!inventorySectionAccess();
+        heading.disabled=!sessionIsAdmin&&!inventorySectionAccess();
         group.hidden=!anyVisible && heading.disabled;
       } else group.hidden=!anyVisible && (!heading || heading.hidden);
     });
@@ -11750,7 +11754,7 @@ void (async () => {
   const supplierHash = /^#suppliers(?:\/|$)/;
   const receiptHash = /^#it-assets\/receipts\/([1-9]\d{0,15})$/;
   function landingTab() {
-    return location.pathname==='/account'?'account':inventorySectionAccess()?'dashboard':
+    return location.pathname==='/account'?'account':sessionIsAdmin||inventorySectionAccess()?'dashboard':
       sessionDirectoryPermissions.staffMembers?.read?'staff':sessionDirectoryPermissions.departments?.read?'departments':
       permissions['IT Assets']?'it-assets':permissions.Suppliers?'suppliers':sessionIsAdmin?'settings':'account';
   }
@@ -11782,7 +11786,7 @@ void (async () => {
       racks:'racks', audit:'audit', users:'users',
       settings:'settings', account:'account',equipment:'equipment',staff:'staff',departments:'departments','it-assets':'it-assets'
     }[destination];
-    const canOpen = (legacyDestination === 'dashboard' && inventorySectionAccess()) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
+    const canOpen = (legacyDestination === 'dashboard' && (sessionIsAdmin||inventorySectionAccess())) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
       (legacyDestination === 'it-assets' && permissions['IT Assets']) ||
       (legacyDestination === 'staff' && permissions['Staff Members']) ||
       (legacyDestination === 'departments' && permissions.Departments) ||
@@ -11795,7 +11799,7 @@ void (async () => {
   }
   switchTab = function(tab, fromRoute = false) {
     if ((tab === 'my-tickets' && !sessionCanUseMyTickets) ||
-        (!sessionCanEnterInventory && !['account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['users','settings'].includes(tab))) || (['dashboard','audit'].includes(tab) && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
+        (!sessionCanEnterInventory && !['account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||tab==='audit') && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
         (section[tab] && !permissions[section[tab]])) {
       showToast('You do not have access to this section.', 'error');
       return;
@@ -12347,6 +12351,54 @@ void (async () => {
     ['equipment_lifecycle','Equipment Lifecycle','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Plan for warranty expiry and Device replacement.',''],
     ['it_assets','IT Assets','<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v8l9 5 9-5V8M12 13v8"/>','Receive, issue and return equipment, record checks and write off unusable items.','']
   ];
+  let onboardingPending=false;
+  let onboardingChoices=null;
+  let onboardingError='';
+  let onboardingSaving=false;
+  async function loadOnboardingChoices(){
+    const response=await fetch('/api/settings/onboarding',{cache:'no-store'});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||'Unable to load feature choices.');
+    onboardingPending=!result.onboarding.complete;
+    onboardingChoices=result.onboarding.features;
+  }
+  onboardingBridge={render:()=>{
+    if(!sessionIsAdmin)return '';
+    if(onboardingPending){
+      const choices=onboardingChoices?optionalFeatureDescriptions.map(([key,label,icon,description])=>
+        '<label class="db-slimrow"><span><strong>'+label+'</strong><span class="db-muted">'+description+'</span></span>'+
+        '<input class="switch" role="switch" type="checkbox" name="'+key+'" '+(onboardingChoices[key]?'checked':'')+'></label>').join(''):'';
+      return renderInterfaceTemplate('dashboard/onboarding',[choices,escapeHtml(onboardingError),onboardingChoices&&!onboardingSaving?'':'disabled']);
+    }
+    if(inventorySectionAccess())return '';
+    return renderInterfaceTemplate('dashboard/core-next-steps',[]);
+  }};
+  document.addEventListener('submit',event=>{
+    const form=event.target.closest('#onboarding-form');
+    if(!form)return;
+    event.preventDefault();
+    if(!sessionIsAdmin||!onboardingChoices||onboardingSaving)return;
+    const features=Object.fromEntries(optionalFeatureDescriptions.map(([key])=>[key,form.elements[key].checked]));
+    onboardingSaving=true;
+    form.querySelector('button[type="submit"]').disabled=true;
+    void(async()=>{
+      try{
+        await postInventory('/api/settings/onboarding',{expectedFeatures:onboardingChoices,features});
+        await loadOnboardingChoices();
+        await refreshStockAccess();
+        await refreshCentralInventory(false);
+        onboardingError='';
+      }catch(error){
+        onboardingError=error.message;
+        try{await loadOnboardingChoices();}catch(reloadError){onboardingChoices=null;onboardingError=reloadError.message;}
+      }finally{onboardingSaving=false;if(currentTab==='dashboard')renderContent();}
+    })();
+  });
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('[data-onboarding-reload]')||!sessionIsAdmin)return;
+    void loadOnboardingChoices().then(()=>{onboardingError='';renderContent();})
+      .catch(error=>{onboardingError=error.message;renderContent();});
+  });
   let featureSettingsPending=false;
   async function hydrateOptionalFeatureSettings(root){
     if(!sessionIsAdmin||root.dataset.featuresLoading==='true')return;
@@ -14041,7 +14093,7 @@ void (async () => {
         (editPermissions.IPAM && event.target.matches('form[data-form-action="ip"],form[data-form-action="bulk-ip"],form[data-form-action="subnet"],form[data-ipam-subnet-creation]')) ||
         (editPermissions.Racks && event.target.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement')) ||
         (editPermissions.Devices && editPermissions.Racks && event.target.matches('#rack-shelf-removal-form')) ||
-        (sessionIsAdmin && event.target.matches('#role-definition-form'))) return;
+        (sessionIsAdmin && event.target.matches('#role-definition-form,#onboarding-form'))) return;
     event.preventDefault();event.stopImmediatePropagation();
   },true);
   const root=document.getElementById('main-content');
@@ -14060,6 +14112,10 @@ void (async () => {
     sessionCanUseMyTickets=session.can_use_my_tickets===true;
     addDirectoryAccess();
     sessionIsAdmin=!!session.is_admin;
+    onboardingPending=session.onboarding_pending===true;
+    if(onboardingPending){
+      try{await loadOnboardingChoices();}catch(error){onboardingError=error.message;}
+    }
     sessionAssignedRoles=session.assigned_roles||[];
     window.nextSessionIsAdmin=sessionIsAdmin;
     signedInUsername=session.username;
