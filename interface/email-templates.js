@@ -411,8 +411,8 @@ window.caffootEmailTemplates = (() => {
             }, 160);
         }
 
-        function editEmailWording() {
-            clearEditedEmailValidation(lastField);
+        function editEmailWording(field = lastField) {
+            clearEditedEmailValidation(field);
             syncTemplateStatus();
             updateEmailPreview();
             setEmailFeedback(editorFeedback);
@@ -526,6 +526,8 @@ window.caffootEmailTemplates = (() => {
                 updateBrandingPreview();
             } catch (error) {
                 if (reading === logoRequest) {
+                    loadingLogo = false;
+                    syncBrandingControls();
                     setEmailFeedback(brandFeedback);
                     showEmailValidation('branding', [logoButton], error.message);
                 }
@@ -559,6 +561,8 @@ window.caffootEmailTemplates = (() => {
                 updateBrandingPreview();
                 updateEmailPreview();
             } catch (error) {
+                brandingBusy = false;
+                syncBrandingControls();
                 if (showEmailValidation('branding', brandingValidationFields(error), error.message)) setEmailFeedback(brandFeedback);
                 else setEmailFeedback(brandFeedback, error.message, true);
             } finally {
@@ -613,15 +617,15 @@ window.caffootEmailTemplates = (() => {
                 range.selectNodeContents(anchor);
             }
             rememberEmailCaret();
-            editEmailWording();
+            editEmailWording(editor);
         }
 
         for (const event of ['focus', 'input', 'keyup', 'pointerup']) {
             editor.addEventListener(event, rememberEmailCaret);
             subject.addEventListener(event, rememberEmailCaret);
         }
-        subject.addEventListener('input', editEmailWording);
-        editor.addEventListener('input', editEmailWording);
+        subject.addEventListener('input', () => editEmailWording(subject));
+        editor.addEventListener('input', () => editEmailWording(editor));
         // Keep pasted or dragged HTML out of the live editor. Formatting is applied in the toolbar.
         editor.addEventListener('paste', event => {
             event.preventDefault();
@@ -638,7 +642,7 @@ window.caffootEmailTemplates = (() => {
                 document.execCommand('styleWithCSS', false, 'false');
                 document.execCommand(button.dataset.format, false, null);
                 rememberEmailCaret();
-                editEmailWording();
+                editEmailWording(editor);
             });
         }
         const insertMenu = byId('insert-menu');

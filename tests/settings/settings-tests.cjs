@@ -96,8 +96,34 @@ async function checkSettings(session) {
   await page.unroute('**/api/inventory/state');
   await safetyButton.click();
   await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Passed');
+  const savedInventory=await state(page);
+  const duplicate=structuredClone(savedInventory);
+  duplicate.devices.push({...duplicate.devices[0]});
+  await page.route('**/api/inventory/state',route=>route.fulfill({status:200,json:duplicate}));
+  await safetyButton.click();
+  await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Action Required');
+  assert.match(await safetyResult.innerText(),/Duplicate or missing device ID/);
+  await page.unroute('**/api/inventory/state');
+  await safetyButton.click();
+  await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Passed');
+  const restricted=structuredClone(savedInventory);
+  restricted.sections={...restricted.sections,Racks:false};
+  restricted.editPermissions={...restricted.editPermissions,Racks:false};
+  restricted.racks=[];restricted.rackAccessories=[];
+  await page.route('**/api/inventory/state',route=>route.fulfill({status:200,json:restricted}));
+  await safetyButton.click();
+  await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Unavailable');
+  assert.ok(await safetyButton.isDisabled());
+  assert.doesNotMatch(await safetyResult.innerText(),/records checked/);
+  await page.unroute('**/api/inventory/state');
   assert.equal(safetyDialogs,0);
   page.off('dialog',unexpectedDialog);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('settings'));
+  await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
+  assert.equal(await safetyStatus.innerText(),'Ready To Check');
+  assert.deepEqual(await state(page),savedInventory);
   await page.locator('[data-action="select-settings-tab"][data-tab="email"]').click();
   const smtp=page.locator('#smtp-settings-form');
   await smtp.locator('[name="host"]:enabled').waitFor();
@@ -209,6 +235,9 @@ async function checkSettings(session) {
   assert.ok(await company.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
   await company.fill(savedCompany);
   assert.equal(await page.locator('#email-branding-validation').count(),0);
+  await page.locator('#logo-upload').setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
+  await page.locator('#email-branding-validation').filter({hasText:'The selected logo is not a valid PNG or JPEG.'}).waitFor();
+  assert.ok(await page.locator('#choose-logo').evaluate(button=>button===document.activeElement&&!button.disabled&&button.getAttribute('aria-invalid')==='true'));
   // Date fields keep ISO values for saving while displaying British calendar dates.
   const conversions = await page.evaluate(() => [
     caffootUkDates.toIso('29/02/2024'), caffootUkDates.toIso('29/02/2025'),

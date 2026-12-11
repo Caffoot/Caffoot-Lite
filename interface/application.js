@@ -12968,7 +12968,8 @@ void (async () => {
   },true);
   function clearCorrectedAccountFormFeedback(event){
     const field=event.target,form=field.form;
-    if(form?.accountFormFeedback?.attributes.some(([control])=>control===field)&&field.validity.valid)
+    const attributes=form?.accountFormFeedback?.attributes;
+    if(attributes?.some(([control])=>control===field)&&attributes.every(([control])=>!control.willValidate||control.validity.valid))
       clearAccountFormFeedback(form);
   }
   document.addEventListener('input',clearCorrectedAccountFormFeedback);
