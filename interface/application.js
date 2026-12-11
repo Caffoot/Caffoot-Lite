@@ -6754,7 +6754,9 @@ function openIpModal(ip) {
                 [/DHCP Assigned/i,'dev-dhcp-assigned'],[/subnet/i,'dev-subnet'],
                 [/primary ip|ip address|device\/ipam|fixed ip/i,'dev-ip']
             ];
-            const id = fieldId || (fieldId!==null&&!recordFailure ? rules.find(([pattern])=>pattern.test(message))?.[1] : '');
+            const simpleStorageField=form.querySelector('#device-simple-storage')&&/Boot Storage|Additional Storage/i.test(message)
+                ? (/Capacity Unit/i.test(message)?'device-storage-simple-unit':/Drive Type/i.test(message)?'device-storage-simple-driveType':/Capacity/i.test(message)?'device-storage-simple-capacity':'device-simple-storage') : '';
+            const id = fieldId || (fieldId!==null&&!recordFailure ? simpleStorageField||rules.find(([pattern])=>pattern.test(message))?.[1] : '');
             const field = id && document.getElementById(id);
             let feedback = summary;
             if (nested) {
@@ -7112,6 +7114,8 @@ function openIpModal(ip) {
 
         // Shared storage editor. Legacy values are projected into the form, not migrated on opening.
         const storageSummaryKeys = ['storageType','storage','storageUnit','raid','driveCount'];
+        const simpleStorageKeys=['driveType','capacity','unit'];
+        let advancedStorageEditorTypes=new Set();
         const storageMedia = deviceDetailFieldChoices.storageType;
         function storageMediumLabel(value) { return value==='HDD'?'HDD — Interface Not Recorded':value; }
         const storageMethods = ['No RAID','Hardware RAID','ZFS','Other'];
@@ -7168,9 +7172,42 @@ function openIpModal(ip) {
                 field(capacityLabel,'capacity',null,numberAttrs(entry.capacity,false))+
                 field('Capacity Unit','unit',units,required);
         }
+        function simpleStorageEntry(type,storage) {
+            // Only one genuinely ordinary entry has an unambiguous simple representation.
+            // Never reinterpret a recorded method, drive count, capacity meaning or pool link.
+            const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storage;
+            if(pools.length)return null;
+            if(type==='Laptop'){
+                if(additional.length)return null;
+                if(!boot)return {};
+                if(boot.source!=='independent'||boot.capacityMeaning!=='recorded'||
+                    Object.keys(boot).some(key=>!['source','capacityMeaning',...simpleStorageKeys].includes(key)))return null;
+                return boot;
+            }
+            if(type!=='Desktop'||boot||additional.length>1)return null;
+            const entry=additional[0];
+            if(!entry)return {};
+            if(Object.keys(entry).some(key=>!['id','method',...simpleStorageKeys].includes(key))||entry.method)return null;
+            return entry;
+        }
+        function renderSimpleStorageFields(type,entry) {
+            const capacity=entry.capacity;
+            const attrs=!storageHasValue(capacity)||(Number.isFinite(Number(capacity))&&Number(capacity)>0)
+                ? 'type="number" min="0" step="any"' : 'type="text" inputmode="decimal"';
+            return '<section class="device-review-panel" id="device-simple-storage"><h3>Storage (Optional)</h3><div class="device-review-form-grid">'+
+                deviceStorageField('Drive Type','simple-driveType',entry.driveType,storageMedia)+
+                deviceStorageField('Storage Capacity','simple-capacity',capacity,null,attrs)+
+                deviceStorageField('Unit','simple-unit',entry.unit,storageUnits)+
+                '</div></section><details data-device-storage-expand class="device-review-panel"><summary class="cursor-pointer font-semibold">Advanced Storage Configuration</summary></details>';
+        }
         function renderDeviceStorageFields(type,values) {
-            const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storageEditorValues(type,values);
+            const storage=storageEditorValues(type,values);
+            const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storage;
             const laptop=type==='Laptop';
+            const simplified=laptop||type==='Desktop';
+            const simple=simplified?simpleStorageEntry(type,storage):null;
+            if(simplified&&simple&&!advancedStorageEditorTypes.has(type))
+                return '<div id="device-storage-controls" class="device-review-field full" data-storage-type="'+escapeHtml(type)+'">'+renderSimpleStorageFields(type,simple)+'</div>';
             let bootFields='';
             if(boot){
                 const field=(label,key,choices=null,extra='',labelFor)=>deviceStorageField(label,'boot-'+key,boot[key],choices,extra,labelFor);
@@ -7214,7 +7251,9 @@ function openIpModal(ip) {
             const extra=laptop?'':'<section id="device-additional-storage" class="device-review-panel"><h3>Additional Storage (Optional)</h3><p class="device-review-quiet">Record storage configurations separately. Sizes are recorded as entered, not added together or recalculated.</p>'+
                 additionalFields+poolFields+deviceStorageField('New Storage Configuration','new-method','',storageMethods)+
                 storageAction('Add Storage','add-storage')+'</section>';
-            return '<div id="device-storage-controls" class="device-review-field full" data-storage-type="'+escapeHtml(type)+'">'+bootPanel+extra+'</div>';
+            const panels=bootPanel+extra;
+            return '<div id="device-storage-controls" class="device-review-field full" data-storage-type="'+escapeHtml(type)+'">'+
+                (simplified?'<details open data-device-storage-advanced class="device-review-panel"><summary class="cursor-pointer font-semibold">Advanced Storage Configuration</summary>'+panels+'</details>':panels)+'</div>';
         }
         function captureDeviceStorageValues() {
             const root=document.getElementById('device-storage-controls');
@@ -7222,6 +7261,24 @@ function openIpModal(ip) {
             const type=root.dataset.storageType;
             const before=storageEditorValues(type,deviceDetailFormValues);
             const after=JSON.parse(JSON.stringify(before));
+            if(root.querySelector('#device-simple-storage')){
+                const entry=simpleStorageEntry(type,before);
+                if(!entry)return;
+                const changed={...entry};
+                let edited=false;
+                for(const key of simpleStorageKeys){
+                    const value=root.querySelector('[data-device-storage-field="simple-'+key+'"]').value;
+                    if(String(entry[key]??'')===value)continue;
+                    edited=true;
+                    if(value==='')delete changed[key];else changed[key]=value;
+                }
+                if(!edited)return;
+                const present=simpleStorageKeys.some(key=>storageHasValue(changed[key]));
+                if(type==='Laptop')after.bootStorage=present?{...changed,source:'independent',capacityMeaning:'recorded'}:null;
+                else after.additionalStorage=present?[{...changed,id:changed.id||crypto.randomUUID().replaceAll('-','')}]:[];
+                storeStorageDraft(type,before,after);
+                return;
+            }
             const enabled=root.querySelector('[data-device-boot-enabled]').checked;
             if(!enabled)after.bootStorage=null;
             else if(!after.bootStorage)after.bootStorage={source:'independent',capacityMeaning:'perDrive'};
@@ -7299,6 +7356,26 @@ function openIpModal(ip) {
             }
             return rows;
         }
+        document.addEventListener('click',event=>{
+            const summary=event.target.closest('#device-storage-controls details > summary');
+            if(!summary)return;
+            const root=summary.closest('#device-storage-controls'),type=root.dataset.storageType;
+            if(summary.parentElement.matches('[data-device-storage-expand]')){
+                event.preventDefault();
+                captureDeviceStorageValues();
+                advancedStorageEditorTypes.add(type);
+                refreshDeviceStorageControls();
+                document.querySelector('#device-storage-controls [data-device-storage-advanced] > summary')?.focus();
+            }else if(summary.parentElement.matches('[data-device-storage-advanced]')&&summary.parentElement.open){
+                captureDeviceStorageValues();
+                if(simpleStorageEntry(type,storageEditorValues(type,deviceDetailFormValues))){
+                    event.preventDefault();
+                    advancedStorageEditorTypes.delete(type);
+                    refreshDeviceStorageControls();
+                    document.querySelector('#device-storage-controls [data-device-storage-expand] > summary')?.focus();
+                }
+            }
+        });
         document.addEventListener('change',event=>{
             if(event.target.matches('[data-device-boot-enabled],[data-storage-toggle]')){
                 captureDeviceStorageValues();
@@ -8628,6 +8705,7 @@ function openIpModal(ip) {
             const vmPurposes = [['Server','Server - Virtual'],[publicDeviceTypeName('Desktop'),'Desktop'],['Firewall','Firewall'],['Router','Router'],['NAS','NAS'],['Wireless LAN Controller','Wireless LAN Controller']].filter(([,type])=>selectableType(type));
             if(device && isExistingVirtual && !vmPurposes.some(([,type])=>type===currentType))
                 vmPurposes.push([currentType+' (historical)',currentType]);
+            advancedStorageEditorTypes=new Set(draft?.advancedStorageEditorTypes||[]);
             deviceDetailFormValues = JSON.parse(JSON.stringify(draft?.typeDetails ?? device?.typeDetails ?? {}));
             const sourceRecord=device||(isDuplicate?getDeviceById(draft.duplicatedFrom):null);
             deviceEditorSoftwareSource=sourceRecord?JSON.parse(JSON.stringify(sourceRecord)):null;
@@ -8759,6 +8837,7 @@ function openIpModal(ip) {
                 supplier: form.supplierChooser?.value(),
                 lifecycle: form.lifecycleDraft?.(),
                 activeDeviceTab: form.dataset.activeDeviceTab || 'general',
+                advancedStorageEditorTypes:[...advancedStorageEditorTypes],
                 name: document.getElementById('dev-name')?.value || '',
                 type: document.getElementById('dev-type')?.value || '',
                 isVirtual: isVirtualDeviceForm(),

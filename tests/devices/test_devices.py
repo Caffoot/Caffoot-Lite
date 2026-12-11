@@ -422,6 +422,19 @@ class DeviceTests(unittest.TestCase):
         self.database.backup(restored);initialise_database(restored)
         self.assertEqual(reconstruct_inventory(restored),reconstruct_inventory(self.database))
 
+    def test_simple_storage_preserves_recorded_capacity_without_guessing_configuration(self):
+        for kind in ('Laptop', 'Desktop'):
+            for index, fields in enumerate(({}, {'driveType': 'NVMe SSD'}, {'capacity': '512'},
+                                           {'capacity': '512', 'unit': 'GB', 'driveType': 'NVMe SSD'})):
+                details = ({'bootStorage': dict(fields, source='independent', capacityMeaning='recorded')}
+                           if kind == 'Laptop' else {'additionalStorage': [dict(fields, id='ordinary')]})
+                record = self.device(f'simple-{kind}-{index}', type=kind, typeDetails=details)
+                self.assertEqual(record['typeDetails'], details)
+                revision = self.reserve(record['id'])
+                save_reserved_device(self.database, self.owner, record['id'], revision, dict(record, notes='Unrelated edit'))
+                saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == record['id'])
+                self.assertEqual(saved['typeDetails'], details)
+
     def test_shared_storage_configurations(self):
         boot = dict(source='independent', method='Hardware RAID', configuration='RAID 1',
                     driveType='NVMe SSD', driveCount=2, capacity=512, unit='GB', capacityMeaning='perDrive')

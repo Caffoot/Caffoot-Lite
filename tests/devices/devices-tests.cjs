@@ -574,6 +574,7 @@ async function checkStorageControls({page}) {
   // Save an actual Workstation record, reopen it, then edit a detached duplicate.
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('visual-device-4');});
   await page.locator('#device-form-tab-hardware').click();
+  await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
   await storage.locator('[data-device-boot-enabled]').check();
   await storage.locator('#device-storage-boot-driveType').selectOption('NVMe SSD');
   await storage.locator('#device-storage-boot-driveCount').fill('1');
@@ -890,6 +891,48 @@ async function checkDhcpDevice({page}) {
   const cleared = await persisted(page, inventory => inventory.devices.some(item =>
     item.id === device.id && !item.dhcpAssigned && !item.dhcpSubnetId), 'Clear DHCP association');
   assert.deepEqual(cleared.ipAllocations, before.ipAllocations);
+}
+
+async function checkSimpleStorage({page}) {
+  for(const type of ['Laptop','Desktop']){
+    await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+    const form=page.locator('#device-editor-form');
+    await form.waitFor();
+    await form.locator('#dev-type').selectOption(type);
+    await form.locator('#dev-name').fill('Fictional simple '+type);
+    await form.locator('#dev-location').selectOption('Office');
+    await form.locator('#device-form-tab-hardware').click();
+    const storage=form.locator('#device-storage-controls');
+    assert.ok(await storage.locator('#device-simple-storage').isVisible());
+    assert.equal(await storage.locator('[data-device-boot-enabled]').count(),0);
+    assert.equal(await storage.locator('[data-device-storage-field="new-method"]').count(),0);
+    await storage.locator('#device-storage-simple-driveType').selectOption('NVMe SSD');
+    await storage.locator('#device-storage-simple-capacity').fill('512');
+    await storage.locator('#device-storage-simple-unit').selectOption('GB');
+    await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
+    assert.equal(await storage.locator('#device-simple-storage').count(),0);
+    const prefix=type==='Laptop'?'boot':'additional-0';
+    assert.equal(await storage.locator('#device-storage-'+prefix+'-capacity').inputValue(),'512');
+    assert.equal(await storage.locator('#device-storage-'+prefix+'-driveCount').inputValue(),'');
+    await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
+    assert.equal(await storage.locator('#device-storage-simple-capacity').inputValue(),'512');
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    const saved=await persisted(page,inventory=>inventory.devices.some(d=>d.name==='Fictional simple '+type),'Simple '+type+' storage');
+    const record=saved.devices.find(d=>d.name==='Fictional simple '+type);
+    const details=record.typeDetails;
+    const entry=type==='Laptop'?details.bootStorage:details.additionalStorage[0];
+    assert.equal(entry.capacity,'512');assert.equal(entry.driveType,'NVMe SSD');assert.equal(entry.unit,'GB');
+    assert.equal(Object.hasOwn(entry,'driveCount'),false);assert.equal(Object.hasOwn(entry,'method'),false);
+    if(type==='Laptop')assert.equal(entry.capacityMeaning,'recorded');
+    else assert.equal(details.bootStorage,undefined);
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.evaluate(id=>openDeviceModal(id),record.id);
+    await form.waitFor();
+    await form.locator('#device-form-tab-hardware').click();
+    assert.equal(await storage.locator('#device-storage-simple-capacity').inputValue(),'512');
+    await page.evaluate(()=>closeModal(true));
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  }
 }
 
 async function checkTabletHardware(session) {
@@ -1255,7 +1298,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices);
-if (require.main === module) run(checkDevices).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDevices).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;

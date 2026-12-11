@@ -408,14 +408,24 @@ For a PDU installed vertically, use its vertical 0U mounting option and record t
 
 ## Record Boot And Additional Storage
 
-On **Add Device** or **Edit Device**, open **Hardware**. Physical Servers and Workstation PCs share **Boot Storage** and **Additional Storage**. Laptops offer Boot Storage only; NAS and virtual machines retain their existing fields. Both sections are optional.
+On **Add Device** or **Edit Device**, open **Hardware**. Storage information is optional.
+
+### Ordinary Laptop And Workstation Storage
+
+Record the **Drive Type**, **Storage Capacity** and **Unit** if known. Leave unknown details blank. The recorded capacity is not multiplied by an assumed number of drives or treated as usable RAID capacity.
+
+For more detailed recording, open **Advanced Storage Configuration**. Existing advanced or multiple storage configurations are shown there automatically. The same recorded values are retained when switching between the ordinary and advanced controls.
+
+### Advanced Storage Configuration
+
+Physical Servers and Workstation PCs support **Boot Storage** and **Additional Storage**. Laptops support Boot Storage only. NAS and virtual machines retain their existing fields. On a Server, these sections appear directly; on a laptop or workstation, use Advanced Storage Configuration.
 
 - **Boot Storage:** select **Record Boot Storage** and enter the information you know. Choose **Configuration Method**: Not Recorded, No RAID, Hardware RAID (0 or 1), ZFS (Single or Mirror, with a pool name), or Other. Enter the capacity and unit as labelled. On a Server or Workstation, choose **Use An Existing ZFS Pool** in the same dropdown to select a recorded pool instead of entering separate drive details. The pool and its VDEVs are recorded once in Additional Storage.
 - **Additional Storage:** choose the new storage configuration and select **Add Storage**. Record a name if useful, drive type/count and the recorded storage size and unit. Hardware RAID offers 0, 1, 5, 6, 10, 50 and 60. For ZFS, name the pool and record one or more VDEVs, their layout, drive count, capacity per drive, unit and drive type. Use **Add VDEV** for further VDEVs. A boot-linked pool cannot be removed until its boot reference is changed or removed.
 
 Existing general Server and Workstation storage appears in Additional Storage; existing laptop storage appears under Boot Storage with its original recorded size, not a guessed per-drive capacity. Old numbered RAID values appear as Hardware RAID. An independent boot configuration with no recorded RAID technology remains Not Recorded for the method, retaining the original configuration. Existing ZFS pool records and identities are retained. Sizes are recorded as entered; the application does not calculate raw or usable capacity or add configurations together. No storage records are converted just by opening a form or saving an unrelated edit.
 
-Each pool, VDEV and ordinary storage block has its own controls. Follow the headings to identify the block before selecting **Remove Pool**, **Remove VDEV** or **Remove Storage**. Use **New Storage Configuration** below the existing blocks to begin another configuration. The layout does not change the fields, boot-pool link or recorded capacities. Laptop boot-only controls are unchanged.
+Each pool, VDEV and ordinary storage block has its own controls. Follow the headings to identify the block before selecting **Remove Pool**, **Remove VDEV** or **Remove Storage**. Use **New Storage Configuration** below the existing blocks to begin another configuration. The layout does not change the advanced fields, boot-pool link or recorded capacities. Laptop advanced storage remains boot-only.
 
 ![Additional Storage showing the Pool Name field for Fictional Data Pool and the separate Remove Pool button below it.](../../../development-handovers/evidence/device-editor-storage-software/after-storage-actions-light-1440.png)
 

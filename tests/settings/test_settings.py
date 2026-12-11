@@ -104,6 +104,7 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
         self.assertEqual(reconstruct_inventory(self.database)['subnets'], [])
         self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
+        self.assertEqual(reconstruct_inventory(self.database)['deviceLocations'], ['Unknown', 'Mobile Working'])
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
         self.assertEqual(session_account(self.database, self.token), self.owner)
         self.assertEqual(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()[:len(history)], history)
