@@ -700,3 +700,10 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
     padding-inline: 6px;
   }
 }
+
+/* Proposal only: let Device Inventory result actions wrap on narrow screens. */
+@media (max-width: 360px) {
+  #main-content [data-device-panel="inventory"] .device-results-head > .result-actions {
+    flex-wrap: wrap;
+  }
+}

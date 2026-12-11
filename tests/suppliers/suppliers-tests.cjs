@@ -96,8 +96,13 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => {activeDeviceDetailsTab = 'inventory'; switchTab('devices');});
   const selected = page.getByRole('checkbox', {name: 'Select Fictional Purchasing Laptop', exact: true});
+  await page.setViewportSize({width:320,height:844});
+  const assign=page.getByRole('button',{name:'Assign Supplier',exact:true});
+  assert.ok(await assign.isDisabled());
   await selected.check();
-  await page.getByRole('button', {name: 'Assign Supplier', exact: true}).click();
+  assert.ok(await assign.isEnabled());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await assign.click();
   await dialog.getByRole('combobox', {name: 'Supplier'}).fill('Fictional');
   await dialog.getByRole('option', {name, exact: true}).click();
   const assigned = page.waitForResponse(r => r.url() === address + '/api/suppliers/assign/devices' && r.request().method() === 'POST');
@@ -107,6 +112,7 @@ async function checkSuppliers({page, context, address}) {
   assert.equal((await result.json()).updated, 1);
   const inventory = await (await context.request.get(address + '/api/inventory/state')).json();
   assert.equal(inventory.deviceSuppliers[deviceId].id, supplier.id);
+  await page.setViewportSize({width:1440,height:950});
   await page.evaluate(()=>switchTab('suppliers'));
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   await page.locator('#supplier-name').fill('Fictional Contacts Supplier');

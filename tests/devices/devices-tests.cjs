@@ -248,6 +248,37 @@ async function checkInventoryAndDuplication({page}) {
   assert.deepEqual(await names.allTextContents(), ['Storage-01']);
   await inventory.locator('[data-action="clear-device-filters"]').click();
   await inventory.locator('#device-type-filter').selectOption('Server - Physical');
+  // The result actions must fit without hiding the independently scrollable inventory table.
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const geometry=await inventory.locator('.device-results-head > .result-actions').evaluate(el=>{
+        const bounds=el.getBoundingClientRect(),table=el.closest('[data-device-panel="inventory"]').querySelector('.device-table-scroll');
+        return {documentWidth:document.documentElement.scrollWidth,viewport:innerWidth,
+          fits:[...el.children].every(child=>{const b=child.getBoundingClientRect();return b.left>=bounds.left-1&&b.right<=bounds.right+1&&b.right<=innerWidth+1;}),
+          tableWidth:table.clientWidth,tableScrollWidth:table.scrollWidth,wrap:getComputedStyle(el).flexWrap};
+      });
+      const diagnostic=JSON.stringify({width,theme,geometry});
+      assert.ok(geometry.documentWidth<=width+1&&geometry.fits,diagnostic);
+      assert.equal(geometry.wrap,width<=360?'wrap':'nowrap',diagnostic);
+      if(width===320)assert.ok(geometry.tableScrollWidth>geometry.tableWidth,diagnostic);
+      assert.ok(await inventory.locator('#assign-device-supplier').isDisabled());
+      if(width===320){
+        await inventory.locator('#device-sort').selectOption('name-asc');
+        assert.deepEqual(await names.allTextContents(),['Hypervisor-01','Legacy-Test-01']);
+        await inventory.locator('#device-sort').selectOption('name-desc');
+        assert.deepEqual(await names.allTextContents(),['Legacy-Test-01','Hypervisor-01']);
+        await names.first().click();
+        await page.getByRole('tablist',{name:'Device detail sections'}).waitFor();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        await page.getByRole('button',{name:'Close device details',exact:true}).click();
+        await page.locator('#modal-container').waitFor({state:'hidden'});
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
   await inventory.locator('#device-sort').selectOption('name-asc');
   assert.deepEqual(await names.allTextContents(), ['Hypervisor-01', 'Legacy-Test-01']);
   await inventory.locator('#device-sort').selectOption('name-desc');
