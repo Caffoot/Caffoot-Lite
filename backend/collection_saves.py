@@ -1,6 +1,6 @@
 """Transactional inventory collection changes for published IPAM and Racks workflows."""
 import json
-from .audit_events import attribute_event, safe_inventory_differences, audit_subject
+from .audit_events import attribute_event, safe_inventory_differences, audit_subject, record_actor_event
 import time
 from datetime import datetime, timezone
 
@@ -8,7 +8,9 @@ from .application_integrity import validate_live_application_state as validate_d
 from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
 from .ipam_validation import live_ip_belongs_to_subnet as ip_belongs_to_subnet
-from .batch1_storage import active_records, preserve_fields
+from .batch1_storage import active_records, preserve_fields, write_batch1
+from .network_services import stage_subnet_services
+from .honeypots import require_honeypot_release
 from .network_interfaces import canonical_ip, owning_addresses
 from .subnet_validation import validate_subnet_mutation, effective_pool, require_gateway_review
 from .dhcp_claims import apply_pool_review, persist_pool_claims, RESERVATION
@@ -51,9 +53,16 @@ def require_ipam_vlan_match(vlans, expected):
                               sorted(expected, key=lambda vlan: vlan["id"]))
 
 
+def persist_subnet_services(connection, account_id, identity, name, services):
+    write_batch1(connection, 'subnets', identity, services)
+    record_actor_event(connection, account_id, kind='IPAM', action='Updated',
+                       label=name, reason='Network service documentation saved',
+                       fields=['DHCP and DNS servers'], subject=('Subnet', identity, name))
+
+
 def change_inventory_record(connection, account_id, collection, record_id, record,
                             expected_location=UNCHANGED_LOCATION, new_location=None, *,
-                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None):
+                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None):
     """Create, update or delete one source-shaped record without replacing other inventory."""
     section = SECTIONS.get(collection)
     if section is None or not can_access(connection, account_id, section, edit=True):
@@ -112,6 +121,11 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
             state[collection] = [record if item["id"] == record_id else item
                                  for item in records]
         device_updates, allocation_updates = [], []
+        services = None
+        if service_edit is not None:
+            if collection != 'subnets':
+                raise ValueError('Network services apply to subnets')
+            services = stage_subnet_services(connection, account_id, state, record, record_id, service_edit)
         if collection == "subnets":
             require_gateway_review(existing, record, gateway_review)
             if effective_pool(existing) != effective_pool(record):
@@ -181,13 +195,15 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
                 "INSERT INTO inventory_change_history(record_json) VALUES(?)",
                 (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
             )
+        if services is not None:
+            persist_subnet_services(connection, account_id, record_id, (record or existing)['name'], services)
         connection.commit()
     except BaseException:
         connection.rollback()
         raise
 
 
-def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expected_vlans, pool_reviews=None, gateway_reviews=None):
+def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expected_vlans, pool_reviews=None, gateway_reviews=None, service_edits=None):
     """Save the published subnet form's linked subnet/VLAN edits as one transaction."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
@@ -227,6 +243,18 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 state[collection] = [record if item["id"] == identifier else item
                                      for item in records]
             operations.append((collection, identifier, record, existing))
+
+        services = {}
+        if service_edits is not None:
+            if not isinstance(service_edits, dict) or set(service_edits) - {
+                    identifier for collection, identifier, _, _ in operations if collection == 'subnets'}:
+                raise ValueError('Invalid network service edits')
+            for collection, identifier, record, existing in operations:
+                if collection == 'subnets' and identifier in service_edits:
+                    updated = stage_subnet_services(connection, account_id, state, record, identifier,
+                                                   service_edits[identifier])
+                    if updated is not None:
+                        services[identifier] = ((record or existing)['name'], updated)
 
         pool_reviews = pool_reviews or {}
         if not isinstance(pool_reviews,dict):
@@ -358,6 +386,8 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 "INSERT INTO inventory_change_history(record_json) VALUES(?)",
                 (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
             )
+        for identity, (name, rows) in services.items():
+            persist_subnet_services(connection, account_id, identity, name, rows)
         connection.commit()
     except BaseException:
         connection.rollback()
@@ -455,6 +485,7 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             device["previousPrimaryIp"] = device["primaryIp"]
             device["primaryIp"] = ""
         for ip in ips:
+            require_honeypot_release(state, ip)
             del state["ipAllocations"][ip]
         state["subnets"] = [s for s in state["subnets"] if s["id"] != subnet_id]
         if linked:

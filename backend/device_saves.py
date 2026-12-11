@@ -8,6 +8,7 @@ from .batch1_storage import active_records, preserve_device_collisions, write_ba
 from .interface_address_saves import (change_address_ownership, prepare_interface_save,
                                       persist_interface_allocations)
 from .virtual_drives import preserve_virtual_disk_history, stage_virtual_drives, persist_virtual_drives
+from .honeypots import require_honeypot_release, stage_device_designations
 from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
@@ -264,7 +265,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None):
+                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -374,6 +375,10 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         allocations = candidate["ipAllocations"]
         before_allocations = json.loads(json.dumps(allocations))
         if advanced is None:
+            if old_ip != new_ip:
+                for ip in (old_ip, new_ip):
+                    if ip:
+                        require_honeypot_release(candidate, ip)
             _check_primary_ip_claim(allocations, new_ip, device_id, old_ip)
             if old_ip and old_ip != new_ip:
                 old_allocation = allocations.get(old_ip)
@@ -407,6 +412,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 else:
                     allocation.pop(STATIC_CONFIRMATION, None)
                 allocation["hostname"] = record["name"]
+        designations = stage_device_designations(connection, account_id, candidate, record, honeypot_edits, section)
         validate_normalisation_devices(candidate)
         errors = validate_detached_application_state(candidate)
         if errors:
@@ -436,6 +442,10 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                     )
         if drives is not None:
             changes.append(persist_virtual_drives(connection, record, drives))
+        if designations is not None:
+            write_batch1(connection, 'devices', device_id, designations)
+            changes.append({"action": "Updated", "kind": "Device", "label": record["name"][:100],
+                            **audit_subject("Device", device_id, record["name"]), "fields": ["Honeypot"]})
         if previous != record:
             fields = [key for key in dict.fromkeys((*previous, *record))
                       if key != "id" and previous.get(key) != record.get(key)]
@@ -527,6 +537,7 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     candidate["devices"].append(record)
     new_ip = record.get("primaryIp")
     if advanced is None and new_ip and not is_basic_address(record):
+        require_honeypot_release(candidate, new_ip)
         _check_primary_ip_claim(candidate["ipAllocations"], new_ip, record["id"])
         allocation = candidate["ipAllocations"].get(new_ip)
         if allocation is None:
@@ -732,6 +743,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
             if not feature_enabled(connection, "IPAM"):
                 raise PermissionError("Cannot remove a hidden IPAM relationship")
             before = dict(allocation)
+            require_honeypot_release(candidate, ip)
             if allocation.get("deviceId") == device_id:
                 allocation["deviceId"] = ""
                 allocation["status"] = "Available"

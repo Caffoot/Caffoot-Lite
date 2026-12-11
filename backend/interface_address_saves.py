@@ -4,6 +4,7 @@ import copy
 from .batch1_storage import active_records, write_batch1
 from .dhcp_claims import STATIC_CONFIRMATION, RESERVATION, expected_status, pool_networks, require_address_review
 from .ipam_validation import live_ip_belongs_to_subnet
+from .honeypots import require_honeypot_release
 from .network_interfaces import (NETWORK_FIELDS, ROUTING_TYPES, SUMMARY_FIELDS, address_summary,
                                  canonical_ip, derive_primary, effective_addresses, validate_interface_input)
 from .permissions import can_access, feature_enabled
@@ -48,9 +49,17 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
             def unmanaged(active):
                 return [(row['id'], a) for row in active['networkInterfaces']
                         for a in row['addresses'] if a['mode'] != 'managed']
-            if unmanaged(new) != unmanaged(old):
+            unmanaged_ids = {row['id'] for _, row in unmanaged(old)}
+            changes_unmanaged_primary = (new.get('primaryAddressId') != old.get('primaryAddressId')
+                                         and bool({new.get('primaryAddressId'), old.get('primaryAddressId')} & unmanaged_ids))
+            if unmanaged(new) != unmanaged(old) or changes_unmanaged_primary:
                 raise PermissionError('Devices edit permission required for non-managed addresses')
-    devices[record['id']] = new
+        if new.get('networkInterfaces') == [] and not new.get('portGroups') and not new.get('wanConnections'):
+            new.pop('networkInterfaces')
+    if new:
+        devices[record['id']] = new
+    else:
+        devices.pop(record['id'], None)
     record = derive_primary(record, new)
     new_addresses = effective_addresses(record, state)
     if 'networkInterfaces' not in old and previous:
@@ -125,6 +134,8 @@ def change_address_ownership(connection, actor, state, record, old, new, reviews
         if old_managed and (not allocation or allocation.get('deviceId') != record['id']
                             or old_binding.get('addressId') != older.get('id')):
             raise ValueError('Address ownership changed. Refresh and review the Device.')
+        if old_managed != new_managed:
+            require_honeypot_release(state, ip)
         if not old_managed and new_managed:
             from .device_saves import _check_primary_ip_claim
             _check_primary_ip_claim(allocations, ip, record['id'])

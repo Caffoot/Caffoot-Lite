@@ -1610,7 +1610,7 @@ class Handler(BaseHTTPRequestHandler):
                         expected |= {"expectedRecord"}
                         if payload["collection"] == "subnets":
                             expected |= {"expectedVlans"}
-                    if set(payload) - ({"poolReview", "gatewayReview"} if payload.get("collection") == "subnets" else set()) != expected and not rack_location_review:
+                    if set(payload) - ({"poolReview", "gatewayReview", "serviceEdit"} if payload.get("collection") == "subnets" else set()) != expected and not rack_location_review:
                         raise ValueError("Invalid inventory request")
                     if rack_location_review and (not isinstance(payload["expectedLocation"], str) or
                                                  type(payload["newLocation"]) is not bool):
@@ -1622,16 +1622,19 @@ class Handler(BaseHTTPRequestHandler):
                            if rack_location_review else {}),
                         expected_record=payload.get("expectedRecord"), expected_vlans=payload.get("expectedVlans"),
                         pool_review=payload.get("poolReview"), gateway_review=payload.get("gatewayReview"),
+                        service_edit=payload.get("serviceEdit"),
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
                     expected = ({"ip", "record"} if self.path.endswith("/save") else {"ip"})
-                    if set(payload) not in (expected,expected | {"expected","confirmation"}):
+                    optional = {"expected", "confirmation"} if "honeypot" not in payload else {"expected", "honeypot"}
+                    if set(payload) not in (expected, expected | optional):
                         raise ValueError("Invalid IPAM request")
                     change_independent_allocation(
                         connection, actor, payload["ip"],
                         payload["record"] if self.path.endswith("/save") else None,
-                        expected=payload.get("expected"),confirmation=payload.get("confirmation"),
+                        expected=payload.get("expected"), confirmation=payload.get("confirmation"),
+                        designation=payload.get("honeypot"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/delete":
@@ -1660,10 +1663,11 @@ class Handler(BaseHTTPRequestHandler):
                                          expected=payload["expected"], expected_members=payload["expectedMembers"])
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/save":
-                    if set(payload) - {"poolReviews", "gatewayReviews"} != {"changes", "expectedVlans"}:
+                    if set(payload) - {"poolReviews", "gatewayReviews", "serviceEdits"} != {"changes", "expectedVlans"}:
                         raise ValueError("Invalid subnet save request")
                     change_ipam_subnet_and_vlan_records(
                         connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"), gateway_reviews=payload.get("gatewayReviews"),
+                        service_edits=payload.get("serviceEdits"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/allocation/bulk":
@@ -1692,7 +1696,7 @@ class Handler(BaseHTTPRequestHandler):
                                                         virtual_drives=payload.get("virtualDrives"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits"}:
                         raise ValueError("Invalid device save request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
                         raise ValueError('Virtual Drives must be a list')
@@ -1701,7 +1705,7 @@ class Handler(BaseHTTPRequestHandler):
                         payload["record"], payload.get("section", "Devices"),
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
                         lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"),
-                                                        virtual_drives=payload.get("virtualDrives"))}
+                        virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")

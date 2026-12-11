@@ -1,6 +1,7 @@
 """Keep feature-only collections out of other sections' API responses."""
 from .batch1_storage import batch1_installed, read_batch1
 from .network_interfaces import canonical_ip, ipv6_network
+from .network_services import projected_services
 import ipaddress
 
 from .equipment_lifecycle import device_type_availability, project_device_lifecycle
@@ -47,6 +48,13 @@ def project_inventory_response(connection, account_id, result):
     if batch1_installed(connection):
         active = {key: read_batch1(connection, key) for key in ('devices', 'ipAllocations', 'subnets')
                   if key in result}
+        if not sections['Devices']:
+            if 'subnets' in active:
+                active['subnets'] = {key: projected_services(rows, devices_visible=False)
+                                     for key, rows in active['subnets'].items()}
+            if 'ipAllocations' in active:
+                active['ipAllocations'] = {key: {'honeypot': True} for key, details in active['ipAllocations'].items()
+                                           if details.get('honeypot') is True}
         if active:
             result['batch1'] = active
     if sections['Devices'] and sections['IPAM'] and 'devices' in result and 'subnets' in result:

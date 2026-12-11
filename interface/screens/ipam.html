@@ -97,13 +97,13 @@
 
 <!-- interface-template:ipam/ipam-overview-cards-1 --><button type="button" class="ipam-address-card {{slot:0}}"
                         data-action="open-ip" data-ip="{{slot:1}}" aria-label="View {{slot:2}}, {{slot:3}}">
-                        <span class="ipam-card-top"><span class="address">{{slot:4}}</span><span class="status">{{slot:5}}</span></span>
+                        <span class="ipam-card-top"><span class="address">{{slot:4}}{{slot:9}}</span><span class="status">{{slot:5}}</span></span>
                         <span class="ipam-owner {{slot:8}}" title="{{slot:6}}">{{slot:7}}</span></button><!-- /interface-template -->
 
 <!-- interface-template:ipam/ip-list-html-1 -->
                         <button type="button" data-action="open-ip" data-ip="{{slot:0}}" aria-label="View {{slot:1}}, {{slot:2}}" class="ipam-address-card p-3 rounded-xl border {{slot:3}} cursor-pointer hover:shadow-md transition flex flex-col justify-between space-y-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
                             <div class="flex items-center justify-between">
-                                <span class="font-mono text-xs font-bold">{{slot:4}}</span>
+                                <span class="font-mono text-xs font-bold">{{slot:4}}{{slot:7}}</span>
                                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-800/80 shadow-xs">{{slot:5}}</span>
                             </div>
                             <div class="text-xs truncate">
@@ -124,12 +124,12 @@
         <div><dt>IP Address Block</dt><dd>{{slot:11}}</dd></div>
         <div><dt>Subnet Mask</dt><dd>{{slot:12}}</dd></div>
         <div class="col-span-full"><dt>Usable Range</dt><dd>{{slot:9}} – {{slot:10}}</dd></div>
-      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet Capacity &amp; Availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Static Address</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>
+      </dl></div><div class="ipam-util" id="ipam-util"><h3>Subnet Capacity &amp; Availability</h3><div class="ipam-util-numbers"><div><strong>{{slot:13}}</strong><small>Static Address</small></div><div><strong>{{slot:14}}</strong><small>Reserved</small></div><div><strong>{{slot:15}}</strong><small>Available</small></div>{{slot:30}}</div><div class="ipam-progress" role="progressbar" aria-label="Subnet utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:16}}"><span style="width:{{slot:17}}%"></span></div><p style="font-size:11px;margin:8px 0 0">{{slot:18}}% used · {{slot:19}} usable addresses</p>{{slot:20}}</div></div>{{slot:31}}
     </div>
     <div class="ipam-card">
       <div class="ipam-address-header"><div><h2>IP Address Allocations</h2><p class="ipam-subtitle" id="ipam-range-caption">Showing {{slot:21}} in {{slot:22}}</p></div><div class="ipam-range" id="ipam-ranges">{{slot:23}}</div></div>
       <div class="ipam-alloc-toolbar">
-        <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Static Address</span><span class="reserved">Reserved</span><span class="dhcp-pool">DHCP Pool</span><span class="dhcp-reservation">DHCP Reservation</span></div>
+        <div class="ipam-legend" aria-label="IP address status legend"><span class="available">Available</span><span class="assigned">Static Address</span><span class="reserved">Reserved</span><span class="dhcp-pool">DHCP Pool</span><span class="dhcp-reservation">DHCP Reservation</span>{{slot:32}}</div>
         <div class="ipam-alloc-controls"><label>Find An Address<input type="search" id="ipam-address-search" value="{{slot:24}}" autocomplete="off" placeholder="IP or device name"/></label><label>Allocation Status<select id="ipam-status-filter">{{slot:25}}</select></label></div>
       </div>
       <div class="ipam-address-grid" id="ipam-address-grid" aria-live="polite">{{slot:26}}</div>
@@ -418,6 +418,7 @@
                             <small id="sub-dhcp-hint" class="ipam-hint" aria-live="polite"></small>
                         </div>
                     </fieldset>
+                    <details class="wide" id="sub-network-services" data-network-only><summary>Network service documentation</summary><div data-service-lists></div></details>
                     <label class="ipam-field wide" for="sub-parent">Parent IP Address Block (Optional)
                         <select id="sub-parent">
                             <option value="">No IP Address Block</option>

@@ -13,6 +13,7 @@ from .ipam_validation import live_ip_belongs_to_subnet
 from .batch1_storage import active_records, write_batch1
 from .network_interfaces import canonical_ip, derive_primary, ROUTING_TYPES
 from .dhcp_claims import pool_networks, STATIC_CONFIRMATION
+from .honeypots import require_honeypot_release
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access
 from .sessions import session_account
@@ -64,6 +65,7 @@ def link_device_to_ipam(connection, account_id, session_token, payload):
         if (any(canonical_ip(s.get('gateway'), historical=True) == target for s in state['subnets'])
                 and device.get('type') not in ROUTING_TYPES):
             raise ValueError('This Device type cannot own a subnet gateway')
+        require_honeypot_release(state, ip)
         _check_primary_ip_claim(state['ipAllocations'], ip, device['id'])
         existing = state['ipAllocations'].get(ip)
         if existing and (existing.get('status') not in (None, '', 'Available')

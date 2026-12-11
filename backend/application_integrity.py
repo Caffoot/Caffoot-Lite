@@ -28,6 +28,10 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         from .interface_address_saves import validate_network_ownership
         errors.extend(validate_dhcp_pools(candidate))
         errors.extend(validate_network_ownership(candidate))
+        from .network_services import validate_service_relationships
+        from .honeypots import validate_device_designations
+        errors.extend(validate_service_relationships(candidate))
+        errors.extend(validate_device_designations(candidate))
     elif any("dhcpPool" in subnet for subnet in subnets) or any(
             "dhcpAssigned" in device or "dhcpSubnetId" in device or "dhcpReservation" in device for device in devices):
         errors.append("DHCP configuration is not supported in published v1.3.3 imports")

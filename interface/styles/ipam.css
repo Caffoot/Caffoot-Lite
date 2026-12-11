@@ -311,3 +311,19 @@ html.dark .ipam-address-card.dhcp-reservation,html.dark .ipam-legend .dhcp-reser
 
 /* System-generated address descriptions must remain readable on narrow cards. */
 .ipam-address-card .ipam-owner.ipam-owner-label{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+
+/* A designation is independent of allocation colours. */
+.ipam-honeypot-shield {
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-inline-start: 0.25em;
+    color: #6b21a8;
+    vertical-align: -0.05em;
+}
+.dark .ipam-honeypot-shield {
+    color: #e9d5ff;
+}
+.ipam-honeypot-legend {
+    white-space: nowrap;
+}
