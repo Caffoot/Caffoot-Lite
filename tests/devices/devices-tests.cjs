@@ -215,7 +215,25 @@ async function checkMountingDefaults({page}) {
 }
 
 // Check inventory figures, filtering and duplication using the existing six-Device fixture.
-async function checkInventoryAndDuplication({page}) {
+async function checkInventoryAndDuplication({page,context,address}) {
+  // Exercise the real optional supplier controls with their required feature enabled.
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const featureSettings=await context.request.get(address+'/api/settings/features');
+  assert.equal(featureSettings.status(),200,await featureSettings.text());
+  const original=(await featureSettings.json()).suppliers;
+  assert.equal(typeof original,'boolean');
+  const setSuppliers=async enabled=>{
+    const response=await context.request.post(address+'/api/settings/features',{
+      headers:{Origin:address,'X-CSRF-Token':session.csrf_token},
+      data:{feature:'suppliers',enabled,...(!enabled?{confirmDisable:true}:{})}
+    });
+    assert.equal(response.status(),200,await response.text());
+  };
+  if(!original){
+    await setSuppliers(true);
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+  }
   const before = await state(page);
   await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
   assert.ok(await page.getByRole('tablist', {name: 'Device Sections'}).isVisible());
@@ -299,6 +317,11 @@ async function checkInventoryAndDuplication({page}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).devices, before.devices);
+  if(!original){
+    await setSuppliers(false);
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+  }
 }
 
 // Shared storage controls preserve legacy values and detached draft changes.
