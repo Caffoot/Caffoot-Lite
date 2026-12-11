@@ -49,7 +49,7 @@ Display Name is optional. A new or changed value must follow the [reserved accou
 
 ## Correct A Problem
 
-Invalid fields become visible on **Personal Details** for correction. A rejected or failed save keeps the dialogue open, retains your draft and shows the error. Correct the details and select **Save Personal Details & Close Window** again when appropriate.
+Invalid fields become visible on **Personal Details** for correction, with a single message next to the relevant field. Record-wide conflicts and other failures appear once for the form. A rejected or failed save keeps the dialogue open and retains your draft. Correct the details and select **Save Personal Details & Close Window** again when appropriate.
 
 If another person saved newer details, the revision check rejects the stale draft rather than overwriting their work. Note the changes you need, close and discard the stale draft, reopen the account and review the latest values before applying them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](Staff-Members.md#edit-staff-and-shared-personal-details).
 

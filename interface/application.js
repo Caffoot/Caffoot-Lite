@@ -12837,6 +12837,52 @@ void (async () => {
     const layer=openRoleLayer('Review Access Change','Review what will change before confirming.','<div data-role-impact>'+renderRoleImpact(preview)+'</div>','<button type="button" class="btn" data-role-command="close">Cancel</button><button type="button" class="btn primary" data-role-command="confirm">Confirm Change</button>');
     layer.rolePreview=preview;
   }
+  // Display one validation message without replacing the existing submission or security checks.
+  function clearAccountFormFeedback(form){
+    const previous=form.accountFormFeedback;
+    if(!previous)return;
+    previous.message.remove();
+    for(const [field,invalid,description] of previous.attributes){
+      if(invalid===null)field.removeAttribute('aria-invalid');else field.setAttribute('aria-invalid',invalid);
+      if(description===null)field.removeAttribute('aria-describedby');else field.setAttribute('aria-describedby',description);
+    }
+    delete form.accountFormFeedback;
+  }
+  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null){
+    if(!form?.isConnected)return;
+    clearAccountFormFeedback(form);
+    if(wideFeedback)wideFeedback.textContent='';
+    const controls=fields.filter(field=>field&&!field.disabled&&field.getClientRects().length);
+    if(!controls.length&&wideFeedback){
+      wideFeedback.textContent=message;
+      wideFeedback.tabIndex=-1;
+      wideFeedback.focus();
+      return;
+    }
+    const hint=document.createElement('p');
+    hint.id=form.id+'-validation-error';hint.className='account-form-feedback';
+    hint.setAttribute('role','alert');hint.textContent=message;
+    const attributes=controls.map(field=>[field,field.getAttribute('aria-invalid'),field.getAttribute('aria-describedby')]);
+    for(const [field,,description] of attributes){
+      field.setAttribute('aria-invalid','true');
+      field.setAttribute('aria-describedby',[description,hint.id].filter(Boolean).join(' '));
+    }
+    const group=controls.length>1?controls[0].closest('.access-grid'):null;
+    if(group)group.after(hint);
+    else if(controls.length)controls[0].after(hint);
+    else {hint.classList.add('full');form.append(hint);hint.tabIndex=-1;}
+    form.accountFormFeedback={message:hint,attributes};
+    (controls[0]||hint).focus();
+  }
+  function roleFormFeedback(form,error){
+    const wide=form.closest('[data-role-layer]').querySelector('[data-role-feedback]');
+    let fields=[];
+    if(error.message==='A role name must contain 1 to 80 printable characters'||error.message==='UNIQUE constraint failed: roles.name')
+      fields=[form.elements.name];
+    else if(error.message==='Invalid role grants')fields=[...form.querySelectorAll('.access-grid select')];
+    else if(error.message==='Invalid role status')fields=[form.elements.enabled];
+    showAccountFormFeedback(form,error.message,fields,wide);
+  }
   function openRoleEditor(roleId){
     const role=roleCatalogue.find(entry=>entry.id===roleId);
     if(role?.roleKey==='staff_member')return;
@@ -12847,15 +12893,36 @@ void (async () => {
     layer.roleId=role?.id;layer.roleKey='custom_'+crypto.randomUUID().replaceAll('-','');
     layer.querySelector('#role-name').focus();
   }
+  document.addEventListener('invalid',event=>{
+    const form=event.target.form;
+    if(form?.id!=='role-definition-form')return;
+    event.preventDefault();
+    if(form.accountValidationPending)return;
+    form.accountValidationPending=true;
+    const field=event.target;
+    queueMicrotask(()=>{
+      delete form.accountValidationPending;
+      showAccountFormFeedback(form,field.validationMessage,[field],form.closest('[data-role-layer]')?.querySelector('[data-role-feedback]'));
+    });
+  },true);
+  function clearCorrectedAccountFormFeedback(event){
+    const field=event.target,form=field.form;
+    if(form?.accountFormFeedback?.attributes.some(([control])=>control===field)&&field.validity.valid)
+      clearAccountFormFeedback(form);
+  }
+  document.addEventListener('input',clearCorrectedAccountFormFeedback);
+  document.addEventListener('change',clearCorrectedAccountFormFeedback);
   document.addEventListener('submit',event=>{
     if(event.target.id!=='role-definition-form'||!sessionIsAdmin)return;
     event.preventDefault();event.stopImmediatePropagation();
     const layer=roleLayers.at(-1).layer,form=event.target,data=new FormData(form),grants={};
+    clearAccountFormFeedback(form);
+    layer.querySelector('[data-role-feedback]').textContent='';
     roleSections.forEach(section=>{if(data.get(section))grants[section]=data.get(section);});
     const action=layer.roleId?{type:'role.update',roleId:layer.roleId,name:String(data.get('name')).trim(),enabled:data.has('enabled'),grants}:{type:'role.create',roleKey:layer.roleKey,name:String(data.get('name')).trim(),grants};
     // The create contract starts enabled; status can be changed after its first confirmation.
     if(layer.roleId===undefined&&form.elements.enabled.checked===false){layer.querySelector('[data-role-feedback]').textContent='Create the role first, then disable it through a reviewed change.';return;}
-    void previewRoleAction(action).catch(error=>layer.querySelector('[data-role-feedback]').textContent=error.message);
+    void previewRoleAction(action).catch(error=>{if(form.isConnected)roleFormFeedback(form,error);});
   },true);
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-role-command]');if(!button||!sessionIsAdmin)return;
@@ -13059,12 +13126,15 @@ void (async () => {
     if(staffAccountEditor.savingProfile&&preserveProfile)return;
     const scroll=layer.querySelector('.users-modal-scroll')?.scrollTop||0;
     const profileForm=layer.querySelector('#user-editor-profile-form');
-    const draft=preserveProfile&&profileForm?{values:Object.fromEntries(new FormData(profileForm)),revision:profileForm.dataset.revision}:null;
+    const oldFeedback=profileForm?.querySelector('[data-profile-error]');
+    const draft=preserveProfile&&profileForm?{values:Object.fromEntries(new FormData(profileForm)),revision:profileForm.dataset.revision,
+      feedback:oldFeedback&&!oldFeedback.hidden?{message:oldFeedback.textContent,field:oldFeedback.dataset.profileErrorField}:null}:null;
     layer.innerHTML=renderUserWorkspace(user);
     if(draft){
       const form=layer.querySelector('#user-editor-profile-form');
       for(const [name,value] of Object.entries(draft.values))form.elements[name].value=value;
       form.dataset.revision=draft.revision;
+      if(draft.feedback)showUserProfileFeedback(form,draft.feedback.message,form.elements.namedItem(draft.feedback.field||''),false);
     }
     if(!preserveProfile||!staffAccountEditor.savedProfile){
       staffAccountEditor.savedProfile=Object.fromEntries(new FormData(layer.querySelector('#user-editor-profile-form')));
@@ -13111,7 +13181,13 @@ void (async () => {
     delete feedback.dataset.profileErrorField;
     feedback.hidden=true;feedback.textContent='';form.append(feedback);
   }
-  function showUserProfileFeedback(form,message,field=null){
+  function profileValidationField(form,message){
+    if(message===RESERVED_ACCOUNT_NAME_MESSAGE)return form.elements.namedItem('displayName');
+    if(message==='Enter a valid email address')return form.elements.namedItem('email');
+    const name=/^Invalid personal detail: (firstName|lastName|displayName|email)$/.exec(message)?.[1];
+    return name?form.elements.namedItem(name):null;
+  }
+  function showUserProfileFeedback(form,message,field=null,focus=true){
     clearUserProfileFeedback(form);
     const feedback=form.querySelector('[data-profile-error]');
     feedback.textContent=message;feedback.hidden=false;
@@ -13119,13 +13195,14 @@ void (async () => {
       feedback.id='user-editor-profile-error';feedback.dataset.profileErrorField=field.name;
       field.setAttribute('aria-invalid','true');
       field.setAttribute('aria-describedby',[(field.getAttribute('aria-describedby')||''),feedback.id].filter(Boolean).join(' '));
-      field.insertAdjacentElement('afterend',feedback);field.focus();
-    }else feedback.focus();
+      field.insertAdjacentElement('afterend',feedback);
+      if(focus)field.focus();
+    }else if(focus)feedback.focus();
   }
   document.addEventListener('input',event=>{
     const form=event.target.closest('#user-editor-profile-form');
     if(!form||!staffAccountEditor?.layer.contains(form))return;
-    if(form.querySelector('[data-profile-error]')?.dataset.profileErrorField===event.target.name)clearUserProfileFeedback(form);
+    if(form.querySelector('[data-profile-error]')?.dataset.profileErrorField===event.target.name&&event.target.validity.valid)clearUserProfileFeedback(form);
     syncUserWorkspaceCloseLabel();
   });
   function requestUserWorkspaceClose(){
@@ -13159,7 +13236,7 @@ void (async () => {
       if(staffAccountEditor===editor){
         selectAccountTab('personal');
         controls.forEach(([control,disabled])=>control.disabled=disabled);
-        showUserProfileFeedback(form,error.message,error.message===RESERVED_ACCOUNT_NAME_MESSAGE?form.elements.namedItem('displayName'):null);
+        showUserProfileFeedback(form,error.message,profileValidationField(form,error.message));
       }
       return;
     }finally{

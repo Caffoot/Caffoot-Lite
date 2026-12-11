@@ -114,6 +114,8 @@ Switching tabs retains personal details you have typed. Immediate account change
 
 Check **Feature Disabled** beside a section: configured rights remain subject to its organisation switch. **MFA Required · Setup Pending** means the person must enrol before normal sign-in. Your own administrator account retains its protected controls; use **My Account** for your own personal and security settings.
 
+Role editor validation identifies the affected name, status or grants when the existing server response identifies those fields. Correct the highlighted entry before requesting the review again. Record-wide conflicts remain separate from field errors; a rejected preview saves nothing.
+
 ### Save Personal Details
 
 1. Check the read-only username, then edit **First Name**, **Surname**, **Display Name** or **Email Address**. First name, surname and email are shared with the linked Staff Member; display name belongs to the account.

@@ -57,3 +57,6 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 #main-content .role-definition-editor .users-management-modal .modal{width:min(1030px,100%)}
 #user-editor-profile-form [data-profile-error]{color:var(--theme-danger-text,#a52626);font-weight:650}
 #user-editor-profile-form [aria-invalid="true"]{outline:2px solid var(--theme-danger-text,#a52626);outline-offset:1px}
+
+.account-form-feedback{color:var(--theme-danger-text,#a52626);font-size:12px;line-height:1.5;font-weight:650;overflow-wrap:anywhere}
+[data-role-layer] [aria-invalid="true"]{outline:2px solid var(--theme-danger-text,#a52626);outline-offset:1px}
