@@ -262,6 +262,7 @@ const defaultData = {
             return {oldIp,newIp,expectedOld:old,expectedNew:next,confirmed:true,staticAcknowledged:poolStatic,claimReservation:standalone};
         }
         function recordedPrimaryIp(device, fallback='') {
+            if (!device.primaryIp && recordedNetwork(device.id).networkInterfaces?.some(row => row.dhcpAssigned)) return 'DHCP Assigned';
             return device.dhcpAssigned===true?'DHCP Assigned':device.dhcpReservation===true?(device.primaryIp+' · DHCP Reservation'):device.primaryIp||fallback;
         }
 
@@ -272,13 +273,50 @@ function hierarchyIpNumber(ip) {
   return parts.reduce((n,p)=>n*256+Number(p),0);
 }
 function hierarchyIpString(n) { return [24,16,8,0].map(k=>Math.floor(n/2**k)%256).join('.'); }
+function parseIpv6Address(value) {
+  if (typeof value !== 'string' || !/^[0-9a-f:]+$/i.test(value) || !value.includes(':')) return null;
+  const halves = value.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves[1] ? halves[1].split(':') : [];
+  const zeroes = 8 - left.length - right.length;
+  if ((halves.length === 1 ? zeroes !== 0 : zeroes < 1) ||
+      [...left,...right].some(part => !/^[0-9a-f]{1,4}$/i.test(part))) return null;
+  return [...left,...Array(zeroes).fill('0'),...right].reduce((value,part) => (value << 16n) + BigInt('0x'+part), 0n);
+}
+
+function formatIpv6Address(value) {
+  const segments = Array.from({length:8}, (_,i) => ((value >> BigInt((7-i)*16)) & 65535n).toString(16));
+  let bestStart = -1, bestSize = 1;
+  for (let i = 0; i < segments.length;) {
+    if (segments[i] !== '0') { i++; continue; }
+    const start = i;
+    while (segments[i] === '0') i++;
+    if (i-start > bestSize) { bestStart = start; bestSize = i-start; }
+  }
+  return bestStart < 0 ? segments.join(':')
+    : segments.slice(0,bestStart).join(':')+'::'+segments.slice(bestStart+bestSize).join(':');
+}
+
+function parseIpv6Cidr(value) {
+  const match = /^([^/]+)\/([0-9]{1,3})$/.exec(String(value));
+  if (!match) return null;
+  const address = parseIpv6Address(match[1]), prefix = Number(match[2]);
+  if (address === null || prefix > 128 ||
+      !((prefix >= 3 && address >> 125n === 1n) || (prefix >= 7 && address >> 121n === 126n))) return null;
+  const size = 1n << BigInt(128-prefix);
+  const start = address / size * size;
+  return {family:6,prefix,start,end:start+size-1n,size,aligned:address===start,canonical:formatIpv6Address(start)+'/'+prefix};
+}
+
 function hierarchyParseCidr(value,{minPrefix=0,maxPrefix=32}={}) {
+  if (String(value).includes(':')) return parseIpv6Cidr(value);
   const m=/^([^/]+)\/(\d{1,2})$/.exec(String(value));
   if(!m) return null;
   const raw=hierarchyIpNumber(m[1]),prefix=Number(m[2]);
   if(raw===null||prefix<minPrefix||prefix>maxPrefix) return null;
   const size=2**(32-prefix),start=Math.floor(raw/size)*size;
-  return {prefix,start,end:start+size-1,size,aligned:raw===start,canonical:hierarchyIpString(start)+'/'+prefix};
+  return {family:4,prefix,start,end:start+size-1,size,aligned:raw===start,canonical:hierarchyIpString(start)+'/'+prefix};
 }
 function hierarchyValidate(subnets) {
   const errors=[];
@@ -309,7 +347,7 @@ function hierarchyValidate(subnets) {
     if(!p) {errors.push('Missing parent '+parentId+' for '+s.id);continue;}
     if(p.kind!=='container') errors.push('Parent must be a container: '+parentId);
     const child=ranges.get(s.id),parent=ranges.get(parentId);
-    if(parent&&!(parent.start<=child.start&&child.end<=parent.end&&child.size<parent.size))
+    if(parent&&!(parent.family===child.family&&parent.start<=child.start&&child.end<=parent.end&&child.size<parent.size))
       errors.push('Child '+s.id+' is not strictly inside parent '+parentId);
     const seen=new Set([s.id]);
     let cursor=p;
@@ -338,7 +376,7 @@ function hierarchyValidate(subnets) {
     const a=subnets[i],b=subnets[j];
     if(!a||!b||typeof a!=='object'||typeof b!=='object'||a.id===b.id) continue;
     const x=ranges.get(a.id),y=ranges.get(b.id);
-    if(x&&y&&x.start<=y.end&&y.start<=x.end&&!ancestor(a.id,b.id)&&!ancestor(b.id,a.id)&&
+    if(x&&y&&x.family===y.family&&x.start<=y.end&&y.start<=x.end&&!ancestor(a.id,b.id)&&!ancestor(b.id,a.id)&&
        !independentNetworkInsideBlock(a,b,x,y)&&!independentNetworkInsideBlock(b,a,y,x))
       errors.push('Overlapping unrelated subnets: '+a.cidr+' and '+b.cidr);
   }
@@ -357,19 +395,19 @@ function hierarchyValidateTypes(subnets) {
     const range=hierarchyParseCidr(s.cidr);
     if(!range||!range.aligned) {errors.push('Invalid subnet CIDR: '+String(s.cidr));continue;}
     if(kind==='network') {
-      if(range.prefix>30||range.prefix<1) errors.push('Network requires a /1–/30 CIDR: '+s.cidr);
+      if(range.family===4&&(range.prefix>30||range.prefix<1)) errors.push('Network requires a /1–/30 CIDR: '+s.cidr);
       const vlan=Number(s.vlan);
       if(s.vlan!==null&&s.vlan!==undefined&&s.vlan!==''&&(!Number.isInteger(vlan)||vlan<1||vlan>4094))
         errors.push('Network requires VLAN 1–4094: '+String(s.id));
-      const gateway=hierarchyIpNumber(s.gateway), state=effectiveGatewayState(s);
+      const gateway=range.family===6?parseIpv6Address(s.gateway):hierarchyIpNumber(s.gateway), state=effectiveGatewayState(s);
       if(!['configured','none','unknown'].includes(state))errors.push('Select Gateway Configured, No Gateway or Not Yet Known: '+String(s.id));
-      else if(state==='configured'&&(gateway===null||gateway<=range.start||gateway>=range.end))errors.push('Enter a usable gateway within '+s.cidr+': '+String(s.id));
+      else if(state==='configured'&&(gateway===null||(range.family===6?gateway<range.start||gateway>range.end:gateway<=range.start||gateway>=range.end)))errors.push('Enter a usable gateway within '+s.cidr+': '+String(s.id));
       else if(state!=='configured'&&Object.hasOwn(s,'gatewayState')&&Object.hasOwn(s,'gateway'))errors.push('Omit Gateway IP when no gateway is configured: '+String(s.id));
       else if(state!=='configured'&&!Object.hasOwn(s,'gatewayState')&&s.purpose!=='VPN')errors.push('Network requires a usable gateway: '+String(s.id));
       if('purpose' in s&&!['LAN','Management','VPN'].includes(s.purpose))errors.push('Select LAN, Management or VPN purpose: '+String(s.id));
     } else {
       if(Object.hasOwn(s,'gatewayState'))errors.push('Gateway state applies only to addressable networks: '+String(s.id));
-      if(kind==='loopback'&&range.prefix!==32) errors.push('Loopback requires /32: '+String(s.id));
+      if(kind==='loopback'&&range.prefix!==(range.family===6?128:32)) errors.push('Invalid loopback prefix: '+String(s.id));
       if(s.gateway!==undefined&&s.gateway!==null&&s.gateway!=='')
         errors.push(kind+' must not have a gateway: '+String(s.id));
       if(s.vlan!==undefined&&s.vlan!==null&&s.vlan!=='')
@@ -1333,7 +1371,19 @@ function hierarchyValidateTypes(subnets) {
 
         function findDeviceUsingIp(ip, excludeDeviceId = null) {
             if (!ip) return null;
-            return appState.devices.find(d => d.primaryIp === ip && d.id !== excludeDeviceId) || null;
+            return appState.devices.find(d => d.id !== excludeDeviceId && deviceOwnsAddress(d,ip)) || null;
+        }
+
+        function deviceAddressRows(device) {
+            const active = recordedNetwork(device.id);
+            if (active.networkInterfaces) return active.networkInterfaces.flatMap(row => row.addresses);
+            if (!device.primaryIp) return [];
+            return [{address:device.primaryIp,mode:device.primaryIpMode || 'managed',
+                reservation:device.dhcpReservation?'dhcp':device.ipReserved?'reserved':''}];
+        }
+
+        function deviceOwnsAddress(device, ip) {
+            return !!ip && deviceAddressRows(device).some(row => row.address === ip && ['managed','basic'].includes(row.mode));
         }
 
         function setDevicePrimaryIp(device, newIp) {
@@ -1977,16 +2027,24 @@ function hierarchyValidateTypes(subnets) {
         function planDeviceIpAllocationIntegrityRepairs(state=appState) {
             const fixes=[], blocked=[];
             const owners=new Map();
-            for(const d of state.devices) if(d.primaryIp&&d.primaryIpMode!=='basic') {
-                if(!owners.has(d.primaryIp)) owners.set(d.primaryIp,[]);
-                owners.get(d.primaryIp).push(d);
+            for(const device of state.devices) for(const row of deviceAddressRows(device)) {
+                if (!['managed','basic'].includes(row.mode)) continue;
+                const numeric = hierarchyIpNumber(row.address);
+                const canonical = numeric===null?row.address:hierarchyIpString(numeric);
+                if(!owners.has(canonical)) owners.set(canonical,[]);
+                owners.get(canonical).push({device,row});
             }
-            for(const [ip,devices] of owners) {
-                if(devices.length!==1) { blocked.push(`Duplicate primary IP ${ip}: manual resolution required.`); continue; }
-                const d=devices[0], existing=state.ipAllocations[ip];
-                if(d.dhcpReservation||existing?.status==='DHCP Reservation'||state.subnets.some(n=>isDhcpPoolAddress(n,ip)))continue;
+            for(const [canonical,devices] of owners) {
+                if(devices.length!==1) { blocked.push(`Duplicate IP ${canonical}: manual resolution required.`); continue; }
+                const {device:d,row}=devices[0], ip=row.address, existing=state.ipAllocations[ip];
+                if(row.mode!=='managed'||row.reservation==='dhcp'||existing?.status==='DHCP Reservation'||state.subnets.some(n=>isDhcpPoolAddress(n,ip)))continue;
                 if(!state.subnets.some(n=>ipBelongsToSubnet(ip,n.cidr))) {
                     blocked.push(`${d.name}: ${ip} has no matching subnet.`); continue;
+                }
+                const linkedAddressId = batch1Inventory.ipAllocations?.[ip]?.addressId;
+                if (Object.keys(state.ipAllocations).some(key => key !== ip && hierarchyIpNumber(key) !== null &&
+                        hierarchyIpNumber(key) === hierarchyIpNumber(ip)) || linkedAddressId && linkedAddressId !== row.id) {
+                    blocked.push(`${ip} has conflicting address identities. Review manually.`); continue;
                 }
                 if(existing?.deviceId && existing.deviceId!==d.id) {
                     blocked.push(`${ip} belongs to another IPAM record (${existing.deviceId}). Review manually.`); continue;
@@ -1994,14 +2052,14 @@ function hierarchyValidateTypes(subnets) {
                 if(existing && !existing.deviceId && existing.status && existing.status!=='Available') {
                     blocked.push(`${ip} is ${existing.status} without a matching owner. Review manually.`); continue;
                 }
-                const expected={status:d.ipReserved?'Reserved':'Assigned',deviceId:d.id,hostname:d.name||''};
-                if(!existing || Object.entries(expected).some(([k,v])=>existing[k]!==v)) {
+                const expected={status:row.reservation==='reserved'?'Reserved':'Assigned',deviceId:d.id,hostname:d.name||''};
+                if(!existing || row.id!==linkedAddressId || Object.entries(expected).some(([k,v])=>existing[k]!==v)) {
                     fixes.push({ip,deviceId:d.id,name:d.name,expected,
                         reason:existing?'Synchronise device-owned IPAM fields':'Create missing device IPAM allocation'});
                 }
             }
             for(const [ip,a] of Object.entries(state.ipAllocations)) {
-                if(a?.deviceId && !state.devices.some(d=>d.id===a.deviceId && d.primaryIp===ip))
+                if(a?.deviceId && !state.devices.some(d=>d.id===a.deviceId && deviceOwnsAddress(d,ip)))
                     blocked.push(`${ip} has a stale or orphaned IPAM link. Review manually.`);
                 if(a?.reservedForDeviceId && !state.devices.some(d=>d.id===a.reservedForDeviceId))
                     blocked.push(`${ip} has an orphaned reservation. Review manually.`);
@@ -3483,17 +3541,21 @@ function hierarchyValidateTypes(subnets) {
         // operate on the existing /24 IPAM address grid without
         // assuming that every stored subnet is a /24.
         function findSubnetUsingGatewayAddress(ip) {
-            return appState.subnets.find(s => s.kind !== 'container' && s.gateway === ip && isUsableHostAddressInSubnet(ip, s.cidr)) || null;
+            return appState.subnets.find(s => s.kind !== 'container' && s.gateway === ip && ipBelongsToSubnet(ip, s.cidr)) || null;
         }
 
         function calculateSubnetUtilisationSummary(subnet) {
             const range=parseSupportedIpv4Subnet(subnet?.cidr);
             if(!range) return {supported:false,cidr:subnet?.cidr||'',capacity:0,assigned:0,reserved:0,dhcp:0,available:0,next:null,utilisation:0,duplicates:[]};
             const owners=new Map();
-            const basicIps=new Set(appState.devices.filter(d=>d.primaryIpMode==='basic').map(d=>d.primaryIp));
-            for(const d of appState.devices) {
-                if(d.primaryIpMode==='basic'||!isUsableHostAddressInSubnet(d.primaryIp,subnet.cidr)) continue;
-                const arr=owners.get(d.primaryIp)||[];arr.push(d.name||d.id);owners.set(d.primaryIp,arr);
+            const basicIps=new Set();
+            for(const d of appState.devices) for(const row of deviceAddressRows(d)) {
+                if(!isUsableHostAddressInSubnet(row.address,subnet.cidr)) continue;
+                if(row.mode==='basic') basicIps.add(row.address);
+                if(row.mode!=='managed') continue;
+                const number = hierarchyIpNumber(row.address);
+                const address = hierarchyIpString(number);
+                const arr=owners.get(address)||[];arr.push(d.name||d.id);owners.set(address,arr);
             }
             const duplicates=[...owners].filter(([,a])=>a.length>1).map(([ip,owners])=>({ip,owners}));
             let assigned=0,reserved=0,dhcp=0,reservation=0,inPoolStatic=0,available=0,unknown=0,next=null;
@@ -3653,6 +3715,22 @@ function hierarchyValidateTypes(subnets) {
             });
         }
 
+        function renderIpv6RecordedAddresses(subnet, networks) {
+            selectedSubnetId = subnet.id;
+            const rows = Object.entries(appState.ipAllocations).filter(([ip]) => ipBelongsToSubnet(ip,subnet.cidr));
+            rows.sort(([left],[right]) => parseIpv6Address(left)<parseIpv6Address(right)?-1:1);
+            return '<section class="ipam-panel active ipam-addresses" data-ipam-panel="addresses" role="tabpanel">' +
+                '<label for="ipam-select-network">Subnet</label> <select id="ipam-select-network">' +
+                networks.map(net => '<option value="'+escapeHtml(net.id)+'"'+(net.id===subnet.id?' selected':'')+'>'+
+                    escapeHtml((net.name||net.id)+' · '+net.cidr)+'</option>').join('') + '</select>' +
+                '<h3>Recorded IPv6 addresses</h3><p>'+escapeHtml(subnet.cidr+' · '+gatewayStateLabel(subnet))+'</p>' +
+                (ipamPersistenceBridge?.canEdit() ? '<form data-form-action="record-ipv6"><label>IPv6 address <input name="ipv6" required></label> ' +
+                    '<button type="submit" class="btn btn-outline">Record address</button></form>' : '') +
+                (rows.length ? '<ul>'+rows.map(([ip,row]) => '<li><button type="button" class="btn btn-outline" data-action="open-ip" data-ip="'+
+                    escapeHtml(ip)+'">'+escapeHtml(ip)+'</button> '+escapeHtml(publicIpStatus(row.status))+' '+escapeHtml(row.hostname||'')+'</li>').join('')+
+                    '</ul>' : '<p>No addresses recorded in this IPv6 subnet.</p>')+'</section>';
+        }
+
         function renderIpamHTML() {
             if(activeIpamTab==='manage')return renderIpamManage();
             // IPAM Overview: inventory-wide, read-only totals.
@@ -3705,6 +3783,7 @@ function hierarchyValidateTypes(subnets) {
                 return renderInterfaceTemplate("ipam/render-ipam-html-4",[]);
             }
 
+            if (subnet?.cidr.includes(':')) return renderIpv6RecordedAddresses(subnet,availableNetworks);
             const activeNetwork = subnet;
             if (subnet?.kind === 'container' && !activeNetwork) {
                 if (activeIpamTab === 'manage') return renderSubnetHierarchyPreview();
@@ -3934,6 +4013,12 @@ function hierarchyValidateTypes(subnets) {
 
         // Suggest the first usable address when creating a subnet. Manual edits are respected.
         function subnetCidrFeedback(value) {
+            if (String(value).includes(':')) {
+                const subnet = parseIpv6Cidr(value.trim());
+                return subnet?.aligned
+                    ? {message:'Enter the recorded IPv6 gateway if configured.',invalid:false}
+                    : {message:'Enter an aligned IPv6 global or unique-local CIDR.',invalid:true};
+            }
             const cidr = String(value || '').trim();
             if (!cidr) return {message: 'Enter a network CIDR to suggest a gateway.', invalid: false};
             const parts = cidr.match(/^([^/]+)\/(\d{1,2})$/);
@@ -3973,7 +4058,7 @@ function hierarchyValidateTypes(subnets) {
         }
 
 function readSubnetDhcpPool() {
-    if(document.getElementById('sub-kind').value!=='network'||!document.getElementById('sub-dhcp-enabled').checked)return undefined;
+    if(document.getElementById('sub-kind').value!=='network'||document.getElementById('sub-cidr').value.includes(':')||!document.getElementById('sub-dhcp-enabled').checked)return undefined;
     const mode=document.querySelector('input[name="sub-dhcp-mode"]:checked')?.value;
     return mode==='all'?{mode:'all'}:{mode:'custom',from:document.getElementById('sub-dhcp-from').value.trim(),to:document.getElementById('sub-dhcp-to').value.trim()};
 }
@@ -3981,7 +4066,7 @@ function readSubnetDhcpPool() {
 function updateSubnetDhcpForm() {
     const enabled=document.getElementById('sub-dhcp-enabled');
     if(!enabled)return;
-    const network=document.getElementById('sub-kind').value==='network';
+    const network=document.getElementById('sub-kind').value==='network'&&!document.getElementById('sub-cidr').value.includes(':');
     const detailsOpen=document.getElementById('sub-optional-details')?.open!==false;
     enabled.disabled=!network||!detailsOpen;
     const visible=network&&enabled.checked;
@@ -4054,6 +4139,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
     document.getElementById('sub-optional-details').addEventListener('toggle',updateSubnetTypePreview);
     subnetTypeSelect.addEventListener('change', updateSubnetTypePreview);
     document.getElementById('sub-purpose').addEventListener('change',updateSubnetTypePreview);
+    document.getElementById('sub-cidr').addEventListener('input',updateSubnetDhcpForm);
     document.getElementById('sub-gateway-state').addEventListener('change',()=>{updateSubnetGatewayState();suggestSubnetGateway();updateSubnetDhcpForm();});
     updateSubnetTypePreview();
     if (!subnet && subnetTypeSelect.value === 'network') suggestSubnetGateway();
@@ -4099,13 +4185,14 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 closeModal(true);renderContent();return;
             }
             if (requestedKind === 'container') {
-                const cidr = document.getElementById('sub-cidr').value.trim();
+                let cidr = document.getElementById('sub-cidr').value.trim();
                 const name = document.getElementById('sub-name').value.trim();
                 const description = document.getElementById('sub-desc').value.trim();
                 const parentId = document.getElementById('sub-parent').value || null;
                 const range = hierarchyParseCidr(cidr);
                 if(!name){showSubnetFormError('Enter an IP Address Block name.','sub-name');return;}
-                if(!range||!range.aligned){showSubnetFormError('Enter a valid aligned CIDR, for example 10.0.0.0/16.','sub-cidr');return;}
+                if(!range||!range.aligned){showSubnetFormError('Enter a valid aligned CIDR, for example 10.0.0.0/16 or fd00::/48.','sub-cidr');return;}
+                if(range.family===6)cidr=range.canonical;
                 const previous = JSON.stringify(appState);
                 const previousSelection = selectedSubnetId;
                 const existing = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
@@ -4137,7 +4224,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 showSubnetFormError('This subnet type is not available yet.');
                 return;
             }
-            const cidr = document.getElementById('sub-cidr').value.trim();
+            let cidr = document.getElementById('sub-cidr').value.trim();
             const nameValue = document.getElementById('sub-name').value;
             const savedName = appState.subnets.find(subnet=>subnet.id===subnetId)?.name;
             const name = savedName&&nameValue===savedName?savedName:nameValue.trim();
@@ -4147,14 +4234,16 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const originalSubnet=appState.subnets.find(s=>s.id===subnetId);
             if(subnetNameConflicts({id:subnetId,name},originalSubnet)){showSubnetFormError('A subnet with this name already exists. Choose a unique subnet name.','sub-name');return;}
             const gatewayState=document.getElementById('sub-gateway-state').value;
-            const gateway = gatewayState==='configured'?document.getElementById('sub-gw').value.trim():'';
+            let gateway = gatewayState==='configured'?document.getElementById('sub-gw').value.trim():'';
             const networkGroupId=document.getElementById('sub-network-group').value;
             const description = document.getElementById('sub-desc').value.trim();
             const parentId = document.getElementById('sub-parent')?.value || null;
 
             if(!name){showSubnetFormError('Enter a subnet name.','sub-name');return;}
-            if (!isValidSupportedIpv4Subnet(cidr)) {
-                showSubnetFormError('Enter a valid network CIDR from /23 to /30 (e.g. 192.168.10.0/24).');
+            const ipv6 = parseIpv6Cidr(cidr);
+            if (ipv6?.aligned) cidr = ipv6.canonical;
+            if (!ipv6?.aligned && !isValidSupportedIpv4Subnet(cidr)) {
+                showSubnetFormError('Enter an aligned IPv4 /23–/30 or an IPv6 global or unique-local CIDR.');
                 return;
             }
             if((!originalSubnet||originalSubnet.purpose)&&!purpose){showSubnetFormError('Select LAN, Management or VPN.','sub-purpose');return;}
@@ -4163,11 +4252,13 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 showSubnetFormError('Enter a whole VLAN ID from 1 to 4094.','sub-vlan');
                 return;
             }
-            if (gatewayState==='configured'&&!isValidIpv4(gateway)) {
-                showSubnetFormError('Enter a gateway IPv4 address.','sub-gw');
+            const ipv6Gateway = ipv6 ? parseIpv6Address(gateway) : null;
+            if (ipv6Gateway !== null) gateway = formatIpv6Address(ipv6Gateway);
+            if (gatewayState==='configured'&&(ipv6?ipv6Gateway===null:!isValidIpv4(gateway))) {
+                showSubnetFormError('Enter a gateway address for this subnet’s IP family.','sub-gw');
                 return;
             }
-            if (gatewayState==='configured'&&!isUsableHostAddressInSubnet(gateway, cidr)) {
+            if (gatewayState==='configured'&&!ipBelongsToSubnet(gateway, cidr)) {
                 showSubnetFormError('Enter a usable IP address within '+cidr+'.','sub-gw');
                 return;
             }
@@ -4211,7 +4302,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             if(formReview){
                 formReview.poolReviews=poolReviews;
                 formReview.gatewayReviews={};
-                if(existingSubnet?.gateway&&parseIpv4AddressToNumber(existingSubnet.gateway)!==parseIpv4AddressToNumber(gateway)){
+                if(existingSubnet?.gateway&&(ipv6?parseIpv6Address(existingSubnet.gateway)!==parseIpv6Address(gateway):parseIpv4AddressToNumber(existingSubnet.gateway)!==parseIpv4AddressToNumber(gateway))){
                     if(!confirm('Release gateway protection for '+existingSubnet.gateway+'? Recorded devices and allocations will be retained. '+(effectiveGatewayState(proposedSubnet)==='unknown'?unknownGatewayGuidance:'Verify the real network before using this address.')))return;
                     formReview.gatewayReviews[proposedSubnet.id]={gateway:existingSubnet.gateway,confirmed:true};
                 }
@@ -4231,7 +4322,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             // preserve an unchanged gateway owned by one eligible network device.
             // Do not release or reassign an existing IPAM record during subnet edits.
             const existingGatewaySubnet = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
-            const gatewayOwners = gateway?appState.devices.filter(d => d.primaryIp === gateway):[];
+            const gatewayOwners = gateway?appState.devices.filter(d => deviceOwnsAddress(d,gateway)):[];
             const gatewayAllocation = gateway?appState.ipAllocations[gateway]:null;
             const eligibleExistingGatewayOwner = existingGatewaySubnet?.gateway === gateway &&
                 gatewayOwners.length === 1 &&
@@ -4256,7 +4347,11 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 const previousVlanId = Number(sub.vlan);
                 const previousParentId = sub.parentId || '__unassigned__';
                 if (sub.cidr !== cidr) {
-                    const dependentDevices = appState.devices.filter(d => d.primaryIp && ipBelongsToSubnet(d.primaryIp, sub.cidr));
+                    const dependentDevices = appState.devices.filter(d => {
+                        const rows = recordedNetwork(d.id).networkInterfaces;
+                        return rows ? rows.some(row => row.addresses.some(a => a.mode==='managed' && ipBelongsToSubnet(a.address,sub.cidr)))
+                            : d.primaryIp && d.primaryIpMode!=='basic' && ipBelongsToSubnet(d.primaryIp,sub.cidr);
+                    });
                     const dependentIps = Object.keys(appState.ipAllocations).filter(ip => ipBelongsToSubnet(ip, sub.cidr));
                     if (dependentDevices.length || dependentIps.length) {
                         showSubnetFormError(`CIDR cannot be changed while ${dependentDevices.length} device(s) and ${dependentIps.length} IPAM allocation(s) depend on the subnet.`);
@@ -4587,13 +4682,17 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             });
         }
 
-        function ipBelongsToSubnet(ip,cidr) { return isUsableHostAddressInSubnet(ip,cidr); }
+        function ipBelongsToSubnet(ip,cidr) {
+            if (!String(cidr).includes(':')) return isUsableHostAddressInSubnet(ip,cidr);
+            const range = parseIpv6Cidr(cidr), address = parseIpv6Address(ip);
+            return !!(range?.aligned && address !== null && range.start <= address && address <= range.end);
+        }
 
         // refuse destructive operations with dependent records.
         // Users can deliberately detach/reassign dependencies first.
         function getDevicesAndIpAllocationsInSubnet(subnet, state=appState) {
             if(subnet.kind==='container')return {devices:[],allocations:[]};
-            const devices=state.devices.filter(d=>d.primaryIpMode!=='basic'&&d.primaryIp && ipBelongsToSubnet(d.primaryIp,subnet.cidr));
+            const devices=state.devices.filter(d=>deviceAddressRows(d).some(row=>row.mode==='managed'&&ipBelongsToSubnet(row.address,subnet.cidr)));
             const allocations=Object.keys(state.ipAllocations).filter(ip=>ipBelongsToSubnet(ip,subnet.cidr));
             return {devices,allocations};
         }
@@ -4602,12 +4701,17 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const seen=new Map();
             const rackIds=new Set(state.racks.map(r=>r.id));
             for(const d of state.devices) {
-                if(d.primaryIp) {
-                    if(seen.has(d.primaryIp)) issues.push(`Duplicate primary IP ${d.primaryIp}: ${seen.get(d.primaryIp)} and ${d.name}`);
-                    else seen.set(d.primaryIp,d.name);
-                    const a=state.ipAllocations[d.primaryIp];
-                    if(d.primaryIpMode!=='basic'&&(!a || a.deviceId!==d.id || a.status!==recordedAllocationStatus(d)))
-                        issues.push(`IPAM mismatch for ${d.name} (${d.primaryIp})`);
+                for(const row of deviceAddressRows(d)) {
+                    if (!['managed','basic'].includes(row.mode)) continue;
+                    const ip = row.address, numeric = hierarchyIpNumber(ip);
+                    const canonical = numeric===null?ip:hierarchyIpString(numeric);
+                    if(seen.has(canonical)) issues.push(`Duplicate IP ${canonical}: ${seen.get(canonical)} and ${d.name}`);
+                    else seen.set(canonical,d.name);
+                    const a=state.ipAllocations[ip];
+                    const expected = row.reservation==='dhcp'?'DHCP Reservation':row.reservation==='reserved'?'Reserved':'Assigned';
+                    if(row.mode==='managed' && (!a || a.deviceId!==d.id || a.status!==expected ||
+                            row.id!==batch1Inventory.ipAllocations?.[ip]?.addressId))
+                        issues.push(`IPAM mismatch for ${d.name} (${ip})`);
                 }
                 if(d.rackId && !rackIds.has(d.rackId)) issues.push(`Missing rack for ${d.name}`);
             }
@@ -4664,6 +4768,10 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
             const deps = getDevicesAndIpAllocationsInSubnet(subnet);
+            if (deps.devices.some(d => recordedNetwork(d.id).networkInterfaces)) {
+                showToast('Review and remove managed interface addresses before deleting this subnet.','error');
+                return;
+            }
             // Only device-owned primary allocations can be detached automatically.
             // Independent reservations and ambiguous IPAM links must be resolved manually.
             const ownedIps = new Set(deps.devices.map(d => d.primaryIp));
@@ -4735,6 +4843,10 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
             const deps = getDevicesAndIpAllocationsInSubnet(subnet);
+            if (deps.devices.some(d => recordedNetwork(d.id).networkInterfaces)) {
+                showToast('Review and remove managed interface addresses before deleting this subnet.','error');
+                return;
+            }
             const domain = subnet.parentId || '__unassigned__';
             const linked = (!subnet.kind || subnet.kind === 'network') && subnetHasVlan(subnet) ? appState.vlans.filter(v =>
                 Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain
@@ -4767,6 +4879,10 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const subnet = appState.subnets.find(s => s.id === subId);
             if (!subnet) return;
             const deps = getDevicesAndIpAllocationsInSubnet(subnet);
+            if (deps.devices.some(d => recordedNetwork(d.id).networkInterfaces)) {
+                showToast('Review and remove managed interface addresses before deleting this subnet.','error');
+                return;
+            }
             const independent = deps.allocations.filter(ip => {
                 const owner = deps.devices.find(d => d.primaryIp === ip);
                 const a = appState.ipAllocations[ip];
@@ -5695,8 +5811,7 @@ function openIpModal(ip) {
         }
 
         function getSubnetForIp(ip) {
-            if(!isValidIpv4(ip)) return null;
-            return appState.subnets.find(subnet=>(!subnet.kind||subnet.kind==='network')&&isUsableHostAddressInSubnet(ip,subnet.cidr))||null;
+            return appState.subnets.find(subnet=>(!subnet.kind||subnet.kind==='network')&&ipBelongsToSubnet(ip,subnet.cidr))||null;
         }
         function refreshDeviceDhcpControls() {
             const form=document.querySelector('[data-device-form="true"]');
@@ -6037,6 +6152,8 @@ function openIpModal(ip) {
                             section('At a Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
                               field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnet ? (d.dhcpAssigned===true&&subnet.name?subnet.name+' — '+subnet.cidr:subnet.cidr || subnet.name || subnet.network || subnet.id) : d.dhcpAssigned===true&&d.dhcpSubnetId?'Not available':'Not linked') + field('IP reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts virtual machines','Yes') + field('Hypervisor software',deviceDetails.hypervisorProduct || 'Not recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
+            document.querySelector('#device-details-panel-network')
+                ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
             const lifecycle=lifecycleDeviceDates.get(d.id);
             if(lifecycle){
                 document.querySelector('#device-details-panel-hardware .device-review-panel')
@@ -6142,6 +6259,7 @@ function openIpModal(ip) {
                 virtualPlatform:source.virtualPlatform || '', virtualHostId:source.virtualHostId || '',
                 typeDetails:JSON.parse(JSON.stringify(source.typeDetails||{}))
             };
+            delete draft.typeDetails.virtualDrives;
             if(isVerticalPduDevice(source)){draft.rackId='';draft.rackSide='';draft.rackUStart=null;draft.editorWarning='Choose an available rack, face, side rail and Start U for this new PDU Device.';}
             if (mounted && source.rackId && !isVerticalPduDevice(source)) {
                 const rack = appState.racks.find(r => r.id === source.rackId);
@@ -8358,6 +8476,13 @@ function openIpModal(ip) {
             if(createSubnet)guidance.appendChild(createSubnet);
             networkingGrid.appendChild(guidance);
             panels.get('networking').appendChild(networkingGrid);
+            const advancedNetwork = networkIdentity.querySelector('#device-interface-editor')?.closest('details');
+            if (advancedNetwork) {
+                const card = document.createElement('section');
+                card.className = 'device-review-panel full';
+                card.appendChild(advancedNetwork);
+                generalGrid.appendChild(card);
+            }
             // Notes is a full-width card in the same source grid as the other tabs.
             // Move, rather than copy, the editor so Markdown preview and save handlers survive.
             const notesGrid = document.createElement('div');
@@ -8761,6 +8886,7 @@ function openIpModal(ip) {
             initialiseDhcpReservationControl(draft||device);
             initialisePduMountingControls(draft||device);
             initialiseDeviceTabs(tabbedDeviceForm);
+            installNetworkEditor(tabbedDeviceForm, device, draft, isDuplicate ? draft.duplicatedFrom : null);
             document.getElementById('dev-location')?.addEventListener('change',()=>{tabbedDeviceForm.dataset.locationManuallyOverridden='true';});
             if(draft?.rackId)defaultDeviceLocationFromRack(draft.rackId);
             const deviceTypeSelectElement=document.getElementById('dev-type');
@@ -8831,6 +8957,281 @@ function openIpModal(ip) {
 
         }
 
+        let batch1Inventory = {};
+
+        function recordedNetwork(deviceId) {
+            return batch1Inventory.devices?.[deviceId] || {};
+        }
+
+        function newInventoryChildId() {
+            return 'new-' + crypto.randomUUID();
+        }
+
+        function fieldMarkup(label, key, value, options = null) {
+            const control = options
+                ? '<select data-field="' + key + '">' + options.map(([id, name]) =>
+                    '<option value="' + escapeHtml(id) + '"' + (String(value ?? '') === String(id) ? ' selected' : '') + '>' + escapeHtml(name) + '</option>').join('') + '</select>'
+                : '<input type="text" maxlength="100" data-field="' + key + '" value="' + escapeHtml(value ?? '') + '">';
+            return '<label class="device-review-field"><span>' + escapeHtml(label) + '</span>' + control + '</label>';
+        }
+
+        function editorButton(label, action) {
+            return '<button type="button" class="btn btn-outline" data-network-edit="' + action + '">' + label + '</button>';
+        }
+
+        function networkSubnetOptions(family, selected) {
+            const options = [['','Select a subnet'], ...appState.subnets.filter(s =>
+                (s.kind || 'network') === 'network' && (s.cidr.includes(':') ? 6 : 4) === family)
+                .map(s => [s.id, (s.name || s.cidr) + ' · ' + s.cidr])];
+            if (selected && !options.some(([id]) => id === selected)) options.push([selected,'Recorded subnet']);
+            return options;
+        }
+
+        function networkAddressMarkup(row, primary) {
+            const modes = [['managed','Managed'],['basic','Basic'],['upstream','WAN upstream'],['interface-local','IPv6 link-local']];
+            const family = Number(row.family);
+            return '<fieldset class="form-section-card" data-network-address="' + escapeHtml(row.id) + '">' +
+                '<legend>IP address</legend><div class="device-review-form-grid">' +
+                fieldMarkup('Address family','family',family,[[4,'IPv4'],[6,'IPv6']]) +
+                fieldMarkup('IP address','address',row.address) + fieldMarkup('Address mode','mode',row.mode,modes) +
+                (row.mode === 'managed' ? fieldMarkup('Managed subnet','subnetId',row.subnetId,networkSubnetOptions(family,row.subnetId)) : '') +
+                (row.mode === 'managed' && family === 4 ? fieldMarkup('Reservation','reservation',row.reservation,
+                    [['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']]) : '') +
+                '</div><label><input type="radio" name="interface-primary-ip" value="' + escapeHtml(row.id) + '"' +
+                (row.id === primary ? ' checked' : '') + '> Primary IP</label> ' +
+                editorButton('Remove address','remove-address') + '</fieldset>';
+        }
+
+        function installNetworkEditor(form, device, draft, duplicateSource) {
+            const panel = form.querySelector('#device-interface-editor');
+            const simple = form.querySelector('#device-simple-networking');
+            const initial = recordedNetwork(device?.id);
+            const networkFields = ['networkInterfaces', 'primaryAddressId', 'portGroups', 'wanConnections'];
+            let model = draft?.networkingDraft ?? (initial.networkInterfaces
+                ? structuredClone(Object.fromEntries(networkFields.filter(key => key in initial).map(key => [key, initial[key]]))) : null);
+            if (!model && duplicateSource && recordedNetwork(duplicateSource).networkInterfaces) {
+                const source = recordedNetwork(duplicateSource);
+                const groups = new Map((source.portGroups || []).map(row => [row.id, newInventoryChildId()]));
+                model = {networkInterfaces: source.networkInterfaces.map(row => ({
+                    ...Object.fromEntries(['name','portType','maxSpeed'].filter(key => key in row).map(key => [key,row[key]])),
+                    id:newInventoryChildId(), addresses:[],
+                    ...(row.portGroupId ? {portGroupId:groups.get(row.portGroupId)} : {})
+                }))};
+                if (groups.size) model.portGroups = source.portGroups.map(row => ({...row,id:groups.get(row.id)}));
+            }
+            function readFields(root, output, numeric = []) {
+                root.querySelectorAll(':scope > .device-review-form-grid > label > [data-field]').forEach(field => {
+                    const key = field.dataset.field;
+                    const value = field.value.trim();
+                    if (value) output[key] = numeric.includes(key) ? Number(value) : value;
+                    else delete output[key];
+                });
+            }
+            function capture() {
+                if (!model || !panel.querySelector('[data-network-interface]') && !model.networkInterfaces.length) return model;
+                const target = panel.querySelector('input[name="interface-primary-ip"]:checked');
+                if (target) model.primaryAddressId = target.value;
+                panel.querySelectorAll('[data-network-interface]').forEach(root => {
+                    const row = model.networkInterfaces.find(value => value.id === root.dataset.networkInterface);
+                    readFields(root,row);
+                    if (root.querySelector(':scope > label input[type="checkbox"]').checked) row.dhcpAssigned = true;
+                    else { delete row.dhcpAssigned; delete row.dhcpSubnetId; }
+                    root.querySelectorAll('[data-network-address]').forEach(address => {
+                        const value = row.addresses.find(item => item.id === address.dataset.networkAddress);
+                        readFields(address,value,['family']);
+                        if (value.mode !== 'managed') delete value.subnetId;
+                        else if (value.subnetId && appState.subnets.some(subnet =>
+                            subnet.id === value.subnetId && (subnet.cidr.includes(':') ? 6 : 4) !== value.family))
+                            delete value.subnetId;
+                        if (value.mode !== 'managed' || value.family !== 4) delete value.reservation;
+                    });
+                });
+                for (const [selector, field, numeric] of [['port-group','portGroups',['count']],['wan','wanConnections',[]]]) {
+                    panel.querySelectorAll('[data-network-' + selector + ']').forEach(root => {
+                        const id = root.getAttribute('data-network-' + selector);
+                        readFields(root,model[field].find(row => row.id === id),numeric);
+                    });
+                }
+                return model;
+            }
+            function render() {
+                form.networkingDraft = capture;
+                simple.hidden = !!model;
+                simple.querySelectorAll('input,select,button').forEach(field => {
+                    if (model) field.disabled = true;
+                });
+                if (!model) {
+                    panel.innerHTML = editorButton(device?.primaryIp || device?.dhcpAssigned
+                        ? 'Move networking to interfaces' : 'Add network interface','enable');
+                    return;
+                }
+                const virtual = isVirtualDeviceForm();
+                const router = ['Router','Firewall'].includes(form.querySelector('#dev-type').value);
+                const groupOptions = [['','None'], ...(model.portGroups || []).map((row,index) =>
+                    [row.id,[row.portType,row.maxSpeed].filter(Boolean).join(' · ') || 'Port group ' + (index + 1)])];
+                const primary = model.primaryAddressId;
+                const interfaceRows = model.networkInterfaces.map(row =>
+                    '<fieldset class="form-section-card" data-network-interface="' + escapeHtml(row.id) + '">' +
+                    '<legend>Interface</legend><div class="device-review-form-grid">' +
+                    fieldMarkup('Interface name','name',row.name) + fieldMarkup('MAC address','mac',row.mac) +
+                    (!virtual ? fieldMarkup('Port type','portType',row.portType) + fieldMarkup('Maximum port speed','maxSpeed',row.maxSpeed) +
+                        (groupOptions.length > 1 ? fieldMarkup('Port group','portGroupId',row.portGroupId,groupOptions) : '') : '') +
+                    (row.dhcpAssigned ? fieldMarkup('DHCP subnet','dhcpSubnetId',row.dhcpSubnetId,networkSubnetOptions(4,row.dhcpSubnetId)) : '') +
+                    '</div><label><input type="checkbox"' + (row.dhcpAssigned ? ' checked' : '') + '> DHCP Assigned</label>' +
+                    row.addresses.map(value => networkAddressMarkup(value,primary)).join('') +
+                    editorButton('Add IP address','add-address') + ' ' + editorButton('Remove interface','remove-interface') + '</fieldset>').join('');
+                const portRows = (model.portGroups || []).map(row =>
+                    '<fieldset class="form-section-card" data-network-port-group="' + escapeHtml(row.id) + '">' +
+                    '<legend>Port group</legend><div class="device-review-form-grid">' +
+                    fieldMarkup('Port type','portType',row.portType) + fieldMarkup('Maximum port speed','maxSpeed',row.maxSpeed) +
+                    fieldMarkup('Port count','count',row.count) + '</div>' +
+                    editorButton('Remove port group','remove-port-group') + '</fieldset>').join('');
+                const wanRows = (model.wanConnections || []).map(row =>
+                    '<fieldset class="form-section-card" data-network-wan="' + escapeHtml(row.id) + '">' +
+                    '<legend>WAN connection</legend><div class="device-review-form-grid">' +
+                    fieldMarkup('Interface','interfaceId',row.interfaceId,[['','Select an interface'], ...model.networkInterfaces.map(item => [item.id,item.name])]) +
+                    fieldMarkup('Provider','provider',row.provider) + fieldMarkup('Connection method','method',row.method) +
+                    fieldMarkup('Role','role',row.role,[['','Not recorded'],['primary','Primary'],['secondary','Secondary']]) +
+                    fieldMarkup('Address assignment','assignment',row.assignment,[['','Not recorded'],['static','Static'],['dynamic','Dynamic']]) +
+                    fieldMarkup('Upstream addressing','visibility',row.visibility,[['','Not recorded'],['public','Public'],['private','Private']]) +
+                    '</div>' + editorButton('Remove WAN connection','remove-wan') + '</fieldset>').join('');
+                panel.innerHTML = interfaceRows + editorButton('Add interface','add-interface') +
+                    (!virtual || portRows ? portRows + (!virtual ? editorButton('Add port group','add-port-group') : '') : '') +
+                    (router || wanRows ? wanRows + (router ? editorButton('Add WAN connection','add-wan') : '') : '');
+            }
+            panel.addEventListener('click',event => {
+                const button = event.target.closest('[data-network-edit]');
+                if (!button) return;
+                capture();
+                const row = model?.networkInterfaces.find(item => item.id === button.closest('[data-network-interface]')?.dataset.networkInterface);
+                switch (button.dataset.networkEdit) {
+                    case 'enable': {
+                        const newRow = {id:newInventoryChildId(),name:'',addresses:[]};
+                        const ip = device ? device.primaryIp : form.querySelector('#dev-ip').value.trim();
+                        const subnetId = device ? getSubnetForIp(ip)?.id : form.querySelector('#dev-subnet').value;
+                        const basic = device?.primaryIpMode === 'basic' || !window.nextDeviceAddressPolicy?.ipamEnabled && !device?.primaryIp;
+                        model = {networkInterfaces:[newRow]};
+                        if (ip) {
+                            const address = {id:newInventoryChildId(),address:ip,family:4,mode:basic?'basic':'managed'};
+                            if (!basic && subnetId) address.subnetId = subnetId;
+                            if (device?.dhcpReservation || !device && form.querySelector('#dev-dhcp-reservation')?.checked) address.reservation = 'dhcp';
+                            else if (device?.ipReserved || !device && form.querySelector('#dev-ip-reserved').checked) address.reservation = 'reserved';
+                            model.primaryAddressId = address.id;
+                            newRow.addresses.push(address);
+                        }
+                        if (device?.dhcpAssigned || !device && form.querySelector('#dev-dhcp-assigned').checked) {
+                            newRow.dhcpAssigned = true;
+                            const dhcpSubnet = device?.dhcpSubnetId || (!device ? subnetId : '');
+                            if (dhcpSubnet) newRow.dhcpSubnetId = dhcpSubnet;
+                        }
+                        break;
+                    }
+                    case 'add-interface': if (model.networkInterfaces.length < 100) model.networkInterfaces.push({id:newInventoryChildId(),name:'',addresses:[]}); break;
+                    case 'remove-interface': model.networkInterfaces = model.networkInterfaces.filter(item => item !== row); break;
+                    case 'add-address': {
+                        if (row.addresses.length >= 100) break;
+                        const address = {id:newInventoryChildId(),address:'',family:4,mode:window.nextDeviceAddressPolicy?.ipamEnabled?'managed':'basic'};
+                        row.addresses.push(address);
+                        if (!model.primaryAddressId) model.primaryAddressId = address.id;
+                        break;
+                    }
+                    case 'remove-address': row.addresses = row.addresses.filter(item => item.id !== button.closest('[data-network-address]').dataset.networkAddress); break;
+                    case 'add-port-group': if ((model.portGroups ||= []).length < 100) model.portGroups.push({id:newInventoryChildId()}); break;
+                    case 'remove-port-group': {
+                        const id = button.closest('[data-network-port-group]').dataset.networkPortGroup;
+                        model.portGroups = model.portGroups.filter(item => item.id !== id);
+                        model.networkInterfaces.forEach(item => { if (item.portGroupId === id) delete item.portGroupId; });
+                        break;
+                    }
+                    case 'add-wan': if ((model.wanConnections ||= []).length < 100) model.wanConnections.push({id:newInventoryChildId(),interfaceId:''}); break;
+                    case 'remove-wan': model.wanConnections = model.wanConnections.filter(item => item.id !== button.closest('[data-network-wan]').dataset.networkWan); break;
+                }
+                const remaining = model.networkInterfaces.flatMap(item => item.addresses);
+                if (!remaining.some(item => item.id === model.primaryAddressId)) {
+                    delete model.primaryAddressId;
+                    if (remaining.length === 1) model.primaryAddressId = remaining[0].id;
+                }
+                render();
+                const buttons = [...panel.querySelectorAll('[data-network-edit]')];
+                const available = buttons.filter(item => item.dataset.networkEdit === button.dataset.networkEdit);
+                (available.at(-1) || buttons[0])?.focus();
+            });
+            panel.addEventListener('change',event => {
+                const control = event.target;
+                if (['mode','family'].includes(control.dataset.field) || control.type === 'checkbox') {
+                    const row = control.closest('[data-network-address],[data-network-interface]');
+                    const id = row.dataset.networkAddress || row.dataset.networkInterface;
+                    const key = control.dataset.field;
+                    capture();
+                    render();
+                    const replacement = [...panel.querySelectorAll('[data-network-address],[data-network-interface]')]
+                        .find(item => (item.dataset.networkAddress || item.dataset.networkInterface) === id);
+                    replacement?.querySelector(key ? '[data-field="' + key + '"]' : 'input[type="checkbox"]')?.focus();
+                }
+            });
+            ['dev-type','dev-deployment','dev-vm-purpose'].forEach(id => form.querySelector('#'+id)?.addEventListener('change',() => {capture();queueMicrotask(render);}));
+            const disclosure = panel.closest('details');
+            if (model) disclosure.open = true;
+            render();
+        }
+
+        function interfaceAddressReviews(before, previousDevice, details) {
+            const prior = recordedNetwork(previousDevice?.id);
+            const oldRows = prior.networkInterfaces?.flatMap(row => row.addresses) ||
+                (previousDevice?.primaryIp ? [{address:previousDevice.primaryIp,mode:previousDevice.primaryIpMode || 'managed',
+                    reservation:previousDevice.dhcpReservation?'dhcp':previousDevice.ipReserved?'reserved':''}] : []);
+            const nextRows = details.networkInterfaces.flatMap(row => row.addresses);
+            const reviews = {};
+            const addressed = rows => new Map(rows.filter(row => row.mode === 'managed').map(row => {
+                const value = parseIpv6Address(row.address);
+                return [value===null?row.address:formatIpv6Address(value),row];
+            }));
+            const old = addressed(oldRows), next = addressed(nextRows);
+            for (const ip of new Set([...old.keys(), ...next.keys()])) {
+                const previous = old.get(ip), proposed = next.get(ip);
+                const changed = !previous || !proposed || (previous.reservation || '') !== (proposed.reservation || '');
+                const allocation = before.ipAllocations[ip] || null;
+                const inPool = proposed && before.subnets.some(s => isDhcpPoolAddress(s,ip));
+                const standalone = allocation?.status === 'DHCP Reservation' && !allocation.deviceId;
+                const staticAcknowledged = !!(inPool && proposed.reservation !== 'dhcp');
+                if (!changed && !standalone || proposed && !inPool && previous?.reservation !== 'dhcp' &&
+                        proposed.reservation !== 'dhcp' && !standalone) continue;
+                const message = proposed
+                    ? ('Review ' + ip + ' · ' + (allocation?.status || 'Unrecorded') + '. ' +
+                       (staticAcknowledged ? 'The real DHCP server must exclude this static address. ' : '') +
+                       (standalone ? 'Claim the existing DHCP Reservation for this Device?':'Save this recorded address change?'))
+                    : 'Release ' + ip + ' (' + (allocation?.status || 'recorded') + ') from this Device?';
+                if (!window.confirm(message)) return null;
+                reviews[ip] = {oldIp:previous?ip:'',newIp:proposed?ip:'',expectedOld:previous?allocation:null,
+                    expectedNew:proposed?allocation:null,confirmed:true,staticAcknowledged,claimReservation:standalone,
+                    ...(previous?.id?{addressId:previous.id}:{})};
+            }
+            return reviews;
+        }
+
+        function networkInterfaceDetails(device) {
+            const active = recordedNetwork(device.id);
+            if (!active.networkInterfaces) return '';
+            const rows = active.networkInterfaces.map(intf => '<li><strong>' + escapeHtml(intf.name) + '</strong>' +
+                ([intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).length
+                    ? ' · ' + [intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).map(escapeHtml).join(' · ') : '') +
+                (intf.dhcpAssigned ? '<div>DHCP Assigned</div>' : '') +
+                intf.addresses.map(a => '<div>' + escapeHtml(a.address) + ' · ' +
+                    escapeHtml({managed:'Managed',basic:'Basic',upstream:'WAN upstream','interface-local':'IPv6 link-local'}[a.mode]) +
+                    (a.id === active.primaryAddressId ? ' · Primary IP' : '') +
+                    (a.reservation ? ' · ' + (a.reservation === 'dhcp' ? 'DHCP Reservation' : 'Reserved') : '') +
+                    (a.mode === 'basic' && deviceIpamLinkBridge?.canLink(device,a) ?
+                        ' <button class="btn btn-outline" type="button" data-action="open-device-ipam-link" data-id="' +
+                        escapeHtml(device.id) + '" data-address-id="' + escapeHtml(a.id) + '">Link to IPAM</button>' : '') + '</div>').join('') + '</li>');
+            const groups = (active.portGroups || []).map(group => '<li>' + [group.portType,group.maxSpeed,group.count && group.count + ' ports'].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
+            const wans = (active.wanConnections || []).map(wan => '<li>' +
+                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,wan.role,wan.assignment,wan.visibility].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
+            return '<section class="device-details-section device-review-panel full"><h3>Network Interfaces</h3>' +
+                (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p>No interfaces recorded.</p>') +
+                (groups.length ? '<h4>Port groups</h4><ul>' + groups.join('') + '</ul>' : '') +
+                (wans.length ? '<h4>WAN Connections</h4><ul>' + wans.join('') + '</ul>' : '') + '</section>';
+        }
+
         function captureDeviceFormDraft() {
             const form = document.querySelector('[data-device-form="true"]');
             if (!form) return null;
@@ -8841,6 +9242,7 @@ function openIpModal(ip) {
                 supplier: form.supplierChooser?.value(),
                 lifecycle: form.lifecycleDraft?.(),
                 activeDeviceTab: form.dataset.activeDeviceTab || 'general',
+                networkingDraft: form.networkingDraft?.(),
                 advancedStorageEditorTypes:[...advancedStorageEditorTypes],
                 name: document.getElementById('dev-name')?.value || '',
                 type: document.getElementById('dev-type')?.value || '',
@@ -9111,13 +9513,14 @@ function openIpModal(ip) {
                 showDeviceEditorFeedback('Add or cancel the new location before saving this device.','dev-custom-location');
                 return;
             }
-            const primaryIp = ipamReadOnly ? originalDevice.primaryIp : document.getElementById('dev-ip').value.trim();
+            const advancedNetworking = !!e.target.networkingDraft?.();
+            const primaryIp = advancedNetworking ? '' : ipamReadOnly ? originalDevice.primaryIp : document.getElementById('dev-ip').value.trim();
             const subnetId = ipamReadOnly ? (getSubnetForIp(primaryIp)?.id || '') : document.getElementById('dev-subnet').value;
             const dhcpReservation=ipamReadOnly?originalDevice.dhcpReservation===true:document.getElementById('dev-dhcp-reservation')?.checked===true;
             const ipReserved = ipamReadOnly ? originalDevice.ipReserved : !dhcpReservation&&document.getElementById('dev-ip-reserved').checked;
             const dhcpAssigned=document.getElementById('dev-dhcp-assigned').checked;
             const dhcpSubnetId=dhcpAssigned?(formPermissions.dhcpCanLink==='true'?subnetId:originalDevice?.dhcpSubnetId||''):'';
-            if(dhcpAssigned&&(primaryIp||ipReserved||(!originalDevice?.dhcpAssigned&&(originalDevice?.primaryIp||originalDevice?.ipReserved))))
+            if(!advancedNetworking&&dhcpAssigned&&(primaryIp||ipReserved||(!originalDevice?.dhcpAssigned&&(originalDevice?.primaryIp||originalDevice?.ipReserved))))
                 return showDeviceEditorFeedback('Remove and save the existing IP address or reservation before selecting DHCP Assigned.','dev-dhcp-assigned');
             const selectedStatus = document.getElementById('dev-status').value;
             const status = selectedStatus === '__keep_legacy_status__' ? originalDevice?.status : selectedStatus;
@@ -9172,7 +9575,7 @@ function openIpModal(ip) {
                 return showDeviceEditorFeedback('Choose a desk, shelf, floor or unknown mounting option.','dev-mount-type');
             if (!location) return showDeviceEditorFeedback('Choose a location or select Unknown.','dev-location');
             if (primaryIp && !isValidIpv4(primaryIp)) return showDeviceEditorFeedback('Enter a valid IPv4 address.','dev-ip');
-            if(dhcpReservation&&(!primaryIp||!appState.subnets.some(s=>isDhcpPoolAddress(s,primaryIp))))return showDeviceEditorFeedback('Choose a fixed IP in a documented DHCP pool.','dev-ip');
+            if(!advancedNetworking&&dhcpReservation&&(!primaryIp||!appState.subnets.some(s=>isDhcpPoolAddress(s,primaryIp))))return showDeviceEditorFeedback('Choose a fixed IP in a documented DHCP pool.','dev-ip');
             if (primaryIp && !basicIp && !ipamReadOnly && !subnetId) return showDeviceEditorFeedback('Select a subnet for this IP address.','dev-subnet');
             const subnet = appState.subnets.find(s => s.id === subnetId);
             const matchingSubnet = getSubnetForIp(primaryIp);
@@ -9276,7 +9679,7 @@ function openIpModal(ip) {
                     if(Object.hasOwn(retainedPortablePlacement,key))existingDevice[key]=retainedPortablePlacement[key];
                     else delete existingDevice[key];
                 }
-                try { setDevicePrimaryIp(existingDevice, primaryIp); syncDeviceIpamRecord(existingDevice); } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM update cancelled: ' + error.message, 'error'); }
+                try { if (!advancedNetworking) { setDevicePrimaryIp(existingDevice, primaryIp); syncDeviceIpamRecord(existingDevice); } } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM update cancelled: ' + error.message, 'error'); }
             } else {
                 const newDevice = { ...(dhcpReservation?{dhcpReservation:true}:{}),...(pduMountingOrientation?{pduMountingOrientation}:{}),...(rackSide?{rackSide}:{}),id: 'dev_' + Date.now(), name, type, mountType, location, notes, status, manufacturer, model, serialNumber, typeDetails, virtualPlatform, virtualHostId, isVirtual:isVirtualServer, ipReserved, primaryIp: '', rackId, face, rackUStart, rackUEnd, rackUHeight };
                 if(basicIp&&primaryIp)newDevice.primaryIpMode='basic';
@@ -9285,7 +9688,7 @@ function openIpModal(ip) {
                 if(rackShelfAccessoryId)newDevice.rackShelfAccessoryId=rackShelfAccessoryId;
                 preserveLegacyDeviceSoftwareFlags(newDevice,typeDetails);
                 appState.devices.push(newDevice);
-                try { setDevicePrimaryIp(newDevice, primaryIp); syncDeviceIpamRecord(newDevice); } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM creation cancelled: ' + error.message, 'error'); }
+                try { if (!advancedNetworking) { setDevicePrimaryIp(newDevice, primaryIp); syncDeviceIpamRecord(newDevice); } } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM creation cancelled: ' + error.message, 'error'); }
             }
             if(!migrateHostedGuests(removalGuests,removalChoices,deviceId)){
                 appState=JSON.parse(beforeDeviceSave);
@@ -10123,6 +10526,15 @@ function openIpModal(ip) {
                 case 'bulk-ip': return handleBulkIpSubmit(event, form.dataset.subnetId);
                 case 'subnet': return handleSubnetSubmit(event, form.dataset.subnetId || null);
                 case 'ip': return handleIpSubmit(event, form.dataset.ip);
+                case 'record-ipv6': {
+                    event.preventDefault();
+                    if (!ipamPersistenceBridge?.canEdit()) return;
+                    const subnet = appState.subnets.find(row => row.id===selectedSubnetId);
+                    const address = parseIpv6Address(form.elements.ipv6.value.trim());
+                    if (address===null || !ipBelongsToSubnet(formatIpv6Address(address),subnet?.cidr))
+                        return showToast('Enter an IPv6 address within this subnet.','error');
+                    return openIpModal(formatIpv6Address(address));
+                }
                 case 'rack': return handleRackSubmit(event, form.dataset.rackId || null);
                 case 'assign': return handleAssignSubmit(event, form.dataset.rackId, Number(form.dataset.defaultSlot) || 1);
                 default: break;
@@ -11345,6 +11757,7 @@ void (async () => {
     window.nextDeviceAddressPolicy={ipamEnabled:state.ipamEnabled===true,canEditManaged:!!editPermissions.IPAM,racksEnabled:state.racksEnabled===true};
     window.nextBasicIpsOutsideSubnets=typeof state.basicIpsOutsideSubnets==='number'?state.basicIpsOutsideSubnets:null;
     canImportLegacyInventory = ['Devices','IPAM','Racks'].every(key => editPermissions[key]);
+    batch1Inventory = state.batch1 || {};
     deviceRevisions = state.deviceRevisions || {};
     deviceSuppliers = state.deviceSuppliers || {};
     equipmentLifecycle = state.equipmentLifecycle || null;
@@ -12178,9 +12591,16 @@ void (async () => {
         ? {deviceId, revision:activeEdit.revision, record:outboundRecord, relatedDevices}
         : {record:outboundRecord};
       const form=document.querySelector('[data-device-form="true"]');
-      const addressReview=fixedAddressReview(before,previous,outboundRecord);
-      if(addressReview===null)return false;
-      if(addressReview.confirmed)payload.addressReview=addressReview;
+      const networking = form?.networkingDraft?.();
+      if (networking) {
+        const reviews = interfaceAddressReviews(before, previous, networking);
+        if (reviews === null) return false;
+        payload.networking = {details:networking,reviews};
+      } else {
+        const addressReview=fixedAddressReview(before,previous,outboundRecord);
+        if(addressReview===null)return false;
+        if(addressReview.confirmed)payload.addressReview=addressReview;
+      }
       const stockRegistration=!deviceId&&form?.stockRegistration;
       if (deviceId && form?.lifecycleChanges) {
         const changes=form.lifecycleChanges();
@@ -12195,7 +12615,7 @@ void (async () => {
       if(stockRegistration){
         if(!editPermissions.Devices||!editPermissions['IT Assets'])throw Error('Devices Edit and IT Assets Edit are required. Reopen Get From Stock after access is restored.');
         payload.record.id=stockRegistration.deviceId;
-        await postInventory('/api/it-assets/register-device',{record:payload.record,stockItemId:stockRegistration.stockItemId,version:stockRegistration.version,operationId:stockRegistration.operationId,...(payload.addressReview?{addressReview:payload.addressReview}:{})});
+        await postInventory('/api/it-assets/register-device',{record:payload.record,stockItemId:stockRegistration.stockItemId,version:stockRegistration.version,operationId:stockRegistration.operationId,...(payload.addressReview?{addressReview:payload.addressReview}:{}),...(payload.networking?{networking:payload.networking}:{})});
         window.caffootStockIntake.clear();
       }else await postInventory(deviceId ? '/api/devices/edit/save' : '/api/devices/create',payload);
       activeEdit = null;
@@ -12447,17 +12867,19 @@ void (async () => {
     })();
   });
   let deviceLinkDraft=null;
-  function canLinkDeviceToIpam(device){
-    return !!(device?.primaryIp&&device.primaryIpMode==='basic'&&editPermissions.Devices&&editPermissions.IPAM&&window.nextDeviceAddressPolicy?.ipamEnabled);
+  function canLinkDeviceToIpam(device,address=null){
+    return !!((address?.mode==='basic'||!recordedNetwork(device?.id).networkInterfaces&&device?.primaryIp&&device.primaryIpMode==='basic')&&editPermissions.Devices&&editPermissions.IPAM&&window.nextDeviceAddressPolicy?.ipamEnabled);
   }
   deviceIpamLinkBridge={canLink:canLinkDeviceToIpam};
-  async function openDeviceIpamLink(deviceId){
+  async function openDeviceIpamLink(deviceId,addressId=null){
     await refreshCentralInventory(false);
     const device=getDeviceById(deviceId);
-    if(!canLinkDeviceToIpam(device))throw Error('Devices and IPAM Edit are required for an unlinked basic address.');
-    const subnets=appState.subnets.filter(subnet=>(subnet.kind||'network')==='network'&&ipBelongsToSubnet(device.primaryIp,subnet.cidr));
-    deviceLinkDraft={deviceId,revision:deviceRevisions[deviceId],primaryIp:device.primaryIp};
-    openDeviceReviewModal(renderInterfaceTemplate('device-details/link-ipam-dialog',[escapeHtml(device.name),escapeHtml(device.primaryIp),subnets.length?'':'disabled','<option value="">Select an Existing Subnet…</option>'+subnets.map(subnet=>'<option value="'+escapeHtml(subnet.id)+'">'+escapeHtml((subnet.name||subnet.id)+' — '+subnet.cidr)+'</option>').join(''),subnets.length?'Choose the existing managed subnet for this address.':'No suitable existing subnet. An authorised user must create one in IPAM first.']));
+    const address = recordedNetwork(deviceId).networkInterfaces?.flatMap(row => row.addresses).find(row => row.id === addressId);
+    if(!canLinkDeviceToIpam(device,address))throw Error('Devices and IPAM Edit are required for an unlinked basic address.');
+    const ip = address?.address || device.primaryIp;
+    const subnets=appState.subnets.filter(subnet=>(subnet.kind||'network')==='network'&&ipBelongsToSubnet(ip,subnet.cidr));
+    deviceLinkDraft={deviceId,revision:deviceRevisions[deviceId],primaryIp:ip,...(address?{addressId}:{})};
+    openDeviceReviewModal(renderInterfaceTemplate('device-details/link-ipam-dialog',[escapeHtml(device.name),escapeHtml(ip),subnets.length?'':'disabled','<option value="">Select an Existing Subnet…</option>'+subnets.map(subnet=>'<option value="'+escapeHtml(subnet.id)+'">'+escapeHtml((subnet.name||subnet.id)+' — '+subnet.cidr)+'</option>').join(''),subnets.length?'Choose the existing managed subnet for this address.':'No suitable existing subnet. An authorised user must create one in IPAM first.']));
   }
   function cancelDeviceIpamLink(){
     if(pendingSave)return;
@@ -12469,7 +12891,7 @@ void (async () => {
     const button=event.target.closest('[data-action]');
     if(button?.dataset.action==='open-device-ipam-link'){
       event.preventDefault();event.stopImmediatePropagation();
-      void openDeviceIpamLink(button.dataset.id).catch(error=>showToast(error.message,'error'));
+      void openDeviceIpamLink(button.dataset.id, button.dataset.addressId).catch(error=>showToast(error.message,'error'));
     }else if(button?.dataset.action==='cancel-device-ipam-link'){
       event.preventDefault();event.stopImmediatePropagation();cancelDeviceIpamLink();
     }
@@ -12485,6 +12907,10 @@ void (async () => {
     const subnetId=form.querySelector('#device-ipam-link-subnet').value;
     if(!subnetId){feedback.textContent='Choose an existing subnet before linking.';showNotification(feedback.textContent,'error');return;}
     const payload={...deviceLinkDraft,subnetId};
+    if (appState.subnets.some(subnet => isDhcpPoolAddress(subnet,payload.primaryIp))) {
+      if (!confirm('The real DHCP server must exclude this static address. Link to IPAM?')) return;
+      payload.confirmation = {expected:appState.ipAllocations[payload.primaryIp] || null,staticAcknowledged:true};
+    }
     pendingSave=true;
     document.querySelectorAll('#modal-content button').forEach(button=>button.disabled=true);
     void(async()=>{
@@ -12726,10 +13152,12 @@ void (async () => {
         throw new Error('Device edit reservation is no longer active.');
       const before=JSON.parse(beforeJson);
       const deleted=before.devices.find(d=>d.id===deviceId);
-      const addressReview=fixedAddressReview(before,deleted,{...deleted,primaryIp:'',dhcpReservation:undefined});
-      if(addressReview===null){appState=before;return false;}
+      const advanced=recordedNetwork(deviceId).networkInterfaces;
+      const addressReview=advanced?{}:fixedAddressReview(before,deleted,{...deleted,primaryIp:'',dhcpReservation:undefined});
+      const addressReviews=advanced?interfaceAddressReviews(before,deleted,{networkInterfaces:[]}):undefined;
+      if(addressReview===null||addressReviews===null){appState=before;return false;}
       await postInventory('/api/devices/delete',{
-        ...(addressReview.confirmed?{addressReview}:{}),deviceId, revision:activeDelete.revision,
+        ...(addressReview.confirmed?{addressReview}:{}),...(advanced?{addressReviews}:{}),deviceId, revision:activeDelete.revision,
         relatedDevices:relatedChanges(before,deviceId)
       });
       activeDelete = null;

@@ -6,9 +6,17 @@ hierarchyValidateTypes, normaliseState, or the complete import review.
 import re
 
 
-def parse_hierarchy_cidr(value, min_prefix=0, max_prefix=32):
+def parse_hierarchy_cidr(value, min_prefix=0, max_prefix=32, *, allow_ipv6=False):
     if not isinstance(value, str):
         return None
+    if allow_ipv6 and ':' in value:
+        from .network_interfaces import ipv6_network
+        network = ipv6_network(value)
+        if network is None:
+            return None
+        return dict(prefix=network.prefixlen, start=int(network.network_address),
+                    end=int(network.broadcast_address), size=network.num_addresses,
+                    aligned=True, canonical=str(network), family=6)
     match = re.fullmatch(r"([^/]+)/(\d{1,2})", value)
     if not match:
         return None
@@ -27,13 +35,13 @@ def parse_hierarchy_cidr(value, min_prefix=0, max_prefix=32):
     start = (address // size) * size
     canonical = ".".join(str((start >> shift) & 255) for shift in (24, 16, 8, 0))
     return {
-        "prefix": prefix, "start": start, "end": start + size - 1,
+        "prefix": prefix, "start": start, "end": start + size - 1, "family": 4,
         "size": size, "aligned": address == start,
         "canonical": canonical + "/" + str(prefix),
     }
 
 
-def validate_subnet_hierarchy(subnets):
+def validate_subnet_hierarchy(subnets, *, allow_ipv6=False):
     """Published hierarchyValidate diagnostics, preserving source order."""
     if not isinstance(subnets, list):
         return ["Subnets must be an array."]
@@ -61,7 +69,7 @@ def validate_subnet_hierarchy(subnets):
         upper = 32
         if kind == "loopback":
             upper = 32
-        parsed = parse_hierarchy_cidr(subnet.get("cidr"), lower, upper)
+        parsed = parse_hierarchy_cidr(subnet.get("cidr"), lower, upper, allow_ipv6=allow_ipv6)
         if parsed is None:
             errors.append("Invalid CIDR for " + identifier + ": " + str(subnet.get("cidr")))
         elif not parsed["aligned"]:
@@ -92,6 +100,7 @@ def validate_subnet_hierarchy(subnets):
             errors.append("Parent must be a container: " + parent_id)
         child_range, parent_range = ranges[identifier], ranges.get(parent_id)
         if parent_range and not (
+            parent_range["family"] == child_range["family"] and
             parent_range["start"] <= child_range["start"] and
             child_range["end"] <= parent_range["end"] and
             child_range["size"] < parent_range["size"]
@@ -132,7 +141,7 @@ def validate_subnet_hierarchy(subnets):
             if left.get("id") == right.get("id"):
                 continue
             x, y = ranges.get(left.get("id")), ranges.get(right.get("id"))
-            if (x and y and x["start"] <= y["end"] and y["start"] <= x["end"] and
+            if (x and y and x["family"] == y["family"] and x["start"] <= y["end"] and y["start"] <= x["end"] and
                     not ancestor(left["id"], right["id"]) and
                     not ancestor(right["id"], left["id"]) and
                     not independent_network_inside_block(left, right, x, y) and
@@ -203,7 +212,9 @@ def effective_pool(subnet):
 def require_gateway_review(previous, proposed, review):
     """Confirm release of an implicit exclusion; keep real address records intact."""
     gateway = (previous or {}).get("gateway")
-    released = bool(gateway and proposed and _ip_number(gateway) != _ip_number(proposed.get("gateway")))
+    from .network_interfaces import canonical_ip
+    released = bool(gateway and proposed and canonical_ip(gateway, historical=True) !=
+                    canonical_ip(proposed.get("gateway"), historical=True))
     expected = {"gateway": gateway, "confirmed": True}
     if released and review != expected:
         raise ValueError("Confirm release of the previous gateway protection before saving. Recorded devices and allocations will be retained.")
@@ -211,7 +222,7 @@ def require_gateway_review(previous, proposed, review):
         raise ValueError("Unexpected gateway protection review. Review the subnet again.")
 
 
-def validate_subnet_types(subnets):
+def validate_subnet_types(subnets, *, allow_ipv6=False):
     """Validate subnet types, including optional VLANs and purpose-aware gateways."""
     import math
     if not isinstance(subnets, list):
@@ -227,12 +238,17 @@ def validate_subnet_types(subnets):
             errors.append("Unsupported subnet type: " + identifier)
             continue
         cidr = subnet.get("cidr")
-        parsed = parse_hierarchy_cidr(cidr)
+        parsed = parse_hierarchy_cidr(cidr, allow_ipv6=allow_ipv6)
         if not parsed or not parsed["aligned"]:
             errors.append("Invalid subnet CIDR: " + _js_string(cidr))
             continue
+        ipv6 = parsed['family'] == 6
+        if ipv6 and cidr != parsed['canonical']:
+            errors.append('Use the canonical IPv6 CIDR: ' + parsed['canonical'])
+        if ipv6 and 'dhcpPool' in subnet:
+            errors.append('DHCP pools require IPv4')
         if kind == "network":
-            if parsed["prefix"] > 30 or parsed["prefix"] < 1:
+            if not ipv6 and parsed["prefix"] > 30 or parsed["prefix"] < 1:
                 errors.append("Network requires a /1–/30 CIDR: " + _js_string(cidr))
             vlan = _js_number(subnet.get("vlan"))
             if (subnet.get("vlan") not in (None, "") and
@@ -245,7 +261,15 @@ def validate_subnet_types(subnets):
             if state not in ("configured", "none", "unknown"):
                 errors.append("Select Gateway Configured, No Gateway or Not Yet Known: " + identifier)
             elif state == "configured":
-                if gateway is None or gateway <= parsed["start"] or gateway >= parsed["end"]:
+                if ipv6:
+                    from .network_interfaces import canonical_ip
+                    from .ipam_validation import live_ip_belongs_to_subnet
+                    address = canonical_ip(subnet.get('gateway'))
+                    usable = bool(address and str(address) == subnet['gateway']
+                                  and live_ip_belongs_to_subnet(subnet['gateway'], cidr))
+                else:
+                    usable = gateway is not None and parsed["start"] < gateway < parsed["end"]
+                if not usable:
                     errors.append("Enter a usable gateway within " + str(cidr) + ": " + identifier)
             elif "gatewayState" in subnet:
                 if "gateway" in subnet:
@@ -257,8 +281,8 @@ def validate_subnet_types(subnets):
         else:
             if "gatewayState" in subnet:
                 errors.append("Gateway state applies only to addressable networks: " + identifier)
-            if kind == "loopback" and parsed["prefix"] != 32:
-                errors.append("Loopback requires /32: " + identifier)
+            if kind == "loopback" and parsed["prefix"] != (128 if ipv6 else 32):
+                errors.append(("Loopback requires /128: " if ipv6 else "Loopback requires /32: ") + identifier)
             if subnet.get("gateway") is not None and subnet["gateway"] != "":
                 errors.append(kind + " must not have a gateway: " + identifier)
             if subnet.get("vlan") is not None and subnet["vlan"] != "":
@@ -338,19 +362,23 @@ def validate_subnet_mutation(record, existing, state):
         raise ValueError("VLAN must be an integer from 1 to 4094.")
     if existing and "purpose" in existing and "purpose" not in record:
         raise ValueError("An assigned subnet purpose cannot be cleared.")
+    from .ipam_validation import live_ip_belongs_to_subnet
+    from .network_interfaces import canonical_ip, owning_addresses
     if existing and record.get("cidr") != existing.get("cidr"):
-        from .ipam_validation import ip_belongs_to_subnet
-        if (any(d.get("primaryIpMode") != "basic" and d.get("primaryIp") and ip_belongs_to_subnet(d["primaryIp"], existing.get("cidr"))
-                for d in state["devices"]) or
-                any(ip_belongs_to_subnet(ip, existing.get("cidr")) for ip in state["ipAllocations"])):
+        if (any(row['mode'] == 'managed' and live_ip_belongs_to_subnet(row['address'], existing.get('cidr'))
+                for d in state["devices"] for row in owning_addresses(d, state)) or
+                any(live_ip_belongs_to_subnet(ip, existing.get("cidr")) for ip in state["ipAllocations"])):
             raise ValueError("CIDR cannot be changed while devices or IPAM allocations depend on the subnet.")
     gateway = record.get("gateway")
     if not gateway:
         return
-    owners = [d for d in state["devices"] if _ip_number(d.get("primaryIp")) == _ip_number(gateway)]
-    allocations = [a for ip, a in state["ipAllocations"].items() if _ip_number(ip) == _ip_number(gateway)]
+    target = canonical_ip(gateway, historical=True)
+    owners = [d for d in state["devices"] for row in owning_addresses(d, state)
+              if target is not None and canonical_ip(row['address'], historical=True) == target]
+    allocations = [a for ip, a in state["ipAllocations"].items()
+                   if target is not None and canonical_ip(ip, historical=True) == target]
     allocation = allocations[0] if len(allocations) == 1 else None
-    permitted = (existing is not None and _ip_number(existing.get("gateway")) == _ip_number(gateway) and
+    permitted = (existing is not None and canonical_ip(existing.get("gateway"), historical=True) == target and
                  len(owners) == 1 and
                  owners[0].get("type") in ("Firewall", "Router", "Layer 3 Switch") and
                  allocation is not None and

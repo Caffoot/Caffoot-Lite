@@ -1,4 +1,5 @@
 """Explicitly link one basic Device address to an existing managed subnet."""
+import copy
 import json
 import time
 
@@ -8,7 +9,10 @@ from .http_security import unique_request_fields
 from .device_addresses import is_basic_address, basic_address_errors
 from .device_saves import _check_primary_ip_claim
 from .inventory import reconstruct_inventory
-from .ipam_validation import ip_belongs_to_subnet, _ip_number
+from .ipam_validation import live_ip_belongs_to_subnet
+from .batch1_storage import active_records, write_batch1
+from .network_interfaces import canonical_ip, derive_primary, ROUTING_TYPES
+from .dhcp_claims import pool_networks, STATIC_CONFIRMATION
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access
 from .sessions import session_account
@@ -21,7 +25,9 @@ def unique_link_fields(pairs):
 
 def link_device_to_ipam(connection, account_id, session_token, payload):
     """Recheck current identity, ownership and revision within one write lock."""
-    if (not isinstance(payload, dict) or set(payload) != {'deviceId','revision','subnetId','primaryIp'}
+    required = {'deviceId', 'revision', 'subnetId', 'primaryIp'}
+    if (not isinstance(payload, dict) or not required <= payload.keys() <= required | {'addressId', 'confirmation'}
+            or ('addressId' in payload and (not isinstance(payload['addressId'], str) or not payload['addressId']))
             or type(payload['revision']) is not int or payload['revision'] < 0
             or any(not isinstance(payload[key], str) or not payload[key]
                    for key in ('deviceId','subnetId','primaryIp'))):
@@ -35,30 +41,58 @@ def link_device_to_ipam(connection, account_id, session_token, payload):
         state = reconstruct_inventory(connection)
         device = next((d for d in state['devices'] if d['id'] == payload['deviceId']), None)
         row = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (payload['deviceId'],)).fetchone()
-        if (not device or not is_basic_address(device) or device.get('primaryIp') != payload['primaryIp']
-                or row[0] != payload['revision']):
+        if not device or row[0] != payload['revision']:
             raise ValueError('Device address or revision changed; refresh before linking')
         if connection.execute('SELECT 1 FROM device_edit_reservations WHERE device_id=? AND expires_at>?',
                               (device['id'],int(time.time()))).fetchone():
             raise ValueError('Finish or cancel the Device edit before linking')
+        active = copy.deepcopy(active_records(state, 'devices').get(device['id'], {}))
+        advanced = 'networkInterfaces' in active
+        address = next((a for interface in active.get('networkInterfaces', []) for a in interface['addresses']
+                        if a['id'] == payload.get('addressId')), None)
+        ip = payload['primaryIp']
+        if advanced:
+            if not address or address['address'] != ip or address['mode'] != 'basic':
+                raise ValueError('Device address or revision changed; refresh before linking')
+        elif 'addressId' in payload or not is_basic_address(device) or device.get('primaryIp') != ip:
+            raise ValueError('Device address or revision changed; refresh before linking')
         subnet = next((s for s in state['subnets'] if s['id'] == payload['subnetId']), None)
-        ip = device['primaryIp']
         if (not subnet or subnet.get('kind','network') != 'network'
-                or not ip_belongs_to_subnet(ip, subnet.get('cidr'))):
-            raise ValueError('Choose an existing managed subnet containing this IPv4 address')
-        if any(s.get('gateway') == ip for s in state['subnets']) and device.get('type') not in ('Firewall','Router','Layer 3 Switch'):
+                or not live_ip_belongs_to_subnet(ip, subnet.get('cidr'))):
+            raise ValueError('Choose an existing managed subnet containing this address')
+        target = canonical_ip(ip, historical=True)
+        if (any(canonical_ip(s.get('gateway'), historical=True) == target for s in state['subnets'])
+                and device.get('type') not in ROUTING_TYPES):
             raise ValueError('This Device type cannot own a subnet gateway')
         _check_primary_ip_claim(state['ipAllocations'], ip, device['id'])
-        if any(key != ip and _ip_number(key) == _ip_number(ip) for key in state['ipAllocations']):
-            raise ValueError('An existing allocation uses another representation of this IPv4 address')
-        errors = basic_address_errors(device, {**state, 'ipAllocations':{key:value for key,value in state['ipAllocations'].items() if key != ip}})
-        if errors:
-            raise ValueError(errors[0])
-        allocation = dict(state['ipAllocations'].get(ip) or {})
+        existing = state['ipAllocations'].get(ip)
+        if existing and (existing.get('status') not in (None, '', 'Available')
+                         or existing.get('deviceId') or existing.get('reservedForDeviceId')):
+            raise ValueError('Resolve the existing IPAM relationship before linking')
+        in_pool = bool(pool_networks(state, ip))
+        if in_pool and payload.get('confirmation') != {'expected': existing, 'staticAcknowledged': True}:
+            raise ValueError('Review the allocation and acknowledge that the DHCP server must exclude this static address')
+        if not in_pool and 'confirmation' in payload:
+            raise ValueError('Unexpected allocation confirmation')
+        if not advanced:
+            errors = basic_address_errors(device, state)
+            if errors:
+                raise ValueError(errors[0])
+        allocation = dict(existing or {})
         allocation.update(status='Assigned', deviceId=device['id'], hostname=device['name'])
-        allocation.setdefault('notes','')
+        allocation.setdefault('notes', '')
+        if in_pool:
+            allocation[STATIC_CONFIRMATION] = True
         state['ipAllocations'][ip] = allocation
-        device.pop('primaryIpMode')
+        if advanced:
+            address.update(mode='managed', subnetId=subnet['id'])
+            active_records(state, 'devices')[device['id']] = active
+            active_records(state, 'ipAllocations')[ip] = {'addressId': address['id']}
+            summary = derive_primary(device, active)
+            device.clear()
+            device.update(summary)
+        else:
+            device.pop('primaryIpMode')
         try:
             validate_normalisation_devices(state)
             errors = validate_live_application_state(state)
@@ -70,6 +104,9 @@ def link_device_to_ipam(connection, account_id, session_token, payload):
                            (json.dumps(device,ensure_ascii=False,allow_nan=False),device['id']))
         connection.execute('INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?) ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json',
                            (ip,json.dumps(allocation,ensure_ascii=False,allow_nan=False)))
+        if advanced:
+            write_batch1(connection, 'devices', device['id'], active)
+            write_batch1(connection, 'ipAllocations', ip, {'addressId': address['id']})
         record_actor_event(connection, account_id, kind='Device', action='Updated', label=device['name'],
                            reason='Device linked to IPAM', fields=['Primary IP Mode'],
                            subject=('Device', device['id'], device['name']),

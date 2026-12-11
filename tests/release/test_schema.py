@@ -195,7 +195,7 @@ class SchemaTests(unittest.TestCase):
                   for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
                   if name != 'schema_migrations'}
         schema.initialise_database(db)
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (35,))
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (36,))
         # The optional location and General Question are additive; ticket identities remain equipment.
         old_locations = next((value for key, value in before['inventory_settings'] if key == 'deviceLocations'), None)
         expected_locations = json.loads(old_locations) if old_locations is not None else ['Unknown']

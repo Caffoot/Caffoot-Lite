@@ -1,4 +1,4 @@
-"""Opt-in final 10→35 upgrade and complete stopped-volume recovery verification.
+"""Opt-in final 10→36 upgrade and complete stopped-volume recovery verification.
 
 Uses shared transport, archive and fictional data helpers.
 No production resources.
@@ -33,7 +33,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         historical = (fixtures / 'recovery_inventory.py').read_text().split("if __name__ == '__main__':")[0]
         precondition = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
         self.assertEqual(historical.count(precondition), 1)
-        historical = historical.replace(precondition, precondition.replace('(28,)', '(35,)'))
+        historical = historical.replace(precondition, precondition.replace('(28,)', '(36,)'))
         self.fixture = '\n'.join([
             (fixtures / 'upgrade_inventory.py').read_text(), historical,
             (fixtures / 'schema32_recovery.py').read_text().split("if __name__ == '__main__':")[0],
@@ -78,8 +78,8 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         if not any(name.casefold() == 'mobile working' for name in expected_locations):
             expected_locations.append('Mobile Working')
         self.assertEqual(locations, expected_locations)
-        self.assertEqual(after['version'], 35)
-        self.assertEqual(after['tables']['schema_migrations'][0], 35)
+        self.assertEqual(after['version'], 36)
+        self.assertEqual(after['tables']['schema_migrations'][0], 36)
         self.assertEqual(after['tables']['account_sessions'][0], 0)
         self.assertEqual(after['tables']['account_email_proofs'][0], 0)
         self.assertEqual(after['tables']['staff_members'][0], 8)
@@ -89,7 +89,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
                 self.assertEqual(after['files'][name], value, name)
         for field in ('mode', 'uid', 'gid'):
             self.assertEqual(after['files']['caffoot.sqlite3'][field], before['files']['caffoot.sqlite3'][field])
-        print('UPGRADE PASS: 10→35, all original table projections, eight Staff links, '
+        print('UPGRADE PASS: 10→36, all original table projections, eight Staff links, '
               'five sessions and one email proof revoked; private/hidden files retained', flush=True)
 
     def functional_final(self, data):
@@ -296,7 +296,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.functional_final(data)
         self.stop(target, replacement)
         self.compare(self.snapshot(self.review, restored), saved35, after_start=True)
-        print('SCHEMA 35 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, '
+        print('SCHEMA 36 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, '
               'shared custody, private notes and independent ticket/message receipts after restart/recreation', flush=True)
 
         # Change one employee receipt, then prove it survives recreation and

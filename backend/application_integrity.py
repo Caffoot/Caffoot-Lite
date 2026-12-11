@@ -7,7 +7,8 @@ from backend.dhcp_claims import expected_status
 from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors, dhcp_relationships
 from backend.inventory import RECOGNISED_MOUNTS
 from backend.shelf_associations import validate_device_shelf_association
-from backend.ipam_validation import IP_ALLOCATION_STATUSES, ip_belongs_to_subnet
+from backend.ipam_validation import IP_ALLOCATION_STATUSES, ip_belongs_to_subnet, live_ip_belongs_to_subnet
+from .batch1_storage import active_records
 from backend.normalisation_pipeline import _valid_supported_cidr
 from backend.normalisation_validation import _number, _valid_ipv4
 from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types, validate_dhcp_pools
@@ -19,15 +20,19 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
     subnets = candidate["subnets"]
     devices = candidate["devices"]
     racks = candidate["racks"]
-    errors.extend(validate_subnet_hierarchy(subnets))
-    errors.extend(validate_subnet_types(subnets))
+    errors.extend(validate_subnet_hierarchy(subnets, allow_ipv6=allow_basic))
+    errors.extend(validate_subnet_types(subnets, allow_ipv6=allow_basic))
     from .network_groups import validate_network_groups
     errors.extend(validate_network_groups(candidate))
     if allow_basic:
+        from .interface_address_saves import validate_network_ownership
         errors.extend(validate_dhcp_pools(candidate))
+        errors.extend(validate_network_ownership(candidate))
     elif any("dhcpPool" in subnet for subnet in subnets) or any(
             "dhcpAssigned" in device or "dhcpSubnetId" in device or "dhcpReservation" in device for device in devices):
         errors.append("DHCP configuration is not supported in published v1.3.3 imports")
+    advanced_devices = active_records(candidate, 'devices') if allow_basic else {}
+    belongs = live_ip_belongs_to_subnet if allow_basic else ip_belongs_to_subnet
     subnet_ids, vlan_numbers, device_ids, primary_ips = set(), set(), set(), set()
 
     for subnet in subnets:
@@ -37,9 +42,10 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         subnet_ids.add(identifier)
         if subnet.get("kind") and subnet["kind"] != "network":
             continue
-        if not _valid_supported_cidr(subnet.get("cidr")):
+        ipv6 = allow_basic and isinstance(subnet.get("cidr"), str) and ":" in subnet["cidr"]
+        if not ipv6 and not _valid_supported_cidr(subnet.get("cidr")):
             errors.append(f"Invalid subnet CIDR: {subnet.get('cidr')}")
-        if (not ((subnet.get("purpose") == "VPN" or subnet.get("gatewayState") in ("none", "unknown")) and subnet.get("gateway") in (None, "")) and
+        if (not ipv6 and not ((subnet.get("purpose") == "VPN" or subnet.get("gatewayState") in ("none", "unknown")) and subnet.get("gateway") in (None, "")) and
                 (not _valid_ipv4(subnet.get("gateway")) or
                  not ip_belongs_to_subnet(subnet.get("gateway"), subnet.get("cidr")))):
             errors.append(
@@ -73,27 +79,28 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
             )
         if device.get("location") == "Blank":
             errors.append(f"Device {name} still uses the retired Blank location.")
-        if allow_basic:
-            errors.extend(dhcp_device_errors(device, candidate, relationships))
-        ip = device.get("primaryIp")
-        basic = allow_basic and is_basic_address(device)
-        if 'primaryIpMode' in device:
-            if not basic or device.get('ipReserved'):
-                errors.append('Invalid or unsupported primary IP mode')
-            elif ip:
-                errors.extend(basic_address_errors(device, candidate))
-        if ip:
-            if ip in primary_ips:
-                errors.append(f"Duplicate primary IP: {ip}.")
-            primary_ips.add(ip)
-            if not basic and not any(ip_belongs_to_subnet(ip, s.get("cidr")) for s in subnets):
-                errors.append(f"Primary IP {ip} on {name} has no subnet.")
-            allocation = candidate["ipAllocations"].get(ip)
-            expected = expected_status(device)
-            if not basic and (not isinstance(allocation, dict) or
-                    allocation.get("deviceId") != identifier or
-                    allocation.get("status") != expected):
-                errors.append(f"IPAM is out of sync for {name} ({ip}).")
+        if 'networkInterfaces' not in advanced_devices.get(identifier, {}):
+            if allow_basic:
+                errors.extend(dhcp_device_errors(device, candidate, relationships))
+            ip = device.get("primaryIp")
+            basic = allow_basic and is_basic_address(device)
+            if 'primaryIpMode' in device:
+                if not basic or device.get('ipReserved'):
+                    errors.append('Invalid or unsupported primary IP mode')
+                elif ip:
+                    errors.extend(basic_address_errors(device, candidate))
+            if ip:
+                if ip in primary_ips:
+                    errors.append(f"Duplicate primary IP: {ip}.")
+                primary_ips.add(ip)
+                if not basic and not any(ip_belongs_to_subnet(ip, s.get("cidr")) for s in subnets):
+                    errors.append(f"Primary IP {ip} on {name} has no subnet.")
+                allocation = candidate["ipAllocations"].get(ip)
+                expected = expected_status(device)
+                if not basic and (not isinstance(allocation, dict) or
+                        allocation.get("deviceId") != identifier or
+                        allocation.get("status") != expected):
+                    errors.append(f"IPAM is out of sync for {name} ({ip}).")
         try:
             if validate_device_shelf_association(device, candidate):
                 continue
@@ -112,7 +119,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
 
     by_id = {device.get("id"): device for device in devices}
     for ip, allocation in candidate["ipAllocations"].items():
-        if not any(ip_belongs_to_subnet(ip, s.get("cidr")) for s in subnets):
+        if not any(belongs(ip, s.get("cidr")) for s in subnets):
             errors.append(f"IPAM allocation {ip} is outside all configured subnets.")
         # Reject invalid statuses on a new import without rewriting live historical records.
         if not allow_basic and (not isinstance(allocation, dict) or
@@ -123,9 +130,11 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
             device = by_id.get(linked)
             if device is None:
                 errors.append(f"IPAM allocation {ip} references a missing device.")
+            elif 'networkInterfaces' in advanced_devices.get(linked, {}):
+                if not active_records(candidate, 'ipAllocations').get(ip, {}).get('addressId'):
+                    errors.append(f"IPAM allocation {ip} is missing its Device address identity.")
             elif (is_basic_address(device) or device.get("primaryIp") != ip or
-                  allocation.get("status") !=
-                  expected_status(device)):
+                  allocation.get("status") != expected_status(device)):
                 errors.append(f"IPAM/device mismatch for {ip}.")
     return errors
 

@@ -5,6 +5,7 @@ review and explicit confirmation must precede live inventory replacement.
 Account and security tables are not part of an inventory import."""
 import json
 import sqlite3
+from .batch1_storage import BATCH_TABLES, InventorySnapshot, batch1_installed
 
 COLLECTIONS = {
     "devices": "inventory_devices",
@@ -298,6 +299,12 @@ def retain_protected_devices(connection, records, *, clean_start=False):
 
 def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     """Replace validated inventory inside the caller's transaction."""
+    if batch1_installed(connection):
+        if clean_start:
+            for table, _, _ in BATCH_TABLES.values():
+                connection.execute(f'DELETE FROM {table}')
+        else:
+            require_legacy_replacement_compatible(connection)
     if not clean_start and (connection.execute("SELECT 1 FROM inventory_devices WHERE json_type(record_json,'$.dhcpReservation') IS NOT NULL LIMIT 1").fetchone() or
             connection.execute("SELECT 1 FROM inventory_ip_allocations WHERE json_extract(record_json,'$.status')='DHCP Reservation' OR json_type(record_json,'$.staticInDhcpPoolConfirmed') IS NOT NULL LIMIT 1").fetchone()):
         raise ImportRejected('Legacy replacement cannot remove fixed DHCP reservation or in-pool static confirmation data. Use matching-version SQLite recovery.')
@@ -376,9 +383,22 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
         raise
 
 
+def require_legacy_replacement_compatible(connection):
+    """The legacy backup cannot represent active Batch 1 relationships."""
+    if not batch1_installed(connection):
+        return
+    has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
+                          for table, _, _ in BATCH_TABLES.values())
+    has_ipv6 = connection.execute("""
+        SELECT 1 FROM inventory_subnets WHERE instr(json_extract(record_json, '$.cidr'), ':') > 0 LIMIT 1
+    """).fetchone()
+    if has_active_data or has_ipv6:
+        raise ImportRejected('Legacy replacement cannot remove active Batch 1 inventory. Use matching-version SQLite recovery.')
+
+
 def reconstruct_inventory(connection: sqlite3.Connection):
     """Rebuild source-shaped collections; retain optional top-level settings."""
-    result = {}
+    result = InventorySnapshot(connection)
     for name, table in COLLECTIONS.items():
         result[name] = [
             json.loads(row[0]) for row in connection.execute(

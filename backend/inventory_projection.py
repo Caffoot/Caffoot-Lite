@@ -1,4 +1,6 @@
 """Keep feature-only collections out of other sections' API responses."""
+from .batch1_storage import batch1_installed, read_batch1
+from .network_interfaces import canonical_ip, ipv6_network
 import ipaddress
 
 from .equipment_lifecycle import device_type_availability, project_device_lifecycle
@@ -42,16 +44,26 @@ def project_inventory_response(connection, account_id, result):
         result['deviceTypeAvailability'] = device_type_availability(connection)
         if feature_enabled(connection, 'Equipment Lifecycle'):
             result['equipmentLifecycle'] = project_device_lifecycle(connection, result['devices'])
+    if batch1_installed(connection):
+        active = {key: read_batch1(connection, key) for key in ('devices', 'ipAllocations', 'subnets')
+                  if key in result}
+        if active:
+            result['batch1'] = active
     if sections['Devices'] and sections['IPAM'] and 'devices' in result and 'subnets' in result:
-        result['basicIpsOutsideSubnets'] = count_basic_ips_outside_subnets(result['devices'], result['subnets'])
+        result['basicIpsOutsideSubnets'] = count_basic_ips_outside_subnets(
+            result['devices'], result['subnets'], result.get('batch1', {}).get('devices', {}))
     return result
 
 
-def count_basic_ips_outside_subnets(devices, subnets):
+def count_basic_ips_outside_subnets(devices, subnets, active=None):
     """Count only unlinked addresses outside complete managed network ranges."""
     networks = []
     for subnet in subnets:
         if subnet.get('kind','network') != 'network':
+            continue
+        network = ipv6_network(subnet.get('cidr'))
+        if network:
+            networks.append(network)
             continue
         try:
             networks.append(ipaddress.IPv4Network(subnet['cidr'], strict=True))
@@ -59,12 +71,14 @@ def count_basic_ips_outside_subnets(devices, subnets):
             continue
     count = 0
     for device in devices:
-        if device.get('primaryIpMode') != 'basic' or not device.get('primaryIp'):
-            continue
-        try:
-            address = ipaddress.IPv4Address(device['primaryIp'])
-        except ValueError:
-            continue
-        if not any(address in network for network in networks):
-            count += 1
+        interfaces = (active or {}).get(device['id'], {}).get('networkInterfaces')
+        if interfaces is not None:
+            values = [row['address'] for interface in interfaces for row in interface['addresses']
+                      if row['mode'] == 'basic']
+        else:
+            values = [device.get('primaryIp')] if device.get('primaryIpMode') == 'basic' else []
+        for value in values:
+            address = canonical_ip(value)
+            if address and not any(address in network for network in networks):
+                count += 1
     return count

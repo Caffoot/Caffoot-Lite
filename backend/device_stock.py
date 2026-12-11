@@ -67,7 +67,7 @@ def validate_registration_identity(connection, record, item):
 def register_stock_device(connection, actor, token, payload):
     """Transfer one quantity unit into one held Device in the normal save transaction."""
     fields = {'operationId', 'stockItemId', 'version', 'record'}
-    operation, digest = stock_operation(payload, fields | {'addressReview'}, fields)
+    operation, digest = stock_operation(payload, fields | {'addressReview', 'networking'}, fields)
     key = 'stock:register:' + str(actor) + ':' + operation
     connection.execute('BEGIN IMMEDIATE')
     try:
@@ -84,7 +84,7 @@ def register_stock_device(connection, actor, token, payload):
             raise ValueError('The selected item has no compatible unregistered Ready stock available')
         record = payload['record']
         validate_registration_identity(connection, record, item)
-        revision = create_device_in_transaction(connection, actor, record,address_review=payload.get('addressReview'))
+        revision = create_device_in_transaction(connection, actor, record, address_review=payload.get('addressReview'), networking=payload.get('networking'))
         unit = uuid.uuid4().hex
         connection.execute('INSERT INTO it_asset_stock_units(id,stock_item_id,device_id) VALUES(?,?,?)',
                            (unit, item['id'], record['id']))

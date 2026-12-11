@@ -11,6 +11,7 @@ from backend.import_review import (
 )
 from backend.inventory import (
     stage_inventory, reconstruct_inventory, preview_inventory_counts, retain_protected_devices,
+    require_legacy_replacement_compatible,
 )
 from backend.request_auth import authorised_inventory_import
 
@@ -84,6 +85,7 @@ def preview_published_export(connection, raw_bytes, *,
         }
     # Preview can explain conflicts as soon as the reviewed record is known.
     # The write path independently checks current storage under its write lock.
+    require_legacy_replacement_compatible(connection)
     retain_protected_devices(connection, review["candidate"]["devices"])
     return {
         "requiresAccessPointMountReview": False,

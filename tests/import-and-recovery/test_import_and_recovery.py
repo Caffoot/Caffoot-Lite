@@ -119,7 +119,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
                 self.database.backup(backup)
             with closing(sqlite3.connect(destination)) as restored:
                 initialise_database(restored)
-                self.assertEqual(restored.execute('SELECT MAX(version) FROM schema_migrations').fetchone()[0], 35)
+                self.assertEqual(restored.execute('SELECT MAX(version) FROM schema_migrations').fetchone()[0], 36)
                 self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
                 actual = reconstruct_inventory(restored)
                 self.assertEqual(actual['devices'], expected['devices'])

@@ -7,7 +7,9 @@ from datetime import datetime, timezone
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
-from .ipam_validation import ip_belongs_to_subnet
+from .ipam_validation import live_ip_belongs_to_subnet as ip_belongs_to_subnet
+from .batch1_storage import active_records, preserve_fields
+from .network_interfaces import canonical_ip, owning_addresses
 from .subnet_validation import validate_subnet_mutation, effective_pool, require_gateway_review
 from .dhcp_claims import apply_pool_review, persist_pool_claims, RESERVATION
 from .normalisation_validation import (_number, validate_normalisation_devices,
@@ -73,6 +75,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
             if collection == "subnets":
                 require_ipam_vlan_match(related_subnet_vlans((existing, record), state["vlans"]),
                                        expected_vlans)
+                if record is not None:
+                    record = preserve_fields(dict(record), existing or {}, ('dhcpServers', 'dnsServers'))
         if collection == "racks" and record is not None:
             height = record.get("heightU")
             previous_height = (existing or {}).get("heightU")
@@ -211,6 +215,8 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
             records = state[collection]
             existing = next((item for item in records if item["id"] == identifier), None)
             require_ipam_record_match(existing, change["expected"])
+            if collection == 'subnets' and record is not None:
+                record = preserve_fields(dict(record), existing or {}, ('dhcpServers', 'dnsServers'))
             if record is None:
                 if existing is None:
                     raise ValueError("Inventory record not found")
@@ -277,8 +283,9 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                              if item["id"] == identifier), None)
             if original and original.get("cidr") != record.get("cidr"):
                 dependent_devices = [
-                    d for d in state["devices"] if d.get("primaryIpMode") != "basic" and d.get("primaryIp") and
-                    ip_belongs_to_subnet(d["primaryIp"], original.get("cidr"))]
+                    d for d in state["devices"] if any(
+                        row['mode'] == 'managed' and ip_belongs_to_subnet(row['address'], original.get('cidr'))
+                        for row in owning_addresses(d, state))]
                 dependent_ips = [
                     ip for ip in state["ipAllocations"] if
                     ip_belongs_to_subnet(ip, original.get("cidr"))]
@@ -330,8 +337,10 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
             reason = "Inventory saved"
             subnet_batch = None
             if created_networks:
-                ordered = sorted(created_networks, key=lambda item: tuple(
-                    int(part) for part in item["cidr"].split("/")[0].split(".")))
+                def address_order(item):
+                    address = canonical_ip(item['cidr'].split('/')[0], historical=True)
+                    return address.version, int(address)
+                ordered = sorted(created_networks, key=address_order)
                 parents = {item.get("parentId") for item in created_networks}
                 parent = next((s for s in state["subnets"] if len(parents) == 1 and
                                s["id"] in parents), None)
@@ -381,8 +390,18 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         cidr = subnet.get("cidr")
         # Organisational blocks never own independent devices or allocations.
         network = subnet.get("kind", "network") == "network"
-        devices = [d for d in state["devices"] if network and d.get("primaryIpMode") != "basic" and d.get("primaryIp") and
-                   ip_belongs_to_subnet(d["primaryIp"], cidr)]
+        if network and any(
+                row.get('subnetId') == subnet_id or row['mode'] == 'managed' and ip_belongs_to_subnet(row['address'], cidr)
+                for device in state['devices'] for row in owning_addresses(device, state)
+                if 'id' in row):
+            raise ValueError('Review and remove managed addresses in Network Interfaces before deleting this subnet.')
+        if network and any(row.get('dhcpSubnetId') == subnet_id
+                           for active in active_records(state, 'devices').values()
+                           for row in active.get('networkInterfaces', [])):
+            raise ValueError('Review and remove DHCP interface relationships before deleting this subnet.')
+        devices = [d for d in state["devices"] if network and any(
+            row['mode'] == 'managed' and ip_belongs_to_subnet(row['address'], cidr)
+            for row in owning_addresses(d, state))]
         if devices and not feature_enabled(connection, "Devices"):
             raise PermissionError("Cannot detach devices while Devices is disabled")
         ips = [ip for ip in state["ipAllocations"] if network and ip_belongs_to_subnet(ip, cidr)]

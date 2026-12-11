@@ -1533,6 +1533,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             duplicate_check = {"/api/devices/ipam/link": unique_link_fields,
                                "/api/devices/edit/save": unique_feature_fields,
+                               "/api/devices/create": unique_feature_fields,
+                               "/api/devices/delete": unique_feature_fields,
+                               "/api/inventory/record/save": unique_feature_fields,
+                               "/api/ipam/subnets/save": unique_feature_fields,
+                               "/api/ipam/allocation/save": unique_feature_fields,
+                               "/api/ipam/allocation/bulk": unique_feature_fields,
                                "/api/users/reset-password": unique_directory_fields}.get(self.path)
             payload = json.loads(self.rfile.read(int(length)), object_pairs_hook=duplicate_check)
             if not isinstance(payload, dict):
@@ -1666,29 +1672,30 @@ class Handler(BaseHTTPRequestHandler):
                     change_bulk_allocations(connection, actor, payload["changes"])
                     result = {"status": "saved"}
                 elif self.path == "/api/devices/delete":
-                    if set(payload) - {"addressReview"} not in ({"deviceId", "revision"},
+                    if set(payload) - {"addressReview", "addressReviews"} not in ({"deviceId", "revision"},
                                             {"deviceId", "revision", "relatedDevices"}):
                         raise ValueError("Invalid device delete request")
                     delete_reserved_device(connection, actor, payload["deviceId"],
-                                           payload["revision"], payload.get("relatedDevices"),address_review=payload.get("addressReview"))
+                                           payload["revision"], payload.get("relatedDevices"), address_review=payload.get("addressReview"),
+                                           address_reviews=payload.get("addressReviews"))
                     result = {"status": "deleted"}
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
-                    if set(payload) - {"addressReview"} not in ({"record"}, {"record", "supplier"}):
+                    if set(payload) - {"addressReview", "networking"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
                     result = {"revision": create_device(connection, actor, payload["record"],
-                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER),address_review=payload.get("addressReview"))}
+                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER), address_review=payload.get("addressReview"), networking=payload.get("networking"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking"}:
                         raise ValueError("Invalid device save request")
                     result = {"revision": save_reserved_device(
                         connection, actor, payload["deviceId"], payload["revision"],
                         payload["record"], payload.get("section", "Devices"),
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
-                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE),address_review=payload.get("addressReview"))}
+                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")
