@@ -220,7 +220,7 @@ async function checkInventoryAndDuplication({page,context,address}) {
   const session=await (await context.request.get(address+'/api/session')).json();
   const featureSettings=await context.request.get(address+'/api/settings/features');
   assert.equal(featureSettings.status(),200,await featureSettings.text());
-  const original=(await featureSettings.json()).suppliers;
+  const original=(await featureSettings.json()).features.suppliers;
   assert.equal(typeof original,'boolean');
   const setSuppliers=async enabled=>{
     const response=await context.request.post(address+'/api/settings/features',{
