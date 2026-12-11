@@ -35,19 +35,14 @@ def validate_device_placement(device):
         raise ValueError('A side rail requires active vertical PDU rack placement.')
 
 
-def validate_new_device_placement(device, previous=None):
-    """Protect historical placements while limiting new placements for specific equipment."""
-    kind = str(device.get('type', '')).strip().lower()
-    if kind not in ('printer', 'scanner', 'laptop', 'tablet'):
+def validate_new_direct_printer_placement(device, previous=None):
+    """Keep existing direct printer and scanner placements, but do not create new ones."""
+    if str(device.get('type', '')).strip().lower() not in ('printer', 'scanner'):
         return
     direct = device.get('mountType') == 'Rack Mounted' or (
         device.get('rackId') and not device.get('rackShelfAccessoryId'))
-    shelf = bool(device.get('rackShelfAccessoryId'))
     previous = previous or {}
     already_mounted = (previous.get('rackId') and not previous.get('rackShelfAccessoryId') and
                        previous.get('mountType') in (None, '', 'Rack Mounted'))
-    if kind in ('printer', 'scanner') and direct and not already_mounted:
+    if direct and not already_mounted:
         raise ValueError('Printers and scanners cannot be newly mounted directly in a rack. Choose a shelf or another mounting option.')
-    if kind in ('laptop', 'tablet') and ((direct and not already_mounted) or
-                                       (shelf and not previous.get('rackShelfAccessoryId'))):
-        raise ValueError('Laptops and tablets cannot be newly associated with a rack or shelf.')

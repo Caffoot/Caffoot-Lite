@@ -5664,9 +5664,9 @@ function openIpModal(ip) {
                 device.rackUEnd = null;
                 if(isVerticalPduDevice(device)){device.rackUHeight=null;delete device.rackSide;device.face=null;}
                 // Preserve the physical location when unassigning a rack.
-                const portable=isPortableDeviceType(device.type), restricted=isPrinterOrScanner(device.type);
-                if(portable||restricted){device.rackUHeight=null;device.face=null;}
-                device.mountType = portable?'Not Applicable':isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
+                const restricted=isPrinterOrScanner(device.type);
+                if(restricted){device.rackUHeight=null;device.face=null;}
+                device.mountType = isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
                 if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
                     appState = JSON.parse(before);
                     showToast('Rack unassignment was not saved; original placement restored.', 'error');
@@ -6100,21 +6100,20 @@ function openIpModal(ip) {
             if (!source) return showToast('Device not found.', 'error');
             const subnet = source.primaryIp ? getSubnetForIp(source.primaryIp) : null;
             // Virtual devices are hosted by a hypervisor, never mounted in a rack themselves.
-            const portable=isPortableDeviceType(source.type);
-            const mounted = !portable && !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
+            const mounted = !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
             const height = Math.max(1, Number(source.rackUHeight) || (Number(source.rackUEnd) - Number(source.rackUStart) + 1) || 1);
             const mountType = source.rackShelfAccessoryId ? 'Shelf Mounted' : source.mountType;
-            const restrictedType = portable || isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
+            const restrictedType = isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
             const retiredMount = ['Mobile', 'Tower / Floor Standing', 'Not Applicable', 'Tabletop / Shelf Mounted'].includes(mountType) ||
                 (restrictedType && !getSuggestedMountTypes(source.type).includes(mountType));
             const draft = {
                 ...(source.pduMountingOrientation?{pduMountingOrientation:source.pduMountingOrientation}:{}),
                 deviceId:null, duplicatedFrom:source.id, name:'', primaryIp:'',
                 subnetId:subnet?.id || '', type:source.type || '', isVirtual:source.isVirtual === true || source.type === 'Server - Virtual',
-                location:source.location || '', mountType:portable||isRecordedVirtualMachine(source) ? 'Not Applicable'
+                location:source.location || '', mountType:isRecordedVirtualMachine(source) ? 'Not Applicable'
                     : mounted ? 'Rack Mounted' : !mountType || retiredMount ? getDefaultMountType(source.type) : mountType,
-                rackId:!portable&&(mounted||source.rackShelfAccessoryId) ? source.rackId || '' : '', rackShelfAccessoryId:portable?'':source.rackShelfAccessoryId||'', face:portable?'front':source.face || 'front',
-                rackUHeight:portable?1:height, rackUStart:1, ipReserved:!!source.ipReserved,
+                rackId:mounted||source.rackShelfAccessoryId ? source.rackId || '' : '', rackShelfAccessoryId:source.rackShelfAccessoryId||'', face:source.face || 'front',
+                rackUHeight:height, rackUStart:1, ipReserved:!!source.ipReserved,
                 status:isRecordedVirtualMachine(source) ? '' : (source.status || 'Active'), manufacturer:source.manufacturer || '',
                 model:source.model || '', serialNumber:'', notes:source.notes || '',
                 // #164: Copy VM host/platform and allocations into the editable draft.
@@ -6369,14 +6368,13 @@ function openIpModal(ip) {
             syncDeviceStatusControl();
             // VM placement belongs to the host. Retain historical values in storage.
             const mounting=document.getElementById('device-form-mounting-options');
-            const hideMounting=virtual||isPortableDeviceType(type);
             if(mounting){
-                mounting.hidden=hideMounting;
-                mounting.classList.toggle('hidden',hideMounting);
-                mounting.style.display=hideMounting?'none':'';
+                mounting.hidden=virtual;
+                mounting.classList.toggle('hidden',virtual);
+                mounting.style.display=virtual?'none':'';
             }
             const mountSelect=document.getElementById('dev-mount-type');
-            if(mountSelect) mountSelect.required=!hideMounting;
+            if(mountSelect) mountSelect.required=!virtual;
             // The location is derived from the selected host when saving a VM.
             // A hidden required select otherwise prevents the submit handler running.
             const locationSelect=document.getElementById('dev-location');
@@ -7956,12 +7954,10 @@ function openIpModal(ip) {
             syncDeviceSoftwareEditorLayout();
         }
 
-        function isPortableDeviceType(type){return ['laptop','tablet'].includes(String(type||'').trim().toLowerCase());}
-        const portablePlacementFields=['mountType','rackId','rackUStart','rackUEnd','rackUHeight','face','rackFace','rackShelfAccessoryId','pduMountingOrientation','rackSide'];
         function isPrinterOrScanner(type){return ['printer','scanner'].includes(String(type||'').trim().toLowerCase());}
         function canUseDirectRackPlacement(device){
             // Existing direct placements remain editable; a retired choice cannot create a new placement.
-            return !(isPrinterOrScanner(device.type)||isPortableDeviceType(device.type)) || (!!device.rackId && !device.rackShelfAccessoryId && isRackMountedDevice(device));
+            return !isPrinterOrScanner(device.type) || (!!device.rackId && !device.rackShelfAccessoryId && isRackMountedDevice(device));
         }
         function isWirelessAccessPointDeviceType(type){return ['access point','ap','wireless access point'].includes(String(type||'').toLowerCase().trim());}
         // Device mounting describes physical installation, independently of Location Area.
@@ -7973,7 +7969,8 @@ function openIpModal(ip) {
         // Narrower, device-appropriate suggestions shown when adding or changing a device.
         function getSuggestedMountTypes(type){
             const normalisedDeviceType=String(type||'').trim().toLowerCase();
-            if(isPortableDeviceType(type)) return ['Not Applicable'];
+            if(normalisedDeviceType==='laptop') return ['On A Desk','Shelf Mounted','Handheld','Vehicle Mounted','Unknown'];
+            if(normalisedDeviceType==='tablet') return ['Handheld','On A Desk','Shelf Mounted','Vehicle Mounted','Unknown'];
             if(normalisedDeviceType==='desktop') return ['On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(isWirelessAccessPointDeviceType(type)) return ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'];
             if(['firewall','router','switch','layer 3 switch','wireless lan controller'].includes(normalisedDeviceType)) return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'];
@@ -8009,9 +8006,7 @@ function openIpModal(ip) {
             const form=document.getElementById('device-editor-form');
             const typeChanged=mount.dataset.previousType!==undefined&&mount.dataset.previousType!==type;
             const incompatibleDraft=!form?.dataset.deviceId&&typeChanged&&!getSuggestedMountTypes(type).includes(previous);
-            const portable=isPortableDeviceType(type)&&!virtual;
-            if(incompatibleDraft||portable){
-                // Portable devices have no mounting controls. Their existing placement is retained on save.
+            if(incompatibleDraft){
                 // Do not carry an old type's unsaved rack or shelf placement into the new type.
                 for(const id of ['dev-rack-id','dev-shelf-rack','dev-rack-shelf','dev-rack-u']){
                     const control=document.getElementById(id);if(control)control.value='';
@@ -8025,7 +8020,7 @@ function openIpModal(ip) {
                 updateDeviceRackLimits();
             }
             if(!virtual && mount.dataset.wasVirtual==='true') mount.dataset.automaticMounting='true';
-            const chosen=virtual||portable ? 'Not Applicable' :
+            const chosen=virtual ? 'Not Applicable' :
                 (mount.dataset.automaticMounting!=='true' && previous && getRecognisedDeviceMountTypes(type).includes(previous)
                     ? previous : getDefaultMountType(type));
             mount.dataset.previousType=type;
@@ -8624,7 +8619,7 @@ function openIpModal(ip) {
             }
             const currentLoc = draft?.location ?? device?.location ?? '';
             const recordedMountType = draft?.mountType ?? device?.mountType;
-            const requestedMountType = isExistingVirtual||isPortableDeviceType(currentType) ? 'Not Applicable' :
+            const requestedMountType = isExistingVirtual ? 'Not Applicable' :
                 recordedMountType==='Tabletop / Shelf Mounted' && (draft?.rackShelfAccessoryId ?? device?.rackShelfAccessoryId)
                     ? 'Shelf Mounted' : (recordedMountType ?? (device?.rackId ? 'Rack Mounted' : getDefaultMountType(currentType)));
             const restrictedMountChoices=isPrinterOrScanner(currentType)||['desktop','layer 3 switch'].includes(String(currentType||'').trim().toLowerCase());
@@ -8996,9 +8991,7 @@ function openIpModal(ip) {
             const selectedHost = appState.devices.find(d => d.id === selectedHostId);
             // Physical placement is owned by the host, not by an individual VM.
             // Keep legacy location when its host no longer exists.
-            const portable=!isVirtualServer&&isPortableDeviceType(type);
-            const retainedPortablePlacement=portable&&originalDevice?Object.fromEntries(portablePlacementFields.filter(key=>Object.hasOwn(originalDevice,key)).map(key=>[key,originalDevice[key]])):null;
-            let mountType = isVirtualServer||portable ? 'Not Applicable' :
+            let mountType = isVirtualServer ? 'Not Applicable' :
                 racksReadOnly && (originalDevice.rackId || originalDevice.mountType === 'Rack Mounted')
                     ? originalDevice.mountType : document.getElementById('dev-mount-type').value;
             const location = isVirtualServer ? (selectedHost?.location || getDeviceById(deviceId)?.location || 'Unknown') : document.getElementById('dev-location').value;
@@ -9155,11 +9148,6 @@ function openIpModal(ip) {
                 if(rackSide)existingDevice.rackSide=rackSide;else delete existingDevice.rackSide;
                 existingDevice.rackId = rackId; existingDevice.face = face; existingDevice.rackUStart = rackUStart; existingDevice.rackUEnd = rackUEnd; existingDevice.rackUHeight = rackUHeight;
                 if(rackShelfAccessoryId||Object.hasOwn(existingDevice,'rackShelfAccessoryId'))existingDevice.rackShelfAccessoryId=rackShelfAccessoryId;
-                // An unrelated edit must not rewrite even absent historical placement fields.
-                if(retainedPortablePlacement)for(const key of portablePlacementFields){
-                    if(Object.hasOwn(retainedPortablePlacement,key))existingDevice[key]=retainedPortablePlacement[key];
-                    else delete existingDevice[key];
-                }
                 try { setDevicePrimaryIp(existingDevice, primaryIp); syncDeviceIpamRecord(existingDevice); } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM update cancelled: ' + error.message, 'error'); }
             } else {
                 const newDevice = { ...(dhcpReservation?{dhcpReservation:true}:{}),...(pduMountingOrientation?{pduMountingOrientation}:{}),...(rackSide?{rackSide}:{}),id: 'dev_' + Date.now(), name, type, mountType, location, notes, status, manufacturer, model, serialNumber, typeDetails, virtualPlatform, virtualHostId, isVirtual:isVirtualServer, ipReserved, primaryIp: '', rackId, face, rackUStart, rackUEnd, rackUHeight };
