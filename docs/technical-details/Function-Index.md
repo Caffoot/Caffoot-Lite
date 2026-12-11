@@ -4,6 +4,10 @@
 
 The [stock feedback function](https://github.com/Caffoot/Caffoot-Lite/blob/b6c87a38693041bc79c78e91bb5ce87b4f6957fe/interface/stock-intake.js#L14) is pinned to [`b6c87a38`](https://github.com/Caffoot/Caffoot-Lite/commit/b6c87a38693041bc79c78e91bb5ce87b4f6957fe). It presents the existing stock validation and save results in the receipt, readiness, circulation and correction forms.
 
+## Supplier Form Feedback — v2.3.2
+
+The [Supplier feedback function](https://github.com/Caffoot/Caffoot-Lite/blob/1875c6d23e9921d5dec146347ef7c6b164c11b1a/interface/suppliers.js#L590) is pinned to [`1875c6d2`](https://github.com/Caffoot/Caffoot-Lite/commit/1875c6d23e9921d5dec146347ef7c6b164c11b1a). It presents actionable feedback at an editable field or related controls in the Supplier forms, with a form message for other save failures. See [Supplier entry](https://github.com/Caffoot/Caffoot-Lite/blob/1875c6d23e9921d5dec146347ef7c6b164c11b1a/interface/suppliers.js#L695) and [inline Issue Category entry](https://github.com/Caffoot/Caffoot-Lite/blob/1875c6d23e9921d5dec146347ef7c6b164c11b1a/interface/suppliers.js#L889).
+
 ## Rack Form Feedback — v2.3.2
 
 The Rack editor and placement paths below are pinned to [`952c40d4`](https://github.com/Caffoot/Caffoot-Lite/commit/952c40d40abbd262fa1688cdf2c844d080fc959c), the Rack checkpoint for [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576).
