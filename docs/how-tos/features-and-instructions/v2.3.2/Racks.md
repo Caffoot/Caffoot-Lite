@@ -65,9 +65,11 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 - **Free Standing** is the current label for the old **Desktop** mounting method. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
 - **On A Shelf** works for equipment on a standalone shelf or an existing rack shelf. A Device linked to a rack shelf takes its displayed rack, face and U position from the shelf. It does not take up a separate position on the rack diagram.
 
-## Shared Location Area
+<a id="shared-location-area"></a>
 
-When adding or editing a Rack with Racks Edit, choose **Location Area** from the shared list. To create a new name, choose **Add Location**, enter the name and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. Location Area remains optional for Racks, and previously unrecorded locations remain unrecorded. Existing Rack-only location names are included without rewriting them.
+## Shared Location
+
+When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. Location Area remains optional for Racks, and previously unrecorded locations remain unrecorded. Existing Rack-only location names are included without rewriting them.
 
 If adding a Rack from a Device, the Device's selected location is preselected; check it rather than entering it again. A saved Rack remains saved if you later cancel the Device editor. Renaming a location across Devices and Racks requires the relevant Edit permissions; locations in use cannot be deleted. See [Shared Locations](Devices.md#shared-locations). If the Rack location has changed since opening its editor, reopen the editor before saving.
 
@@ -75,18 +77,18 @@ If adding a Rack from a Device, the Device's selected location is preselected; c
 
 Imagine a fictional 12U *Training Rack*, 600 mm wide and 600 mm deep, in *Training Equipment Room*. Replace these values with actual measurements.
 
-1. In **Network Racks**, select **Add Rack**. The heading is **Add Network Rack Enclosure**.
-2. Enter **Rack Name**. Optionally choose **Location Area** from the shared Devices and Network Racks list, or select **Add Location** and enter a new name. Search existing racks first to avoid recording the same enclosure twice.
+1. In **Network Racks**, select **Add Rack**. The heading is **Add Network Rack**.
+2. Enter **Rack Name**. Optionally choose **Location (Optional)** from the shared Devices and Network Racks list, or select **Add Location** and enter **New Location**. Search existing racks first to avoid recording the same enclosure twice.
 3. Choose **Rack Type**: Floor-standing cabinet, Wall-mounted cabinet, Open-frame 2-post, Open-frame 4-post or Wall-mounted network enclosure.
 4. Choose **Height (U)**. Presets are 6, 9, 12, 18, 24, 42 and 48U; select **Custom…** for another whole height from 1 to 100U.
 5. Enter **Width (mm)** and **Depth (mm)** as positive whole millimetres from 1 to 10,000. Do not enter decimal dimensions or a description in these fields.
-6. Select **Save Rack**, reopen the rack and check the empty elevation and specifications. **Cancel** abandons the unsaved form; a rejected save retains the previous inventory and reports the validation problem.
+6. Select **Save Rack**, reopen the rack and check the empty elevation and specifications. **Cancel** abandons the unsaved form. When an entry prevents saving, the form keeps your draft and focuses the field or placement controls that need correction.
 
 Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s Location Area uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
 
-![Add Network Rack Enclosure form with Training Expansion Rack, Training Equipment Room, Wall-mounted cabinet, 12U and 600 mm width and depth.](../v2.2/screenshots/batch-7a/racks-enclosure-form.png)
+![Add Network Rack showing a field error beside Rack Name, the optional Location and the default rack dimensions.](screenshots/racks/required-name-after.png)
 
-*The enclosure form records measured physical dimensions. This new Training Expansion Rack draft is unsaved.*
+*Enter a Rack Name to continue. Check the displayed physical dimensions against the enclosure before saving.*
 
 ## Place An Existing Rack-Mounted Device
 
@@ -144,7 +146,9 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 
 <a id="read-and-use-the-vertical-rails"></a>
 
-## Add And Maintain Vertical 0U Accessories
+<a id="add-and-maintain-vertical-0u-accessories"></a>
+
+## Add And Maintain Vertical Accessories
 
 Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
@@ -213,7 +217,7 @@ The server rechecks the exact shelf preview, full linked-Device set, revisions, 
 
 ## Edit A Rack Or Correct Its Specifications
 
-1. Open **Rack Settings → Edit Rack** to change the recorded name or shared **Location Area**. Physical fields are locked in this ordinary editor. Select **Save Rack**, or Cancel to retain prior values.
+1. Open **Rack Settings → Edit Rack** to change the recorded name or shared **Location (Optional)**. Physical fields are locked in this ordinary editor. Select **Save Rack**, or Cancel to retain prior values.
 2. If the physical specifications were recorded incorrectly, choose **Rack Settings → Correct Rack Specifications**. Check the actual enclosure before changing its type, Height, Width or Depth.
 3. Select **Review Correction**. Read **Confirm Rack Specification Correction**: mounted equipment will not be moved. **Cancel** leaves the saved specifications unchanged; **Confirm Correction** saves an eligible correction.
 4. Reopen Rack Settings and both faces to verify the result. The rack cannot be shortened below any Device or accessory span, including vertical accessories. Validation failure preserves the prior record.

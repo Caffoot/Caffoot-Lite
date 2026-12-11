@@ -1671,8 +1671,9 @@ function hierarchyValidateTypes(subnets) {
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
             if(!form||form.id==='device-editor-form')return;
+            const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement');
             event.preventDefault();
-            field.setAttribute('aria-invalid','true');
+            if(!rackForm)field.setAttribute('aria-invalid','true');
             if(form.dataset.notificationInvalid)return;
             form.dataset.notificationInvalid='true';
             queueMicrotask(()=>{
@@ -1683,6 +1684,17 @@ function hierarchyValidateTypes(subnets) {
                 const rackPositionMessage=form.id==='rack-accessory-form'&&first.name==='startU' ? form.querySelector('#rack-position-hint')?.textContent : '';
                 const message=form.dataset.nativeValidationMessage||rackPositionMessage||label+': '+(first.validationMessage||'Please check this value.');
                 delete form.dataset.nativeValidationMessage;
+                if (rackForm) {
+                    const labels = {'rack-name':'Enter a rack name.','rack-new-location':'Enter a location name.',
+                        'rack-height-custom':'Enter a whole rack height from 1 to 100 U.',
+                        'rack-width':'Enter a whole width from 1 to 10,000 mm.','rack-depth':'Enter a whole depth from 1 to 10,000 mm.',
+                        'assign-u-start':'Choose an available Start U position.',
+                        'rail-pdu-start':'Enter a positive whole Start U.',
+                        'rail-pdu-span':'Enter a positive whole vertical span.'};
+                    const fieldMessages = {heightU:'Enter a whole height within the allowed range.',
+                        pduOutletCount:'Enter a positive whole number of power outlets, or leave it blank.'};
+                    return showRackFormFeedback(form,labels[first.id]||fieldMessages[first.name]||message,first);
+                }
                 if(form.dataset.formAction==='subnet')showSubnetFormError(message,first.id);
                 else showToast(message,'error');
                 const target=first.classList.contains('caffoot-search-native')?first.nextElementSibling?.querySelector('.caffoot-search-trigger'):first;
@@ -5240,7 +5252,7 @@ function openIpModal(ip) {
             const locationOptions=[...new Set(['',...locationNames,selectedLocation])].map(name=>
                 '<option value="'+escapeHtml(name)+'" '+(name===selectedLocation?'selected':'')+'>'+escapeHtml(name||'Not recorded')+'</option>').join('')
                 +'<option value="__caffoot_create_location__">+ Add Location</option>';
-            openModal(renderInterfaceTemplate("racks/open-rack-modal-2",[rack ? (correction ? 'Correct Rack Specifications' : 'Edit Network Rack') : 'Add Network Rack Enclosure',!rack?'Create a new enclosure with its physical dimensions.':correction?'A protected correction workflow reviews physical specifications and mounted equipment.':'Edit rack identity and placement; physical specifications remain locked.',escapeHtml(rack ? rack.id : ''),correction,rack ? escapeHtml(rack.name) : '',locationOptions,physicalEditable ? '' : 'disabled',types.map(t => `<option value="${escapeHtml(t)}" ${t === details.type ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),physicalEditable ? '' : 'disabled',heights.map(h => `<option value="${h}" ${h === details.height ? 'selected' : ''}>${h}U</option>`).join(''),physicalEditable ? '' : 'disabled',Number.isFinite(details.width) ? details.width : '',physicalEditable ? '' : 'disabled',Number.isFinite(details.depth) ? details.depth : '',physicalEditable ? '' : 'disabled',rack && !correction ? renderInterfaceTemplate("racks/open-rack-modal-1",[]) : correction ? '<div class="rack-modal-info rack-warn">Changes to physical specifications must not invalidate any mounted devices or accessories.</div>' : '',correction ? 'Review Correction' : 'Save Rack']));
+            openModal(renderInterfaceTemplate("racks/open-rack-modal-2",[rack ? (correction ? 'Correct Rack Specifications' : 'Edit Network Rack') : 'Add Network Rack',!rack?'Create a new enclosure with its physical dimensions.':correction?'A protected correction workflow reviews physical specifications and mounted equipment.':'Edit rack identity and placement; physical specifications remain locked.',escapeHtml(rack ? rack.id : ''),correction,rack ? escapeHtml(rack.name) : '',locationOptions,physicalEditable ? '' : 'disabled',types.map(t => `<option value="${escapeHtml(t)}" ${t === details.type ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),physicalEditable ? '' : 'disabled',heights.map(h => `<option value="${h}" ${h === details.height ? 'selected' : ''}>${h}U</option>`).join(''),physicalEditable ? '' : 'disabled',Number.isFinite(details.width) ? details.width : '',physicalEditable ? '' : 'disabled',Number.isFinite(details.depth) ? details.depth : '',physicalEditable ? '' : 'disabled',rack && !correction ? renderInterfaceTemplate("racks/open-rack-modal-1",[]) : correction ? '<div class="rack-modal-info rack-warn">Changes to physical specifications must not invalidate any mounted devices or accessories.</div>' : '',correction ? 'Review Correction' : 'Save Rack']));
             const rackForm=document.querySelector('form[data-form-action="rack"]');
             rackForm.dataset.expectedLocation=rack?.location||'';
             const locationSelect=document.getElementById('rack-location');
@@ -5259,22 +5271,69 @@ function openIpModal(ip) {
             });
         }
 
+        function showRackFormFeedback(form, message, field = null, related = []) {
+            form.clearRackFeedback?.();
+            const summary = form.querySelector('[data-form-error],#rack-accessory-form-error,#rail-pdu-error');
+            if (!summary) return;
+            const positionHint=field?.name==='startU' ? form.querySelector('#rack-position-hint') : null;
+            if(positionHint)positionHint.hidden=true;
+            if(field && (field.disabled || !field.getClientRects().length))
+                field=related.find(control=>control && !control.disabled && control.getClientRects().length);
+            const fieldAvailable = field && !field.disabled && field.getClientRects().length;
+            const feedback = fieldAvailable ? document.createElement('small') : summary;
+            const description = fieldAvailable ? field.getAttribute('aria-describedby') : null;
+            if (fieldAvailable) {
+                feedback.id = 'rack-field-error';
+                feedback.className = 'rack-field-error';
+                feedback.setAttribute('role','alert');
+                field.insertAdjacentElement('afterend',feedback);
+                field.setAttribute('aria-invalid','true');
+                field.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+                summary.textContent='';
+            } else {
+                feedback.classList.add('is-visible');
+                feedback.tabIndex=-1;
+            }
+            feedback.textContent=message;
+            (fieldAvailable ? field : feedback).focus();
+            const clear=()=>{
+                form.removeEventListener('input',correct);
+                form.removeEventListener('change',correct);
+                if(positionHint)positionHint.hidden=false;
+                if (fieldAvailable) {
+                    feedback.remove();
+                    field.removeAttribute('aria-invalid');
+                    if (description) field.setAttribute('aria-describedby',description);
+                    else field.removeAttribute('aria-describedby');
+                } else {
+                    feedback.textContent='';
+                    feedback.classList.remove('is-visible');
+                }
+            };
+            const correct=event=>{
+                if ((event.target===field||related.includes(event.target)) && event.target.validity?.valid!==false) clear();
+            };
+            form.clearRackFeedback=clear;
+            form.addEventListener('input',correct);
+            form.addEventListener('change',correct);
+        }
         async function handleRackSubmit(e, rackId) {
             e.preventDefault();
-            const correction = e.target.closest('form').dataset.correction === 'true';
-            const rack = rackId ? appState.racks.find(r => r.id === rackId) : null;
-            if (rackId && !rack) return;
-            const name = document.getElementById('rack-name').value.trim();
-            if (!name) { showToast('Rack name is required.', 'error'); return; }
             const rackForm=e.target.closest('form');
+            rackForm.clearRackFeedback?.();
+            const correction = rackForm.dataset.correction === 'true';
+            const rack = rackId ? appState.racks.find(r => r.id === rackId) : null;
+            if (rackId && !rack) return showRackFormFeedback(rackForm,'This rack is no longer available. Refresh the inventory.');
+            const name = document.getElementById('rack-name').value.trim();
+            if (!name) return showRackFormFeedback(rackForm,'Enter a rack name.',document.getElementById('rack-name'));
             const selectedLocation=document.getElementById('rack-location').value;
             const newLocation=selectedLocation==='__caffoot_create_location__';
             const location=newLocation?document.getElementById('rack-new-location').value.trim():selectedLocation;
             if(newLocation && (!location||location.length>100||['blank','racked','unknown','__caffoot_create_location__'].includes(location.toLowerCase()))){
-                showToast('Enter a valid location name (up to 100 characters).','error');return;
+                return showRackFormFeedback(rackForm,'Enter a valid location name (up to 100 characters).',document.getElementById('rack-new-location'));
             }
             if(newLocation&&getUniqueDeviceLocations().some(name=>name.toLowerCase()===location.toLowerCase())){
-                showToast('That location already exists. Select it from the list.','error');return;
+                return showRackFormFeedback(rackForm,'That location already exists. Select it from the list.',document.getElementById('rack-new-location'),[document.getElementById('rack-location')]);
             }
             const before = JSON.stringify(appState);
             let physical = null;
@@ -5287,14 +5346,20 @@ function openIpModal(ip) {
                 const widthMm = rawWidth === '' ? NaN : Number(rawWidth);
                 const depthMm = rawDepth === '' ? NaN : Number(rawDepth);
                 const type = document.getElementById('rack-type').value;
-                if (!Number.isInteger(heightU) || heightU < 1 || heightU > 100 || !Number.isInteger(widthMm) || widthMm < 1 || widthMm > 10000 || !Number.isInteger(depthMm) || depthMm < 1 || depthMm > 10000 || !rackTypes.includes(type) && !(rack && type === rack.type)) {
-                    showToast('Enter a valid rack type, height (1–100U), width and depth in mm.', 'error'); return;
-                }
+                const heightField=document.getElementById(selectedHeight==='custom'?'rack-height-custom':'rack-height');
+                if (!Number.isInteger(heightU) || heightU < 1 || heightU > 100)
+                    return showRackFormFeedback(rackForm,'Enter a whole rack height from 1 to 100 U.',heightField);
+                if (!Number.isInteger(widthMm) || widthMm < 1 || widthMm > 10000)
+                    return showRackFormFeedback(rackForm,'Enter a whole width from 1 to 10,000 mm.',document.getElementById('rack-width'));
+                if (!Number.isInteger(depthMm) || depthMm < 1 || depthMm > 10000)
+                    return showRackFormFeedback(rackForm,'Enter a whole depth from 1 to 10,000 mm.',document.getElementById('rack-depth'));
+                if (!rackTypes.includes(type) && !(rack && type === rack.type))
+                    return showRackFormFeedback(rackForm,'Choose a rack type.',document.getElementById('rack-type'));
                 physical = {heightU, widthMm, depthMm, type};
                 if (rack) {
                     const device = appState.devices.find(d => d.rackId === rackId && Number(d.rackUEnd || d.rackUStart) > heightU);
                     const accessory = (appState.rackAccessories || []).find(a => a.rackId === rackId && Number(a.startU) + Number(a.heightU) - 1 > heightU);
-                    if (device || accessory) { showToast('Rack height cannot be reduced below mounted devices or accessories.', 'error'); return; }
+                    if (device || accessory) return showRackFormFeedback(rackForm,'Rack height cannot be reduced below mounted devices or accessories.',heightField);
                     if (!(await confirmRackPlacementCorrection())) return;
                 }
             }
@@ -5314,12 +5379,15 @@ function openIpModal(ip) {
                 appState.racks.push(newRack);
                 selectedRackId = newRack.id;
             }
+            let saveError;
             const savedRack = appState.racks.find(item => item.id === (rackId || selectedRackId));
             if (!rackPersistenceBridge || !savedRack ||
-                !await rackPersistenceBridge.save(savedRack.id, savedRack,{expectedLocation:rackForm.dataset.expectedLocation,newLocation})) {
+                !await rackPersistenceBridge.save(savedRack.id, savedRack,{expectedLocation:rackForm.dataset.expectedLocation,newLocation},message=>{saveError=message;})) {
                 appState = JSON.parse(before);
                 selectedRackId = previousRackSelection;
-                showToast('Rack changes were not saved. Please check the validation message.', 'error');
+                const fieldId = /permission|changed|refresh|reopen/i.test(saveError||'') ? '' :
+                    /rack name/i.test(saveError||'') ? 'rack-name' : /location/i.test(saveError||'') ? (newLocation?'rack-new-location':'rack-location') : '';
+                showRackFormFeedback(rackForm,saveError||'Rack changes were not saved. Review the form and try again.',document.getElementById(fieldId));
                 return;
             }
             if (deviceRackReturnPending) {
@@ -5440,6 +5508,7 @@ function openIpModal(ip) {
             form.addEventListener('submit',async event => {
                 if (kind.value === 'device') return; // Existing delegated assign handler and save logic.
                 event.preventDefault(); event.stopPropagation();
+                form.clearRackFeedback?.();
                 const data = new FormData(form);
                 const candidate = {
                     id:'acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
@@ -5452,13 +5521,15 @@ function openIpModal(ip) {
                     : !startSelect.value ? 'No free U position is available.'
                     : (candidate.type==='patch' && ![12,24,48].includes(candidate.portCount)) ? 'Choose a valid patch-panel port count.'
                     : validateRackAccessoryPlacement(candidate);
-                if (invalid) { errorField.textContent = invalid; return; }
+                if (invalid) return showRackFormFeedback(form,invalid,
+                    /permission/i.test(invalid)?null:/port count/i.test(invalid)?portSelect:startSelect,[faceSelect,heightInput,typeSelect]);
                 const before = JSON.stringify(appState);
                 if (!Array.isArray(appState.rackAccessories)) appState.rackAccessories=[];
                 appState.rackAccessories.push(candidate);
-                if (!await rackPersistenceBridge.saveAccessory(candidate.id,candidate)) {
+                let saveError;
+                if (!await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;})) {
                     appState=JSON.parse(before);
-                    errorField.textContent='Accessory could not be saved. Your previous inventory is unchanged.';
+                    showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the form and try again.');
                     return;
                 }
                 closeModal(true);activeRackFace=candidate.face;renderContent();
@@ -5534,19 +5605,25 @@ function openIpModal(ip) {
 
         async function handleAssignSubmit(e, rackId, defaultSlot) {
             e.preventDefault();
+            const form=e.target.closest('form');
+            form.clearRackFeedback?.();
+            const selectedDevice=document.getElementById('assign-device-id');
+            const startField=document.getElementById('assign-u-start');
+            const faceField=document.getElementById('assign-face');
+            const placementFields=[faceField,selectedDevice];
             const before = JSON.stringify(appState);
             const deviceId = document.getElementById('assign-device-id')?.value;
-            if (!deviceId) { showToast('Select a device from inventory before mounting.', 'error'); return; }
+            if (!deviceId) return showRackFormFeedback(form,'Select a device from inventory before mounting.',selectedDevice);
             const face = document.getElementById('assign-face').value;
             const uStart = parseInt(document.getElementById('assign-u-start').value);
             if (!Number.isInteger(uStart)) {
-                showToast('No valid rack position is available for this device on the selected face.', 'error');
+                showRackFormFeedback(form,'No valid rack position is available for this device on the selected face.',startField,placementFields);
                 return;
             }
 
             const device = appState.devices.find(d => d.id === deviceId);
             if (!device || device.mountType !== 'Rack Mounted' || !getRecognisedDeviceMountTypes(device.type).includes('Rack Mounted')) {
-                showToast('Only devices configured as Rack Mounted can be placed in a rack.', 'error');
+                showRackFormFeedback(form,'Only devices configured as Rack Mounted can be placed in a rack.',selectedDevice);
                 return;
             }
             if (device) {
@@ -5554,7 +5631,7 @@ function openIpModal(ip) {
                 const endU = uStart + height - 1;
                 const validationError = validateRackPlacement(device.id, rackId, face, uStart, endU);
                 if (validationError) {
-                    showToast(validationError, 'error');
+                    showRackFormFeedback(form,validationError,startField,placementFields);
                     return;
                 }
 
@@ -5567,9 +5644,10 @@ function openIpModal(ip) {
                 // Preserve the physical location when moving between racks.
             }
 
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
+            let saveError;
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId,message=>{saveError=message;})) {
                 appState = JSON.parse(before);
-                showToast('Rack move was not saved; your previous placement was restored.', 'error');
+                showRackFormFeedback(form,saveError||'Rack move was not saved. Review the placement and try again.');
                 return;
             }
             closeModal(true);
@@ -10001,22 +10079,24 @@ function openIpModal(ip) {
             form.onsubmit=async event=>{
                 event.preventDefault();
                 if(form.dataset.saving==='true')return;
+                form.clearRackFeedback?.();
                 // Resolve the current record on each attempt: a rejected save restores
                 // appState, so the initial chooser objects are no longer authoritative.
                 const d=getDeviceById(select.value);
                 if(!eligible.some(item=>item.id===select.value)||!isVerticalPduDevice(d)||(d.rackId&&d.rackId!==rackId)||d.rackShelfAccessoryId){
-                    document.getElementById('rail-pdu-error').textContent='This PDU is no longer eligible. Reopen the placement review.';return;
+                    return showRackFormFeedback(form,'This PDU is no longer eligible. Reopen the placement review.');
                 }
                 const face=document.getElementById('rail-pdu-face').value,rail=document.getElementById('rail-pdu-side').value,start=Number(document.getElementById('rail-pdu-start').value),span=Number(document.getElementById('rail-pdu-span').value);
                 const error=validateVerticalPduPlacement(d.id,rackId,face,rail,start,span);
-                if(error){document.getElementById('rail-pdu-error').textContent=error;return;}
+                if(error)return showRackFormFeedback(form,error,document.getElementById('rail-pdu-start'),
+                    ['rail-pdu-face','rail-pdu-side','rail-pdu-span'].map(id=>document.getElementById(id)));
                 document.getElementById('rail-pdu-error').textContent='';
                 const before=JSON.stringify(appState);
                 form.dataset.saving='true';
                 let saved;
                 try{
                     Object.assign(d,{mountType:'Rack Mounted',rackId,face,rackSide:rail,rackUStart:start,rackUHeight:span,rackUEnd:start+span-1});
-                    saved=await rackPersistenceBridge.savePlacement(d.id);
+                    saved=await rackPersistenceBridge.savePlacement(d.id,message=>showRackFormFeedback(form,message));
                     if(!saved)appState=JSON.parse(before);
                 }finally{delete form.dataset.saving;}
                 if(saved){closeModal(true);activeRackFace=face;renderRackViewPreservingScrollPosition();}
@@ -10118,33 +10198,40 @@ function openIpModal(ip) {
             form.addEventListener('submit',async event=>{
                 event.preventDefault();
                 if(form.dataset.saving==='true')return;
-                if(startSelect.disabled || !startSelect.value){modal.querySelector('#rack-accessory-form-error').textContent='Choose an available Start U before saving this accessory.';showToast('Choose an available Start U before saving this accessory.','error');return;}
+                form.clearRackFeedback?.();
+                if(startSelect.disabled || !startSelect.value)return showRackFormFeedback(form,
+                    'Choose an available Start U before saving this accessory.',startSelect,[typeSelect,faceSelect,sideSelect,heightInput]);
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
                 if(candidate.type==='pdu_vertical'&&outletInput.value!==''){
                     const count=Number(outletInput.value);
-                    if(!Number.isSafeInteger(count)||count<1){modal.querySelector('#rack-accessory-form-error').textContent='Enter a positive whole number of power outlets, or leave it blank.';return;}
+                    if(!Number.isSafeInteger(count)||count<1)return showRackFormFeedback(form,
+                        'Enter a positive whole number of power outlets, or leave it blank.',outletInput);
                     candidate.pduOutletCount=count;
                 }else if(existing&&Object.hasOwn(existing,'pduOutletCount'))candidate.pduOutletCount=null;
                 const error=(!!rackAccessoryTypeDefinitions[candidate.type]?.vertical!==verticalWorkflow)?'Choose an accessory type for this placement.':(candidate.type==='patch' && ![12,24,48].includes(candidate.portCount))?'Choose a valid patch panel port count.':validateRackAccessoryPlacement(candidate,existing?.id);
-                if(error){modal.querySelector('#rack-accessory-form-error').textContent=error;showToast(error,'error');return;}
+                if(error) return showRackFormFeedback(form,error,
+                    /accessory type/i.test(error)?typeSelect:/port count/i.test(error)?portSelect:
+                    /choose.*face/i.test(error)?faceSelect:/choose left or right/i.test(error)?sideSelect:startSelect,
+                    [typeSelect,faceSelect,sideSelect,heightInput]);
                 const before=JSON.stringify(appState);
                 if(!Array.isArray(appState.rackAccessories))appState.rackAccessories=[];
                 if(existing)Object.assign(existing,candidate);else appState.rackAccessories.push(candidate);
                 form.dataset.saving='true';
                 const controls=[...form.querySelectorAll('input:enabled,select:enabled,button:enabled')];
                 controls.forEach(control=>control.disabled=true);
-                let saved;
+                let saved,saveError;
                 try {
-                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate);
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;});
                 } finally {
                     delete form.dataset.saving;
                     controls.forEach(control=>control.disabled=false);
                 }
                 if (!saved) {
                     appState=JSON.parse(before);
-                    const feedback=modal.querySelector('#rack-accessory-form-error');
-                    if(feedback){feedback.textContent='Accessory could not be saved. Your previous inventory is unchanged. Your entries are still here so you can try again.';showNotification(feedback.textContent,'error');}
+                    const conflict=saveError&&!/permission|changed|refresh|reopen/i.test(saveError)&&/overlap|occupied|fit|start u/i.test(saveError);
+                    showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the placement and try again.',
+                        conflict?startSelect:null,[typeSelect,faceSelect,sideSelect,heightInput]);
                     return;
                 }
                 if(rackShelfReturnContext){returnFromRackShelfCreation(candidate);return;}
@@ -12298,13 +12385,13 @@ void (async () => {
       }finally{pendingSave=false;}
     },
     canEdit: () => !!editPermissions.Racks,
-    async savePlacement(deviceId) {
+    async savePlacement(deviceId, onError = message=>showToast(message,'error')) {
       if (!editPermissions.Racks || pendingSave) {
-        showToast('Racks edit permission required or another save is in progress.','error');
+        onError('Racks edit permission required or another save is in progress.');
         return false;
       }
       const record=appState.devices.find(device=>device.id===deviceId);
-      if (!record) { showToast('Device no longer exists.','error'); return false; }
+      if (!record) { onError('Device no longer exists.'); return false; }
       pendingSave=true;
       let reserved=false;
       try {
@@ -12325,7 +12412,7 @@ void (async () => {
         showToast('Rack placement saved.');
         return true;
       } catch(error) {
-        showToast(error.message,'error');
+        onError(error.message);
         return false;
       } finally {
         if (reserved)
@@ -12333,15 +12420,15 @@ void (async () => {
         pendingSave=false;
       }
     },
-    async save(rackId, record, locationReview={}) {
-      return this.persist('racks',rackId,record,locationReview);
+    async save(rackId, record, locationReview={}, onError) {
+      return this.persist('racks',rackId,record,locationReview,onError);
     },
-    async saveAccessory(accessoryId,record) {
-      return this.persist('rackAccessories',accessoryId,record);
+    async saveAccessory(accessoryId,record,onError) {
+      return this.persist('rackAccessories',accessoryId,record,{},onError);
     },
-    async persist(collection,recordId,record,locationReview={}) {
+    async persist(collection,recordId,record,locationReview={},onError = message=>showToast(message,'error')) {
       if (!editPermissions.Racks || pendingSave) {
-        showToast('Racks edit permission required or another save is in progress.', 'error');
+        onError('Racks edit permission required or another save is in progress.');
         return false;
       }
       pendingSave=true;
@@ -12356,7 +12443,7 @@ void (async () => {
         showToast('Rack changes saved.');
         return true;
       } catch(error) {
-        showToast(error.message,'error');
+        onError(error.message);
         return false;
       } finally { pendingSave=false; }
     }

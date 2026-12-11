@@ -355,6 +355,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .device-editor-feedback{overflow-wrap:anywhere}
 #modal-content .device-editor-field-error{display:block;color:var(--theme-danger-text,#892020);font-size:12px;font-weight:650;line-height:1.5}
 .device-editor-dialog #racked-options .device-editor-field-error{grid-column:1/-1}
+#modal-content .rack-field-error{display:block;color:var(--theme-danger-text,#892020);font-size:12px;line-height:1.5;font-weight:650}
 .device-editor-notes .device-review-body{display:flex;min-height:0}
 .device-editor-notes #device-editor-form{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
 .device-editor-notes #device-form-panel-notes{display:flex;flex:1;min-height:0}

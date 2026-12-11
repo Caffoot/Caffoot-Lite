@@ -99,7 +99,7 @@ async function checkNativeControls(session) {
   await page.locator('#dev-rack-u').selectOption('');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#dev-rack-u')?.getAttribute('aria-invalid') === 'true');
-  const feedback = page.locator('[data-device-editor-feedback]');
+  const feedback = page.locator('#device-editor-field-error');
   assert.match(await feedback.innerText(), /Start U/i);
   assert.ok(await feedback.isVisible());
   // Error feedback moves focus on the next animation frame.
@@ -121,7 +121,7 @@ async function checkNativeControls(session) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(({theme, message}) => {
       caffootSetTheme(theme);
-      showDeviceEditorFeedback(message, 'dev-rack-u');
+      showNotification(message, 'error');
     }, {theme, message});
     await page.waitForFunction(() => {
       const toast = document.getElementById('toast'), bounds = toast.getBoundingClientRect();
@@ -314,9 +314,10 @@ async function checkPlacement(session, rackId) {
   assert.equal(await page.locator(`${accessoryForm} [name="startU"]`).inputValue(), '');
   assert.match(await page.locator('#rack-position-hint').innerText(), /Choose another Start U/);
   await submit(page, accessoryForm);
-  await page.waitForFunction(() => document.getElementById('toast-message').textContent ===
-    'The selected U position is unavailable. Choose another Start U before saving.' &&
-    document.getElementById('toast').dataset.notificationType === 'error');
+  assert.equal(await page.locator('#rack-field-error').innerText(),
+    'The selected U position is unavailable. Choose another Start U before saving.');
+  assert.equal(await page.locator('#rack-position-hint').isHidden(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.name),'startU');
   assert.ok(await page.locator(accessoryForm).isVisible());
   assert.deepEqual(savedRecords(await state(page)), beforeShelf);
   await page.locator(`${accessoryForm} [name="startU"]`).selectOption('3');
@@ -392,7 +393,7 @@ async function checkPlacement(session, rackId) {
   await page.locator('#rack-height').selectOption('custom');
   await page.locator('#rack-height-custom').fill('4');
   await submit(page, 'form[data-form-action="rack"]');
-  await page.waitForFunction(() => /cannot be reduced/.test(document.getElementById('toast-message').textContent));
+  assert.match(await page.locator('#rack-field-error').innerText(), /cannot be reduced/);
   assert.equal((await state(page)).racks.find(rack => rack.id === rackId).heightU, 12);
   await page.locator('#rack-height-custom').fill('14');
   await submit(page, 'form[data-form-action="rack"]');
@@ -844,6 +845,7 @@ async function checkRemoval(page, rackId, accessories) {
 }
 
 async function checkRacks(session) {
+  await checkRackFieldFeedback(session.page);
   await checkNativeControls(session);
   await checkOverview(session.page);
   const rackId = await checkRackEditor(session.page);
@@ -869,6 +871,36 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.match(await footer.innerText(), /Old <height>U/);
   assert.equal(await footer.locator('height').count(), 0);
   assert.equal((await state(session.page)).racks.find(rack => rack.id === 'legacy-height').heightU, height);
+}
+
+async function checkRackFieldFeedback(page) {
+  const before = await state(page);
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{caffootSetTheme('dark');openRackModal();});
+  const form=page.locator('form[data-form-action="rack"]');
+  const error=form.locator('#rack-field-error');
+  assert.ok(await page.getByRole('heading',{name:'Add Network Rack',exact:true}).isVisible());
+  assert.equal(await form.locator('#rack-location').inputValue(),'');
+  const toast=await page.locator('#toast-message').textContent();
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal(await error.innerText(),'Enter a rack name.');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rack-name');
+  assert.equal(await form.locator('#rack-name').getAttribute('aria-describedby'),'rack-field-error');
+  assert.equal(await page.locator('#toast-message').textContent(),toast);
+  await form.locator('#rack-width').fill('601');
+  assert.equal(await error.innerText(),'Enter a rack name.');
+  await form.locator('#rack-name').fill('Fictional rack draft');
+  assert.equal(await error.count(),0);
+  await form.locator('#rack-height').selectOption('custom');
+  await form.locator('#rack-height-custom').fill('101');
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal(await error.innerText(),'Enter a whole rack height from 1 to 100 U.');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rack-height-custom');
+  assert.equal(await form.locator('#rack-name').inputValue(),'Fictional rack draft');
+  assert.deepEqual((await state(page)).racks,before.racks);
+  await closeEditor(page);
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
 }
 
 // Firefox and WebKit run the checks that depend on their native form controls.
