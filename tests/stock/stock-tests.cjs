@@ -26,11 +26,29 @@ async function checkStock({page, context, address}) {
   await form.locator('[data-stock-action="mode-new"]').click();
   await page.locator('#stock-category').selectOption('Mouse');
   assert.ok(await page.locator('#stock-computer-fields').isHidden());
-  await page.locator('#stock-model').fill('Fictional Mouse');
+  const toast=await page.locator('#toast-message').textContent();
+  await form.locator('[type="submit"]').click();
+  const feedback=form.locator('#stock-field-error');
+  assert.match(await feedback.innerText(),/Model \/ Description/);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'stock-model');
+  assert.equal(await page.locator('#toast-message').textContent(),toast);
   await page.locator('#stock-quantity').fill('5');
+  assert.ok(await feedback.isVisible());
+  await page.locator('#stock-model').fill('Fictional Mouse');
+  assert.equal(await feedback.count(),0);
   await form.locator('[name="itemsChecked"]').check();
   await form.locator('[name="conditionChecked"]').check();
   await page.locator('#stock-readyQuantity').fill('3');
+  const receiptRoute='**/api/it-assets/receive';
+  await page.route(receiptRoute,route=>route.fulfill({
+    status:400,json:{error:'Enter a valid Date Received'}
+  }));
+  await form.locator('[type="submit"]').click();
+  await feedback.waitFor();
+  assert.equal(await feedback.innerText(),'Enter a valid Date Received');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-receivedOn');
+  assert.equal(await page.locator('#stock-readyQuantity').inputValue(),'3');
+  await page.unroute(receiptRoute);
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
   assert.match(await page.locator('.staff-side-stack').innerText(), /Awaiting Checks\s+2/);
   await page.locator('#stock-tab-overview').click();

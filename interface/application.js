@@ -1670,7 +1670,7 @@ function hierarchyValidateTypes(subnets) {
         // visible in the form and announced, even when submit is prevented.
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
-            if(!form||form.id==='device-editor-form')return;
+            if(!form||form.id==='device-editor-form'||(event.defaultPrevented&&form.closest('.stock-live')))return;
             const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement');
             event.preventDefault();
             if(!rackForm)field.setAttribute('aria-invalid','true');

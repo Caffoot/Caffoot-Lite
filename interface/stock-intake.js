@@ -10,6 +10,88 @@
   const safe = escapeHtml;
   // Display label only; stock category IDs and all stock transactions remain unchanged.
   const displayStockType=name=>window.caffootPublicDeviceTypeName?.(name) ?? (name==='Server - Physical'?'Server':name==='Server - Virtual'?'Virtual Machine':name);
+  const stockForms = '#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form,#stock-correction-form';
+  function showStockFormFeedback(form,failure,nativeField=null){
+    if(!form.isConnected)return;
+    form.clearStockFeedback?.();
+    const message=failure.message;
+    const conflict=failure.status&&failure.status!==400 || /reload|revision|changed|permission|access|required capabilities|operation reference/i.test(message);
+    const rules=[
+      [/capacity and unit|positive capacity|shared specifications|computer specifications/,'memory memoryUnit storage storageUnit'],
+      [/equipment type and tracking/,'category trackingMode'],
+      [/existing stock item/,'existing'],[/stock item description|model|description is required/,'model'],
+      [/asset tag/,'assetTag'],[/serial number/,'serialNumber'],
+      [/date received/,'receivedOn'],[/date returned/,'returnedOn'],[/date written off/,'writtenOffOn'],
+      [/date issued|issue date/,'issuedOn'],[/date checked|preparation date/,'checkedOn'],
+      [/quantity to issue|ready equipment, a valid quantity/,'issueQuantity issueItem recipientId'],
+      [/ready equipment/,'issueItem'],[/eligible already issued|already issued equipment/,'existingIssue associationMethod'],
+      [/eligible staff member|eligible recipient|recipient selection|non-archived department/,'recipientId recipientKind'],
+      [/return dispositions|quantity returned|outstanding issue quantity/,'quantityReturned readyReturnQuantity writeOffReturnQuantity'],
+      [/select an outstanding issue|original issue reference|original issue, assignment/,'returnSource'],
+      [/quantity\/items and condition checks|both checks|receipt and condition checks/,'itemsChecked conditionChecked readyQuantity'],
+      [/received quantity|quantity received|receive each individually tracked unit/,'quantity'],
+      [/ready quantity/,'readyQuantity readyUnitIds'],[/minimum stock level/,'minimumStockLevel'],
+      [/reason is required to move ready/,'reason'],
+      [/select the individually tracked units confirmed ready|selected unit is not physically held/,'readyUnitIds'],
+      [/individual equipment to issue|individual unit to issue/,'issueUnitIds'],
+      [/individual equipment awaiting preparation/,'prepareUnitIds'],
+      [/awaiting preparation balance|quantity prepared/,'prepareQuantity'],
+      [/equipment checks|working\/condition check|preparation requirements/,'cleanedWorking dataPreparationConfirmed'],
+      [/ready registered device/,'reissueDevice'],
+      [/select equipment to write off/,'writeOffTarget'],[/physically held state|held in the selected state/,'writeOffState'],
+      [/quantity to write off|selected held balance/,'writeOffQuantity'],[/each individual unit in the stated/,'writeOffUnitIds'],
+      [/write.off reason/,'writeOffReason'],[/correction reason/,'correctionReason'],[/corrected quantity/,'correctedQuantity']
+    ];
+    const names=conflict?[]:(rules.find(([pattern])=>pattern.test(message.toLowerCase()))?.[1]||'').split(' ').filter(Boolean);
+    if(names.length&&form.querySelector('#stock-issue-confirmation'))editStockIssue(form);
+    const candidates=nativeField?[nativeField]:[...form.elements].filter(control=>names.includes(control.name));
+    const targets=candidates.filter(control=>!control.disabled)
+      .map(control=>control.classList.contains('caffoot-uk-date-source')?control.parentElement.querySelector('.caffoot-uk-date-text'):control)
+      .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
+      .filter(control=>control?.getClientRects().length);
+    const target=targets[0];
+    const confirmation=form.querySelector('#stock-issue-confirmation');
+    const existingFeedback=(confirmation||form).querySelector('[data-stock-feedback]');
+    if(!existingFeedback)return;
+    if(target?.classList.contains('caffoot-uk-date-text')&&!target.validity.valid){
+      target.focus();
+      return;
+    }
+    const feedback=target?document.createElement('small'):existingFeedback;
+    const aria=targets.map(control=>[control,control.getAttribute('aria-describedby')]);
+    if(target){
+      feedback.id='stock-field-error';
+      feedback.className='stock-field-error';
+      feedback.setAttribute('role','alert');
+      const tail=targets.at(-1);
+      (tail.closest('.record-form-field,label')||tail).after(feedback);
+      existingFeedback.textContent='';
+      for(const [control,description] of aria){
+        control.setAttribute('aria-invalid','true');
+        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+      }
+    }else feedback.tabIndex=-1;
+    feedback.textContent=message;
+    (target||feedback).focus();
+    const clear=()=>{
+      form.removeEventListener('input',correct);
+      form.removeEventListener('change',correct);
+      for(const [control,description] of aria){
+        control.removeAttribute('aria-invalid');
+        if(description)control.setAttribute('aria-describedby',description);
+        else control.removeAttribute('aria-describedby');
+      }
+      if(target)feedback.remove();
+      else feedback.textContent='';
+    };
+    const correct=event=>{
+      if((candidates.includes(event.target)||targets.includes(event.target))&&event.target.validity?.valid!==false)clear();
+    };
+    form.clearStockFeedback=clear;
+    form.addEventListener('input',correct);
+    form.addEventListener('change',correct);
+  }
+
   function canRead(){return !!config?.canRead();}
   function canEdit(){return !!config?.canEdit();}
   // Preserve the browser-local calendar day; avoid locale-dependent native input defaults.
@@ -400,7 +482,7 @@
     if(action==='correct-return-movement'){
       const form=button.closest('form'),source=form&&stockSelectedReturn(form);
       if(!canEdit()||pending||returnCorrection?.refreshRequired||!stockReturnCorrectionEntry(source))return;
-      void openStockCorrection(source.id,form).catch(failure=>{if(form.isConnected)form.querySelector('[data-stock-feedback]').textContent=failure.message;config.notify(failure.message,'error');});return;
+      void openStockCorrection(source.id,form).catch(failure=>showStockFormFeedback(form,failure));return;
     }
     if(action==='correct-movement'){
       if(!canEdit()||pending)return;
@@ -452,13 +534,29 @@
       form.elements.itemsChecked.checked=false;form.elements.conditionChecked.checked=false;hydrateStock();
     }
   });
-  document.addEventListener('submit',event=>{
-    if(event.target.id==='stock-correction-form'){
-      event.preventDefault();void submitStockCorrection(event.target).catch(failure=>{const feedback=event.target.querySelector('[data-stock-feedback]');if(feedback?.isConnected)feedback.textContent=failure.message;config.notify(failure.message,'error');});return;
-    }
-    const form=event.target;if(!form.matches('#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form'))return;
+  document.addEventListener('invalid',event=>{
+    const field=event.target,form=field.form;
+    if(!form?.matches(stockForms))return;
     event.preventDefault();
-    void (form.matches('#stock-receipt-form,#stock-readiness-form')?submitStock(form):submitStockCirculation(form,event.submitter?.matches('#stock-issue-confirmation [type="submit"]')===true)).catch(failure=>{const feedback=form.querySelector('[data-stock-feedback]');if(feedback?.isConnected)feedback.textContent=failure.message;config.notify(failure.message,'error');});
+    if(form.dataset.stockValidationPending)return;
+    form.dataset.stockValidationPending='true';
+    queueMicrotask(()=>{
+      delete form.dataset.stockValidationPending;
+      const invalid=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
+      if(!invalid)return;
+      const label=invalid.labels?.[0]?.textContent.trim()||invalid.getAttribute('aria-label')||'This field';
+      showStockFormFeedback(form,{message:label+': '+invalid.validationMessage},invalid);
+    });
+  },true);
+  document.addEventListener('submit',event=>{
+    const form=event.target;
+    if(!form.matches(stockForms))return;
+    event.preventDefault();
+    form.clearStockFeedback?.();
+    const request=form.id==='stock-correction-form'?submitStockCorrection(form):
+      form.matches('#stock-receipt-form,#stock-readiness-form')?submitStock(form):
+        submitStockCirculation(form,event.submitter?.matches('#stock-issue-confirmation [type="submit"]')===true);
+    void request.catch(failure=>showStockFormFeedback(form,failure));
   });
   document.addEventListener('input',event=>{if(event.target.closest('#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form'))hydrateStock();});
   document.addEventListener('change',event=>{
@@ -752,7 +850,7 @@
     }catch(failure){
       if(form.isConnected&&[400,409].includes(failure.status)){
         correction.preview=null;correction.previewPayload='';form.dataset.validatedPayload='';
-        form.querySelector('#stock-correction-validation').textContent='Correction Blocked: '+failure.message;
+        form.querySelector('#stock-correction-validation').textContent='';
         form.querySelector('#stock-correction-validation').dataset.allowed='false';
       }
       throw failure;
