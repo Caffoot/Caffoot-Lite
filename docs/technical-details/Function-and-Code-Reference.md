@@ -4,6 +4,14 @@
 
 This guide connects user actions, browser components, API operations and SQLite writers. Its earlier source baseline is recorded below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
 
+## Service Desk, Directory And Account Form Feedback — v2.3.2
+
+The [Block C definition locations](Function-Index.md#service-desk-directory-and-account-form-definitions--v232) identify the current scoped browser implementation for the approved [#576 refinements](https://github.com/Caffoot/Caffoot-Lite/issues/576). Service Desk derives its close-button label from the retained ordinary update draft and existing validity state; the separate employee reply and ticket lifecycle operations still use their own submission paths. The field-feedback helpers map actionable existing errors without changing the authorised ticket audience or the transaction.
+
+Staff and Department editors place identifiable errors beside their controls and keep record-wide conflicts separate. Linked account personal details compare their existing saved baseline across tabs. Role previews retain the authoritative server proof and confirmation; role/profile and My Account feedback identifies relevant controls without changing the credential, session, MFA or recovery rules. My Equipment moves the existing action controls to the equipment name when the workspace is narrower than the table minimum and returns them to the desktop Actions column when wider. Details and ticket requests continue to use the current equipment identity and existing permission checks.
+
+The source-pinned index update is a navigation reference; browser, backend and rendered acceptance are recorded separately in the existing issue and release PR.
+
 ## Consolidated IPAM Workflows — v2.3.2
 
 The approved [#576 plan](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) is implemented in the existing single/batch editors, Device networking controls and IPAM persistence bridge in [application.js](../../interface/application.js), using the [IPAM templates](../../interface/screens/ipam.html). `openSubnetModal` opens directly in network or dedicated block mode; `openNetworkGroupModal` retains the reviewed group and member snapshots. `showSubnetFormError` associates one error with its field; `showSubnetBatchIssues` provides field messages and a nonduplicating multi-error summary. `effectiveGatewayState` and `effectiveDhcpPool` mirror server interpretation without fabricating addresses.
