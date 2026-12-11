@@ -43,13 +43,29 @@ Use the same term for the same action or record across navigation, screens, noti
 
 ## Application Design
 
-**Powerful when needed, simple by default.** Design for small businesses with up to 50 employees and for home labs. These principles apply across the application and to all future development.
+**Powerful when needed, simple by default.** Design for small businesses with up to 50 employees and for home labs. Put essential information and ordinary actions first. Keep optional specialist information available without making every user work through it. Use the current task and approved vocabulary in screens, feedback and guides. Remove obsolete development wording, not useful warnings, version information or historical records.
 
-- Organise navigation and actions around tasks people recognise. Make the ordinary path clear from first use to completion. Put essential information and controls first; keep optional specialist details available without making everyone work through them.
-- Put a clear, actionable error next to the field it concerns. Say what needs correcting, for example, “Enter a device name.” Keep the user's entries and move focus to the first invalid field when submission fails. Make errors available to assistive technology and do not rely on colour alone.
-- Do not repeat the same field error in a toast or summary. A short summary can help people find multiple errors. Give a clear message and next step when a save fails for a reason that is not tied to a field. Keep success feedback unobtrusive and retain warnings or confirmations where they prevent real harm.
-- Keep terminology, layout and interaction consistent and accessible in Light and Dark Mode and on smaller screens. Check complete journeys, including empty states, validation and recovery from errors, using the relevant roles. Reuse the [existing verification guidance](Testing-and-Maintenance.md#rendered-accessibility-checks).
-- Preserve security, permissions, privacy, data integrity and recovery safeguards. Simplify how users encounter these controls without weakening them. Changes to accepted behaviour or workflows still require Steve's explicit approval.
+Reuse existing controls and patterns. Preserve approved navigation, tabs, destinations, workflows and behaviour. Apply shared conventions within the agreed design; they do not authorise a redesign, a change in meaning, or a blanket resize. Agree exceptions and further changes with Steve. Preserve permissions, privacy, security, data integrity and recovery safeguards, including validation and confirmations that prevent genuine harm.
+
+### Form Layout And Responsive Behaviour
+
+Use these shared desktop editor widths. They are **maximums in CSS pixels**, not fixed widths or new breakpoints:
+
+| Width | Maximum | When to use it |
+| --- | ---: | --- |
+| Large | 1320px | Complex editors with related groups or tabs, such as the approved Add/Edit Device shell. |
+| Standard | 1030px | Ordinary record editors, such as Supplier details or the main Service Desk ticket editor. |
+| Compact | 580px | Short forms, such as Rack creation or the Add/Manage Department editor. |
+
+Brief confirmations may be narrower. In-page forms and cards keep widths appropriate to their workspace, rather than inheriting modal caps. Preserve existing approved widths, responsive gutters, control sizing and narrower/mobile behaviour until any change is agreed. Keep a tabbed editor's shell stable where approved. Group related fields in reading and keyboard order; use space horizontally only when labels and controls fit, then reduce columns as needed. Do not squeeze long content, hide actions behind horizontal scrolling or disturb surrounding cards.
+
+Use consistent headings, label alignment, control heights and spacing, required/optional wording and Save/Cancel placement. Keep conditional fields near the choice that controls them. Use accurate labels for what an action actually saves or closes; avoid redundant headings and messages. Preserve readable contrast and visible focus in Light and Dark Mode, keyboard operation, logical tab order and sensible focus return. Check representative desktop and smaller viewports, the relevant roles and complete journeys, including empty, populated and error states. Reuse the [existing verification guidance](Testing-and-Maintenance.md#rendered-accessibility-checks).
+
+### Validation And Feedback
+
+- Show **one persistent, actionable error** beside each invalid field or related control group. Explain how to correct it in plain English. Associate the message with its control for assistive technology and do not rely on colour alone. On failed submission, select the existing tab and reveal authorised conditional fields if needed, then focus the first invalid visible control, including its interactive control where a select is enhanced.
+- Preserve authorised non-sensitive draft values. Keep the error until its own cause is corrected or revalidated; do not clear it on unrelated input. Keep existing secret-handling, retention, redaction, and authentication/recovery disclosure rules. Do not retain, echo or log passwords, codes or other secrets just to preserve a draft or clarify an error.
+- Do not duplicate field or group errors in a toast, footer or summary. A short overview may point users to multiple invalid fields without repeating their text. Use **one clear form-level message** for a genuine record-wide failure, such as an unsuccessful save; give an appropriate next step without disclosing restricted information. Preserve meaningful success feedback, backend validation and necessary security or destructive-action confirmations.
 
 ## Refactoring And Compatibility
 
@@ -92,6 +108,8 @@ Apply the public-facing comment standard above to source comments and docstrings
 Use semantic component and state names and existing shared classes and theme tokens. Keep specialist layout rules in their owning stylesheet. Preserve readable labels, ordinary and selected controls, hover and keyboard focus in Light and Dark Mode. Do not rely on colour alone or override the approved IPAM and rack palettes as a side effect of a shared rule. See [Rendered Accessibility Checks](Testing-and-Maintenance.md#rendered-accessibility-checks) for measurement and evidence.
 
 ## Acceptance And Review
+
+**Save reviewable checkpoints as work progresses.** Commit and push small, coherent increments to the authorised branch and record the exact revision, work completed, applicable evidence and remaining work in the existing GitHub issue or PR. Save a checkpoint before handover, pausing or approaching an allowance limit; do not wait for the whole batch to finish. Make unfinished work, failures, skipped checks and checks not run explicit. Do not claim a pass without verified evidence. Use the existing review and release gates; a checkpoint is not approval, acceptance or permission to merge or publish.
 
 Contributions that do not meet these standards **must not be merged** until corrected, or a strictly necessary compatibility exception is explicitly documented and approved. Apply a proportionate combination of automated checks and human review; automated naming patterns alone cannot judge descriptive quality.
 
