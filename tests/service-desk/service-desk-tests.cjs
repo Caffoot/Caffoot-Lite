@@ -1,6 +1,6 @@
 // Check ticket form rendering, safe text and keyboard navigation in the real workspace.
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
 
 async function checkServiceDesk({page, context, address, browser, errors}) {
   const photoSession=await(await context.request.get(address+'/api/session')).json();
@@ -59,6 +59,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   assert.ok((await creator.getAttribute('src')).endsWith(ticketPath+'/creatorphoto'));
   assert.equal(await creator.getAttribute('alt'),'');
   assert.match(await page.locator('.service-desk-dialog').innerText(),/Created By/);
+  await checkResponsiveTabStrip(page,page.locator('[data-ticket-tabs]'),{narrowRows:1,footer:page.locator('[data-ticket-footer]')});
   const tabs = page.locator('[data-ticket-tabs] [role="tab"]');
   await tabs.first().focus();
   await page.keyboard.press('End');

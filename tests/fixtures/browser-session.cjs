@@ -113,4 +113,52 @@ async function run(check, {fresh = false, prepare, profile = 'browser'} = {}) {
     fs.rmSync(tmp, {recursive: true, force: true});
   }
 }
-module.exports = {run, mfaCode, state, persisted};
+
+// Check the actual responsive strip rather than scroll the selected tab into view.
+// Device detail tab counts vary with record type and permission; do not invent missing tabs.
+async function checkResponsiveTabStrip(page,strip,{narrowRows,wrap=false,footer}={}){
+  await strip.waitFor();
+  const labels=await strip.getByRole('tab').allTextContents();
+  assert.ok(labels.length>=2);
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const geometry=await strip.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        const tabs=[...el.querySelectorAll('[role="tab"]')].filter(tab=>!tab.hidden).map(tab=>{
+          const b=tab.getBoundingClientRect();
+          return {label:tab.textContent,width:b.width,height:b.height,top:b.top,
+            fits:b.left>=bounds.left-1&&b.right<=bounds.right+1,
+            overflow:tab.scrollWidth-tab.clientWidth};
+        });
+        return {tabs,stripWidth:bounds.width,rows:new Set(tabs.map(t=>Math.round(t.top))).size,
+          overflow:el.scrollWidth-el.clientWidth};
+      });
+      const diagnostic=JSON.stringify({width,theme,geometry});
+      assert.deepEqual(geometry.tabs.map(tab=>tab.label),labels,diagnostic);
+      assert.ok(geometry.tabs.every(tab=>tab.fits&&tab.overflow<=1)&&geometry.overflow<=1,diagnostic);
+      if(width===1440)assert.equal(geometry.rows,1,diagnostic);
+      else {
+        assert.ok(geometry.tabs.every(tab=>tab.height>=44),diagnostic);
+        if(narrowRows!==undefined)assert.equal(geometry.rows,narrowRows,diagnostic);
+        if(wrap)assert.ok(geometry.rows>=2,diagnostic);
+        if(footer){
+          const box=await footer.boundingBox();
+          assert.ok(box&&box.y>=0&&box.y+box.height<=844+1,diagnostic);
+        }
+      }
+      if(width===390){
+        const tabs=strip.getByRole('tab');
+        await tabs.last().click();
+        assert.equal(await tabs.last().getAttribute('aria-selected'),'true');
+        await tabs.first().click();
+        assert.equal(await tabs.first().getAttribute('aria-selected'),'true');
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
+module.exports = {run, mfaCode, state, persisted, checkResponsiveTabStrip};

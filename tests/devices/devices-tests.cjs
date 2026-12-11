@@ -1,7 +1,7 @@
 // Check the real Device editor, browser controls and central saves without historical captures.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+const {run, state, persisted, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
 
 async function checkSoftwareAlignment(page) {
   await page.locator('#device-form-tab-software').click();
@@ -89,6 +89,7 @@ async function checkNativeDevices({page}) {
   assert.equal(await mount.inputValue(), 'On A Desk');
   await mount.selectOption('Desktop');
   await page.locator('.device-editor-dialog [data-action="device-editor-back"]').click();
+  await checkResponsiveTabStrip(page,page.getByRole('tablist',{name:'Device detail sections'}),{wrap:true});
   await page.getByRole('button', {name: 'Close device details', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 }

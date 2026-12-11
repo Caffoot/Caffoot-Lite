@@ -1,6 +1,6 @@
 // Check native role choices and the separate preview/confirmation interface.
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
 
 // Open the linked Staff account through the existing directory controls.
 async function openStaffAccount(page,username,tab='personal') {
@@ -52,6 +52,7 @@ async function checkUsersAndPermissions(session) {
   await page.evaluate(()=>switchTab('account'));
   const ownForm=page.locator('#personal-details-form');
   await ownForm.waitFor();
+  await checkResponsiveTabStrip(page,page.getByRole('tablist',{name:'My Account Sections'}),{narrowRows:2});
   await ownForm.locator('[name="displayName"]').fill('Support');
   await ownForm.locator('button[type="submit"]').click();
   await ownForm.locator('#personal-details-form-validation-error').filter({hasText:'This name is reserved. Please choose another.'}).waitFor();
@@ -124,6 +125,7 @@ async function checkUsersAndPermissions(session) {
   assert.equal(await done.innerText(),'Close Window');
   const close = modal.locator('[data-action="users-close-editor"]').first();
   assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
+  await checkResponsiveTabStrip(page,modal.getByRole('tablist',{name:'Manage Permissions'}),{narrowRows:2,footer:done});
   await page.locator('#user-display-name').fill('  AdMiN  ');
   await done.click();
   const reservedFeedback=modal.locator('[data-profile-error]');

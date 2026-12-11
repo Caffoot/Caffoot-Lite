@@ -663,3 +663,40 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 @media(max-width:360px){
  #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{padding-inline:6px}
 }
+
+/* Browser-only design proposal for Caffoot Lite #576, based on 23030a6.
+   Keep DOM, tab order, colours, focus styles and actions unchanged. */
+@media (max-width: 700px) {
+  #modal-container .device-details-dialog .device-review-head > nav[aria-label="Device detail sections"],
+  #main-content nav.subnav[aria-label="My Account Sections"],
+  #main-content .account-management-modal > .modal > .account-management-tabs {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 4px 8px;
+    padding-block: 2px 4px;
+    overflow: visible;
+  }
+
+  #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"],
+  #main-content nav.subnav[aria-label="My Account Sections"] > [role="tab"],
+  #main-content .account-management-modal > .modal > .account-management-tabs > [role="tab"] {
+    flex: 0 0 auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding-inline: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Ticket tabs already fit. Equalise the targets without changing the row. */
+  .service-desk-dialog [data-ticket-tabs] > [role="tab"] {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  /* Keep the first four short Device Details labels together at 320 px. */
+  #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"] {
+    padding-inline: 6px;
+  }
+}
