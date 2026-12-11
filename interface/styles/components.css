@@ -659,3 +659,7 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
   flex:none;min-height:44px;max-width:100%;padding:8px 9px;white-space:normal;overflow-wrap:anywhere;
  }
 }
+/* Preserve the approved two-row layout when the available rack strip is especially narrow. */
+@media(max-width:360px){
+ #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{padding-inline:6px}
+}

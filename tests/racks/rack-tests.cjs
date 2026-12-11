@@ -527,13 +527,18 @@ async function checkWrappedRackTabs(page){
         const bounds=el.getBoundingClientRect();
         const tabs=[...el.querySelectorAll('[role="tab"]')].map(tab=>{
           const b=tab.getBoundingClientRect();
-          return {height:b.height,top:b.top,fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
+          return {label:tab.textContent.trim(),width:b.width,height:b.height,top:b.top,fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
         });
-        return {tabs,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,overflow:el.scrollWidth-el.clientWidth};
+        return {tabs,stripWidth:bounds.width,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,overflow:el.scrollWidth-el.clientWidth};
       });
       assert.equal(geometry.tabs.length,3);
       assert.ok(geometry.tabs.every(tab=>tab.fits)&&geometry.overflow<=1,JSON.stringify({width,theme,geometry}));
-      assert.equal(geometry.rows,width===1440?1:2);
+      assert.equal(geometry.rows,width===1440?1:2,JSON.stringify({width,theme,geometry}));
+      assert.deepEqual(geometry.tabs.map(tab=>tab.label),['Rack View','Equipment','Rack Settings']);
+      if(width!==1440){
+        assert.equal(geometry.tabs[0].top,geometry.tabs[1].top,JSON.stringify({width,theme,geometry}));
+        assert.ok(geometry.tabs[2].top>geometry.tabs[1].top,JSON.stringify({width,theme,geometry}));
+      }
       if(width!==1440)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify(geometry));
       if(width===390){
         const tabs=strip.getByRole('tab');
