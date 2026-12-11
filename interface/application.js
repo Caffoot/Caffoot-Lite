@@ -1670,7 +1670,7 @@ function hierarchyValidateTypes(subnets) {
         // visible in the form and announced, even when submit is prevented.
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
-            if(!form||form.id==='device-editor-form'||(event.defaultPrevented&&form.closest('.stock-live')))return;
+            if(!form||form.id==='device-editor-form'||form.matches('#smtp-settings-form,#smtp-test-form')||(event.defaultPrevented&&form.closest('.stock-live')))return;
             const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement');
             event.preventDefault();
             if(!rackForm)field.setAttribute('aria-invalid','true');
@@ -12960,10 +12960,14 @@ void (async () => {
     event.preventDefault();
     if(form.accountValidationPending)return;
     form.accountValidationPending=true;
-    const field=event.target;
+    const invalidTarget=event.target;
     queueMicrotask(()=>{
       delete form.accountValidationPending;
-      showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form));
+      // Native submission can dispatch a separate invalid event for each field.
+      const field=form.matches('#smtp-settings-form,#smtp-test-form')
+        ? [...form.elements].find(control=>control.willValidate&&!control.validity.valid)
+        : invalidTarget;
+      if(field)showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form));
     });
   },true);
   function clearCorrectedAccountFormFeedback(event){

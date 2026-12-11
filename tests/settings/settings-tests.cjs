@@ -129,10 +129,21 @@ async function checkSettings(session) {
   await smtp.locator('[name="host"]:enabled').waitFor();
   const host=smtp.locator('[name="host"]'),sender=smtp.locator('[name="fromEmail"]');
   await host.clear();
+  await sender.clear();
+  const previousToast=await page.locator('#toast-message').textContent();
   await smtp.getByRole('button',{name:'Save Email Settings'}).click();
   await smtp.locator('.account-form-feedback').waitFor();
   assert.ok(await host.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  assert.equal(await smtp.locator('.account-form-feedback').count(),1);
+  assert.notEqual(await sender.getAttribute('aria-invalid'),'true');
+  assert.equal(await page.locator('#toast-message').textContent(),previousToast);
   await host.fill('mail.example.test');
+  assert.equal(await smtp.locator('.account-form-feedback').count(),0);
+  assert.notEqual(await host.getAttribute('aria-invalid'),'true');
+  await smtp.getByRole('button',{name:'Save Email Settings'}).click();
+  await smtp.locator('.account-form-feedback').waitFor();
+  assert.ok(await sender.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  assert.equal(await page.locator('#toast-message').textContent(),previousToast);
   await sender.fill('sender@example.test');
   await smtp.locator('[name="port"]').fill('587');
   await page.route('**/api/settings/email',route=>route.request().method()==='POST'
