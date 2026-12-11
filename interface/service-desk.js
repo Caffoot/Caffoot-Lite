@@ -873,6 +873,66 @@ window.caffootServiceDesk = (() => {
         alert.textContent = message || '';
     }
 
+    function clearTicketFieldFeedback(form) {
+        const feedback = form?.ticketFieldFeedback;
+        if (!feedback) return;
+        const {field, hint, invalid, description} = feedback;
+        if (invalid === null) field.removeAttribute('aria-invalid');
+        else field.setAttribute('aria-invalid', invalid);
+        if (description === null) field.removeAttribute('aria-describedby');
+        else field.setAttribute('aria-describedby', description);
+        hint.remove();
+        delete form.ticketFieldFeedback;
+    }
+
+    function ticketErrorField(form, error) {
+        if (error.status !== undefined && error.status !== 400 &&
+            !(error.status === 409 && error.message === 'Reopen the ticket before adding an employee-visible reply.')) return null;
+        const rules = [
+            [/^Select a Device or IT Asset\.$|^Invalid IT Asset issue\.$|^Invalid equipment association\.$|^Select the specific issue for this IT Asset\.$/, 'equipment'],
+            [/^Select an? (?:available )?ticket category\.$/, 'categoryId'],
+            [/^Subject (?:is required|must be text)/, 'subject'],
+            [/^Description (?:is required|must be text)/, 'description'],
+            [/^Affected Software applies|^Select software recorded/, 'affectedSoftware'],
+            [/^Message (?:is required|must be text)/, 'body'],
+            [/^Invalid message visibility\.$|^Reopen the ticket before adding an employee-visible reply\.$/, 'employeeVisible'],
+            [/^Select an eligible technician\.$/, 'technicianId'],
+            [/^Select a reassignment reason\.$|^Select an On Hold reason\.$/, 'reason'],
+            [/^Explanation (?:is required|must be text)/, 'explanation'],
+            [/^Resolution note (?:is required|must be text)/, 'resolutionNote'],
+            [/^Select a ticket priority\.$/, 'priority'],
+            [/^Each attachment must be|^A ticket can retain up to|^Send a list of attachments\.$|^Invalid attachment fields\.$|^Select a file with a valid attachment name\.$|^The attachment could not be read\.$|^Could not read |^Office document XML |is not a valid PNG, JPEG, PDF, TXT, DOCX or XLSX attachment\.$/, 'attachments']
+        ];
+        const name = rules.find(([pattern]) => pattern.test(error.message))?.[1];
+        return name ? form?.elements.namedItem(name) : null;
+    }
+
+    function showTicketFormFeedback(dialog, form, message, field, focus = true) {
+        clearTicketFieldFeedback(form);
+        if (!form?.isConnected || !field || field.disabled || !field.getClientRects().length) {
+            showTicketError(dialog, message);
+            if (focus) {
+                const alert = dialog.root.querySelector('[data-ticket-error]');
+                alert.tabIndex = -1;
+                alert.focus();
+            }
+            return;
+        }
+        showTicketError(dialog);
+        const hint = document.createElement('small');
+        hint.id = 'service-desk-field-error';
+        hint.className = 'service-desk-field-error';
+        hint.setAttribute('role', 'alert');
+        hint.textContent = message;
+        const invalid = field.getAttribute('aria-invalid');
+        const description = field.getAttribute('aria-describedby');
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', [description, hint.id].filter(Boolean).join(' '));
+        (field.closest('label') || field).after(hint);
+        form.ticketFieldFeedback = {field, hint, invalid, description, message};
+        if (focus) field.focus();
+    }
+
     function ticketDialogActive(dialog) {
         return dialog === currentDialog && dialog.root.isConnected;
     }
@@ -1270,11 +1330,15 @@ window.caffootServiceDesk = (() => {
             const update = body.querySelector('[data-ticket-form="messages"]');
             if (update) {
                 config.remember(update);
+                const previousFeedback = dialog.updateForm?.ticketFieldFeedback;
+                clearTicketFieldFeedback(dialog.updateForm);
                 for (const name of ['body','attachments','employeeVisible']) {
                     const previous = dialog.updateForm?.elements[name];
                     if (previous) update.elements[name]?.replaceWith(previous);
                 }
                 dialog.updateForm = update;
+                if (previousFeedback) showTicketFormFeedback(dialog, update, previousFeedback.message,
+                    update.elements.namedItem(previousFeedback.field.name), false);
                 if (!dialog.employee) {
                     update.addEventListener('input', () => syncTicketSaveCloseLabel(dialog));
                     update.addEventListener('change', () => syncTicketSaveCloseLabel(dialog));
@@ -1446,6 +1510,7 @@ window.caffootServiceDesk = (() => {
 
     async function saveTicketForm(dialog, form, closeAfterSave = false) {
         const action = form.dataset.ticketForm;
+        clearTicketFieldFeedback(form);
         const data = new FormData(form);
         dialog.root.dataset.saving = 'true';
         const controls = [...new Set([...dialog.root.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled'),
@@ -1490,9 +1555,8 @@ window.caffootServiceDesk = (() => {
                 await showTicketTab(dialog);
                 if (!dialog.ticket) return;
             }
-            showTicketError(dialog, error.message);
             const activeForm = action === 'messages' ? dialog.updateForm : form;
-            if (activeForm?.isConnected) activeForm.querySelector('textarea, select, input')?.focus();
+            showTicketFormFeedback(dialog, activeForm, error.message, ticketErrorField(activeForm, error));
             return;
         } finally {
             dialog.root.dataset.saving = 'false';
@@ -1536,16 +1600,17 @@ window.caffootServiceDesk = (() => {
             return;
         }
         const visibleOnClosed = dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked;
-        if (!form.checkValidity() || visibleOnClosed) {
+        if (!form.matches(':valid') || visibleOnClosed) {
             if (!form.isConnected) {
                 dialog.tab = 'Updates';
                 await showTicketTab(dialog);
                 if (!dialog.ticket) return;
             }
-            showTicketError(dialog, visibleOnClosed
+            const activeForm = dialog.updateForm;
+            showTicketFormFeedback(dialog, activeForm, visibleOnClosed
                 ? 'Clear Make Update Visible To Employee to save this update as an internal note.'
-                : 'Enter an update before saving.');
-            dialog.updateForm?.reportValidity();
+                : 'Enter an update before saving.',
+                activeForm?.elements.namedItem(visibleOnClosed ? 'employeeVisible' : 'body'));
             return;
         }
         await saveTicketForm(dialog, form, true);
@@ -1591,6 +1656,29 @@ window.caffootServiceDesk = (() => {
             }, false);
         }
     });
+
+    document.addEventListener('invalid', event => {
+        const form = event.target.form;
+        const dialog = currentDialog;
+        if (!form?.matches('[data-ticket-form]') || !dialog?.root.contains(form)) return;
+        event.preventDefault();
+        if (form.ticketValidationPending) return;
+        form.ticketValidationPending = true;
+        queueMicrotask(() => {
+            delete form.ticketValidationPending;
+            if (!ticketDialogActive(dialog) || !form.isConnected) return;
+            const field = [...form.elements].find(control => control.willValidate && !control.validity.valid);
+            if (field) showTicketFormFeedback(dialog, form, field.validationMessage, field);
+        });
+    }, true);
+
+    function clearCorrectedTicketFeedback(event) {
+        const form = event.target.form;
+        if (form?.ticketFieldFeedback?.field === event.target && event.target.validity.valid)
+            clearTicketFieldFeedback(form);
+    }
+    document.addEventListener('input', clearCorrectedTicketFeedback);
+    document.addEventListener('change', clearCorrectedTicketFeedback);
 
     document.addEventListener('submit', event => {
         if (!event.target.matches('[data-ticket-form]')) return;

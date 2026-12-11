@@ -69,6 +69,8 @@ html.dark .service-desk-dialog .device-review-facts > div { border-color: var(--
     border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); background: var(--white); font: inherit; font-weight: 400;
 }
 .service-desk-field textarea { resize: vertical; }
+.service-desk-field-error { display: block; color: var(--theme-danger-text, #a23837); font-size: .78rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+html.dark .service-desk-field-error { color: var(--theme-danger-text, #ffb7b3); }
 .service-desk-form-actions { display: flex; justify-content: flex-end; gap: .55rem; margin-top: .8rem; flex-wrap: wrap; }
 .service-desk-dialog .service-desk-edit-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .service-desk-edit-heading .device-review-smallbtn {display:inline-flex;align-items:center;gap:.3rem;flex:none}

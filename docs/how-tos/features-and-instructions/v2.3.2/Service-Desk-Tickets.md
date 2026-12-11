@@ -327,7 +327,7 @@ Use **Cancel** to return to details before submitting. If a reason or resolution
 
 Changing ticket tabs keeps the update, visibility choice and selected files while your access allows it. The header close button or Escape offers **Keep Editing** or **Discard Changes** for a changed draft. Neither **Close Window** nor **Save & Close Window** confirms a separate ticket action such as reassignment, resolution or attachment removal.
 
-If a save is rejected, read the message and review the retained draft if you still have access. A permission change can remove the edit controls. If the connection drops or the latest view fails to load, reopen the ticket and check whether the update was already saved before submitting it again.
+If a save is rejected, read the message beside the affected field and correct that entry. When a problem affects the whole ticket or the connection, one message appears for the window. Your draft is retained while you still have access. A permission change can remove the edit controls. If the connection drops or the latest view fails to load, reopen the ticket and check whether the update was already saved before submitting it again.
 
 Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
