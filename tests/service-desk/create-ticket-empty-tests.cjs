@@ -1,4 +1,4 @@
-// Exercise the no-equipment state without changing equipment or access rules.
+// No equipment defaults to a general request; loading failures still cannot submit.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
@@ -38,9 +38,14 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
         await trigger.focus();
         await view.keyboard.press('Enter');
         const body = view.locator('[data-ticket-body]');
-        await body.getByText(message, {exact: true}).waitFor();
-        assert.equal(await body.locator('form,input,select,textarea').count(), 0);
-        assert.equal(await view.locator('[data-ticket-footer] button').count(), 1);
+        const form = body.locator('#service-desk-create-form');
+        await form.waitFor();
+        assert.equal(await form.locator('[name="ticketKind"]').inputValue(), 'general');
+        assert.ok(await form.locator('[name="equipment"]').isDisabled());
+        assert.ok(await form.locator('[data-ticket-equipment-fields]').isHidden());
+        if (scope === 'personal') assert.ok(await form.locator('[data-ticket-software-field]').isHidden());
+        else assert.ok(await form.locator('[name="requesterStaffId"]').isEnabled());
+        assert.equal(await view.locator('[data-ticket-footer] button').count(), 2);
         assert.ok(await view.locator('.service-desk-dialog').evaluate(node => node.scrollWidth <= node.clientWidth));
         await view.addScriptTag({path: process.env.CAFFOOT_AXE_SOURCE || require.resolve('axe-core/axe.min.js')});
         const contrast = await view.evaluate(() => axe.run(document.querySelector('[data-ticket-body]'), {
@@ -48,8 +53,9 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
         }));
         assert.deepEqual(contrast.violations, [], 'Empty-state text contrast');
         assert.deepEqual(contrast.incomplete, [], 'Empty-state contrast must be measurable');
-        await view.keyboard.press('Tab');
-        assert.ok(await view.getByRole('button', {name: 'Close', exact: true}).evaluate(node => node === document.activeElement));
+        await view.locator('button[form="service-desk-create-form"]').focus();
+        await view.keyboard.press('Shift+Tab');
+        assert.ok(await view.getByRole('button', {name: 'Cancel', exact: true}).evaluate(node => node === document.activeElement));
         await view.keyboard.press('Enter');
         await view.locator('#modal-container').waitFor({state: 'hidden'});
         assert.ok(await trigger.evaluate(node => node === document.activeElement));
@@ -84,7 +90,7 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
       await view.getByRole('button', {name: 'Close Window', exact: true}).click();
       await view.unroute(failedEquipmentRoute);
       if (scope === 'it') await view.unroute(equipmentRoute);
-      assert.equal(posts, 0, 'Empty, loading and failed states must not submit a ticket');
+      assert.equal(posts, 0, 'An untouched general request, loading and failed states must not submit a ticket');
     }
     // A stale equipment link retains its specific error and existing form handling.
     await personal.evaluate(() => {
@@ -102,6 +108,6 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
   } finally {
     await employee.close();
   }
-  console.log('Create Ticket empty, loading, failure, stale-link and focus checks passed in both themes at 1440 and 390 px');
+  console.log('Create Ticket general default, loading, failure, stale-link and focus checks passed in both themes at 1440 and 390 px');
 }
 run(checkEmptyCreation).catch(error => { console.error(error); process.exitCode = 1; });

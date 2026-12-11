@@ -560,10 +560,10 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "service_desk_permissions": {
                         access: can_access(connection, account_id, "Service Desk", edit=access == 'edit')
-                        and any(can_access(connection, account_id, section) for section in ("Devices", "IT Assets"))
                         for access in ('read', 'edit')
                     },
-                    "can_use_my_tickets": linked_ticket_staff(connection, account_id) is not None
+                    "can_use_my_tickets": linked_ticket_staff(connection, account_id) is not None,
+                    "can_use_my_equipment": linked_ticket_staff(connection, account_id) is not None
                     and any(feature_enabled(connection, section) for section in ("Devices", "IT Assets")),
                     "onboarding_pending": bool(account[1]) and not read_onboarding_settings(connection, account_id)['complete'],
                     "suppliers_enabled": feature_enabled(connection, "Suppliers"),

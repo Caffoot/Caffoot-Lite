@@ -11260,6 +11260,7 @@ void (async () => {
   let suppliersEnabled = false;
   let sessionServiceDeskPermissions = {read:false,edit:false};
   let sessionCanUseMyTickets = false;
+  let sessionCanUseMyEquipment = false;
   let sessionPermissionsRequest = 0;
   let inventoryPermissionsRequest = 0;
   const sidebar = document.getElementById('sidebar');
@@ -11324,6 +11325,7 @@ void (async () => {
     suppliersEnabled=session.suppliers_enabled===true;
     sessionServiceDeskPermissions=session.service_desk_permissions||{read:false,edit:false};
     sessionCanUseMyTickets=session.can_use_my_tickets===true;
+    sessionCanUseMyEquipment=session.can_use_my_equipment===true;
     addDirectoryAccess();
     window.caffootStockIntake.clear();
     applyAllowedControls();
@@ -11483,9 +11485,9 @@ void (async () => {
     if(stockControls)stockControls.hidden=!editPermissions.Devices||!editPermissions['IT Assets'];
     const accountTickets=document.querySelector('[data-account-my-tickets]');
     if(accountTickets)accountTickets.hidden=!sessionCanUseMyTickets;
-    // Both self-service cards require an active Staff link and an enabled equipment feature.
+    // Equipment retains its feature gate; general requests only need the active Staff link.
     const accountEquipment=document.querySelector('[data-account-my-equipment]');
-    if(accountEquipment)accountEquipment.hidden=!sessionCanUseMyTickets;
+    if(accountEquipment)accountEquipment.hidden=!sessionCanUseMyEquipment;
     applyNavigationVisibility();
     const featureActions={Devices:['tab-devices','open-device-modal'],IPAM:['tab-ipam'],Racks:['tab-racks','dashboard-racks-overview','open-rack-modal']};
     for(const [area,actions] of Object.entries(featureActions)){
@@ -14110,6 +14112,7 @@ void (async () => {
     suppliersEnabled=session.suppliers_enabled===true;
     sessionServiceDeskPermissions=session.service_desk_permissions||{read:false,edit:false};
     sessionCanUseMyTickets=session.can_use_my_tickets===true;
+    sessionCanUseMyEquipment=session.can_use_my_equipment===true;
     addDirectoryAccess();
     sessionIsAdmin=!!session.is_admin;
     onboardingPending=session.onboarding_pending===true;

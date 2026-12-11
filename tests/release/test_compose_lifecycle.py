@@ -69,6 +69,8 @@ with sqlite3.connect('file:/data/caffoot.sqlite3?mode=ro', uri=True) as db:
     assert integrity == [('ok',)], integrity
     foreign_keys = db.execute('PRAGMA foreign_key_check').fetchall()
     assert not foreign_keys, foreign_keys
+    assert db.execute('SELECT id,complete FROM organisation_onboarding').fetchall() == [(1,1)]
+    assert {'ticket_kind','requester_account_id'} <= {row[1] for row in db.execute('PRAGMA table_info(service_desk_tickets)')}
     print(SCHEMA_VERSION)
 """
         password_state_check = """

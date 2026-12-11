@@ -191,6 +191,7 @@ window.caffootServiceDesk = (() => {
     }
 
     function ticketEquipmentHeading(ticket) {
+        if (ticket.ticketKind === 'general') return 'General IT Request';
         const name = ticket.equipmentLabel || ticket.equipmentId;
         const type = ticket.equipmentKind !== 'device' && ticketEquipmentType(ticket);
         return type ? name + ' — ' + type : name;
@@ -201,8 +202,8 @@ window.caffootServiceDesk = (() => {
         const assignment = scope === 'personal' ? 'Assigned To Me' : 'Shared With My Department';
         return tickets.map(ticket => `<tr>
           <td><div class="ticket-number-line"><button class="device-name" type="button" data-ticket-open="${ticket.id}">${ticketNumber(ticket.id)}</button>${unreadBadge(ticket.unreadCount, scope === 'it' ? 'item' : 'reply', `data-unread-ticket="${ticket.id}" data-unread-scope="${scope}"`)}</div><div class="device-detail">${escapeHtml(ticket.subject)}</div></td>
-          <td>${escapeHtml(ticket.employee || ticket.author)}<div class="service-desk-created-by"><span>Created By</span>${ticketCreator(ticket, scope)}</div></td><td>${escapeHtml(ticket.equipmentLabel || ticket.equipmentId)}
-            ${employee ? `<div class="device-detail">${assignment}</div>` : ''}</td>
+          <td>${escapeHtml(ticket.employee || ticket.author)}<div class="service-desk-created-by"><span>Created By</span>${ticketCreator(ticket, scope)}</div></td><td>${escapeHtml(ticketEquipmentHeading(ticket))}
+            ${employee && ticket.ticketKind !== 'general' ? `<div class="device-detail">${assignment}</div>` : ''}</td>
           <td>${ticketTag(ticket.priority)}</td><td>${ticketTag(ticket.status)}</td>
           <td>${escapeHtml(ticket.technician || 'Unassigned')}</td>${employee ? '' : '<td>' + ticketDate(ticket.updatedAt) + '</td>'}
           <td><button class="btn btn-small btn-outline" type="button" data-ticket-open="${ticket.id}" aria-label="Open Details For ${ticketNumber(ticket.id)}">${employee ? 'Open' : 'Open Details'}</button></td>
@@ -827,9 +828,9 @@ window.caffootServiceDesk = (() => {
                 }
             }
             page.querySelector('[data-ticket-list-heading]').textContent = department ? 'Department Ticket List' : 'My Ticket List';
-            caption.textContent = department ? 'Shared Equipment' : 'Personally Assigned Equipment';
+            caption.textContent = department ? 'Shared Equipment' : 'My Requests & Equipment';
             context.textContent = department ? 'Tickets for equipment shared with your current Department.'
-                : 'Tickets linked to equipment assigned to you, including tickets created by IT Support for it.';
+                : 'Your General IT Requests and tickets linked to equipment assigned to you, including requests raised by IT Support.';
             counts.replaceChildren();
             rows.replaceChildren();
             count.textContent = 'Loading Tickets…';
@@ -946,6 +947,7 @@ window.caffootServiceDesk = (() => {
         const rules = [
             [/^Select a Device or IT Asset\.$|^Invalid IT Asset issue\.$|^Invalid equipment association\.$|^Select the specific issue for this IT Asset\.$/, 'equipment'],
             [/^Select an? (?:available )?ticket category\.$/, 'categoryId'],
+            [/^Select an active Staff requester\.$/, 'requesterStaffId'],
             [/^Subject (?:is required|must be text)/, 'subject'],
             [/^Description (?:is required|must be text)/, 'description'],
             [/^Affected Software applies|^Select software recorded/, 'affectedSoftware'],
@@ -1001,14 +1003,14 @@ window.caffootServiceDesk = (() => {
 
     async function openCreateTicket(employee = false, linkedEquipment = null) {
         if (!(employee ? config.canUseEmployee() : config.canEdit())) return;
-        const subtitle = employee ? 'Report a problem with equipment assigned to you or shared with your Department.'
+        const subtitle = employee ? 'Ask IT a question or report an equipment problem.'
             : 'Record a problem, maintenance task or support request.';
         const dialog = {employee, equipment:[], root:openTicketWindow('Create Ticket', 'Create Ticket', subtitle, employee)};
         dialog.root.classList.toggle('employee-ticket-dialog', employee);
         currentDialog = dialog;
         try {
             const scope = employee ? 'personal' : 'it';
-            const [{equipment}, {categories, softwareCategoryId}, shared] = await Promise.all([requestTickets('equipment', undefined, undefined, scope),
+            const [{equipment, requesters = []}, {categories, softwareCategoryId}, shared] = await Promise.all([requestTickets('equipment', undefined, undefined, scope),
                 requestTickets('categories', undefined, undefined, scope),
                 employee ? requestTickets('equipment', undefined, undefined, 'department') : null]);
             if (!ticketDialogActive(dialog)) return;
@@ -1017,17 +1019,6 @@ window.caffootServiceDesk = (() => {
                 ...shared.equipment.map(item => ({...item, scope:'department', label:item.label + ' · Shared with ' + shared.department}))
             ] : equipment;
             const choices = dialog.equipment;
-            if (!choices.length && !linkedEquipment) {
-                const body = dialog.root.querySelector('[data-ticket-body]');
-                const message = document.createElement('p');
-                message.textContent = employee
-                    ? 'No equipment is available. Ask IT to check your equipment assignment.'
-                    : 'No authorised equipment is available. Add or check the equipment record before creating a ticket.';
-                body.replaceChildren(message);
-                dialog.root.querySelector('[data-ticket-footer]').innerHTML =
-                    '<button type="button" class="btn btn-outline" data-ticket-dismiss>Close</button>';
-                return;
-            }
             const selected = linkedEquipment ? choices.findIndex(item => item.scope === linkedEquipment.scope
                 && (linkedEquipment.asset ? 'stock-issue-' + item.stockIssueId : item.id) === linkedEquipment.id) : -1;
             const equipmentField = `<label class="service-desk-field">Device / Asset <span aria-hidden="true">*</span><select name="equipment" required>
@@ -1041,9 +1032,14 @@ window.caffootServiceDesk = (() => {
             body.innerHTML = `<form id="service-desk-create-form" data-ticket-form="create">
               <div class="device-review-grid"><section class="device-review-panel full">
               <h3>${employee ? 'New Support Request' : 'New Support Ticket'}</h3>
-              <p>${employee ? 'Select the affected equipment and describe the problem.' : 'All Service Desk tickets are associated with an existing Device or IT Asset.'}</p>
-              ${employee ? '<div class="employee-ticket-create-fields">' + equipmentField + categoryField + '</div>' + equipmentHelp
-                  : equipmentField + '<p>Employee access follows the equipment’s verified assignment.</p>' + equipmentHelp + categoryField}
+              <label class="service-desk-field">Ticket Type<select name="ticketKind">
+                <option value="equipment" ${choices.length || linkedEquipment ? 'selected' : ''}>Equipment-Linked Ticket</option>
+                <option value="general" ${!choices.length && !linkedEquipment ? 'selected' : ''}>General IT Request</option></select></label>
+              <p data-ticket-general-help hidden>General IT Requests are visible to the requester and authorised Service Desk users. They do not appear in Department Tickets.</p>
+              ${employee ? '' : `<label class="service-desk-field" data-ticket-requester hidden>Requester <span aria-hidden="true">*</span><select name="requesterStaffId" disabled required>
+                ${ticketOptions([['','Select a Staff Member…'], ...requesters.map(entry=>[entry.id,entry.name || 'Unnamed Staff Member'])])}</select></label>`}
+              ${employee ? '<div class="employee-ticket-create-fields">' + '<div data-ticket-equipment-fields>' + equipmentField + equipmentHelp + '</div>' + categoryField + '</div>'
+                  : '<div data-ticket-equipment-fields>' + equipmentField + '<p>Employee access follows the equipment’s verified assignment.</p>' + equipmentHelp + '</div>' + categoryField}
               ${employee ? `<div class="device-review-warning service-desk-confidentiality" data-ticket-confidentiality role="status" hidden>
                   <strong>Department Ticket — Confidentiality Warning</strong>
                   <p data-ticket-confidentiality-audience></p>
@@ -1059,8 +1055,24 @@ window.caffootServiceDesk = (() => {
               </section></div></form>`;
             dialog.root.querySelector('[data-ticket-footer]').innerHTML = `
               <button type="button" class="btn btn-outline" data-ticket-dismiss>Cancel</button>
-              <button type="submit" class="btn btn-primary" form="service-desk-create-form" ${choices.length ? '' : 'disabled'}>Create Ticket</button>`;
-            config.remember(body.querySelector('form'));
+              <button type="submit" class="btn btn-primary" form="service-desk-create-form" ${linkedEquipment && selected === -1 ? 'disabled' : ''}>Create Ticket</button>`;
+            const form = body.querySelector('form');
+            const updateKind = () => {
+                const general = form.elements.ticketKind.value === 'general';
+                form.querySelector('[data-ticket-equipment-fields]').hidden = general;
+                form.elements.equipment.disabled = general;
+                form.querySelector('[data-ticket-general-help]').hidden = !general;
+                const requester = form.querySelector('[data-ticket-requester]');
+                if (requester) { requester.hidden = !general; form.elements.requesterStaffId.disabled = !general; }
+                if (employee) {
+                    form.querySelector('[data-ticket-confidentiality]').hidden = true;
+                    void updateTicketSoftware(dialog, form, softwareCategoryId);
+                }
+                dialog.root.querySelector('button[form="service-desk-create-form"]').disabled = !general && !choices.length;
+            };
+            form.elements.ticketKind.addEventListener('change', updateKind);
+            updateKind();
+            config.remember(form);
             if (linkedEquipment && selected === -1) showTicketError(dialog, 'This equipment is no longer available for a new ticket.');
             if (employee) {
                 const form = body.querySelector('form');
@@ -1068,7 +1080,7 @@ window.caffootServiceDesk = (() => {
                     const index = form.elements.equipment.value;
                     const item = index === '' ? null : dialog.equipment[Number(index)];
                     const warning = form.querySelector('[data-ticket-confidentiality]');
-                    warning.hidden = item?.scope !== 'department' || !(item.kind === 'device' || item.associationId);
+                    warning.hidden = form.elements.ticketKind.value === 'general' || item?.scope !== 'department' || !(item.kind === 'device' || item.associationId);
                     if (!warning.hidden) {
                         const device = item.associationId ? 'the Device this equipment is associated with' : 'this Device';
                         warning.querySelector('[data-ticket-confidentiality-audience]').textContent =
@@ -1077,7 +1089,7 @@ window.caffootServiceDesk = (() => {
                 };
                 updateConfidentiality();
                 form.addEventListener('change', event => {
-                    if (event.target.name === 'equipment') updateConfidentiality();
+                    if (['equipment','ticketKind'].includes(event.target.name)) updateConfidentiality();
                     if (['equipment','categoryId'].includes(event.target.name))
                         void updateTicketSoftware(dialog, form, softwareCategoryId);
                 });
@@ -1097,7 +1109,7 @@ window.caffootServiceDesk = (() => {
         const help = field.querySelector('[data-ticket-software-help]');
         const equipment = form.elements.equipment.value;
         const item = equipment === '' ? null : dialog.equipment[Number(equipment)];
-        field.hidden = !(item?.kind === 'device' && ['Laptop', 'Desktop'].includes(item.type) &&
+        field.hidden = form.elements.ticketKind.value === 'general' || !(item?.kind === 'device' && ['Laptop', 'Desktop'].includes(item.type) &&
             Number(form.elements.categoryId.value) === categoryId);
         select.disabled = true;
         select.innerHTML = ticketOptions([['','Select Software…']]);
@@ -1156,7 +1168,7 @@ window.caffootServiceDesk = (() => {
                     equipmentLine.dataset.ticketEquipment = '';
                     dialog.root.querySelector('h2').after(equipmentLine);
                 }
-                equipmentLine.textContent = `Device / Asset: ${equipment}`;
+                equipmentLine.textContent = ticket.ticketKind === 'general' ? equipment : `Device / Asset: ${equipment}`;
             }
             dialog.root.querySelector('[data-ticket-subtitle]').textContent = dialog.employee
                 ? `${equipment} · ${ticket.status} · ${ticket.technician || 'Unassigned'}`
@@ -1190,10 +1202,12 @@ window.caffootServiceDesk = (() => {
               ${ticketFact('Priority', ticket.priority, edit('priority', 'Priority'))}
               ${ticketFact('Assigned Technician', ticket.technician || 'Unassigned')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl><div data-ticket-classification></div></section>
-          <section class="device-review-panel"><h3>Equipment &amp; Requester</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
+          ${ticket.ticketKind === 'general' ? `<section class="device-review-panel"><h3>General IT Request</h3>
+            <dl class="device-review-facts">${ticketFact('Requester', ticket.employee)}${ticketFact('Ticket Audience', 'Requester and authorised Service Desk users')}</dl></section>` : `          <section class="device-review-panel"><h3>Equipment &amp; Requester</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
             <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
               ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
               ${ticketFact('Ticket Audience', 'Derived from verified equipment assignment')}</dl></section>
+`}
           <section class="device-review-panel full"><h3>Original Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
           </div>`;
     }
@@ -1213,11 +1227,13 @@ window.caffootServiceDesk = (() => {
               ${ticketFact('Assigned To', ticket.technician || 'Unassigned')}${ticketFact('Category', ticket.category)}
               ${ticket.affectedSoftware ? ticketFact('Affected Software', ticket.affectedSoftware) : ''}
             </dl></section>
-          <section class="device-review-panel"><h3>Linked Equipment</h3><p>Each ticket remains linked to its original Device or IT Asset.</p>
+          ${ticket.ticketKind === 'general' ? `<section class="device-review-panel"><h3>General IT Request</h3>
+            <p>Visible to you and authorised Service Desk users.</p></section>` : `          <section class="device-review-panel"><h3>Linked Equipment</h3><p>Each ticket remains linked to its original Device or IT Asset.</p>
             <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
               ${ticketFact('Assignment', scope === 'personal' ? 'Assigned To Me' : 'Shared With My Department')}
               ${ticketFact('Equipment Type', ticket.equipmentKind === 'device' ? ticket.equipmentType || '—' : ticketEquipmentType(ticket) || 'Not Recorded')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl></section>
+`}
           <section class="device-review-panel full"><h3>Reported Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
           ${notice}</div>`;
     }
@@ -1526,7 +1542,7 @@ window.caffootServiceDesk = (() => {
         showTicketError(dialog);
         try {
             const priority = field === 'priority';
-            const choices = priority ? priorities : (await requestTickets('categories')).categories.map(entry => [entry.id,entry.name]);
+            const choices = priority ? priorities : (await requestTickets('categories')).categories.map(entry => [entry.id,entry.name || 'Unnamed Staff Member']);
             if (!ticketDialogActive(dialog) || !slot.isConnected) return;
             const label = priority ? 'Priority' : 'Ticket Category';
             const selected = priority ? ticket.priority : ticket.categoryId;
@@ -1591,14 +1607,21 @@ window.caffootServiceDesk = (() => {
         try {
             let path = 'tickets', payload = {};
             if (action === 'create') {
-                const selected = data.get('equipment') === '' ? null : dialog.equipment[Number(data.get('equipment'))];
-                if (!selected) throw new Error('Select a Device or IT Asset.');
-                if (dialog.employee) scope = selected.scope;
-                payload = {equipmentId:selected.id, equipmentKind:selected.kind, categoryId:Number(data.get('categoryId')),
-                    subject:data.get('subject'), description:data.get('description'), ...await ticketAttachmentPayload(form.elements.attachments)};
-                if (selected.stockIssueId) payload.stockIssueId = selected.stockIssueId;
-                if (selected.associationId) payload.associationId = selected.associationId;
-                if (dialog.employee && data.get('affectedSoftware')) payload.affectedSoftware = data.get('affectedSoftware');
+                payload = {categoryId:Number(data.get('categoryId')), subject:data.get('subject'),
+                    description:data.get('description'), ...await ticketAttachmentPayload(form.elements.attachments)};
+                if (data.get('ticketKind') === 'general') {
+                    payload.ticketKind = 'general';
+                    if (dialog.employee) scope = 'personal';
+                    else payload.requesterStaffId = data.get('requesterStaffId');
+                } else {
+                    const selected = data.get('equipment') === '' ? null : dialog.equipment[Number(data.get('equipment'))];
+                    if (!selected) throw new Error('Select a Device or IT Asset.');
+                    if (dialog.employee) scope = selected.scope;
+                    Object.assign(payload, {equipmentId:selected.id, equipmentKind:selected.kind});
+                    if (selected.stockIssueId) payload.stockIssueId = selected.stockIssueId;
+                    if (selected.associationId) payload.associationId = selected.associationId;
+                    if (dialog.employee && data.get('affectedSoftware')) payload.affectedSoftware = data.get('affectedSoftware');
+                }
             } else {
                 path += '/' + dialog.id + '/';
                 const subresource = action === 'edit-message' ? 'messages/' + dialog.action.id

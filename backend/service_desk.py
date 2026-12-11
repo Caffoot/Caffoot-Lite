@@ -28,9 +28,10 @@ TICKET_EQUIPMENT_LABEL = """
               WHERE unit.id=ticket.stock_unit_id))
 """
 TICKET_SUMMARY = f"""
-    ticket.id, ticket.subject, ticket.status, ticket.priority,
+    ticket.id, ticket.ticket_kind AS ticketKind, ticket.subject, ticket.status, ticket.priority,
     ticket.category_id AS categoryId, ticket.category_label AS category,
-    CASE WHEN ticket.device_id IS NOT NULL THEN 'device'
+    CASE WHEN ticket.ticket_kind='general' THEN NULL
+         WHEN ticket.device_id IS NOT NULL THEN 'device'
          WHEN ticket.stock_unit_id IS NOT NULL THEN 'stockUnit' ELSE 'stockItem' END AS equipmentKind,
     coalesce(ticket.device_id,ticket.stock_unit_id,ticket.stock_item_id) AS equipmentId,
     {TICKET_EQUIPMENT_LABEL} AS equipmentLabel,
@@ -208,7 +209,9 @@ def read_ticket_equipment_choices(connection, actor_id, scope='it'):
                                 'stockIssueId': issue_id} for issue_id, label in current)
             else:
                 choices.append({'kind': kind, 'id': identity, 'label': name})
-    return {'equipment': sorted(choices, key=lambda choice: (choice['label'].casefold(), choice['id']))}
+    return {'equipment': sorted(choices, key=lambda choice: (choice['label'].casefold(), choice['id'])),
+            'requesters': ticket_rows(connection.execute("""SELECT id,trim(first_name||' '||last_name) AS name
+                FROM staff_members WHERE active=1 ORDER BY first_name COLLATE NOCASE,last_name COLLATE NOCASE,id"""))}
 
 
 def read_ticket_software_choices(connection, actor_id, scope, equipment_id):
@@ -226,7 +229,7 @@ def read_ticket_assignment_choices(connection, actor_id, ticket_id):
 
 def eligible_ticket_technician(connection, identity, equipment_section):
     return (can_access(connection, identity, SERVICE_DESK_SECTION, edit=True)
-            and can_access(connection, identity, equipment_section))
+            and (equipment_section is None or can_access(connection, identity, equipment_section)))
 
 
 def require_ticket(connection, actor_id, scope, ticket_id, *, edit=False):
@@ -234,7 +237,8 @@ def require_ticket(connection, actor_id, scope, ticket_id, *, edit=False):
     ticket = connection.execute(f"""
         SELECT ticket.affected_software,ticket.status,ticket.status_before_hold,ticket.technician_id,
                ticket.category_id,ticket.category_label,ticket.priority,
-               CASE WHEN ticket.device_id IS NOT NULL THEN 'Devices' ELSE 'IT Assets' END
+               CASE WHEN ticket.ticket_kind='general' THEN NULL
+                    WHEN ticket.device_id IS NOT NULL THEN 'Devices' ELSE 'IT Assets' END
         FROM service_desk_tickets ticket WHERE ticket.id=? AND {permitted}
     """, (ticket_id, *values)).fetchone()
     if ticket is None:
@@ -291,7 +295,9 @@ def read_ticket(connection, actor_id, scope, ticket_id, resource=None):
         ticket.update(technicianId=access[3], statusBeforeHold=access[2],
                       canEdit=can_access(connection, actor_id, SERVICE_DESK_SECTION, edit=True))
     kind, identity = ticket['equipmentKind'], ticket['equipmentId']
-    if scope != 'it' or kind != 'device':
+    if ticket['ticketKind'] == 'general':
+        ticket['equipmentType'] = None
+    elif scope != 'it' or kind != 'device':
         equipment_type = {
             'device': "SELECT json_extract(record_json,'$.type') FROM inventory_devices WHERE id=?",
             'stockItem': 'SELECT category FROM it_asset_stock_items WHERE id=?',
@@ -349,14 +355,39 @@ def insert_ticket_message(connection, ticket_id, kind, body, actor, at, visible)
 
 
 def create_ticket(connection, actor, scope, payload, at, attachments):
-    required = {'equipmentKind', 'equipmentId', 'categoryId', 'subject', 'description'}
-    optional = {'stockIssueId'} if scope == 'it' else {'stockIssueId', 'affectedSoftware', 'associationId'}
-    if not required <= payload.keys() or payload.keys() - (required | optional):
-        raise ValueError('Select equipment and a category, and enter a subject and description.')
-    column, assignment_id, issue_id, movement_id, employee_id, association_id = ticket_equipment_for_creation(
-        connection, actor[0], scope, payload['equipmentKind'], payload['equipmentId'], payload.get('stockIssueId'),
-        expected_association=payload.get('associationId'),
-    )
+    ticket_scope_filter(connection, actor[0], scope, edit=True)
+    kind = payload.get('ticketKind', 'equipment')
+    if not isinstance(kind, str) or kind not in ('equipment', 'general'):
+        raise ValueError('Select Equipment-Linked Ticket or General IT Request.')
+    required = {'categoryId', 'subject', 'description'}
+    if kind == 'general':
+        if scope == 'department':
+            raise ValueError('General IT Requests cannot be raised for a Department.')
+        if scope == 'it':
+            required.add('requesterStaffId')
+        if not required <= payload.keys() or payload.keys() - (required | {'ticketKind'}):
+            raise ValueError('A general request requires a requester, category, subject and description without equipment fields.')
+        requester = payload.get('requesterStaffId')
+        if scope == 'it' and (not isinstance(requester, str) or not 0 < len(requester) <= 200):
+            raise ValueError('Select an active Staff requester.')
+        staff = connection.execute(
+            'SELECT id,account_id FROM staff_members WHERE active=1 AND ' +
+            ('id=?' if scope == 'it' else 'account_id=?'),
+            (requester if scope == 'it' else actor[0],)).fetchone()
+        if staff is None:
+            raise LookupError('Active Staff requester not found.')
+        employee_id, requester_account_id = staff
+        assignment_id = issue_id = movement_id = association_id = None
+    else:
+        required.update(('equipmentKind', 'equipmentId'))
+        optional = {'stockIssueId', 'ticketKind'} if scope == 'it' else {'stockIssueId', 'affectedSoftware', 'associationId', 'ticketKind'}
+        if not required <= payload.keys() or payload.keys() - (required | optional):
+            raise ValueError('Select equipment and a category, and enter a subject and description.')
+        column, assignment_id, issue_id, movement_id, employee_id, association_id = ticket_equipment_for_creation(
+            connection, actor[0], scope, payload['equipmentKind'], payload['equipmentId'], payload.get('stockIssueId'),
+            expected_association=payload.get('associationId'),
+        )
+        requester_account_id = None
     category_id = payload['categoryId']
     category = ticket_category(connection, category_id)
     software = payload.get('affectedSoftware')
@@ -373,12 +404,17 @@ def create_ticket(connection, actor, scope, payload, at, attachments):
     employee = connection.execute(
         "SELECT trim(first_name||' '||last_name) FROM staff_members WHERE id=?", (employee_id,),
     ).fetchone()
-    ticket_id = connection.execute(f"""
-        INSERT INTO service_desk_tickets({column},device_assignment_id,stock_issue_id,stock_movement_at_creation,
-            created_by,created_by_label,employee_id,employee_label,category_id,category_label,
-            subject,description,created_at,updated_at,affected_software) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    """, (payload['equipmentId'], assignment_id, issue_id, movement_id, *actor, employee_id,
-          employee[0] if employee else None, category_id, category, subject, description, at, at, affected_software)).lastrowid
+    equipment_columns = ('device_id', 'stock_unit_id', 'stock_item_id')
+    equipment = [payload['equipmentId'] if kind == 'equipment' and name == column else None
+                 for name in equipment_columns]
+    ticket_id = connection.execute("""
+        INSERT INTO service_desk_tickets(device_id,stock_unit_id,stock_item_id,device_assignment_id,
+            stock_issue_id,stock_movement_at_creation,created_by,created_by_label,employee_id,employee_label,
+            category_id,category_label,subject,description,created_at,updated_at,affected_software,
+            ticket_kind,requester_account_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    """, (*equipment, assignment_id, issue_id, movement_id, *actor, employee_id,
+          employee[0] if employee else None, category_id, category, subject, description, at, at,
+          affected_software, kind, requester_account_id)).lastrowid
     initial_files = {}
     if attachments:
         # Initial files are part of the original request and share its verified audience.
