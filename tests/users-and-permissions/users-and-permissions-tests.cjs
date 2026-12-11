@@ -125,7 +125,7 @@ async function checkUsersAndPermissions(session) {
   assert.equal(await done.innerText(),'Close Window');
   const close = modal.locator('[data-action="users-close-editor"]').first();
   assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
-  await checkResponsiveTabStrip(page,modal.getByRole('tablist',{name:'Manage Permissions'}),{narrowRows:2,footer:done});
+  await checkResponsiveTabStrip(page,modal.getByRole('tablist',{name:'Manage Permissions'}),{naturalWrap:true,footer:done});
   await page.locator('#user-display-name').fill('  AdMiN  ');
   await done.click();
   const reservedFeedback=modal.locator('[data-profile-error]');

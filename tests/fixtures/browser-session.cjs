@@ -116,7 +116,7 @@ async function run(check, {fresh = false, prepare, profile = 'browser'} = {}) {
 
 // Check the actual responsive strip rather than scroll the selected tab into view.
 // Device detail tab counts vary with record type and permission; do not invent missing tabs.
-async function checkResponsiveTabStrip(page,strip,{narrowRows,wrap=false,footer}={}){
+async function checkResponsiveTabStrip(page,strip,{narrowRows,naturalWrap=false,wrap=false,footer}={}){
   await strip.waitFor();
   const labels=await strip.getByRole('tab').allTextContents();
   assert.ok(labels.length>=2);
@@ -132,7 +132,10 @@ async function checkResponsiveTabStrip(page,strip,{narrowRows,wrap=false,footer}
             fits:b.left>=bounds.left-1&&b.right<=bounds.right+1,
             overflow:tab.scrollWidth-tab.clientWidth};
         });
-        return {tabs,stripWidth:bounds.width,rows:new Set(tabs.map(t=>Math.round(t.top))).size,
+        const style=getComputedStyle(el);
+        const available=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+        const gap=parseFloat(style.columnGap)||0;
+        return {tabs,available,gap,stripWidth:bounds.width,rows:new Set(tabs.map(t=>Math.round(t.top))).size,
           overflow:el.scrollWidth-el.clientWidth};
       });
       const diagnostic=JSON.stringify({width,theme,geometry});
@@ -142,6 +145,14 @@ async function checkResponsiveTabStrip(page,strip,{narrowRows,wrap=false,footer}
       else {
         assert.ok(geometry.tabs.every(tab=>tab.height>=44),diagnostic);
         if(narrowRows!==undefined)assert.equal(geometry.rows,narrowRows,diagnostic);
+        if(naturalWrap){
+          // With natural wrapping, require the actual row arrangement to follow the available space.
+          // Do not require an artificial second row when all full-width tabs fit together.
+          assert.ok(geometry.rows>=1&&geometry.rows<=2,diagnostic);
+          const needed=geometry.tabs.reduce((total,tab)=>total+tab.width,0)+geometry.gap*(geometry.tabs.length-1);
+          if(needed>geometry.available+1)assert.equal(geometry.rows,2,diagnostic);
+          if(needed<geometry.available-1)assert.equal(geometry.rows,1,diagnostic);
+        }
         if(wrap)assert.ok(geometry.rows>=2,diagnostic);
         if(footer){
           const box=await footer.boundingBox();
