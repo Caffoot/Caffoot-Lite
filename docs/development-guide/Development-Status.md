@@ -14,6 +14,8 @@ This branch starts from protected main at [`aa87086`](https://github.com/Caffoot
 
 The [approved roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan) retains networking and inventory scope with [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) provisional. [#575](https://github.com/Caffoot/Caffoot-Lite/issues/575) remains separate website maintenance after v2.3.2 publication and before v2.3.3. [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) is research only. Target-version functional, private acceptance, migration and recovery, final guide pins, strict publication verification and the separate website switch remain later gates.
 
+Future milestones now focus on free, open-source, self-hosted IT management for small businesses and home labs. [Steve's revised roadmap decision](https://github.com/Caffoot/Caffoot-Lite/issues/432#issuecomment-7613544897) supersedes the former v2.4.0 full Sales CRM schedule. Optional Customers records (proposed v2.5.0) and external IT support (proposed v2.5.1) sit in Milestone 04, IT Customers, Support & Purchasing. Detailed design, customer isolation, security and release readiness still require separate approval. This does not change the v2.3.2 or v2.3.3 scope.
+
 <a id="current-boundary--v231"></a>
 
 ## v2.3.1 Published Record
