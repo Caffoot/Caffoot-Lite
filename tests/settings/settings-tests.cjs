@@ -123,6 +123,21 @@ async function checkSettings(session) {
   await smtp.getByRole('button',{name:'Discard Changes'}).click();
   await checkNativeSettings(session);
   await page.locator('#support-categories-tab').click();
+  const categoryForm=page.locator('[data-support-form="add-category"]');
+  const categoryName=categoryForm.locator('[name="name"]');
+  await categoryForm.getByRole('button',{name:'Add Category'}).click();
+  await categoryForm.locator('.account-form-feedback').waitFor();
+  assert.ok(await categoryName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  await categoryName.fill('Fictional category');
+  await page.route('**/api/settings/service-desk',route=>route.request().method()==='POST'
+    ?route.fulfill({status:400,json:{error:'A category with this name already exists, including hidden categories.'}}):route.continue());
+  await categoryForm.getByRole('button',{name:'Add Category'}).click();
+  await categoryForm.locator('.account-form-feedback').filter({hasText:'A category with this name already exists'}).waitFor();
+  await categoryName.clear();
+  await categoryName.fill('Corrected category');
+  assert.equal(await categoryForm.locator('.account-form-feedback').count(),0);
+  await categoryName.clear();
+  await page.unroute('**/api/settings/service-desk');
   await page.locator('[data-support-action="rename-category"]').first().click();
   const rename = page.locator('.service-desk-settings dialog [name="name"]');
   await rename.fill('Unsaved category name');

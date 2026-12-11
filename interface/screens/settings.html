@@ -236,7 +236,7 @@
     <section id="support-hours" role="tabpanel" aria-labelledby="support-hours-tab">
       <div class="panel-heading"><div><h2>Working Hours</h2><p>Configure one continuous working period for each enabled day.</p></div></div>
       <div class="support-hours-layout">
-        <form class="card card-padded" data-support-form="working-hours">
+        <form id="support-working-hours-form" class="card card-padded" data-support-form="working-hours">
           <h3>Weekly Support Schedule</h3><p class="card-copy">Choose the days your IT team normally operates and enter a period for each open day.</p>
           <div class="support-day support-day-heading" aria-hidden="true"><span>Day</span><span>Availability</span><span>Start Time</span><span>End Time</span></div>
           <div data-support-week></div>
@@ -261,7 +261,7 @@
       <div class="panel-heading"><div><h2>Excluded Dates</h2><p>Exclude holidays, training days or company shutdowns from eligible working time.</p></div></div>
       <div class="card card-padded">
         <h3>Add Excluded Date</h3><p class="card-copy">Enter a date and reason. People can still submit tickets on that date.</p>
-        <form class="support-add-form" data-support-form="add-date">
+        <form id="support-add-date-form" class="support-add-form" data-support-form="add-date">
           <label class="service-desk-field">Excluded Date<input type="date" name="date" required></label>
           <label class="service-desk-field">Reason<input type="text" name="reason" maxlength="100" required></label>
           <button type="submit" class="btn btn-primary">Add Excluded Date</button>
@@ -279,7 +279,7 @@
       <div class="panel-heading"><div><h2>Ticket Categories</h2><p>Manage the single shared category list used when creating tickets.</p></div></div>
       <div class="card card-padded">
         <h3>Add Ticket Category</h3><p class="card-copy">New categories appear alphabetically. Other / Not Listed is always available last.</p>
-        <form class="support-add-form" data-support-form="add-category">
+        <form id="support-add-category-form" class="support-add-form" data-support-form="add-category">
           <label class="service-desk-field">Category Name<input type="text" name="name" maxlength="90" required></label>
           <button type="submit" class="btn btn-primary">Add Category</button>
         </form>
@@ -293,7 +293,7 @@
       <p class="note">Only authorised IT staff can change a ticket’s category after submission.</p>
     </section>
     <dialog class="card card-padded support-settings-dialog" aria-labelledby="support-dialog-title">
-      <form data-support-confirm>
+      <form id="support-confirm-form" data-support-confirm>
         <h3 id="support-dialog-title"></h3>
         <p class="card-copy" data-support-confirm-description></p>
         <label class="service-desk-field" data-support-rename hidden>Category Name<input type="text" name="name" maxlength="90"></label>

@@ -12921,7 +12921,7 @@ void (async () => {
       field.setAttribute('aria-invalid','true');
       field.setAttribute('aria-describedby',[description,hint.id].filter(Boolean).join(' '));
     }
-    const group=controls.length>1?controls[0].closest('.access-grid'):null;
+    const group=controls.length>1?controls[0].closest('.access-grid,.support-day'):null;
     if(group)group.after(hint);
     else if(controls.length)controls[0].after(hint);
     else {hint.classList.add('full');form.append(hint);hint.tabIndex=-1;}
@@ -13910,6 +13910,7 @@ void (async () => {
       canUseEmployee:()=>sessionCanUseMyTickets,
       openModal:openDeviceReviewModal,closeModal,
       remember:rememberForm,hasChanges:formHasChanges,
+      showSettingsFeedback:showAccountFormFeedback,clearSettingsFeedback:clearAccountFormFeedback,
       discard:(next,pageLevel)=>confirmDiscardDeviceFormChanges(next,pageLevel),
       notify:(message,type)=>showToast(message,type),
       restoreDevice:(id,offset)=>{

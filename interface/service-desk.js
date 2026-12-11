@@ -286,6 +286,26 @@ window.caffootServiceDesk = (() => {
         });
     }
 
+    function supportValidationFields(form,error) {
+        if (!form || error.status !== 400) return [];
+        const message = error.message;
+        if (form.dataset.supportForm === 'working-hours') {
+            const day = supportWeekdays.find(name => message.includes(name + '.') || message.includes(name + ' must'));
+            const row = day && form.querySelectorAll('[data-support-day]')[supportWeekdays.indexOf(day)];
+            if (!row) return [];
+            if (message.startsWith('Choose whether ')) return [row.querySelector('[name="enabled"]')];
+            if (message.startsWith('Enter valid start and end times')) return [...row.querySelectorAll('[name="start"],[name="end"]')];
+            if (message.startsWith('The end time for ')) return [row.querySelector('[name="end"]')];
+        } else if (form.dataset.supportForm === 'add-date') {
+            if (/^(Enter a valid date\.|This date is already excluded\.)$/.test(message))
+                return [form.querySelector('.caffoot-uk-date-text') || form.elements.date];
+            if (/^Reason (?:is required|must be text|must contain)/.test(message)) return [form.elements.reason];
+        } else if (form.elements.name && /^(Enter a category name\.|A category with this name already exists, including hidden categories\.|Category Name (?:is required|must be text|must contain))/.test(message)) {
+            return [form.elements.name];
+        }
+        return [];
+    }
+
     async function hydrateServiceDeskSettings(container) {
         const section = container.querySelector('.service-desk-settings');
         const feedback = section.querySelector('[data-support-feedback]');
@@ -312,12 +332,13 @@ window.caffootServiceDesk = (() => {
             config.remember(hoursForm);
         }
 
-        async function saveSupportSettings(payload, message) {
+        async function saveSupportSettings(payload, message, form) {
             if (saving) return false;
             saving = true;
             section.setAttribute('aria-busy', 'true');
             showSupportFeedback('');
             confirmError.hidden = true;
+            if (form) config.clearSettingsFeedback(form);
             try {
                 const {serviceDesk} = await requestServiceDesk('/api/settings/service-desk', payload);
                 if (!section.isConnected) return false;
@@ -329,11 +350,19 @@ window.caffootServiceDesk = (() => {
                 showSupportFeedback(message);
                 return true;
             } catch (error) {
-                if (dialog.open) {
+                if (!section.isConnected) return false;
+                const fields = supportValidationFields(form, error).filter(field => field && !field.disabled && field.getClientRects().length);
+                if (fields.length) {
+                    config.showSettingsFeedback(form, error.message, fields);
+                } else if (dialog.open) {
                     confirmError.textContent = error.message;
                     confirmError.hidden = false;
+                    confirmError.tabIndex = -1;
+                    confirmError.focus();
                 } else {
                     showSupportFeedback(error.message, true);
+                    feedback.tabIndex = -1;
+                    feedback.focus();
                 }
                 return false;
             } finally {
@@ -360,10 +389,35 @@ window.caffootServiceDesk = (() => {
         showSupportFeedback('');
         content.hidden = false;
 
-        hoursForm.addEventListener('input', () => readSupportWeek(hoursForm, summary));
+        section.addEventListener('invalid', event => {
+            const field = event.target, form = field.form;
+            if (!form?.matches('[data-support-form],[data-support-confirm]')) return;
+            event.preventDefault();
+            if (form.supportValidationPending) return;
+            form.supportValidationPending = true;
+            queueMicrotask(() => {
+                delete form.supportValidationPending;
+                if (!form.isConnected) return;
+                showSupportFeedback('');
+                confirmError.hidden = true;
+                config.clearSettingsFeedback(form);
+                // The British date adapter already describes an invalid typed date.
+                if (field.matches('.caffoot-uk-date-text') && field.closest('label')?.querySelector('.caffoot-uk-date-error')?.textContent) {
+                    field.focus();
+                } else config.showSettingsFeedback(form, field.validationMessage, [field]);
+            });
+        }, true);
+        hoursForm.addEventListener('input', event => {
+            readSupportWeek(hoursForm, summary);
+            const row = event.target.closest('[data-support-day]');
+            const invalid = hoursForm.accountFormFeedback?.attributes.map(([field])=>field) || [];
+            if (row && invalid.length && invalid.every(field=>row.contains(field)&&(!field.willValidate||field.validity.valid)))
+                config.clearSettingsFeedback(hoursForm);
+        });
         hoursForm.addEventListener('reset', event => {
             event.preventDefault();
             if (saving) return;
+            config.clearSettingsFeedback(hoursForm);
             updateSupportHours();
             showSupportFeedback('Unsaved working hours discarded.');
         });
@@ -375,12 +429,12 @@ window.caffootServiceDesk = (() => {
             if (action === 'working-hours') {
                 const workingHours = readSupportWeek(form, summary);
                 if (form.reportValidity()) {
-                    await saveSupportSettings({action, calendarRevision:hoursRevision, workingHours}, 'Working hours saved.');
+                    await saveSupportSettings({action, calendarRevision:hoursRevision, workingHours}, 'Working hours saved.', form);
                 }
                 return;
             }
             const payload = {action, ...Object.fromEntries(new FormData(form))};
-            if (await saveSupportSettings(payload, action === 'add-date' ? 'Excluded date added.' : 'Category added.')) {
+            if (await saveSupportSettings(payload, action === 'add-date' ? 'Excluded date added.' : 'Category added.', form)) {
                 form.reset();
             }
         });
@@ -403,6 +457,7 @@ window.caffootServiceDesk = (() => {
             rename.disabled = !isRename;
             rename.required = isRename;
             rename.value = isRename ? category.name : '';
+            config.clearSettingsFeedback(dialog.querySelector('form'));
             config.remember(dialog.querySelector('form'));
             confirmError.hidden = true;
             confirmButton.textContent = buttonLabel;
@@ -421,7 +476,7 @@ window.caffootServiceDesk = (() => {
             const {action, category, date, success} = confirmation;
             const payload = category ? {action, id:category.id} : {action, date};
             if (action === 'rename-category') Object.assign(payload, {name:rename.value, previousName:category.name});
-            if (await saveSupportSettings(payload, success)) {
+            if (await saveSupportSettings(payload, success, dialog.querySelector('form'))) {
                 dialog.close();
                 const nextAction = action === 'hide-category' ? 'restore-category' : action === 'restore-category' ? 'hide-category' : action;
                 const rowAction = category && section.querySelector(`[data-id="${category.id}"][data-support-action="${nextAction}"]`);
