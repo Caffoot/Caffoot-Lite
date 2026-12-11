@@ -90,8 +90,26 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   page.on('request', request => {
     if (request.url().endsWith('/it/tickets/' + ticket.id + '/messages') && request.method() === 'POST') posts++;
   });
+  const plainClose = page.getByRole('button', {name: 'Close Window', exact: true});
+  const saveClose = page.getByRole('button', {name: 'Save & Close Window', exact: true});
+  await update.locator('[name="body"]').fill('   ');
+  await plainClose.click();
+  await update.locator('.service-desk-field-error').filter({hasText:'Enter an update before saving.'}).waitFor();
+  assert.equal(posts, 0);
+  await update.locator('[name="body"]').fill('  ');
+  assert.equal(await update.locator('.service-desk-field-error').count(), 1);
   await update.locator('[name="body"]').fill('Reverted update');
-  await page.getByRole('button', {name: 'Save & Close Window', exact: true}).waitFor();
+  await saveClose.waitFor();
+  await update.locator('[name="attachments"]').setInputFiles({name:'empty.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)});
+  await page.locator('[data-ticket-tab="History"]').click();
+  await plainClose.click();
+  await update.locator('.service-desk-field-error').filter({hasText:'Each attachment must be between 1 byte and 10 MB.'}).waitFor();
+  assert.equal(await update.locator('[name="attachments"]').getAttribute('aria-invalid'),'true');
+  assert.equal(await update.locator('[name="body"]').inputValue(),'Reverted update');
+  assert.equal(posts, 0);
+  await update.locator('[name="attachments"]').setInputFiles([]);
+  assert.equal(await update.locator('.service-desk-field-error').count(),0);
+  await saveClose.waitFor();
   await update.locator('[name="body"]').clear();
   await page.getByRole('button', {name: 'Close Window', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});

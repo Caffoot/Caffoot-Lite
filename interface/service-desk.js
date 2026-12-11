@@ -1261,8 +1261,7 @@ window.caffootServiceDesk = (() => {
         const button = dialog.root.querySelector('[data-ticket-save-close]');
         if (!button) return;
         const form = dialog.updateForm;
-        const validPendingUpdate = form && config.hasChanges(form) && form.matches(':valid') &&
-            !(dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked);
+        const validPendingUpdate = form && config.hasChanges(form) && !ticketUpdateValidation(dialog, form);
         button.textContent = validPendingUpdate ? 'Save & Close Window' : 'Close Window';
     }
 
@@ -1488,13 +1487,28 @@ window.caffootServiceDesk = (() => {
         }
     }
 
+    function ticketAttachmentSizeError(files) {
+        if (files.some(file => !file.size || file.size > maximumFileBytes))
+            return 'Each attachment must be between 1 byte and 10 MB.';
+        if (files.reduce((total, file) => total + file.size, 0) > maximumRetainedBytes)
+            return 'A ticket can retain up to 100 MB of attachments.';
+        return '';
+    }
+
+    function ticketUpdateValidation(dialog, form) {
+        if (dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked)
+            return {field: 'employeeVisible', message: 'Clear Make Update Visible To Employee to save this update as an internal note.'};
+        if (!form.matches(':valid') || !form.elements.body.value.trim())
+            return {field: 'body', message: 'Enter an update before saving.'};
+        const message = ticketAttachmentSizeError([...(form.elements.attachments?.files || [])]);
+        return message ? {field: 'attachments', message} : null;
+    }
+
     async function ticketAttachmentPayload(input) {
         const files = [...(input?.files || [])];
         if (!files.length) return {};
-        if (files.some(file => !file.size || file.size > maximumFileBytes))
-            throw new Error('Each attachment must be between 1 byte and 10 MB.');
-        if (files.reduce((total, file) => total + file.size, 0) > maximumRetainedBytes)
-            throw new Error('A ticket can retain up to 100 MB of attachments.');
+        const sizeError = ticketAttachmentSizeError(files);
+        if (sizeError) throw new Error(sizeError);
         const attachments = [];
         for (const file of files) {
             const contents = await new Promise((resolve, reject) => {
@@ -1599,18 +1613,16 @@ window.caffootServiceDesk = (() => {
             config.closeModal();
             return;
         }
-        const visibleOnClosed = dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked;
-        if (!form.matches(':valid') || visibleOnClosed) {
+        const validation = ticketUpdateValidation(dialog, form);
+        if (validation) {
             if (!form.isConnected) {
                 dialog.tab = 'Updates';
                 await showTicketTab(dialog);
                 if (!dialog.ticket) return;
             }
             const activeForm = dialog.updateForm;
-            showTicketFormFeedback(dialog, activeForm, visibleOnClosed
-                ? 'Clear Make Update Visible To Employee to save this update as an internal note.'
-                : 'Enter an update before saving.',
-                activeForm?.elements.namedItem(visibleOnClosed ? 'employeeVisible' : 'body'));
+            showTicketFormFeedback(dialog, activeForm, validation.message,
+                activeForm?.elements.namedItem(validation.field));
             return;
         }
         await saveTicketForm(dialog, form, true);
@@ -1674,8 +1686,10 @@ window.caffootServiceDesk = (() => {
 
     function clearCorrectedTicketFeedback(event) {
         const form = event.target.form;
-        if (form?.ticketFieldFeedback?.field === event.target && event.target.validity.valid)
-            clearTicketFieldFeedback(form);
+        if (form?.ticketFieldFeedback?.field !== event.target || !event.target.validity.valid) return;
+        if (form.dataset.ticketForm === 'messages' && currentDialog?.updateForm === form &&
+            !currentDialog.employee && ticketUpdateValidation(currentDialog, form)?.field === event.target.name) return;
+        clearTicketFieldFeedback(form);
     }
     document.addEventListener('input', clearCorrectedTicketFeedback);
     document.addEventListener('change', clearCorrectedTicketFeedback);
