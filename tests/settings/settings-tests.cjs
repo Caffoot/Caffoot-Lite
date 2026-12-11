@@ -254,6 +254,22 @@ async function checkSettings(session) {
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.getByRole('tab', {name: 'Overview', exact: true}).click();
   assert.equal(await personal.inputValue(), savedName);
+  await page.getByRole('tab',{name:'Help & Guides',exact:true}).click();
+  const help=page.locator('.account-panel[data-section="help"]');
+  const topics=help.locator('[data-action="toggle-account-help"]');
+  const expected=['Getting Started','Import From v1.3.3','Devices, IPAM And Racks','Staff, Departments And My Equipment','Accounts, Roles And MFA','IT Assets And Equipment Custody','Suppliers And Equipment Lifecycle','Service Desk And Email','Audit Trail And Optional Features','Database Backup And Recovery','Appearance'];
+  assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.firstChild.textContent.trim())),expected);
+  await topics.nth(2).focus();
+  await page.keyboard.press('Enter');
+  assert.ok(await help.getByText(/Use Devices Dashboard to review your inventory/).isVisible());
+  const links=await help.locator('a[href*="/blob/"]').evaluateAll(items=>items.map(link=>({href:link.href,target:link.target,rel:link.rel})));
+  assert.ok(links.length>11);
+  assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.2\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));
+  await page.getByRole('tab',{name:'About',exact:true}).click();
+  const about=page.locator('.account-panel[data-section="about"]');
+  assert.ok(await about.getByText('Free, open-source, self-hosted IT management for small businesses and home labs.',{exact:true}).isVisible());
+  assert.ok(await about.getByText('v2.3.2',{exact:true}).isVisible());
+  assert.ok(await about.getByRole('button',{name:'Software Licences'}).isVisible());
 }
 
 async function checkLifecycleSettings({page,context,address}) {

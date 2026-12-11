@@ -24,6 +24,10 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 *The same navigation works from Device Inventory.*
 
+## Help & Guides And About
+
+Open **My Account → Help & Guides** to read eleven expandable Quick Help topics offline. Their online links lead to the matching version-specific instructions. **About** shows the installed version, official project resources and offline **Software Licences**. Caffoot Lite is free, open-source, self-hosted IT management for small businesses and home labs.
+
 ## Import, Upgrade And Recovery
 
 Use [Installation](Installation.md) for the Portainer, Docker Compose and Docker CLI setup, storage, HTTPS and first-administrator steps.
