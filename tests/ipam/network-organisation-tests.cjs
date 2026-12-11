@@ -169,5 +169,77 @@ async function checkOrganisation({page, context, address}) {
   await page.evaluate(()=>closeModal(true));
   console.log('Network Groups, gateway states, persistence, CSRF, field focus and four theme/viewport contrast checks passed.');
 }
-if(require.main===module)run(checkOrganisation).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={checkOrganisation};
+async function checkGroupCorrections({page, context, address, tmp, python}) {
+  const proof=await (await context.request.get(address+'/api/session')).json();
+  const record={id:'concurrent-group',name:'Fictional Straße',description:''};
+  const created=await context.request.post(address+'/api/ipam/network-groups/save',{
+    headers:{Origin:address,'X-CSRF-Token':proof.csrf_token},
+    data:{id:record.id,record,expected:null,expectedMembers:[]}
+  });
+  assert.equal(created.status(),200,await created.text());
+  await page.evaluate(()=>openNetworkGroupModal());
+  const name=page.locator('#network-group-name'),description=page.locator('#network-group-description');
+  const form=page.locator('#network-group-form');
+  await name.fill('Fictional STRASSE');
+  await description.fill('Keep this fictional draft');
+  await form.evaluate(element=>element.requestSubmit());
+  await form.locator('#network-group-name-error').waitFor();
+  assert.equal(await name.getAttribute('aria-invalid'),'true');
+  assert.equal(await name.getAttribute('aria-describedby'),'network-group-name-error');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'network-group-name');
+  assert.equal(await form.locator('[data-form-error]').textContent(),'');
+  assert.deepEqual((await state(page)).networkGroups,[record]);
+  assert.equal(await description.inputValue(),'Keep this fictional draft');
+  await description.fill('Keep this corrected draft');
+  assert.equal(await name.getAttribute('aria-invalid'),'true');
+  await name.fill('Fictional Workshop');
+  assert.equal(await name.getAttribute('aria-invalid'),null);
+  await form.evaluate(element=>element.requestSubmit());
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const saved=await state(page);
+  assert.equal(saved.networkGroups.find(group=>group.name==='Fictional Workshop').description,'Keep this corrected draft');
+  await page.evaluate(id=>openNetworkGroupModal(id),record.id);
+  const newer={...record,description:'Changed by another administrator'};
+  const updated=await context.request.post(address+'/api/ipam/network-groups/save',{
+    headers:{Origin:address,'X-CSRF-Token':proof.csrf_token},
+    data:{id:record.id,record:newer,expected:record,expectedMembers:[]}
+  });
+  assert.equal(updated.status(),200,await updated.text());
+  await description.fill('Keep this stale draft');
+  await form.evaluate(element=>element.requestSubmit());
+  await form.locator('[data-form-error].is-visible').waitFor();
+  assert.match(await form.locator('[data-form-error]').textContent(),/members changed/);
+  assert.equal(await form.locator('[aria-invalid]').count(),0);
+  assert.equal(await description.inputValue(),'Keep this stale draft');
+  assert.deepEqual((await state(page)).networkGroups.find(group=>group.id===record.id),newer);
+  await page.evaluate(()=>closeModal(true));
+
+  // Simulate inconsistent saved records only in this disposable browser database.
+  const checkSafety=async pattern=>{
+    const message=new Promise(resolve=>page.once('dialog',async dialog=>{
+      const text=dialog.message();
+      await dialog.accept();
+      resolve(text);
+    }));
+    await page.evaluate(()=>checkInventorySafety());
+    assert.match(await message,pattern);
+  };
+  await checkSafety(/SAFETY CHECK PASSED/);
+  const db=tmp+'/inventory.sqlite3';
+  python(`import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    identifier, raw = db.execute('SELECT id, record_json FROM inventory_subnets LIMIT 1').fetchone()
+    record = json.loads(raw)
+    record['networkGroupId'] = 'missing-group'
+    db.execute('UPDATE inventory_subnets SET record_json=? WHERE id=?', (json.dumps(record), identifier))`,[db]);
+  await checkSafety(/ACTION REQUIRED[\s\S]*Choose an existing Network Group/);
+  python(`import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    record = dict(id='duplicate-group', name='Fictional STRASSE')
+    db.execute('INSERT INTO inventory_network_groups VALUES(?,?,?)', (record['id'], json.dumps(record), 100))`,[db]);
+  await checkSafety(/ACTION REQUIRED[\s\S]*A Network Group with this name or reference already exists/);
+  console.log('Network Group field focus, draft retry and Inventory Safety Check regressions passed.');
+}
+if(require.main===module)run(checkGroupCorrections).then(()=>run(checkOrganisation))
+  .catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={checkOrganisation,checkGroupCorrections};

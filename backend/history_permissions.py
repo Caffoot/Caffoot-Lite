@@ -170,7 +170,7 @@ def visible_change_history(connection, account_id):
                 metadata = change.get('recordSubject')
                 compatible = {
                     'Device': {'Device'}, 'IPAM': {'IPAM', 'Subnet', 'VLAN'},
-                    'Subnet': {'Subnet'}, 'VLAN': {'VLAN'},
+                    'Subnet': {'Subnet'}, 'VLAN': {'VLAN'}, 'Network Group': {'Network Group'},
                     'Rack': {'Rack', 'Rack Accessory'},
                     'Account': {'Account'}, 'Security': {'Account'}, 'Role': {'Role'},
                     'Settings': {'Settings'},

@@ -249,11 +249,15 @@ Network Groups and IP Address Blocks are alternative views of the same records, 
 4. To move a network, select another existing group on Edit Subnet, or choose **No Network Group** to ungroup it, then save. There are no nested groups, tags or multiple memberships.
 5. To rename or describe the group, use **Edit Group**, change its fields and **Save Group**. Its identity and subnet memberships stay the same.
 6. To remove it, use **Edit Group → Delete Group**. Read the confirmation showing how many networks will become ungrouped. Confirm only if intended. The group is deleted and all its members become ungrouped together; no subnet, block, VLAN, Device or allocation is deleted. Cancel leaves everything unchanged.
-7. If the group or any reviewed member changed meanwhile, reopen and review current records. A rejected deletion or failed write leaves the group and memberships unchanged. Audit Trail records group changes and deliberate membership changes within existing IPAM visibility rules.
+7. If another user has taken the name, the editor focuses **Group Name** and keeps your draft so you can choose another name and retry. If the group or a reviewed member changed meanwhile, reopen and review the current records. A failed save leaves saved records unchanged. Audit Trail identifies changed group fields and deliberate membership changes within existing IPAM visibility rules. The text of the group description is private and is excluded from the history.
 
 ![Organise Networks in Network Groups view, showing Head Office with Office LAN and Warehouse, Home Lab with Isolated Bench, and Ungrouped Networks separately.](screenshots/ipam-organisation/network-groups.png)
 
 *Head Office brings together two different ranges. The same networks are available through the alternative IP Address Blocks view.*
+
+![Create Network Group with the duplicate-name error beside Group Name, which has keyboard focus. The optional description remains filled in.](screenshots/ipam-organisation/group-name-rejection-after.png)
+
+*Choose a unique Group Name and save again. Your description stays in the editor.*
 
 ## Worked Example: Rename And Group An Imported Subnet
 
@@ -309,7 +313,7 @@ Basic Device addresses are not detached by subnet deletion. They remain basic an
 
 1. An administrator can open **Settings & Data → System Maintenance → Inventory Safety Check** and choose **Check Inventory Safety**. Devices, IPAM and Network Racks must all be enabled/readable for this whole-inventory check.
 2. Read the result: **PASSED** reports the loaded record counts, **ACTION REQUIRED** lists consistency findings, and **FAILED** reports why the check could not complete. It reloads and checks saved inventory without repairing it.
-3. Investigate the named Device, address or Rack through the appropriate authorised editor. Duplicate owners, orphaned references and missing networks need deliberate review; do not release another Device's address or run Clean Start to suppress a warning. A basic address is not an out-of-sync managed allocation merely because it has no managed link.
+3. Investigate the Device, address, Rack or Network Group through the appropriate authorised editor. Duplicate groups and invalid group references are reported as findings. Duplicate address owners, orphaned references and missing networks need deliberate review; do not release another Device's address or run Clean Start to suppress a warning. A basic address is not an out-of-sync managed allocation merely because it has no managed link.
 4. Close the message without changing anything if uncertain and retain the exact finding for your administrator. Running a check or restarting never links basic addresses automatically.
 
 The safety-check screen reports problems; it does not provide an automatic repair procedure. Ask an administrator to investigate using the visible supported editors. A check is not a reason to delete inventory or bypass an address conflict.

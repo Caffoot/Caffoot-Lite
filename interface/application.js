@@ -3558,13 +3558,36 @@ function hierarchyValidateTypes(subnets) {
             const members=structuredClone(appState.subnets.filter(subnet=>subnet.networkGroupId===id));
             openIpamModal(renderInterfaceTemplate('ipam/network-group-editor',[previous?'Edit Network Group':'Create Network Group',escapeHtml(previous?.name||''),escapeHtml(previous?.description||''),previous?'<button type="button" id="network-group-delete" class="btn btn-outline danger-action">Delete Group</button>':'']));
             const form=document.getElementById('network-group-form'),name=document.getElementById('network-group-name'),description=document.getElementById('network-group-description');
+            for(const field of [name,description])field.addEventListener('input',()=>{
+                if(field.hasAttribute('aria-invalid'))clearSubnetFormErrors(form);
+            });
             const save=async record=>{
                 clearSubnetFormErrors(form);
                 if(record&&!record.name){showSubnetFormError('Enter a Network Group name.','network-group-name');return;}
                 if(record&&(appState.networkGroups||[]).some(group=>group.id!==id&&group.name.toLowerCase()===record.name.toLowerCase())){showSubnetFormError('A Network Group with this name already exists. Choose a unique name.','network-group-name');return;}
-                const controls=[...form.querySelectorAll('button,input,textarea')];controls.forEach(control=>control.disabled=true);
-                const saved=await ipamPersistenceBridge.saveNetworkGroup({id,record,expected:previous,expectedMembers:members});
-                if(saved){closeModal(true);renderContent();}else controls.forEach(control=>control.disabled=false);
+                const controls=[...form.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
+                controls.forEach(control=>control.disabled=true);
+                try {
+                    await ipamPersistenceBridge.saveNetworkGroup({id,record,expected:previous,expectedMembers:members});
+                    closeModal(true);
+                    renderContent();
+                } catch(error) {
+                    controls.forEach(control=>control.disabled=false);
+                    if(!form.isConnected)return;
+                    let message=error.message,fieldId=null;
+                    if(record&&message==='A Network Group with this name or reference already exists. Choose a unique name.'){
+                        fieldId=name.id;
+                    }else if(record&&message==='Enter a Network Group name of up to 120 characters and an optional description of up to 500 characters.'){
+                        if(!record.name||[...record.name].length>120||/[\x00-\x1f\x7f]/.test(record.name)){
+                            message='Enter a Network Group name of up to 120 characters without control characters.';
+                            fieldId=name.id;
+                        }else if([...record.description].length>500){
+                            message='Enter a description of up to 500 characters.';
+                            fieldId=description.id;
+                        }
+                    }
+                    showSubnetFormError(message,fieldId,false);
+                }
             };
             form.addEventListener('submit',event=>{event.preventDefault();void save({id,name:name.value.trim(),description:description.value.trim()});});
             document.getElementById('network-group-delete')?.addEventListener('click',()=>{
@@ -4247,11 +4270,11 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             form.querySelectorAll('[aria-invalid]').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
             const summary=form.querySelector('[data-form-error]');if(summary){summary.textContent='';summary.classList.remove('is-visible');}
         }
-        function showSubnetFormError(message, fieldId) {
+        function showSubnetFormError(message, fieldId, inferField = true) {
             const form=document.querySelector('#modal-content form');if(!form)return;
             const text=formatSubnetValidationMessage(message),summary=form.querySelector('[data-form-error]');
-            const mapped=fieldId||(/changed|permission|unavailable|revoked|refresh|review again/i.test(text)?null:/purpose/i.test(text)?'sub-purpose':/Network Group/i.test(text)?'sub-network-group':/gateway state|Gateway Configured|No Gateway|Not Yet Known/i.test(text)?'sub-gateway-state':/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':/CIDR|range|subnet boundary/i.test(text)?'sub-cidr':null);
-            const field=mapped&&document.getElementById(mapped);
+            const mapped=fieldId||(inferField&&(/changed|permission|unavailable|revoked|refresh|review again/i.test(text)?null:/purpose/i.test(text)?'sub-purpose':/Network Group/i.test(text)?'sub-network-group':/gateway state|Gateway Configured|No Gateway|Not Yet Known/i.test(text)?'sub-gateway-state':/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':/CIDR|range|subnet boundary/i.test(text)?'sub-cidr':null));
+            const field=mapped?document.getElementById(mapped):null;
             clearSubnetFormErrors(form);
             const optional=field?.closest('details');
             if(optional&&!optional.open){optional.open=true;optional.dispatchEvent(new Event('toggle'));}
@@ -9215,6 +9238,42 @@ function openIpModal(ip) {
                 if (!['Devices','IPAM','Racks'].every(section => inventoryIntegrityRepairBridge.canViewSection(section)))
                     throw new Error('Access to Devices, IPAM and Racks is required for this whole-inventory check.');
                 const issues = validateApplicationState();
+                const groups = appState.networkGroups;
+                if (!Array.isArray(groups)) {
+                    issues.push('Network Groups must be a list.');
+                } else {
+                    const groupIds = new Set(), groupNames = new Set();
+                    // Match the saved name rules when checking the authorised inventory snapshot.
+                    const edgeWhitespace = /^[\p{White_Space}\x1c-\x1f]|[\p{White_Space}\x1c-\x1f]$/u;
+                    for (const group of groups) {
+                        if (!group || typeof group !== 'object' || Array.isArray(group) ||
+                            Object.keys(group).some(key => !['id', 'name', 'description'].includes(key)) ||
+                            typeof group.id !== 'string' || !/[^\p{White_Space}\x1c-\x1f]/u.test(group.id) ||
+                            [...group.id].length > 160 ||
+                            typeof group.name !== 'string' || !group.name || edgeWhitespace.test(group.name) ||
+                            [...group.name].length > 120 || /[\x00-\x1f\x7f]/.test(group.name) ||
+                            (Object.hasOwn(group, 'description') &&
+                                (typeof group.description !== 'string' || [...group.description].length > 500))) {
+                            issues.push('Enter a Network Group name of up to 120 characters and an optional description of up to 500 characters.');
+                            break;
+                        }
+                        // Fold each character independently to avoid contextual lower-case rules.
+                        // Dotless i stays distinct, and both forms of sharp s fold to ss.
+                        const name = Array.from(group.name, character =>
+                            character === 'ı' ? character : character === 'ẞ' ? 'ss' : character.toUpperCase().toLowerCase()).join('');
+                        if (groupIds.has(group.id) || groupNames.has(name)) {
+                            issues.push('A Network Group with this name or reference already exists. Choose a unique name.');
+                            break;
+                        }
+                        groupIds.add(group.id);
+                        groupNames.add(name);
+                    }
+                    if (groupIds.size === groups.length && appState.subnets.some(subnet =>
+                        Object.hasOwn(subnet, 'networkGroupId') &&
+                        ((Object.hasOwn(subnet, 'kind') && subnet.kind !== 'network') || !groupIds.has(subnet.networkGroupId)))) {
+                        issues.push('Choose an existing Network Group, or leave the network ungrouped.');
+                    }
+                }
                 if (issues.length) {
                     window.alert('INVENTORY SAFETY CHECK — ACTION REQUIRED\n\n' +
                         issues.slice(0, 12).map((issue, i) => (i + 1) + '. ' + issue).join('\n') +
@@ -11733,13 +11792,13 @@ void (async () => {
   }
   ipamPersistenceBridge = {
     async saveNetworkGroup(payload) {
-      if(!editPermissions.IPAM||pendingSave){showSubnetFormError('IPAM edit permission required or another save is in progress.');return false;}
+      if(!editPermissions.IPAM||pendingSave)throw new Error('IPAM edit permission required or another save is in progress.');
       pendingSave=true;
       try{
         await postInventory('/api/ipam/network-groups/save',payload);
-        try{await refreshCentralInventory(false);}catch(error){showToast('Network Group saved. Unable to refresh the latest inventory.','error');return true;}
-        showToast('Network Group saved.');return true;
-      }catch(error){showSubnetFormError(error.message,error.message.includes('name')?'network-group-name':null);return false;}
+        try{await refreshCentralInventory(false);}catch(error){showToast('Network Group saved. Unable to refresh the latest inventory.','error');return;}
+        showToast('Network Group saved.');
+      }
       finally{pendingSave=false;}
     },
     async reviewPool(previous,proposed){return postInventory('/api/ipam/pools/review',{previous,proposed});},

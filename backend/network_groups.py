@@ -63,8 +63,10 @@ def change_network_group(connection, account_id, identifier, record, *, expected
         if previous == record:
             connection.rollback()
             return
+        fields = [key for key in ('name', 'description') if previous and record and
+                  previous.get(key, '') != record.get(key, '')]
         changes = [dict(action='Created' if previous is None else 'Deleted' if record is None else 'Updated',
-                        kind='Network Group', label=(record or previous)['name'], fields=['name'] if previous and record else [],
+                        kind='Network Group', label=(record or previous)['name'], fields=fields,
                         **audit_subject('Network Group', identifier, (record or previous)['name']),
                         **safe_inventory_differences(previous, record, 'networkGroups'))]
         if record is None:
