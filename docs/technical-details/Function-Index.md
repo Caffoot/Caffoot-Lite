@@ -1,5 +1,9 @@
 # Caffoot Lite — Function Index
 
+## Stock Form Feedback — v2.3.2
+
+The [stock feedback function](https://github.com/Caffoot/Caffoot-Lite/blob/b6c87a38693041bc79c78e91bb5ce87b4f6957fe/interface/stock-intake.js#L14) is pinned to [`b6c87a38`](https://github.com/Caffoot/Caffoot-Lite/commit/b6c87a38693041bc79c78e91bb5ce87b4f6957fe). It presents the existing stock validation and save results in the receipt, readiness, circulation and correction forms.
+
 ## Rack Form Feedback — v2.3.2
 
 The Rack editor and placement paths below are pinned to [`952c40d4`](https://github.com/Caffoot/Caffoot-Lite/commit/952c40d40abbd262fa1688cdf2c844d080fc959c), the Rack checkpoint for [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576).

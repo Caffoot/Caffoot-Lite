@@ -587,6 +587,78 @@
     if (build && !destructive) document.querySelector('[data-supplier-form] input:not([type="checkbox"]),[data-supplier-form] textarea')?.focus();
   }
 
+  function showSupplierFormFeedback(form,message,field=null){
+    if(!form.isConnected)return;
+    form.clearSupplierFeedback?.();
+    const feedback=form.querySelector('[data-supplier-feedback]');
+    const formWide=/record changed|refresh|reopen|permission|access is unavailable|reserved for editing/i.test(message);
+    const fieldRules=[
+      [/professional link|web address for each professional/,'[name="profiles"]'],
+      [/website address/,'[name="website"],[name="profiles"]'],
+      [/supplier from the choices|choose an available supplier|invalid device supplier/,'[name="equipment-choice"]'],
+      [/supplier name|supplier with this name|location name|category name|category with this name/,'[name="name"]'],
+      [/contact name|supplier contact with this name/,'[name="name"],[name$="-name"]'],
+      [/contact role/,'[name="role"],[name$="-role"]'],
+      [/email address/,'[name="emails"],[name$="-emails"]'],
+      [/telephone number/,'[name="phones"],[name$="-phones"]'],
+      [/contact scope|company-wide contact|location assignments|locations cannot be newly assigned/,'[name="companyWide"],[name="locationIds"],[name$="-scope"]'],
+      [/street address/,'[name="address"]'],[/town or city/,'[name="city"]'],
+      [/postcode/,'[name="postcode"]'],[/country/,'[name="country"]'],
+      [/save or cancel the new issue category/,'[name="new-issue-category"]'],
+      [/issue category|issue categories/,'[name="issue-category"],[name="name"]'],
+      [/supplier categories|supplier record selections/,'[name="categoryIds"]'],
+      [/issue title/,'[name="issue-title"]'],[/description/,'[name="description"],[name="issue-description"]'],
+      [/issue status/,'[name="issue-status"]'],[/contacts cannot be newly linked/,'[name="issue-contacts"]'],
+      [/issue update/,'[name="issue-new-update"],[name="issue-correction"]'],[/note/,'[name="note"]']
+    ];
+    const selector=formWide?null:fieldRules.find(([pattern])=>pattern.test(message.toLowerCase()))?.[1];
+    const contactEntries=form.querySelector('#supplier-contact-entries');
+    const searchRoot=contactEntries&&/contact name|supplier contact with this name/i.test(message) ? contactEntries : form;
+    let controls=field?[field]:selector?[...searchRoot.querySelectorAll(selector)]:[];
+    if(!field&&controls.length>1&&/email address|telephone number/i.test(message)){
+      const entered=controls.filter(control=>control.value.trim());
+      if(entered.length)controls=entered;
+    }
+    const visible=controls.filter(control=>!control.disabled)
+      .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
+      .filter(control=>control?.getClientRects().length);
+    const target=visible[0];
+    const attributes=visible.map(control=>[control,control.getAttribute('aria-describedby')]);
+    if(target){
+      const group=visible.length>1?(target.closest('.supplier-check-list,#supplier-contact-entries')||target.closest('.supplier-form-section')):null;
+      const anchor=group || target.closest('.record-form-field,label') || target;
+      if(group?.id==='supplier-contact-entries')group.before(feedback);
+      else anchor.after(feedback);
+      feedback.id='supplier-field-error';
+      for(const [control,description] of attributes){
+        control.setAttribute('aria-invalid','true');
+        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+      }
+    }else{
+      form.querySelector('.stock-form-actions').before(feedback);
+      feedback.tabIndex=-1;
+    }
+    feedback.textContent=message;
+    (target||feedback).focus();
+    const clear=()=>{
+      form.removeEventListener('input',correct);
+      form.removeEventListener('change',correct);
+      for(const [control,description] of attributes){
+        control.removeAttribute('aria-invalid');
+        if(description)control.setAttribute('aria-describedby',description);
+        else control.removeAttribute('aria-describedby');
+      }
+      feedback.textContent='';
+      form.querySelector('.stock-form-actions').before(feedback);
+    };
+    const correct=event=>{
+      if((controls.includes(event.target)||visible.includes(event.target))&&event.target.validity?.valid!==false)clear();
+    };
+    form.clearSupplierFeedback=clear;
+    form.addEventListener('input',correct);
+    form.addEventListener('change',correct);
+  }
+
   let submitDialog;
   const required = 'required maxlength="160"';
   const lines = value => String(value || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -829,14 +901,14 @@
       feedback.textContent = '';
       config.notify('Issue Category added.');
     } catch (failure) {
-      feedback.textContent = failure.message;
-      entry.focus();
+      showSupplierFormFeedback(form,failure.message,/permission|unavailable|changed/i.test(failure.message)?null:entry);
     } finally {
       pending = false;
       delete form.dataset.saving;
     }
   }
   function toggleInlineCategory(form, visible) {
+    form.clearSupplierFeedback?.();
     form.querySelector('[data-inline-issue-category]').hidden = !visible;
     const entry = form.querySelector('#supplier-new-issue-category');
     entry.value = '';
@@ -1031,6 +1103,7 @@
             break;
           }
           case 'remove-entry': {
+            target.closest('form').clearSupplierFeedback?.();
             target.closest('[data-supplier-contact-entry]').remove();
             [...document.getElementById('supplier-contact-entries').children].forEach((entry, index) => {
               entry.querySelector('h3').textContent = 'Contact ' + (index + 1);
@@ -1046,6 +1119,20 @@
         }
     }
   });
+  document.addEventListener('invalid',event=>{
+    const form=event.target.form;
+    if(!form?.matches('[data-supplier-form]'))return;
+    event.preventDefault();
+    if(form.dataset.supplierValidationPending)return;
+    form.dataset.supplierValidationPending='true';
+    queueMicrotask(()=>{
+      delete form.dataset.supplierValidationPending;
+      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
+      if(!field)return;
+      const label=field.labels?.[0]?.textContent.replace('*','').trim()||'This field';
+      showSupplierFormFeedback(form,label+': '+field.validationMessage,field);
+    });
+  },true);
   document.addEventListener('submit', event => {
     const form = event.target;
     if (!form.matches('form[data-supplier-form]')) return;
@@ -1053,7 +1140,7 @@
     if (pending || !submitDialog) return;
     const {build, success, path, equipmentSection} = submitDialog;
     if (equipmentSection ? !config.canAssignEquipmentSupplier(equipmentSection) : !editable()) return;
-    const feedback = form.querySelector('[data-supplier-feedback]');
+    form.clearSupplierFeedback?.();
     const submit = form.querySelector('button[type="submit"]');
     pending = submit.disabled = true;
     form.dataset.saving = 'true';
@@ -1065,7 +1152,7 @@
         success(data);
         config.notify('Supplier changes saved.');
       } catch (failure) {
-        feedback.textContent = failure.message;
+        showSupplierFormFeedback(form,failure.message);
       } finally {
         delete form.dataset.saving;
         pending = submit.disabled = false;

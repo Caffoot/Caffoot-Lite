@@ -11,6 +11,10 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('suppliers'));
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
+  const initialForm=page.locator('[data-supplier-form]');
+  await initialForm.locator('button[type="submit"]').click();
+  assert.match(await initialForm.locator('#supplier-field-error').innerText(),/Supplier Name/);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-name');
   await page.locator('#supplier-name').fill('Cancelled supplier');
   await page.locator('[data-supplier-form] [data-action="close-modal"]').click();
   await page.locator('#discard-dialog [data-action="discard-device-form-changes"]').click();
@@ -48,6 +52,9 @@ async function checkSuppliers({page, context, address}) {
   await page.getByRole('button', {name: 'Issues', exact: true}).click();
   await page.getByRole('button', {name: 'Add Issue', exact: true}).click();
   await dialog.getByLabel('Issue Title').fill('Fictional delivery problem');
+  await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
+  assert.match(await dialog.locator('#supplier-field-error').innerText(),/Description/);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-issue-description');
   await dialog.getByLabel('Description').fill('Delivery was incomplete.');
   await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
   const issue = page.getByRole('button', {name: 'Fictional delivery problem', exact: true});
@@ -113,6 +120,15 @@ async function checkSuppliers({page, context, address}) {
   await addContact.click();
   await entries.last().getByLabel('Contact Name').fill('Third Fictional Contact');
   assert.equal(await entries.evaluateAll(cards=>new Set(cards.map(card=>card.dataset.prefix)).size),3);
+  const email=entries.last().getByLabel('Email Addresses');
+  await email.fill('invalid@');
+  await dialog.getByRole('button',{name:'Add Supplier',exact:true}).click();
+  const invalidEmail=dialog.locator('#supplier-field-error');
+  await invalidEmail.waitFor();
+  assert.match(await invalidEmail.innerText(),/valid email address/);
+  assert.equal(await email.getAttribute('aria-describedby'),'supplier-field-error');
+  assert.ok(await email.evaluate(input=>input===document.activeElement));
+  await email.fill('fictional@example.test');
   await dialog.getByRole('button',{name:'Add Supplier',exact:true}).click();
   await page.getByRole('heading',{name:'Fictional Contacts Supplier',exact:true}).waitFor();
   await page.getByRole('tab',{name:'Contacts',exact:true}).click();
