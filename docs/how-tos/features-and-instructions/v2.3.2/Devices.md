@@ -161,6 +161,8 @@ Available tabs and fields depend on type, recorded information, enabled features
 3. Change only the permitted fields and select **Save Device**. The server checks permissions, current revision, references and validations before storing the change.
 4. Choose **Back to Details** to leave the editor. If prompted, choose **Discard Changes** to abandon unsaved edits and release the reservation, or **Keep Editing** to continue.
 
+When a field prevents saving, the editor opens its tab and places feedback beside the field or related controls. Correct the highlighted entry and save again. The rest of your draft stays in the form. A changed record or expired editing reservation is reported for the whole form.
+
 If another user already has the reservation, the read-only screen remains available and may show **Currently being edited by [username]**. Another user can edit a *different* device at the same time. Reservations expire if abandoned (normally after five minutes). Navigating or reopening details fetches current saved data.
 
 **Cross-section permissions:** Devices Edit permits ordinary Device fields and eligible basic addresses, but managed-IP changes require IPAM Edit, and Rack movements require Racks Edit. Disabled features cannot be bypassed. If Network Racks is disabled, an existing mounted or shelf-associated Device retains its protected placement and Location Area; unrelated permitted edits remain possible. See [Rack preservation](Optional-Features-and-Link-To-IPAM.md#preserve-devices-when-network-racks-is-off).

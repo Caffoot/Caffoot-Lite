@@ -3049,6 +3049,14 @@ function hierarchyValidateTypes(subnets) {
               'Availability does not mean installed. Existing device software assignments remain unchanged.',
               fields,actions,'Software may be available for multiple device types. Archiving preserves recorded installations.',
               'data-form-action="software"');
+            const feedback=document.getElementById('software-custom-error');
+            const form=feedback.closest('form');
+            form.addEventListener('input',event=>{
+                if (feedback.dataset.field==='types' && event.target.name!=='software-custom-type') return;
+                if (feedback.dataset.field==='name' && event.target.id!=='software-custom-name') return;
+                form.querySelector('[aria-describedby="software-custom-error"]')?.removeAttribute('aria-describedby');
+                feedback.textContent='';
+            });
             rememberModalForm();
         }
         async function saveCustomSoftwareEntry(key=''){
@@ -3057,8 +3065,20 @@ function hierarchyValidateTypes(subnets) {
             const entries=getConfiguredSoftwareCatalogueEntries().map(x=>({...x}));
             const current=entries.find(x=>x.key===key);
             const duplicate=entries.some(x=>x.key!==key&&String(x.label||'').trim().toLowerCase()===name.toLowerCase())||builtInSoftwareSuggestions.some(x=>x.name.toLowerCase()===name.toLowerCase()&&createBuiltInSoftwareCatalogueKey(x.name)!==key);
-            const error=!name?'Enter a software name.':name.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH?`Name must be ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`:duplicate?'That software name already exists.':!types.length?'Select at least one device type.':'';
-            if(error){document.getElementById('software-custom-error').textContent=error;return;}
+            const nameError=!name?'Enter a software name.':name.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH?`Name must be ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`:duplicate?'That software name already exists.':'';
+            if(nameError||!types.length){
+                const feedback=document.getElementById('software-custom-error');
+                const form=feedback.closest('form');
+                form.querySelector('[aria-describedby="software-custom-error"]')?.removeAttribute('aria-describedby');
+                const target=nameError?form.querySelector('#software-custom-name'):form.querySelector('input[name="software-custom-type"]');
+                const group=nameError?target.closest('label'):form.querySelector('[data-multi-device-types="software"]');
+                group.append(feedback);
+                group.setAttribute('aria-describedby',feedback.id);
+                feedback.dataset.field=nameError?'name':'types';
+                feedback.textContent=nameError||'Choose at least one device type for this software.';
+                target?.focus();
+                return;
+            }
             if(current)Object.assign(current,{label:name,deviceTypes:types});
             else if(key){const builtin=builtInSoftwareSuggestions.find(x=>createBuiltInSoftwareCatalogueKey(x.name)===key);if(!builtin)return;entries.push({key,label:name,deviceTypes:types});}
             else entries.push({key:'customSoftware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),label:name,deviceTypes:types});
@@ -6600,67 +6620,142 @@ function openIpModal(ip) {
             const form = document.querySelector('#modal-container:not(.hidden) #device-editor-form');
             if (!form) return false;
             const dialog = form.closest('.device-editor-dialog');
-            let feedback = dialog?.querySelector('[data-device-editor-feedback]');
-            if (!feedback) return false;
+            const summary = dialog?.querySelector('[data-device-editor-feedback]');
+            if (!summary) return false;
+            form.clearDeviceEditorFeedback?.();
             const nested = document.querySelector('#hypervisor-selection-dialog,#platform-dialog,#discard-dialog');
-            if (nested) {
-                feedback = nested.querySelector('[data-device-editor-feedback]');
-                if (!feedback) {
-                    feedback = document.createElement('p');feedback.className = 'form-error device-editor-feedback';
-                    feedback.dataset.deviceEditorFeedback = '';feedback.setAttribute('role','alert');
-                    nested.firstElementChild.appendChild(feedback);
-                }
-            }
-            feedback.textContent = String(message);feedback.hidden = false;feedback.classList.add('is-visible');
+            const recordFailure = /permission|denied|revoked|reservation is no longer valid|since editing|identity.*(?:lock|cannot)|reopen|sign in|unable to save/i.test(message);
             const rules = [
+                [/duplicate device name|device name|hostname|this name|unique.*name/i,'dev-name'],
+                [/PoE.*(?:count|number)|number.*PoE/i,'device-detail-poePortCount'],
+                [/PoE (?:support|capability)/i,'device-detail-poeSupport'],
+                [/number of ports/i,'device-detail-portCount'],
+                [/existing recorded ZFS Pool for Boot Storage/i,'device-storage-boot-poolId'],
+                [/Boot Storage configuration and capacity meaning|independent boot drives or an existing/i,'device-storage-boot-method'],
+                [/RAID 0 or RAID 1 for Boot Storage|Single or Mirror for ZFS Boot Storage|recorded Boot Configuration/i,'device-storage-boot-configuration'],
+                [/boot pool name/i,'device-storage-boot-poolName'],
+                [/boot storage|boot pool|boot configuration|boot drives/i,'device-boot-storage'],
+                [/additional storage|zfs pool|vdev|storage identities|hardware raid level/i,'device-additional-storage'],
+                [/purchase date/i,'lifecycle-purchaseDate'],[/original in service date/i,'lifecycle-originalInServiceDate'],
+                [/warranty expiry/i,'lifecycle-warrantyExpiry'],[/planned replacement date/i,'lifecycle-replacementOverride'],
                 [/rack shelf|shelf-mounted|selected shelf/i,'dev-rack-shelf'],
+                [/mounting orientation/i,'dev-pdu-orientation'],
+                [/side rail/i,'device-form-mounting-options'],
+                [/overlap|rack U range|Start U|U Height|vertical span|free rack slot/i,'racked-options'],
+                [/select.*rack|rack.*(?:missing|no longer|not found|not available)/i,'dev-rack-id'],
                 [/hypervisor product|hosting.*product|host product/i,'host-platform-select'],
                 [/physical.*host|host.*eligible|eligible.*host/i,'dev-virtual-host'],
                 [/vCPU/i,'dev-vmVcpu'],[/allocated ram/i,'dev-vmRamGb'],[/virtual disk/i,'dev-vmDiskGb'],[/network adapters/i,'dev-vmNicCount'],
-                [/device name|hostname|this name|unique.*name/i,'dev-name'],[/device type|identity/i,'dev-type'],
-                [/mounting|free rack slot/i,'dev-mount-type'],[/location/i,'dev-location'],[/subnet/i,'dev-subnet'],
-                [/select.*rack|rack.*(?:missing|no longer|not found|not available)|references a missing rack/i,'dev-rack-id'],
-                [/primary ip|ip address|device\/ipam/i,'dev-ip'],[/rack.*height|U height/i,'dev-rack-height'],[/rack|starting U|start U/i,'dev-rack-u']
+                [/VM purpose|virtual machine purpose/i,'dev-vm-purpose'],
+                [/device type/i,'dev-type'],[/powered on|power status|device status/i,'dev-status'],
+                [/mounting/i,'dev-mount-type'],[/location/i,'dev-location'],
+                [/DHCP Assigned/i,'dev-dhcp-assigned'],[/subnet/i,'dev-subnet'],
+                [/primary ip|ip address|device\/ipam|fixed ip/i,'dev-ip']
             ];
-            const field = form.querySelector('#' + (fieldId || rules.find(([pattern]) => pattern.test(message))?.[1] || 'device-editor-no-field'));
-            if (field && !nested) {
+            const id = fieldId || (fieldId!==null&&!recordFailure ? rules.find(([pattern])=>pattern.test(message))?.[1] : '');
+            const field = id && document.getElementById(id);
+            let feedback = summary;
+            if (nested) {
+                feedback = nested.querySelector('[data-device-editor-feedback]');
+                if (!feedback) {
+                    feedback = document.createElement('p');
+                    feedback.className = 'form-error device-editor-feedback';
+                    feedback.dataset.deviceEditorFeedback = '';
+                    feedback.setAttribute('role','alert');
+                    nested.firstElementChild.append(feedback);
+                }
+            } else if (field && form.contains(field) && !field.closest('.device-form-panel')?.classList.contains('hidden')) {
                 const panel = field.closest('[role="tabpanel"]');
-                if (panel) dialog.querySelector('[aria-controls="' + panel.id + '"]')?.click();
-                field.setAttribute('aria-invalid','true');
-                requestAnimationFrame(() => {
-                    const target = field.classList.contains('caffoot-search-native') ? field.nextElementSibling?.querySelector('.caffoot-search-trigger') : field;
-                    if (target?.getClientRects().length) {target.scrollIntoView({block:'nearest',inline:'nearest'});target.focus({preventScroll:true});}
-                    else {feedback.tabIndex=-1;feedback.focus({preventScroll:true});}
-                });
-            } else if (!nested) {feedback.tabIndex = -1;feedback.focus({preventScroll:true});}
-            showNotification(message,'error');
+                const tab = panel && dialog.querySelector('[aria-controls="' + panel.id + '"]');
+                if (panel?.hidden && !tab?.hidden) tab?.click();
+                const date = field.closest('.caffoot-uk-date-wrap')?.querySelector('.caffoot-uk-date-text');
+                const group = field.matches('input,select,textarea,button') ? null : field;
+                const startU = id==='racked-options' ? group?.querySelector('#dev-rack-u:not(:disabled)') : null;
+                const control = date || startU || (group ? [...group.querySelectorAll('input,select,textarea,button')]
+                    .find(element=>!element.disabled && (element.getClientRects().length || element.classList.contains('caffoot-search-native'))) : field);
+                const visibleControl = control?.classList.contains('caffoot-search-native')
+                    ? control.nextElementSibling?.querySelector('.caffoot-search-trigger') : control;
+                if (visibleControl?.getClientRects().length && !visibleControl.disabled && !control.disabled) {
+                    const wrapper = group || visibleControl.closest('.device-review-field,.caffoot-uk-date-wrap') || visibleControl.parentElement;
+                    // The UK date control already provides its own associated message.
+                    if (visibleControl.classList.contains('caffoot-uk-date-text') && !visibleControl.validity.valid) {
+                        visibleControl.focus();
+                        return true;
+                    }
+                    const error = document.createElement('small');
+                    error.className = 'device-editor-field-error';
+                    error.id = 'device-editor-field-error';
+                    error.setAttribute('role','alert');
+                    error.textContent = message;
+                    wrapper.append(error);
+                    const controls = [...new Set([control,visibleControl])];
+                    const oldAttributes = controls.map(element=>[element,element.getAttribute('aria-invalid'),element.getAttribute('aria-describedby')]);
+                    for (const [element,,description] of oldAttributes) {
+                        element.setAttribute('aria-invalid','true');
+                        element.setAttribute('aria-describedby',[description,error.id].filter(Boolean).join(' '));
+                    }
+                    form.clearDeviceEditorFeedback = () => {
+                        error.remove();
+                        for (const [element,invalid,description] of oldAttributes) {
+                            if (invalid===null) element.removeAttribute('aria-invalid');
+                            else element.setAttribute('aria-invalid',invalid);
+                            if (description===null) element.removeAttribute('aria-describedby');
+                            else element.setAttribute('aria-describedby',description);
+                        }
+                        form.deviceEditorErrorScope = null;
+                    };
+                    form.deviceEditorErrorScope = group || wrapper;
+                    form.deviceEditorErrorRelated = id==='device-detail-poePortCount' ? ['device-detail-portCount','device-detail-poeSupport'] : [];
+                    visibleControl.scrollIntoView({block:'nearest',inline:'nearest'});
+                    visibleControl.focus({preventScroll:true});
+                    return true;
+                }
+            }
+            feedback.textContent = String(message);
+            feedback.hidden = false;
+            feedback.classList.add('is-visible');
+            feedback.tabIndex = -1;
+            feedback.focus({preventScroll:true});
+            form.clearDeviceEditorFeedback = () => {
+                feedback.hidden=true;
+                feedback.classList.remove('is-visible');
+                feedback.textContent='';
+            };
             return true;
         }
         function bindDeviceEditorValidation(form) {
             form.addEventListener('invalid', event => {
-                event.preventDefault();event.target.setAttribute('aria-invalid','true');
+                event.preventDefault();
                 if (form.dataset.pendingInvalid) return;
                 form.dataset.pendingInvalid = 'true';
                 queueMicrotask(() => {
                     delete form.dataset.pendingInvalid;
                     const first = [...form.elements].find(field => field.willValidate && !field.validity.valid);
-                    if (first) {
-                        const label = first.labels?.[0]?.textContent.replace('*','').trim() || first.getAttribute('aria-label') || 'This field';
-                        showDeviceEditorFeedback(label + ': ' + first.validationMessage,first.id);
-                    }
+                    if (!first) return;
+                    const label = first.labels?.[0]?.textContent.replace('*','').trim() || first.getAttribute('aria-label') || 'This field';
+                    const messages = {'dev-name':'Enter a device name.','dev-location':'Choose a location or select Unknown.',
+                        'dev-rack-height':'Enter a valid Start U and U Height.','dev-subnet':'Select a subnet for this IP address.'};
+                    showDeviceEditorFeedback(messages[first.id] || label + ': ' + first.validationMessage,first.id==='dev-rack-height'?'racked-options':first.id);
                 });
             },true);
             form.addEventListener('submit', event => {
+                form.clearDeviceEditorFeedback?.();
                 const ordinary = document.getElementById('platform-name')?.value || '';
                 if (!isHypervisorHostingEnabledInDeviceForm() && isDeviceEditorHypervisorProduct(ordinary) && ordinary !== form.dataset.originalPlatform) {
                     event.preventDefault();event.stopImmediatePropagation();
                     showDeviceEditorFeedback('Configure hypervisor products using the hosting controls on General.','device-hosting-enabled');
                 }
             },true);
-            form.addEventListener('input', event => {
-                if (!event.target.matches('input,select,textarea')) return;
-                const feedback = form.closest('.device-editor-dialog').querySelector('[data-device-editor-feedback]');
-                feedback.hidden = true;feedback.classList.remove('is-visible');
+            for (const eventName of ['input','change']) form.addEventListener(eventName, event => {
+                if (!event.target.matches('input,select,textarea') || !form.deviceEditorErrorScope ||
+                    !(form.deviceEditorErrorScope.contains(event.target) || form.deviceEditorErrorRelated.includes(event.target.id))) return;
+                if (event.target.validity?.valid !== false) form.clearDeviceEditorFeedback?.();
+            });
+            form.addEventListener('click',event=>{
+                if (event.target.closest('[data-lifecycle-reset]') &&
+                    form.deviceEditorErrorScope?.querySelector('[data-lifecycle-field="replacementOverride"]')) {
+                    form.clearDeviceEditorFeedback?.();
+                }
             });
         }
 
@@ -6722,6 +6817,7 @@ function openIpModal(ip) {
             if(!panel)return;
             const other=panel.parentElement?.classList.contains('device-software-quick-row')&&panel.parentElement.querySelector('[data-review-create]:not([hidden])');
             if(other&&other!==panel)return;
+            panel.clearQuickAddFeedback?.();
             panel.hidden=false;
             syncDeviceSoftwareEditorLayout();
             panel.querySelector('[data-review-create-error]')?.setAttribute('hidden','');
@@ -6739,6 +6835,7 @@ function openIpModal(ip) {
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel)return;
             const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
+            panel.clearQuickAddFeedback?.();
             panel.hidden=true;
             syncDeviceSoftwareEditorLayout();
             const input=panel.querySelector('[data-review-new-name]');
@@ -6752,7 +6849,32 @@ function openIpModal(ip) {
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel||panel.hidden)return;
             const input=panel.querySelector('[data-review-new-name]'),error=panel.querySelector('[data-review-create-error]');
-            const fail=message=>{if(error){error.textContent=message;error.hidden=false;}if(panel.parentElement?.classList.contains('device-software-quick-row'))focusDeviceQuickAddControl(input);else input?.focus();showNotification(message,'error');};
+            const fail=(message, scope=input)=>{
+                panel.clearQuickAddFeedback?.();
+                const field=scope?.matches('input')?scope:scope?.querySelector('input');
+                error.id='review-new-'+kind+'-error';
+                error.textContent=message;
+                error.hidden=false;
+                if(field){
+                    field.setAttribute('aria-describedby',error.id);
+                    field.setAttribute('aria-invalid','true');
+                    focusDeviceQuickAddControl(field);
+                }
+                if(scope)scope.after(error);
+                else {
+                    panel.append(error);
+                    error.tabIndex=-1;
+                    focusDeviceQuickAddControl(error);
+                }
+                const clear=()=>{
+                    scope?.removeEventListener('input',clear);
+                    field?.removeAttribute('aria-invalid');
+                    field?.removeAttribute('aria-describedby');
+                    error.hidden=true;
+                };
+                panel.clearQuickAddFeedback=clear;
+                scope?.addEventListener('input',clear);
+            };
             const label=String(input?.value||'').trim();
             if(!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)return fail(`Enter a name of ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`);
             const software=kind==='software';
@@ -6760,7 +6882,7 @@ function openIpModal(ip) {
             const currentType=document.getElementById('dev-type')?.value||'';
             const knownTypes=new Set(getUniqueDeviceTypes());
             const types=software?[...panel.querySelectorAll('[data-review-associated-types="software"] input:checked')].map(x=>x.value).filter(t=>knownTypes.has(t)):[];
-            if(software&&!types.length)return fail('Select at least one device type.');
+            if(software&&!types.length)return fail('Choose at least one device type for this software.',panel.querySelector('[data-review-associated-types="software"]'));
             const duplicates=software?[
               ...getConfiguredSoftwareCatalogueEntries().map(x=>x.label),
               ...builtInSoftwareSuggestions.map(x=>x.name)
@@ -6777,9 +6899,9 @@ function openIpModal(ip) {
             next.push(software?{key,label,deviceTypes:types}:{key,label});
             appState[field]=next;
             try{
-              if(!await settingsPersistenceBridge.save(field)){
+              if(!await settingsPersistenceBridge.save(field,false)){
                 appState[field]=previous;
-                return fail('Could not save this catalogue item. The existing device form is unchanged.');
+                return fail('Could not save this catalogue item. Review the entry and try again.',null);
               }
               const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
               const searches=serverQuickAdd?[...document.querySelectorAll('#device-editor-form [data-review-search]')].map(control=>[control.dataset.reviewSearch,control.value]):[];
@@ -6798,7 +6920,7 @@ function openIpModal(ip) {
               showToast(label+' added and selected for this device.');
             }catch(err){
               appState[field]=previous;
-              return fail('Could not save this catalogue item. Please try again.');
+              return fail('Could not save this catalogue item. Please try again.',null);
             }finally{
               if(button?.isConnected)button.disabled=false;
             }
@@ -6967,7 +7089,7 @@ function openIpModal(ip) {
                     bootFields='<div class="device-review-form-grid">'+bootFields+'</div>';
                 }
             }
-            const bootPanel='<section class="device-review-panel"><h3>Boot Storage (Optional)</h3><label class="device-review-checkbox device-storage-boot-toggle"><input type="checkbox" data-device-boot-enabled '+(boot?'checked':'')+'> Record Boot Storage</label>'+bootFields+'</section>';
+            const bootPanel='<section id="device-boot-storage" class="device-review-panel"><h3>Boot Storage (Optional)</h3><label class="device-review-checkbox device-storage-boot-toggle"><input type="checkbox" data-device-boot-enabled '+(boot?'checked':'')+'> Record Boot Storage</label>'+bootFields+'</section>';
             const additionalFields=additional.map((entry,index)=>{
                 const prefix='additional-'+index+'-';
                 const field=(label,key,choices=null,extra='')=>deviceStorageField(label,prefix+key,entry[key],choices,extra);
@@ -6987,7 +7109,7 @@ function openIpModal(ip) {
                     storageDriveFields(vdev,'vdev-'+index+'-'+vindex+'-','Capacity Per Drive',['GB','TB'],'required')+
                     '</div><div class="device-storage-vdev-action">'+storageAction('Remove VDEV','remove-vdev',pool.id,vdev.id)+'</div></fieldset>').join('')+
                 '<div class="device-storage-add-vdev">'+storageAction('Add VDEV','add-vdev',pool.id)+'</div></fieldset>').join('');
-            const extra=laptop?'':'<section class="device-review-panel"><h3>Additional Storage (Optional)</h3><p class="device-review-quiet">Record storage configurations separately. Sizes are recorded as entered, not added together or recalculated.</p>'+
+            const extra=laptop?'':'<section id="device-additional-storage" class="device-review-panel"><h3>Additional Storage (Optional)</h3><p class="device-review-quiet">Record storage configurations separately. Sizes are recorded as entered, not added together or recalculated.</p>'+
                 additionalFields+poolFields+deviceStorageField('New Storage Configuration','new-method','',storageMethods)+
                 storageAction('Add Storage','add-storage')+'</section>';
             return '<div id="device-storage-controls" class="device-review-field full" data-storage-type="'+escapeHtml(type)+'">'+bootPanel+extra+'</div>';
@@ -7045,14 +7167,14 @@ function openIpModal(ip) {
             const identity=()=>crypto.randomUUID().replaceAll('-','');
             const vdev=()=>({id:identity(),layout:'',driveCount:'',capacity:'',unit:'',driveType:''});
             if(action==='add-storage'){
-                if(!storageMethods.includes(newMethod))return showToast('Choose a storage configuration first.','error');
+                if(!storageMethods.includes(newMethod))return showDeviceEditorFeedback('Choose a storage configuration first.','device-storage-new-method');
                 if(newMethod==='ZFS')pools.push({id:identity(),name:'',vdevs:[vdev()]});
                 else after.additionalStorage.push({id:identity(),method:newMethod});
             }
             if(action==='remove-storage')after.additionalStorage.splice(Number(poolId),1);
             if(action==='remove-pool'&&pool){
                 if(after.bootStorage?.source==='pool'&&after.bootStorage.poolId===pool.id)
-                    return showToast('Change or remove the Boot Storage reference before removing this pool.','error');
+                    return showDeviceEditorFeedback('Change or remove the Boot Storage reference before removing this pool.','device-storage-boot-poolId');
                 pools.splice(pools.indexOf(pool),1);
             }
             if(action==='add-vdev'&&pool)pool.vdevs.push(vdev());
@@ -8493,27 +8615,7 @@ function openIpModal(ip) {
             if(lifecycle)window.caffootLifecycle.bindEditor(tabbedDeviceForm,lifecycle,
                 equipmentLifecycle.today,device.type,window.nextSessionIsAdmin===true,draft?.lifecycle);
             rememberModalForm();
-            const deviceForm = document.querySelector('[data-device-form="true"]');
-            if (deviceForm) {
-                const clearFieldError = event => {
-                    const field = event.target;
-                    if (field && field.matches('input,select')) {
-                        field.classList.remove('device-form-invalid-field');
-                        // Keep an invalid UK date accessible until the user corrects it.
-                        if (!field.classList.contains('caffoot-uk-date-text') || field.validity.valid)
-                            field.removeAttribute('aria-invalid');
-                    }
-                };
-                deviceForm.addEventListener('input', clearFieldError);
-                deviceForm.addEventListener('change', clearFieldError);
-                deviceForm.addEventListener('invalid', event => {
-                    const field = event.target;
-                    field.classList.add('device-form-invalid-field');
-                    field.setAttribute('aria-invalid', 'true');
-                    const error = deviceForm.querySelector('[data-form-error]');
-                    if (error) { error.textContent = 'Please complete the highlighted required field before saving.'; error.classList.add('is-visible'); }
-                }, true);
-            }
+
         }
 
         function captureDeviceFormDraft() {
@@ -8776,9 +8878,9 @@ function openIpModal(ip) {
             const ipamReadOnly = !!originalDevice && formPermissions.ipamReadOnly === 'true';
             const basicIp = formPermissions.basicIp === 'true';
             const racksReadOnly = !!originalDevice && formPermissions.racksReadOnly === 'true';
-            if (deviceId && !originalDevice) return showToast('Device no longer exists.', 'error');
-            if (originalDevice && (type !== originalDevice.type || isVirtualServer !== isRecordedVirtualMachine(originalDevice))) return showToast('Device identity cannot be changed. Create a new device instead.', 'error');
-            if (isVirtualServer && !originalDevice && !['Server - Virtual','Desktop','Firewall','Router','NAS','Wireless LAN Controller'].includes(type)) return showToast('Select a valid VM purpose.', 'error');
+            if (deviceId && !originalDevice) return showDeviceEditorFeedback('Device no longer exists.',null);
+            if (originalDevice && (type !== originalDevice.type || isVirtualServer !== isRecordedVirtualMachine(originalDevice))) return showDeviceEditorFeedback('Device identity cannot be changed. Create a new device instead.',null);
+            if (isVirtualServer && !originalDevice && !['Server - Virtual','Desktop','Firewall','Router','NAS','Wireless LAN Controller'].includes(type)) return showDeviceEditorFeedback('Select a valid VM purpose.','dev-vm-purpose');
             const selectedHostId = document.getElementById('dev-virtual-host')?.value || (isVirtualServer ? originalDevice?.virtualHostId || '' : '');
             const selectedHost = appState.devices.find(d => d.id === selectedHostId);
             // Physical placement is owned by the host, not by an individual VM.
@@ -8788,7 +8890,7 @@ function openIpModal(ip) {
                     ? originalDevice.mountType : document.getElementById('dev-mount-type').value;
             const location = isVirtualServer ? (selectedHost?.location || getDeviceById(deviceId)?.location || 'Unknown') : document.getElementById('dev-location').value;
             if (location === '__caffoot_create_location__') {
-                showToast('Add or cancel the new location before saving this device.', 'error');
+                showDeviceEditorFeedback('Add or cancel the new location before saving this device.','dev-custom-location');
                 return;
             }
             const primaryIp = ipamReadOnly ? originalDevice.primaryIp : document.getElementById('dev-ip').value.trim();
@@ -8819,7 +8921,7 @@ function openIpModal(ip) {
             if(isVirtualServer && statusChanged && !['Powered On','Powered Off'].includes(status))
                 return showDeviceEditorFeedback('Choose Powered On or Powered Off.','dev-status');
             if(!isVirtualServer && !['Active','Maintenance','Retired'].includes(status))
-                return showToast('Invalid device status.', 'error');
+                return showDeviceEditorFeedback('Choose a valid Device Status.','dev-status');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
             if(!prepareOptionalHardwareDetails(type,typeDetails,isVirtualServer,originalDevice?.typeDetails||{}))return;
@@ -8830,7 +8932,7 @@ function openIpModal(ip) {
                 for (const [key, label] of [['vmVcpu','vCPU count'],['vmRamGb','Allocated RAM'],['vmDiskGb','Virtual disk'],['vmNicCount','Virtual network adapters']]) {
                     const raw = String(typeDetails[key] ?? '').trim();
                     if (raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) < 1)) {
-                        return showToast(label + ' must be a positive whole number, or left blank.', 'error');
+                        return showDeviceEditorFeedback(label + ' must be a positive whole number, or left blank.','dev-'+key);
                     }
                 }
             }
@@ -8839,35 +8941,35 @@ function openIpModal(ip) {
                 !String(getDeviceById(deviceId)?.typeDetails?.hypervisorProduct || '').trim() &&
                 !(deviceId && (getDeviceById(deviceId)?.typeDetails?.serverService_Hypervisor === true ||
                                 getDeviceById(deviceId)?.serverService_Hypervisor === true))) {
-                return showToast('Select or enter a Hypervisor product to enable hosting.', 'error');
+                return showDeviceEditorFeedback('Select or enter a Hypervisor product to enable hosting.','host-platform-select');
             }
-            if (!name) return showToast('Please enter a device name.', 'error');
-            if (appState.devices.some(d => String(d.id) !== String(deviceId || '') && String(d.name || '').trim().toLowerCase() === name.toLowerCase())) return showToast('A device with this name already exists. Please enter a unique device name.', 'error');
-            if (!type) return showToast('Please select a device type.', 'error');
-            if (!mountType || (!isVirtualServer && !getRecognisedDeviceMountTypes(type).includes(mountType))) return showToast('Please select a valid mounting option for this device type.', 'error');
-            if (!location) return showToast('Please select a location.', 'error');
-            if (primaryIp && !isValidIpv4(primaryIp)) return showToast('Please enter a valid IPv4 address.', 'error');
+            if (!name) return showDeviceEditorFeedback('Enter a device name.','dev-name');
+            if (appState.devices.some(d => String(d.id) !== String(deviceId || '') && String(d.name || '').trim().toLowerCase() === name.toLowerCase())) return showDeviceEditorFeedback('A device with this name already exists. Choose a different name.','dev-name');
+            if (!type) return showDeviceEditorFeedback('Select a device type.','dev-type');
+            if (!mountType || (!isVirtualServer && !getRecognisedDeviceMountTypes(type).includes(mountType))) return showDeviceEditorFeedback('Select a valid mounting option for this device type.','dev-mount-type');
+            if (!location) return showDeviceEditorFeedback('Choose a location or select Unknown.','dev-location');
+            if (primaryIp && !isValidIpv4(primaryIp)) return showDeviceEditorFeedback('Enter a valid IPv4 address.','dev-ip');
             if(dhcpReservation&&(!primaryIp||!appState.subnets.some(s=>isDhcpPoolAddress(s,primaryIp))))return showDeviceEditorFeedback('Choose a fixed IP in a documented DHCP pool.','dev-ip');
-            if (primaryIp && !basicIp && !ipamReadOnly && !subnetId) return showToast('Please select an existing subnet.', 'error');
+            if (primaryIp && !basicIp && !ipamReadOnly && !subnetId) return showDeviceEditorFeedback('Select a subnet for this IP address.','dev-subnet');
             const subnet = appState.subnets.find(s => s.id === subnetId);
             const matchingSubnet = getSubnetForIp(primaryIp);
-            if (primaryIp && !basicIp && !ipamReadOnly && (!subnet || !matchingSubnet || matchingSubnet.id !== subnet.id)) return showToast('The primary IP must belong to the selected existing subnet.', 'error');
-            if (findDeviceUsingIp(primaryIp, deviceId)) return showToast(`IP address ${primaryIp} is already assigned to another device.`, 'error');
+            if (primaryIp && !basicIp && !ipamReadOnly && (!subnet || !matchingSubnet || matchingSubnet.id !== subnet.id)) return showDeviceEditorFeedback('The primary IP must belong to the selected existing subnet.','dev-subnet');
+            if (findDeviceUsingIp(primaryIp, deviceId)) return showDeviceEditorFeedback(`IP address ${primaryIp} is already assigned to another device.`,'dev-ip');
             let pduMountingOrientation=type==='PDU'&&!isVirtualServer?document.getElementById('dev-pdu-orientation')?.value||'':originalDevice?.pduMountingOrientation;
             let rackSide='';
             let rackShelfAccessoryId = '';
             let rackId = '', face = 'front', rackUStart = null, rackUEnd = null, rackUHeight = null;
             if (mountType === 'Rack Mounted' && !racksReadOnly) {
-                if (!location || location === 'Racked') return showToast('Select a physical Location Area or Unknown.', 'error');
+                if (!location || location === 'Racked') return showDeviceEditorFeedback('Choose a location or select Unknown.','dev-location');
                 rackId = document.getElementById('dev-rack-id').value; face = document.getElementById('dev-rack-face').value;
                 if(!rackId)return showDeviceEditorFeedback('Select a rack for Rack Mounted equipment.','dev-rack-id');
                 if(!appState.racks.some(rack=>rack.id===rackId))return showDeviceEditorFeedback('Selected rack no longer exists. Choose an existing rack.','dev-rack-id');
                 rackUStart = parseInt(document.getElementById('dev-rack-u').value, 10); rackUHeight = parseInt(document.getElementById('dev-rack-height').value, 10);
-                if (!Number.isInteger(rackUStart) || !Number.isInteger(rackUHeight) || rackUStart < 1 || rackUHeight < 1) return showToast('Please enter a valid rack start U and U height.', 'error');
+                if (!Number.isInteger(rackUStart) || !Number.isInteger(rackUHeight) || rackUStart < 1 || rackUHeight < 1) return showDeviceEditorFeedback('Enter a valid Start U and U Height.','racked-options');
                 rackUEnd = rackUStart + rackUHeight - 1;
                 rackSide=pduMountingOrientation==='Vertical (0U)'?document.getElementById('dev-rack-side')?.value||'':'';
                 const validationError = pduMountingOrientation==='Vertical (0U)'?validateVerticalPduPlacement(deviceId,rackId,face,rackSide,rackUStart,rackUHeight):validateRackPlacement(deviceId,rackId,face,rackUStart,rackUEnd);
-                if (validationError) return showToast(validationError, 'error');
+                if (validationError) return showDeviceEditorFeedback(validationError,'racked-options');
             }
             if(mountType==='Shelf Mounted'&&!racksReadOnly){
                 rackId=document.getElementById('dev-shelf-rack')?.value||'';
@@ -8951,7 +9053,7 @@ function openIpModal(ip) {
             }
             if(!migrateHostedGuests(removalGuests,removalChoices,deviceId)){
                 appState=JSON.parse(beforeDeviceSave);
-                return showToast('Destination Hypervisor is no longer eligible.','error');
+                return showDeviceEditorFeedback('Destination Hypervisor is no longer eligible.',null);
             }
             for (const guest of platformGuests) {
                 guest.previousVirtualPlatforms = [...(Array.isArray(guest.previousVirtualPlatforms) ? guest.previousVirtualPlatforms : []),
@@ -11805,9 +11907,7 @@ void (async () => {
       showToast('Device saved.');
       return true;
     } catch (error) {
-      const feedback=document.getElementById('device-stock-feedback');
-      if(feedback)feedback.textContent=error.message;
-      showToast(error.message,'error');
+      if(!showDeviceEditorFeedback(error.message))showToast(error.message,'error');
       return false;
     } finally { pendingSave=false; }
   }
@@ -12055,9 +12155,9 @@ void (async () => {
   },true);
 
   settingsPersistenceBridge = {
-    async save(key) {
+    async save(key, showError = true) {
       if (!editPermissions.Devices || pendingSave) {
-        showToast('Devices edit permission required or another save is in progress.','error');
+        if(showError)showToast('Devices edit permission required or another save is in progress.','error');
         return false;
       }
       pendingSave=true;
@@ -12066,7 +12166,7 @@ void (async () => {
         await refreshCentralInventory(false);
         return true;
       } catch(error) {
-        showToast(error.message,'error');
+        if(showError)showToast(error.message,'error');
         return false;
       } finally { pendingSave=false; }
     }

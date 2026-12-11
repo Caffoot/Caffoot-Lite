@@ -355,7 +355,9 @@ async function checkServerSoftwareQuickAdd(session) {
   const types=editor('software').locator('[data-review-associated-types] input');
   assert.deepEqual(await types.evaluateAll(inputs=>inputs.filter(el=>el.checked).map(el=>el.value)),['Server - Physical']);
   await types.evaluateAll(inputs=>inputs.forEach(el=>el.checked=false));
-  await save.click();assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/Select at least/);
+  await save.click();
+  assert.equal(await editor('software').locator('[data-review-create-error]').innerText(),'Choose at least one device type for this software.');
+  assert.ok(await types.first().evaluate(control=>control===document.activeElement));
   await editor('software').locator('input[value="Server - Physical"]').check();
   await editor('software').locator('input[value="Server - Virtual"]').check();
   await page.route('**/api/inventory/settings/save',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Fictional unavailable catalogue'})}));
@@ -637,7 +639,8 @@ async function checkCatalogues({page}) {
   await page.evaluate(() => openSoftwareCatalogueEditor());
   await page.locator('#software-custom-name').fill('Fictional Software');
   await page.evaluate(() => saveCustomSoftwareEntry());
-  assert.match(await page.locator('#software-custom-error').innerText(), /Select at least one device type/);
+  assert.equal(await page.locator('#software-custom-error').innerText(), 'Choose at least one device type for this software.');
+  assert.equal(await page.evaluate(()=>document.activeElement.name),'software-custom-type');
   await page.locator('input[name="software-custom-type"][value="Desktop"]').check();
   await page.evaluate(() => saveCustomSoftwareEntry());
   const software = (await persisted(page, value => value.settings.installedSoftware?.some(item => item.label === 'Fictional Software'), 'Custom software')).settings.installedSoftware.find(item => item.label === 'Fictional Software');
@@ -868,6 +871,7 @@ async function checkDevices(session) {
   // Use the actual shared helper loaded before the feature modules.
   assert.deepEqual(await page.evaluate(() => [null, undefined, '', 0, '&<>"\'', '&amp;']
     .map(value => escapeHtml(value))), ['', '', '', '0', '&amp;&lt;&gt;&quot;&#39;', '&amp;amp;']);
+  await checkRequiredDeviceName(session);
   await checkMountingDefaults(session);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
@@ -951,6 +955,31 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await mount.inputValue(), 'Rack Mounted');
   assert.equal(await page.locator('#dev-rack-id').inputValue(), '');
 }
+async function checkRequiredDeviceName({page}) {
+  const before=await state(page);
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  const form=page.locator('#device-editor-form');
+  const name=form.locator('#dev-name');
+  const toast=await page.locator('#toast-message').textContent();
+  await form.evaluate(element=>element.requestSubmit());
+  const fieldError=form.locator('#device-editor-field-error');
+  assert.equal(await fieldError.innerText(),'Enter a device name.');
+  assert.equal(await name.getAttribute('aria-describedby'),'device-editor-field-error');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+  assert.equal(await page.locator('[data-device-editor-feedback]').isHidden(),true);
+  assert.equal(await page.locator('#toast-message').textContent(),toast);
+  await form.locator('#dev-location').selectOption('Unknown');
+  assert.equal(await fieldError.innerText(),'Enter a device name.');
+  await name.fill('Hypervisor-01');
+  assert.equal(await fieldError.count(),0);
+  await form.locator('#dev-type').selectOption('Switch');
+  await form.locator('#dev-mount-type').selectOption('On A Desk');
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal(await fieldError.innerText(),'A device with this name already exists. Choose a different name.');
+  assert.equal(await form.locator('#dev-location').inputValue(),'Unknown');
+  assert.deepEqual((await state(page)).devices,before.devices);
+  await page.evaluate(()=>closeModal(true));
+}
 
 async function checkSwitchPoe({page,context,address,python,tmp}) {
   const save=async()=>{
@@ -1007,7 +1036,9 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     const before=await saved(id);
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
     await page.waitForFunction(()=>document.getElementById('device-detail-poePortCount').getAttribute('aria-invalid')==='true');
-    assert.match(await page.locator('[data-device-editor-feedback]').innerText(),/positive whole PoE count/);
+    assert.match(await page.locator('#device-editor-field-error').innerText(),/positive whole PoE count/);
+    assert.equal(await page.locator('[data-device-editor-feedback]').isHidden(),true);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'device-detail-poePortCount');
     assert.deepEqual(await saved(id),before);
     for(const invalid of ['-1','1.5','9007199254740992']) {
       await count.fill(invalid);
@@ -1168,6 +1199,7 @@ module.exports.runNative = () => run(checkNativeDevices);
 if (require.main === module) run(checkDevices).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
+module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
 module.exports.checkDhcpDevice=checkDhcpDevice;
 
 module.exports.checkServerSoftwareQuickAdd=checkServerSoftwareQuickAdd;
