@@ -54,8 +54,8 @@ async function checkMountingDefaults({page}) {
   const choices = {
     'Server - Physical': ['Rack Mounted','Floor Standing','Shelf Mounted','On A Desk','Unknown'],
     Desktop: ['On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'],
-    Laptop: ['On A Desk','Shelf Mounted','Handheld','Vehicle Mounted','Unknown'],
-    Tablet: ['Handheld','On A Desk','Shelf Mounted','Vehicle Mounted','Unknown'],
+    Laptop: ['Not Applicable'],
+    Tablet: ['Not Applicable'],
     Switch: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
     'Layer 3 Switch': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
     Router: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
@@ -76,6 +76,11 @@ async function checkMountingDefaults({page}) {
     assert.equal(await type.inputValue(), name);
     assert.equal(await mount.inputValue(), expected[0], name);
     assert.deepEqual(await mount.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)), expected, name);
+    if(['Laptop','Tablet'].includes(name)){
+      assert.ok(await form.locator('#device-form-mounting-options').isHidden(),name);
+      assert.ok(await form.locator('#dev-location').isVisible(),name);
+      assert.equal(await form.locator('#dev-mount-type').getAttribute('required'),null,name);
+    }else assert.ok(await form.locator('#device-form-mounting-options').isVisible(),name);
   }
   assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Custom)');
   await type.selectOption('Desktop');
@@ -147,6 +152,14 @@ async function checkMountingDefaults({page}) {
   assert.equal(await mount.inputValue(),'On A Desk');
   assert.equal(await form.locator('#dev-rack-id').inputValue(),'');
   assert.equal(await page.evaluate(()=>getDeviceById('historical-printer-576').mountType),'Rack Mounted');
+  // A portable copy keeps identity details but never inherits historical placement.
+  await page.evaluate(()=>{closeModal(true);const source=getDeviceById('historical-printer-576');
+    appState.devices.push({...source,id:'historical-laptop-576',type:'Laptop'});duplicateDevice('historical-laptop-576');});
+  await form.waitFor();
+  assert.ok(await form.locator('#device-form-mounting-options').isHidden());
+  assert.equal(await mount.inputValue(),'Not Applicable');
+  assert.equal(await form.locator('#dev-rack-id').inputValue(),'');
+  assert.equal(await page.evaluate(()=>getDeviceById('historical-laptop-576').mountType),'Rack Mounted');
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).devices, before.devices);
