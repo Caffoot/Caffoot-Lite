@@ -69,6 +69,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     if (request.url().endsWith('/it/tickets/' + ticket.id + '/messages') && request.method() === 'POST') posts++;
   });
   await update.locator('[name="body"]').fill('Reverted update');
+  await page.getByRole('button', {name: 'Save & Close Window', exact: true}).waitFor();
   await update.locator('[name="body"]').clear();
   await page.getByRole('button', {name: 'Close Window', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -81,11 +82,12 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await update.locator('[name="employeeVisible"]').check();
   await update.locator('[name="attachments"]').setInputFiles({name: 'steps.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional steps')});
   await page.locator('[data-ticket-tab="History"]').click();
-  const closeWindow = page.getByRole('button', {name: 'Close Window', exact: true});
-  await closeWindow.click();
+  await page.getByRole('button', {name: 'Close Window', exact: true}).click();
+  const closeWindow = page.getByRole('button', {name: 'Save & Close Window', exact: true});
   await page.getByText('Enter an update before saving.', {exact: true}).waitFor();
   assert.equal(posts, 0);
   await update.locator('[name="body"]').fill('Fictional progress update');
+  await closeWindow.waitFor();
   await page.keyboard.press('Escape');
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await update.locator('[name="body"]').inputValue(), 'Fictional progress update');

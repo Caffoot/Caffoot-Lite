@@ -54,7 +54,7 @@ Expected result: the same ticket becomes **In Progress** and assigned to Sam. Se
 ## 6. Record The Support Update
 
 1. After performing an appropriate real diagnostic step, Sam opens **Updates → Add Ticket Update**.
-2. Enter a factual message such as `I checked the external display connection. Please tell me whether the built-in screen still flickers after the next wake.` Select **Make Update Visible To Employee** deliberately, then select the orange **Close Window** button to save the update and close the window.
+2. Enter a factual message such as `I checked the external display connection. Please tell me whether the built-in screen still flickers after the next wake.` Select **Make Update Visible To Employee** deliberately, then select the orange **Save & Close Window** button to save the update and close the window.
 3. Reopen the ticket to check the saved update. Keep sensitive diagnostics in a separate note with that visibility box clear. Files inherit their parent update's visibility. An internal note is never an employee notification or employee unread reply; authorised IT accounts can count other technicians’ internal notes.
 
 Expected result: Alex can read the visible update; an eligible verified Alex account may receive **Ticket Update** email. Sam's first new qualifying IT support update receives one **Work Started** attribution for this resolution attempt. Further updates in that attempt do not add another. [Updates and attachment safeguards](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)

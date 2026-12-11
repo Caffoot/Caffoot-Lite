@@ -288,7 +288,7 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 1. Open a ticket. **Overview** shows its status, category, priority, technician, linked equipment, requester and original problem.
 2. With **Service Desk Edit**, choose the pencil **Edit** button to the right of **Ticket Category** or **Priority** in **Ticket Information**. The saved value appears below its heading. Select an available category or **Low**, **Medium** or **High**.
 3. Choose **Save** to record the correction in **History**. **Cancel** leaves the saved classification in place. Changing a software ticket to a category where its software selection does not apply clears the current **Affected Software** field. The original category and software label remain in the attributed history.
-4. Open **Updates** for the conversation and **History** for attributed changes. If you have an ordinary IT update in progress, **Close Window** saves it before closing. The header close button or Escape asks whether to keep or discard changed entries. None of these actions changes the ticket status.
+4. Open **Updates** for the conversation and **History** for attributed changes. If you have a valid ordinary IT update in progress, **Save & Close Window** saves it before closing. With no pending update, **Close Window** closes the window. The header close button or Escape asks whether to keep or discard changed entries. None of these actions changes the ticket status.
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
@@ -304,7 +304,7 @@ If a colleague changes the ticket while a technician action is open, the applica
 
 An authorised technician can update or close tickets handled by a colleague. Actions retain the account that performed them.
 
-On desktop, **Close Ticket** appears at the left of the footer when completion is available. The other available actions sit at the right, followed by **Close Window**. On a narrow screen, the buttons can wrap. To resolve the ticket, choose **Close Ticket** and submit its Resolution Note.
+On desktop, **Close Ticket** appears at the left of the footer when completion is available. The other available actions sit at the right, followed by **Close Window** or **Save & Close Window** when a valid update is pending. On a narrow screen, the buttons can wrap. To resolve the ticket, choose **Close Ticket** and submit its Resolution Note.
 
 | Action | Steps And Result |
 | --- | --- |
@@ -321,11 +321,11 @@ Use **Cancel** to return to details before submitting. If a reason or resolution
 
 1. Open **Ticket Details → Updates**. The conversation shows the author and time of each update. **Employee Visible** and **Internal · IT Only** identify who can read it.
 2. Under **Add Ticket Update**, enter a message. Leave the visibility box clear for an internal note such as a technician’s troubleshooting observations. Select **Make Update Visible To Employee** deliberately for a response such as *We have ordered the replacement part*.
-3. Add optional files, then select the orange **Close Window** button to save the ordinary IT update and close. Files inherit the update’s visibility. With no changes, the button just closes the window. On a Closed ticket, use **Add Internal Note** and leave the update internal. Reopen the ticket separately if you need to share a new update with employees.
+3. Add optional files, then select the orange **Save & Close Window** button to save the ordinary IT update and close. Files inherit the update’s visibility. With no changes, **Close Window** just closes the window. If a changed draft is incomplete, complete the required details before closing. On a Closed ticket, use **Add Internal Note** and leave the update internal. Reopen the ticket separately if you need to share a new update with employees.
 4. To correct a note you wrote, choose **Edit**, revise the text and choose **Save Correction**. History retains the previous text for authorised IT. Resolution Notes remain with their original closure attempts.
 5. Select a file name to download the attachment. With Edit access, choose **Remove** next to a file, then **Remove Attachment**. The file stops downloading and **History** retains the attributed removal. **Cancel** leaves it attached.
 
-Changing ticket tabs keeps the update, visibility choice and selected files while your access allows it. The header close button or Escape offers **Keep Editing** or **Discard Changes** for a changed draft. **Close Window** does not confirm a separate ticket action such as reassignment, resolution or attachment removal.
+Changing ticket tabs keeps the update, visibility choice and selected files while your access allows it. The header close button or Escape offers **Keep Editing** or **Discard Changes** for a changed draft. Neither **Close Window** nor **Save & Close Window** confirms a separate ticket action such as reassignment, resolution or attachment removal.
 
 If a save is rejected, read the message and review the retained draft if you still have access. A permission change can remove the edit controls. If the connection drops or the latest view fails to load, reopen the ticket and check whether the update was already saved before submitting it again.
 
@@ -333,7 +333,7 @@ Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to 
 
 ![Service Desk Ticket Details Updates tab showing the update text field, employee visibility checkbox, optional attachments and orange Close Window button.](../v2.2.2/screenshots/service-desk-ticket-updates.png)
 
-*Select **Close Window** to save your update and any selected attachments. Updates remain internal to IT unless you explicitly make them visible to the employee.*
+*This earlier-version capture shows the previous Close Window label. In v2.3.2, select **Save & Close Window** for a valid pending update and its selected attachments. Updates remain internal to IT unless you explicitly make them visible to the employee.*
 
 Capture provenance: owner-supplied and approved, 4 December 2026; [v2.2.2 `b20a323`](https://github.com/Caffoot/Caffoot-Lite/commit/b20a323984372f98e732a8ef1a2895dfc246adc5), private ARM64 Raspberry Pi, native macOS Safari, desktop light theme. Original PNG: 2047 × 1086; SHA-256 `2b202a6fa672fe50a62a59374305452db1beb97285562216e0a9f301c1a069e1`.
 

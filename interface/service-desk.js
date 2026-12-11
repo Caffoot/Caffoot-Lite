@@ -1197,6 +1197,15 @@ window.caffootServiceDesk = (() => {
     const closeTicketWindowButton = '<button type="button" class="btn btn-outline" data-ticket-dismiss>Close Window</button>';
     const saveTicketWindowButton = '<button type="button" class="btn btn-primary" data-ticket-save-close>Close Window</button>';
 
+    function syncTicketSaveCloseLabel(dialog) {
+        const button = dialog.root.querySelector('[data-ticket-save-close]');
+        if (!button) return;
+        const form = dialog.updateForm;
+        const validPendingUpdate = form && config.hasChanges(form) && form.matches(':valid') &&
+            !(dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked);
+        button.textContent = validPendingUpdate ? 'Save & Close Window' : 'Close Window';
+    }
+
     function ticketActions(ticket) {
         if (!ticket.canEdit) return [];
         if (ticket.status === 'Closed') return [['reopen','Reopen Ticket']];
@@ -1225,6 +1234,7 @@ window.caffootServiceDesk = (() => {
             ? closeTicketWindowButton + employeeAction
             : ticketActions(ticket).map(([action, label]) => `<button type="button" class="btn btn-outline" data-ticket-start="${action}">${label}</button>`).join('') +
                 (ticket.canEdit ? saveTicketWindowButton : closeTicketWindowButton);
+        syncTicketSaveCloseLabel(dialog);
         body.id = 'service-desk-tab-panel';
         body.setAttribute('role', 'tabpanel');
         body.setAttribute('aria-labelledby', 'ticket-tab-' + tab.toLowerCase());
@@ -1265,6 +1275,11 @@ window.caffootServiceDesk = (() => {
                     if (previous) update.elements[name]?.replaceWith(previous);
                 }
                 dialog.updateForm = update;
+                if (!dialog.employee) {
+                    update.addEventListener('input', () => syncTicketSaveCloseLabel(dialog));
+                    update.addEventListener('change', () => syncTicketSaveCloseLabel(dialog));
+                    syncTicketSaveCloseLabel(dialog);
+                }
             }
             if (tab === 'Updates' && data.readProof) {
                 dialog.pendingRead = {load, proof:data.readProof};
