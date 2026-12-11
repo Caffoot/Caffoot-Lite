@@ -4,7 +4,7 @@ See [Development Status](../../development-guide/Development-Status.md) for deve
 
 ## What's Changed
 
-See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Roadmap entries are not release claims.
+See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Roadmap entries, including First-Run Onboarding, General IT Requests and provisional Portable JSON Export & Import, are planning only and are not release claims. Deferred network configuration import (#558) is not part of this release.
 
 The approved first [simplicity corrections (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) remove obsolete development wording from Dashboard reports, Departments, Network Racks and the Device form. Subnet creation now opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types and placement rules are retained. When no eligible equipment is available for a new Service Desk ticket, a short explanation and **Close** replace the unusable form. Ticket access and equipment association requirements are unchanged.
 
