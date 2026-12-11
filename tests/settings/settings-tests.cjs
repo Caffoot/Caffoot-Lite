@@ -173,6 +173,13 @@ async function checkSettings(session) {
   assert.ok(await page.locator('#preview-email').isVisible());
   // Publishing is separate from editing and saving a draft; preview is not a save.
   const subject = page.locator('#email-subject');
+  await subject.fill('{{fictional_unsupported_placeholder}}');
+  await page.locator('#email-wording-validation').filter({hasText:'This template does not support one or more placeholders.'}).waitFor();
+  assert.equal(await subject.getAttribute('aria-invalid'),'true');
+  await page.locator('#save-draft').click();
+  await page.locator('#email-wording-validation').waitFor();
+  assert.equal(await page.locator('#email-wording-validation').count(),1);
+  assert.equal(await page.locator('#email-preview-feedback').innerText(),'');
   await subject.fill('Fictional notification subject');
   assert.equal(await page.locator('#template-status').innerText(), 'Unsaved Changes');
   assert.ok(await page.locator('#publish').isDisabled());
@@ -189,6 +196,19 @@ async function checkSettings(session) {
   await page.locator('#publish').click();
   await page.waitForFunction(() => document.getElementById('editor-feedback').textContent.includes('Template published'));
   assert.ok(await page.locator('#publish').isDisabled());
+  await page.locator('#send-test').click();
+  await page.locator('#email-recipient-validation').waitFor();
+  assert.ok(await page.locator('#test-email-address').evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  await page.locator('#test-email-address').fill('recipient@example.test');
+  assert.equal(await page.locator('#email-recipient-validation').count(),0);
+  await page.locator('#email-branding-tab').click();
+  const company=page.locator('#company-name'),savedCompany=await company.inputValue();
+  await company.clear();
+  await page.locator('#save-branding').click();
+  await page.locator('#email-branding-validation').filter({hasText:'Enter a Company Name of up to 80 characters.'}).waitFor();
+  assert.ok(await company.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  await company.fill(savedCompany);
+  assert.equal(await page.locator('#email-branding-validation').count(),0);
   // Date fields keep ISO values for saving while displaying British calendar dates.
   const conversions = await page.evaluate(() => [
     caffootUkDates.toIso('29/02/2024'), caffootUkDates.toIso('29/02/2025'),

@@ -2,6 +2,8 @@
 
 Use **Email Templates** to change the words and formatting in seven Service Desk notifications and three account and security emails. Use **Company Branding** to give supported emails a shared company name, colours, footer and optional logo. Changing wording never changes notification events, recipients, access rules or required system-managed ticket/security details. [Approved Service Desk events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent)
 
+When validation identifies a particular subject, body, recipient or branding entry, correct the field or related group before trying again. The live preview uses the same validation wording without moving your focus. Other save and delivery failures remain separate. Saving a draft still does not publish it.
+
 ## Configure Outgoing Email (SMTP)
 
 SMTP is the outgoing mail service. Obtain its server, port, transport and relay/sender requirements from your mail administrator before saving. Email is optional: sign-in, inventory and permitted ticket operations continue without it.
