@@ -151,6 +151,40 @@ class RackTests(unittest.TestCase):
             self.rejected(ValueError, 'cannot be newly mounted', save_reserved_device,
                           self.database, 1, identifier, revision, placed, section='Racks')
 
+    def test_historical_portable_shelf_can_be_moved_or_removed_individually(self):
+        for name, start in [('old-shelf', 4), ('new-shelf', 8)]:
+            self.save('rackAccessories', self.accessory(name, 'shelf', start))
+        for kind in ('Laptop', 'Tablet'):
+            identifier = kind.lower() + '-legacy'
+            record = dict(id=identifier, name=identifier, type='Printer', status='Active',
+                          mountType='Tabletop / Shelf Mounted', rackId='rack', rackShelfAccessoryId='old-shelf',
+                          face=None, rackUStart=None, rackUEnd=None, rackUHeight=None, location='Room', primaryIp='')
+            create_device(self.database, 1, record)
+            record = self.record('devices', identifier)
+            record['type'] = kind
+            self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?', (json.dumps(record), identifier))
+            self.database.commit()
+            self.rejected(ValueError, 'cannot be newly associated', create_device, self.database, 1,
+                          dict(record, id='copy-' + identifier, name='copy-' + identifier))
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision, dict(record, notes='Checked'))
+            saved = self.record('devices', identifier)
+            self.assertEqual(saved, dict(record, notes='Checked'))
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision, dict(saved, rackShelfAccessoryId='new-shelf'))
+            moved = self.record('devices', identifier)
+            self.assertEqual(moved['rackShelfAccessoryId'], 'new-shelf')
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision,
+                                 dict(moved, mountType='Not Applicable', rackId='', rackShelfAccessoryId=''))
+            detached = self.record('devices', identifier)
+            self.assertEqual(detached['status'], 'Active')
+            self.assertEqual(detached['rackShelfAccessoryId'], '')
+            revision = self.reserve(identifier)
+            self.rejected(ValueError, 'cannot be newly associated', save_reserved_device,
+                          self.database, 1, identifier, revision, moved)
+        self.assertEqual(len(self.inventory()['rackAccessories']), 2)
+
     def test_rack_height_is_validated_without_rewriting_saved_values(self):
         baseline = self.record('racks', 'rack')
         for height in (0, 101, True, 4.5, 'Old height'):

@@ -1492,7 +1492,16 @@ function hierarchyValidateTypes(subnets) {
             const group=document.createElement('div');group.className='device-review-form-grid device-editor-shelf-placement';group.hidden=true;
             group.innerHTML='<div class="device-review-field"><label for="dev-shelf-rack">Rack (Optional)</label><select id="dev-shelf-rack"><option value="">No Rack Association</option></select></div>'
                 +'<div class="device-review-field" data-device-shelf-field><label for="dev-rack-shelf">Rack Shelf <span class="required-mark">*</span></label><select id="dev-rack-shelf"></select><small>The shelf owns its rack U position; this device uses no additional U.</small><div class="device-review-catalogue-actions"><button type="button" class="device-review-smallbtn" data-action="create-rack-shelf-from-device">+ Add Rack Shelf</button></div></div>';
-            card.appendChild(group);
+            const existing=form.dataset.deviceId?getDeviceById(form.dataset.deviceId):null;
+            const recordedPortableShelf=!!existing?.rackShelfAccessoryId&&isPortableDeviceType(existing.type)&&!isRecordedVirtualMachine(existing);
+            if(recordedPortableShelf){
+                const section=document.createElement('div');section.id='device-recorded-rack-shelf';section.className=card.className;section.hidden=true;
+                section.innerHTML='<h3>Recorded Rack Shelf</h3>';
+                section.append(group);card.after(section);
+                const remove=document.createElement('button');remove.type='button';remove.className='device-review-smallbtn';remove.textContent='Remove From Shelf';remove.id='dev-remove-recorded-shelf';
+                section.append(remove);
+                remove.addEventListener('click',()=>{const rack=group.querySelector('#dev-shelf-rack');rack.value='';rack.dispatchEvent(new Event('change',{bubbles:true}));});
+            }else card.appendChild(group);
             const rack=group.querySelector('#dev-shelf-rack');
             for(const r of appState.racks)rack.add(new Option(r.name,r.id));
             const recorded=form.querySelector('#dev-rack-id')?.value||'';
@@ -1506,8 +1515,11 @@ function hierarchyValidateTypes(subnets) {
         function refreshDeviceShelfFields(selectedId) {
             const form=document.getElementById('device-editor-form');
             const group=form?.querySelector('.device-editor-shelf-placement');if(!group)return;
-            const active=window.nextDeviceAddressPolicy?.racksEnabled!==false&&!isVirtualDeviceForm()&&document.getElementById('dev-mount-type')?.value==='Shelf Mounted';
+            const recordedSection=form.querySelector('#device-recorded-rack-shelf');
+            const permitted=!!rackPersistenceBridge?.canEdit();
+            const active=window.nextDeviceAddressPolicy?.racksEnabled!==false&&!isVirtualDeviceForm()&&(recordedSection?permitted:document.getElementById('dev-mount-type')?.value==='Shelf Mounted');
             group.hidden=!active;
+            if(recordedSection)recordedSection.hidden=!active;
             const rack=group.querySelector('#dev-shelf-rack'),shelf=group.querySelector('#dev-rack-shelf');
             const chosen=selectedId??shelf.dataset.recordedShelf??'';
             shelf.replaceChildren(new Option('Select a Rack Shelf...',''));
@@ -1515,10 +1527,10 @@ function hierarchyValidateTypes(subnets) {
             if(chosen&&![...shelf.options].some(o=>o.value===chosen))shelf.add(new Option('Recorded shelf unavailable — review',chosen));
             shelf.value=chosen;shelf.dataset.recordedShelf=chosen;
             group.querySelector('[data-device-shelf-field]').hidden=!rack.value;
-            const permitted=!!rackPersistenceBridge?.canEdit();
             rack.disabled=!active||!permitted;shelf.disabled=!active||!rack.value||!permitted;
             shelf.required=active&&!!rack.value;
-            const add=group.querySelector('[data-action="create-rack-shelf-from-device"]');add.disabled=!permitted;add.hidden=!permitted;
+            const add=group.querySelector('[data-action="create-rack-shelf-from-device"]');add.disabled=!permitted||!!recordedSection;add.hidden=!permitted||!!recordedSection;
+            const remove=recordedSection?.querySelector('#dev-remove-recorded-shelf');if(remove)remove.disabled=!active||!rack.value;
         }
         let rackShelfReturnContext = null;
         function openRackShelfCreation(rackId, onReturn) {
@@ -5664,9 +5676,9 @@ function openIpModal(ip) {
                 device.rackUEnd = null;
                 if(isVerticalPduDevice(device)){device.rackUHeight=null;delete device.rackSide;device.face=null;}
                 // Preserve the physical location when unassigning a rack.
-                const restricted=isPrinterOrScanner(device.type);
-                if(restricted){device.rackUHeight=null;device.face=null;}
-                device.mountType = isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
+                const portable=isPortableDeviceType(device.type), restricted=isPrinterOrScanner(device.type);
+                if(portable||restricted){device.rackUHeight=null;device.face=null;}
+                device.mountType = portable?'Not Applicable':isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
                 if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
                     appState = JSON.parse(before);
                     showToast('Rack unassignment was not saved; original placement restored.', 'error');
@@ -5905,6 +5917,7 @@ function openIpModal(ip) {
             const height = document.getElementById('dev-rack-height');
             const rack = document.getElementById('dev-rack-id');
             if(rack)rack.required=mount==='Rack Mounted'&&!isVirtualDeviceForm();
+            const start=document.getElementById('dev-rack-u');if(start)start.required=mount==='Rack Mounted'&&!isVirtualDeviceForm();
             if (!location || !rackOptions) return;
             if (mount === 'Rack Mounted') {
                 // Location Area stays editable independently of mounting.
@@ -6100,20 +6113,21 @@ function openIpModal(ip) {
             if (!source) return showToast('Device not found.', 'error');
             const subnet = source.primaryIp ? getSubnetForIp(source.primaryIp) : null;
             // Virtual devices are hosted by a hypervisor, never mounted in a rack themselves.
-            const mounted = !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
+            const portable=isPortableDeviceType(source.type);
+            const mounted = !portable && !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
             const height = Math.max(1, Number(source.rackUHeight) || (Number(source.rackUEnd) - Number(source.rackUStart) + 1) || 1);
             const mountType = source.rackShelfAccessoryId ? 'Shelf Mounted' : source.mountType;
-            const restrictedType = isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
+            const restrictedType = portable || isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
             const retiredMount = ['Mobile', 'Tower / Floor Standing', 'Not Applicable', 'Tabletop / Shelf Mounted'].includes(mountType) ||
                 (restrictedType && !getSuggestedMountTypes(source.type).includes(mountType));
             const draft = {
                 ...(source.pduMountingOrientation?{pduMountingOrientation:source.pduMountingOrientation}:{}),
                 deviceId:null, duplicatedFrom:source.id, name:'', primaryIp:'',
                 subnetId:subnet?.id || '', type:source.type || '', isVirtual:source.isVirtual === true || source.type === 'Server - Virtual',
-                location:source.location || '', mountType:isRecordedVirtualMachine(source) ? 'Not Applicable'
+                location:source.location || '', mountType:portable||isRecordedVirtualMachine(source) ? 'Not Applicable'
                     : mounted ? 'Rack Mounted' : !mountType || retiredMount ? getDefaultMountType(source.type) : mountType,
-                rackId:mounted||source.rackShelfAccessoryId ? source.rackId || '' : '', rackShelfAccessoryId:source.rackShelfAccessoryId||'', face:source.face || 'front',
-                rackUHeight:height, rackUStart:1, ipReserved:!!source.ipReserved,
+                rackId:!portable&&(mounted||source.rackShelfAccessoryId) ? source.rackId || '' : '', rackShelfAccessoryId:portable?'':source.rackShelfAccessoryId||'', face:portable?'front':source.face || 'front',
+                rackUHeight:portable?1:height, rackUStart:1, ipReserved:!!source.ipReserved,
                 status:isRecordedVirtualMachine(source) ? '' : (source.status || 'Active'), manufacturer:source.manufacturer || '',
                 model:source.model || '', serialNumber:'', notes:source.notes || '',
                 // #164: Copy VM host/platform and allocations into the editable draft.
@@ -6368,13 +6382,14 @@ function openIpModal(ip) {
             syncDeviceStatusControl();
             // VM placement belongs to the host. Retain historical values in storage.
             const mounting=document.getElementById('device-form-mounting-options');
+            const hideMounting=virtual||isPortableDeviceType(type);
             if(mounting){
-                mounting.hidden=virtual;
-                mounting.classList.toggle('hidden',virtual);
-                mounting.style.display=virtual?'none':'';
+                mounting.hidden=hideMounting;
+                mounting.classList.toggle('hidden',hideMounting);
+                mounting.style.display=hideMounting?'none':'';
             }
             const mountSelect=document.getElementById('dev-mount-type');
-            if(mountSelect) mountSelect.required=!virtual;
+            if(mountSelect) mountSelect.required=!hideMounting;
             // The location is derived from the selected host when saving a VM.
             // A hidden required select otherwise prevents the submit handler running.
             const locationSelect=document.getElementById('dev-location');
@@ -7954,10 +7969,12 @@ function openIpModal(ip) {
             syncDeviceSoftwareEditorLayout();
         }
 
+        function isPortableDeviceType(type){return ['laptop','tablet'].includes(String(type||'').trim().toLowerCase());}
+        const portablePlacementFields=['mountType','rackId','rackUStart','rackUEnd','rackUHeight','face','rackFace','rackShelfAccessoryId','pduMountingOrientation','rackSide'];
         function isPrinterOrScanner(type){return ['printer','scanner'].includes(String(type||'').trim().toLowerCase());}
         function canUseDirectRackPlacement(device){
             // Existing direct placements remain editable; a retired choice cannot create a new placement.
-            return !isPrinterOrScanner(device.type) || (!!device.rackId && !device.rackShelfAccessoryId && isRackMountedDevice(device));
+            return !(isPrinterOrScanner(device.type)||isPortableDeviceType(device.type)) || (!!device.rackId && !device.rackShelfAccessoryId && isRackMountedDevice(device));
         }
         function isWirelessAccessPointDeviceType(type){return ['access point','ap','wireless access point'].includes(String(type||'').toLowerCase().trim());}
         // Device mounting describes physical installation, independently of Location Area.
@@ -7969,8 +7986,7 @@ function openIpModal(ip) {
         // Narrower, device-appropriate suggestions shown when adding or changing a device.
         function getSuggestedMountTypes(type){
             const normalisedDeviceType=String(type||'').trim().toLowerCase();
-            if(normalisedDeviceType==='laptop') return ['On A Desk','Shelf Mounted','Handheld','Vehicle Mounted','Unknown'];
-            if(normalisedDeviceType==='tablet') return ['Handheld','On A Desk','Shelf Mounted','Vehicle Mounted','Unknown'];
+            if(isPortableDeviceType(type)) return ['Not Applicable'];
             if(normalisedDeviceType==='desktop') return ['On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(isWirelessAccessPointDeviceType(type)) return ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'];
             if(['firewall','router','switch','layer 3 switch','wireless lan controller'].includes(normalisedDeviceType)) return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'];
@@ -8006,7 +8022,8 @@ function openIpModal(ip) {
             const form=document.getElementById('device-editor-form');
             const typeChanged=mount.dataset.previousType!==undefined&&mount.dataset.previousType!==type;
             const incompatibleDraft=!form?.dataset.deviceId&&typeChanged&&!getSuggestedMountTypes(type).includes(previous);
-            if(incompatibleDraft){
+            const portable=isPortableDeviceType(type)&&!virtual;
+            if(incompatibleDraft||(portable&&!form?.dataset.deviceId)){
                 // Do not carry an old type's unsaved rack or shelf placement into the new type.
                 for(const id of ['dev-rack-id','dev-shelf-rack','dev-rack-shelf','dev-rack-u']){
                     const control=document.getElementById(id);if(control)control.value='';
@@ -8020,7 +8037,7 @@ function openIpModal(ip) {
                 updateDeviceRackLimits();
             }
             if(!virtual && mount.dataset.wasVirtual==='true') mount.dataset.automaticMounting='true';
-            const chosen=virtual ? 'Not Applicable' :
+            const chosen=virtual||portable ? 'Not Applicable' :
                 (mount.dataset.automaticMounting!=='true' && previous && getRecognisedDeviceMountTypes(type).includes(previous)
                     ? previous : getDefaultMountType(type));
             mount.dataset.previousType=type;
@@ -8619,7 +8636,7 @@ function openIpModal(ip) {
             }
             const currentLoc = draft?.location ?? device?.location ?? '';
             const recordedMountType = draft?.mountType ?? device?.mountType;
-            const requestedMountType = isExistingVirtual ? 'Not Applicable' :
+            const requestedMountType = isExistingVirtual||isPortableDeviceType(currentType) ? 'Not Applicable' :
                 recordedMountType==='Tabletop / Shelf Mounted' && (draft?.rackShelfAccessoryId ?? device?.rackShelfAccessoryId)
                     ? 'Shelf Mounted' : (recordedMountType ?? (device?.rackId ? 'Rack Mounted' : getDefaultMountType(currentType)));
             const restrictedMountChoices=isPrinterOrScanner(currentType)||['desktop','layer 3 switch'].includes(String(currentType||'').trim().toLowerCase());
@@ -8742,8 +8759,8 @@ function openIpModal(ip) {
                 location: document.getElementById('dev-location')?.value || '',
                 locationManuallyOverridden: form.dataset.locationManuallyOverridden==='true',
                 locationRackId: form.dataset.locationRackId||'',
-                rackId: document.getElementById('dev-mount-type')?.value==='Shelf Mounted' ? document.getElementById('dev-shelf-rack')?.value||'' : document.getElementById('dev-rack-id')?.value||'',
-                rackShelfAccessoryId: document.getElementById('dev-mount-type')?.value==='Shelf Mounted' ? document.getElementById('dev-rack-shelf')?.value||'' : '',
+                rackId: (form.querySelector('#device-recorded-rack-shelf')||document.getElementById('dev-mount-type')?.value==='Shelf Mounted') ? document.getElementById('dev-shelf-rack')?.value||'' : document.getElementById('dev-rack-id')?.value||'',
+                rackShelfAccessoryId: (form.querySelector('#device-recorded-rack-shelf')||document.getElementById('dev-mount-type')?.value==='Shelf Mounted') ? document.getElementById('dev-rack-shelf')?.value||'' : '',
                 face: document.getElementById('dev-rack-face')?.value || 'front',
                 rackUStart: parseInt(document.getElementById('dev-rack-u')?.value || '', 10) || null,
                 rackUHeight: parseInt(document.getElementById('dev-rack-height')?.value || '', 10) || null,
@@ -8991,7 +9008,11 @@ function openIpModal(ip) {
             const selectedHost = appState.devices.find(d => d.id === selectedHostId);
             // Physical placement is owned by the host, not by an individual VM.
             // Keep legacy location when its host no longer exists.
-            let mountType = isVirtualServer ? 'Not Applicable' :
+            const portable=!isVirtualServer&&isPortableDeviceType(type);
+            const retainedPortablePlacement=portable&&originalDevice?Object.fromEntries(portablePlacementFields.filter(key=>Object.hasOwn(originalDevice,key)).map(key=>[key,originalDevice[key]])):null;
+            const shelfSection=document.getElementById('device-recorded-rack-shelf');
+            const editRecordedShelf=!!(portable&&originalDevice?.rackShelfAccessoryId&&shelfSection&&!shelfSection.hidden&&!racksReadOnly&&rackPersistenceBridge?.canEdit());
+            let mountType = isVirtualServer||portable ? 'Not Applicable' :
                 racksReadOnly && (originalDevice.rackId || originalDevice.mountType === 'Rack Mounted')
                     ? originalDevice.mountType : document.getElementById('dev-mount-type').value;
             const location = isVirtualServer ? (selectedHost?.location || getDeviceById(deviceId)?.location || 'Unknown') : document.getElementById('dev-location').value;
@@ -9096,6 +9117,15 @@ function openIpModal(ip) {
                 if(originalDevice.rackId||originalDevice.mountType==='Rack Mounted')pduMountingOrientation=originalDevice.pduMountingOrientation;
                 rackSide=originalDevice.rackSide||'';
             }
+            if(editRecordedShelf){
+                rackId=document.getElementById('dev-shelf-rack').value;
+                rackShelfAccessoryId=rackId?document.getElementById('dev-rack-shelf').value:'';
+                if(rackId)mountType='Tabletop / Shelf Mounted';
+                face=null;rackUStart=null;rackUEnd=null;rackUHeight=null;
+                const error=getDeviceShelfAssociationError({name,type,mountType,rackId,rackShelfAccessoryId,face,rackUStart,rackUEnd,rackUHeight});
+                if(error)return showDeviceEditorFeedback(error,'dev-rack-shelf');
+            }
+            const preservePortable=retainedPortablePlacement&&(!editRecordedShelf||(rackId===originalDevice.rackId&&rackShelfAccessoryId===originalDevice.rackShelfAccessoryId));
             const existingDevice = deviceId ? getDeviceById(deviceId) : null;
             // host retirement and loss of Hypervisor eligibility
             // still require an explicit decision for every assigned guest.
@@ -9148,6 +9178,10 @@ function openIpModal(ip) {
                 if(rackSide)existingDevice.rackSide=rackSide;else delete existingDevice.rackSide;
                 existingDevice.rackId = rackId; existingDevice.face = face; existingDevice.rackUStart = rackUStart; existingDevice.rackUEnd = rackUEnd; existingDevice.rackUHeight = rackUHeight;
                 if(rackShelfAccessoryId||Object.hasOwn(existingDevice,'rackShelfAccessoryId'))existingDevice.rackShelfAccessoryId=rackShelfAccessoryId;
+                if(preservePortable)for(const key of portablePlacementFields){
+                    if(Object.hasOwn(retainedPortablePlacement,key))existingDevice[key]=retainedPortablePlacement[key];
+                    else delete existingDevice[key];
+                }
                 try { setDevicePrimaryIp(existingDevice, primaryIp); syncDeviceIpamRecord(existingDevice); } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM update cancelled: ' + error.message, 'error'); }
             } else {
                 const newDevice = { ...(dhcpReservation?{dhcpReservation:true}:{}),...(pduMountingOrientation?{pduMountingOrientation}:{}),...(rackSide?{rackSide}:{}),id: 'dev_' + Date.now(), name, type, mountType, location, notes, status, manufacturer, model, serialNumber, typeDetails, virtualPlatform, virtualHostId, isVirtual:isVirtualServer, ipReserved, primaryIp: '', rackId, face, rackUStart, rackUEnd, rackUHeight };
@@ -11855,6 +11889,7 @@ void (async () => {
       }
       form.querySelector('#racked-options').hidden=true;
       form.querySelector('.device-editor-shelf-placement').hidden=true;
+      const recordedShelf=form.querySelector('#device-recorded-rack-shelf');if(recordedShelf)recordedShelf.hidden=true;
       form.querySelectorAll('[data-action="create-rack-from-device"],[data-action="create-rack-shelf-from-device"]').forEach(button=>button.hidden=true);
     }
     if (!editPermissions.Racks) {

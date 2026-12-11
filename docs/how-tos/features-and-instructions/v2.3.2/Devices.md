@@ -45,8 +45,8 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | --- | --- | --- |
 | Server | Rack Mounted | Floor Standing, On A Shelf, On A Desk, Unknown |
 | Workstation PC | On A Desk | Under A Desk, On A Shelf, Floor Standing, Unknown |
-| Laptop | On A Desk | On A Shelf, Handheld, Vehicle Mounted, Unknown |
-| Tablet | Handheld | On A Desk, On A Shelf, Vehicle Mounted, Unknown |
+| Laptop | No mounting selection | None |
+| Tablet | No mounting selection | None |
 | Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | Layer 3 Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | Router | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
@@ -79,13 +79,22 @@ Existing directly mounted printers and scanners can be moved or removed with the
 
 Removing one from the rack through Network Racks records **Unknown** rather than guessing its new mounting.
 
+### Laptops And Tablets
+
+Laptops and tablets do not need a mounting choice. Record their Location Area and equipment assignments as usual. Previously recorded mounting information is retained.
+
+If an existing laptop or tablet is associated with a rack shelf, **Recorded Rack Shelf** appears in its Device editor when you have Devices Edit and Racks Edit. Keep the recorded shelf, select another existing shelf, or select **Remove From Shelf** and save the Device. Removing the association does not retire the equipment or remove the shelf.
+
+Previously recorded direct rack placements can be managed through Network Racks with the appropriate permissions. If Network Racks is disabled or you cannot edit Racks, the saved placement remains unchanged.
+
 ### Duplicating Devices
 
 **Duplicate Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
 
 - A copy of a directly rack-mounted printer or scanner starts with **On A Desk** and no rack placement.
 - A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default.
-- A copy of a Device linked to a rack shelf keeps the shelf association.
+- A copy of a Device linked to a rack shelf keeps the shelf association, except for laptops and tablets.
+- New or duplicated laptops and tablets have no rack or shelf association.
 - Virtual Machines retain **Not Applicable**.
 
 Check or change the copy’s mounting before selecting **Save Device**. The original Device keeps its recorded mounting.
@@ -100,7 +109,7 @@ New VMs do not show physical mounting controls.
 
 - **Under-Desk Mounted** now appears as **Under A Desk**, and **Tower / Floor Standing** appears as **Floor Standing**. The saved legacy values are not automatically rewritten.
 - A historical **Tabletop / Shelf Mounted** record linked to a rack shelf, or a record already saved as **Shelf Mounted**, appears as **On A Shelf**. An old **Tabletop / Shelf Mounted** record with no shelf link keeps its original wording. The application cannot tell whether the item was on a desk or a shelf; change it only after checking where it really is.
-- **Mobile** and **Tower / Floor Standing** are not offered as separate choices for new Devices. **Not Applicable** is reserved for new VMs. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
+- **Mobile** and **Tower / Floor Standing** are not offered as separate choices for new Devices. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
 
 ### Keep A Matching Backup Before An Upgrade
 
