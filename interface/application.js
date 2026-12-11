@@ -12609,7 +12609,7 @@ void (async () => {
     let requestVersion=0;
     let emailChallengeId='';
     function closeEmailVerification(){
-      requestVersion++;emailChallengeId='';form.reset();form.removeAttribute('aria-busy');
+      requestVersion++;emailChallengeId='';form.reset();clearAccountFormFeedback(form);form.removeAttribute('aria-busy');
       form.querySelectorAll('button').forEach(button=>{button.disabled=false;});
       fields.hidden=true;fields.disabled=true;panel.hidden=true;
       send.textContent='Send Confirmation Code';status.textContent='';
@@ -12642,6 +12642,7 @@ void (async () => {
     updateEmailVerificationStatus();
     send.addEventListener('click',async()=>{
       if(send.disabled||!form.elements.password.reportValidity())return;
+      clearAccountFormFeedback(form);
       const version=++requestVersion;
       send.disabled=true;form.querySelector('[type="submit"]').disabled=true;
       form.setAttribute('aria-busy','true');
@@ -12663,6 +12664,7 @@ void (async () => {
       event.preventDefault();event.stopPropagation();
       const button=form.querySelector('[type="submit"]');
       if(fields.disabled||button.disabled)return;
+      clearAccountFormFeedback(form);
       const version=++requestVersion;
       button.disabled=true;send.disabled=true;form.setAttribute('aria-busy','true');
       showEmailVerificationFeedback('Checking your confirmation code…');
@@ -12716,6 +12718,11 @@ void (async () => {
         form.dataset.revision=draft.dataset.revision;
         for (const name of ['firstName','lastName','displayName','email'])
           form.elements.namedItem(name).value=draft.elements.namedItem(name).value;
+        const validation=draft.accountFormFeedback;
+        const wide=accountWideFeedback(draft);
+        if(validation)showAccountFormFeedback(form,validation.message.textContent,
+          validation.attributes.map(([field])=>form.elements.namedItem(field.name)),accountWideFeedback(form),false);
+        else if(wide?.textContent)showAccountFormFeedback(form,wide.textContent,[],accountWideFeedback(form),false);
       }
     }
     initialiseAccountEmailVerification(root);
@@ -12848,15 +12855,15 @@ void (async () => {
     }
     delete form.accountFormFeedback;
   }
-  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null){
+  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true){
     if(!form?.isConnected)return;
     clearAccountFormFeedback(form);
     if(wideFeedback)wideFeedback.textContent='';
-    const controls=fields.filter(field=>field&&!field.disabled&&field.getClientRects().length);
+    const controls=fields.filter(field=>field&&!field.disabled&&(!focus||field.getClientRects().length));
     if(!controls.length&&wideFeedback){
       wideFeedback.textContent=message;
       wideFeedback.tabIndex=-1;
-      wideFeedback.focus();
+      if(focus)wideFeedback.focus();
       return;
     }
     const hint=document.createElement('p');
@@ -12872,7 +12879,14 @@ void (async () => {
     else if(controls.length)controls[0].after(hint);
     else {hint.classList.add('full');form.append(hint);hint.tabIndex=-1;}
     form.accountFormFeedback={message:hint,attributes};
-    (controls[0]||hint).focus();
+    if(focus)(controls[0]||hint).focus();
+  }
+  function accountWideFeedback(form){
+    return form.querySelector('[data-account-form-feedback],[data-mfa-removal-feedback],#email-verification-message')||
+      form.closest('[data-role-layer]')?.querySelector('[data-role-feedback]')||null;
+  }
+  function isSelfAccountForm(form){
+    return form?.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form');
   }
   function roleFormFeedback(form,error){
     const wide=form.closest('[data-role-layer]').querySelector('[data-role-feedback]');
@@ -12895,14 +12909,14 @@ void (async () => {
   }
   document.addEventListener('invalid',event=>{
     const form=event.target.form;
-    if(form?.id!=='role-definition-form')return;
+    if(form?.id!=='role-definition-form'&&!isSelfAccountForm(form))return;
     event.preventDefault();
     if(form.accountValidationPending)return;
     form.accountValidationPending=true;
     const field=event.target;
     queueMicrotask(()=>{
       delete form.accountValidationPending;
-      showAccountFormFeedback(form,field.validationMessage,[field],form.closest('[data-role-layer]')?.querySelector('[data-role-feedback]'));
+      showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form));
     });
   },true);
   function clearCorrectedAccountFormFeedback(event){
@@ -13430,6 +13444,18 @@ void (async () => {
     event.target.value='';
     void chooseImportFile(file);
   },true);
+  function selfAccountValidationField(form,message){
+    if(form.id==='personal-details-form')return profileValidationField(form,message);
+    if(form.id==='my-account-password-change-form'){
+      if(message==='The new passwords do not match.')return form.elements.confirmPassword;
+      if(message==='Current password is incorrect')return form.elements.currentPassword;
+      if(message==='Password is required')return form.elements.newPassword;
+    }
+    if(form.id==='my-account-mfa-enrolment-start-form'&&message==='Invalid password')return form.elements.password;
+    if(form.id==='my-account-mfa-enrolment-confirm-form'&&message==='Invalid authenticator code')return form.elements.code;
+    // Combined credentials, throttling, session and recovery errors remain form-wide.
+    return null;
+  }
   // Reuse existing authenticated account APIs; password and MFA changes end the session.
   document.addEventListener('submit',event=>{
     const form=event.target;
@@ -13439,6 +13465,9 @@ void (async () => {
     const submit=Array.from(form.elements).find(control=>control.matches('button[type="submit"]'));
     if(!submit||submit.disabled)return;
     const data=new FormData(form);
+    clearAccountFormFeedback(form);
+    const wideFeedback=accountWideFeedback(form);
+    if(wideFeedback)wideFeedback.textContent='';
     submit.disabled=true;
     void (async()=>{
       if(id==='personal-details-form'){
@@ -13484,9 +13513,7 @@ void (async () => {
         window.location.assign('/setup');
       }
     })().catch(error=>{
-      const feedback=form.querySelector('[data-mfa-removal-feedback]');
-      if(feedback){feedback.textContent=error.message;feedback.setAttribute('tabindex','-1');feedback.focus();showToast(error.message,'error');}
-      else showToast(error.message,'error');
+      showAccountFormFeedback(form,error.message,[selfAccountValidationField(form,error.message)],wideFeedback);
     }).finally(()=>{delete form.dataset.saving;submit.disabled=false;});
   },true);
   document.addEventListener('change',event=>{

@@ -328,7 +328,7 @@ Removal is unavailable for Administrators, accounts with any enabled additional 
 1. Open **My Account → Security → Change Password**.
 2. Enter **Current Password**.
 3. Enter a long, unique **New Password**, then repeat it in **Confirm New Password**. A password manager can help you retain it securely.
-4. Select **Change Password**. Mismatched new values or an invalid current password are rejected without replacing the saved password.
+4. Select **Change Password**. Mismatched new values or an invalid current password are rejected without replacing the saved password. Correct the identified field and submit again. Session or other record-wide failures appear once for the form.
 5. After success, sign in again with the new password and your authenticator where required. All of this account's existing sessions have ended.
 
 Typing values without submitting does not change the password. Follow the result shown and check a fresh sign-in rather than assuming an old tab saved it. Password changes do not remove MFA or grant access. Do not share your old password with an administrator or put credentials in an equipment note.
@@ -337,7 +337,7 @@ The [Security illustration above](#voluntary-enrolment-and-eligible-removal) als
 
 ### Save Your Personal Details In My Account
 
-Open **My Account → Overview → Personal Details**. After editing your details, select **Save Personal Details** to save them. Moving to another My Account tab or another section does not save your changes. If a Display Name is rejected, follow the [reserved name rules](#reserved-account-names), correct or clear the field, and select **Save Personal Details** again.
+Open **My Account → Overview → Personal Details**. Edit First Name, Surname, Display Name or Email Address and select **Save Personal Details** to save them. Field-specific errors appear at the relevant input; failures that affect the entire save appear once for the form. Moving to another My Account tab or another section does not save your changes. If a Display Name is rejected, follow the [reserved name rules](#reserved-account-names), correct or clear the field, and select **Save Personal Details** again.
 
 If you try to leave with changes you haven’t saved, select **Keep Editing** to stay on the form with your entries intact, or **Discard Changes** to continue without saving. Discarding leaves your previously saved details unchanged. If you restore all edited fields to their original values, you can leave without a prompt.
 
