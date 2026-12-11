@@ -144,7 +144,7 @@
     const section=(scope,heading,helper='')=>`<section aria-labelledby="my-equipment-${scope}-heading">
       <div class="device-results-head"><div><h2 id="my-equipment-${scope}-heading">${heading}</h2>${helper}
       <p data-equipment-count="${scope}" aria-live="polite"></p></div></div>
-      <p class="my-equipment-scroll-tip" hidden>Scroll the table horizontally to see all columns and actions.</p>
+      <p class="my-equipment-scroll-tip" hidden>Scroll the table horizontally to see all equipment information.</p>
       <div class="device-table-card" data-${scope}-equipment><p class="device-empty" role="status">Loading equipment…</p></div></section>`;
     return `<div class="account-page my-equipment"><div class="main"><div class="header"><div><h1>My Equipment</h1><p>Your personally assigned Devices and equipment shared with your current Department.</p></div></div>
       <section class="device-toolbar" aria-labelledby="my-equipment-filter-heading"><div class="device-toolbar-head"><div><h2 id="my-equipment-filter-heading">Search &amp; Filter Equipment</h2><p>Narrow your equipment by name, hardware or type.</p></div><button type="button" class="btn btn-outline" data-equipment-clear disabled>Clear Filters</button></div>
@@ -180,7 +180,24 @@
     const empty=scope=>scope==='personal'?'No equipment is currently assigned to you.':'No shared equipment is currently available for your Department.';
     const controls=disabled=>[search,type,kind,clear].forEach(control=>control.disabled=disabled);
     const read=async()=>{const result=await request('/api/my-equipment');return {personal:result.assignedToMe,department:result.sharedWithMyDepartment};};
-    const rows=(items,scope)=>items.map(item=>`<tr><td><b class="device-name">${escapeHtml(item.name)}</b><div class="device-detail">${equipmentKind(item)}${item.quantity?' · Quantity: '+escapeHtml(item.quantity):''}</div></td><td><span class="device-chip">${escapeHtml(equipmentType(item))}</span></td><td>${escapeHtml([item.manufacturer,item.model].filter(Boolean).join(' · ')||'Not Recorded')}</td><td>${escapeHtml(equipmentOS(item))}</td><td class="my-equipment-date">${escapeHtml(equipmentDate(item))}</td><td><div class="device-actions"><button type="button" class="device-action-details" data-my-equipment-detail="${escapeHtml(item.id)}" data-equipment-scope="${scope}" aria-label="Details for ${escapeHtml(item.name)}">Details</button>${equipmentReport(item,scope)}</div></td></tr>`).join('');
+    const rows=(items,scope)=>items.map(item=>`<tr><td><b class="device-name">${escapeHtml(item.name)}</b><div class="device-detail">${equipmentKind(item)}${item.quantity?' · Quantity: '+escapeHtml(item.quantity):''}</div><div data-equipment-name-actions></div></td><td><span class="device-chip">${escapeHtml(equipmentType(item))}</span></td><td>${escapeHtml([item.manufacturer,item.model].filter(Boolean).join(' · ')||'Not Recorded')}</td><td>${escapeHtml(equipmentOS(item))}</td><td class="my-equipment-date">${escapeHtml(equipmentDate(item))}</td><td class="my-equipment-actions-cell"><div class="device-actions"><button type="button" class="device-action-details" data-my-equipment-detail="${escapeHtml(item.id)}" data-equipment-scope="${scope}" aria-label="Details for ${escapeHtml(item.name)}">Details</button>${equipmentReport(item,scope)}</div></td></tr>`).join('');
+    function placeEquipmentActions(){
+      const narrow=root.getBoundingClientRect().width<=890;
+      const focused=document.activeElement;
+      root.classList.toggle('my-equipment-narrow',narrow);
+      sections.querySelectorAll('tbody tr').forEach(row=>{
+        const actions=row.querySelector('.device-actions');
+        const destination=row.querySelector(narrow?'[data-equipment-name-actions]':'.my-equipment-actions-cell');
+        if(actions&&destination&&actions.parentElement!==destination){
+          destination.append(actions);
+          if(actions.contains(focused))focused.focus({preventScroll:true});
+        }
+      });
+    }
+    const equipmentLayoutObserver=new ResizeObserver(()=>{
+      if(root.isConnected)placeEquipmentActions();else equipmentLayoutObserver.disconnect();
+    });
+    equipmentLayoutObserver.observe(root);
     function render(){
       const query=search.value.trim().toLowerCase();
       for(const [scope,host] of Object.entries(hosts)){
@@ -189,6 +206,7 @@
         host.parentElement.querySelector('.my-equipment-scroll-tip').hidden=!matches.length;
         host.innerHTML=matches.length?`<div class="device-table-scroll" tabindex="0" role="region" aria-label="${heading(scope)} equipment table"><table class="device-table"><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Hardware</th><th scope="col">Operating System</th><th scope="col">Assigned Date</th><th scope="col" class="my-equipment-actions-heading">Actions</th></tr></thead><tbody>${rows(matches,scope)}</tbody></table></div>`:`<div class="device-empty"><strong>${all.length?'No matching equipment':'No equipment available'}</strong>${all.length?'Try a different search or clear your filters.':empty(scope)}</div>`;
       }
+      placeEquipmentActions();
     }
     async function refresh(){
       if(loading)return;

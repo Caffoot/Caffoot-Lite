@@ -204,7 +204,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
       assert.equal(await page.getByText('Original fault description', {exact: true}).count(), 0);
       assert.doesNotMatch(await page.locator('.service-desk-dialog h2').innerText(), /Fictional/);
     }
-    await closeWindow.click();
+    await page.getByRole('button',{name:'Close Window',exact:true}).click();
     await page.locator('#modal-container').waitFor({state: 'hidden'});
     await page.unroute(messageRoute);
     await page.unroute(detailsRoute);
@@ -234,6 +234,34 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     myTickets.on('pageerror', error => errors.push(error.message));
     myTickets.setDefaultTimeout(15000);
     await myTickets.goto(address + '/account#my-tickets');
+    await myTickets.locator('#app[aria-busy="false"]').waitFor();
+    await myTickets.evaluate(()=>switchTab('my-equipment'));
+    const equipmentRow=myTickets.locator('.my-equipment tbody tr').filter({has:myTickets.locator('[data-my-equipment-detail="visual-device-4"]')});
+    await myTickets.setViewportSize({width:1440,height:950});
+    await equipmentRow.locator('.my-equipment-actions-cell [data-my-equipment-detail]').waitFor();
+    await myTickets.setViewportSize({width:390,height:844});
+    const details=equipmentRow.locator('[data-equipment-name-actions] [data-my-equipment-detail]');
+    const report=equipmentRow.locator('[data-equipment-name-actions] [data-ticket-report-equipment]');
+    await details.waitFor();
+    await report.waitFor();
+    assert.equal(await equipmentRow.locator('[data-my-equipment-detail]').count(),1);
+    assert.equal(await equipmentRow.locator('[data-ticket-report-equipment]').count(),1);
+    assert.ok(await report.evaluate(button=>{
+      const bounds=button.getBoundingClientRect(),table=button.closest('.device-table-scroll').getBoundingClientRect();
+      return bounds.left>=table.left&&bounds.right<=table.right;
+    }));
+    await details.click();
+    await myTickets.locator('.my-equipment-details[open] .my-equipment-facts').waitFor();
+    await myTickets.keyboard.press('Escape');
+    assert.ok(await details.evaluate(button=>button===document.activeElement));
+    await report.click();
+    await myTickets.locator('#service-desk-create-form [name="equipment"]').waitFor();
+    assert.notEqual(await myTickets.locator('#service-desk-create-form [name="equipment"]').inputValue(),'');
+    await myTickets.getByRole('button',{name:'Cancel',exact:true}).click();
+    await myTickets.locator('#modal-container').waitFor({state:'hidden'});
+    await myTickets.setViewportSize({width:1440,height:950});
+    await equipmentRow.locator('.my-equipment-actions-cell [data-my-equipment-detail]').waitFor();
+    await myTickets.evaluate(()=>switchTab('my-tickets'));
     await myTickets.locator('[data-employee-ticket-create]').click();
     const create = myTickets.locator('#service-desk-create-form');
     await create.locator('[name="equipment"]').selectOption('0');

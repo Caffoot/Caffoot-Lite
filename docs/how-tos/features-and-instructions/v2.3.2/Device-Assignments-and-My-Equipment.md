@@ -201,7 +201,7 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 *Open My Equipment brings you to the personal and Department lists.*
 
 1. In **Search Equipment**, enter part of a name, type, manufacturer, model or operating system. Use **Equipment Type** or **Equipment Kind** to narrow both tables. **Clear Filters** restores the full list your account can see.
-2. On a narrow screen, scroll each table horizontally to reach **Assigned Date**, **Details** and **Report A Problem**.
+2. On a narrow screen, **Details** and, where available, **Report A Problem** appear beside or below the equipment name. Scroll each table horizontally to view the other equipment information, including **Assigned Date**.
 3. Select **Details** for an item. Device details can include the serial number and operating system. For a Laptop or Workstation PC, **Recorded Installed Software** lists eligible application names recorded on that Device. The list describes the saved record and may differ from what is installed today. An IT Asset shows its outstanding quantity where applicable.
 4. Choose **Close** or press Escape to return to the table. **Report A Problem** opens the existing ticket form with the equipment selected. If the assignment changed before you opened Details, the dialogue may say the equipment is no longer available. Reopen My Equipment to refresh the list.
 
