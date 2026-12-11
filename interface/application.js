@@ -261,9 +261,20 @@ const defaultData = {
             if(!confirm(text))return null;
             return {oldIp,newIp,expectedOld:old,expectedNew:next,confirmed:true,staticAcknowledged:poolStatic,claimReservation:standalone};
         }
+        function recordedDhcpInterfaces(device) {
+            const interfaces = recordedNetwork(device.id).networkInterfaces;
+            if (interfaces) return interfaces.filter(row => row.dhcpAssigned === true);
+            return device.dhcpAssigned === true ? [device] : [];
+        }
+        function isDhcpOnlyDevice(device) {
+            return !String(device.primaryIp || '').trim() && recordedDhcpInterfaces(device).length > 0;
+        }
+        function isMissingDevicePrimaryIp(device) {
+            return !String(device.primaryIp || '').trim() && !isDhcpOnlyDevice(device);
+        }
         function recordedPrimaryIp(device, fallback='') {
-            if (!device.primaryIp && recordedNetwork(device.id).networkInterfaces?.some(row => row.dhcpAssigned)) return 'DHCP Assigned';
-            return device.dhcpAssigned===true?'DHCP Assigned':device.dhcpReservation===true?(device.primaryIp+' · DHCP Reservation'):device.primaryIp||fallback;
+            return isDhcpOnlyDevice(device) ? 'DHCP Assigned' :
+                device.dhcpReservation === true ? device.primaryIp + ' · DHCP Reservation' : device.primaryIp || fallback;
         }
 
 // Validate IPv4 network ranges and their parent relationships using the records supplied.
@@ -2133,7 +2144,7 @@ function hierarchyValidateTypes(subnets) {
                 devices: [
                     ['Hostname','Primary IP','Status','Type','Location','Manufacturer','Model','Serial Number','Rack','U Start','U End','IP Reserved','Address Type','PDU Mounting Orientation','Side Rail'],
                     ...data.devices.map(d=>[d.name,d.primaryIp,recordedDeviceStatus(d),d.type,d.location,d.manufacturer,d.model,d.serialNumber,
-                        appState.racks.find(r=>r.id===d.rackId)?.name||'',d.rackUStart,d.rackUEnd,d.ipReserved?'Yes':'No',d.dhcpAssigned?'DHCP Assigned':d.primaryIp?publicIpStatus(recordedAllocationStatus(d)):'Not Recorded',d.pduMountingOrientation||'Not Recorded',d.rackSide||''])
+                        appState.racks.find(r=>r.id===d.rackId)?.name||'',d.rackUStart,d.rackUEnd,d.ipReserved?'Yes':'No',isDhcpOnlyDevice(d)?'DHCP Assigned':d.primaryIp?publicIpStatus(recordedAllocationStatus(d)):'Not Recorded',d.pduMountingOrientation||'Not Recorded',d.rackSide||''])
                 ],
                 subnets: [
                     ['Name','CIDR','Static Address','Reserved','Available','Capacity','Utilisation %','Supported /24','DHCP Reservation','DHCP Pool','Default Gateway','Gateway IP','Network Group','Availability Basis'],
@@ -2730,10 +2741,10 @@ function hierarchyValidateTypes(subnets) {
             const filtered = appState.devices.filter(d =>
                 (!deviceOsFilter || getEffectiveDevicePlatform(d) === deviceOsFilter) &&
                 (!deviceServiceFilter || d.typeDetails?.[deviceServiceFilter] === true) &&
-                (!deviceMissingFilter || (deviceMissingFilter==='ip' ? d.dhcpAssigned!==true&&!String(d.primaryIp||'').trim() : deviceMissingFilter==='type' ? (!String(d.type||'').trim() || d.type==='Unknown') : deviceMissingFilter==='location' ? (!String(d.location||'').trim() || d.location==='Unknown') : false)) &&
+                (!deviceMissingFilter || (deviceMissingFilter==='ip' ? isMissingDevicePrimaryIp(d) : deviceMissingFilter==='type' ? (!String(d.type||'').trim() || d.type==='Unknown') : deviceMissingFilter==='location' ? (!String(d.location||'').trim() || d.location==='Unknown') : false)) &&
                 (!deviceTypeFilter || d.type === deviceTypeFilter) &&
                 (!deviceStatusFilter || recordedDeviceStatus(d) === deviceStatusFilter) &&
-                (!deviceAssignmentFilter || (deviceAssignmentFilter==='dhcp'?d.dhcpAssigned===true:d.dhcpAssigned!==true&&(deviceAssignmentFilter === 'assigned' ? Boolean(d.primaryIp && appState.subnets.some(n => (!n.kind || n.kind === 'network') && ipBelongsToSubnet(d.primaryIp,n.cidr))) : !d.primaryIp || !appState.subnets.some(n => (!n.kind || n.kind === 'network') && ipBelongsToSubnet(d.primaryIp,n.cidr))))) &&
+                (!deviceAssignmentFilter || (deviceAssignmentFilter==='dhcp'?isDhcpOnlyDevice(d):!isDhcpOnlyDevice(d)&&(deviceAssignmentFilter === 'assigned' ? Boolean(d.primaryIp && appState.subnets.some(n => (!n.kind || n.kind === 'network') && ipBelongsToSubnet(d.primaryIp,n.cidr))) : !d.primaryIp || !appState.subnets.some(n => (!n.kind || n.kind === 'network') && ipBelongsToSubnet(d.primaryIp,n.cidr))))) &&
                 (!deviceLocationFilter || (d.location || 'Unknown') === deviceLocationFilter) &&
                 (!deviceMountFilter || (deviceMountFilter === 'racked' ? validRackIds.has(String(d.rackId)) : !validRackIds.has(String(d.rackId)))) &&
                 (!deviceHardwareFilter || (String(deviceHardwareFilter.field==='mountType'?publicDeviceMountName(d.mountType,d.rackShelfAccessoryId)||'':d[deviceHardwareFilter.field]||'').trim() || 'Not Recorded') === deviceHardwareFilter.value) &&
@@ -3344,7 +3355,7 @@ function hierarchyValidateTypes(subnets) {
                 }).join(''):'<p class="intelligence-empty">No recorded values.</p>';
             };
             const renderDeviceQualityCards=()=>[
-                ['Missing Primary IP','ip',device=>device.dhcpAssigned!==true&&!String(device.primaryIp||'').trim()],
+                ['Missing Primary IP','ip',isMissingDevicePrimaryIp],
                 ['Missing Device Type','type',device=>!String(device.type||'').trim()||device.type==='Unknown'],
                 ['Missing Location','location',device=>!String(device.location||'').trim()||device.location==='Unknown']
             ].map(([label,kind,test])=>{
@@ -4915,7 +4926,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
         function deleteSubnet(subId) {
             const subnet = appState.subnets.find(x => x.id === subId);
             if (!subnet) return;
-            if(appState.devices.some(d=>d.dhcpAssigned===true&&d.dhcpSubnetId===subId)){
+            if(appState.devices.some(d => recordedDhcpInterfaces(d).some(row => row.dhcpSubnetId === subId))){
                 showToast('Reassign or unlink DHCP Devices before deleting this subnet.','error');return;
             }
             const children = appState.subnets.filter(x => String(x.parentId || '') === String(subId));
@@ -6266,7 +6277,13 @@ function openIpModal(ip) {
             const d = appState.devices.find(device => String(device.id) === String(deviceId));
             if (!d) return showToast('Device not found.', 'error');
             const rack = appState.racks.find(r => String(r.id) === String(d.rackId));
-            const subnet = d.dhcpAssigned===true ? appState.subnets.find(s=>s.id===d.dhcpSubnetId) : d.primaryIp&&d.primaryIpMode!=='basic' ? getSubnetForIp(d.primaryIp) : null;
+            const dhcpSubnetIds = isDhcpOnlyDevice(d)
+                ? [...new Set(recordedDhcpInterfaces(d).map(row => row.dhcpSubnetId).filter(Boolean))] : [];
+            const primarySubnet = d.primaryIp && d.primaryIpMode !== 'basic' ? getSubnetForIp(d.primaryIp) : null;
+            const subnetLabel = dhcpSubnetIds.length ? dhcpSubnetIds.map(id => {
+                const subnet = appState.subnets.find(row => row.id === id);
+                return subnet ? (subnet.name ? subnet.name + ' — ' + subnet.cidr : subnet.cidr || subnet.id) : 'Not available';
+            }).join(', ') : primarySubnet?.cidr || primarySubnet?.name || primarySubnet?.network || primarySubnet?.id || 'Not linked';
             const mounted = isRackMountedDevice(d) && !!rack;
             const uStart = Number(d.rackUStart);
             const uEnd = Number(d.rackUEnd || d.rackUStart);
@@ -6331,7 +6348,7 @@ function openIpModal(ip) {
                             field('Device name',d.name)+field('Type',d.type)+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
                             section('At a Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
-                              field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : renderInterfaceTemplate("devices/open-device-detail-view-3",[virtualDrivesDetails(d)]),section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnet ? (d.dhcpAssigned===true&&subnet.name?subnet.name+' — '+subnet.cidr:subnet.cidr || subnet.name || subnet.network || subnet.id) : d.dhcpAssigned===true&&d.dhcpSubnetId?'Not available':'Not linked') + field('IP reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts virtual machines','Yes') + field('Hypervisor software',deviceDetails.hypervisorProduct || 'Not recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
+                              field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : renderInterfaceTemplate("devices/open-device-detail-view-3",[virtualDrivesDetails(d)]),section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts virtual machines','Yes') + field('Hypervisor software',deviceDetails.hypervisorProduct || 'Not recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
             document.querySelector('#device-details-panel-network')
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
             const lifecycle=lifecycleDeviceDates.get(d.id);

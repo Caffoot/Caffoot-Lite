@@ -1,11 +1,78 @@
 // Focused Batch 1 workflow on the disposable application and SQLite database.
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
 const {run, persisted, state} = require('../fixtures/browser-session.cjs');
 
 async function saveDevice(page, test, label) {
   await page.getByRole('button', {name:'Save Device',exact:true}).click();
   await persisted(page,test,label);
   await page.locator('#modal-container').waitFor({state:'hidden'});
+}
+
+async function checkDhcpOnlyConversion(page) {
+  const name = 'Fictional DHCP-only workstation';
+  await page.evaluate(() => openDeviceModal());
+  const form = page.locator('#device-editor-form');
+  await form.locator('#dev-type').selectOption('Desktop');
+  await form.locator('#dev-name').fill(name);
+  await form.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('#dev-subnet').selectOption('net-1');
+  await form.locator('#dev-dhcp-assigned').check();
+  await saveDevice(page, s => s.devices.some(d => d.name === name && d.dhcpAssigned === true), 'Simple DHCP Device');
+  const before = await state(page);
+  const device = before.devices.find(d => d.name === name);
+  const missingCount = before.devices.filter(d => !d.primaryIp && d.dhcpAssigned !== true).length;
+
+  await page.evaluate(id => openDeviceModal(id), device.id);
+  const editor = page.locator('#device-interface-editor');
+  await editor.locator('..').locator('summary').click();
+  await editor.getByRole('button', {name:'Move networking to interfaces'}).click();
+  await editor.getByLabel('Interface name').fill('Office LAN');
+  await saveDevice(page, s => s.batch1.devices[device.id]?.networkInterfaces?.[0]?.dhcpSubnetId === 'net-1',
+    'Converted DHCP-only Device');
+  const after = await state(page);
+  const [lan] = after.batch1.devices[device.id].networkInterfaces;
+  assert.equal(lan.dhcpAssigned, true);
+  assert.deepEqual(lan.addresses, []);
+  assert.deepEqual(after.ipAllocations, before.ipAllocations);
+
+  await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
+  const inventory = page.locator('[data-device-panel="inventory"]');
+  const deviceRow = value => inventory.locator('tr').filter({has: page.getByRole('button', {name:value,exact:true})});
+  await deviceRow(name).waitFor();
+  assert.equal(await deviceRow(name).locator('.device-ip').textContent(), 'DHCP Assigned');
+  assert.equal(await deviceRow('Core-Switch-01').locator('.device-ip').textContent(), '10.0.10.2');
+  await inventory.locator('#device-more-filters > summary').click();
+  await inventory.locator('#device-assignment-filter').selectOption('dhcp');
+  assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), [name]);
+  await inventory.locator('#device-assignment-filter').selectOption('unassigned');
+  assert.equal(await deviceRow(name).count(), 0);
+  await inventory.locator('#device-assignment-filter').selectOption('');
+
+  await page.evaluate(() => {activeDeviceDetailsTab='overview'; deviceIntelligenceTab='overview'; switchTab('devices');});
+  await page.getByRole('tab', {name:'Data Quality',exact:true}).click();
+  const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
+  assert.equal(await missing.locator('.quality-number').innerText(), String(missingCount));
+  await missing.click();
+  assert.equal(await deviceRow(name).count(), 0);
+
+  const download = page.waitForEvent('download');
+  await page.evaluate(() => downloadInventoryReportCsv('devices'));
+  const csv = (await fs.readFile(await (await download).path(),'utf8')).split(/\r?\n/);
+  const columns = csv[0].split(',');
+  const primary = columns.indexOf('"Primary IP"');
+  const assignment = columns.indexOf('"Address Type"');
+  assert.ok(primary >= 0 && assignment >= 0);
+  const dhcp = csv.find(row => row.startsWith('"Fictional DHCP-only workstation",')).split(',');
+  const mixed = csv.find(row => row.startsWith('"Core-Switch-01",')).split(',');
+  assert.deepEqual([dhcp[primary], dhcp[assignment]], ['""', '"DHCP Assigned"']);
+  assert.deepEqual([mixed[primary], mixed[assignment]], ['"10.0.10.2"', '"Static Address"']);
+
+  await page.evaluate(id => openDeviceDetailView(id), device.id);
+  await page.getByRole('tab', {name:'Network',exact:true}).click();
+  assert.match(await page.locator('#device-details-panel-network').innerText(), /Workstations — 10\.0\.20\.0\/24/);
+  await page.evaluate(() => closeModal(true));
 }
 
 run(async ({page}) => {
@@ -28,6 +95,7 @@ run(async ({page}) => {
   assert.equal(active.networkInterfaces[0].mac,'00:11:22:aa:bb:cc');
   assert.equal(active.networkInterfaces[1].dhcpAssigned,true);
   assert.equal(networked.ipAllocations['10.0.10.2'].status,'Assigned');
+  await checkDhcpOnlyConversion(page);
 
   await page.evaluate(() => openDeviceModal('visual-device-1'));
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
@@ -92,7 +160,7 @@ run(async ({page}) => {
   await page.evaluate(() => closeModal(true));
   await page.getByRole('button',{name:'View fd20::43, Honeypot',exact:true})
     .locator('.ipam-honeypot-shield').waitFor();
-}).then(() => console.log('PASS: interfaces, VM drives, DNS, IPv6 recorded addresses and accessible honeypot designations')).catch(error => {
+}).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
