@@ -1300,7 +1300,7 @@ function hierarchyValidateTypes(subnets) {
           }
           const recordedValues=contextRows.length?'<h3 class="detail-section">Recorded values (including unchanged context)</h3><div class="diff-head"><span>Field</span><span>Previous value</span><span>New value</span></div>'+contextRows.join(''):'';
           const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalFields+recordedValues+'</details>';
-          document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed by</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(row.reason)+'</p>'+identity+fields+technical;
+          document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed by</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(row.reason)+'</p><p class="detail-description">Only values captured in this event and available to your account are shown.</p>'+identity+fields+technical;
           layer.hidden=false;
           layer.querySelector('[data-action="audit-close-detail"]').focus();
         }

@@ -8,7 +8,7 @@ Sign in using an active account and complete any required MFA. An administrator 
 
 ## Find An Event
 
-1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **People Represented** summarise the visible history.
+1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **Recorded Users** summarise the visible history. Recorded Users counts identified recorded actor accounts, not anonymous or system activity or accounts merely targeted by an event.
 2. Enter a name, original reference, actor or event wording in **Search actor, record or event**.
 3. Select **Area**, **Action** or **Performed By** to narrow the results. The Area choices reflect visible saved history. Staff Member and Department changes appear under Staff; role changes under Users. The Service Desk area covers the existing Clean Start ticket-data summary if visible to you, not ticket conversations.
 4. Select **Clear Filters** to return to the unfiltered list. If no events match, revise or clear the filters.
@@ -24,6 +24,8 @@ For example, a Staff Member named Casey Reed may later be renamed Casey Morgan. 
 Select **View Details** beside an event. The dialogue retains the original actor, UTC time, result, reason and available field changes, and shows:
 
 - **Displayed record:** the name or original reference used in the list.
+Only values captured in this event and available to your account are shown.
+
 - **Recorded field changes:** understandable field labels and genuinely different recorded values. A missing value is **Not recorded**; an explicit null or empty value is identified separately, unless the event's known meaning establishes **Not assigned**. If a before-and-after pair is not available, the saved field names describe the event without claiming an exact difference. **No paired before-and-after values are available for this event** means the values are not available in your view; they may not have been recorded or may be withheld by your permissions.
 - **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original recorded label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
 
