@@ -58,9 +58,15 @@ jobs:
               result=Passed
               echo "::group::$section"
               for test in "tests/$section/"*.cjs; do
-                  if ! node "$test"; then
+                  echo "Starting $test (5-minute limit)"
+                  if timeout --kill-after=10s 5m node "$test"; then
+                      echo "$test: Passed"
+                  else
+                      status=$?
                       result=Failed
                       failed=1
+                      echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                      echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
                   fi
               done
               echo "::endgroup::"
@@ -117,9 +123,15 @@ jobs:
               section=${test%%/*}
               result=Passed
               echo "::group::$section"
-              if ! TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+              echo "Starting $test (5-minute limit)"
+              if TEST_FILE="./tests/$test" timeout --kill-after=10s 5m node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+                  echo "$test: Passed"
+              else
+                  status=$?
                   result=Failed
                   failed=1
+                  echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                  echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
               fi
               echo "::endgroup::"
               echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -171,9 +183,15 @@ jobs:
               section=${test%%/*}
               result=Passed
               echo "::group::$section"
-              if ! TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+              echo "Starting $test (5-minute limit)"
+              if TEST_FILE="./tests/$test" timeout --kill-after=10s 5m node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+                  echo "$test: Passed"
+              else
+                  status=$?
                   result=Failed
                   failed=1
+                  echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                  echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
               fi
               echo "::endgroup::"
               echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"

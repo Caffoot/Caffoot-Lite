@@ -904,7 +904,7 @@ async function checkSimpleStorage({page}) {
     await form.locator('#dev-type').selectOption(type);
     await form.locator('#dev-name').fill('Fictional simple '+type);
     await form.locator('#dev-location').selectOption('Office');
-    await form.locator('#device-form-tab-hardware').click();
+    await page.locator('#modal-container #device-form-tab-hardware').click();
     const storage=form.locator('#device-storage-controls');
     assert.ok(await storage.locator('#device-simple-storage').isVisible());
     assert.equal(await storage.locator('[data-device-boot-enabled]').count(),0);
@@ -931,7 +931,7 @@ async function checkSimpleStorage({page}) {
     await page.locator('#modal-container').waitFor({state:'hidden'});
     await page.evaluate(id=>openDeviceModal(id),record.id);
     await form.waitFor();
-    await form.locator('#device-form-tab-hardware').click();
+    await page.locator('#modal-container #device-form-tab-hardware').click();
     assert.equal(await storage.locator('#device-storage-simple-capacity').inputValue(),'512');
     await page.evaluate(()=>closeModal(true));
     await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -944,7 +944,7 @@ async function checkTabletHardware(session) {
   const form=page.locator('#device-editor-form');
   await form.waitFor();
   await form.locator('#dev-type').selectOption('Tablet');
-  await form.locator('#device-form-tab-hardware').click();
+  await page.locator('#modal-container #device-form-tab-hardware').click();
   for(const key of ['processor','memory','memoryUnit','storage','storageUnit','networkConnection'])
     assert.ok(await form.locator('#device-detail-'+key).isVisible(),key);
   for(const key of ['graphics','networkCard'])assert.equal(await form.locator('#device-detail-'+key).count(),0,key);

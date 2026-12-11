@@ -395,6 +395,10 @@ class DeviceTests(unittest.TestCase):
     def test_mobile_working_is_an_ordinary_optional_location(self):
         from backend.inventory import read_shared_location_names
         self.assertIn('Mobile Working', read_shared_location_names(self.database))
+        self.assertIn('Office', read_shared_location_names(self.database))
+        names = read_shared_location_names(self.database)
+        enable_inventory_features(self.database)
+        self.assertEqual(read_shared_location_names(self.database), names)
         self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
                               'location', 'add', '', 'mobile working', [])
         old = self.device('portable-mobile', type='Laptop', mountType='Not Applicable', location='Mobile Working')
