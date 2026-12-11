@@ -120,6 +120,37 @@ class RackTests(unittest.TestCase):
         self.rejected(ValueError, 'capacity', self.save, 'racks', dict(self.rack, heightU=8))
         self.rejected(ValueError, 'missing rack', self.remove, 'racks', 'rack')
 
+    def test_new_direct_printer_and_scanner_placements_are_not_offered(self):
+        # Simulate a valid historical record without treating it as a newly created placement.
+        for index, device_type in enumerate(('Printer', 'Scanner')):
+            identifier = 'historical-' + device_type.lower()
+            previous = self.mounted_device(identifier, 1 + index * 4)
+            previous['type'] = device_type
+            self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                                  (json.dumps(previous), identifier))
+            self.database.commit()
+            candidate = dict(previous, id='new-' + identifier, name='New ' + device_type,
+                             rackUStart=10, rackUEnd=10)
+            self.rejected(ValueError, 'cannot be newly mounted', create_device,
+                          self.database, 1, candidate)
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision, dict(previous, notes='Checked'))
+            saved = self.record('devices', identifier)
+            self.assertEqual(saved, dict(previous, notes='Checked'))
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision,
+                                 dict(saved, rackUStart=2 + index * 4, rackUEnd=2 + index * 4), section='Racks')
+            placed = self.record('devices', identifier)
+            revision = self.reserve(identifier)
+            save_reserved_device(self.database, 1, identifier, revision,
+                                 dict(placed, rackId='', mountType='Unknown', face=None,
+                                      rackUStart=None, rackUEnd=None, rackUHeight=None), section='Racks')
+            detached = self.record('devices', identifier)
+            self.assertEqual(detached['mountType'], 'Unknown')
+            revision = self.reserve(identifier)
+            self.rejected(ValueError, 'cannot be newly mounted', save_reserved_device,
+                          self.database, 1, identifier, revision, placed, section='Racks')
+
     def test_rack_height_is_validated_without_rewriting_saved_values(self):
         baseline = self.record('racks', 'rack')
         for height in (0, 101, True, 4.5, 'Old height'):

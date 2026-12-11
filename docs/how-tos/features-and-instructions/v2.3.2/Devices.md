@@ -35,7 +35,7 @@ The Devices section also provides **Device Types**, **Locations**, **Manufacture
 
 ## Device Types And Mounting Defaults
 
-In the physical Device Type picker in **Add Device** and **Edit Device**, selectable types are listed alphabetically by their displayed names, including available custom types. **Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the new label for the old **Desktop** mounting method. Device Type describes what the equipment is; mounting describes how it is installed.
+In the physical Device Type picker in **Add Device** and **Edit Device**, selectable types are listed alphabetically by their displayed names, including available custom types. **Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the label for the old **Desktop** mounting method on existing records. Device Type describes what the equipment is; mounting describes how it is installed.
 
 A user-created type with the same name appears as **Workstation PC (Custom)** so you can tell it apart from the built-in type. **(Custom)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
@@ -44,16 +44,16 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
 | Server | Rack Mounted | Floor Standing, On A Shelf, On A Desk, Unknown |
-| Workstation PC | Free Standing | On A Desk, Under A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
+| Workstation PC | On A Desk | Under A Desk, On A Shelf, Floor Standing, Unknown |
 | Laptop | On A Desk | On A Shelf, Handheld, Vehicle Mounted, Unknown |
 | Tablet | Handheld | On A Desk, On A Shelf, Vehicle Mounted, Unknown |
 | Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
-| Layer 3 Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
+| Layer 3 Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | Router | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | Firewall | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | NAS | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Floor Standing, Unknown |
-| Printer | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
-| Scanner | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
+| Printer | On A Desk | On A Shelf, Floor Standing, Unknown |
+| Scanner | On A Desk | On A Shelf, Floor Standing, Unknown |
 | Access Point | Ceiling Mounted | Wall Mounted, Pole Mounted, On A Desk, On A Shelf, Unknown |
 | Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
@@ -61,7 +61,7 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Virtual Machine | Not Applicable | None |
 
-While the mounting choice is automatic, changing a Device Type updates its suggestion. A valid mounting method you deliberately select is retained when the physical form refreshes. Opening an existing Device keeps its recorded mounting. **Duplicate Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value. Check or change the copy’s mounting before selecting **Save Device**. A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default; a copy of a Device linked to a rack shelf keeps the shelf association. Virtual Machines retain **Not Applicable**. The original Device keeps its recorded mounting. If Network Racks is disabled, the form hides **Rack Mounted** and uses the first available choice if needed. New VMs do not show physical mounting controls.
+While the mounting choice is automatic, changing a Device Type updates its suggestion. A mounting method you deliberately select is retained when the form refreshes. If you change the type in a new Device and the choice is no longer suitable, the form uses the new type's default and clears the old unsaved rack placement. Opening an existing Device keeps its recorded mounting, including previously saved Workstation PC Free Standing or Wall Mounted, Layer 3 Switch Floor Standing, and directly Rack Mounted printers and scanners. Existing directly mounted printers and scanners can be moved or removed with the appropriate permissions, but cannot be newly mounted directly in a rack. Removing one from the rack through Network Racks records Unknown rather than guessing its new mounting. **Duplicate Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value. Check or change the copy’s mounting before selecting **Save Device**. A copy of a directly rack-mounted printer or scanner starts with On A Desk and no rack placement. A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default; a copy of a Device linked to a rack shelf keeps the shelf association. Virtual Machines retain **Not Applicable**. The original Device keeps its recorded mounting. If Network Racks is disabled, the form hides **Rack Mounted** and uses the first available choice if needed. New VMs do not show physical mounting controls.
 
 **On A Desk**, **Under A Desk** and **On A Shelf** are distinct choices. **On A Shelf** does not require a rack, but if you choose a rack, you must select an existing shelf within it. See [Network Racks: Mounting And Shelf Placement](Racks.md).
 

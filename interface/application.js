@@ -5433,7 +5433,7 @@ function openIpModal(ip) {
             const u = Number(slotU);
             if (!rack || !Number.isInteger(u) || u < 1 || u > Number(rack.heightU)) return;
             const devices = appState.devices.filter(d => d.mountType === 'Rack Mounted' && !isVerticalPduDevice(d) &&
-                getRecognisedDeviceMountTypes(d.type).includes('Rack Mounted') && (!d.rackId || d.rackId === rackId));
+                getRecognisedDeviceMountTypes(d.type).includes('Rack Mounted') && canUseDirectRackPlacement(d) && (!d.rackId || d.rackId === rackId));
             const types = Object.entries(rackAccessoryTypeDefinitions).filter(([,definition]) => !definition.vertical);
             const isAccessory = mode === 'accessory';
             const preferredHeight = Math.max(1, Math.min(12, Number(rackAccessoryPlacementHeightU) || 1));
@@ -5546,7 +5546,7 @@ function openIpModal(ip) {
                 Number(d.rackUStart) <= Number(slotU) && Number(d.rackUEnd || d.rackUStart) >= Number(slotU));
             const editingDevice = editDeviceId ? appState.devices.find(d => d.id === editDeviceId && d.rackId === rackId) : null;
             if (editDeviceId && !editingDevice) { showToast('The mounted device could not be found.', 'error'); return; }
-            const unassignedDevices = appState.devices.filter(d => d.mountType === 'Rack Mounted' && getRecognisedDeviceMountTypes(d.type).includes('Rack Mounted') && (!d.rackId || d.rackId === rackId));
+            const unassignedDevices = appState.devices.filter(d => d.mountType === 'Rack Mounted' && getRecognisedDeviceMountTypes(d.type).includes('Rack Mounted') && canUseDirectRackPlacement(d) && (!d.rackId || d.rackId === rackId));
             if (occupant) unassignedDevices.sort((a, b) => (a.id === occupant.id ? -1 : b.id === occupant.id ? 1 : 0));
 
             openModal(renderInterfaceTemplate("device-details/open-assign-device-modal-1",[escapeHtml(rackId),Number(slotU)||1,editingDevice ? 'aria-label="Mounted device being edited"' : '',editingDevice ? '' : (unassignedDevices.length ? '<option value="" selected disabled>Select a device...</option>' : '<option value="" selected disabled>No eligible Rack Mounted devices available</option>'),unassignedDevices.map(d => `<option value="${escapeHtml(d.id)}" ${editingDevice && d.id === editingDevice.id ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(publicDeviceTypeName(d.type))})</option>`).join(''),activeRackFace==='front'?'selected':'',activeRackFace==='rear'?'selected':'']));
@@ -5622,7 +5622,7 @@ function openIpModal(ip) {
             }
 
             const device = appState.devices.find(d => d.id === deviceId);
-            if (!device || device.mountType !== 'Rack Mounted' || !getRecognisedDeviceMountTypes(device.type).includes('Rack Mounted')) {
+            if (!device || device.mountType !== 'Rack Mounted' || !getRecognisedDeviceMountTypes(device.type).includes('Rack Mounted') || !canUseDirectRackPlacement(device)) {
                 showRackFormFeedback(form,'Only devices configured as Rack Mounted can be placed in a rack.',selectedDevice);
                 return;
             }
@@ -5664,7 +5664,9 @@ function openIpModal(ip) {
                 device.rackUEnd = null;
                 if(isVerticalPduDevice(device)){device.rackUHeight=null;delete device.rackSide;device.face=null;}
                 // Preserve the physical location when unassigning a rack.
-                device.mountType = isVerticalPduDevice(device)?'Unknown':'Desktop';
+                const restricted=isPrinterOrScanner(device.type);
+                if(restricted){device.rackUHeight=null;device.face=null;}
+                device.mountType = isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
                 if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
                     appState = JSON.parse(before);
                     showToast('Rack unassignment was not saved; original placement restored.', 'error');
@@ -6098,10 +6100,12 @@ function openIpModal(ip) {
             if (!source) return showToast('Device not found.', 'error');
             const subnet = source.primaryIp ? getSubnetForIp(source.primaryIp) : null;
             // Virtual devices are hosted by a hypervisor, never mounted in a rack themselves.
-            const mounted = !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
+            const mounted = !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
             const height = Math.max(1, Number(source.rackUHeight) || (Number(source.rackUEnd) - Number(source.rackUStart) + 1) || 1);
             const mountType = source.rackShelfAccessoryId ? 'Shelf Mounted' : source.mountType;
-            const retiredMount = ['Mobile', 'Tower / Floor Standing', 'Not Applicable', 'Tabletop / Shelf Mounted'].includes(mountType);
+            const restrictedType = isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
+            const retiredMount = ['Mobile', 'Tower / Floor Standing', 'Not Applicable', 'Tabletop / Shelf Mounted'].includes(mountType) ||
+                (restrictedType && !getSuggestedMountTypes(source.type).includes(mountType));
             const draft = {
                 ...(source.pduMountingOrientation?{pduMountingOrientation:source.pduMountingOrientation}:{}),
                 deviceId:null, duplicatedFrom:source.id, name:'', primaryIp:'',
@@ -7950,6 +7954,11 @@ function openIpModal(ip) {
             syncDeviceSoftwareEditorLayout();
         }
 
+        function isPrinterOrScanner(type){return ['printer','scanner'].includes(String(type||'').trim().toLowerCase());}
+        function canUseDirectRackPlacement(device){
+            // Existing direct placements remain editable; a retired choice cannot create a new placement.
+            return !isPrinterOrScanner(device.type) || (!!device.rackId && !device.rackShelfAccessoryId && isRackMountedDevice(device));
+        }
         function isWirelessAccessPointDeviceType(type){return ['access point','ap','wireless access point'].includes(String(type||'').toLowerCase().trim());}
         // Device mounting describes physical installation, independently of Location Area.
         // Keep legacy mounting values available to avoid changing existing device records.
@@ -7962,15 +7971,15 @@ function openIpModal(ip) {
             const normalisedDeviceType=String(type||'').trim().toLowerCase();
             if(normalisedDeviceType==='laptop') return ['On A Desk','Shelf Mounted','Handheld','Vehicle Mounted','Unknown'];
             if(normalisedDeviceType==='tablet') return ['Handheld','On A Desk','Shelf Mounted','Vehicle Mounted','Unknown'];
-            if(normalisedDeviceType==='desktop') return ['Desktop','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'];
+            if(normalisedDeviceType==='desktop') return ['On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(isWirelessAccessPointDeviceType(type)) return ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'];
-            if(['firewall','router','switch','wireless lan controller'].includes(normalisedDeviceType)) return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'];
+            if(['firewall','router','switch','layer 3 switch','wireless lan controller'].includes(normalisedDeviceType)) return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'];
             if(['server','server - physical','physical server'].includes(normalisedDeviceType)) return ['Rack Mounted','Floor Standing','Shelf Mounted','On A Desk','Unknown'];
             if(['server - virtual','virtual server'].includes(normalisedDeviceType)) return ['Not Applicable'];
-            if(['printer','scanner','print server','print servers'].includes(normalisedDeviceType)) return ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'];
+            if(isPrinterOrScanner(type)) return ['On A Desk','Shelf Mounted','Floor Standing','Unknown'];
+            if(['print server','print servers'].includes(normalisedDeviceType)) return ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'];
             if(normalisedDeviceType==='nas') return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(normalisedDeviceType==='ups') return ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Floor Standing','Unknown'];
-            if(normalisedDeviceType==='layer 3 switch') return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'];
             if(normalisedDeviceType==='pdu') return ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'];
             return ['Unknown','On A Desk','Shelf Mounted','Rack Mounted','Wall Mounted','Floor Standing'];
         }
@@ -7993,11 +8002,28 @@ function openIpModal(ip) {
             if(!mount)return;
             const previous=mount.value;
             const virtual=isVirtualDeviceForm();
-            // Automatic choices follow the selected type; saved or deliberate choices are retained.
+            // Only saved records keep historical choices. New drafts follow the selected type.
+            const form=document.getElementById('device-editor-form');
+            const typeChanged=mount.dataset.previousType!==undefined&&mount.dataset.previousType!==type;
+            const incompatibleDraft=!form?.dataset.deviceId&&typeChanged&&!getSuggestedMountTypes(type).includes(previous);
+            if(incompatibleDraft){
+                // Do not carry an old type's unsaved rack or shelf placement into the new type.
+                for(const id of ['dev-rack-id','dev-shelf-rack','dev-rack-shelf','dev-rack-u']){
+                    const control=document.getElementById(id);if(control)control.value='';
+                }
+                const shelf=document.getElementById('dev-rack-shelf');if(shelf)shelf.dataset.recordedShelf='';
+                const start=document.getElementById('dev-rack-u');if(start){delete start.dataset.initialU;delete start.dataset.positionReviewRequired;}
+                document.getElementById('dev-rack-face').value='front';
+                document.getElementById('dev-rack-height').value='1';
+                if(form)form.dataset.locationRackId='';
+                mount.dataset.automaticMounting='true';
+                updateDeviceRackLimits();
+            }
             if(!virtual && mount.dataset.wasVirtual==='true') mount.dataset.automaticMounting='true';
             const chosen=virtual ? 'Not Applicable' :
                 (mount.dataset.automaticMounting!=='true' && previous && getRecognisedDeviceMountTypes(type).includes(previous)
                     ? previous : getDefaultMountType(type));
+            mount.dataset.previousType=type;
             mount.dataset.wasVirtual=String(virtual);
             mount.innerHTML='<option value="" disabled>Select mounting type...</option>'+ (virtual?'<option value="Not Applicable">Not Applicable</option>':renderDeviceMountOptions(type,chosen));
             mount.value=chosen;
@@ -8596,7 +8622,10 @@ function openIpModal(ip) {
             const requestedMountType = isExistingVirtual ? 'Not Applicable' :
                 recordedMountType==='Tabletop / Shelf Mounted' && (draft?.rackShelfAccessoryId ?? device?.rackShelfAccessoryId)
                     ? 'Shelf Mounted' : (recordedMountType ?? (device?.rackId ? 'Rack Mounted' : getDefaultMountType(currentType)));
-            const mountType = getRecognisedDeviceMountTypes(currentType).includes(requestedMountType) ? requestedMountType : getDefaultMountType(currentType);
+            const restrictedMountChoices=isPrinterOrScanner(currentType)||['desktop','layer 3 switch'].includes(String(currentType||'').trim().toLowerCase());
+            const mountType = getRecognisedDeviceMountTypes(currentType).includes(requestedMountType) &&
+                (device||!restrictedMountChoices||getSuggestedMountTypes(currentType).includes(requestedMountType))
+                ? requestedMountType : getDefaultMountType(currentType);
             const currentSubnet = draft?.subnetId!==undefined ? appState.subnets.find(s => s.id === draft.subnetId) : device?.dhcpAssigned===true ? appState.subnets.find(s=>s.id===device.dhcpSubnetId) : (device?.primaryIp ? getSubnetForIp(device.primaryIp) : null);
             const currentHeight = draft?.rackUHeight || (device?.rackUStart && device?.rackUEnd ? Math.max(1, Number(device.rackUEnd) - Number(device.rackUStart) + 1) : 1);
             const retainedHostId = draft?.virtualHostId ?? device?.virtualHostId ?? '';
@@ -9024,6 +9053,8 @@ function openIpModal(ip) {
             if (appState.devices.some(d => String(d.id) !== String(deviceId || '') && String(d.name || '').trim().toLowerCase() === name.toLowerCase())) return showDeviceEditorFeedback('A device with this name already exists. Choose a different name.','dev-name');
             if (!type) return showDeviceEditorFeedback('Select a device type.','dev-type');
             if (!mountType || (!isVirtualServer && !getRecognisedDeviceMountTypes(type).includes(mountType))) return showDeviceEditorFeedback('Select a valid mounting option for this device type.','dev-mount-type');
+            if(isPrinterOrScanner(type)&&mountType==='Rack Mounted'&&(!originalDevice||!canUseDirectRackPlacement(originalDevice)))
+                return showDeviceEditorFeedback('Choose a desk, shelf, floor or unknown mounting option.','dev-mount-type');
             if (!location) return showDeviceEditorFeedback('Choose a location or select Unknown.','dev-location');
             if (primaryIp && !isValidIpv4(primaryIp)) return showDeviceEditorFeedback('Enter a valid IPv4 address.','dev-ip');
             if(dhcpReservation&&(!primaryIp||!appState.subnets.some(s=>isDhcpPoolAddress(s,primaryIp))))return showDeviceEditorFeedback('Choose a fixed IP in a documented DHCP pool.','dev-ip');
@@ -10333,6 +10364,7 @@ function openIpModal(ip) {
         async function moveDeviceToRackPosition(deviceId, rackId, targetU) {
             const device = appState.devices.find(d => d.id === deviceId);
             if (!device || !rackId) { showToast('Device or rack was not found.', 'error'); return false; }
+            if(!canUseDirectRackPlacement(device)){showToast('This device cannot be newly mounted directly in a rack.','error');return false;}
             const height = Math.max(1, Number(device.rackUHeight) || (Number(device.rackUEnd) - Number(device.rackUStart) + 1) || 1);
             const start = Number(targetU);
             const end = start + height - 1;
