@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from .batch1_storage import active_records, preserve_device_collisions, write_batch1
 from .interface_address_saves import (change_address_ownership, prepare_interface_save,
                                       persist_interface_allocations)
+from .virtual_drives import preserve_virtual_disk_history, stage_virtual_drives, persist_virtual_drives
 from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
@@ -263,7 +264,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None):
+                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -300,6 +301,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         candidate = reconstruct_inventory(connection)
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
         record = preserve_device_collisions(record, previous)
+        if _is_vm(previous):
+            record = preserve_virtual_disk_history(record, previous)
         record = prepare_device_rack_fields(connection, record, previous)
         validate_new_device_placement(record, previous)
         advanced = prepare_interface_save(connection, account_id, candidate, previous, record, networking, section)
@@ -345,6 +348,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         require_selectable_device_type(connection, record.get('type'), previous.get('type'))
         _validate_device_identity_change(connection, previous, record)
         _validate_vm_record(candidate["devices"], record, previous)
+        drives = stage_virtual_drives(connection, account_id, candidate, record,
+                                      virtual_drives, section, virtual=_is_vm(record))
         guest_ids = {device["id"] for device in candidate["devices"]
                      if device["id"] != device_id and device.get("virtualHostId") == device_id}
         candidate["devices"] = [record if device["id"] == device_id else device
@@ -429,6 +434,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                         "ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json",
                         (ip, json.dumps(allocations[ip], ensure_ascii=False, allow_nan=False)),
                     )
+        if drives is not None:
+            changes.append(persist_virtual_drives(connection, record, drives))
         if previous != record:
             fields = [key for key in dict.fromkeys((*previous, *record))
                       if key != "id" and previous.get(key) != record.get(key)]
@@ -472,7 +479,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         raise
 
 
-def create_device_in_transaction(connection, account_id, record, *, address_review=None, networking=None):
+def create_device_in_transaction(connection, account_id, record, *, address_review=None, networking=None, virtual_drives=None):
     """Save the normal Device, allocation and audit within the caller’s transaction."""
     if not connection.in_transaction:
         raise RuntimeError("Device creation requires an active transaction")
@@ -515,6 +522,8 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
         if address_review is not None:
             raise ValueError('Review each address through its network interface')
         record = advanced[0]
+    drives = stage_virtual_drives(connection, account_id, candidate, record,
+                                  virtual_drives, 'Devices', virtual=_is_vm(record))
     candidate["devices"].append(record)
     new_ip = record.get("primaryIp")
     if advanced is None and new_ip and not is_basic_address(record):
@@ -558,15 +567,18 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if advanced is not None:
         _, old_network, new_network, address_changes = advanced
         changes.extend(persist_advanced_network(connection, candidate, record, old_network, new_network, address_changes))
+    if drives is not None:
+        changes.append(persist_virtual_drives(connection, record, drives))
     append_network_events(connection, account_id, changes)
     return 0
 
 
-def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None):
+def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None):
     """Create a normal Device and commit all of its related changes together."""
     connection.execute("BEGIN IMMEDIATE")
     try:
-        revision = create_device_in_transaction(connection, account_id, record, address_review=address_review, networking=networking)
+        revision = create_device_in_transaction(connection, account_id, record, address_review=address_review, networking=networking,
+                                                virtual_drives=virtual_drives)
         if supplier is not UNCHANGED_SUPPLIER:
             values = device_supplier_values(connection, supplier)
             write_device_supplier(connection, account_id, record["id"], record["name"], *values)

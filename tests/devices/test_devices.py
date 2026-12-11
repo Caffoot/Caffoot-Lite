@@ -7,6 +7,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.batch1_storage import active_records
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_catalogue import change_device_catalogue
@@ -271,6 +272,56 @@ class DeviceTests(unittest.TestCase):
             saved = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
             self.assertEqual(saved['mountType'], mount)
             self.assertEqual(saved['notes'], 'Edited notes')
+
+    def test_virtual_drive_capacity_history_duplication_and_atomicity(self):
+        self.device('host', type='Server - Physical',
+                    typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM'))
+        guest = self.device('guest', type='Router', isVirtual=True, virtualHostId='host',
+                            virtualPlatform='KVM', mountType='Not Applicable', status='Powered Off',
+                            typeDetails=dict(vmDiskGb='0130', vmNicCount=2, vmVcpu=1, vmRamGb=4))
+        revision = self.reserve('guest')
+        drive_id = 'new-' + uuid4().hex
+        second_id = 'new-' + uuid4().hex
+        rows = [dict(id=drive_id, name='System', capacity=1.5, unit='TB'),
+                dict(id=second_id, purpose='Scratch')]
+        for bad in (dict(rows[0], capacity=True), dict(rows[0], capacity=float('inf')),
+                    dict(rows[0], capacity=0), dict(rows[0], unit='PB'), dict(rows[0], id='forged')):
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'guest', revision, guest, virtual_drives=[bad])
+        self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+                              'guest', revision, guest, 'IPAM', virtual_drives=rows)
+        record = dict(guest, typeDetails=dict(vmNicCount=2, vmVcpu=1, vmRamGb=4))
+        save_reserved_device(self.database, self.owner, 'guest', revision, record, virtual_drives=rows)
+        snapshot = reconstruct_inventory(self.database)
+        original = active_records(snapshot, 'devices')['guest']['typeDetails']['virtualDrives']
+        self.assertEqual([(item.get('capacity'), item.get('unit')) for item in original], [(1.5, 'TB'), (None, None)])
+        saved = next(item for item in snapshot['devices'] if item['id'] == 'guest')
+        self.assertEqual(saved['typeDetails']['vmDiskGb'], '0130')
+        self.assertEqual(saved['virtualHostId'], 'host')
+        self.assertEqual(saved['typeDetails']['vmNicCount'], 2)
+        with sqlite3.connect(':memory:') as restored:
+            self.database.backup(restored)
+            initialise_database(restored)
+            self.assertEqual(reconstruct_inventory(restored).batch1, snapshot.batch1)
+        self.assertTrue(any('Virtual Drives' in row[0] for row in
+                            self.database.execute('SELECT record_json FROM inventory_change_history')))
+        duplicate = dict(saved, id='copy', name='Copy')
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner, duplicate, virtual_drives=original)
+        create_device(self.database, self.owner, duplicate,
+                      virtual_drives=[dict(row, id='new-' + uuid4().hex) for row in original])
+        copies = active_records(reconstruct_inventory(self.database), 'devices')
+        self.assertEqual(copies['guest']['typeDetails']['virtualDrives'], original)
+        self.assertNotEqual(copies['copy']['typeDetails']['virtualDrives'][0]['id'], original[0]['id'])
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                              dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Desktop'),
+                              virtual_drives=rows)
+        revision = self.reserve('guest')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'guest', revision - 1, saved, virtual_drives=[])
+        save_reserved_device(self.database, self.owner, 'guest', revision, saved, virtual_drives=[])
+        cleared = reconstruct_inventory(self.database)
+        self.assertNotIn('guest', active_records(cleared, 'devices'))
+        self.assertEqual(next(d for d in cleared['devices'] if d['id']=='guest')['typeDetails']['vmDiskGb'], '0130')
 
     def test_host_guest_relationships(self):
         host = self.device('host', type='Server - Physical',

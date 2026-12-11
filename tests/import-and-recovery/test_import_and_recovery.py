@@ -16,6 +16,7 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_pa
 from backend.device_assignments import assign_devices
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
+from backend.batch1_storage import active_records
 from backend.http_security import session_cookie
 from backend.import_drafts import ImportDrafts
 from backend.import_review import prepare_published_export_review
@@ -83,6 +84,22 @@ class ImportAndRecoveryTests(unittest.TestCase):
                 initialise_database(restored)
                 self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
                 self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(restored)['devices']], expected)
+
+    def test_import_colliding_batch1_names_remains_historical(self):
+        self.backup['devices'][0].update(networkInterfaces=[{'id':'looks-valid','name':'Legacy'}],
+            wanConnections='Historical text', typeDetails={'virtualDrives':[{'id':'disk','capacity':20,'unit':'GB'}]})
+        self.backup['subnets'] = [dict(id='legacy', name='Legacy', cidr='192.0.2.0/24',
+            gateway='192.0.2.1', dhcpServers='Historical text', dnsServers=[{'address':'192.0.2.53'}])]
+        self.backup['ipAllocations'] = {'192.0.2.20': dict(status='Reserved', honeypot=True)}
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        saved = reconstruct_inventory(self.database)
+        self.assertEqual(saved['devices'], self.backup['devices'])
+        self.assertEqual(saved['subnets'], self.backup['subnets'])
+        self.assertTrue(saved['ipAllocations']['192.0.2.20']['honeypot'])
+        for collection in ('devices','subnets','ipAllocations'):
+            self.assertEqual(active_records(saved,collection), {})
 
     def test_historical_placement_and_tablet_hardware_import_and_sqlite_restore(self):
         rack = dict(id='historical-rack', name='Historical Rack', location='Office', heightU=12)
