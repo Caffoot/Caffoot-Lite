@@ -46,9 +46,11 @@ Use separate stock items for materially different recorded specifications. Five 
 
 Shared fields must describe every unit represented by the item. Do not put an employee name, unique computer name, serial number, IP address or rack position into a shared specification. Unknown optional values can remain blank. When entering a capacity, use a positive number with its correct unit; do not enter zero as a substitute for unknown.
 
-![Receive Stock with Mouse, Individually Tracked, fictional serial and asset tag, quantity one and receipt checks.](../v2.2/screenshots/batch-7c/receive-individual.png)
+![Receive Stock draft for one individually tracked mouse, with fictional serial number and asset tag, both receipt checks selected and one unit ready to issue.](screenshots/stock-intake/receive-individual-light.png)
 
-*A separate individually tracked demonstration mouse is an unsaved one-unit receipt. It is additional to the journey’s two quantity-based mice.*
+*This one-unit receipt is a draft. The Receipt Summary shows the proposed change, not saved stock.*
+
+<!-- Screenshot provenance: application revision 4558fe870d6f7fc03815a08b72a09b2c58a2e2ff, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 1650 desktop Light Mode viewport, 11 December 2026. -->
 
 ## Receive Or Register A Workstation PC
 
