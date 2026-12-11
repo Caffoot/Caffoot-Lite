@@ -100,7 +100,7 @@ Existing accounts with reserved usernames keep their usernames and can still sig
 1. Open **Staff → Staff Members** and enter the username in **Find A Staff Member**.
 2. Select **View Details** and check **Caffoot Login** for the username, account status, authenticator state and assigned roles.
 3. Select **Manage Permissions** below **Assigned Roles**. The dialogue is wider on desktop and adapts to smaller screens. Its heading, account badges, **Close**, tabs and footer stay visible; only the selected tab content scrolls.
-4. Choose a tab using the mouse or keyboard. Arrow keys, Home and End move between tabs; Tab reaches the selected tab's controls. On narrow screens, the tab row can scroll sideways.
+4. Choose a tab using the mouse or keyboard. Arrow keys, Home and End move between tabs; Tab reaches the selected tab's controls. On narrow screens, tabs wrap onto another row when needed so every tab remains visible.
 5. Select **Save Personal Details & Close Window** from any tab to save changed Personal Details and close after success. **Close** or Escape offers **Keep Editing** or **Discard Changes** when those details changed. Role, permission and account operations still save independently.
 
 | Tab | What To Review Or Change |
