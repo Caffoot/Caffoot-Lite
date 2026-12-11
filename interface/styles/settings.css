@@ -196,3 +196,9 @@
   .settings-badge-heading>.heading-fill{grid-column:2;min-width:0}
   .settings-badge-heading>.mini-tag{grid-column:2;justify-self:start;margin-left:0;white-space:normal;max-width:100%}
 }
+
+#safety-status[data-safety-state="Passed"]{background:#d8f3e2;color:#225c38}
+#safety-status:is([data-safety-state="Action Required"],[data-safety-state="Failed"]){background:#fce8e5;color:#912d28}
+#safety-status:is([data-safety-state="Ready To Check"],[data-safety-state="Unavailable"],[data-safety-state="Checking…"]){background:#e8edf3;color:#394e64}
+.safety-result:not(:empty){margin-top:12px;line-height:1.6;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.safety-result ol{list-style:decimal;padding-left:22px;margin:8px 0}

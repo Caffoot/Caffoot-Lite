@@ -60,7 +60,7 @@ async function checkSettings(session) {
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
     for(const width of [390,1440]){
       await page.setViewportSize({width,height:950});
-      for(const [tab,title] of [['data','Database Backup Guide'],['email','Outgoing Email Settings'],['maintenance','Inventory Safety Check']]){
+      for(const [tab,title] of [['data','Back Up Your Docker Data'],['email','Outgoing Email Settings'],['maintenance','Inventory Safety Check']]){
         await page.locator('button[role="tab"][data-action="select-settings-tab"][data-tab="'+tab+'"]').click();
         const card=page.locator('.settings-badge-heading').filter({has:page.getByRole('heading',{name:title,exact:true})});
         await card.waitFor({state:'visible'});
@@ -76,6 +76,28 @@ async function checkSettings(session) {
     }
   }
   await page.evaluate(()=>caffootSetTheme('light'));
+  await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
+  const safetyStatus=page.locator('#safety-status'),safetyResult=page.locator('#safety-result');
+  const safetyButton=page.locator('[data-action="check-inventory-safety"]');
+  assert.equal(await safetyStatus.innerText(),'Ready To Check');
+  let safetyDialogs=0;
+  const unexpectedDialog=async dialog=>{safetyDialogs++;await dialog.dismiss();};
+  page.on('dialog',unexpectedDialog);
+  await safetyButton.click();
+  await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Passed');
+  assert.match(await safetyResult.innerText(),/IPAM records checked/);
+  await page.locator('[data-action="select-settings-tab"][data-tab="data"]').click();
+  await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
+  assert.equal(await safetyStatus.innerText(),'Passed');
+  await page.route('**/api/inventory/state',route=>route.fulfill({status:503,json:{error:'Fictional storage failure'}}));
+  await safetyButton.click();
+  await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Failed');
+  assert.doesNotMatch(await safetyResult.innerText(),/records checked/);
+  await page.unroute('**/api/inventory/state');
+  await safetyButton.click();
+  await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Passed');
+  assert.equal(safetyDialogs,0);
+  page.off('dialog',unexpectedDialog);
   await checkNativeSettings(session);
   await page.locator('#support-categories-tab').click();
   await page.locator('[data-support-action="rename-category"]').first().click();

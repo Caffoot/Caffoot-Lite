@@ -9338,6 +9338,7 @@ function openIpModal(ip) {
           });
           const importButton=root.querySelector('[data-action="choose-legacy-inventory-file"]');
           if(importButton)importButton.disabled=!canImportLegacyInventory;
+          renderInventorySafetyResult();
           if(activeSettingsTab==='features')void optionalFeatureSettingsBridge?.hydrate(root);
           if(activeSettingsTab==='email-templates')void window.caffootEmailTemplates.hydrate(root);
           if(activeSettingsTab==='service-desk')void window.caffootServiceDesk.hydrateSettings(root);
@@ -9421,12 +9422,58 @@ function openIpModal(ip) {
             }
         }
 
+        let inventorySafetyResult = {status:'Ready To Check', message:'', findings:[]};
+        let inventorySafetyChecking = false;
+
+        function renderInventorySafetyResult() {
+            const status = document.getElementById('safety-status');
+            const output = document.getElementById('safety-result');
+            const button = document.querySelector('[data-action="check-inventory-safety"]');
+            if (!status || !output || !button) return;
+            const available = inventoryIntegrityRepairBridge &&
+                ['Devices','IPAM','Racks'].every(section => inventoryIntegrityRepairBridge.canViewSection(section));
+            if (!available) inventorySafetyResult = {status:'Unavailable',
+                message:'Access to Devices, IPAM and Racks is required for this whole-inventory check.', findings:[]};
+            else if (inventorySafetyResult.status === 'Unavailable' && !inventorySafetyChecking)
+                inventorySafetyResult = {status:'Ready To Check', message:'', findings:[]};
+            const result = inventorySafetyResult;
+            status.textContent = result.status;
+            status.dataset.safetyState = result.status;
+            button.disabled = inventorySafetyChecking || !available;
+            output.replaceChildren();
+            if (result.message) {
+                const message = document.createElement('p');
+                message.textContent = result.message;
+                output.append(message);
+            }
+            if (result.findings.length) {
+                const list = document.createElement('ol');
+                for (const finding of result.findings.slice(0,12)) {
+                    const item = document.createElement('li');
+                    item.textContent = finding;
+                    list.append(item);
+                }
+                output.append(list);
+                if (result.findings.length > 12) {
+                    const more = document.createElement('p');
+                    more.textContent = '…and ' + (result.findings.length - 12) + ' more issue(s).';
+                    output.append(more);
+                }
+            }
+        }
+
         async function checkInventorySafety() {
+            if (inventorySafetyChecking) return;
+            inventorySafetyChecking = true;
+            inventorySafetyResult = {status:'Checking…', message:'Checking the current inventory.', findings:[]};
+            renderInventorySafetyResult();
             try {
                 if (!inventoryIntegrityRepairBridge) throw new Error('Central inventory unavailable.');
                 await inventoryIntegrityRepairBridge.reload();
-                if (!['Devices','IPAM','Racks'].every(section => inventoryIntegrityRepairBridge.canViewSection(section)))
-                    throw new Error('Access to Devices, IPAM and Racks is required for this whole-inventory check.');
+                if (!['Devices','IPAM','Racks'].every(section => inventoryIntegrityRepairBridge.canViewSection(section))) {
+                    inventorySafetyResult = {status:'Unavailable', message:'Access to Devices, IPAM and Racks is required for this whole-inventory check.', findings:[]};
+                    return;
+                }
                 const issues = validateApplicationState();
                 const groups = appState.networkGroups;
                 if (!Array.isArray(groups)) {
@@ -9465,18 +9512,18 @@ function openIpModal(ip) {
                     }
                 }
                 if (issues.length) {
-                    window.alert('INVENTORY SAFETY CHECK — ACTION REQUIRED\n\n' +
-                        issues.slice(0, 12).map((issue, i) => (i + 1) + '. ' + issue).join('\n') +
-                        (issues.length > 12 ? '\n...and ' + (issues.length - 12) + ' more issue(s).' : '') +
-                        '\n\nReview the affected inventory records before making changes.');
+                    inventorySafetyResult = {status:'Action Required', message:issues.length + ' issue(s) found. Review the affected inventory records before making changes.', findings:issues};
                     return;
                 }
-                window.alert('INVENTORY SAFETY CHECK PASSED\n\n' +
+                inventorySafetyResult = {status:'Passed', message:
                     appState.devices.length + ' devices, ' + appState.racks.length + ' racks, ' +
                     appState.subnets.length + ' subnets and ' + Object.keys(appState.ipAllocations).length +
-                    ' IPAM records checked.\n\nCentral inventory loaded successfully.');
+                    ' IPAM records checked. Central inventory loaded successfully.', findings:[]};
             } catch(error) {
-                window.alert('INVENTORY SAFETY CHECK FAILED\n\n' + error.message);
+                inventorySafetyResult = {status:'Failed', message:error.message, findings:[]};
+            } finally {
+                inventorySafetyChecking = false;
+                renderInventorySafetyResult();
             }
         }
 

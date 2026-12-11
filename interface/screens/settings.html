@@ -32,7 +32,7 @@
 <div class="settings-grid">
 <div class="settings-stack">
 <div class="card card-padded">
-<div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Database Backup Guide</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
+<div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Back Up Your Docker Data</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
 <ol class="steps">
 <li><span class="step-index">01</span><div><strong>Locate Your Data Volume</strong><p>In Portainer, open the Caffoot Lite stack and check what is mounted at <code>/data</code>. A Compose volume may have a stack-name prefix. Do not assume the volume's name.</p></div></li>
@@ -50,7 +50,7 @@
 </div>
 <div class="settings-stack">
 <div class="card card-padded">
-<div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-upload"></use></svg></span><div><h3>Import Existing Inventory</h3><p class="sub">Migration from the standalone HTML v1.3.3 release.</p></div></div>
+<div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-upload"></use></svg></span><div><h3>Import Standalone Inventory</h3><p class="sub">Migration from the standalone HTML v1.3.3 release.</p></div></div>
 <div class="divider"></div>
 <p class="card-copy">Select a supported <strong>v1.3.3 JSON</strong> export. The existing validation, review, correction and explicit confirmation process runs before making any changes.</p>
 <div class="flowline"><span>Select File</span><span>›</span><span>Review</span><span>›</span><span>Confirm</span></div>
@@ -94,7 +94,7 @@
 <label class="setting-field">From Email Address <input placeholder="caffoot@example.com" name="fromEmail" maxlength="254" required type="email"/></label>
 </div>
 <div class="divider"></div>
-<div class="mini-section">Service Desk Notifications</div>
+<div class="mini-section">Service Desk Email Notifications</div>
 <div class="form-grid smtp-fields">
 <label class="setting-field full">IT Support Email Address <input placeholder="it-support@example.com" name="itSupportEmail" maxlength="254" type="email" aria-describedby="it-support-email-help"/></label>
 </div>
@@ -111,13 +111,13 @@
 <p class="muted-note">Send a test only after saving your settings. This action contacts the configured mail server; tests are rate-limited.</p>
 </div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Is Optional</h3><p class="sub">The application works without SMTP.</p></div></div><div class="divider"></div><p class="card-copy">Caffoot Lite can still manage inventory and Service Desk tickets when email is unavailable.</p></div>
-<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Capabilities</h3><p class="sub">Account recovery and security notices require verified email addresses.</p></div></div><div class="divider"></div><div class="future-item">Password Recovery <span>Verified Email Required</span></div><div class="future-item">Administrator Notifications <span>Verified Administrators</span></div><div class="future-item">Audit &amp; Report Delivery <span>Future</span></div><div class="future-item">Service Desk &amp; Tickets <span>Configured SMTP Required</span></div></div>
+<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Capabilities</h3><p class="sub">Account recovery and security notices require verified email addresses.</p></div></div><div class="divider"></div><div class="future-item">Password Recovery <span>Verified Email Required</span></div><div class="future-item">Administrator Notifications <span>Verified Administrators</span></div><div class="future-item">Audit &amp; Report Delivery <span>Future</span></div><div class="future-item">Service Desk Email Notifications <span>Configuration Of SMTP Is Required</span></div></div>
 </div>
 </div>
 </section>
 <section class="account-panel" data-section="maintenance" role="tabpanel">
 <div class="settings-grid settings-maintenance-grid">
-<div class="card card-padded"><div class="card-head settings-badge-heading"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory for inconsistent records.</p></div><span class="mini-tag" id="safety-status">Not Run</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button></div>
+<div class="card card-padded"><div class="card-head settings-badge-heading"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory for inconsistent records.</p></div><span class="mini-tag" id="safety-status">Ready To Check</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button><div id="safety-result" class="safety-result" role="status" aria-live="polite" aria-atomic="true"></div></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Maintenance Safeguards</h3><p class="sub">Administrator access and confirmations protect maintenance actions.</p></div></div><div class="divider"></div><p class="card-copy">Administrator permissions, confirmation steps and safety checks protect saved data.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing operational records and restoring default catalogues.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div><h3>Backups First</h3><p class="sub">Good backups make maintenance safer.</p></div></div><div class="divider"></div><button class="btn btn-outline full-button" data-action="select-settings-tab" data-tab="data" type="button">Review Backup Guidance</button></div>
