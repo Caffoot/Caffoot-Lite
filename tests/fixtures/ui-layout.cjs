@@ -61,10 +61,8 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     datePairs.set(text,trigger);
   }
 
-  // Diagnostics only: raw rectangles still determine the existing overlap
-  // failures. Ancestor client boxes help distinguish a real painted overlap
-  // from controls extending past a scrollport. This is not a visibility or
-  // hit-testing algorithm (e.g. transforms and positioned descendants).
+  // Ancestor client boxes provide diagnostic estimates, not a general
+  // painted-geometry algorithm. Boxless display:contents ancestors do not clip.
   function identity(element) {
     return {
       tag:element.localName,id:element.id,classes:[...element.classList],
@@ -85,6 +83,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     const clips = value => ['auto','scroll','hidden','clip'].includes(value);
     for (let parent=element.parentElement; parent; parent=parent.parentElement) {
       const css=getComputedStyle(parent);
+      if (css.display === 'contents') continue;
       const clipX=clips(css.overflowX),clipY=clips(css.overflowY);
       if (!clipX && !clipY) continue;
       const r=rect(parent);
@@ -99,6 +98,59 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     return {element:identity(element),position:getComputedStyle(element).position,
       raw,approximateClippedBounds:clipped.right>clipped.left&&clipped.bottom>clipped.top?clipped:null,
       clippingAncestors:ancestors};
+  }
+
+  // Only the approved Device editor's separate scrolling body and footer
+  // qualify for cross-region clipping. Keep raw overlap checks everywhere
+  // else, including within either region.
+  const body = shell.matches('.device-editor-dialog') ? shell.querySelector(':scope > .device-review-body') : null;
+  const footer = shell.matches('.device-editor-dialog') ? shell.querySelector(':scope > .device-review-footer') : null;
+  const scrollChecks = new Set();
+  const inside = (r,b) => r.left>=b.left-.5 && r.right<=b.right+.5 &&
+    r.top>=b.top-.5 && r.bottom<=b.bottom+.5;
+  const clientBox = element => {
+    const r=rect(element),left=r.left+element.clientLeft,top=r.top+element.clientTop;
+    return {left,top,right:left+element.clientWidth,bottom:top+element.clientHeight};
+  };
+  const viewport = {left:0,top:0,right:innerWidth,bottom:innerHeight};
+  const footerControls = footer ? [...footer.querySelectorAll('button')].filter(visible) : [];
+  let validRegions = false;
+  if (shell.matches('.device-editor-dialog')) {
+    validRegions = !!(body && footer && visible(body) && visible(footer) &&
+      shell.querySelectorAll(':scope > .device-review-body').length===1 &&
+      shell.querySelectorAll(':scope > .device-review-footer').length===1 &&
+      ['auto','scroll'].includes(getComputedStyle(body).overflowY) &&
+      rect(body).bottom<=rect(footer).top+.5 &&
+      inside(rect(body),box) && inside(rect(footer),box) && inside(rect(footer),viewport) &&
+      footerControls.length>=2 && footerControls.every(button=>inside(rect(button),rect(footer))));
+    if (!validRegions) fail('.device-review-body / .device-review-footer',
+      {body:body&&bounds(rect(body)),footer:footer&&bounds(rect(footer))},
+      'separate scrollable Device body and fully contained footer');
+  }
+  function inFlow(node, region) {
+    for (let el=node; el && el!==region; el=el.parentElement) {
+      const css=getComputedStyle(el);
+      if (!['static','relative'].includes(css.position) || css.transform!=='none') return false;
+    }
+    return true;
+  }
+  function clippedDevicePair(a,b) {
+    if (!validRegions) return false;
+    const field=body.contains(a)&&footer.contains(b)?a:body.contains(b)&&footer.contains(a)?b:null;
+    const action=field===a?b:a;
+    if (!field || !footerControls.includes(action) || !inFlow(field,body) || !inFlow(action,footer)) return false;
+    const r=rect(field), port=clientBox(body), f=rect(action);
+    // Require separation at the actual vertical clipping boundary, not just
+    // an arbitrary ancestor with overflow hidden.
+    if (Math.min(r.bottom,port.bottom,f.bottom)-Math.max(r.top,port.top,f.top)>.5) return false;
+    scrollChecks.add(field);
+    return true;
+  }
+  function fullyReachable(node) {
+    const r=rect(node), clipped=overlapDiagnostics(node).approximateClippedBounds;
+    if (!clipped || !inside(r,clipped)) return false;
+    const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+    return !!hit && (hit===node || node.contains(hit));
   }
 
   function luminance(rgb) {
@@ -155,7 +207,8 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
           if (datePairs.get(node) === other || datePairs.get(other) === node) continue;
           const o = rect(other);
           if (Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top) > .5 &&
-              Math.min(r.right,o.right)-Math.max(r.left,o.left) > .5)
+              Math.min(r.right,o.right)-Math.max(r.left,o.left) > .5 &&
+              !clippedDevicePair(node,other))
             fail(name,other.id || other.tagName,'no overlap',{
               current:overlapDiagnostics(node),previous:overlapDiagnostics(other),
               rawIntersection:{left:Math.max(r.left,o.left),top:Math.max(r.top,o.top),
@@ -181,6 +234,29 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       }
       if (rule.text && node.innerText.trim() !== rule.text) fail(name,node.innerText.trim(),rule.text);
       if (rule.contrast) contrast(node,name,rule.contrast === 'border');
+    }
+  }
+  if (validRegions) {
+    const originalTop=body.scrollTop, originalLeft=body.scrollLeft;
+    const footerBefore=footerControls.map(button=>bounds(rect(button)));
+    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    try {
+      for (const field of scrollChecks) {
+        const r=rect(field),port=clientBox(body);
+        body.scrollTo({top:body.scrollTop+(r.top+r.bottom-port.top-port.bottom)/2,
+          left:originalLeft,behavior:'instant'});
+        await settle();
+        const footerStillReachable=footerControls.every((button,index)=>{
+          const now=bounds(rect(button)),before=footerBefore[index];
+          return fullyReachable(button) && Object.keys(before).every(key=>Math.abs(now[key]-before[key])<=.5);
+        });
+        if (!fullyReachable(field) || !inside(rect(field),clientBox(body)) || !footerStillReachable)
+          fail(field.id||field.tagName,overlapDiagnostics(field),
+            'scrollable Device field fully reachable with unchanged reachable footer');
+      }
+    } finally {
+      body.scrollTo({top:originalTop,left:originalLeft,behavior:'instant'});
+      await settle();
     }
   }
   return {failures, manual, geometry:[box.x,box.y,box.width,box.height]};
