@@ -8,8 +8,8 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const failures = [], manual = [];
   const context = {id, source, role, width, theme};
-  function fail(selector, actual, expected) {
-    failures.push({...context, selector, actual, expected});
+  function fail(selector, actual, expected, diagnostics) {
+    failures.push({...context, selector, actual, expected, ...(diagnostics ? {diagnostics} : {})});
   }
   const rect = element => element.getBoundingClientRect();
   function visible(element) {
@@ -59,6 +59,46 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       continue;
     }
     datePairs.set(text,trigger);
+  }
+
+  // Diagnostics only: raw rectangles still determine the existing overlap
+  // failures. Ancestor client boxes help distinguish a real painted overlap
+  // from controls extending past a scrollport. This is not a visibility or
+  // hit-testing algorithm (e.g. transforms and positioned descendants).
+  function identity(element) {
+    return {
+      tag:element.localName,id:element.id,classes:[...element.classList],
+      type:element.getAttribute('type'),role:element.getAttribute('role'),
+      action:element.getAttribute('data-action'),kind:element.getAttribute('data-kind'),
+      label:element.getAttribute('aria-label'),
+      buttonText:element.matches('button') ? element.innerText.trim() : undefined
+    };
+  }
+  function bounds(r) {
+    return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};
+  }
+  function overlapDiagnostics(element) {
+    const raw = bounds(rect(element));
+    const clipped = {left:Math.max(0,raw.left),top:Math.max(0,raw.top),
+      right:Math.min(innerWidth,raw.right),bottom:Math.min(innerHeight,raw.bottom)};
+    const ancestors = [];
+    const clips = value => ['auto','scroll','hidden','clip'].includes(value);
+    for (let parent=element.parentElement; parent; parent=parent.parentElement) {
+      const css=getComputedStyle(parent);
+      const clipX=clips(css.overflowX),clipY=clips(css.overflowY);
+      if (!clipX && !clipY) continue;
+      const r=rect(parent);
+      const left=r.left+parent.clientLeft,top=r.top+parent.clientTop;
+      const client={left,top,right:left+parent.clientWidth,bottom:top+parent.clientHeight};
+      ancestors.push({element:identity(parent),overflowX:css.overflowX,overflowY:css.overflowY,
+        position:css.position,raw:bounds(r),client,scrollLeft:parent.scrollLeft,scrollTop:parent.scrollTop,
+        scrollWidth:parent.scrollWidth,scrollHeight:parent.scrollHeight});
+      if (clipX) {clipped.left=Math.max(clipped.left,client.left);clipped.right=Math.min(clipped.right,client.right);}
+      if (clipY) {clipped.top=Math.max(clipped.top,client.top);clipped.bottom=Math.min(clipped.bottom,client.bottom);}
+    }
+    return {element:identity(element),position:getComputedStyle(element).position,
+      raw,approximateClippedBounds:clipped.right>clipped.left&&clipped.bottom>clipped.top?clipped:null,
+      clippingAncestors:ancestors};
   }
 
   function luminance(rgb) {
@@ -116,7 +156,11 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
           const o = rect(other);
           if (Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top) > .5 &&
               Math.min(r.right,o.right)-Math.max(r.left,o.left) > .5)
-            fail(name,other.id || other.tagName,'no overlap');
+            fail(name,other.id || other.tagName,'no overlap',{
+              current:overlapDiagnostics(node),previous:overlapDiagnostics(other),
+              rawIntersection:{left:Math.max(r.left,o.left),top:Math.max(r.top,o.top),
+                right:Math.min(r.right,o.right),bottom:Math.min(r.bottom,o.bottom)}
+            });
         }
       }
       if (rule.readable && (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth))
