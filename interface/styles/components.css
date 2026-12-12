@@ -353,6 +353,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .device-editor-dialog [hidden]{display:none!important}
 .device-editor-dialog>.device-editor-feedback{flex:none;margin:0 24px 12px;max-height:25dvh;overflow:auto}
 .device-editor-feedback{overflow-wrap:anywhere}
+#modal-content .catalog-modal #software-custom-error{color:var(--theme-danger-text,#892020)}
 #modal-content .device-editor-field-error{display:block;color:var(--theme-danger-text,#892020);font-size:12px;font-weight:650;line-height:1.5}
 .device-editor-dialog #racked-options .device-editor-field-error{grid-column:1/-1}
 #modal-content .rack-field-error{display:block;color:var(--theme-danger-text,#892020);font-size:12px;line-height:1.5;font-weight:650}

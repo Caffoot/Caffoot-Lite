@@ -6,7 +6,7 @@ const tree = parse(source, {ecmaVersion:'latest', sourceType:'module', locations
 const strings = [];
 const builders = new Set(['chartBox','card','field','button','badge','stockCard','stockField',
   'stockSelect','stockButton','staffField','sharedStaffField','departmentCard','dashboardCard',
-  'renderCatalogueButton','deviceStorageField','serviceField','editorButton']);
+  'renderCatalogueButton','deviceStorageField','serviceField','editorButton','openCatalogueModal']);
 function record(node, kind, text) {
   strings.push({kind, line:node.loc.start.line, text});
 }

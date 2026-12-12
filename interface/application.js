@@ -2880,7 +2880,7 @@ function hierarchyValidateTypes(subnets) {
             const assigned=appState.devices.filter(d=>[original,String(pref.label||original)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase()));
             const fields=renderInterfaceTemplate("device-management/fields-4",[escapeHtml(pref.label||original),pref.hidden?'checked':'',assigned.length?'disabled':'',assigned.length?renderInterfaceTemplate("device-management/fields-3",[assigned.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ')]):'']);
             const actions=renderInterfaceTemplate("device-management/actions-2",[escapeHtml(original)]);
-            openCatalogueModal('Manage Built-in Manufacturer',
+            openCatalogueModal('Manage Built-In Manufacturer',
               `Original: ${original}. Existing devices and historical backups remain unchanged.`,
               fields,actions,'Built-in manufacturer suggestions have editable display and visibility preferences. Original identities and saved devices are retained.');
         }
@@ -3057,7 +3057,7 @@ function hierarchyValidateTypes(subnets) {
             const users=appState.devices.filter(d=>d.type===type&&[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label||maker)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase())&&[model,String(getHardwareSeedPreferences()['model:'+key]?.label||model)].some(name=>String(d.model||'').trim().toLowerCase()===name.trim().toLowerCase()));
             const fields=renderInterfaceTemplate("device-management/fields-8",[escapeHtml(pref.label||model),pref.hidden?'checked':'',users.length?'disabled':'',users.length?renderInterfaceTemplate("device-management/fields-7",[users.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ')]):'']);
             const actions=renderInterfaceTemplate("device-management/actions-4",[escapeHtml(key)]);
-            openCatalogueModal('Manage Built-in Model',
+            openCatalogueModal('Manage Built-In Model',
               `Original: ${maker} · ${model} · ${publicDeviceTypeName(type)}. Existing device records will not be renamed.`,
               fields,actions,'Built-in models may be renamed or hidden as suggestions. Existing devices and backups are retained.');
         }

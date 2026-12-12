@@ -27,6 +27,14 @@ class WordingTests(unittest.TestCase):
         self.assertIn('SQLite', audit.errors[1])
         self.assertIn('IPAM', audit.errors[-1])
 
+    def test_catalogue_heading_not_description(self):
+        audit = Wording('catalogue')
+        audit.javascript("""openCatalogueModal(edit ? 'Manage Built-in Model' : 'Add Model',
+            'Description is supporting prose.', fields, actions);""")
+        self.assertEqual(audit.checked, 2)
+        self.assertEqual(len(audit.errors), 1)
+        self.assertIn('Manage Built-In Model', audit.errors[0])
+
     def test_fragment_boundaries_and_slot_sources(self):
         audit = Wording('fragments')
         audit.templates('<label>Account<input class="<!-- /interface-template -->\n'
