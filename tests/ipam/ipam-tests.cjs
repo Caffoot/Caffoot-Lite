@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 async function checkNativeIpam({page}) {
   await page.evaluate(() => {switchTab('ipam'); openSubnetModal();});
@@ -69,6 +70,35 @@ async function checkAllocationColours(page, subnetId) {
 }
 
 async function checkIpam(session) {
+  const select=id=>id+', '+id+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+  const field={count:1,size:{height:42}};
+  const fixture=(required,title,action,cancel,extra,measured=false)=>({
+    root:'#modal-content.ipam-modal',required,role:'IPAM editor',
+    source:'interface/screens/ipam.html:376-449,488-515; interface/styles/components.css:427-436,727-740',
+    ...(measured?{cap:580,gutter:18}:{}),
+    rules:width=>({
+      '.ipam-modal-head h2':{count:1,text:title,...(measured?{css:{fontSize:'20px',fontWeight:'700'}}:{})},
+      '.ipam-modal-actions button[type="submit"]':{count:1,text:action,...(width<=700?{min:{height:44}}:{})},
+      ['.ipam-modal-actions button[data-action="'+cancel+'"]']:{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+      ...extra
+    })
+  });
+  const subnetForm='form[data-form-action="subnet"]';
+  const layout=layoutSuite({
+    'ipam-add-subnet':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
+      '#sub-name':field,'#sub-cidr':field,[select('#sub-purpose')]:field,
+      [select('#sub-gateway-state')]:field,'#sub-kind':{count:0},
+      '#sub-dhcp-from':{count:0},'#sub-dhcp-to':{count:0}
+    },true),
+    'ipam-subnet-custom-dhcp':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
+      '#sub-name':{count:1},'#sub-gw':{count:1},'#sub-dhcp-from':{count:1},'#sub-dhcp-to':{count:1}
+    }),
+    'ipam-multiple-subnets':fixture('#subnet-batch-generator','Add Multiple Subnets','Preview Subnets','close-modal',{
+      '#subnet-batch-start':field,[select('#subnet-batch-prefix')]:field,
+      '#subnet-batch-count':field,[select('#subnet-batch-convention')]:field,
+      [select('#subnet-batch-spacing')]:field
+    },true)
+  });
   const {page, context, address, python, tmp} = session;
   console.log('IPAM: Overview and native subnet controls');
   await page.evaluate(() => {switchTab('ipam');activeIpamTab='overview';renderContent();});
@@ -85,6 +115,8 @@ async function checkIpam(session) {
   console.log('IPAM: Create subnet and review pool');
   const before = await state(page);
   await page.evaluate(() => openSubnetModal());
+  await page.locator('#sub-cidr').waitFor();
+  await layout.measure(page,'ipam-add-subnet');
   await page.locator('#sub-cidr').fill('10.80.0.0/24');
   await page.locator('#sub-cidr').dispatchEvent('change');
   await page.locator('#sub-name').fill('Fictional LAN');
@@ -97,6 +129,7 @@ async function checkIpam(session) {
   await page.locator('#sub-dhcp-from').fill('10.80.0.100');
   await page.locator('#sub-dhcp-to').fill('10.80.0.200');
   assert.match(await page.locator('#sub-dhcp-hint').innerText(), /101/);
+  await layout.measure(page,'ipam-subnet-custom-dhcp');
   await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
   const saved = await persisted(page, inventory => inventory.subnets.some(item => item.name === 'Fictional LAN'), 'Subnet creation');
   const subnet = saved.subnets.find(item => item.name === 'Fictional LAN');
@@ -184,6 +217,8 @@ async function checkIpam(session) {
   // Multiple-subnet preview creates neither networks nor VLANs until all rows are valid.
   const beforeBatch = await state(page);
   await page.evaluate(() => openMultipleSubnets());
+  await page.locator('#subnet-batch-generator').waitFor();
+  await layout.measure(page,'ipam-multiple-subnets');
   await page.locator('#subnet-batch-start').fill('10.81.0.0');
   await page.locator('#subnet-batch-count').fill('2');
   await page.locator('#subnet-batch-convention').selectOption('First usable IP');
@@ -286,6 +321,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.match(await legacyCard.innerText(), /Unknown/);
   assert.equal(await legacyCard.getAttribute('class'), 'ipam-address-card ');
   assert.equal((await state(page)).ipAllocations['10.80.0.4'].notes, 'Keep this note');
+  layout.finish();
   console.log('IPAM: all subnet and address checks passed.');
 }
 
