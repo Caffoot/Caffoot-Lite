@@ -30,6 +30,37 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   if (width <= 700 && gutter != null && (Math.abs(box.left-gutter) > .5 || Math.abs(innerWidth-box.right-gutter) > .5))
     fail(root, [box.left, innerWidth-box.right], 'side gutters ' + gutter);
 
+  // UK date inputs intentionally include a calendar button in the padded
+  // right-hand portion of the text input. Recognise only the real component
+  // structure; require its parts and validate the reserved space before
+  // treating those two particular elements as a composite control.
+  const datePairs = new Map();
+  for (const [index,wrap] of [...shell.querySelectorAll('.caffoot-uk-date-wrap')].filter(visible).entries()) {
+    const name = '.caffoot-uk-date-wrap[' + index + ']';
+    const sources = [...wrap.querySelectorAll(':scope > input[type="date"].caffoot-uk-date-source[data-caffoot-uk-date="true"]')];
+    const texts = [...wrap.querySelectorAll(':scope > input[type="text"].caffoot-uk-date-text')];
+    const triggers = [...wrap.querySelectorAll(':scope > button[type="button"].caffoot-uk-date-trigger')];
+    if (sources.length !== 1 || texts.length !== 1 || triggers.length !== 1 ||
+        sources.some(visible) || !texts.every(visible) || !triggers.every(visible)) {
+      fail(name, {sources:sources.length, visibleSources:sources.filter(visible).length,
+        texts:texts.length, visibleTexts:texts.filter(visible).length,
+        triggers:triggers.length, visibleTriggers:triggers.filter(visible).length},
+        'one hidden ISO source, one visible date text input and one visible calendar trigger');
+      continue;
+    }
+    const [text] = texts, [trigger] = triggers;
+    const t = rect(text), b = rect(trigger), css = getComputedStyle(text);
+    const reserved = t.right - parseFloat(css.borderRightWidth) - parseFloat(css.paddingRight);
+    if (b.left < reserved-.5 || b.right > t.right+.5 ||
+        b.top < t.top-.5 || b.bottom > t.bottom+.5) {
+      fail(name, {trigger:[b.left,b.top,b.right,b.bottom],
+        reserved:[reserved,t.top,t.right,t.bottom],paddingRight:css.paddingRight},
+        'calendar trigger inside reserved date input padding');
+      continue;
+    }
+    datePairs.set(text,trigger);
+  }
+
   function luminance(rgb) {
     return rgb.map(c => c/255).map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4)
       .reduce((sum,c,i) => sum + c * [.2126,.7152,.0722][i], 0);
@@ -81,6 +112,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       if (rule.control || rule.distinct) {
         for (const other of nodes.slice(0,index)) {
           if (other.contains(node) || node.contains(other)) continue;
+          if (datePairs.get(node) === other || datePairs.get(other) === node) continue;
           const o = rect(other);
           if (Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top) > .5 &&
               Math.min(r.right,o.right)-Math.max(r.left,o.left) > .5)
