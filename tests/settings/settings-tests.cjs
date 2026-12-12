@@ -2,13 +2,22 @@
 const assert = require('node:assert/strict');
 const {run, state} = require('../fixtures/browser-session.cjs');
 
-async function checkNativeSettings({page}) {
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const one={count:1};
+const action={count:1,reachable:true,title:true};
+const feedbackRule={count:1,contrast:true};
+function panel(root,required,rules={}) {
+  return {root,required,role:'administrator',source:'interface/screens/settings.html',rules:()=>rules};
+}
+
+async function checkNativeSettings({page},layout) {
   await page.evaluate(() => switchTab('settings'));
   await page.locator('[data-action="select-settings-tab"][data-tab="email"]').click();
   const form = page.locator('#smtp-settings-form');
   await form.locator('[name="security"]:enabled').waitFor();
   await form.locator('[name="security"]').selectOption('none');
   assert.ok(await page.locator('#smtp-insecure-warning').isVisible());
+  await layout?.measure(page,'smtp-insecure');
   await form.locator('[name="security"]').selectOption('starttls');
   assert.ok(await page.locator('#smtp-insecure-warning').isHidden());
   const authenticate = form.locator('#smtp-auth');
@@ -17,6 +26,7 @@ async function checkNativeSettings({page}) {
   await toggle.locator('.toggle-slider').click();
   assert.ok(!await authenticate.isChecked());
   assert.ok(await form.locator('[name="password"]').isDisabled());
+  await layout?.measure(page,'smtp-no-auth');
   await toggle.locator('.toggle-slider').click();
   assert.ok(await authenticate.isChecked());
   assert.ok(await form.locator('[name="password"]').isEnabled());
@@ -28,6 +38,7 @@ async function checkNativeSettings({page}) {
   assert.equal(await host.inputValue(), 'unsaved.example.test');
   await host.fill(savedHost);
   await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+  await layout?.measure(page,'hours');
   await page.locator('#support-dates-tab').click();
   assert.equal(await page.locator('#support-dates-tab').getAttribute('aria-selected'), 'true');
   assert.ok(await page.locator('#main-content footer.footer').isVisible());
@@ -38,10 +49,12 @@ async function checkNativeSettings({page}) {
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');
   await dateText.waitFor();
+  await layout?.measure(page,'dates');
   await dateText.fill('29/02/2024');
   await dateText.press('Tab');
   assert.equal(await excluded.locator('input[type="date"]').inputValue(), '2024-02-29');
   await excluded.locator('.caffoot-uk-date-trigger').click();
+  await layout?.measure(page,'calendar');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   assert.equal(await dateText.inputValue(), '01/03/2024');
@@ -49,11 +62,57 @@ async function checkNativeSettings({page}) {
   await dateText.fill('31/02/2024');
   await dateText.press('Tab');
   assert.equal(await dateText.getAttribute('aria-invalid'), 'true');
+  await layout?.measure(page,'date-invalid');
   assert.equal(await excluded.locator('input[type="date"]').inputValue(), '');
 }
 
 async function checkSettings(session) {
   const {page} = session;
+  const smtpState=extra=>panel('#smtp-settings-form','[name="host"]',{
+    '[name="security"]':one,'[name="port"]':one,
+    '[type="submit"]':{text:'Save Email Settings'},'[type="button"]':{text:'Discard Changes'},...extra
+  });
+  const featureState=panel('#optional-feature-cards','[data-optional-feature="devices"]',{
+    '[data-feature-card]':{count:6},'[data-optional-feature][role="switch"]':{count:6,size:{width:40,height:23}},
+    '.feature-title':{count:6,title:true},'[data-feature-status]':{count:6,title:true}
+  });
+  const wording=extra=>panel('#email-template-pane','#rich-editor[contenteditable="true"]',{
+    '#email-subject':one,'#restore-default':action,'#save-draft':action,'#publish':action,...extra
+  });
+  const branding=extra=>panel('#email-branding-pane','#company-name',{
+    '#save-branding':action,'#choose-logo':action,'#brand-footer':one,...extra
+  });
+  const layout=layoutSuite({
+    smtp:smtpState({'.setting-field':{title:true,direct:true},
+      ...Object.fromEntries(['host','port','security','username','password','fromName','fromEmail','itSupportEmail']
+        .map(name=>['[name="'+name+'"]',{count:1,size:{height:42},css:{borderTopWidth:'1px'}}]))}),
+    'smtp-insecure':smtpState({'#smtp-insecure-warning [type="checkbox"]':one}),
+    'smtp-no-auth':smtpState({'[name="password"]:disabled':one}),
+    'smtp-invalid':smtpState({'[name="host"][aria-invalid="true"]':one,'.account-form-feedback':feedbackRule}),
+    'smtp-test':panel('#smtp-test-form','[name="recipient"]',{'[type="submit"]':{text:'Send Test Email'}}),
+    hours:panel('#support-working-hours-form','[data-support-day]',{
+      '[data-support-day]':{count:7},'[type="time"]':{count:14},'[type="submit"]':action}),
+    dates:panel('#support-add-date-form','.caffoot-uk-date-text',{
+      '.caffoot-uk-date-trigger':{reachable:true},'[name="reason"]':one,'[type="submit"]':action}),
+    calendar:panel('.caffoot-uk-date-picker[role="dialog"]','.caffoot-uk-date-day:focus',{
+      '.caffoot-uk-date-nav':{count:2,reachable:true},'.caffoot-uk-date-day[tabindex="0"]':{count:1,reachable:true}
+    }),
+    'date-invalid':panel('#support-add-date-form','.caffoot-uk-date-text[aria-invalid="true"]'),
+    'category-invalid':panel('#support-add-category-form','[name="name"][aria-invalid="true"]',{
+      '.account-form-feedback':feedbackRule,'[type="submit"]':action}),
+    'rename-category':panel('.service-desk-settings dialog[open]','[name="name"]',{'[data-support-cancel]':action}),
+    features:featureState,'features-rejected':featureState,
+    template:wording({'#publish:disabled':one}),
+    'template-error':wording({'#email-wording-validation':feedbackRule}),
+    draft:wording({'#publish:enabled':one}),
+    recipient:wording({'#test-email-address[aria-invalid="true"]':one,'#email-recipient-validation':feedbackRule}),
+    branding:branding({'#brand-primary':one,'#brand-accent':one}),
+    'logo-error':branding({'#email-branding-validation':feedbackRule,'#choose-logo[aria-invalid="true"]':one}),
+    appearance:panel('[role="group"][aria-label="Appearance preference"]','[data-theme="system"]',{
+      'button[data-theme]':{count:3,reachable:true}}),
+    help:panel('.account-panel[data-section="help"]','[data-action="toggle-account-help"][aria-expanded="true"]'),
+    about:panel('.account-panel[data-section="about"]','button',{button:{text:'Software Licences'}})
+  });
   await page.evaluate(() => switchTab('settings'));
   // The existing badge headings must remain readable without changing their titles.
   for(const theme of ['light','dark']){
@@ -129,12 +188,15 @@ async function checkSettings(session) {
   await page.locator('[data-action="select-settings-tab"][data-tab="email"]').click();
   const smtp=page.locator('#smtp-settings-form');
   await smtp.locator('[name="host"]:enabled').waitFor();
+  await layout.measure(page,'smtp-test');
+  await layout.measure(page,'smtp');
   const host=smtp.locator('[name="host"]'),sender=smtp.locator('[name="fromEmail"]');
   await host.clear();
   await sender.clear();
   const previousToast=await page.locator('#toast-message').textContent();
   await smtp.getByRole('button',{name:'Save Email Settings'}).click();
   await smtp.locator('.account-form-feedback').waitFor();
+  await layout.measure(page,'smtp-invalid');
   assert.ok(await host.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
   assert.equal(await smtp.locator('.account-form-feedback').count(),1);
   assert.notEqual(await sender.getAttribute('aria-invalid'),'true');
@@ -160,12 +222,13 @@ async function checkSettings(session) {
   assert.equal(await smtp.locator('.account-form-feedback').count(),0);
   await page.unroute('**/api/settings/email');
   await smtp.getByRole('button',{name:'Discard Changes'}).click();
-  await checkNativeSettings(session);
+  await checkNativeSettings(session,layout);
   await page.locator('#support-categories-tab').click();
   const categoryForm=page.locator('[data-support-form="add-category"]');
   const categoryName=categoryForm.locator('[name="name"]');
   await categoryForm.getByRole('button',{name:'Add Category'}).click();
   await categoryForm.locator('.account-form-feedback').waitFor();
+  await layout.measure(page,'category-invalid');
   assert.ok(await categoryName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
   await categoryName.fill('Fictional category');
   await page.route('**/api/settings/service-desk',route=>route.request().method()==='POST'
@@ -180,6 +243,7 @@ async function checkSettings(session) {
   await page.locator('[data-support-action="rename-category"]').first().click();
   const rename = page.locator('.service-desk-settings dialog [name="name"]');
   await rename.fill('Unsaved category name');
+  await layout.measure(page,'rename-category');
   await page.keyboard.press('Escape');
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await rename.inputValue(), 'Unsaved category name');
@@ -191,6 +255,7 @@ async function checkSettings(session) {
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   const devices = page.locator('[data-optional-feature="devices"]');
   await devices.waitFor();
+  await layout.measure(page,'features');
   page.once('dialog', dialog => dialog.dismiss());
   await devices.click();
   assert.ok(await devices.isChecked());
@@ -205,15 +270,18 @@ async function checkSettings(session) {
   await devices.click();
   assert.equal((await rejected).status(), 503);
   await page.locator('[data-optional-feature="devices"]:checked:enabled').waitFor();
+  await layout.measure(page,'features-rejected');
   assert.deepEqual(await state(page), before);
   await page.unroute('**/api/settings/features');
   await page.locator('[data-action="select-settings-tab"][data-tab="email-templates"]').click();
   await page.locator('#email-subject').waitFor();
+  await layout.measure(page,'template');
   assert.ok(await page.locator('#preview-email').isVisible());
   // Publishing is separate from editing and saving a draft; preview is not a save.
   const subject = page.locator('#email-subject');
   await subject.fill('{{fictional_unsupported_placeholder}}');
   await page.locator('#email-wording-validation').filter({hasText:'This template does not support one or more placeholders.'}).waitFor();
+  await layout.measure(page,'template-error');
   assert.equal(await subject.getAttribute('aria-invalid'),'true');
   await page.locator('#save-draft').click();
   await page.locator('#email-wording-validation').waitFor();
@@ -232,16 +300,19 @@ async function checkSettings(session) {
   await page.locator('#save-draft').click();
   await page.waitForFunction(() => document.getElementById('template-status').textContent === 'Saved Draft Ready');
   assert.ok(await page.locator('#publish').isEnabled());
+  await layout.measure(page,'draft');
   await page.locator('#publish').click();
   await page.waitForFunction(() => document.getElementById('editor-feedback').textContent.includes('Template published'));
   assert.ok(await page.locator('#publish').isDisabled());
   await page.locator('#send-test').click();
   await page.locator('#email-recipient-validation').waitFor();
+  await layout.measure(page,'recipient');
   assert.ok(await page.locator('#test-email-address').evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
   await page.locator('#test-email-address').fill('recipient@example.test');
   assert.equal(await page.locator('#email-recipient-validation').count(),0);
   await page.locator('#email-branding-tab').click();
   const company=page.locator('#company-name'),savedCompany=await company.inputValue();
+  await layout.measure(page,'branding');
   await company.clear();
   await page.locator('#save-branding').click();
   await page.locator('#email-branding-validation').filter({hasText:'Enter a Company Name of up to 80 characters.'}).waitFor();
@@ -250,6 +321,7 @@ async function checkSettings(session) {
   assert.equal(await page.locator('#email-branding-validation').count(),0);
   await page.locator('#logo-upload').setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
   await page.locator('#email-branding-validation').filter({hasText:'The selected logo is not a valid PNG or JPEG.'}).waitFor();
+  await layout.measure(page,'logo-error');
   assert.ok(await page.locator('#choose-logo').evaluate(button=>button===document.activeElement&&!button.disabled&&button.getAttribute('aria-invalid')==='true'));
   // Date fields keep ISO values for saving while displaying British calendar dates.
   const conversions = await page.evaluate(() => [
@@ -280,6 +352,7 @@ async function checkSettings(session) {
   assert.equal(await page.locator('.preview-entry, .accent-line, .personal-demo-note, .sample-note, .bigmetric, .grid-compact, .muted-bullet, .account-inline, .email-top, .email-grid, .cmd, .import-flow, .mini-step, .statusline, .foot-note, .field-title, .toggle-row, .swatch-main, .swatch-line').count(), 0);
   assert.equal(await page.locator('.identity, .version, .copy, .arrow, .notice, .caption').count(), 0);
   const appearance = page.getByRole('group', {name: 'Appearance preference', exact: true});
+  await layout.measure(page,'appearance');
   for (const theme of ['light', 'dark', 'system']) {
     assert.ok(await appearance.locator('button[data-theme="'+theme+'"]').isVisible());
   }
@@ -301,9 +374,16 @@ async function checkSettings(session) {
   const topics=help.locator('[data-action="toggle-account-help"]');
   const expected=['Getting Started','Import From v1.3.3','Devices, IPAM And Racks','Staff, Departments And My Equipment','Accounts, Roles And MFA','IT Assets And Equipment Custody','Suppliers And Equipment Lifecycle','Service Desk And Email','Audit Trail And Optional Features','Database Backup And Recovery','Appearance'];
   assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.firstChild.textContent.trim())),expected);
+  assert.equal(await topics.first().getAttribute('aria-expanded'),'true');
+  assert.equal(await topics.nth(2).getAttribute('aria-expanded'),'false');
   await topics.nth(2).focus();
   await page.keyboard.press('Enter');
   assert.ok(await help.getByText(/Use Devices Dashboard to review your inventory/).isVisible());
+  assert.equal(await topics.nth(2).getAttribute('aria-expanded'),'true');
+  await layout.measure(page,'help');
+  await topics.nth(2).press('Enter');
+  assert.equal(await topics.nth(2).getAttribute('aria-expanded'),'false');
+  await topics.nth(2).press('Enter');
   const links=await help.locator('a[href*="/blob/"]').evaluateAll(items=>items.map(link=>({href:link.href,target:link.target,rel:link.rel})));
   assert.ok(links.length>11);
   assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.2\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));
@@ -312,6 +392,8 @@ async function checkSettings(session) {
   assert.ok(await about.getByText('Free, open-source, self-hosted IT management for small businesses and home labs.',{exact:true}).isVisible());
   assert.ok(await about.getByText('v2.3.2',{exact:true}).isVisible());
   assert.ok(await about.getByRole('button',{name:'Software Licences'}).isVisible());
+  await layout.measure(page,'about');
+  layout.finish();
 }
 
 async function checkLifecycleSettings({page,context,address}) {
@@ -326,17 +408,25 @@ async function checkLifecycleSettings({page,context,address}) {
   await page.evaluate(()=>switchTab('settings'));
   await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
   await page.locator('[data-action="open-lifecycle-settings"]').click();
+  const lifecycle=extra=>panel('#lifecycle-settings-form','[name="warrantyDays"]',{
+    '[data-type-name="Desktop"]':one,'[type="submit"]':action,...extra});
+  const layout=layoutSuite({
+    lifecycle:lifecycle({}),'lifecycle-invalid':lifecycle({'[name="warrantyDays"][aria-invalid="true"]':one}),
+    'lifecycle-conflict':lifecycle({'[data-lifecycle-settings-feedback]':feedbackRule})
+  });
   const form=page.locator('#lifecycle-settings-form');
   const warning=form.locator('[name="warrantyDays"]');
   const lifespan=form.locator('[data-type-name="Desktop"]');
   const feedback=form.locator('[data-lifecycle-settings-feedback]');
   const submit=form.getByRole('button',{name:'Save Settings'});
   assert.equal(await lifespan.getAttribute('aria-label'),'Workstation PC lifespan in years');
+  await layout.measure(page,'lifecycle');
   const toast=await page.locator('#toast-message').textContent();
   await warning.fill('3651');
   await submit.click();
   assert.equal(await warning.getAttribute('aria-describedby'),'lifecycle-settings-feedback');
   assert.ok(await warning.evaluate(input=>input===document.activeElement));
+  await layout.measure(page,'lifecycle-invalid');
   assert.equal(await feedback.textContent(),'Enter a whole warning period from 0 to 3,650 days.');
   assert.equal(await page.locator('#toast-message').textContent(),toast);
   await lifespan.fill('101');
@@ -354,12 +444,14 @@ async function checkLifecycleSettings({page,context,address}) {
   await submit.click();
   await feedback.waitFor();
   assert.match(await feedback.textContent(),/Lifecycle Settings changed/);
+  await layout.measure(page,'lifecycle-conflict');
   assert.equal(await form.locator('[aria-invalid]').count(),0);
   assert.equal(await lifespan.inputValue(),'4');
   await page.unroute(route);
   await submit.click();
   await form.waitFor({state:'hidden'});
   const saved=(await (await context.request.get(address+'/api/settings/lifecycle')).json()).lifecycle;
+  layout.finish();
   assert.equal(saved.warrantyDays,0);
   assert.deepEqual(saved.types.find(type=>type.name==='Desktop'),{name:'Desktop',label:'Workstation PC',years:4,archived:false});
 }

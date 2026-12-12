@@ -11856,7 +11856,9 @@ function openIpModal(ip) {
                 case 'choose-backup-import': document.getElementById('import-file')?.click(); break;
                 case 'toggle-settings-theme': toggleDarkMode(); renderContent(); break;
                 case 'change-appearance-theme': caffootSetTheme(target.dataset.theme); break;
-                case 'toggle-account-help': target.closest('.expander')?.classList.toggle('open'); break;
+                case 'toggle-account-help':
+                    target.setAttribute('aria-expanded', String(target.closest('.expander').classList.toggle('open')));
+                    break;
                 case 'account-photo-remove': void removeAccountPhoto().catch(error=>showToast(error.message,'error')); break;
                 case 'preview-inventory-integrity-repairs': previewInventoryIntegrityRepairs(); break;
                 case 'apply-inventory-integrity-repairs': applyPreviewedInventoryIntegrityRepairs(); break;

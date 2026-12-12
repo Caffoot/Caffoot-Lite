@@ -1,6 +1,7 @@
 // Start with a genuine new database and exercise the one-time all-off choice.
 const assert = require('node:assert/strict');
 const {run, mfaCode} = require('../fixtures/browser-session.cjs');
+const {layoutSuite}=require('../fixtures/ui-layout.cjs');
 async function checkOnboarding({page, address, context}) {
   await page.goto(address + '/setup');
   await page.locator('#get-started').click();
@@ -25,6 +26,31 @@ async function checkOnboarding({page, address, context}) {
   await form.waitFor();
   assert.equal(await form.locator('input[type="checkbox"]').count(), 6);
   assert.equal(await form.locator('input:checked').count(), 0);
+  const choices=(count,error=false)=>({
+    root:'#onboarding-form',required:'button[type="submit"]:enabled',role:'first administrator',
+    source:'interface/screens/dashboard.html onboarding',rules:()=>({
+      'label.db-slimrow':{count:6,reachable:true},
+      'label.db-slimrow strong':{count:6,title:true,next:'.db-muted',minGap:3.5},
+      'input.switch[role="switch"]':{count:6,min:{width:36.5,height:20.5},reachable:true},
+      'input:checked':{count},'[role="status"]:not(:empty)':{count:Number(error)},
+      'button[type="submit"]':{text:'Save & Continue'},'[data-onboarding-reload]':{text:'Reload Saved Choices'}
+    })
+  });
+  const layout=layoutSuite({off:choices(0),mixed:choices(1),all:choices(6),rejected:choices(0,true)});
+  await layout.measure(page,'off');
+  await form.locator('[name="devices"]').check();
+  await layout.measure(page,'mixed');
+  for (const control of await form.locator('input.switch').all()) await control.check();
+  await layout.measure(page,'all');
+  await form.locator('[data-onboarding-reload]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#onboarding-form input:not(:checked)').length===6);
+  const endpoint='**/api/settings/onboarding';
+  await page.route(endpoint,route=>route.request().method()==='POST'
+    ?route.fulfill({status:409,json:{error:'Fictional stale selection'}}):route.continue());
+  await form.locator('[type="submit"]').click();
+  await form.getByText('Fictional stale selection',{exact:true}).waitFor();
+  await layout.measure(page,'rejected');
+  await page.unroute(endpoint);
   for (const theme of ['light','dark']) for (const width of [1440,390]) {
     await page.setViewportSize({width,height:900});
     await page.evaluate(theme=>document.documentElement.classList.toggle('dark',theme==='dark'),theme);
@@ -53,6 +79,7 @@ async function checkOnboarding({page, address, context}) {
   const session = await (await context.request.get(address+'/api/session')).json();
   assert.equal(session.onboarding_pending,false);
   const saved = await (await context.request.get(address+'/api/settings/onboarding')).json();
+  layout.finish();
   assert.equal(saved.onboarding.complete,true);
   assert.ok(Object.values(saved.onboarding.features).every(value=>value===false));
 }

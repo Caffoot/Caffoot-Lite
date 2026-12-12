@@ -176,8 +176,9 @@
     popup.style.left = Math.max(8,Math.min(button.left, window.innerWidth - width - 8)) + 'px';
     const height = popup.getBoundingClientRect().height;
     const below = window.innerHeight - button.bottom;
-    popup.style.top = Math.max(8, below >= height + 8
-      ? button.bottom + 5 : button.top - height - 5) + 'px';
+    // A resize can move the trigger below the viewport while the picker has focus.
+    const top = below >= height + 8 ? button.bottom + 5 : button.top - height - 5;
+    popup.style.top = Math.max(8, Math.min(top, window.innerHeight - height - 8)) + 'px';
   }
 
   function calendarLabel(iso) {
