@@ -84,6 +84,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await departmentEditor.locator('#staff-field-error').waitFor();
   assert.equal(await departmentName.getAttribute('aria-invalid'),'true');
   assert.ok(await departmentName.evaluate(field=>field===document.activeElement));
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
   await layout.measure(page,'department-invalid');
   assert.match(await departmentName.getAttribute('aria-describedby'),/\bstaff-field-error\b/);
   await departmentName.fill(other.name);

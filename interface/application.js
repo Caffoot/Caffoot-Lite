@@ -1745,6 +1745,9 @@ function hierarchyValidateTypes(subnets) {
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
             if(!form||form.id==='device-editor-form'||form.matches('#smtp-settings-form,#smtp-test-form')||(event.defaultPrevented&&form.closest('.stock-live')))return;
+            // These editors already handle native invalid events and associate
+            // one persistent error with the first invalid field.
+            if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
             const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement');
             event.preventDefault();
             if(!rackForm)field.setAttribute('aria-invalid','true');

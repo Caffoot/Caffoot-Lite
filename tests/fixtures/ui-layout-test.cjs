@@ -198,6 +198,32 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     await saveAction.evaluate(node=>node.style.pointerEvents='none');
     assert.ok((await readDevice()).some(f=>f.expected==='reachable action'));
 
+    // Same shared components, but the ticket-specific attributes and a
+    // single Close Window are required even when no editing actions remain.
+    await page.locator('.device-editor-dialog').evaluate(shell=>{
+      shell.className='service-desk-dialog';
+      shell.style.width='300px';
+      shell.querySelector('.device-review-body').dataset.ticketBody='';
+      const footer=shell.querySelector('footer');
+      footer.dataset.ticketFooter='';
+      footer.innerHTML='<button data-ticket-dismiss>Close Window</button>';
+    });
+    const readTicket=async()=> (await page.evaluate(inspect,{...deviceFixture,
+      id:'ticket-scrollport',root:'.service-desk-dialog'})).failures;
+    await deviceBody.evaluate(el=>el.scrollTop=0);
+    assert.deepEqual(await readTicket(),[]);
+    assert.equal(await deviceBody.evaluate(el=>el.scrollTop),0);
+    await deviceFooter.evaluate(el=>delete el.dataset.ticketFooter);
+    assert.ok((await readTicket()).some(f=>f.expected==='no overlap'));
+    await deviceFooter.evaluate(el=>{el.dataset.ticketFooter='';el.style.marginTop='-10px';});
+    assert.ok((await readTicket()).some(f=>f.expected==='separate scrollable Service Desk body and fully contained footer'));
+    await deviceFooter.evaluate(el=>el.style.removeProperty('margin-top'));
+    await bodyField.evaluate(el=>el.style.pointerEvents='none');
+    assert.ok((await readTicket()).some(f=>f.expected==='scrollable Service Desk field fully reachable with unchanged reachable footer'));
+    await bodyField.evaluate(el=>el.style.removeProperty('pointer-events'));
+    await otherField.evaluate(el=>el.style.marginTop='-10px');
+    assert.ok((await readTicket()).some(f=>f.expected==='no overlap' && f.actual==='body-field'));
+
     await page.setContent('<form style="width:200px"><button>Save</button><input hidden></form>');
     const state={root:'form',role:'editor',required:'button',source:'fixture',stable:'editor',
       rules:()=>({input:{count:0,present:1},button:{reachable:true},':scope':{count:1}})};

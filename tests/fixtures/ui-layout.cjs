@@ -120,11 +120,12 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       clippingAncestors:ancestors};
   }
 
-  // Only the approved Device editor's separate scrolling body and footer
-  // qualify for cross-region clipping. Keep raw overlap checks everywhere
-  // else, including within either region.
-  const body = shell.matches('.device-editor-dialog') ? shell.querySelector(':scope > .device-review-body') : null;
-  const footer = shell.matches('.device-editor-dialog') ? shell.querySelector(':scope > .device-review-footer') : null;
+  // Only Device and Service Desk use this verified scrollport contract.
+  // A ticket additionally requires its own body, footer and close action.
+  const ticket=shell.matches('.service-desk-dialog');
+  const family=ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
+  const body=family && shell.querySelector(':scope > .device-review-body');
+  const footer=family && shell.querySelector(':scope > .device-review-footer');
   const scrollChecks = new Set();
   const inside = (r,b) => r.left>=b.left-.5 && r.right<=b.right+.5 &&
     r.top>=b.top-.5 && r.bottom<=b.bottom+.5;
@@ -135,17 +136,19 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   const viewport = {left:0,top:0,right:innerWidth,bottom:innerHeight};
   const footerControls = footer ? [...footer.querySelectorAll('button')].filter(visible) : [];
   let validRegions = false;
-  if (shell.matches('.device-editor-dialog')) {
+  if (family) {
     validRegions = !!(body && footer && visible(body) && visible(footer) &&
       shell.querySelectorAll(':scope > .device-review-body').length===1 &&
       shell.querySelectorAll(':scope > .device-review-footer').length===1 &&
       ['auto','scroll'].includes(getComputedStyle(body).overflowY) &&
       rect(body).bottom<=rect(footer).top+.5 &&
       inside(rect(body),box) && inside(rect(footer),box) && inside(rect(footer),viewport) &&
-      footerControls.length>=2 && footerControls.every(button=>inside(rect(button),rect(footer))));
+      (ticket ? body.matches('[data-ticket-body]') && footer.matches('footer[data-ticket-footer]') &&
+        footerControls.filter(action=>action.matches('[data-ticket-dismiss],[data-ticket-save-close]')).length===1
+        : footerControls.length>=2) && footerControls.every(button=>inside(rect(button),rect(footer))));
     if (!validRegions) fail('.device-review-body / .device-review-footer',
       {body:body&&bounds(rect(body)),footer:footer&&bounds(rect(footer))},
-      'separate scrollable Device body and fully contained footer');
+      'separate scrollable '+family+' body and fully contained footer');
   }
   function inFlow(node, region) {
     for (let el=node; el && el!==region; el=el.parentElement) {
@@ -154,7 +157,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     }
     return true;
   }
-  function clippedDevicePair(a,b) {
+  function clippedEditorPair(a,b) {
     if (!validRegions) return false;
     const field=body.contains(a)&&footer.contains(b)?a:body.contains(b)&&footer.contains(a)?b:null;
     const action=field===a?b:a;
@@ -259,7 +262,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
           const o = rect(other);
           if (Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top) > .5 &&
               Math.min(r.right,o.right)-Math.max(r.left,o.left) > .5 &&
-              !clippedDevicePair(node,other))
+              !clippedEditorPair(node,other))
             fail(name,other.id || other.tagName,'no overlap',{
               current:overlapDiagnostics(node),previous:overlapDiagnostics(other),
               rawIntersection:{left:Math.max(r.left,o.left),top:Math.max(r.top,o.top),
@@ -315,7 +318,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
         });
         if (!fullyReachable(field) || !inside(rect(field),clientBox(body)) || !footerStillReachable)
           fail(field.id||field.tagName,overlapDiagnostics(field),
-            'scrollable Device field fully reachable with unchanged reachable footer');
+            'scrollable '+family+' field fully reachable with unchanged reachable footer');
       }
     } finally {
       body.scrollTo({top:originalTop,left:originalLeft,behavior:'instant'});

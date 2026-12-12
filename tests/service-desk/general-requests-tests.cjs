@@ -1,7 +1,17 @@
 // General requests work with every optional feature off and keep their personal audience.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
+const {layoutSuite,ticketState,createState} = require('../fixtures/ticket-layout.cjs');
+
 async function checkGeneralRequests({page, context, browser, address, errors}) {
+  const layout=layoutSuite({
+    'employee-general':createState('employee',true),
+    'employee-category-invalid':createState('employee',true,true),
+    'employee-attachment':createState('employee',true),
+    'employee-overview':ticketState('employee','[data-ticket-reply]',{},'personal'),
+    'employee-updates':ticketState('employee','[data-ticket-form="messages"] textarea',{},'personal'),
+    'on-behalf':createState('IT editor',true)
+  });
   const admin = await (await context.request.get(address+'/api/session')).json();
   const headers = {Origin:address,'X-CSRF-Token':admin.csrf_token};
   const login = {username:'general-requester',password:'Fictional requester password'};
@@ -31,17 +41,21 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     assert.equal(await form.locator('[name="ticketKind"]').inputValue(),'general');
     assert.ok(await form.locator('[data-ticket-equipment-fields]').isHidden());
     assert.ok(await form.locator('[data-ticket-software-field]').isHidden());
+    await layout.measure(personal,'employee-general');
     await form.locator('[name="subject"]').fill('Draft question');
     await personal.locator('button[form="service-desk-create-form"]').click();
     const category = form.locator('[name="categoryId"]');
     assert.ok(await category.evaluate(field => field === document.activeElement && field.getAttribute('aria-invalid') === 'true'));
     assert.equal(await personal.locator('#service-desk-field-error').textContent(), 'Select a category for this request.');
     assert.equal(await form.locator('[name="subject"]').inputValue(), 'Draft question');
+    assert.equal(await personal.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
+    await layout.measure(personal,'employee-category-invalid');
     assert.equal(await form.locator('[name="ticketKind"]').inputValue(),'general');
     await form.locator('[name="categoryId"]').selectOption({label:'Software / Applications'});
     await form.locator('[name="subject"]').fill('Fictional general advice');
     await form.locator('[name="description"]').fill('Advice without any equipment record');
     await form.locator('[name="attachments"]').setInputFiles({name:'question.txt',mimeType:'text/plain',buffer:Buffer.from('Fictional attachment')});
+    await layout.measure(personal,'employee-attachment');
     const created = personal.waitForResponse(response=>response.url().endsWith('/personal/tickets')&&response.request().method()==='POST');
     await personal.locator('button[form="service-desk-create-form"]').click();
     const response = await created;
@@ -53,9 +67,11 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     await personal.locator('[data-ticket-open="'+ticket.id+'"]').first().click();
     await personal.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
     await personal.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
+    await layout.measure(personal,'employee-overview');
     assert.equal(await personal.getByText('Linked To IT Inventory',{exact:true}).count(),0);
     await personal.getByRole('tab',{name:/^Updates/}).click();
     await personal.getByText('Follow replies and updates shared with you by IT.',{exact:true}).waitFor();
+    await layout.measure(personal,'employee-updates');
     assert.equal(await personal.getByText(/authorised Department members/).count(),0);
     await personal.getByRole('button',{name:'Close Window',exact:true}).click();
     await personal.locator('[data-ticket-scope="department"]').click();
@@ -70,6 +86,7 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     await behalf.locator('[name="categoryId"]').selectOption({label:'General Question'});
     await behalf.locator('[name="subject"]').fill('Fictional request on behalf');
     await behalf.locator('[name="description"]').fill('Raised by IT for the requester');
+    await layout.measure(page,'on-behalf');
     const onBehalf = page.waitForResponse(response=>response.url().endsWith('/it/tickets')&&response.request().method()==='POST');
     await page.locator('button[form="service-desk-create-form"]').click();
     const behalfResponse = await onBehalf;
@@ -86,6 +103,7 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
       assert.ok(await page.locator('.service-desk-dialog').evaluate(node=>node.scrollWidth<=node.clientWidth));
     }
     await page.getByRole('button',{name:'Close Window',exact:true}).click();
+    layout.finish();
   } finally { await employee.close(); }
 }
 run(checkGeneralRequests).catch(error=>{console.error(error);process.exitCode=1;});

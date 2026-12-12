@@ -2,7 +2,18 @@
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
+const {layoutSuite,ticketState,createState,absent}=require('../fixtures/ticket-layout.cjs');
+
 async function checkEmptyCreation({page, context, browser, address, errors}) {
+  const fixtures={stale:ticketState('employee','button[form="service-desk-create-form"]:disabled')};
+  for (const scope of ['personal','it']) {
+    const role=scope==='personal'?'employee':'IT editor';
+    fixtures[scope+'-empty']=createState(role,true);
+    fixtures[scope+'-loading']=ticketState(role,'[data-ticket-body] [role="status"]',{'#service-desk-create-form':absent});
+    for (const reason of ['category','equipment'])
+      fixtures[scope+'-'+reason+'-failure']=ticketState(role,'[data-ticket-error]',{'#service-desk-create-form':absent});
+  }
+  const layout=layoutSuite(fixtures);
   const session = await (await context.request.get(address + '/api/session')).json();
   const login = {username: 'empty-requester', password: 'Fictional staff password'};
   const staff = await context.request.post(address + '/api/staff-members', {
@@ -47,6 +58,7 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
         else assert.ok(await form.locator('[name="requesterStaffId"]').isEnabled());
         assert.equal(await view.locator('[data-ticket-footer] button').count(), 2);
         assert.ok(await view.locator('.service-desk-dialog').evaluate(node => node.scrollWidth <= node.clientWidth));
+        if (theme==='light' && width===1440) await layout.measure(view,scope+'-empty');
         await view.addScriptTag({path: process.env.CAFFOOT_AXE_SOURCE || require.resolve('axe-core/axe.min.js')});
         const contrast = await view.evaluate(() => axe.run(document.querySelector('[data-ticket-body]'), {
           runOnly: {type: 'rule', values: ['color-contrast']}
@@ -75,10 +87,12 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
       await requested;
       await view.locator('[data-ticket-body]').getByText('Loading…', {exact: true}).waitFor();
       assert.equal(await view.getByText(message, {exact: true}).count(), 0);
+      await layout.measure(view,scope+'-loading');
       release();
       await view.locator('[data-ticket-error]').getByText('Fictional category failure', {exact: true}).waitFor();
       assert.equal(await view.getByText(message, {exact: true}).count(), 0);
       assert.equal(await view.locator('#service-desk-create-form').count(), 0);
+      await layout.measure(view,scope+'-category-failure');
       await view.getByRole('button', {name: 'Close Window', exact: true}).click();
       await view.unroute(categoryRoute);
       // A failed equipment load is likewise an error, not an empty state.
@@ -86,6 +100,7 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
       await view.route(failedEquipmentRoute, route => route.fulfill({status: 503, json: {error: 'Fictional equipment failure'}}));
       await trigger.click();
       await view.locator('[data-ticket-error]').getByText('Fictional equipment failure', {exact: true}).waitFor();
+      await layout.measure(view,scope+'-equipment-failure');
       assert.equal(await view.getByText(message, {exact: true}).count(), 0);
       await view.getByRole('button', {name: 'Close Window', exact: true}).click();
       await view.unroute(failedEquipmentRoute);
@@ -104,6 +119,8 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
     await personal.locator('#stale-equipment-check').click();
     await personal.getByText('This equipment is no longer available for a new ticket.', {exact: true}).waitFor();
     assert.ok(await personal.locator('button[form="service-desk-create-form"]').isDisabled());
+    await layout.measure(personal,'stale');
+    layout.finish();
     await personal.getByRole('button', {name: 'Cancel', exact: true}).click();
   } finally {
     await employee.close();
