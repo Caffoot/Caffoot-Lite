@@ -60,5 +60,47 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     assert.ok((await readRack()).some(f => f.selector === locationControl && f.actual === 2 && f.expected === 1));
     await page.locator('.caffoot-search-trigger').last().evaluate(node => node.remove());
     assert.deepEqual(await readRack(),[]);
+    // The UK date component deliberately places its calendar trigger inside
+    // reserved input padding, not over the usable text area or another field.
+    await page.setContent(`<style>
+      body{margin:0}form{width:300px;background:white}
+      .caffoot-uk-date-wrap{display:block;position:relative;width:100%}
+      .caffoot-uk-date-text{box-sizing:border-box;width:100%;height:42px;padding-right:44px;border:1px solid black}
+      .caffoot-uk-date-source{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+      .caffoot-uk-date-trigger{position:absolute;top:4px;bottom:4px;right:4px;width:35px}
+      #adjacent{box-sizing:border-box;width:100%;height:42px}
+      </style><form><span class="caffoot-uk-date-wrap">
+      <input type="date" class="caffoot-uk-date-source" data-caffoot-uk-date="true" id="original-date">
+      <input type="text" class="caffoot-uk-date-text" id="visible-date">
+      <button type="button" class="caffoot-uk-date-trigger" aria-label="Choose Date"></button>
+      </span><input id="adjacent"></form>`);
+    const dateFixture={id:'date',role:'editor',root:'form',required:'#visible-date',
+      width:390,theme:'light',rules:{'#visible-date':{count:1}}};
+    const readDate=async () => (await page.evaluate(inspect,dateFixture)).failures;
+    const dateTrigger=page.locator('.caffoot-uk-date-trigger');
+    const dateText=page.locator('#visible-date');
+    assert.deepEqual(await readDate(),[]);
+    await dateTrigger.evaluate(node => node.style.right='30px');
+    assert.ok((await readDate()).some(f=>f.expected==='calendar trigger inside reserved date input padding'));
+    await dateTrigger.evaluate(node => node.style.right='-10px');
+    assert.ok((await readDate()).some(f=>f.expected==='calendar trigger inside reserved date input padding'));
+    await dateTrigger.evaluate(node => node.style.removeProperty('right'));
+    await dateText.evaluate(node => node.style.paddingRight='20px');
+    assert.ok((await readDate()).some(f=>f.expected==='calendar trigger inside reserved date input padding'));
+    await dateText.evaluate(node => node.style.removeProperty('padding-right'));
+    await dateTrigger.evaluate(node => node.hidden=true);
+    assert.ok((await readDate()).some(f=>f.expected.includes('one visible calendar trigger')));
+    await dateTrigger.evaluate(node => node.hidden=false);
+    await dateTrigger.evaluate(node => node.after(node.cloneNode(true)));
+    assert.ok((await readDate()).some(f=>f.expected.includes('one visible calendar trigger')));
+    await dateTrigger.last().evaluate(node => node.remove());
+    const adjacent=page.locator('#adjacent');
+    await adjacent.evaluate(node=>{node.style.position='relative';node.style.top='-24px';});
+    assert.ok((await readDate()).some(f=>f.expected==='no overlap'));
+    await adjacent.evaluate(node=>{node.style.removeProperty('position');node.style.removeProperty('top');});
+    await page.locator('#original-date').evaluate(node=>node.style.opacity='1');
+    assert.ok((await readDate()).some(f=>f.expected.includes('one hidden ISO source')));
+    await page.locator('#original-date').evaluate(node=>node.style.removeProperty('opacity'));
+    assert.deepEqual(await readDate(),[]);
   } finally { await browser.close(); }
 })();
