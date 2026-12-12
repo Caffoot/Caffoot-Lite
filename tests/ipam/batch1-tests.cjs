@@ -120,7 +120,8 @@ run(async ({page}) => {
   await page.evaluate(() => openDeviceDetailView('visual-device-1'));
   const details = page.locator('#device-details-panel-overview');
   await details.waitFor({state:'visible'});
-  const allocated = details.locator('section.device-details-section').filter({has:details.getByRole('heading',{name:'Allocated virtual hardware',exact:true})});
+  const allocated = details.locator('section.device-details-section').filter({has:page.getByRole('heading',{name:'Allocated virtual hardware',exact:true})});
+  assert.equal(await allocated.count(),1);
   assert.equal(await allocated.getByRole('heading',{name:'Virtual Drives',exact:true}).isVisible(),true);
   assert.match(await allocated.innerText(), /Known total: 1.5 TB/);
   assert.equal(await page.locator('#device-details-tab-hardware').count(),0);
