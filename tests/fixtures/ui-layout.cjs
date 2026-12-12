@@ -61,7 +61,10 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   })) {
     const all = selector === ':scope' ? [shell] : [...shell.querySelectorAll(selector)];
     const nodes = all.filter(visible);
-    if ((!nodes.length && !rule.optional) || (rule.count != null && nodes.length !== rule.count))
+    // A declared count of zero is a valid expectation for a hidden control.
+    // Required fixture markers must still be visible.
+    if ((selector === required && !nodes.length) ||
+        (rule.count != null ? nodes.length !== rule.count : !nodes.length && !rule.optional))
       fail(selector, nodes.length, rule.count ?? 'visible control');
     if (rule.allVisible && nodes.length !== all.length) fail(selector,nodes.length,all.length);
     for (const [index,node] of nodes.entries()) {
