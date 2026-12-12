@@ -5,11 +5,12 @@ const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 async function checkSuppliers({page, context, address}) {
   const supplierFixture = (title, action, extra, measured = false) => ({
-    root:'#modal-content > [data-supplier-dialog]',required:'form[data-supplier-form]',
+    root:'#modal-content:has(> [data-supplier-dialog])',required:'form[data-supplier-form]',
     role:'administrator Supplier editor',
     source:'interface/suppliers.js:576-590,695-724; interface/styles/suppliers.css:75-102; interface/styles/components.css aligned-record and mobile action rules',
     ...(measured ? {cap:1030,gutter:16} : {}),
     rules:width => ({
+      '[data-supplier-dialog]':{count:1,bounded:true},
       '.assignment-modal-head h2':{count:1,text:title},
       '.stock-form-actions > button[type="submit"]':{count:1,text:action,...(width<=700?{min:{height:44}}:{})},
       '.stock-form-actions > button[data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
