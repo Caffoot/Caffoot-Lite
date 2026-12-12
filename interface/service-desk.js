@@ -1208,7 +1208,7 @@ window.caffootServiceDesk = (() => {
               ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
               ${ticketFact('Ticket Audience', 'Derived from verified equipment assignment')}</dl></section>
 `}
-          <section class="device-review-panel full"><h3>Original Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
+          <section class="device-review-panel full"><h3>${ticket.ticketKind === 'general' ? 'Original Request' : 'Original Problem'}</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
           </div>`;
     }
 
@@ -1234,7 +1234,7 @@ window.caffootServiceDesk = (() => {
               ${ticketFact('Equipment Type', ticket.equipmentKind === 'device' ? ticket.equipmentType || '—' : ticketEquipmentType(ticket) || 'Not Recorded')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl></section>
 `}
-          <section class="device-review-panel full"><h3>Reported Problem</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
+          <section class="device-review-panel full"><h3>${ticket.ticketKind === 'general' ? 'Original Request' : 'Reported Problem'}</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
           ${notice}</div>`;
     }
 
@@ -1270,7 +1270,9 @@ window.caffootServiceDesk = (() => {
         }).join('');
         if (employee) {
             return `<div class="device-review-grid"><section class="device-review-panel full">
-              <h3>Ticket Conversation</h3><p>Updates shared with you and other currently authorised Department members, where applicable.</p>
+              <h3>Ticket Conversation</h3><p>${ticket.ticketKind === 'general'
+                ? 'Follow replies and updates shared with you by IT.'
+                : 'Updates shared with you and other currently authorised Department members, where applicable.'}</p>
               ${entries}
               ${ticket.status === 'Closed' ? '<p class="service-desk-info">Select <strong>Reopen Ticket</strong> before sending a reply or adding an attachment.</p>'
                 : `<form data-ticket-form="messages">
@@ -1758,7 +1760,11 @@ window.caffootServiceDesk = (() => {
             delete form.ticketValidationPending;
             if (!ticketDialogActive(dialog) || !form.isConnected) return;
             const field = [...form.elements].find(control => control.willValidate && !control.validity.valid);
-            if (field) showTicketFormFeedback(dialog, form, field.validationMessage, field);
+            if (!field) return;
+            const missingCategory = form.elements.ticketKind?.value === 'general' &&
+                field.name === 'categoryId' && field.validity.valueMissing;
+            showTicketFormFeedback(dialog, form, missingCategory
+                ? 'Select a category for this request.' : field.validationMessage, field);
         });
     }, true);
 

@@ -664,11 +664,10 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
  #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{padding-inline:6px}
 }
 
-/* Browser-only design proposal for Caffoot Lite #576, based on 23030a6.
-   Keep DOM, tab order, colours, focus styles and actions unchanged. */
+/* Wrap workspace and record tabs without changing their order or table scrolling. */
 @media (max-width: 700px) {
   #modal-container .device-details-dialog .device-review-head > nav[aria-label="Device detail sections"],
-  #main-content nav.subnav[aria-label="My Account Sections"],
+  #main-content :is(.rack-subtabs[aria-label="Overview insights"], nav:is(.subnav, .intelligence-pills, .racks-tabs, .ipam-tabs, .audit-tabs, .email-tabs, .employee-ticket-tabs, .tabs:not(.account-management-tabs))),
   #main-content .account-management-modal > .modal > .account-management-tabs {
     flex-wrap: wrap;
     align-items: stretch;
@@ -678,7 +677,7 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
   }
 
   #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"],
-  #main-content nav.subnav[aria-label="My Account Sections"] > [role="tab"],
+  #main-content :is(.rack-subtabs[aria-label="Overview insights"], nav:is(.subnav, .intelligence-pills, .racks-tabs, .ipam-tabs, .audit-tabs, .email-tabs, .employee-ticket-tabs, .tabs:not(.account-management-tabs))) > button,
   #main-content .account-management-modal > .modal > .account-management-tabs > [role="tab"] {
     flex: 0 0 auto;
     min-height: 44px;

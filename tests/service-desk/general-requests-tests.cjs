@@ -31,6 +31,13 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     assert.equal(await form.locator('[name="ticketKind"]').inputValue(),'general');
     assert.ok(await form.locator('[data-ticket-equipment-fields]').isHidden());
     assert.ok(await form.locator('[data-ticket-software-field]').isHidden());
+    await form.locator('[name="subject"]').fill('Draft question');
+    await personal.locator('button[form="service-desk-create-form"]').click();
+    const category = form.locator('[name="categoryId"]');
+    assert.ok(await category.evaluate(field => field === document.activeElement && field.getAttribute('aria-invalid') === 'true'));
+    assert.equal(await personal.locator('#service-desk-field-error').textContent(), 'Select a category for this request.');
+    assert.equal(await form.locator('[name="subject"]').inputValue(), 'Draft question');
+    assert.equal(await form.locator('[name="ticketKind"]').inputValue(),'general');
     await form.locator('[name="categoryId"]').selectOption({label:'Software / Applications'});
     await form.locator('[name="subject"]').fill('Fictional general advice');
     await form.locator('[name="description"]').fill('Advice without any equipment record');
@@ -45,7 +52,11 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     await personal.reload();
     await personal.locator('[data-ticket-open="'+ticket.id+'"]').first().click();
     await personal.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
+    await personal.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
     assert.equal(await personal.getByText('Linked To IT Inventory',{exact:true}).count(),0);
+    await personal.getByRole('tab',{name:/^Updates/}).click();
+    await personal.getByText('Follow replies and updates shared with you by IT.',{exact:true}).waitFor();
+    assert.equal(await personal.getByText(/authorised Department members/).count(),0);
     await personal.getByRole('button',{name:'Close Window',exact:true}).click();
     await personal.locator('[data-ticket-scope="department"]').click();
     await personal.getByText('No tickets match the selected filters.',{exact:true}).waitFor();
@@ -66,6 +77,7 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     const behalfTicket = await behalfResponse.json();
     await page.locator('[data-ticket-open="'+behalfTicket.id+'"]').first().click();
     await page.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
     assert.ok(await page.getByText('General Requester',{exact:true}).count()>0);
     assert.ok(await page.locator('.service-desk-dialog').getByText('owner',{exact:true}).count()>0);
     for (const theme of ['light','dark']) for (const width of [1440,390]) {
