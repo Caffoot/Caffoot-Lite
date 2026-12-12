@@ -58,7 +58,13 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('departments'));
+  const assignment={root:'.equipment-dialog',required:'#equipment-assignment-form',
+    role:'administrator',source:'interface/equipment.js',rules:()=>({
+      'h2':{title:true,contrast:true},'[data-department-choice]:checked':{count:1},
+      '[type="submit"]':{count:1,title:true,reachable:true}
+    })};
   const layout = layoutSuite({
+    assign:assignment,reassign:assignment,
     'department-add':departmentLayout('Add Department',false,false),
     'department-unused':departmentLayout('Manage Department',true,true),
     'department-invalid':departmentLayout('Manage Department',true,true,true),
@@ -147,6 +153,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.locator('[data-equipment-action="assign-device"]').click();
   await page.locator('#equipment-recipient-kind').selectOption('department');
   await page.locator('[data-department-choice][value="' + department.id + '"]').check();
+  await layout.measure(page,'assign');
   await page.locator('#equipment-assignment-form [type="submit"]').click();
   await page.locator('#equipment-assignment-form').waitFor({state: 'detached'});
   await page.evaluate(() => closeModal(true));
@@ -167,6 +174,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.ok(await page.locator('[data-department-choice][value="' + other.id + '"]').isChecked());
   await page.locator('[data-department-choice][value="' + department.id + '"]').uncheck();
+  await layout.measure(page,'reassign');
   await page.locator('#equipment-assignment-form [type="submit"]').click();
   await page.locator('#equipment-assignment-form').waitFor({state: 'detached'});
   await page.evaluate(() => closeModal(true));
