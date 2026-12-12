@@ -54,6 +54,16 @@ jobs:
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
           failed=0
           echo '### Chromium results' >> "$GITHUB_STEP_SUMMARY"
+          echo '::group::UI layout checker self-tests'
+          if timeout --kill-after=10s 5m node tests/fixtures/ui-layout-test.cjs; then
+              echo 'UI layout checker self-tests: Passed' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+              status=$?
+              failed=1
+              echo "::error::UI layout checker self-tests failed (exit $status)"
+              echo "UI layout checker self-tests: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '::endgroup::'
           for section in $APPLICATION_SECTIONS; do
               result=Passed
               echo "::group::$section"
