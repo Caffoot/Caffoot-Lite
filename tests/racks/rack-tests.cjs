@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 const deviceById = (inventory, id) => inventory.devices.find(device => device.id === id);
 const accessoryById = (inventory, id) => inventory.rackAccessories.find(accessory => accessory.id === id);
@@ -203,8 +204,40 @@ async function checkOverview(page) {
 }
 
 async function checkRackEditor(page) {
+  // Use the approved Compact Rack reference for the ordinary editor and its
+  // expanded and locked-dimension states. The measurements do not save records.
+  const rackFixture = (heading, expanded = false) => ({
+    root: '#modal-content > .rack-modal[role="dialog"]',
+    required: 'form[data-form-action="rack"]',
+    role: 'IT rack editor',
+    source: 'interface/screens/racks.html:228-255; interface/styles/racks.css:265',
+    cap: 580,
+    gutter: 10,
+    rules: width => ({
+      '.rack-modal-top h2': {count:1, text:heading, css:{fontSize:'21px'}},
+      '.rack-form-grid': {count:1, css:{rowGap:'14px', columnGap:'14px'}},
+      '.rack-form-grid > .rack-field': {css:{rowGap:'6px'}},
+      '#rack-name': {size:{height:42}},
+      '#rack-location': {size:{height:42}},
+      '#rack-type': {size:{height:42}},
+      '#rack-height': {size:{height:42}},
+      '#rack-width': {size:{height:42}},
+      '#rack-depth': {size:{height:42}},
+      '#rack-new-location': expanded ? {size:{height:42}} : {count:0},
+      '#rack-height-custom': expanded ? {size:{height:42}} : {count:0},
+      '.rack-form-actions [type="submit"]': {count:1,text:'Save Rack',...(width<=700 ? {min:{height:44}} : {})},
+      '.rack-form-actions [data-action="cancel-rack-from-device"]': {count:1,text:'Cancel',...(width<=700 ? {min:{height:44}} : {})}
+    })
+  });
+  const layout = layoutSuite({
+    'rack-add':rackFixture('Add Network Rack'),
+    'rack-add-expanded':rackFixture('Add Network Rack',true),
+    'rack-edit':rackFixture('Edit Network Rack')
+  });
   await page.evaluate(() => openRackModal());
   const form = 'form[data-form-action="rack"]';
+  await page.locator(form).waitFor();
+  await layout.measure(page,'rack-add');
   assert.equal(await page.locator('#rack-width').inputValue(), '600');
   assert.equal(await page.locator('#rack-depth').inputValue(), '600');
   await page.locator('#rack-name').fill('Test Rack <&>');
@@ -214,6 +247,7 @@ async function checkRackEditor(page) {
   await page.locator('#rack-height').selectOption('custom');
   await page.locator('#rack-height-custom').fill('12');
   await page.locator('#rack-depth').fill('800');
+  await layout.measure(page,'rack-add-expanded');
   await submit(page, form);
   const created = await persisted(page, inventory => inventory.racks.some(rack => rack.name === 'Test Rack <&>'), 'Rack creation');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -223,6 +257,8 @@ async function checkRackEditor(page) {
   assert.equal(rack.location, 'Test Room');
   assert.ok(created.settings.deviceLocations.includes('Test Room'));
   await page.evaluate(id => openRackModal(id), rack.id);
+  await page.locator(form).waitFor();
+  await layout.measure(page,'rack-edit');
   for (const field of ['#rack-height', '#rack-width', '#rack-depth', '#rack-type'])
     assert.ok(await page.locator(field).isDisabled());
   assert.equal(await page.locator('#rack-location').inputValue(), 'Test Room');
@@ -232,6 +268,7 @@ async function checkRackEditor(page) {
   const updated=await persisted(page, inventory => inventory.racks.some(item => item.id === rack.id && item.location === 'Updated Room'), 'Rack edit');
   assert.ok(updated.settings.deviceLocations.includes('Updated Room'));
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  layout.finish();
   return rack.id;
 }
 
