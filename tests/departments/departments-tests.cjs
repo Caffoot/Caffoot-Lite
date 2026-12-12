@@ -2,6 +2,38 @@
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+
+function departmentLayout(title, archive, deletion, error = false) {
+  return {
+    root: '.staff-department-modal [role="dialog"]', required: '#staff-department-form',
+    source: 'interface/staff-directory.js openDepartmentDialog', role: 'administrator',
+    cap: 580, gutter: 10,
+    rules: width => ({
+      '#staff-department-dialog-title': {text:title, css:{fontSize:'19px', fontWeight:'700'}, contrast:true},
+      '#staff-department-name': {count:1, size:{height:42}, css:{borderTopWidth:'1px'}},
+      '#staff-field-error[role="alert"]': {count:Number(error), contrast:true},
+      '[data-staff-action="department-delete"]': {count:Number(deletion), text:'Delete Department'},
+      '[data-staff-action="department-toggle"]': {count:Number(archive), text:'Archive'},
+      '.modal-actions [data-staff-action="department-close"]': {count:1, text:'Cancel'},
+      '.modal-actions [type="submit"]': {count:1, text:'Save Department'},
+      '.modal-actions :is([type="submit"],[data-staff-action="department-close"])':
+        {count:2, readable:true, min:{height:width<=700?44:40}}
+    })
+  };
+}
+
+async function dismissConfirmation(page, action, expected) {
+  const pending = page.waitForEvent('dialog');
+  const click = page.locator('[data-staff-action="department-'+action+'"]').click();
+  const dialog = await pending;
+  await dialog.dismiss();
+  await click;
+  assert.equal(dialog.type(),'confirm');
+  assert.equal(dialog.message(),expected);
+  assert.ok(await page.locator('#staff-department-form').isVisible());
+}
+
 // Prepare only the Department journey's fictional people and equipment.
 async function prepareStaffEquipment(session) {
  const {context,address}=session;
@@ -26,17 +58,34 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('departments'));
+  const layout = layoutSuite({
+    'department-add':departmentLayout('Add Department',false,false),
+    'department-unused':departmentLayout('Manage Department',true,true),
+    'department-invalid':departmentLayout('Manage Department',true,true,true),
+    'department-linked':departmentLayout('Manage Department',true,false),
+    'department-history':departmentLayout('Manage Department',true,false)
+  });
+  const add = page.locator('[data-staff-action="department-add"]');
+  await add.click();
+  assert.ok(await page.locator('#staff-department-name').evaluate(el=>el===document.activeElement));
+  await layout.measure(page,'department-add');
+  await page.locator('#staff-department-form [data-staff-action="department-close"]').click();
+  assert.ok(await add.evaluate(el=>el===document.activeElement));
   // An unused Department still offers deletion in its management dialogue.
   await page.locator('[data-staff-action="department-edit"][data-id="' + other.id + '"]').click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   const departmentName=page.locator('#staff-department-name');
   const departmentEditor=page.getByRole('dialog',{name:'Manage Department',exact:true});
   assert.ok((await departmentEditor.boundingBox()).width<=580);
+  await layout.measure(page,'department-unused');
+  await dismissConfirmation(page,'delete','Permanently delete the unused Department '+other.name+'? This cannot be undone.');
   await departmentName.clear();
   await page.getByRole('button',{name:'Save Department',exact:true}).click();
   await departmentEditor.locator('#staff-field-error').waitFor();
   assert.equal(await departmentName.getAttribute('aria-invalid'),'true');
   assert.ok(await departmentName.evaluate(field=>field===document.activeElement));
+  await layout.measure(page,'department-invalid');
+  assert.match(await departmentName.getAttribute('aria-describedby'),/\bstaff-field-error\b/);
   await departmentName.fill(other.name);
   assert.equal(await departmentEditor.locator('#staff-field-error').count(),0);
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 1);
@@ -60,6 +109,8 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
+  await layout.measure(page,'department-linked');
+  await dismissConfirmation(page,'toggle','Archive '+department.name+'? Existing associations will be preserved.');
   await page.getByLabel('Department Name *', {exact: true}).fill('Unsaved name');
   await page.keyboard.press('Escape');
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
@@ -137,6 +188,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
+  await layout.measure(page,'department-history');
   await page.keyboard.press('Escape');
   // The list's Manage action must also respect the newly recorded history.
   await page.locator('[data-staff-action="department-back"]').click();
@@ -163,6 +215,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.unroute(routePattern);
   assert.equal(await page.locator('.department-details').count(), 0);
   assert.ok(await page.getByRole('button', {name: '+ Add Department', exact: true}).isVisible());
+  layout.finish();
 }
 
 if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).catch(error => {console.error(error); process.exitCode = 1;});

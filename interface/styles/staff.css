@@ -200,4 +200,5 @@ html.dark #app .staff-live .btn[data-staff-action="staff-status"]:not(.primary){
 
 #main-content .staff-department-modal .modal{width:min(580px,100%)}
 .staff-field-error{display:block;color:var(--theme-danger-text,#a52626);font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+#staff-department-form .staff-field-error{color:var(--theme-danger-text,#a52626)}
 html.dark .staff-field-error{color:var(--theme-danger-text,#ffb4b4)}
