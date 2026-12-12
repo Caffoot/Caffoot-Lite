@@ -74,3 +74,7 @@ See [Import backend tests](../../tests/import-and-recovery/test_import_and_recov
 ## Related Reading
 
 [Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)
+
+## Preserve Schema 36 Active And Historical Records
+
+Schema 36 adds separately stored active networking, virtual drive, network-service and honeypot details. Historical values with matching names stay where they were recorded; migration and v1.3.3 import do not promote them into active fields. A legacy JSON file is not a full schema 36 backup. Keep a complete stopped-volume backup with its exact image. On isolated restoration, compare representative active and historical details, verify relationships and confirm that the same details remain readable after restarting and recreating the container.

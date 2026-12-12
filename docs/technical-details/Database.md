@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **The v2.3.2 development branch uses schema 35; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.2 development branch uses schema 36; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -22,6 +22,12 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Advanced Networking And Virtual Drives — Schema 36
+
+Schema 36 adds `inventory_batch1_devices`, `inventory_batch1_subnets` and `inventory_batch1_allocations`. Their identities reference existing Device, subnet and IP allocation rows. Active interface, port group, WAN, virtual drive, network-service and honeypot details are stored separately from the old records. An absent active row means no active Batch 1 details. Migration and legacy import never infer activation from historical JSON. Historical values can coexist with active fields of the same name.
+
+Domain saves validate relationships and write active details within the inventory transaction. Deletion safeguards protect linked records; storage integrity checks also detect orphaned rows. See [Inventory and Migration](Inventory-and-Migration.md) for the recovery boundary.
 
 ## First-Run Onboarding And General IT Requests — Schema 35
 

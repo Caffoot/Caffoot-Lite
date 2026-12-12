@@ -167,6 +167,20 @@ When the subnet says **Not Yet Known** for its gateway, available addresses refl
 
 For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link to IPAM** with both Edit permissions. Read the full [Optional Features and Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
 
+### Record Multiple Interfaces And Addresses
+
+Keep using **Networking → Network Identity** for a device with one ordinary address. Open **General → Network Interfaces** only when you need to document multiple ports or addresses. For an existing single-address device, select **Move Networking To Interfaces** to start with the recorded address or DHCP assignment, rather than entering it again.
+
+1. Name the first interface, for example **Management LAN**. Select **Add Interface** to enter others. A MAC address is optional.
+2. Use **Add IP Address** for each known address or **DHCP Assigned** if the interface takes its address dynamically. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet. **WAN Upstream** records the address seen upstream, not an IPAM assignment.
+3. If you record individual addresses, choose one as **Primary IP**. DHCP-only equipment remains identified as **DHCP Assigned** without inventing a static Primary IP. Save, then review the records in **Device Details → Network**.
+
+For physical equipment, you can document **Port Groups** by port type, maximum speed and count. This is optional; you do not need to create a row for every switch port. For a **Router** or **Firewall**, **Add WAN Connection** lets you select an interface and document its provider, connection method, role, assignment and whether upstream addressing is public or private. These fields do not configure a router, switch, firewall or DHCP service.
+
+![Device Networking tab showing an existing interface and its recorded address](screenshots/batch-1/network-interfaces-desktop-light.png)
+
+*Use interfaces when a single Primary IP no longer tells the whole story.*
+
 ## View An Existing Device
 
 The **Details** action opens the read-only Device view. Opening and viewing a Device **does not reserve it for editing**.
@@ -246,12 +260,14 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The built-in **Workstation PC** purpose replaces the former **Desktop** label. The virtual deployment option requires at least one eligible host.
 2. On **General**, choose **Physical Hypervisor Host** and explicitly set **Device Status** to **Powered On** or **Powered Off**. There is no default power status for a new VM.
-3. Record its virtual resources as appropriate: vCPUs, allocated RAM, virtual disk and network adapters. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
+3. Record its virtual resources as appropriate: vCPUs, allocated RAM, the virtual network adapter count and optional virtual drives under **Allocated Virtual Hardware** on **General**. Use **General → Network Interfaces** for individual interfaces and their addresses. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
 4. Select **Save Device**. Reopen the VM and check the host, resources and status. Open the host's **Virtual Machines** tab to confirm the guest is listed.
 
-![Virtual Machine General form with Physical Hypervisor Host and Device Status visible](../v2.3.0/screenshots/devices-vm-general.png)
+Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. The previous single capacity remains a historical value; it is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
-*Choose an eligible physical host and explicitly record whether the VM is powered on or off.*
+![Virtual Machine General tab showing allocated vCPU, RAM and virtual drives](screenshots/batch-1/vm-general-desktop-light.png)
+
+*Record virtual drives alongside allocated CPU and RAM on General.*
 
 ## Update A VM's Power Status Or Host
 

@@ -6,7 +6,7 @@
 
 ## Understand The Records
 
-A **Network Group** is an optional named collection, such as Head Office or Home Lab. It can contain networks with unrelated ranges and has no CIDR, gateway or VLAN. An **IP Address Block** is an optional containing range for IP networks. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an address grid. You can use a subnet on its own or explicitly put it inside a larger block.
+A **Network Group** is an optional named collection, such as Head Office or Home Lab. It can contain networks with unrelated ranges and has no CIDR, gateway or VLAN. An **IP Address Block** is an optional containing range for IP networks. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an IPv4 address grid or a list of recorded IPv6 addresses. You can use a subnet on its own or explicitly put it inside a larger block.
 
 New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. Every new subnet needs an explicit **Default Gateway** choice: **Gateway Configured**, **No Gateway** or **Not Yet Known**. These choices apply to LAN, Management and VPN alike; no choice is preselected. Existing subnets without a purpose display **Not Assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
 
@@ -22,7 +22,7 @@ IP Address Management (IPAM) records planned address space and saved allocations
 
 1. Open **IT → IPAM**. **Overview** shows inventory-wide IP Address Blocks, Networks, Usable Addresses and Available In Recorded Inventory. Select an address-block card to inspect its networks.
 2. Open **Organise Networks**. Choose **Network Groups** or **IP Address Blocks** to view the same subnet records organised in two different ways. **Browse IP Addresses** opens one network's addresses; **Edit Subnet** and **Edit Block** open their respective editors when authorised. A block filter can be cleared with **Show All IP Address Blocks**.
-3. Open **IP Addresses** and select the required network. Check its CIDR, VLAN, gateway and usable range before editing. Search by address or saved hostname and filter the status. A /24 has range controls; other supported prefixes use pages of up to 32 usable addresses. Search/status filters apply to the displayed range or page, so check the other pages if a record seems missing.
+3. Open **IP Addresses** and select the required network. Check its CIDR, VLAN, gateway and usable range before editing. For IPv4, search by address or saved hostname and filter the status. A /24 has range controls; other supported prefixes use pages of up to 32 usable addresses. Search/status filters apply to the displayed range or page, so check the other pages if a record seems missing.
 4. Use **Next Available: [address]** to open the suggested address, when one is offered. This suggestion does not reserve it. Another editor may use it before you save.
 
 **CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Use **Add Subnet** to record a network with individual IPs. Use **Create IP Address Block** for CIDR containment, or **Create Network Group** to organise networks by place or purpose.
@@ -214,6 +214,28 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 *Basic IPs Outside Subnets is 1: the offsite printer is basic and outside the two managed networks. A count does not prove linking.*
 
 *Example: [the same printer after deliberate linking](../v2.2/screenshots/batch-7a/devices-details-network.png) shows the saved managed subnet for the address in the chooser.*
+
+## Record Individual IPv6 Addresses
+
+Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Addresses**, select that subnet and enter an address such as `2001:db8:20::43`, then select **Record Address**. IPv6 shows recorded addresses in a list, not a grid of every possible address. Use the IPv4 workflow for IPv4 DHCP pools and bulk address operations. Document IPv6 link-local addresses on their particular Device interface instead of creating a shared IPAM network for them.
+
+## Document DHCP And DNS Servers
+
+Edit a subnet and expand **Optional Details → Network Service Documentation**. Select **Add DHCP Server** or **Add DNS Server**. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order DNS entries. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+
+These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
+
+![Subnet editor showing DHCP and DNS server documentation](screenshots/batch-1/subnet-services-desktop-light.png)
+
+*Record existing DHCP and DNS servers without changing how the network operates.*
+
+## Mark A Recorded Address As A Honeypot
+
+Open a recorded address and select **Designate As Honeypot**. A purple shield and the text **Honeypot** identify the designation; the existing address status stays the same. Use **Clear Honeypot Designation** to remove the label. For an address recorded only on a Device, use that Device's address designation control. A designation documents an existing decision; Caffoot Lite does not create, monitor or configure honeypots.
+
+![Recorded IPv6 list showing a named honeypot designation beside a recorded address](screenshots/batch-1/ipv6-honeypot-desktop-light.png)
+
+*An IPv6 list contains only addresses you record. The shield marks a designation, not a new address status.*
 
 ## Bulk Reserve Or Release Addresses
 

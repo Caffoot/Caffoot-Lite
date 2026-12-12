@@ -18,7 +18,11 @@ On a new installation, **Choose Your Features** lets the first administrator cho
 
 Staff can raise **General IT Requests** from **My Tickets** without recording equipment. Service Desk editors can raise them on behalf of active Staff. The original requester's access is separate from Department and equipment access, and internal IT notes stay private.
 
-Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. A passed schema 35 Compose lifecycle is not a matching-image recovery rehearsal.
+- Devices retain the simple Primary IP workflow and add optional interfaces, multiple addresses, port groups and Router/Firewall WAN documentation ([#231](https://github.com/Caffoot/Caffoot-Lite/issues/231)).
+- Virtual Machines can record several drives alongside vCPU and RAM on General. Device Details shows those resources in Overview, and existing single-capacity records are preserved ([#574](https://github.com/Caffoot/Caffoot-Lite/issues/574)).
+- IPAM lists recorded IPv6 addresses, documents existing DHCP and DNS services and can mark a recorded address as a honeypot without changing its address status ([#319](https://github.com/Caffoot/Caffoot-Lite/issues/319)).
+
+Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active Batch 1 records separately from historical inventory data. The schema 36 Compose lifecycle passed in development; the final matching-image recovery rehearsal remains outstanding.
 
 ## Installation And Documentation
 

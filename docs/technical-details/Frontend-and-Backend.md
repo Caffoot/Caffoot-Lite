@@ -127,6 +127,12 @@ The IPAM batch save compares each original record and the relevant VLANs. Pool r
 
 The Dashboard mounts the one-time organisation form for an eligible administrator and refreshes the workspace after saving through `/api/settings/onboarding`. The stored completion state is authoritative. Personal **My Tickets** remains separate from equipment navigation. The shared ticket form and queue distinguish general and equipment ticket kinds; equipment fields and Department visibility do not apply to general requests. The backend enforces each audience on reads and writes. See [optional features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity).
 
+## Advanced Networking And Virtual Drives — v2.3.2
+
+The Device editor retains its simple address controls and offers optional interface entry on General. The VM editor and Details Overview group drive rows with allocated virtual hardware. The IPAM editor stores network documentation separately from DHCP pool ranges and renders IPv6 as recorded rows, not an enumerated grid. A honeypot designation is a label, independent of allocation status.
+
+The browser displays authorised active data from the inventory projection. The server validates identity, ownership and permissions before committing changes; matching historical fields are not active data. See [Database](Database.md#advanced-networking-and-virtual-drives--schema-36) and the [code reference](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives).
+
 ## Example: Editing A Device
 
 1. The user opens an existing device's Edit control. The browser calls `/api/devices/edit/start` with the device identity and relevant section.

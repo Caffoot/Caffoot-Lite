@@ -24,7 +24,7 @@ The [8 December ARM64 acceptance record](https://github.com/Caffoot/Caffoot-Lite
 
 For any source version, retain the exact image, settings and actual `/data` mapping. [Back up the complete stopped installation](#back-up-a-complete-installation) and [restore it onto separate empty test storage](#restore-a-complete-installation) with its original image. Confirm the restored source works before rehearsing the change to the verified v2.3.2 image. Keep the original backup and image available for recovery. Never use a new-install example over an existing mount or run an older image against data written by a newer release.
 
-The schema 35 development Compose lifecycle passed. It does not replace the final matching-image stopped-volume rehearsal. For a recovered v2.3.2 backup, check that completed onboarding stays complete and that representative General IT Requests, their requester access and attachments survive restoration; retain the exact image and complete stopped backup together.
+The schema 36 development Compose lifecycle passed. It does not replace the final matching-image stopped-volume rehearsal. In an isolated restoration, check representative active and historical interface, DNS/DHCP, virtual-drive and honeypot details, alongside completed onboarding and General IT Requests with requester access and attachments. Retain the exact image and complete stopped backup together.
 
 ### Earlier Release Evidence
 
