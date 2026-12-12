@@ -718,3 +718,23 @@ fieldset.form-section-card {
 fieldset.form-section-card legend {padding:0 6px;font-weight:700}
 fieldset.form-section-card > .btn, fieldset.form-section-card > label {margin:12px 6px 0 0}
 fieldset.form-section-card > label {display:inline-block}
+
+/* Keep record labels consistent without changing optional markers or help. */
+form.aligned-record-form .record-form-field > label {
+    font-weight: 750;
+}
+
+/* Only the main form actions need taller targets on phones. */
+@media (max-width: 700px) {
+    #modal-content .device-editor-dialog .device-review-footer > button,
+    #modal-content [data-ticket-footer] > :is([type="submit"], [data-ticket-dismiss], [data-ticket-save-close]),
+    #modal-content .service-desk-form-actions > button.btn,
+    #modal-content .rack-form-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-rack-from-device"]),
+    #staff-department-form .modal-actions > :is([type="submit"], [data-staff-action="department-close"]),
+    #modal-content .ipam-modal-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-subnet-modal"], [data-action="return-from-bulk-ip-assignment"]),
+    #modal-content [data-supplier-form] .stock-form-actions > button,
+    .stock-live #stock-panel form .stock-form-actions > button.btn,
+    form[data-direct-handover] .assignment-modal-actions > button {
+        min-height: 44px;
+    }
+}
