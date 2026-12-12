@@ -165,11 +165,13 @@ async function checkOverview(page) {
     await page.evaluate(theme => caffootSetTheme(theme), theme);
     for (const [tab, headings] of [
       ['capacity', ['Combined Face Utilisation', 'Front And Rear Occupancy', 'Largest Contiguous Free Space']],
-      ['equipment', ['Mounted equipment by type', 'Devices and accessories by rack']],
-      ['locations', ['Racks by location', 'Mounted devices by location']]
+      ['equipment', ['Mounted Equipment By Type', 'Devices And Accessories By Rack', 'How To Read These Charts']],
+      ['locations', ['Racks By Location', 'Mounted Devices By Location', 'How To Read Location Charts']]
     ]) {
       await selectOverview(page, tab);
       assert.deepEqual(await page.locator('#rack-overview-stats strong').allTextContents(), ['2', '24U', '1', '2']);
+      assert.deepEqual((await page.locator('#rack-overview-stats .metric-name').allTextContents()).map(label => label.trim()),
+        ['Total Racks', 'Physical Rack Capacity', 'Mounted Devices', 'Rack Accessories']);
       const insights = page.locator('#rack-overview-insights');
       for (const heading of headings) assert.ok(await insights.getByRole('heading', {name: heading, exact: true}).isVisible());
       // Compare the displayed figures with the known inventory, not with a second calculation.
@@ -178,15 +180,15 @@ async function checkOverview(page) {
           .map(value => [value.previousElementSibling?.textContent, value.textContent])])));
       if (tab === 'capacity') {
         assert.ok(await insights.getByRole('img', {name: '3 of 48 rack units occupied', exact: true}).isVisible());
-        assert.deepEqual(charts['Front And Rear Occupancy'], [['Front occupied', '2U'], ['Rear occupied', '1U']]);
+        assert.deepEqual(charts['Front And Rear Occupancy'], [['Front Occupied', '2U'], ['Rear Occupied', '1U']]);
         assert.deepEqual(charts['Largest Contiguous Free Space'], [['Second Rack', '12U'], ['Network Rack', '10U']]);
       } else if (tab === 'equipment') {
-        assert.deepEqual(charts['Mounted equipment by type'], [['Switch', '1']]);
-        assert.deepEqual(charts['Devices and accessories by rack'],
+        assert.deepEqual(charts['Mounted Equipment By Type'], [['Switch', '1']]);
+        assert.deepEqual(charts['Devices And Accessories By Rack'],
           [['Devices', '1'], ['Accessories', '1'], ['Devices', '0'], ['Accessories', '1']]);
       } else {
-        assert.deepEqual(charts['Racks by location'], [['Rack Room', '1'], ['Second Rack Room', '1']]);
-        assert.deepEqual(charts['Mounted devices by location'], [['Rack Room', '1'], ['Second Rack Room', '0']]);
+        assert.deepEqual(charts['Racks By Location'], [['Rack Room', '1'], ['Second Rack Room', '1']]);
+        assert.deepEqual(charts['Mounted Devices By Location'], [['Rack Room', '1'], ['Second Rack Room', '0']]);
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
