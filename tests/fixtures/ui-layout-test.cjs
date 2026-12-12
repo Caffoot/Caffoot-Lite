@@ -64,6 +64,25 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     assert.ok((await readRack()).some(f => f.selector === locationControl && f.actual === 2 && f.expected === 1));
     await page.locator('.caffoot-search-trigger').last().evaluate(node => node.remove());
     assert.deepEqual(await readRack(),[]);
+    await page.setContent(`<style>.password-field{position:relative;display:flex;align-items:center}
+      input{width:100%;height:46px;padding-right:65px}button{position:absolute;right:10px}</style>
+      <main class="auth-shell"><form id="form"><label for="password">Password
+      <span class="password-field"><input id="password" type="password"><button class="show-password"
+      data-reveal="password" type="button">Show</button></span></label></form></main>`);
+    const readReveal=async()=> (await page.evaluate(inspect,{id:'reveal',root:'#form',required:'#password',
+      role:'visitor',width:390,theme:'light'})).failures;
+    assert.deepEqual(await readReveal(),[]);
+    const reveal=page.locator('.show-password');
+    for (const [attribute,value] of [['data-reveal','other'],['tabindex','-1'],['hidden','']]) {
+      await reveal.evaluate((node,[key,val])=>node.setAttribute(key,val),[attribute,value]);
+      assert.ok((await readReveal()).some(f=>f.expected.includes('Show/Hide')));
+      await reveal.evaluate((node,key)=>node.removeAttribute(key),attribute);
+      await reveal.evaluate(node=>node.dataset.reveal='password');
+    }
+    await reveal.evaluate(node=>node.style.right='80px');
+    assert.match(JSON.stringify(await readReveal()),/reserved password padding.*no overlap/);
+    await reveal.evaluate(node=>{node.style.right='10px';node.style.pointerEvents='none';});
+    assert.ok((await readReveal()).some(f=>f.expected==='reachable action'));
     // The UK date component deliberately places its calendar trigger inside
     // reserved input padding, not over the usable text area or another field.
     await page.setContent(`<style>

@@ -81,6 +81,30 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     datePairs.set(text,trigger);
   }
 
+  // Steve approved only the linked Show/Hide pair in the authentication form.
+  const revealPairs=new Map();
+  if (shell.matches('.auth-shell #form')) {
+    for (const wrap of [...shell.querySelectorAll('.password-field')].filter(visible)) {
+      const [field,button]=wrap.children;
+      if (wrap.childElementCount!==2 || !field?.matches('input:is([type="password"],[type="text"])') ||
+          !button?.matches('button.show-password[type="button"]') || !field.id ||
+          button.dataset.reveal!==field.id || document.getElementById(field.id)!==field ||
+          wrap.closest('label')?.control!==field || !visible(field) || !visible(button) ||
+          field.tabIndex<0 || button.tabIndex<0 || button.disabled || field.disabled ||
+          button.innerText.trim()!==(field.type==='password'?'Show':'Hide')) {
+        fail('.password-field',field?.id,'linked, visible, keyboard-accessible Show/Hide pair');
+        continue;
+      }
+      const r=rect(field), b=rect(button), css=getComputedStyle(field);
+      const edge=r.right-parseFloat(css.borderRightWidth)-parseFloat(css.paddingRight);
+      if (b.left<edge-.5 || b.right>r.right+.5 || b.top<r.top-.5 || b.bottom>r.bottom+.5) {
+        fail('.show-password',bounds(b),'inside reserved password padding from '+edge);
+        continue;
+      }
+      revealPairs.set(field,button);
+    }
+  }
+
   // Ancestor client boxes provide diagnostic estimates, not a general
   // painted-geometry algorithm. Boxless display:contents ancestors do not clip.
   function identity(element) {
@@ -258,6 +282,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       if (rule.control || rule.distinct) {
         for (const other of nodes.slice(0,index)) {
           if (other.contains(node) || node.contains(other)) continue;
+          if (revealPairs.get(node)===other || revealPairs.get(other)===node) continue;
           if (datePairs.get(node) === other || datePairs.get(other) === node) continue;
           const o = rect(other);
           if (Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top) > .5 &&
@@ -270,7 +295,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
             });
         }
       }
-      if ((rule.reachable || (rule.text && node.matches('button')) || footerControls.includes(node)) &&
+      if ((rule.reachable || revealPairs.has(node) || [...revealPairs.values()].includes(node) || (rule.text && node.matches('button')) || footerControls.includes(node)) &&
           !node.disabled) {
         const obstruction=reachable(node);
         if (obstruction) fail(name,obstruction,'reachable action');
