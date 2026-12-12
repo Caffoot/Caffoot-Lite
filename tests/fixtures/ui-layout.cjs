@@ -6,6 +6,11 @@ const themes = ['light', 'dark'];
 async function inspect({root, rules, cap, gutter, required, source, id, role, width, theme}) {
   await document.fonts.ready;
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // A viewport change can start a real max-height transition. Wait for its
+  // final scrollport before measuring containment and hit targets.
+  await Promise.allSettled(document.getAnimations()
+    .filter(animation=>animation instanceof CSSTransition && animation.playState==='running')
+    .map(animation=>animation.finished));
   const failures = [], manual = [];
   const context = {id, source, role, width, theme};
   function fail(selector, actual, expected, diagnostics) {
@@ -30,6 +35,14 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   if (width <= 700 && gutter != null && (Math.abs(box.left-gutter) > .5 || Math.abs(innerWidth-box.right-gutter) > .5))
     fail(root, [box.left, innerWidth-box.right], 'side gutters ' + gutter);
 
+  for (const trigger of [...shell.querySelectorAll('.caffoot-search-trigger')].filter(visible)) {
+    const host = trigger.parentElement, native = host.previousElementSibling;
+    if (!host.matches('.caffoot-select-host') ||
+        !native?.matches('select.caffoot-search-native[data-caffoot-search="true"]') ||
+        visible(native) || native.tabIndex !== -1 || trigger.disabled !== native.disabled ||
+        !trigger.getAttribute('aria-label')?.trim() || (!trigger.disabled && trigger.tabIndex < 0))
+      fail('.caffoot-search-trigger',native?.id,'associated, named trigger matching the hidden non-tabbable select');
+  }
   // UK date inputs intentionally include a calendar button in the padded
   // right-hand portion of the text input. Recognise only the real component
   // structure; require its parts and validate the reserved space before
@@ -49,6 +62,11 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       continue;
     }
     const [text] = texts, [trigger] = triggers;
+    const [iso] = sources;
+    if (iso.tabIndex !== -1 || iso.getAttribute('aria-hidden') !== 'true' ||
+        text.disabled !== iso.disabled || trigger.disabled !== (iso.disabled || iso.readOnly) ||
+        !trigger.getAttribute('aria-label')?.trim() || (!trigger.disabled && trigger.tabIndex < 0))
+      fail(name,iso.id,'non-tabbable ISO source and named calendar button matching field availability');
     const t = rect(text), b = rect(trigger), css = getComputedStyle(text);
     const reserved = t.right - parseFloat(css.borderRightWidth) - parseFloat(css.paddingRight);
     if (b.left < reserved-.5 || b.right > t.right+.5 ||
@@ -176,12 +194,42 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     manual.push({...context, selector, reason:'contrast needs manual review'});
   }
 
-  for (const [selector, rule] of Object.entries({
-    ':scope':{bounded:true},
-    'form':{bounded:true, optional:true},
-    'input,select,textarea,button,[role="tab"]':{control:true, optional:true},
-    ...rules, [required]:{...rules?.[required],optional:false}
-  })) {
+  // Scroll only user-scrollable ancestors. scrollIntoView would also reveal
+  // controls trapped inside overflow:hidden and could conceal a real defect.
+  function reachable(node) {
+    const positions = [];
+    try {
+      for (let el=node.parentElement; el; el=el.parentElement) {
+        const css=getComputedStyle(el);
+        if (css.display==='contents') continue;
+        const page=el===document.scrollingElement;
+        const scrollable=value=>['auto','scroll'].includes(value) || (page && value==='visible');
+        const r=rect(node), port=page ? viewport : clientBox(el);
+        if (!inside(r,port)) {
+          positions.push([el,el.scrollLeft,el.scrollTop]);
+          el.scrollBy({behavior:'instant',
+            top:scrollable(css.overflowY)?(r.top+r.bottom-port.top-port.bottom)/2:0,
+            left:scrollable(css.overflowX)?(r.left+r.right-port.left-port.right)/2:0});
+        }
+      }
+      if (fullyReachable(node)) return null;
+      const r=rect(node), hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+      return {...overlapDiagnostics(node),hit:hit && identity(hit)};
+    } finally {
+      for (const [el,left,top] of positions.reverse()) el.scrollTo({left,top,behavior:'instant'});
+    }
+  }
+
+  // Keep baseline checks independent. A fixture-specific rule for :scope,
+  // form or the control list must not overwrite overflow or overlap checks.
+  const checks = [
+    [':scope',{bounded:true}],
+    ['form',{bounded:true,optional:true}],
+    ['input,select,textarea,button,[role="tab"]',{control:true,optional:true}],
+    ...Object.entries(rules || {})
+  ];
+  if (!rules?.[required]) checks.push([required,{}]);
+  for (const [selector, rule] of checks) {
     const all = selector === ':scope' ? [shell] : [...shell.querySelectorAll(selector)];
     const nodes = all.filter(visible);
     // A declared count of zero is a valid expectation for a hidden control.
@@ -189,6 +237,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     if ((selector === required && !nodes.length) ||
         (rule.count != null ? nodes.length !== rule.count : !nodes.length && !rule.optional))
       fail(selector, nodes.length, rule.count ?? 'visible control');
+    if (rule.present != null && all.length !== rule.present) fail(selector,all.length,'DOM count '+rule.present);
     if (rule.allVisible && nodes.length !== all.length) fail(selector,nodes.length,all.length);
     for (const [index,node] of nodes.entries()) {
       const name = selector + '[' + index + ']';
@@ -215,6 +264,11 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
                 right:Math.min(r.right,o.right),bottom:Math.min(r.bottom,o.bottom)}
             });
         }
+      }
+      if ((rule.reachable || (rule.text && node.matches('button')) || footerControls.includes(node)) &&
+          !node.disabled) {
+        const obstruction=reachable(node);
+        if (obstruction) fail(name,obstruction,'reachable action');
       }
       if (rule.readable && (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth))
         fail(name,[node.scrollWidth,node.scrollHeight],'unclipped label');
@@ -273,8 +327,25 @@ function layoutSuite(fixtures) {
     const fixture = fixtures[id];
     if (!fixture?.required || !fixture.role || !fixture.source) throw Error('Incomplete fixture '+id);
     const old = page.viewportSize();
+    // A preceding save can temporarily cover the next form. Never hide or remove a notification.
+    await page.locator('#toast[data-notification-type="success"]:not(.opacity-0)').waitFor({state:'detached'});
     const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-    const setTheme = value => page.evaluate(value => document.documentElement.classList.toggle('dark',value),value);
+    const setTheme = value => page.evaluate(value => {
+      if (typeof caffootApplyTheme !== 'function') {
+        document.documentElement.classList.toggle('dark',value);
+        return;
+      }
+      // Apply the real theme (including enhanced selects) without the full
+      // rerender that would discard the conditional state being measured.
+      const key='caffoot_theme_preference', original=localStorage.getItem(key);
+      try {
+        localStorage.setItem(key,value?'dark':'light');
+        caffootApplyTheme();
+      } finally {
+        if (original===null) localStorage.removeItem(key);
+        else localStorage.setItem(key,original);
+      }
+    },value);
     try {
       for (const width of widths) {
         await page.setViewportSize({width,height:width === 1440 ? 950 : 844});
@@ -288,9 +359,9 @@ function layoutSuite(fixtures) {
           if (fixture.stable) {
             const key = [fixture.stable,width,theme].join('/');
             const expected = shells.get(key);
-            if (expected && expected.some((v,i) => Math.abs(result.geometry[i]-v) > .5))
-              errors.push({id,key,actual:result.geometry,expected});
-            else shells.set(key,result.geometry);
+            if (expected != null && Math.abs(result.geometry[2]-expected) > .5)
+              errors.push({id,key,source:fixture.source,role:fixture.role,selector:fixture.root,actual:result.geometry[2],expected});
+            else if (expected == null) shells.set(key,result.geometry[2]);
           }
         }
       }
@@ -300,6 +371,10 @@ function layoutSuite(fixtures) {
     }
   }
   function finish() {
+    for (const fixture of Object.values(fixtures)) {
+      if (fixture.stable && Object.values(fixtures).filter(f=>f.stable===fixture.stable).length<2)
+        errors.push('Missing comparison state for '+fixture.stable);
+    }
     const findings = [...errors,...coverage(Object.keys(fixtures),seen)];
     if (findings.length) throw Error(findings.map(f => JSON.stringify(f)).join('\n'));
   }

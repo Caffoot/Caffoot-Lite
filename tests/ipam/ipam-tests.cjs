@@ -87,8 +87,8 @@ async function checkIpam(session) {
   const layout=layoutSuite({
     'ipam-add-subnet':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
       '#sub-name':field,'#sub-cidr':field,[select('#sub-purpose')]:field,
-      [select('#sub-gateway-state')]:field,'#sub-kind':{count:0},
-      '#sub-dhcp-from':{count:0},'#sub-dhcp-to':{count:0}
+      [select('#sub-gateway-state')]:field,'#sub-kind':{count:0,present:1},
+      '#sub-dhcp-from':{count:0,present:1},'#sub-dhcp-to':{count:0,present:1}
     },true),
     'ipam-subnet-custom-dhcp':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
       '#sub-name':{count:1},'#sub-gw':{count:1},'#sub-dhcp-from':{count:1},'#sub-dhcp-to':{count:1}

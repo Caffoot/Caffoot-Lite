@@ -16,6 +16,7 @@ async function checkStock({page, context, address}) {
   });
   const select=id=>id+', '+id+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
   const receiptFields={
+    '[data-stock-action="mode-existing"]':{count:1,readable:true,reachable:true},
     '#stock-quantity':{count:1},
     '#caffoot-uk-stock-receivedOn':{count:1},
     '#stock-readyQuantity':{count:1}
@@ -30,15 +31,15 @@ async function checkStock({page, context, address}) {
       ...Object.fromEntries([select('#stock-category'),select('#stock-trackingMode'),
         '#stock-manufacturer','#stock-model','#stock-quantity','#stock-readyQuantity',
         '#stock-processor','#stock-memory','#stock-storage'].map(selector=>[selector,{count:1,size:{height:42}}])),
-      '#stock-computer-fields':{count:1},'#stock-existing-fields':{count:0}
+      '#stock-computer-fields':{count:1},'#stock-existing-fields':{count:0,present:1}
     }),
     'stock-receive-existing':stockFixture('receipt','Record Receipt',{
       ...receiptFields,'#stock-existing-fields':{count:1},
-      '#stock-new-fields':{count:0},'#stock-computer-fields':{count:0},
+      '#stock-new-fields':{count:0,present:1},'#stock-computer-fields':{count:0,present:1},
       [select('#stock-existing')]:{count:1}
     }),
     'stock-receive-error':stockFixture('receipt','Record Receipt',{
-      ...receiptFields,'#stock-model':{count:1},'#stock-computer-fields':{count:0},
+      ...receiptFields,'#stock-model':{count:1},'#stock-computer-fields':{count:0,present:1},
       '#stock-field-error':{count:1}
     }),
     'stock-issue':stockFixture('issue','Issue Equipment',{

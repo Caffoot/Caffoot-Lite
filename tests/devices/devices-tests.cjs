@@ -457,15 +457,18 @@ async function checkServerSoftwareQuickAdd(session) {
   const field={count:1,size:{height:42}};
   const fixture=(panel,extra)=>({
     root:'#modal-content > .device-editor-dialog',required:'#device-form-panel-'+panel,
-    role:'administrator Device editor',cap:1320,gutter:0,
+    role:'administrator Device editor',stable:'device-editor',cap:1320,gutter:0,
     source:'interface/application.js:8540-8599,9015-9045; interface/styles/components.css:408-422,640-740; approved Device references',
     rules:width=>({
-      '.device-review-head h2':{count:1,css:{fontSize:width<=700?'20px':'24px'}},
+      '.device-review-head h2':{count:1,contrast:true,css:{fontWeight:'800',fontSize:width<=700?'20px':'24px',...(width>700?{lineHeight:'27.6px'}:{})}},
       '.device-form-tabs [role="tab"][aria-selected="true"]':{count:1},
       ['#device-form-tab-'+panel+'[aria-selected="true"]']:{count:1},
       '.device-form-tabs [role="tab"]':{...(width<=700?{min:{height:44}}:{})},
-      '.device-review-body':{count:1,bounded:true},
-      '.device-review-footer':{count:1,css:{gap:'9px',flexShrink:'0'}},
+      '.device-review-body':{count:1,bounded:true,css:{padding:width<=700?'15px':'22px 25px'}},
+      '.device-form-tabs':{count:1,css:{columnGap:width<=700?'8px':'19px'}},
+      '.device-form-tabs [role="tab"]:not([hidden])':{css:{fontSize:'12px',fontWeight:'700'},readable:true},
+      '.device-review-footer button':{css:{fontSize:'12.5px',fontWeight:'750'}},
+      '.device-review-footer':{count:1,css:{gap:'9px',flexShrink:'0',padding:width<=700?'12px 15px':'15px 24px',borderTopWidth:'1px'}},
       '.device-review-footer [type="submit"]':{count:1,text:'Save Device',...(width<=700?{min:{height:44}}:{})},
       '.device-review-footer [data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
       ...extra(width)
@@ -477,6 +480,14 @@ async function checkServerSoftwareQuickAdd(session) {
       '.device-form-tabs [role="tab"]':{count:5,...(width<=700?{min:{height:44}}:{})},
       '#device-form-panel-general .device-review-grid':{count:1,css:{columnGap:width<=700?'12px':'16px',rowGap:width<=700?'12px':'16px'}}
     })),
+    'device-server-hardware':fixture('hardware',()=>({
+      '#device-storage-controls':{count:1},
+      '#device-storage-controls select':{allVisible:true}
+    })),
+    'device-server-networking':fixture('networking',()=>({
+      '#dev-ip':field,[select('#dev-subnet')]:field,'#dev-dhcp-assigned':{count:1}
+    })),
+    'device-server-notes':fixture('notes',()=>({'#dev-notes':{count:1,min:{height:125}}})),
     'device-server-software':fixture('software',width=>({
       '.device-server-software-grid':{count:1,columns:width<=700?1:3,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
       '[data-action="device-inline-quick-open"][data-kind="software"]':{count:1},
@@ -504,6 +515,10 @@ async function checkServerSoftwareQuickAdd(session) {
   assert.equal(await page.locator('#dev-location-help').textContent(),'Select Unknown if you do not yet know where the device is located.');
   await layout.measure(page,'device-add-general');
   await page.locator('#dev-type').selectOption('Server - Physical');
+  for (const panel of ['hardware','networking','notes']) {
+    await page.locator('#device-form-tab-'+panel).click();
+    await layout.measure(page,'device-server-'+panel);
+  }
   await page.locator('#device-form-tab-software').click();
   await layout.measure(page,'device-server-software');
   await checkServerSoftwareLayout(page);

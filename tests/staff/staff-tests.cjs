@@ -28,8 +28,8 @@ async function checkStaff({page, context, address, python, tmp}) {
         '#staff-form-job-title','#staff-form-telephone','#staff-form-location',
         visibleSelect('#staff-form-department'),visibleSelect('#staff-form-employment-status')]
         .map(selector => [selector,{count:1,size:{height:42}}])),
-      '#staff-login-fields':{count:0},
-      ...Object.fromEntries(loginFields.map(selector=>[selector,{count:0}]))
+      '#staff-login-fields':{count:0,present:1},
+      ...Object.fromEntries(loginFields.map(selector=>[selector,{count:0,present:1}]))
     }),
     // Sibling states were source-mapped, not measured independently. Require
     // their real controls and shared containment/overlap checks first; precise
@@ -39,7 +39,7 @@ async function checkStaff({page, context, address, python, tmp}) {
     }),
     'staff-add-password-error':staffFixture('#staff-field-error',{
       ...Object.fromEntries(loginFields.map(selector=>[selector,{count:1}])),
-      '#staff-field-error':{count:1}
+      '#staff-field-error':{count:1,contrast:true}
     }),
     'staff-edit-linked':staffFixture('.linked-account',{
       '#staff-form-job-title':{count:1},

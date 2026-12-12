@@ -225,8 +225,8 @@ async function checkRackEditor(page) {
       '#rack-height': {size:{height:42}},
       '#rack-width': {size:{height:42}},
       '#rack-depth': {size:{height:42}},
-      '#rack-new-location': expanded ? {size:{height:42}} : {count:0},
-      '#rack-height-custom': expanded ? {size:{height:42}} : {count:0},
+      '#rack-new-location': expanded ? {size:{height:42}} : {count:0,present:1},
+      '#rack-height-custom': expanded ? {size:{height:42}} : {count:0,present:1},
       '.rack-form-actions [type="submit"]': {count:1,text:'Save Rack',...(width<=700 ? {min:{height:44}} : {})},
       '.rack-form-actions [data-action="cancel-rack-from-device"]': {count:1,text:'Cancel',...(width<=700 ? {min:{height:44}} : {})}
     })

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const {inspect,coverage} = require('./ui-layout.cjs');
+const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
 (async () => {
   const browser = await require('playwright').chromium.launch({executablePath:process.env.CAFFOOT_CHROMIUM_PATH});
   try {
@@ -41,12 +41,16 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     const native = page.locator('#rack-location');
     assert.deepEqual(await readRack(),[]);
     await native.evaluate(node => {
+      node.tabIndex=-1;
       node.dataset.caffootSearch='true';
       node.classList.add('caffoot-search-native');
-      node.insertAdjacentHTML('afterend','<div class="caffoot-select-host"><button type="button" class="caffoot-search-trigger">Test Room</button></div>');
+      node.insertAdjacentHTML('afterend','<div class="caffoot-select-host"><button type="button" class="caffoot-search-trigger" aria-label="Location">Test Room</button></div>');
     });
     const trigger = page.locator('.caffoot-search-trigger');
     assert.deepEqual(await readRack(),[]);
+    await native.evaluate(node=>node.tabIndex=0);
+    assert.ok((await readRack()).some(f=>f.expected.includes('non-tabbable select')));
+    await native.evaluate(node=>node.tabIndex=-1);
     await trigger.evaluate(node => node.style.height='38px');
     assert.ok((await readRack()).some(f => f.selector === locationControl+'[0] height' && f.actual === 38 && f.expected === 42));
     await trigger.evaluate(node => node.style.height='42px');
@@ -70,7 +74,7 @@ const {inspect,coverage} = require('./ui-layout.cjs');
       .caffoot-uk-date-trigger{position:absolute;top:4px;bottom:4px;right:4px;width:35px}
       #adjacent{box-sizing:border-box;width:100%;height:42px}
       </style><form><span class="caffoot-uk-date-wrap">
-      <input type="date" class="caffoot-uk-date-source" data-caffoot-uk-date="true" id="original-date">
+      <input type="date" class="caffoot-uk-date-source" data-caffoot-uk-date="true" id="original-date" tabindex="-1" aria-hidden="true">
       <input type="text" class="caffoot-uk-date-text" id="visible-date">
       <button type="button" class="caffoot-uk-date-trigger" aria-label="Choose Date"></button>
       </span><input id="adjacent"></form>`);
@@ -80,6 +84,9 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     const dateTrigger=page.locator('.caffoot-uk-date-trigger');
     const dateText=page.locator('#visible-date');
     assert.deepEqual(await readDate(),[]);
+    await dateTrigger.evaluate(node=>node.disabled=true);
+    assert.ok((await readDate()).some(f=>f.expected.includes('matching field availability')));
+    await dateTrigger.evaluate(node=>node.disabled=false);
     await dateTrigger.evaluate(node => node.style.right='30px');
     assert.ok((await readDate()).some(f=>f.expected==='calendar trigger inside reserved date input padding'));
     await dateTrigger.evaluate(node => node.style.right='-10px');
@@ -187,5 +194,37 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     assert.deepEqual(await readDevice(),[]);
     assert.equal(await deviceBody.evaluate(node=>node.scrollTop),0);
 
+    await deviceBody.evaluate(node=>node.scrollTop=80);
+    await saveAction.evaluate(node=>node.style.pointerEvents='none');
+    assert.ok((await readDevice()).some(f=>f.expected==='reachable action'));
+
+    await page.setContent('<form style="width:200px"><button>Save</button><input hidden></form>');
+    const state={root:'form',role:'editor',required:'button',source:'fixture',stable:'editor',
+      rules:()=>({input:{count:0,present:1},button:{reachable:true},':scope':{count:1}})};
+    const missing=layoutSuite({first:state,second:state});
+    await missing.measure(page,'first');
+    assert.throws(()=>missing.finish(),/Missing required fixture second\/320\/dark/);
+    const suite=layoutSuite({first:state,second:state,third:state});
+    await suite.measure(page,'first');
+    await page.locator('form').evaluate(el=>el.style.height='110px');
+    await suite.measure(page,'second');
+    const trapped=page.locator('button');
+    await trapped.evaluate(el=>el.style.marginTop='140px');
+    await page.locator('form').evaluate(el=>el.style.overflowY='hidden');
+    const trappedRead=()=>page.evaluate(inspect,{...state,rules:state.rules(),width:390,theme:'light'});
+    assert.ok((await trappedRead()).failures.some(f=>f.expected==='reachable action'));
+    await page.locator('form').evaluate(el=>el.style.overflowY='auto');
+    assert.deepEqual((await trappedRead()).failures,[]);
+    assert.equal(await page.locator('form').evaluate(el=>el.scrollTop),0);
+    await trapped.evaluate(el=>el.style.removeProperty('margin-top'));
+    await page.locator('form').evaluate(el=>{el.style.width='210px';el.style.removeProperty('overflow-y');});
+    await suite.measure(page,'third');
+    assert.throws(()=>suite.finish(),error=>!error.message.includes('second') &&
+      error.message.includes('"actual":210,"expected":200'));
+    await page.locator('input').evaluate(el=>el.remove());
+    await page.locator('button').evaluate(el=>el.style.width='230px');
+    const broken=await page.evaluate(inspect,{...state,rules:state.rules(),width:390,theme:'light'});
+    assert.ok(broken.failures.some(f=>f.expected==='DOM count 1'));
+    assert.ok(broken.failures.some(f=>f.selector===':scope[0]' && f.actual===230));
   } finally { await browser.close(); }
 })();
