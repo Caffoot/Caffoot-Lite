@@ -24,5 +24,41 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     assert.equal(coverage(['sample'],new Set()).length,6);
     await page.locator('form').evaluate(node => node.remove());
     assert.match(JSON.stringify(await read()),/visible fixture/);
+    // Model the actual searchable select structure and visually hidden native
+    // source used by enhanceLongSelects. The visible control must still measure
+    // 42px, and neither a missing nor a duplicate representation is acceptable.
+    await page.setContent(`<style>
+      body{margin:0}#rack-fixture{width:300px;background:white}
+      select,button{box-sizing:border-box;width:100%;height:42px;display:block}
+      .caffoot-search-native{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;pointer-events:none!important}
+      </style><div id="rack-fixture"><form><label>Location
+      <select id="rack-location"><option>Test Room</option></select>
+      </label></form></div>`);
+    const locationControl = '#rack-location, #rack-location[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+    const rackFixture = {id:'rack-location',role:'editor',root:'#rack-fixture',required:'form',
+      width:390,theme:'light',cap:580,rules:{[locationControl]:{count:1,size:{height:42}}}};
+    const readRack = async () => (await page.evaluate(inspect,rackFixture)).failures;
+    const native = page.locator('#rack-location');
+    assert.deepEqual(await readRack(),[]);
+    await native.evaluate(node => {
+      node.dataset.caffootSearch='true';
+      node.classList.add('caffoot-search-native');
+      node.insertAdjacentHTML('afterend','<div class="caffoot-select-host"><button type="button" class="caffoot-search-trigger">Test Room</button></div>');
+    });
+    const trigger = page.locator('.caffoot-search-trigger');
+    assert.deepEqual(await readRack(),[]);
+    await trigger.evaluate(node => node.style.height='38px');
+    assert.ok((await readRack()).some(f => f.selector === locationControl+'[0] height' && f.actual === 38 && f.expected === 42));
+    await trigger.evaluate(node => node.style.height='42px');
+    await trigger.evaluate(node => node.style.display='none');
+    assert.ok((await readRack()).some(f => f.selector === locationControl && f.actual === 0 && f.expected === 1));
+    await trigger.evaluate(node => node.style.display='block');
+    await native.evaluate(node => node.style.setProperty('opacity','1','important'));
+    assert.ok((await readRack()).some(f => f.selector === locationControl && f.actual === 2 && f.expected === 1));
+    await native.evaluate(node => node.style.removeProperty('opacity'));
+    await trigger.evaluate(node => node.after(node.cloneNode(true)));
+    assert.ok((await readRack()).some(f => f.selector === locationControl && f.actual === 2 && f.expected === 1));
+    await page.locator('.caffoot-search-trigger').last().evaluate(node => node.remove());
+    assert.deepEqual(await readRack(),[]);
   } finally { await browser.close(); }
 })();
