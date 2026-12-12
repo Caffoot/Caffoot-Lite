@@ -6338,17 +6338,18 @@ function openIpModal(ip) {
                     : '';
             const isVirtualDevice = isRecordedVirtualMachine(d);
             const virtualHardware = isVirtualDevice ? section('Allocated virtual hardware', 'fa-microchip',
-                field('vCPUs', deviceDetails.vmVcpu) + field('Allocated RAM (GB)', deviceDetails.vmRamGb) +
-                field('Historical recorded virtual disk capacity (GB, drive count or meaning unknown)', deviceDetails.vmDiskGb) + field('Virtual network adapters', deviceDetails.vmNicCount), false, 'These are the VM’s own allocated resources, not physical host hardware.') : '';
+                renderInterfaceTemplate("devices/section-2",[field('vCPUs', deviceDetails.vmVcpu) + field('Allocated RAM (GB)', deviceDetails.vmRamGb) +
+                field('Historical recorded virtual disk capacity (GB, drive count or meaning unknown)', deviceDetails.vmDiskGb) + field('Virtual network adapters', deviceDetails.vmNicCount)]) +
+                virtualDrivesDetails(d), false, 'These are the VM’s own allocated resources, not physical host hardware.', true) : '';
             const hardware = field('Manufacturer', d.manufacturer) + field('Model', d.model) + field('Serial Number', d.serialNumber);
             const rackRows = (d.type==='PDU'?field('Mounting Orientation',d.pduMountingOrientation||'Not Recorded'):'')+(isVerticalPduDevice(d)&&mounted?field('Side Rail',d.rackSide==='left'?'Left (0U)':'Right (0U)'):'')+(d.rackShelfAccessoryId ? field('Rack Shelf',getRackShelfLocation(d)) : mounted ? field('Rack', rack.name) + field('Face', String(d.face || 'front').toLowerCase() === 'rear' ? 'Rear' : 'Front') + field('Start U', Number.isFinite(uStart) && uStart > 0 ? uStart : 'Not assigned') + field(isVerticalPduDevice(d)?'Vertical Span (U)':'U height', (Number(d.rackUHeight) || (uEnd-uStart+1) || 1) + 'U')+(isVerticalPduDevice(d)?field('Central Rack Units','0U'):'') : '');
             const linkedTickets = window.caffootServiceDesk.canRead() && inventoryIntegrityRepairBridge?.canViewSection('Devices')
                 ? window.caffootServiceDesk.equipmentPanel('device', d.id) : '';
-            openDeviceReviewModal(renderInterfaceTemplate("devices/open-device-detail-view-7",[safe(d.name),safe(publicDeviceTypeName(d.type)),safe(d.location),safe(status),[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : []),['hardware','Hardware'],['network','Network'],['software','Software'],['location','Location'],...(!isVirtualDevice ? [['assigned','Assigned To']] : []),...(window.caffootEquipment?.canReadAssociations()?[['associated','Associated Equipment']]:[]),...(historyRows?[['history','History']]:[]),...(linkedTickets?[['tickets','Tickets']]:[])].map(([key,label],i)=>`<button type="button" role="tab" id="device-details-tab-${key}" aria-controls="device-details-panel-${key}" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?'0':'-1'}" data-action="select-device-details-tab" data-name="${key}" class="device-details-tab device-review-tab ${i===0?'device-details-tab-active':''}">${label}</button>`).join(''),section('Device Overview', 'fa-circle-info',
+            openDeviceReviewModal(renderInterfaceTemplate("devices/open-device-detail-view-7",[safe(d.name),safe(publicDeviceTypeName(d.type)),safe(d.location),safe(status),[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : []),...(!isVirtualDevice ? [['hardware','Hardware']] : []),['network','Network'],['software','Software'],['location','Location'],...(!isVirtualDevice ? [['assigned','Assigned To']] : []),...(window.caffootEquipment?.canReadAssociations()?[['associated','Associated Equipment']]:[]),...(historyRows?[['history','History']]:[]),...(linkedTickets?[['tickets','Tickets']]:[])].map(([key,label],i)=>`<button type="button" role="tab" id="device-details-tab-${key}" aria-controls="device-details-panel-${key}" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?'0':'-1'}" data-action="select-device-details-tab" data-name="${key}" class="device-details-tab device-review-tab ${i===0?'device-details-tab-active':''}">${label}</button>`).join(''),section('Device Overview', 'fa-circle-info',
                             field('Device name',d.name)+field('Type',d.type)+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
                             section('At a Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
-                              field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : renderInterfaceTemplate("devices/open-device-detail-view-3",[virtualDrivesDetails(d)]),section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts virtual machines','Yes') + field('Hypervisor software',deviceDetails.hypervisorProduct || 'Not recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
+                              field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts virtual machines','Yes') + field('Hypervisor software',deviceDetails.hypervisorProduct || 'Not recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
             document.querySelector('#device-details-panel-network')
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
             const lifecycle=lifecycleDeviceDates.get(d.id);
@@ -6726,6 +6727,13 @@ function openIpModal(ip) {
                 locationArea.hidden=virtual;
                 locationArea.classList.toggle('hidden',virtual);
                 locationArea.style.display=virtual?'none':'';
+            }
+            const hardwareTab=document.getElementById('device-form-tab-hardware');
+            if(hardwareTab){
+                hardwareTab.hidden=virtual;
+                hardwareTab.classList.toggle('hidden',virtual);
+                if(virtual && document.querySelector('[data-device-form="true"]')?.dataset.activeDeviceTab==='hardware')
+                    document.getElementById('device-form-tab-general')?.click();
             }
             const physicalHardware=document.querySelector('#device-form-panel-hardware [data-physical-hardware]');
             if (physicalHardware) physicalHardware.hidden=virtual;
@@ -8590,19 +8598,19 @@ function openIpModal(ip) {
                     heading.style.marginTop='20px';
                     allocationSection.replaceWith(heading,allocations);
                 }
+                allocations?.insertAdjacentHTML('afterend',
+                    '<section id="virtual-drive-editor" hidden><h3>Virtual Drives</h3>' +
+                    '<p data-virtual-drive-summary aria-live="polite"></p><div data-virtual-drives></div>' +
+                    '<button type="button" class="btn btn-outline" data-add-virtual-drive>Add virtual drive</button></section>');
                 generalGrid.insertBefore(virtualFields, sections[2]);
             }
-            // Retain the physical hardware panel alongside the VM drive editor.
+            // Physical hardware retains its own tab, hidden for virtual machines.
             const hardwareGrid = document.createElement('div');
             hardwareGrid.className = 'device-review-grid';
             panels.get('hardware').appendChild(hardwareGrid);
             sections[1].classList.add('full');
             sections[1].dataset.physicalHardware = '';
             hardwareGrid.appendChild(sections[1]);
-            hardwareGrid.insertAdjacentHTML('beforeend',
-                '<section id="virtual-drive-editor" class="device-review-panel full" hidden><h3>Virtual Drives</h3>' +
-                '<p data-virtual-drive-summary aria-live="polite"></p><div data-virtual-drives></div>' +
-                '<button type="button" class="btn btn-outline" data-add-virtual-drive>Add virtual drive</button></section>');
             // Networking uses two full-width source cards.
             // Keep the original live IPAM inputs and their event handlers in place.
             const networkingGrid=document.createElement('div');
@@ -9480,8 +9488,8 @@ function openIpModal(ip) {
             const rows = drives.map((row,index) => '<li><strong>' + escapeHtml(row.name || 'Drive ' + (index + 1)) +
                 '</strong>' + (row.purpose ? ' · ' + escapeHtml(row.purpose) : '') + ' · ' +
                 (row.capacity ? escapeHtml(row.capacity + ' ' + row.unit) : 'Capacity not recorded') + '</li>').join('');
-            return '<section class="device-review-panel full"><h3>Virtual Drives</h3><p>' +
-                escapeHtml(virtualDriveSummary(drives)) + '</p>' + (rows ? '<ul>' + rows + '</ul>' : '') + '</section>';
+            return '<div><h4>Virtual Drives</h4><p>' +
+                escapeHtml(virtualDriveSummary(drives)) + '</p>' + (rows ? '<ul>' + rows + '</ul>' : '') + '</div>';
         }
 
         function installVirtualDriveEditor(form, device, draft, duplicateSource) {
@@ -12920,7 +12928,7 @@ void (async () => {
       const drives = form?.virtualDrivesDraft?.();
       if (drives !== undefined && JSON.stringify(drives) !== JSON.stringify(virtualDriveRows(deviceId))) {
         if (drives.some(row => row.capacity !== undefined && (!Number.isFinite(row.capacity) || row.capacity <= 0 || !row.unit))) {
-          document.getElementById('device-form-tab-hardware')?.click();
+          document.getElementById('device-form-tab-general')?.click();
           throw new Error('Enter a positive Virtual Drive capacity and select GB or TB.');
         }
         payload.virtualDrives = drives;

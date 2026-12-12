@@ -1469,13 +1469,15 @@ async function checkPhysicalPoeScope({page,context,address}) {
     await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
     await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},record.id);await page.locator('#device-editor-form').waitFor();
     assert.equal(await page.locator('#device-detail-poeSupport').count(),0);
-    // #574 keeps Hardware available for VM drives, not physical hardware.
-    assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),true);
-    await page.locator('#device-form-tab-hardware').click();
+    // #574: VM resources share the existing General card, not physical Hardware.
+    assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
     assert.equal(await page.locator('#device-form-panel-hardware [data-physical-hardware]').count(),1);
     assert.equal(await page.locator('#device-form-panel-hardware [data-physical-hardware]').isVisible(),false);
-    assert.equal(await page.locator('#virtual-drive-editor').isVisible(),true);
-    assert.equal(await page.getByRole('button',{name:'Add virtual drive',exact:true}).isVisible(),true);
+    const resources=page.locator('#device-form-panel-general #virtual-fields');
+    assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
+    assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
+    assert.equal(await resources.locator('#virtual-drive-editor').isVisible(),true);
+    assert.equal(await resources.getByRole('button',{name:'Add virtual drive',exact:true}).isVisible(),true);
     assert.equal(await page.locator('#device-detail-poeSupport').count(),0);
     if(type==='Firewall')assert.equal(await page.locator('#device-detail-portCount').count(),0);
     if(type==='Router') {

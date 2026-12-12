@@ -98,8 +98,12 @@ run(async ({page}) => {
   await checkDhcpOnlyConversion(page);
 
   await page.evaluate(() => openDeviceModal('visual-device-1'));
-  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
-  await page.getByRole('button',{name:'Add virtual drive'}).click();
+  const resources = page.locator('#device-form-panel-general #virtual-fields');
+  await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
+  assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
+  assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
+  assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
+  await resources.getByRole('button',{name:'Add virtual drive'}).click();
   const drive = page.locator('[data-virtual-drive]').first();
   await drive.getByLabel('Name').fill('System');
   await drive.getByLabel('Capacity').fill('1.5');
@@ -107,6 +111,20 @@ run(async ({page}) => {
   await page.getByRole('button',{name:'Add virtual drive'}).click();
   assert.match(await page.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
   await saveDevice(page, s => s.batch1.devices['visual-device-1']?.typeDetails?.virtualDrives?.length===2, 'Virtual Drives');
+  await page.evaluate(() => openDeviceModal('visual-device-1'));
+  await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
+  assert.equal(await resources.locator('[data-virtual-drive]').count(),2);
+  assert.equal(await resources.locator('[data-virtual-drive]').first().getByLabel('Name').inputValue(),'System');
+  assert.match(await resources.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
+  await page.evaluate(() => closeModal(true));
+  await page.evaluate(() => openDeviceDetailView('visual-device-1'));
+  const details = page.locator('#device-details-panel-overview');
+  await details.waitFor({state:'visible'});
+  const allocated = details.locator('section.device-details-section').filter({has:details.getByRole('heading',{name:'Allocated virtual hardware',exact:true})});
+  assert.equal(await allocated.getByRole('heading',{name:'Virtual Drives',exact:true}).isVisible(),true);
+  assert.match(await allocated.innerText(), /Known total: 1.5 TB/);
+  assert.equal(await page.locator('#device-details-tab-hardware').count(),0);
+  await page.evaluate(() => closeModal(true));
 
   await page.evaluate(() => openSubnetModal('net-0'));
   if (!(await page.locator('#sub-optional-details').evaluate(details => details.open))) {
