@@ -37,6 +37,16 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   if (width <= 700 && gutter != null && (Math.abs(box.left-gutter) > .5 || Math.abs(innerWidth-box.right-gutter) > .5))
     fail(root, [box.left, innerWidth-box.right], 'side gutters ' + gutter);
 
+  // Start at the source as well. A loop over visible triggers alone
+  // cannot detect a missing host. Inactive panels have no layout boxes.
+  for (const native of shell.querySelectorAll('select.caffoot-search-native,select[data-caffoot-search="true"]')) {
+    if (!native.checkVisibility({visibilityProperty:true})) continue;
+    const host=native.nextElementSibling;
+    const buttons=host?.matches('.caffoot-select-host') ?
+      [...host.querySelectorAll(':scope > button[type="button"].caffoot-search-trigger')] : [];
+    if (buttons.length!==1 || !visible(buttons[0]))
+      fail(native.id||native.name||'select',buttons.filter(visible).length,'one visible searchable select trigger');
+  }
   for (const trigger of [...shell.querySelectorAll('.caffoot-search-trigger')].filter(visible)) {
     const host = trigger.parentElement, native = host.previousElementSibling;
     if (!host.matches('.caffoot-select-host') ||
@@ -49,6 +59,10 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   // right-hand portion of the text input. Recognise only the real component
   // structure; require its parts and validate the reserved space before
   // treating those two particular elements as a composite control.
+  for (const part of shell.querySelectorAll('.caffoot-uk-date-source,.caffoot-uk-date-text,.caffoot-uk-date-trigger')) {
+    if (part.checkVisibility({visibilityProperty:true}) && !part.parentElement.matches('.caffoot-uk-date-wrap'))
+      fail(part.id||part.className,part.parentElement.tagName,'direct UK date wrapper');
+  }
   const datePairs = new Map();
   for (const [index,wrap] of [...shell.querySelectorAll('.caffoot-uk-date-wrap')].filter(visible).entries()) {
     const name = '.caffoot-uk-date-wrap[' + index + ']';
@@ -66,7 +80,8 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     const [text] = texts, [trigger] = triggers;
     const [iso] = sources;
     if (iso.tabIndex !== -1 || iso.getAttribute('aria-hidden') !== 'true' ||
-        text.disabled !== iso.disabled || trigger.disabled !== (iso.disabled || iso.readOnly) ||
+        text.disabled !== iso.disabled || text.readOnly !== iso.readOnly || (!text.disabled && text.tabIndex < 0) ||
+        trigger.disabled !== (iso.disabled || iso.readOnly) ||
         !trigger.getAttribute('aria-label')?.trim() || (!trigger.disabled && trigger.tabIndex < 0))
       fail(name,iso.id,'non-tabbable ISO source and named calendar button matching field availability');
     const t = rect(text), b = rect(trigger), css = getComputedStyle(text);
@@ -310,7 +325,8 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
             });
         }
       }
-      if ((rule.reachable || revealPairs.has(node) || [...revealPairs.values()].includes(node) || (rule.text && node.matches('button')) || footerControls.includes(node)) &&
+      if ((rule.reachable || node.matches('.caffoot-search-trigger,.caffoot-uk-date-trigger') ||
+          revealPairs.has(node) || [...revealPairs.values()].includes(node) || (rule.text && node.matches('button')) || footerControls.includes(node)) &&
           !node.disabled) {
         const obstruction=reachable(node);
         if (obstruction) fail(name,obstruction,'reachable action');

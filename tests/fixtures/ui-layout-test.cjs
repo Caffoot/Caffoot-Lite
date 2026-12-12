@@ -31,7 +31,7 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
       body{margin:0}#rack-fixture{width:300px;background:white}
       select,button{box-sizing:border-box;width:100%;height:42px;display:block}
       .caffoot-search-native{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;pointer-events:none!important}
-      </style><div id="rack-fixture"><form><label>Location
+      </style><div id="rack-fixture"><form>Rack Editor<label>Location
       <select id="rack-location"><option>Test Room</option></select>
       </label></form></div>`);
     const locationControl = '#rack-location, #rack-location[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
@@ -48,6 +48,15 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     });
     const trigger = page.locator('.caffoot-search-trigger');
     assert.deepEqual(await readRack(),[]);
+    const genericRack=async()=> (await page.evaluate(inspect,{...rackFixture,rules:{}})).failures;
+    await trigger.evaluate(node=>node.parentElement.hidden=true);
+    assert.ok((await genericRack()).some(f=>f.expected==='one visible searchable select trigger'));
+    await native.evaluate(node=>node.parentElement.hidden=true);
+    assert.deepEqual(await genericRack(),[]);
+    await native.evaluate(node=>node.parentElement.hidden=false);
+    await trigger.evaluate(node=>{node.parentElement.hidden=false;node.style.pointerEvents='none';});
+    assert.ok((await genericRack()).some(f=>f.expected==='reachable action'));
+    await trigger.evaluate(node=>node.style.removeProperty('pointer-events'));
     await native.evaluate(node=>node.tabIndex=0);
     assert.ok((await readRack()).some(f=>f.expected.includes('non-tabbable select')));
     await native.evaluate(node=>node.tabIndex=-1);
@@ -103,6 +112,14 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     const dateTrigger=page.locator('.caffoot-uk-date-trigger');
     const dateText=page.locator('#visible-date');
     assert.deepEqual(await readDate(),[]);
+    await dateText.evaluate(node=>node.readOnly=true);
+    assert.ok((await readDate()).some(f=>f.expected.includes('matching field availability')));
+    await dateText.evaluate(node=>{node.readOnly=false;node.tabIndex=-1;});
+    assert.ok((await readDate()).some(f=>f.expected.includes('matching field availability')));
+    await dateText.evaluate(node=>node.removeAttribute('tabindex'));
+    await dateTrigger.evaluate(node=>node.style.pointerEvents='none');
+    assert.ok((await readDate()).some(f=>f.expected==='reachable action'));
+    await dateTrigger.evaluate(node=>node.style.removeProperty('pointer-events'));
     await dateTrigger.evaluate(node=>node.disabled=true);
     assert.ok((await readDate()).some(f=>f.expected.includes('matching field availability')));
     await dateTrigger.evaluate(node=>node.disabled=false);
@@ -128,6 +145,8 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     assert.ok((await readDate()).some(f=>f.expected.includes('one hidden ISO source')));
     await page.locator('#original-date').evaluate(node=>node.style.removeProperty('opacity'));
     assert.deepEqual(await readDate(),[]);
+    await dateText.evaluate(node=>node.parentElement.className='');
+    assert.ok((await readDate()).some(f=>f.expected==='direct UK date wrapper'));
     // Diagnostic-only regression: a raw overlap outside the scrollport is
     // still a failure, but reports the actual controls and clipping evidence.
     await page.setContent(`<style>
