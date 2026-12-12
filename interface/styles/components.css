@@ -707,3 +707,15 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
     flex-wrap: wrap;
   }
 }
+
+#virtual-drive-editor {margin-top:20px}
+fieldset.form-section-card {
+    min-width:0;
+    margin:14px 0;
+    padding:14px;
+    border:1px solid var(--border, #d3e0e9);
+    border-radius:12px;
+}
+fieldset.form-section-card legend {padding:0 6px;font-weight:700}
+fieldset.form-section-card > .btn, fieldset.form-section-card > label {margin:12px 6px 0 0}
+fieldset.form-section-card > label {display:inline-block}

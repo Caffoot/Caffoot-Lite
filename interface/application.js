@@ -3740,6 +3740,11 @@ function hierarchyValidateTypes(subnets) {
             return '<span class="ipam-honeypot-legend">'+honeypotShield()+' Honeypot</span>';
         }
 
+        const allocationStatusClasses = new Map([
+                ['Available', 'available'], ['Assigned', 'assigned'],
+                ['Reserved', 'reserved'], ['DHCP Pool', 'dhcp-pool'], ['DHCP Reservation','dhcp-reservation']
+            ]);
+
         function renderIpv6RecordedAddresses(subnet, networks) {
             selectedSubnetId = subnet.id;
             const recorded = new Map(Object.entries(appState.ipAllocations).filter(([ip]) => ipBelongsToSubnet(ip,subnet.cidr)));
@@ -3750,15 +3755,17 @@ function hierarchyValidateTypes(subnets) {
             const rows = [...recorded];
             rows.sort(([left],[right]) => parseIpv6Address(left)<parseIpv6Address(right)?-1:1);
             return '<section class="ipam-panel active ipam-addresses" data-ipam-panel="addresses" role="tabpanel">' +
-                '<label for="ipam-select-network">Subnet</label> <select id="ipam-select-network">' +
+                '<div class="ipam-subnet-bar"><label>Active Subnet<select class="ipam-select" id="ipam-select-network">' +
                 networks.map(net => '<option value="'+escapeHtml(net.id)+'"'+(net.id===subnet.id?' selected':'')+'>'+
-                    escapeHtml((net.name||net.id)+' · '+net.cidr)+'</option>').join('') + '</select>' +
-                '<h3>Recorded IPv6 addresses</h3><p>'+escapeHtml(subnet.cidr+' · '+gatewayStateLabel(subnet))+'</p>' + networkServicesMarkup(subnet.id) + honeypotLegend() +
-                (ipamPersistenceBridge?.canEdit() ? '<form data-form-action="record-ipv6"><label>IPv6 address <input name="ipv6" required></label> ' +
-                    '<button type="submit" class="btn btn-outline">Record address</button></form>' : '') +
-                (rows.length ? '<ul>'+rows.map(([ip,row]) => '<li><button type="button" class="btn btn-outline" data-action="open-ip" data-ip="'+
-                    escapeHtml(ip)+'" aria-label="View '+escapeHtml(ip+(honeypotForIp(ip)?', Honeypot':''))+'">'+escapeHtml(ip)+(honeypotForIp(ip)?honeypotShield():'')+'</button> '+escapeHtml(publicIpStatus(row.status))+' '+escapeHtml(row.hostname||'')+'</li>').join('')+
-                    '</ul>' : '<p>No addresses recorded in this IPv6 subnet.</p>')+'</section>';
+                    escapeHtml((net.name||net.id)+' · '+net.cidr)+'</option>').join('') + '</select></label></div>' +
+                '<div class="ipam-card ipv6-records"><h3>Recorded IPv6 Addresses</h3><p>'+escapeHtml(subnet.cidr+' · '+gatewayStateLabel(subnet))+'</p>' + networkServicesMarkup(subnet.id) + honeypotLegend() +
+                (ipamPersistenceBridge?.canEdit() ? '<form data-form-action="record-ipv6"><label class="ipam-field">IPv6 Address <input name="ipv6" required></label> ' +
+                    '<button type="submit" class="btn btn-outline">Record Address</button></form>' : '') +
+                (rows.length ? '<ul class="ipv6-addresses">'+rows.map(([ip,row]) => '<li><button type="button" class="btn btn-outline" data-action="open-ip" data-ip="'+
+                    escapeHtml(ip)+'" aria-label="View '+escapeHtml(ip+(honeypotForIp(ip)?', Honeypot':''))+'">'+escapeHtml(ip)+(honeypotForIp(ip)?honeypotShield()+' Honeypot':'')+
+                    '</button><span class="ipam-status '+(allocationStatusClasses.get(row.status)||'')+'">'+
+                    escapeHtml(publicIpStatus(row.status))+'</span><span>'+escapeHtml(row.hostname||'')+'</span></li>').join('')+
+                    '</ul>' : '<p>No addresses recorded in this IPv6 subnet.</p>')+'</div></section>';
         }
 
         function renderIpamHTML() {
@@ -3865,10 +3872,6 @@ function hierarchyValidateTypes(subnets) {
             const reservedCount = activeSubnetUtilisationSummary.reserved;
 
             const ipamStatusLegend = renderInterfaceTemplate("ipam/ipam-status-legend-1",[]);
-            const allocationStatusClasses = new Map([
-                ['Available', 'available'], ['Assigned', 'assigned'],
-                ['Reserved', 'reserved'], ['DHCP Pool', 'dhcp-pool'], ['DHCP Reservation','dhcp-reservation']
-            ]);
             let ipListHtml = '';
             let ipamAddressCards = '';
             let ipamAddressCount = 0;
@@ -3992,7 +3995,7 @@ function hierarchyValidateTypes(subnets) {
 }
 
         function confirmIpamBulkAssignment(plan,status,notes,sample){
-    openIpamModal(renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-2",[status==='Reserved'?'reservation':'release',plan.changes.length,plan.blocked.length,plan.blocked.length?renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-1",[escapeHtml(plan.blocked.slice(0,6).join(', '))]):'',escapeHtml(sample||'none'),status==='Reserved'&&notes?'<p class="ipam-modal-note">Entered IPAM notes replace existing notes on eligible addresses.</p>':'',!plan.changes.length?'disabled':'',plan.changes.length]));
+    openIpamModal(renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-2",[status==='Reserved'?'Reservation':'Release',plan.changes.length,plan.blocked.length,plan.blocked.length?renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-1",[escapeHtml(plan.blocked.slice(0,6).join(', '))]):'',escapeHtml(sample||'none'),status==='Reserved'&&notes?'<p class="ipam-modal-note">Entered IPAM notes replace existing notes on eligible addresses.</p>':'',!plan.changes.length?'disabled':'',plan.changes.length]));
 }
 
         function handleBulkIpSubmit(e,subnetId) {
@@ -4115,7 +4118,7 @@ function updateSubnetDhcpForm() {
         visible?'Enter a valid usable range within the subnet, excluding the gateway.':'';
 }
 
-const networkServiceLabels = {dhcpServers:'DHCP servers', dnsServers:'DNS servers'};
+const networkServiceLabels = {dhcpServers:'DHCP Servers', dnsServers:'DNS Servers'};
 
 function networkServiceRows(subnetId) {
     return batch1Inventory.subnets?.[subnetId] || {};
@@ -4150,7 +4153,7 @@ function installSubnetServiceEditor(form, subnet) {
             revision:devicePersistenceBridge?.revisionFor(device.id),
             name:device.name+' · '+address.address});
     }
-    const options = [['','Select a Device address'],...[...choices].map(([id,row]) => [id,row.name])];
+    const options = [['','Select A Device Address'],...[...choices].map(([id,row]) => [id,row.name])];
     function capture() {
         section.querySelectorAll('[data-service-row]').forEach(root => {
             const list = rows[root.closest('[data-service-kind]').dataset.serviceKind];
@@ -4175,6 +4178,9 @@ function installSubnetServiceEditor(form, subnet) {
             }
         });
     }
+    function serviceField(label, key, value, options) {
+        return fieldMarkup(label, key, value, options, 'ipam-field');
+    }
     function button(label,action) {
         return '<button type="button" class="btn btn-outline" data-service-action="'+action+'">'+label+'</button>';
     }
@@ -4186,14 +4192,14 @@ function installSubnetServiceEditor(form, subnet) {
                 const selected = row.deviceId && JSON.stringify([row.deviceId,row.addressId || null,row.address]);
                 return '<fieldset class="form-section-card" data-service-row="'+escapeHtml(row.id)+'"><legend>Server '+
                     (index+1)+'</legend><div class="ipam-form-grid">' +
-                    (protectedLink ? '<p>Linked Device</p>' : fieldMarkup('Source','type',row.type,
-                        [['external','External'],...(visible?[['device','Device address']]:[])]) +
-                        (row.type === 'device' ? fieldMarkup('Device address','reference',selected,options) :
-                            fieldMarkup('Name','label',row.label)+fieldMarkup('IP address','address',row.address)+
-                            fieldMarkup('Notes','notes',row.notes))) + '</div>' +
-                    (index>0?button('Move up','up'):'')+ (index<entries.length-1?button('Move down','down'):'') +
-                    button('Remove server','remove')+'</fieldset>';
-            }).join('') + button('Add '+(key==='dnsServers'?'DNS':'DHCP')+' server','add') + '</div>').join('');
+                    (protectedLink ? '<p>Linked Device</p>' : serviceField('Source','type',row.type,
+                        [['external','External'],...(visible?[['device','Device Address']]:[])]) +
+                        (row.type === 'device' ? serviceField('Device Address','reference',selected,options) :
+                            serviceField('Name','label',row.label)+serviceField('IP Address','address',row.address)+
+                            serviceField('Notes','notes',row.notes))) + '</div>' +
+                    (index>0?button('Move Up','up'):'')+ (index<entries.length-1?button('Move Down','down'):'') +
+                    button('Remove Server','remove')+'</fieldset>';
+            }).join('') + button('Add '+(key==='dnsServers'?'DNS':'DHCP')+' Server','add') + '</div>').join('');
     }
     section.addEventListener('click',event => {
         const button = event.target.closest('[data-service-action]');
@@ -4501,6 +4507,20 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
 
+            for (const field of e.target.querySelectorAll('[data-service-row] [data-field="address"]')) {
+                const address = field.value.trim();
+                if (!address) continue;
+                // A dotted IPv4 suffix represents the final two IPv6 groups.
+                const suffix = address.slice(address.lastIndexOf(':') + 1);
+                const dotted = isValidIpv4(suffix) && !/(^|\.)0\d/.test(suffix);
+                const valid = address.includes(':')
+                    ? parseIpv6Address(dotted ? address.slice(0, -suffix.length) + '0:0' : address) !== null
+                    : dotted;
+                if (!valid) {
+                    field.id ||= 'service-address-' + field.closest('[data-service-row]').dataset.serviceRow;
+                    return showSubnetFormError('Enter a valid external service IP address.', field.id);
+                }
+            }
             const beforeSubnetSave = JSON.stringify(appState);
             const previousSubnetSelection = selectedSubnetId;
             const previousDeviceDraftSubnet = deviceFormDraft?.subnetId;
@@ -5143,7 +5163,7 @@ function openIpModal(ip) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'btn btn-outline';
-            button.textContent = designated ? 'Clear honeypot designation' : 'Designate as honeypot';
+            button.textContent = designated ? 'Clear Honeypot Designation' : 'Designate As Honeypot';
             button.addEventListener('click',async () => {
                 button.disabled = true;
                 if (await ipamPersistenceBridge.designate(ip,actualAllocation,designated)) {
@@ -6337,7 +6357,7 @@ function openIpModal(ip) {
                     ? section('Physical Host', 'fa-server', renderInterfaceTemplate("devices/hosting-section-2",[safe(d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not assigned'),d.virtualHostId && appState.devices.some(host => host.id === d.virtualHostId) ? `<button type="button" data-action="view-hosted-virtual-machine" data-id="${safe(d.virtualHostId)}" class="btn btn-outline">View Host</button>` : '']),true,'A virtual machine is hosted by a physical hypervisor.',true)
                     : '';
             const isVirtualDevice = isRecordedVirtualMachine(d);
-            const virtualHardware = isVirtualDevice ? section('Allocated virtual hardware', 'fa-microchip',
+            const virtualHardware = isVirtualDevice ? section('Allocated Virtual Hardware', 'fa-microchip',
                 renderInterfaceTemplate("devices/section-2",[field('vCPUs', deviceDetails.vmVcpu) + field('Allocated RAM (GB)', deviceDetails.vmRamGb) +
                 field('Historical recorded virtual disk capacity (GB, drive count or meaning unknown)', deviceDetails.vmDiskGb) + field('Virtual network adapters', deviceDetails.vmNicCount)]) +
                 virtualDrivesDetails(d), false, 'These are the VM’s own allocated resources, not physical host hardware.', true) : '';
@@ -8601,7 +8621,7 @@ function openIpModal(ip) {
                 allocations?.insertAdjacentHTML('afterend',
                     '<section id="virtual-drive-editor" hidden><h3>Virtual Drives</h3>' +
                     '<p data-virtual-drive-summary aria-live="polite"></p><div data-virtual-drives></div>' +
-                    '<button type="button" class="btn btn-outline" data-add-virtual-drive>Add virtual drive</button></section>');
+                    '<button type="button" class="btn btn-outline" data-add-virtual-drive>Add Virtual Drive</button></section>');
                 generalGrid.insertBefore(virtualFields, sections[2]);
             }
             // Physical hardware retains its own tab, hidden for virtual machines.
@@ -9012,7 +9032,7 @@ function openIpModal(ip) {
                     if(feedback){feedback.dataset.deviceEditorFeedback='';feedback.classList.add('device-editor-feedback');feedback.hidden=true;dialog.append(feedback);}
                     if(form.dataset.deviceId||form.dataset.duplicateSourceId){
                         const back=footer.querySelector('[data-action="close-modal"]');
-                        back.textContent='Back to Details';back.dataset.action='device-editor-back';back.dataset.id=form.dataset.deviceId||form.dataset.duplicateSourceId;
+                        back.textContent='Back To Details';back.dataset.action='device-editor-back';back.dataset.id=form.dataset.deviceId||form.dataset.duplicateSourceId;
                     }
 
                     footer.querySelector('button[type="submit"]').setAttribute('form', form.id);
@@ -9177,12 +9197,12 @@ function openIpModal(ip) {
             return 'new-' + crypto.randomUUID();
         }
 
-        function fieldMarkup(label, key, value, options = null) {
+        function fieldMarkup(label, key, value, options = null, fieldClass = 'device-review-field') {
             const control = options
                 ? '<select data-field="' + key + '">' + options.map(([id, name]) =>
                     '<option value="' + escapeHtml(id) + '"' + (String(value ?? '') === String(id) ? ' selected' : '') + '>' + escapeHtml(name) + '</option>').join('') + '</select>'
                 : '<input type="text" maxlength="100" data-field="' + key + '" value="' + escapeHtml(value ?? '') + '">';
-            return '<label class="device-review-field"><span>' + escapeHtml(label) + '</span>' + control + '</label>';
+            return '<label class="' + fieldClass + '"><span>' + escapeHtml(label) + '</span>' + control + '</label>';
         }
 
         function editorButton(label, action) {
@@ -9190,26 +9210,26 @@ function openIpModal(ip) {
         }
 
         function networkSubnetOptions(family, selected) {
-            const options = [['','Select a subnet'], ...appState.subnets.filter(s =>
+            const options = [['','Select A Subnet'], ...appState.subnets.filter(s =>
                 (s.kind || 'network') === 'network' && (s.cidr.includes(':') ? 6 : 4) === family)
                 .map(s => [s.id, (s.name || s.cidr) + ' · ' + s.cidr])];
-            if (selected && !options.some(([id]) => id === selected)) options.push([selected,'Recorded subnet']);
+            if (selected && !options.some(([id]) => id === selected)) options.push([selected,'Recorded Subnet']);
             return options;
         }
 
         function networkAddressMarkup(row, primary) {
-            const modes = [['managed','Managed'],['basic','Basic'],['upstream','WAN upstream'],['interface-local','IPv6 link-local']];
+            const modes = [['managed','Managed'],['basic','Basic'],['upstream','WAN Upstream'],['interface-local','IPv6 Link-Local']];
             const family = Number(row.family);
             return '<fieldset class="form-section-card" data-network-address="' + escapeHtml(row.id) + '">' +
-                '<legend>IP address</legend><div class="device-review-form-grid">' +
-                fieldMarkup('Address family','family',family,[[4,'IPv4'],[6,'IPv6']]) +
-                fieldMarkup('IP address','address',row.address) + fieldMarkup('Address mode','mode',row.mode,modes) +
-                (row.mode === 'managed' ? fieldMarkup('Managed subnet','subnetId',row.subnetId,networkSubnetOptions(family,row.subnetId)) : '') +
+                '<legend>IP Address</legend><div class="device-review-form-grid">' +
+                fieldMarkup('Address Family','family',family,[[4,'IPv4'],[6,'IPv6']]) +
+                fieldMarkup('IP Address','address',row.address) + fieldMarkup('Address Mode','mode',row.mode,modes) +
+                (row.mode === 'managed' ? fieldMarkup('Managed Subnet','subnetId',row.subnetId,networkSubnetOptions(family,row.subnetId)) : '') +
                 (row.mode === 'managed' && family === 4 ? fieldMarkup('Reservation','reservation',row.reservation,
                     [['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']]) : '') +
                 '</div><label><input type="radio" name="interface-primary-ip" value="' + escapeHtml(row.id) + '"' +
                 (row.id === primary ? ' checked' : '') + '> Primary IP</label> ' +
-                editorButton('Remove address','remove-address') + '</fieldset>';
+                editorButton('Remove Address','remove-address') + '</fieldset>';
         }
 
         function installNetworkEditor(form, device, draft, duplicateSource) {
@@ -9272,42 +9292,42 @@ function openIpModal(ip) {
                 });
                 if (!model) {
                     panel.innerHTML = editorButton(device?.primaryIp || device?.dhcpAssigned
-                        ? 'Move networking to interfaces' : 'Add network interface','enable');
+                        ? 'Move Networking To Interfaces' : 'Add Network Interface','enable');
                     return;
                 }
                 const virtual = isVirtualDeviceForm();
                 const router = ['Router','Firewall'].includes(form.querySelector('#dev-type').value);
                 const groupOptions = [['','None'], ...(model.portGroups || []).map((row,index) =>
-                    [row.id,[row.portType,row.maxSpeed].filter(Boolean).join(' · ') || 'Port group ' + (index + 1)])];
+                    [row.id,[row.portType,row.maxSpeed].filter(Boolean).join(' · ') || 'Port Group ' + (index + 1)])];
                 const primary = model.primaryAddressId;
                 const interfaceRows = model.networkInterfaces.map(row =>
                     '<fieldset class="form-section-card" data-network-interface="' + escapeHtml(row.id) + '">' +
                     '<legend>Interface</legend><div class="device-review-form-grid">' +
-                    fieldMarkup('Interface name','name',row.name) + fieldMarkup('MAC address','mac',row.mac) +
-                    (!virtual ? fieldMarkup('Port type','portType',row.portType) + fieldMarkup('Maximum port speed','maxSpeed',row.maxSpeed) +
-                        (groupOptions.length > 1 ? fieldMarkup('Port group','portGroupId',row.portGroupId,groupOptions) : '') : '') +
-                    (row.dhcpAssigned ? fieldMarkup('DHCP subnet','dhcpSubnetId',row.dhcpSubnetId,networkSubnetOptions(4,row.dhcpSubnetId)) : '') +
+                    fieldMarkup('Interface Name','name',row.name) + fieldMarkup('MAC Address','mac',row.mac) +
+                    (!virtual ? fieldMarkup('Port Type','portType',row.portType) + fieldMarkup('Maximum Port Speed','maxSpeed',row.maxSpeed) +
+                        (groupOptions.length > 1 ? fieldMarkup('Port Group','portGroupId',row.portGroupId,groupOptions) : '') : '') +
+                    (row.dhcpAssigned ? fieldMarkup('DHCP Subnet','dhcpSubnetId',row.dhcpSubnetId,networkSubnetOptions(4,row.dhcpSubnetId)) : '') +
                     '</div><label><input type="checkbox"' + (row.dhcpAssigned ? ' checked' : '') + '> DHCP Assigned</label>' +
                     row.addresses.map(value => networkAddressMarkup(value,primary)).join('') +
-                    editorButton('Add IP address','add-address') + ' ' + editorButton('Remove interface','remove-interface') + '</fieldset>').join('');
+                    editorButton('Add IP Address','add-address') + ' ' + editorButton('Remove Interface','remove-interface') + '</fieldset>').join('');
                 const portRows = (model.portGroups || []).map(row =>
                     '<fieldset class="form-section-card" data-network-port-group="' + escapeHtml(row.id) + '">' +
-                    '<legend>Port group</legend><div class="device-review-form-grid">' +
-                    fieldMarkup('Port type','portType',row.portType) + fieldMarkup('Maximum port speed','maxSpeed',row.maxSpeed) +
-                    fieldMarkup('Port count','count',row.count) + '</div>' +
-                    editorButton('Remove port group','remove-port-group') + '</fieldset>').join('');
+                    '<legend>Port Group</legend><div class="device-review-form-grid">' +
+                    fieldMarkup('Port Type','portType',row.portType) + fieldMarkup('Maximum Port Speed','maxSpeed',row.maxSpeed) +
+                    fieldMarkup('Port Count','count',row.count) + '</div>' +
+                    editorButton('Remove Port Group','remove-port-group') + '</fieldset>').join('');
                 const wanRows = (model.wanConnections || []).map(row =>
                     '<fieldset class="form-section-card" data-network-wan="' + escapeHtml(row.id) + '">' +
-                    '<legend>WAN connection</legend><div class="device-review-form-grid">' +
-                    fieldMarkup('Interface','interfaceId',row.interfaceId,[['','Select an interface'], ...model.networkInterfaces.map(item => [item.id,item.name])]) +
-                    fieldMarkup('Provider','provider',row.provider) + fieldMarkup('Connection method','method',row.method) +
-                    fieldMarkup('Role','role',row.role,[['','Not recorded'],['primary','Primary'],['secondary','Secondary']]) +
-                    fieldMarkup('Address assignment','assignment',row.assignment,[['','Not recorded'],['static','Static'],['dynamic','Dynamic']]) +
-                    fieldMarkup('Upstream addressing','visibility',row.visibility,[['','Not recorded'],['public','Public'],['private','Private']]) +
-                    '</div>' + editorButton('Remove WAN connection','remove-wan') + '</fieldset>').join('');
-                panel.innerHTML = interfaceRows + editorButton('Add interface','add-interface') +
-                    (!virtual || portRows ? portRows + (!virtual ? editorButton('Add port group','add-port-group') : '') : '') +
-                    (router || wanRows ? wanRows + (router ? editorButton('Add WAN connection','add-wan') : '') : '');
+                    '<legend>WAN Connection</legend><div class="device-review-form-grid">' +
+                    fieldMarkup('Interface','interfaceId',row.interfaceId,[['','Select An Interface'], ...model.networkInterfaces.map(item => [item.id,item.name])]) +
+                    fieldMarkup('Provider','provider',row.provider) + fieldMarkup('Connection Method','method',row.method) +
+                    fieldMarkup('Role','role',row.role,[['','Not Recorded'],['primary','Primary'],['secondary','Secondary']]) +
+                    fieldMarkup('Address Assignment','assignment',row.assignment,[['','Not Recorded'],['static','Static'],['dynamic','Dynamic']]) +
+                    fieldMarkup('Upstream Addressing','visibility',row.visibility,[['','Not Recorded'],['public','Public'],['private','Private']]) +
+                    '</div>' + editorButton('Remove WAN Connection','remove-wan') + '</fieldset>').join('');
+                panel.innerHTML = interfaceRows + editorButton('Add Interface','add-interface') +
+                    (!virtual || portRows ? portRows + (!virtual ? editorButton('Add Port Group','add-port-group') : '') : '') +
+                    (router || wanRows ? wanRows + (router ? editorButton('Add WAN Connection','add-wan') : '') : '');
             }
             panel.addEventListener('click',event => {
                 const button = event.target.closest('[data-network-edit]');
@@ -9426,7 +9446,7 @@ function openIpModal(ip) {
             const existing = recordedNetwork(device.id).honeypots || {};
             const group = document.createElement('fieldset');
             group.className = 'form-section-card';
-            group.innerHTML = '<legend>Honeypot designation</legend>'+addresses.map(row => {
+            group.innerHTML = '<legend>Honeypot Designation</legend>'+addresses.map(row => {
                 const identity = row.id || row.address;
                 return '<label class="device-review-checkbox"><input type="checkbox" data-designation="'+
                     escapeHtml(identity)+'"'+(existing[identity]===row.address?' checked':'')+'> <span>'+
@@ -9453,19 +9473,19 @@ function openIpModal(ip) {
                     ? ' · ' + [intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).map(escapeHtml).join(' · ') : '') +
                 (intf.dhcpAssigned ? '<div>DHCP Assigned</div>' : '') +
                 intf.addresses.map(a => '<div>' + escapeHtml(a.address) + ' · ' +
-                    escapeHtml({managed:'Managed',basic:'Basic',upstream:'WAN upstream','interface-local':'IPv6 link-local'}[a.mode]) +
+                    escapeHtml({managed:'Managed',basic:'Basic',upstream:'WAN Upstream','interface-local':'IPv6 Link-Local'}[a.mode]) +
                     (a.id === active.primaryAddressId ? ' · Primary IP' : '') +
                     (active.honeypots?.[a.id]===a.address ? ' · '+honeypotShield()+' Honeypot' : '') +
                     (a.reservation ? ' · ' + (a.reservation === 'dhcp' ? 'DHCP Reservation' : 'Reserved') : '') +
                     (a.mode === 'basic' && deviceIpamLinkBridge?.canLink(device,a) ?
                         ' <button class="btn btn-outline" type="button" data-action="open-device-ipam-link" data-id="' +
-                        escapeHtml(device.id) + '" data-address-id="' + escapeHtml(a.id) + '">Link to IPAM</button>' : '') + '</div>').join('') + '</li>');
+                        escapeHtml(device.id) + '" data-address-id="' + escapeHtml(a.id) + '">Link To IPAM</button>' : '') + '</div>').join('') + '</li>');
             const groups = (active.portGroups || []).map(group => '<li>' + [group.portType,group.maxSpeed,group.count && group.count + ' ports'].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
             const wans = (active.wanConnections || []).map(wan => '<li>' +
-                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,wan.role,wan.assignment,wan.visibility].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
+                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,...[wan.role,wan.assignment,wan.visibility].map(value => value && value[0].toUpperCase() + value.slice(1))].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
             return '<section class="device-details-section device-review-panel full"><h3>Network Interfaces</h3>' +
                 (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p>No interfaces recorded.</p>') +
-                (groups.length ? '<h4>Port groups</h4><ul>' + groups.join('') + '</ul>' : '') +
+                (groups.length ? '<h4>Physical Port Groups</h4><ul>' + groups.join('') + '</ul>' : '') +
                 (wans.length ? '<h4>WAN Connections</h4><ul>' + wans.join('') + '</ul>' : '') + '</section>';
         }
 
@@ -9525,8 +9545,8 @@ function openIpModal(ip) {
                     (index + 1) + '</legend><div class="device-review-form-grid">' +
                     fieldMarkup('Name','name',row.name) + fieldMarkup('Purpose','purpose',row.purpose) +
                     fieldMarkup('Capacity','capacity',row.capacity) + fieldMarkup('Unit','unit',row.unit,
-                        [['','Select unit'],['GB','GB'],['TB','TB']]) +
-                    '</div><button class="btn btn-outline" type="button" data-remove-virtual-drive>Remove drive</button></fieldset>').join('');
+                        [['','Select Unit'],['GB','GB'],['TB','TB']]) +
+                    '</div><button class="btn btn-outline" type="button" data-remove-virtual-drive>Remove Drive</button></fieldset>').join('');
                 summary.textContent = virtualDriveSummary(rows);
             }
             section.addEventListener('input',capture);
@@ -12915,8 +12935,32 @@ void (async () => {
         ? {deviceId, revision:activeEdit.revision, record:outboundRecord, relatedDevices}
         : {record:outboundRecord};
       const form=document.querySelector('[data-device-form="true"]');
+      function rejectDeviceField(field, message) {
+        document.getElementById('device-form-tab-general')?.click();
+        for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+          if (parent.matches('details')) parent.open = true;
+        }
+        field.id ||= 'device-entry-' + [...form.querySelectorAll('[data-field]')].indexOf(field) + '-' + field.dataset.field;
+        showDeviceEditorFeedback(message, field.id);
+        return false;
+      }
       const networking = form?.networkingDraft?.();
       if (networking) {
+        for (const field of form.querySelectorAll('#device-interface-editor [data-field]')) {
+          const value = field.value.trim();
+          if (field.dataset.field === 'mac' && value && !/^[a-f0-9]{2}([:-])[a-f0-9]{2}(?:\1[a-f0-9]{2}){4}$/i.test(value))
+            return rejectDeviceField(field, 'Enter a six-octet MAC address.');
+          if (field.dataset.field === 'count' && value && (!Number.isSafeInteger(Number(value)) || Number(value) < 1))
+            return rejectDeviceField(field, 'Port group count must be a positive whole number.');
+          if (field.dataset.field === 'interfaceId' && !value) {
+            const id = field.closest('[data-network-wan]').dataset.networkWan;
+            const saved = recordedNetwork(deviceId).wanConnections?.find(row => row.id === id);
+            const removed = saved && !networking.networkInterfaces.some(row => row.id === saved.interfaceId);
+            return rejectDeviceField(field, removed
+              ? 'Select another interface or remove this WAN Connection before removing its interface.'
+              : 'Select an interface for this WAN Connection.');
+          }
+        }
         const reviews = interfaceAddressReviews(before, previous, networking);
         if (reviews === null) return false;
         payload.networking = {details:networking,reviews};
@@ -12927,9 +12971,13 @@ void (async () => {
       }
       const drives = form?.virtualDrivesDraft?.();
       if (drives !== undefined && JSON.stringify(drives) !== JSON.stringify(virtualDriveRows(deviceId))) {
-        if (drives.some(row => row.capacity !== undefined && (!Number.isFinite(row.capacity) || row.capacity <= 0 || !row.unit))) {
-          document.getElementById('device-form-tab-general')?.click();
-          throw new Error('Enter a positive Virtual Drive capacity and select GB or TB.');
+        const entries = form.querySelectorAll('[data-virtual-drive]');
+        for (const [index, row] of drives.entries()) {
+          if (row.capacity === undefined) continue;
+          if (!Number.isFinite(row.capacity) || row.capacity <= 0)
+            return rejectDeviceField(entries[index].querySelector('[data-field="capacity"]'), 'Enter a positive Virtual Drive capacity.');
+          if (!row.unit)
+            return rejectDeviceField(entries[index].querySelector('[data-field="unit"]'), 'Select GB or TB for this Virtual Drive.');
         }
         payload.virtualDrives = drives;
       }
