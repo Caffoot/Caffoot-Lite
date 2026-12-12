@@ -14493,6 +14493,26 @@ void (async () => {
     } catch(error) { showToast(error.message,'error'); }
     finally { importWorking=false; }
   }
+  function importFieldError(field,message,index=0) {
+    const id='legacy-import-error-'+index;
+    if(!document.getElementById(id)){
+      const hint=document.createElement('p');
+      hint.id=id;hint.className='account-form-feedback';hint.setAttribute('role','alert');
+      hint.textContent=message;
+      field.closest('label').after(hint);
+      field.setAttribute('aria-invalid','true');
+      field.setAttribute('aria-describedby',id);
+      function clear(){
+        if(field.type==='checkbox'?!field.checked:!accessPointMounts.includes(field.value))return;
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+        hint.remove();
+        field.removeEventListener('change',clear);
+      }
+      field.addEventListener('change',clear);
+    }
+  }
+
   async function actOnImport(action) {
     if (action==='cancel') { await cancelImport(); closeModal(true); return; }
     if (!importDraft || importWorking) return;
@@ -14500,18 +14520,24 @@ void (async () => {
     if (action==='choices') {
       const selectors=[...document.querySelectorAll('#modal-content [data-legacy-import-access-point-mount]')];
       const choices=selectors.map(input=>input.value);
-      if (choices.some(value=>!accessPointMounts.includes(value))) {
-        showToast('Select a mounting type for every Access Point.','error');return;
-      }
+      let firstMissing;
+      selectors.forEach((input,index)=>{
+        if(accessPointMounts.includes(input.value))return;
+        importFieldError(input,'Select a mounting type for this Access Point.',index);
+        firstMissing??=input;
+      });
+      if(firstMissing){firstMissing.focus();return;}
       url='/api/import/access-point-choices';
       payload={draftId:importDraft.id,choices};
     } else if (action==='confirm') {
-      if (!document.getElementById('legacy-import-replacement-confirmation')?.checked) {
-        showToast('Confirm that this import replaces existing inventory.','error');return;
-      }
-      if (document.getElementById('legacy-import-mounting-confirmation') &&
-          !document.getElementById('legacy-import-mounting-confirmation').checked) {
-        showToast('Review and approve the mounting corrections.','error');return;
+      const replacement=document.getElementById('legacy-import-replacement-confirmation');
+      const mounting=document.getElementById('legacy-import-mounting-confirmation');
+      if (!replacement) {showToast('Unable to verify the import. Cancel and select the file again.','error');return;}
+      if (!replacement.checked) importFieldError(replacement,'Confirm that this import replaces existing inventory.');
+      if (mounting && !mounting.checked) importFieldError(mounting,'Review and approve the mounting corrections.',1);
+      if (!replacement.checked || (mounting && !mounting.checked)) {
+        (!replacement.checked?replacement:mounting).focus();
+        return;
       }
       url='/api/import/confirm';
       payload={draftId:importDraft.id,replacementConfirmed:true,

@@ -11,7 +11,7 @@ async function waitForDashboardTab(page, id) {
   }, id);
 }
 
-async function checkNativeDashboard({page}) {
+async function checkNativeDashboard({page},layout) {
   await page.evaluate(() => switchTab('dashboard'));
   const overview = page.getByRole('tab', {name: 'Overview', exact: true});
   await overview.focus();
@@ -23,6 +23,7 @@ async function checkNativeDashboard({page}) {
   assert.equal(await page.getByRole('tab', {name: 'Activity & Alerts'}).getAttribute('aria-selected'), 'true');
   const activity = page.locator('#activity-filter');
   await activity.selectOption('devices');
+  await layout?.measure(page,'activity');
   assert.ok(await page.locator('#activity-filter').evaluate(control => control === document.activeElement));
   assert.equal(await page.locator('#activity-filter').inputValue(), 'devices');
   await page.getByRole('tab', {name: 'Activity & Alerts'}).focus();
@@ -31,9 +32,22 @@ async function checkNativeDashboard({page}) {
 }
 
 async function checkDashboard(session) {
+  const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+  const one={count:1}, action={count:1,title:true,reachable:true};
+  const panel=(root,required,rules)=>({role:'administrator',root,required,
+    source:'interface/screens/dashboard.html',rules:()=>rules});
+  const filter=id=>panel('.db-filters:has(#'+id+')','#'+id,{'label':{count:1,title:true,contrast:true}});
+  const lifecycle=panel('form.lifecycle-filters','#lifecycle-search',{
+    '#lifecycle-attention':one,'#lifecycle-type':one,'[name="retired"]':one,
+    'label':{count:4,title:true,direct:true},'[type="reset"]':action
+  });
+  const layout=layoutSuite({
+    activity:filter('activity-filter'),critical:filter('alert-filter'),warning:filter('alert-filter'),
+    lifecycle,empty:lifecycle,reset:lifecycle
+  });
   const {page, context, address} = session;
   const before = await state(page);
-  await checkNativeDashboard(session);
+  await checkNativeDashboard(session,layout);
   // Render fictional snapshots without saving them. Both dashboard summaries must
   // agree with IPAM, including historical addresses that require review.
   const addressSummaries = await page.evaluate(() => {
@@ -131,9 +145,11 @@ async function checkDashboard(session) {
     renderContent();
   });
   await page.locator('#alert-filter').selectOption('critical');
+  await layout.measure(page,'critical');
   const alert = page.locator('[data-action="open-alert"][data-ip="10.0.10.99"]');
   assert.match(await alert.innerText(), /references a missing device/);
   await page.locator('#alert-filter').selectOption('warning');
+  await layout.measure(page,'warning');
   assert.equal(await alert.count(), 0);
   await page.locator('#alert-filter').selectOption('critical');
   await alert.click();
@@ -172,14 +188,17 @@ async function checkDashboard(session) {
   await page.getByRole('tab', {name: 'Lifecycle', exact: true}).click();
   await waitForDashboardTab(page, 'lifecycle');
   await page.locator('#lifecycle-attention').selectOption('warranty-past');
+  await layout.measure(page,'lifecycle');
   assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
   await page.locator('#lifecycle-search').fill('absent name');
   assert.match(await page.locator('[data-lifecycle-results]').innerText(), /No Devices match/);
+  await layout.measure(page,'empty');
   await page.getByRole('button', {name: 'Clear Filters', exact: true}).click();
   // Wait for the results to update after the filters reset.
   await page.locator('[data-lifecycle-results]').getByText('Reception-PC', {exact: true}).waitFor();
   assert.equal(await page.locator('#lifecycle-search').inputValue(), '');
   assert.equal(await page.locator('#lifecycle-attention').inputValue(), 'all');
+  await layout.measure(page,'reset');
   assert.match(await page.locator('[data-lifecycle-results]').innerText(), /Reception-PC/);
   for (const width of [390, 1440]) {
     await page.setViewportSize({width, height: 900});
@@ -207,6 +226,7 @@ async function checkDashboard(session) {
     assert.equal(await page.locator('.dashboard-tabs [aria-selected="true"]').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
+  layout.finish();
 }
 
 module.exports.runNative = () => run(checkNativeDashboard);

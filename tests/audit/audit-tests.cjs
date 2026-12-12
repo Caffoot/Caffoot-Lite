@@ -4,6 +4,15 @@ const fs = require('node:fs/promises');
 const {run} = require('../fixtures/browser-session.cjs');
 
 async function checkAudit({page, context, address}) {
+  const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+  const one={count:1}, action={count:1,title:true,reachable:true};
+  const panel=(root,required,rules)=>({role:'administrator',root,required,
+    source:'interface/screens/audit-trail.html',rules:()=>rules});
+  const toolbar=panel('.audit-toolbar','#q',{
+    '#area':one,'#action':one,'#actor':one,'label':{count:4,title:true,contrast:true},'#reset-filters':action
+  });
+  const auditDetails=panel('.audit-modal[role="dialog"]','#audit-detail-title',{'.app-modal-close':{count:1,reachable:true}});
+  const layout=layoutSuite({actor:toolbar,empty:toolbar,blocked:auditDetails,unknown:auditDetails});
   // Recorded names must be shown safely even after the live record has changed.
   const events = [
     {at:'2026-12-01T09:00:00Z',actor:'Unauthenticated',outcome:'Failed',reason:'Sign-in credentials rejected',
@@ -57,9 +66,11 @@ async function checkAudit({page, context, address}) {
   assert.equal(await rows.count(), 5);
   assert.equal(await page.locator('#stat-actors').innerText(),'1');
   await page.getByLabel('Performed By').selectOption('Unauthenticated');
+  await layout.measure(page,'actor');
   assert.equal(await rows.filter({visible:true}).count(),2);
   await rows.filter({visible:true}).first().getByRole('button',{name:'View Details'}).click();
   assert.match(await page.getByRole('dialog').innerText(),/Blocked/);
+  await layout.measure(page,'blocked');
   await page.keyboard.press('Escape');
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Action',{exact:true}).selectOption('Failed');
@@ -72,10 +83,12 @@ async function checkAudit({page, context, address}) {
   await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
   assert.match(await page.getByRole('dialog').innerText(),/Result[\s\S]*Not recorded/);
   assert.equal(await page.getByRole('dialog').getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
+  await layout.measure(page,'unknown');
   await page.keyboard.press('Escape');
   await page.locator('[data-action="audit-reset-filters"]').click();
   assert.equal(await page.locator('.audit-screen img').count(), 0);
   await page.getByLabel('Search actor, record or event').fill('newly absent record');
+  await layout.measure(page,'empty');
   assert.ok(await page.locator('#audit-no-matches').isVisible());
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Area', {exact: true}).selectOption('Devices');
@@ -181,6 +194,7 @@ async function checkAudit({page, context, address}) {
   assert.ok(failures.every(event=>event.actor==='Unauthenticated'&&!Object.hasOwn(event,'actorId')));
   for(const privateValue of ['untrusted-attempted-name','untrusted-attempted-password',' MORGAN.REED ','127.0.0.1'])
     assert.ok(!JSON.stringify(liveExport.events).includes(privateValue));
+  layout.finish();
 }
 
 if (require.main === module) run(checkAudit).catch(error => {console.error(error); process.exitCode = 1;});
