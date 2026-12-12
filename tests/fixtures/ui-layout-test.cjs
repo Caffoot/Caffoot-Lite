@@ -102,5 +102,37 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     assert.ok((await readDate()).some(f=>f.expected.includes('one hidden ISO source')));
     await page.locator('#original-date').evaluate(node=>node.style.removeProperty('opacity'));
     assert.deepEqual(await readDate(),[]);
+    // Diagnostic-only regression: a raw overlap outside the scrollport is
+    // still a failure, but reports the actual controls and clipping evidence.
+    await page.setContent(`<style>
+      body{margin:0}form{width:300px;background:white}
+      #scrollport{height:40px;overflow:auto}
+      #spacer{height:40px}
+      #clipped-field,#footer-action{display:block;box-sizing:border-box;width:100%;height:40px;margin:0}
+      </style><form><div id="scrollport"><div id="spacer"></div>
+      <input id="clipped-field" type="text"></div>
+      <button id="footer-action" type="button" data-action="close-modal">Cancel</button></form>`);
+    const clipFixture={id:'clipping-diagnostics',role:'editor',root:'form',
+      required:'#footer-action',width:390,theme:'light',rules:{}};
+    const readClip=async () => (await page.evaluate(inspect,clipFixture)).failures;
+    const clippedFailures=await readClip();
+    const clipped=clippedFailures.find(f=>f.expected==='no overlap');
+    assert.ok(clipped,'Raw overlap must still fail');
+    assert.equal(clipped.actual,'clipped-field');
+    assert.equal(clipped.diagnostics.current.element.id,'footer-action');
+    assert.equal(clipped.diagnostics.current.element.action,'close-modal');
+    assert.equal(clipped.diagnostics.previous.element.id,'clipped-field');
+    assert.equal(clipped.diagnostics.previous.approximateClippedBounds,null);
+    assert.ok(clipped.diagnostics.previous.clippingAncestors.some(a=>a.element.id==='scrollport'&&a.overflowY==='auto'&&a.client.bottom===40));
+    assert.equal(clipped.diagnostics.rawIntersection.top,40);
+    await page.locator('#scrollport').evaluate(node=>node.scrollTop=40);
+    assert.deepEqual(await readClip(),[]);
+    // A real overlap inside the scrollport remains a failure as well.
+    await page.locator('#footer-action').evaluate(node=>node.style.marginTop='-10px');
+    const visibleOverlap=(await readClip()).find(f=>f.expected==='no overlap');
+    assert.ok(visibleOverlap);
+    assert.ok(visibleOverlap.diagnostics.previous.approximateClippedBounds);
+    assert.ok(visibleOverlap.diagnostics.current.approximateClippedBounds);
+
   } finally { await browser.close(); }
 })();
