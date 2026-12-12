@@ -1,8 +1,42 @@
 // Check Supplier form cancellation, safe labels and saved directory navigation.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 async function checkSuppliers({page, context, address}) {
+  const supplierFixture = (title, action, extra, measured = false) => ({
+    root:'#modal-content > [data-supplier-dialog]',required:'form[data-supplier-form]',
+    role:'administrator Supplier editor',
+    source:'interface/suppliers.js:576-590,695-724; interface/styles/suppliers.css:75-102; interface/styles/components.css aligned-record and mobile action rules',
+    ...(measured ? {cap:1030,gutter:16} : {}),
+    rules:width => ({
+      '.assignment-modal-head h2':{count:1,text:title},
+      '.stock-form-actions > button[type="submit"]':{count:1,text:action,...(width<=700?{min:{height:44}}:{})},
+      '.stock-form-actions > button[data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+      ...extra
+    })
+  });
+  const layout=layoutSuite({
+    'supplier-add':supplierFixture('Add Supplier','Add Supplier',{
+      '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
+      '.record-form-field':{count:7,css:{rowGap:'7px'}},
+      '.record-form-field > label':{count:7,css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
+      ...Object.fromEntries(['name','website','address','city','postcode','country'].map(name=>['#supplier-'+name,{count:1,size:{height:42}}])),
+      '#supplier-description':{count:1,min:{height:88}},
+      '.supplier-form-section':{count:3,css:{marginTop:'22px',borderTopWidth:'1px',borderTopLeftRadius:'10px'}},
+      '[data-supplier-contact-entry]':{count:0}
+    },true),
+    'supplier-name-error':supplierFixture('Add Supplier','Add Supplier',{
+      '#supplier-name':{count:1},'#supplier-field-error':{count:1}
+    }),
+    'supplier-add-contacts':supplierFixture('Add Supplier','Add Supplier',{
+      '#supplier-name':{count:1},'[data-supplier-contact-entry]':{count:3},
+      '[data-supplier-contact-entry] input[name$="-name"]':{count:3}
+    }),
+    'supplier-contact-error':supplierFixture('Add Supplier','Add Supplier',{
+      '[data-supplier-contact-entry]':{count:3},'#supplier-field-error':{count:1}
+    })
+  });
   const session = await (await context.request.get(address + '/api/session')).json();
   const response = await context.request.post(address + '/api/settings/features', {
     headers: {Origin: address, 'X-CSRF-Token': session.csrf_token}, data: {feature: 'suppliers', enabled: true}});
@@ -12,9 +46,12 @@ async function checkSuppliers({page, context, address}) {
   await page.evaluate(() => switchTab('suppliers'));
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   const initialForm=page.locator('[data-supplier-form]');
+  await initialForm.waitFor();
+  await layout.measure(page,'supplier-add');
   await initialForm.locator('button[type="submit"]').click();
   assert.match(await initialForm.locator('#supplier-field-error').innerText(),/Supplier Name/);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-name');
+  await layout.measure(page,'supplier-name-error');
   await page.locator('#supplier-name').fill('Cancelled supplier');
   await page.locator('[data-supplier-form] [data-action="close-modal"]').click();
   await page.locator('#discard-dialog [data-action="discard-device-form-changes"]').click();
@@ -130,6 +167,7 @@ async function checkSuppliers({page, context, address}) {
   await addContact.click();
   await entries.last().getByLabel('Contact Name').fill('Third Fictional Contact');
   assert.equal(await entries.evaluateAll(cards=>new Set(cards.map(card=>card.dataset.prefix)).size),3);
+  await layout.measure(page,'supplier-add-contacts');
   const email=entries.last().getByLabel('Email Addresses');
   await email.fill('invalid@');
   await dialog.getByRole('button',{name:'Add Supplier',exact:true}).click();
@@ -138,12 +176,14 @@ async function checkSuppliers({page, context, address}) {
   assert.match(await invalidEmail.innerText(),/valid email address/);
   assert.equal(await email.getAttribute('aria-describedby'),'supplier-field-error');
   assert.ok(await email.evaluate(input=>input===document.activeElement));
+  await layout.measure(page,'supplier-contact-error');
   await email.fill('fictional@example.test');
   await dialog.getByRole('button',{name:'Add Supplier',exact:true}).click();
   await page.getByRole('heading',{name:'Fictional Contacts Supplier',exact:true}).waitFor();
   await page.getByRole('tab',{name:'Contacts',exact:true}).click();
   for(const contact of ['First Fictional Contact','Second Fictional Contact','Third Fictional Contact'])
     assert.ok(await page.getByRole('button',{name:contact,exact:true}).isVisible());
+  layout.finish();
 }
 
 if (require.main === module) run(checkSuppliers).catch(error => {console.error(error); process.exitCode = 1;});
