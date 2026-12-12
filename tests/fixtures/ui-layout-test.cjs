@@ -134,5 +134,58 @@ const {inspect,coverage} = require('./ui-layout.cjs');
     assert.ok(visibleOverlap.diagnostics.previous.approximateClippedBounds);
     assert.ok(visibleOverlap.diagnostics.current.approximateClippedBounds);
 
+    // The approved Device editor has a separate normal-flow footer and a
+    // vertically scrollable body. Other scrollports still use the old rule.
+    await page.setContent(`<style>
+      body{margin:0}
+      #boxless{display:contents;overflow:hidden}
+      .device-editor-dialog{width:300px;overflow:hidden}
+      .device-review-body{height:80px;overflow:auto}
+      .device-review-footer{display:flex;height:40px}
+      #device-spacer{height:80px}
+      #body-field,#other-field{display:block;box-sizing:border-box;width:100%;height:40px;margin:0}
+      .device-review-footer button{box-sizing:border-box;width:50%;height:40px;margin:0}
+      </style><div id="boxless"><div class="device-editor-dialog">
+      <div class="device-review-body"><form><div id="device-spacer"></div>
+      <div id="field-holder"><input id="body-field" type="text"></div>
+      <input id="other-field" type="text"></form></div>
+      <footer class="device-review-footer"><button id="cancel-action" type="button">Cancel</button>
+      <button id="save-action" type="submit">Save Device</button></footer></div></div>`);
+    const deviceFixture={id:'device-scrollport',role:'editor',root:'.device-editor-dialog',
+      required:'form',width:390,theme:'light',rules:{}};
+    const readDevice=async () => (await page.evaluate(inspect,deviceFixture)).failures;
+    const deviceBody=page.locator('.device-review-body');
+    const deviceFooter=page.locator('.device-review-footer');
+    const bodyField=page.locator('#body-field');
+    const otherField=page.locator('#other-field');
+    const saveAction=page.locator('#save-action');
+    assert.deepEqual(await readDevice(),[]);
+    assert.equal(await deviceBody.evaluate(node=>node.scrollTop),0,'Restore the original scroll position');
+    // Genuine overlap within either region must still fail, even below the scrollport.
+    await otherField.evaluate(node=>node.style.marginTop='-10px');
+    assert.ok((await readDevice()).some(f=>f.expected==='no overlap'&&f.actual==='body-field'));
+    await otherField.evaluate(node=>node.style.removeProperty('margin-top'));
+    await saveAction.evaluate(node=>node.style.marginLeft='-15px');
+    const footerOverlap=(await readDevice()).find(f=>f.expected==='no overlap'&&f.actual==='cancel-action');
+    assert.ok(footerOverlap);
+    assert.ok(footerOverlap.diagnostics.current.approximateClippedBounds,'Boxless mount must not clip footer');
+    assert.ok(!footerOverlap.diagnostics.current.clippingAncestors.some(a=>a.element.id==='boxless'));
+    await saveAction.evaluate(node=>node.style.removeProperty('margin-left'));
+    await deviceFooter.evaluate(node=>node.style.marginTop='-10px');
+    assert.ok((await readDevice()).some(f=>f.expected==='separate scrollable Device body and fully contained footer'));
+    await deviceFooter.evaluate(node=>node.style.removeProperty('margin-top'));
+    await deviceBody.evaluate(node=>node.style.overflowY='hidden');
+    assert.ok((await readDevice()).some(f=>f.expected==='separate scrollable Device body and fully contained footer'));
+    await deviceBody.evaluate(node=>node.style.removeProperty('overflow-y'));
+    // A field trapped in a nested clip cannot be reached merely by scrolling the body.
+    await page.locator('#field-holder').evaluate(node=>{node.style.height='10px';node.style.overflow='hidden';});
+    assert.ok((await readDevice()).some(f=>f.selector==='body-field'&&f.expected==='scrollable Device field fully reachable with unchanged reachable footer'));
+    await page.locator('#field-holder').evaluate(node=>{node.style.removeProperty('height');node.style.removeProperty('overflow');});
+    await bodyField.evaluate(node=>{node.style.position='absolute';node.style.top='80px';});
+    assert.ok((await readDevice()).some(f=>f.expected==='no overlap'&&f.actual==='body-field'));
+    await bodyField.evaluate(node=>{node.style.removeProperty('position');node.style.removeProperty('top');});
+    assert.deepEqual(await readDevice(),[]);
+    assert.equal(await deviceBody.evaluate(node=>node.scrollTop),0);
+
   } finally { await browser.close(); }
 })();
