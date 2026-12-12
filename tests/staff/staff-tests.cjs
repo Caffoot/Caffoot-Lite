@@ -1,11 +1,57 @@
 // Check optional login fields, combined-save feedback and preserved Staff drafts.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 async function checkStaff({page, context, address, python, tmp}) {
+  const staffFixture = (required, rules) => ({
+    root:'#staff-record-form.aligned-record-form',required,role:'administrator Staff editor',
+    source:'interface/staff-directory.js:69-101; interface/styles/staff.css:63-113; interface/styles/components.css aligned-record label rule',
+    rules:() => ({
+      '#staff-form-first-name':{count:1},
+      '#staff-form-surname':{count:1},
+      '.staff-actions button[type="submit"]':{count:1,text:'Save Staff Member'},
+      '.staff-actions [data-staff-action="staff-back"]':{count:1,text:'Cancel'},
+      ...rules
+    })
+  });
+  const visibleSelect = id => id + ', ' + id + '[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+  const loginFields = ['#staff-form-username','#staff-form-initial-password','#staff-form-confirm-initial-password'];
+  const layout = layoutSuite({
+    // Staff Add was measured in the approved reference register. Do not freeze
+    // its flexible workspace width or impose a 44px action target on Staff.
+    'staff-add':staffFixture('.staff-fields',{
+      '.staff-fields':{count:1,css:{rowGap:'17px',columnGap:'16px'}},
+      '.staff-fields .record-form-field':{count:8,css:{rowGap:'7px'}},
+      '.staff-fields .record-form-field > label':{count:8,css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
+      ...Object.fromEntries(['#staff-form-first-name','#staff-form-surname','#staff-form-email',
+        '#staff-form-job-title','#staff-form-telephone','#staff-form-location',
+        visibleSelect('#staff-form-department'),visibleSelect('#staff-form-employment-status')]
+        .map(selector => [selector,{count:1,size:{height:42}}])),
+      '#staff-login-fields':{count:0},
+      ...Object.fromEntries(loginFields.map(selector=>[selector,{count:0}]))
+    }),
+    // Sibling states were source-mapped, not measured independently. Require
+    // their real controls and shared containment/overlap checks first; precise
+    // variant geometry remains for live reference verification.
+    'staff-add-login':staffFixture('#staff-login-fields',{
+      ...Object.fromEntries(loginFields.map(selector=>[selector,{count:1}]))
+    }),
+    'staff-add-password-error':staffFixture('#staff-field-error',{
+      ...Object.fromEntries(loginFields.map(selector=>[selector,{count:1}])),
+      '#staff-field-error':{count:1}
+    }),
+    'staff-edit-linked':staffFixture('.linked-account',{
+      '#staff-form-job-title':{count:1},
+      '#staff-login-fields':{count:0},
+      ...Object.fromEntries(loginFields.map(selector=>[selector,{count:0}]))
+    })
+  });
   await page.evaluate(() => switchTab('staff'));
   await page.locator('[data-staff-action="staff-add"]').click();
   const form = page.locator('#staff-record-form');
+  await form.waitFor();
+  await layout.measure(page,'staff-add');
   await page.locator('#staff-form-first-name').fill('Morgan');
   await page.getByRole('button', {name: 'Back To Staff Members', exact: true}).click();
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
@@ -15,6 +61,7 @@ async function checkStaff({page, context, address, python, tmp}) {
   await page.locator('#staff-form-surname').fill('Reed');
   assert.ok(await page.locator('#staff-login-fields').isHidden());
   await page.locator('#staff-create-login').check();
+  await layout.measure(page,'staff-add-login');
   await page.locator('#staff-form-username').fill('morgan');
   await page.locator('#staff-form-initial-password').fill('Fictional staff password');
   await page.locator('#staff-form-confirm-initial-password').fill('Mismatch');
@@ -24,6 +71,7 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#staff-form-confirm-initial-password').evaluate(input=>input===document.activeElement));
   assert.equal(await page.locator('#staff-form-feedback').innerText(),'');
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
+  await layout.measure(page,'staff-add-password-error');
   await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
   await page.locator('#staff-form-username').fill('  AdMiN  ');
   await form.locator('button[type="submit"]').click();
@@ -100,6 +148,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.setViewportSize({width:1440,height:950});
   await staffRow.getByRole('button',{name:'View Details'}).click();
   await page.locator('[data-staff-action="staff-edit"]').click();
+  await form.waitFor();
+  await layout.measure(page,'staff-edit-linked');
   await page.locator('#staff-form-job-title').fill('Unsaved engineer');
   // A genuine concurrent change must keep the unsaved form and offer an explicit refresh.
   const session = await (await context.request.get(address + '/api/session')).json();
@@ -171,6 +221,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await form.locator('[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morg Reed', exact: true}).waitFor();
   assert.equal((await (await context.request.get(staffPath)).json()).staffMember.firstName, 'Morg');
+  layout.finish();
 }
 
 if (require.main === module) run(checkStaff).catch(error => {console.error(error); process.exitCode = 1;});
