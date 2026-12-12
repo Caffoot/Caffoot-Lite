@@ -4,7 +4,9 @@ Caffoot Lite is released under the [MIT licence](../../LICENSE). This page expla
 
 ## Application Runtime
 
-The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named. The [published v2.3.1 build](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) verified anonymous access and AMD64 and ARM64 availability for image index `sha256:afe5e94b5618be9a559653207b51f14d88417fb404f7f551193a50f698518ff3`. The build logged OpenSSL 3.5.10-r0 and 39 Alpine packages on each architecture; that is not a complete runtime inspection, package inventory or SBOM. The v2.3.2 examples identify the intended tag, not verified runtime versions.
+The [published v2.3.1 build](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) verified anonymous access and AMD64 and ARM64 availability for image index `sha256:afe5e94b5618be9a559653207b51f14d88417fb404f7f551193a50f698518ff3`. The build logged OpenSSL 3.5.10-r0 and 39 Alpine packages on each architecture; that is not a complete runtime inspection, package inventory or SBOM. The v2.3.2 examples identify the intended tag, not verified runtime versions.
+
+The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named.
 
 The published Caffoot Lite v2.2.2 image was built from [`c5ee2656fdccd849033e2f9be1a07ad2d90cabcd`](https://github.com/Caffoot/Caffoot-Lite/commit/c5ee2656fdccd849033e2f9be1a07ad2d90cabcd) in [Publish Release #561](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47376259070). Its [image index](https://github.com/Caffoot/Caffoot-Lite/pkgs/container/caffoot-lite) is `sha256:09f764f532fedc0e276b944b26c62384bb62a2068ded7dae9b63a13440774130`. Both AMD64 and ARM64 were published, and unauthenticated registry manifest access was verified.
 
@@ -12,7 +14,7 @@ The [Dockerfile](../../Dockerfile) starts from the official `python:3.12-alpine`
 
 ### Published v2.2.2
 
-The owner inspected the exact published ARM64 image on a Raspberry Pi on 4 December 2026. Alan reviewed the inspection output.
+Steve inspected the exact published ARM64 image on a Raspberry Pi on 4 December 2026. Alan reviewed the inspection output.
 
 | Component | Verified in the published ARM64 image |
 | --- | --- |
@@ -38,7 +40,7 @@ These inspected versions match v2.2.1. The v2.2.2 publication logs report `opens
 
 The v2.2.1 [release build log](https://github.com/Caffoot/Caffoot-Lite/actions/runs/46912977148/job/143586019452) identifies source revision `b4eca7245ed958d8b59d42ad5efdddee8a18c4dc`. Both platform builds resolved the base image index `sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89`, installed OpenSSL 3.5.10-r0 and upgraded libssl3 and libcrypto3 to 3.5.10-r0. The build reported 39 Alpine packages on each platform. The published image index digest is `sha256:4893f1583657e2f5c249abfde36648d43a520be0fab7f4f9c6c0bb2cfb05d007`.
 
-The product owner inspected the platform images from that exact published index on a Raspberry Pi (ARM64) on 2 December 2026 and a native Intel Docker host (AMD64) on 4 December 2026. Both inspections used temporary read-only containers without network access or mounted application data. The core runtime and package versions in the table match across both architectures. The AMD64 Alpine package inventory was obtained. On 4 December 2026 the owner supplied all 39 ARM64 installed Alpine package entries from the same published image, with architecture, image ID and index digest confirmed by read-only inspection. See the [exact package list and inspection evidence](https://github.com/Caffoot/Caffoot-Lite/pull/536#issuecomment-7414321691). The base tag and Alpine packages are not pinned to those exact versions, so a later image build can resolve different versions.
+Steve inspected the platform images from that exact published index on a Raspberry Pi (ARM64) on 2 December 2026 and a native Intel Docker host (AMD64) on 4 December 2026. Both inspections used temporary read-only containers without network access or mounted application data. The core runtime and package versions in the table match across both architectures. The AMD64 Alpine package inventory was obtained. On 4 December 2026 Steve supplied all 39 ARM64 installed Alpine package entries from the same published image, with architecture, image ID and index digest confirmed by read-only inspection. See the [exact package list and inspection evidence](https://github.com/Caffoot/Caffoot-Lite/pull/536#issuecomment-7414321691). The base tag and Alpine packages are not pinned to those exact versions, so a later image build can resolve different versions.
 
 ## Browser Components
 
@@ -81,4 +83,4 @@ The existing [workflows](../../.github/workflows/) also use GitHub-hosted runner
 
 Keep the declared versions, upstream sources and licence notices accurate when an agreed change updates a dependency. Review upstream security advisories and release notes, assess the impact on Caffoot Lite, and use the existing review, testing and release procedures. Do not change dependencies or weaken safeguards merely to make an inventory easier to maintain. Report possible security weaknesses through [SECURITY.md](../../SECURITY.md).
 
-A release-specific software bill of materials (SBOM) would list the contents of each actual published image, including inherited and transitive packages. The existing Docker Buildx release tooling can support SBOM attestations in principle, but completeness and attachment to both published platforms have not been verified here. No new SBOM tooling is introduced. The v2.2.1 Alpine inventories for both platforms are not complete SBOMs. Complete SBOM verification remains unverified and formal SBOM work is deferred by the owner. Record future results against the exact image digests, not current upstream tags.
+A release-specific software bill of materials (SBOM) would list the contents of each actual published image, including inherited and transitive packages. The existing Docker Buildx release tooling can support SBOM attestations in principle, but completeness and attachment to both published platforms have not been verified here. No new SBOM tooling is introduced. The v2.2.1 Alpine inventories for both platforms are not complete SBOMs. Complete SBOM verification remains unverified and formal SBOM work is deferred by Steve. Record future results against the exact image digests, not current upstream tags.

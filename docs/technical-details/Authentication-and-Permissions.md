@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **The v2.3.2 preparation branch starts from the published v2.3.1 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **Published v2.3.1 uses schema 32. The v2.3.2 candidate uses [schema 36](Database.md#advanced-networking-and-virtual-drives--schema-36).** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 
