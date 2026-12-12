@@ -3,6 +3,21 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');
 const {run,state}=require('../fixtures/browser-session.cjs');
 async function checkDhcpReservations({page,context,address}) {
+  const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+  const pool=(count,extra)=>({root:'#modal-content.ipam-modal',role:'IPAM editor',required:'#dhcp-pool-review',
+    source:'interface/application.js',cap:1030,rules:width=>{
+      const primary={count:1,reachable:true,...(width<=700?{min:{height:44}}:{})};
+      return {'.ipam-modal-actions [type="submit"]':{...primary,text:'Save Changes'},
+        '.ipam-modal-actions [data-action="cancel-subnet-modal"]':{...primary,text:'Cancel'},
+        '#dhcp-pool-review select':{count},'#pool-select-all':{count:1},
+        '#pool-bulk-static,#pool-bulk-dhcp':{count:2,title:true,reachable:true},...extra};
+    }});
+  const layout=layoutSuite({
+    pending:pool(4,{'#pool-bulk-static:disabled,#pool-bulk-dhcp:disabled':{count:2}}),
+    mixed:pool(4,{'#pool-static-advisory':{count:1,contrast:true}}),
+    leaving:pool(2,{'#pool-bulk-dhcp:disabled':{count:1},'#pool-bulk-static:enabled':{count:1}}),
+    protected:pool(2,{'.ipam-review-blocked':{count:1},'#pool-select-2,#pool-action-2':{count:0,present:0}})
+  });
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   const post=async(url,data)=>{const r=await context.request.post(address+url,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
@@ -24,6 +39,7 @@ async function checkDhcpReservations({page,context,address}) {
   const bulkStatic=page.locator('#pool-bulk-static'),bulkDhcp=page.locator('#pool-bulk-dhcp');
   const choice=i=>page.locator('#pool-action-'+i),select=i=>page.locator('#pool-select-'+i);
   assert.deepEqual(await choices(),['','','','']);
+  await layout.measure(page,'pending');
   assert.ok(await save.isDisabled());
   assert.ok(await bulkStatic.isDisabled());assert.ok(await bulkDhcp.isDisabled());
   assert.ok(!(await state(page)).subnets.find(s=>s.id==='net-0').dhcpPool);
@@ -36,6 +52,7 @@ async function checkDhcpReservations({page,context,address}) {
   assert.ok(await bulkStatic.isDisabled());assert.ok(await bulkDhcp.isDisabled());
   assert.ok(await save.isEnabled());
   assert.ok(await advisory.isVisible());
+  await layout.measure(page,'mixed');
   // Reopen the draft choices and exercise both named bulk operations.
   for(let i=0;i<4;i++)await choice(i).selectOption('');
   await select(0).check();await select(2).check();await bulkStatic.click();
@@ -76,6 +93,8 @@ async function checkDhcpReservations({page,context,address}) {
   assert.deepEqual(await choices(),['','']);
   await page.locator('#pool-select-all').check();
   assert.ok(await bulkDhcp.isDisabled());assert.ok(await bulkStatic.isEnabled());
+  assert.equal(await page.locator('#modal-content').evaluate(el=>el.scrollTop),0);
+  await layout.measure(page,'leaving');
   await bulkStatic.click();
   assert.deepEqual(await choices(),['Assigned','Assigned']);
   assert.ok(!await advisory.isVisible());assert.ok(await save.isEnabled());
@@ -104,6 +123,7 @@ async function checkDhcpReservations({page,context,address}) {
   await bulkStatic.click();assert.ok(await save.isDisabled());
   assert.ok(await advisory.isVisible());
   assert.match(await page.locator('#pool-review-summary').innerText(),/1 Blocked/);
+  await layout.measure(page,'protected');
   await page.evaluate(()=>closeModal(true));
   assert.deepEqual((await state(page)).subnets,saved.subnets);
   await page.evaluate(()=>{selectedSubnetId='net-0';activeIpamTab='addresses';ipViewRange='all';renderContent();});
@@ -222,6 +242,7 @@ async function checkDhcpReservations({page,context,address}) {
   await page.locator('#ip-status').selectOption('Available');page.once('dialog',d=>d.accept());await page.locator('form[data-form-action="ip"] button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.equal((await state(page)).ipAllocations['10.0.10.102'].status,'Available');
   console.log('#572 mixed pool review, explicit choices and advisory-only static guidance, exact counts, filter, independent reservation/release, rendered palette and responsive keyboard checks passed.');
+  layout.finish();
 }
 if(require.main===module)run(checkDhcpReservations).then(()=>run(checkDeviceAddressModes)).catch(e=>{console.error(e);process.exitCode=1});
 module.exports={checkDhcpReservations};
