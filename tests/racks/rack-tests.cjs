@@ -296,7 +296,29 @@ async function dragEquipment(page, sourceSelector, targetSelector, invalid = fal
   return preview;
 }
 
+const rackAction={count:1,reachable:true,title:true};
+const rackSelect=selector=>selector+', '+selector+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+const startTrigger='[name="startU"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+function rackDialog(required,extra,cancel='close-modal') {
+  return {root:'#modal-content > .rack-modal[role="dialog"]',role:'Racks editor',source:'interface/screens/racks.html',
+    required,cap:580,rules:width=>{
+      const action={...rackAction,...(width<=700?{min:{height:44}}:{})};
+      return {'.rack-form-actions [type="submit"]':action,
+        [`.rack-form-actions [data-action="${cancel}"]`]:{...action,text:'Cancel'},...extra};
+    }};
+}
+
 async function checkPlacement(session, rackId) {
+  const layout=layoutSuite({
+    face:rackDialog('#rack-accessory-form',{'[name="face"]':{count:1},'#rack-accessory-remove-button':rackAction}),
+    'face-error':rackDialog('#rack-field-error',{[startTrigger+':focus[aria-invalid="true"][aria-describedby~="rack-field-error"]']:{count:1},'#rack-field-error':{contrast:true}}),
+    device:rackDialog('#rack-placement-form',{'#assign-device-id':{count:1},[rackSelect('#assign-u-start')]:{count:1}}),
+    correction:rackDialog('#rack-height-custom',{'#rack-field-error':{count:1,contrast:true}},'cancel-rack-from-device'),
+    approval:{root:'#rack-correction-dialog[role="alertdialog"]',required:'[data-action="rack-correction-cancel"]:focus',
+      role:'Racks editor',source:'interface/screens/racks.html',rules:()=>({
+        '[data-action="rack-correction-cancel"]':rackAction,'[data-action="rack-correction-accept"]':rackAction
+      })}
+  });
   const {page, context, address} = session;
   // Prepare two pieces of equipment in the new rack using the live Device save operation.
   for (const [id, start] of [['rack-test-moving', 1], ['rack-test-fixed', 5]]) {
@@ -349,6 +371,7 @@ async function checkPlacement(session, rackId) {
   await openRack(page, rackId, 'rear');
   await page.evaluate(({rackId, shelfId}) => openRackAccessoryEditor(rackId, 5, shelfId), {rackId, shelfId: shelf.id});
   const accessoryForm = '#rack-accessory-form';
+  await layout.measure(page,'face');
   assert.equal(await page.locator(`${accessoryForm} [name="startU"]`).inputValue(), '5');
   const beforeShelf = savedRecords(await state(page));
   await page.locator(`${accessoryForm} [name="face"]`).selectOption('front');
@@ -358,10 +381,15 @@ async function checkPlacement(session, rackId) {
   assert.equal(await page.locator('#rack-field-error').innerText(),
     'The selected U position is unavailable. Choose another Start U before saving.');
   assert.equal(await page.locator('#rack-position-hint').isHidden(),true);
-  assert.equal(await page.evaluate(()=>document.activeElement.name),'startU');
+  const focusedStart = page.locator(startTrigger+':focus');
+  assert.equal(await focusedStart.evaluate(button=>button.parentElement.previousElementSibling.name),'startU');
   assert.ok(await page.locator(accessoryForm).isVisible());
+  await layout.measure(page,'face-error');
   assert.deepEqual(savedRecords(await state(page)), beforeShelf);
   await page.locator(`${accessoryForm} [name="startU"]`).selectOption('3');
+  assert.equal(await page.locator('#rack-field-error').count(),0);
+  assert.equal(await page.locator(startTrigger+'[aria-invalid]').count(),0);
+  assert.equal(await page.locator(startTrigger+'[aria-describedby~="rack-field-error"]').count(),0);
   await submit(page, accessoryForm);
   await persisted(page, inventory => accessoryById(inventory, shelf.id).face === 'front' &&
     accessoryById(inventory, shelf.id).startU === 3, 'Explicit shelf placement');
@@ -399,6 +427,7 @@ async function checkPlacement(session, rackId) {
   await page.evaluate(id => openRackSlotPlacementDialog(id, 5), rackId);
   await page.locator('#assign-device-id').selectOption('rack-test-moving');
   await page.locator('#assign-u-start').selectOption('5');
+  await layout.measure(page,'device');
   await submit(page, '#rack-placement-form');
   await persisted(page, inventory => deviceById(inventory, 'rack-test-moving').face === 'rear', 'Independent rear placement');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -435,24 +464,33 @@ async function checkPlacement(session, rackId) {
   await page.locator('#rack-height-custom').fill('4');
   await submit(page, 'form[data-form-action="rack"]');
   assert.match(await page.locator('#rack-field-error').innerText(), /cannot be reduced/);
+  await layout.measure(page,'correction');
   assert.equal((await state(page)).racks.find(rack => rack.id === rackId).heightU, 12);
   await page.locator('#rack-height-custom').fill('14');
   await submit(page, 'form[data-form-action="rack"]');
+  await layout.measure(page,'approval');
   await page.locator('#rack-correction-dialog [data-action="rack-correction-cancel"]').click();
   assert.equal((await state(page)).racks.find(rack => rack.id === rackId).heightU, 12);
   await submit(page, 'form[data-form-action="rack"]');
   await page.locator('#rack-correction-dialog [data-action="rack-correction-accept"]').click();
   await persisted(page, inventory => inventory.racks.some(rack => rack.id === rackId && rack.heightU === 14), 'Approved rack correction');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  layout.finish();
 }
 
 async function checkAccessories(page, rackId) {
+  const layout=layoutSuite({
+    horizontal:rackDialog('#rack-placement-form',{'#place-port-count':{count:1},'#place-accessory-name-input':{count:1}}),
+    vertical:rackDialog('#rack-accessory-form',{'[name="side"]':{count:1},'[name="pduOutletCount"]':{count:1}}),
+    cable:rackDialog('#rack-accessory-form',{'[name="pduOutletCount"]:disabled':{count:0,present:1}})
+  });
   await openRack(page, rackId);
   await page.evaluate(id => openRackSlotPlacementDialog(id, 3, 'accessory'), rackId);
   await page.locator('#place-accessory-name-input').fill('Test Patch Panel');
   await page.locator('#place-accessory-type').selectOption('patch');
   await page.locator('#place-port-count').selectOption('48');
   await page.locator('#assign-u-start').selectOption('3');
+  await layout.measure(page,'horizontal');
   await submit(page, '#rack-placement-form');
   const saved = await persisted(page, inventory => inventory.rackAccessories.some(item => item.name === 'Test Patch Panel'), 'Horizontal accessory');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -473,7 +511,9 @@ async function checkAccessories(page, rackId) {
   assert.equal(await outlets.inputValue(),'');
   assert.ok(await outlets.isVisible());
   assert.ok(!await outlets.evaluate(e=>e.required));
+  await layout.measure(page,'vertical');
   await type.selectOption('cable_vertical');assert.ok(!await outlets.isVisible());assert.ok(await outlets.isDisabled());
+  await layout.measure(page,'cable');
   await type.selectOption('pdu_vertical');await outlets.fill('8');
   await page.locator(`${form} [name="name"]`).fill('Test Vertical PDU');
   await page.keyboard.press('Escape');
@@ -499,10 +539,20 @@ async function checkAccessories(page, rackId) {
   await submit(page,form);
   await persisted(page,inventory=>accessoryById(inventory,rail.id).pduOutletCount===12,'Edited PDU outlet count');
   await page.locator('#modal-container').waitFor({state:'hidden'});
+  layout.finish();
   return {panel, rail:accessoryById(await state(page),rail.id)};
 }
 
 async function checkVerticalPduDrag(session) {
+  const layout=layoutSuite({
+    existing:{role:'Racks editor',root:'#modal-content',source:'interface/application.js',
+      required:'#vertical-pdu-placement',rules:width=>({
+        '#rail-pdu-device,#rail-pdu-side,#rail-pdu-start,#rail-pdu-span,#rail-pdu-face':{count:5},
+        '[type="submit"]':{count:1,text:'Save Placement',...(width<=700?{min:{height:44}}:{})},
+        '[data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+        '#rail-pdu-unmount':rackAction
+      })}
+  });
   const {page,context,address}=session;
   const rackId='rack-b', id='drag-vertical-pdu';
   const record={id,name:'Fictional Vertical PDU Device',type:'PDU',status:'Active',
@@ -516,6 +566,11 @@ async function checkVerticalPduDrag(session) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await openRack(page,rackId);
+  await page.evaluate(({rackId,id})=>openVerticalPduEditor(rackId,'left',id),{rackId,id});
+  await page.locator('#vertical-pdu-placement').waitFor();
+  await layout.measure(page,'existing');
+  await page.locator('#vertical-pdu-placement [data-action="close-modal"]').click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
   const source='[data-vertical-pdu-device="drag-vertical-pdu"]';
   const rail=side=>'.vertical-rack-accessory-rail[data-side="'+side+'"]';
   const central=()=>page.evaluate(rackId=>{
@@ -556,6 +611,7 @@ async function checkVerticalPduDrag(session) {
     assert.deepEqual(await central(),usage);
   }finally{await page.unroute(saveRoute);}
   console.log('#573 vertical PDU drag: occupied rail rejection, persisted opposite-side move, exact preview range, failed-save rollback, unchanged accessory count and central capacity passed.');
+  layout.finish();
 }
 
 async function checkWrappedRackTabs(page){
@@ -771,6 +827,10 @@ async function checkPrinting(page, context, rackId) {
 }
 
 async function checkShelfEditor(page) {
+  const layout=layoutSuite({
+    shelf:rackDialog('#rack-accessory-form',{'[name="type"]:disabled':{count:1},[rackSelect('[name="startU"]')]:{count:1}}),
+    removal:rackDialog('#rack-shelf-removal-form',{'[data-shelf-device-choice="shelf"]':{count:1}})
+  });
   // Creating a shelf from an open Device editor keeps the unsaved form and reservation.
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('shelf');});
   await page.locator('#device-editor-form').waitFor();
@@ -782,6 +842,7 @@ async function checkShelfEditor(page) {
   await page.locator('[data-action="create-rack-shelf-from-device"]').click();
   await page.locator('#rack-accessory-form').waitFor();
   await page.locator('#rack-accessory-form [name="name"]').fill('Unsaved Shelf');
+  await layout.measure(page,'shelf');
   await page.locator('#rack-accessory-form [data-action="close-modal"]').click();
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#device-editor-form').waitFor();
@@ -802,6 +863,7 @@ async function checkShelfEditor(page) {
   await page.evaluate(() => requestRackAccessoryDeletion('shelf-a'));
   await page.locator('#rack-shelf-removal-form').waitFor();
   await page.locator('[data-shelf-device-choice="shelf"]').selectOption(`shelf:${selected}`);
+  await layout.measure(page,'removal');
   await closeEditor(page);
   assert.deepEqual(savedRecords(await state(page)), before);
   await page.evaluate(() => requestRackAccessoryDeletion('shelf-a'));
@@ -829,6 +891,7 @@ async function checkShelfEditor(page) {
   assert.equal(attached.mountType, 'Tabletop / Shelf Mounted');
   for(const field of ['face','rackUStart','rackUEnd','rackUHeight']) assert.equal(attached[field], null);
   await page.locator('#modal-container').waitFor({state:'hidden'});
+  layout.finish();
 }
 
 async function checkAccessAndReservations(session, rackId) {
@@ -1068,3 +1131,6 @@ if (require.main === module) {
 }
 
 module.exports.checkRackViewport=checkRackViewport;
+
+module.exports.checkRacks=checkRacks;
+module.exports.checkVerticalPduDrag=checkVerticalPduDrag;

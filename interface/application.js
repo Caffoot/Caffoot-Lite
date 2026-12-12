@@ -5626,30 +5626,32 @@ function openIpModal(ip) {
                 field=related.find(control=>control && !control.disabled && control.getClientRects().length);
             const fieldAvailable = field && !field.disabled && field.getClientRects().length;
             const feedback = fieldAvailable ? document.createElement('small') : summary;
-            const description = fieldAvailable ? field.getAttribute('aria-describedby') : null;
+            const host = field?.matches('select.caffoot-search-native') ? field.nextElementSibling : null;
+            const target = host?.querySelector(':scope > .caffoot-search-trigger') || field;
+            const description = fieldAvailable ? target.getAttribute('aria-describedby') : null;
             if (fieldAvailable) {
                 feedback.id = 'rack-field-error';
                 feedback.className = 'rack-field-error';
                 feedback.setAttribute('role','alert');
-                field.insertAdjacentElement('afterend',feedback);
-                field.setAttribute('aria-invalid','true');
-                field.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+                (host || field).insertAdjacentElement('afterend',feedback);
+                target.setAttribute('aria-invalid','true');
+                target.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
                 summary.textContent='';
             } else {
                 feedback.classList.add('is-visible');
                 feedback.tabIndex=-1;
             }
             feedback.textContent=message;
-            (fieldAvailable ? field : feedback).focus();
+            (fieldAvailable ? target : feedback).focus();
             const clear=()=>{
                 form.removeEventListener('input',correct);
                 form.removeEventListener('change',correct);
                 if(positionHint)positionHint.hidden=false;
                 if (fieldAvailable) {
                     feedback.remove();
-                    field.removeAttribute('aria-invalid');
-                    if (description) field.setAttribute('aria-describedby',description);
-                    else field.removeAttribute('aria-describedby');
+                    target.removeAttribute('aria-invalid');
+                    if (description) target.setAttribute('aria-describedby',description);
+                    else target.removeAttribute('aria-describedby');
                 } else {
                     feedback.textContent='';
                     feedback.classList.remove('is-visible');
