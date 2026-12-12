@@ -164,7 +164,7 @@ async function checkOverview(page) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(theme => caffootSetTheme(theme), theme);
     for (const [tab, headings] of [
-      ['capacity', ['Combined face utilisation', 'Front vs rear occupancy', 'Largest contiguous free space']],
+      ['capacity', ['Combined Face Utilisation', 'Front And Rear Occupancy', 'Largest Contiguous Free Space']],
       ['equipment', ['Mounted equipment by type', 'Devices and accessories by rack']],
       ['locations', ['Racks by location', 'Mounted devices by location']]
     ]) {
@@ -178,8 +178,8 @@ async function checkOverview(page) {
           .map(value => [value.previousElementSibling?.textContent, value.textContent])])));
       if (tab === 'capacity') {
         assert.ok(await insights.getByRole('img', {name: '3 of 48 rack units occupied', exact: true}).isVisible());
-        assert.deepEqual(charts['Front vs rear occupancy'], [['Front occupied', '2U'], ['Rear occupied', '1U']]);
-        assert.deepEqual(charts['Largest contiguous free space'], [['Second Rack', '12U'], ['Network Rack', '10U']]);
+        assert.deepEqual(charts['Front And Rear Occupancy'], [['Front occupied', '2U'], ['Rear occupied', '1U']]);
+        assert.deepEqual(charts['Largest Contiguous Free Space'], [['Second Rack', '12U'], ['Network Rack', '10U']]);
       } else if (tab === 'equipment') {
         assert.deepEqual(charts['Mounted equipment by type'], [['Switch', '1']]);
         assert.deepEqual(charts['Devices and accessories by rack'],

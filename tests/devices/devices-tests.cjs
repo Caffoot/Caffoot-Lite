@@ -1477,7 +1477,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
     assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
     assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
     assert.equal(await resources.locator('#virtual-drive-editor').isVisible(),true);
-    assert.equal(await resources.getByRole('button',{name:'Add virtual drive',exact:true}).isVisible(),true);
+    assert.equal(await resources.getByRole('button',{name:'Add Virtual Drive',exact:true}).isVisible(),true);
     assert.equal(await page.locator('#device-detail-poeSupport').count(),0);
     if(type==='Firewall')assert.equal(await page.locator('#device-detail-portCount').count(),0);
     if(type==='Router') {
