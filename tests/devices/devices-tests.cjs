@@ -482,6 +482,14 @@ async function checkServerSoftwareQuickAdd(session) {
       '[data-action="device-inline-quick-open"][data-kind="software"]':{count:1},
       '[data-action="device-inline-quick-open"][data-kind="services"]':{count:1}
     })),
+    'device-vm-general':fixture('general',width=>({
+      '#dev-name':field,
+      '#virtual-fields':{count:1},
+      '#virtual-drive-editor':{count:1,css:{marginTop:'20px'}},
+      '#virtual-drive-editor [data-add-virtual-drive]':{count:1,text:'Add Virtual Drive'},
+      '#device-form-tab-hardware':{count:0},
+      '.device-form-tabs [role="tab"]':{count:4,...(width<=700?{min:{height:44}}:{})}
+    })),
     'device-host-software':fixture('software',width=>({
       '.device-server-software-grid':{count:1,columns:width<=700?1:2,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
       '#software-platform':{count:0},
@@ -505,11 +513,11 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.locator('#device-form-tab-software').click();
   assert.ok(await page.locator('#software-platform').isHidden());
   await layout.measure(page,'device-host-software');
-  layout.finish();
   await checkServerSoftwareLayout(page,true);
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-deployment').selectOption('virtual');
   await page.locator('#dev-vm-purpose').selectOption('Server - Virtual');
+  await layout.measure(page,'device-vm-general');
   await page.locator('#device-form-tab-software').click();
   await checkServerSoftwareLayout(page);
   await page.locator('#device-form-tab-general').click();
@@ -648,6 +656,7 @@ async function checkServerSoftwareQuickAdd(session) {
   assert.ok(await page.locator('[data-device-detail-field="'+vmService.key+'"]').isChecked());
 
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  layout.finish();
 }
 
 async function checkStorageControls({page}) {
