@@ -694,7 +694,8 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 }
 
 @media (max-width: 360px) {
-  /* Keep the first four short Device Details labels together at 320 px. */
+  /* Keep the approved My Account and Device Details rows at 320 px. */
+  #main-content .account-screen nav.subnav[aria-label="My Account Sections"] > button,
   #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"] {
     padding-inline: 6px;
   }

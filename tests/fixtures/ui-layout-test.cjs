@@ -243,6 +243,26 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     await otherField.evaluate(el=>el.style.marginTop='-10px');
     assert.ok((await readTicket()).some(f=>f.expected==='no overlap' && f.actual==='body-field'));
 
+    await page.setContent(`<style>.modal{width:300px}.users-modal-scroll{height:80px;overflow:auto}
+      input,button{display:block;width:100%;box-sizing:border-box;height:40px}</style>
+      <div data-staff-account-modal><div class="account-management-modal"><div class="modal" role="dialog">
+      <div class="users-modal-scroll account-management-content"><div style="height:80px"></div>
+      <input id="user-email"></div><div class="modal-actions account-management-footer">
+      <button data-action="users-done-editor">Close Window</button></div></div></div></div>`);
+    const readAccount=async()=> (await page.evaluate(inspect,{...deviceFixture,
+      id:'account-scrollport',root:'.modal',required:'#user-email'})).failures;
+    assert.deepEqual(await readAccount(),[]);
+    assert.equal(await page.locator('.users-modal-scroll').evaluate(el=>el.scrollTop),0);
+    await page.locator('button').evaluate(el=>el.style.pointerEvents='none');
+    assert.ok((await readAccount()).some(f=>f.expected==='reachable action'));
+    await page.locator('button').evaluate(el=>{el.style.pointerEvents='auto';el.dataset.action='other';});
+    assert.ok((await readAccount()).some(f=>f.expected==='no overlap'));
+    await page.locator('button').evaluate(el=>el.dataset.action='users-done-editor');
+    await page.locator('#user-email').evaluate(el=>el.style.pointerEvents='none');
+    assert.ok((await readAccount()).some(f=>f.expected==='scrollable Manage Account field fully reachable with unchanged reachable footer'));
+    await page.locator('.users-modal-scroll').evaluate(el=>el.style.overflow='hidden');
+    assert.ok((await readAccount()).some(f=>f.expected==='no overlap'));
+
     await page.setContent('<form style="width:200px"><button>Save</button><input hidden></form>');
     const state={root:'form',role:'editor',required:'button',source:'fixture',stable:'editor',
       rules:()=>({input:{count:0,present:1},button:{reachable:true},':scope':{count:1}})};

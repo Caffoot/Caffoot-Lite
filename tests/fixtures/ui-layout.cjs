@@ -144,12 +144,14 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       clippingAncestors:ancestors};
   }
 
-  // Only Device and Service Desk use this verified scrollport contract.
-  // A ticket additionally requires its own body, footer and close action.
+  // Only these approved editor structures can separate clipped fields from footer actions.
   const ticket=shell.matches('.service-desk-dialog');
-  const family=ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
-  const body=family && shell.querySelector(':scope > .device-review-body');
-  const footer=family && shell.querySelector(':scope > .device-review-footer');
+  const account=shell.matches('[data-staff-account-modal] .account-management-modal > .modal[role="dialog"]');
+  const family=account?'Manage Account':ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
+  const bodySelector=account?'.users-modal-scroll.account-management-content':'.device-review-body';
+  const footerSelector=account?'.modal-actions.account-management-footer':'.device-review-footer';
+  const body=family && shell.querySelector(':scope > '+bodySelector);
+  const footer=family && shell.querySelector(':scope > '+footerSelector);
   const scrollChecks = new Set();
   const inside = (r,b) => r.left>=b.left-.5 && r.right<=b.right+.5 &&
     r.top>=b.top-.5 && r.bottom<=b.bottom+.5;
@@ -162,15 +164,16 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   let validRegions = false;
   if (family) {
     validRegions = !!(body && footer && visible(body) && visible(footer) &&
-      shell.querySelectorAll(':scope > .device-review-body').length===1 &&
-      shell.querySelectorAll(':scope > .device-review-footer').length===1 &&
+      shell.querySelectorAll(':scope > '+bodySelector).length===1 &&
+      shell.querySelectorAll(':scope > '+footerSelector).length===1 &&
       ['auto','scroll'].includes(getComputedStyle(body).overflowY) &&
       rect(body).bottom<=rect(footer).top+.5 &&
       inside(rect(body),box) && inside(rect(footer),box) && inside(rect(footer),viewport) &&
-      (ticket ? body.matches('[data-ticket-body]') && footer.matches('footer[data-ticket-footer]') &&
+      (account ? footerControls.length===1 && footerControls[0].matches('[data-action="users-done-editor"]')
+        : ticket ? body.matches('[data-ticket-body]') && footer.matches('footer[data-ticket-footer]') &&
         footerControls.filter(action=>action.matches('[data-ticket-dismiss],[data-ticket-save-close]')).length===1
         : footerControls.length>=2) && footerControls.every(button=>inside(rect(button),rect(footer))));
-    if (!validRegions) fail('.device-review-body / .device-review-footer',
+    if (!validRegions) fail(bodySelector+' / '+footerSelector,
       {body:body&&bounds(rect(body)),footer:footer&&bounds(rect(footer))},
       'separate scrollable '+family+' body and fully contained footer');
   }
