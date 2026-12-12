@@ -45,7 +45,7 @@ async function checkStock({page, context, address}) {
       [select('#stock-issueItem')]:{count:1},
       [select('#stock-recipientId')]:{count:1},'#stock-issueQuantity':{count:1}
     }),
-    'stock-return':stockFixture('return','Return Equipment',{
+    'stock-return':stockFixture('return','Record Return',{
       [select('#stock-returnSource')]:{count:1},'#stock-quantityReturned':{count:1}
     })
   });
