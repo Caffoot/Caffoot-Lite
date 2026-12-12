@@ -116,7 +116,9 @@ def send_ticket_email(database_path, origin, ticket_id, notification):
         with connection:
             connection.execute('BEGIN')
             ticket = connection.execute(f"""
-                SELECT {TICKET_EQUIPMENT_LABEL} FROM service_desk_tickets ticket WHERE ticket.id=?
+                SELECT CASE WHEN ticket.ticket_kind='general' THEN 'General IT Request'
+                            ELSE {TICKET_EQUIPMENT_LABEL} END
+                FROM service_desk_tickets ticket WHERE ticket.id=?
             """, (ticket_id,)).fetchone()
             if ticket is None:
                 return

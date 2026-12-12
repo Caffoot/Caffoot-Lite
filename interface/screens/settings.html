@@ -2,15 +2,15 @@
 
 <!-- interface-template:settings/appearance-panel --><section class="settings-panel settings-appearance"><h3>Appearance</h3><p>Choose how Caffoot Lite looks on this device. Your selection is remembered in this browser.</p><div class="theme-options"><!-- /interface-template -->
 
-<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Online links open the v2.3.1 guides. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
+<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Online links open the v2.3.2 guides. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
 
 <!-- interface-template:settings/about-summary --><div><h3>Caffoot Lite</h3><strong>Infrastructure, Simplified.</strong><p>For HomeLabs and Small Teams</p><p>People, equipment and support work in one self-hosted application.</p></div></div><!-- /interface-template -->
 
 <!-- interface-template:settings/repository-link --><a href="https://github.com/Caffoot/Caffoot-Lite" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i> Official GitHub Repository <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
-<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> v2.3.1 User Guides <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
+<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/01ccc7b410d6bca7be4e1b3e7407d7621f11676c/docs/how-tos/features-and-instructions/v2.3.2/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> v2.3.2 User Guides <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
-<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/Installation.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> v2.3.1 Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
+<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/01ccc7b410d6bca7be4e1b3e7407d7621f11676c/docs/how-tos/features-and-instructions/v2.3.2/Installation.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> v2.3.2 Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
 <!-- interface-template:settings/releases-link --><a href="https://github.com/Caffoot/Caffoot-Lite/releases" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-tag" aria-hidden="true"></i> Release Notes <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
 
@@ -32,7 +32,7 @@
 <div class="settings-grid">
 <div class="settings-stack">
 <div class="card card-padded">
-<div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Database Backup Guide</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
+<div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Back Up Your Docker Data</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
 <ol class="steps">
 <li><span class="step-index">01</span><div><strong>Locate Your Data Volume</strong><p>In Portainer, open the Caffoot Lite stack and check what is mounted at <code>/data</code>. A Compose volume may have a stack-name prefix. Do not assume the volume's name.</p></div></li>
@@ -50,7 +50,7 @@
 </div>
 <div class="settings-stack">
 <div class="card card-padded">
-<div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-upload"></use></svg></span><div><h3>Import Existing Inventory</h3><p class="sub">Migration from the standalone HTML v1.3.3 release.</p></div></div>
+<div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-upload"></use></svg></span><div><h3>Import Standalone Inventory</h3><p class="sub">Migration from the standalone HTML v1.3.3 release.</p></div></div>
 <div class="divider"></div>
 <p class="card-copy">Select a supported <strong>v1.3.3 JSON</strong> export. The existing validation, review, correction and explicit confirmation process runs before making any changes.</p>
 <div class="flowline"><span>Select File</span><span>›</span><span>Review</span><span>›</span><span>Confirm</span></div>
@@ -94,7 +94,7 @@
 <label class="setting-field">From Email Address <input placeholder="caffoot@example.com" name="fromEmail" maxlength="254" required type="email"/></label>
 </div>
 <div class="divider"></div>
-<div class="mini-section">Service Desk Notifications</div>
+<div class="mini-section">Service Desk Email Notifications</div>
 <div class="form-grid smtp-fields">
 <label class="setting-field full">IT Support Email Address <input placeholder="it-support@example.com" name="itSupportEmail" maxlength="254" type="email" aria-describedby="it-support-email-help"/></label>
 </div>
@@ -111,14 +111,14 @@
 <p class="muted-note">Send a test only after saving your settings. This action contacts the configured mail server; tests are rate-limited.</p>
 </div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Is Optional</h3><p class="sub">The application works without SMTP.</p></div></div><div class="divider"></div><p class="card-copy">Caffoot Lite can still manage inventory and Service Desk tickets when email is unavailable.</p></div>
-<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Capabilities</h3><p class="sub">Account recovery and security notices require verified email addresses.</p></div></div><div class="divider"></div><div class="future-item">Password Recovery <span>Verified Email Required</span></div><div class="future-item">Administrator Notifications <span>Verified Administrators</span></div><div class="future-item">Audit &amp; Report Delivery <span>Future</span></div><div class="future-item">Service Desk &amp; Tickets <span>Configured SMTP Required</span></div></div>
+<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Capabilities</h3><p class="sub">Account recovery and security notices require verified email addresses.</p></div></div><div class="divider"></div><div class="future-item">Password Recovery <span>Verified Email Required</span></div><div class="future-item">Administrator Notifications <span>Verified Administrators</span></div><div class="future-item">Audit &amp; Report Delivery <span>Future</span></div><div class="future-item">Service Desk Email Notifications <span>Configuration Of SMTP Is Required</span></div></div>
 </div>
 </div>
 </section>
 <section class="account-panel" data-section="maintenance" role="tabpanel">
 <div class="settings-grid settings-maintenance-grid">
-<div class="card card-padded"><div class="card-head settings-badge-heading"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory using Caffoot Lite's existing consistency rules.</p></div><span class="mini-tag" id="safety-status">Not Run</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button></div>
-<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Maintenance Safeguards</h3><p class="sub">Administrator access and confirmations protect maintenance actions.</p></div></div><div class="divider"></div><p class="card-copy">Administrator permissions, confirmation steps and safety checks protect saved data.</p></div>
+<div class="card card-padded"><div class="card-head settings-badge-heading"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-shield"></use></svg></span><div class="heading-fill"><h3>Inventory Safety Check</h3><p class="sub">Check the saved inventory for inconsistent records.</p></div><span class="mini-tag" id="safety-status">Ready To Check</span></div><div class="divider"></div><p class="card-copy">The on-demand inventory check reports actionable warnings without editing saved data.</p><button class="btn btn-outline" data-action="check-inventory-safety" type="button">Check Inventory Safety</button><div id="safety-result" class="safety-result" role="status" aria-live="polite" aria-atomic="true"></div></div>
+<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Maintenance Safeguards</h3><p class="sub">Administrator permissions, confirmation steps and safety checks protect your saved data.</p></div></div></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing operational records and restoring default catalogues.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div><h3>Backups First</h3><p class="sub">Good backups make maintenance safer.</p></div></div><div class="divider"></div><button class="btn btn-outline full-button" data-action="select-settings-tab" data-tab="data" type="button">Review Backup Guidance</button></div>
 </div>
@@ -167,11 +167,11 @@
       <select class="insert-menu" id="insert-menu" aria-label="Insert Placeholder"><option value="">＋ Insert Placeholder…</option></select>
      </div>
      <div id="rich-editor" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="body-editor-label" spellcheck="true"></div>
-     <div class="editor-under"><span>Format text without writing HTML.</span><span>Save as Draft before publishing.</span></div>
+     <div class="editor-under"><span>Format text without writing HTML.</span><span>Save As Draft before publishing.</span></div>
      <div class="vars-heading"><h4>Available Variables <span aria-hidden="true">{{variable}}</span></h4><span id="variable-count"></span></div>
      <p class="vars-intro">These are the placeholders available for <b>this template</b>. Select <b>Insert</b> to add one at the current editing position, or <b>Copy</b> to use it yourself.</p>
      <div id="variable-list" class="vars-list"></div>
-     <div class="editor-actionbar"><div class="action-info" id="draft-message" aria-live="polite">Published templates remain active while you work on a draft.</div><button type="button" class="btn btn-outline" id="restore-default">Restore Default</button><button type="button" class="btn btn-outline" id="save-draft">Save as Draft</button><button type="button" class="btn btn-primary" id="publish" disabled>Publish</button></div>
+     <div class="editor-actionbar"><div class="action-info" id="draft-message" aria-live="polite">Published templates remain active while you work on a draft.</div><button type="button" class="btn btn-outline" id="restore-default">Restore Default</button><button type="button" class="btn btn-outline" id="save-draft">Save As Draft</button><button type="button" class="btn btn-primary" id="publish" disabled>Publish</button></div>
      <div class="test-result" id="editor-feedback" role="status" aria-live="polite"></div>
     </section>
     <aside class="email-panel preview-col" aria-label="Sample email preview">
@@ -236,7 +236,7 @@
     <section id="support-hours" role="tabpanel" aria-labelledby="support-hours-tab">
       <div class="panel-heading"><div><h2>Working Hours</h2><p>Configure one continuous working period for each enabled day.</p></div></div>
       <div class="support-hours-layout">
-        <form class="card card-padded" data-support-form="working-hours">
+        <form id="support-working-hours-form" class="card card-padded" data-support-form="working-hours">
           <h3>Weekly Support Schedule</h3><p class="card-copy">Choose the days your IT team normally operates and enter a period for each open day.</p>
           <div class="support-day support-day-heading" aria-hidden="true"><span>Day</span><span>Availability</span><span>Start Time</span><span>End Time</span></div>
           <div data-support-week></div>
@@ -261,7 +261,7 @@
       <div class="panel-heading"><div><h2>Excluded Dates</h2><p>Exclude holidays, training days or company shutdowns from eligible working time.</p></div></div>
       <div class="card card-padded">
         <h3>Add Excluded Date</h3><p class="card-copy">Enter a date and reason. People can still submit tickets on that date.</p>
-        <form class="support-add-form" data-support-form="add-date">
+        <form id="support-add-date-form" class="support-add-form" data-support-form="add-date">
           <label class="service-desk-field">Excluded Date<input type="date" name="date" required></label>
           <label class="service-desk-field">Reason<input type="text" name="reason" maxlength="100" required></label>
           <button type="submit" class="btn btn-primary">Add Excluded Date</button>
@@ -279,7 +279,7 @@
       <div class="panel-heading"><div><h2>Ticket Categories</h2><p>Manage the single shared category list used when creating tickets.</p></div></div>
       <div class="card card-padded">
         <h3>Add Ticket Category</h3><p class="card-copy">New categories appear alphabetically. Other / Not Listed is always available last.</p>
-        <form class="support-add-form" data-support-form="add-category">
+        <form id="support-add-category-form" class="support-add-form" data-support-form="add-category">
           <label class="service-desk-field">Category Name<input type="text" name="name" maxlength="90" required></label>
           <button type="submit" class="btn btn-primary">Add Category</button>
         </form>
@@ -293,7 +293,7 @@
       <p class="note">Only authorised IT staff can change a ticket’s category after submission.</p>
     </section>
     <dialog class="card card-padded support-settings-dialog" aria-labelledby="support-dialog-title">
-      <form data-support-confirm>
+      <form id="support-confirm-form" data-support-confirm>
         <h3 id="support-dialog-title"></h3>
         <p class="card-copy" data-support-confirm-description></p>
         <label class="service-desk-field" data-support-rename hidden>Category Name<input type="text" name="name" maxlength="90"></label>
@@ -314,7 +314,7 @@
 <div id="lifecycle-settings">
   <button type="button" class="btn btn-outline" data-action="close-lifecycle-settings">Back To Optional Features</button>
   <div class="panel-heading"><div><h2>Lifecycle Settings</h2><p>Set warning periods and expected lifespans for physical equipment.</p></div></div>
-  <form id="lifecycle-settings-form">
+  <form id="lifecycle-settings-form" novalidate>
     <section class="card card-padded">
       <div class="card-head"><span class="iconwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"></use></svg></span>
         <div><h3>Warning Periods</h3><p>Each warning period accepts 0 to 3,650 days. Use 0 for warnings on the date itself. Past dates still appear as expired or overdue.</p></div>
@@ -330,7 +330,7 @@
       </div>
       <div class="lifecycle-lifespans">{{slot:2}}</div>
     </section>
-    <p class="muted-note" data-lifecycle-settings-feedback role="status"></p>
+    <span id="lifecycle-settings-feedback" class="lifecycle-settings-feedback" data-lifecycle-settings-feedback role="alert" hidden></span>
     <div class="form-actions"><button type="button" class="btn btn-outline" data-action="close-lifecycle-settings">Cancel</button><button class="btn btn-primary" type="submit">Save Settings</button></div>
   </form>
 </div>

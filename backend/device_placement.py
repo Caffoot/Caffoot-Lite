@@ -33,3 +33,21 @@ def validate_device_placement(device):
             raise ValueError('Vertical PDU Start U and Vertical Span must be positive whole numbers.')
     elif side not in (None, ''):
         raise ValueError('A side rail requires active vertical PDU rack placement.')
+
+
+def validate_new_device_placement(device, previous=None):
+    """Keep historical placements but prevent newly restricted associations."""
+    kind = str(device.get('type', '')).strip().lower()
+    if kind not in ('printer', 'scanner', 'laptop', 'tablet'):
+        return
+    shelf = bool(device.get('rackShelfAccessoryId'))
+    direct = not shelf and (device.get('mountType') == 'Rack Mounted' or (
+        bool(device.get('rackId')) and not device.get('mountType')))
+    previous = previous or {}
+    already_mounted = (previous.get('rackId') and not previous.get('rackShelfAccessoryId') and
+                       previous.get('mountType') in (None, '', 'Rack Mounted'))
+    if kind in ('printer', 'scanner') and direct and not already_mounted:
+        raise ValueError('Printers and scanners cannot be newly mounted directly in a rack. Choose a shelf or another mounting option.')
+    if kind in ('laptop', 'tablet') and ((direct and not already_mounted) or
+                                       (shelf and not previous.get('rackShelfAccessoryId'))):
+        raise ValueError('Laptops and tablets cannot be newly associated with a rack or shelf.')

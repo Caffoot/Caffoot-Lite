@@ -16,6 +16,7 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_pa
 from backend.device_assignments import assign_devices
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
+from backend.batch1_storage import active_records
 from backend.http_security import session_cookie
 from backend.import_drafts import ImportDrafts
 from backend.import_review import prepare_published_export_review
@@ -84,6 +85,63 @@ class ImportAndRecoveryTests(unittest.TestCase):
                 self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
                 self.assertEqual([item['typeDetails'] for item in reconstruct_inventory(restored)['devices']], expected)
 
+    def test_import_colliding_batch1_names_remains_historical(self):
+        self.backup['devices'][0].update(networkInterfaces=[{'id':'looks-valid','name':'Legacy'}],
+            wanConnections='Historical text', typeDetails={'virtualDrives':[{'id':'disk','capacity':20,'unit':'GB'}]})
+        self.backup['subnets'] = [dict(id='legacy', name='Legacy', cidr='192.0.2.0/24',
+            gateway='192.0.2.1', dhcpServers='Historical text', dnsServers=[{'address':'192.0.2.53'}])]
+        self.backup['ipAllocations'] = {'192.0.2.20': dict(status='Reserved', honeypot=True)}
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        saved = reconstruct_inventory(self.database)
+        self.assertEqual(saved['devices'], self.backup['devices'])
+        self.assertEqual(saved['subnets'], self.backup['subnets'])
+        self.assertTrue(saved['ipAllocations']['192.0.2.20']['honeypot'])
+        for collection in ('devices','subnets','ipAllocations'):
+            self.assertEqual(active_records(saved,collection), {})
+
+    def test_historical_placement_and_tablet_hardware_import_and_sqlite_restore(self):
+        rack = dict(id='historical-rack', name='Historical Rack', location='Office', heightU=12)
+        self.backup['racks'] = [rack]
+        self.backup['devices'] = [
+            dict(id=kind.lower(), name='Historical ' + kind, type=kind, mountType='Rack Mounted',
+                 rackId=rack['id'], rackUStart=index, rackUEnd=index, rackUHeight=1,
+                 face='front', location='Office', primaryIp='')
+            for index, kind in enumerate(('Printer', 'Scanner'), 1)
+        ]
+        details = dict(graphics='Recorded graphics', networkCard='Recorded network', processor='Recorded processor')
+        self.backup['devices'].append(dict(id='tablet', name='Historical Tablet', type='Tablet',
+            mountType='Desktop', location='Office', primaryIp='', typeDetails=details))
+        drafts = ImportDrafts()
+        identity, preview = drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertFalse(preview['requiresLegacyMountReview'])
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        imported = {d['id']: d for d in reconstruct_inventory(self.database)['devices']}
+        for index, kind in enumerate(('printer', 'scanner'), 1):
+            self.assertEqual(imported[kind]['mountType'], 'Rack Mounted')
+            self.assertEqual(imported[kind]['rackId'], rack['id'])
+            self.assertEqual(imported[kind]['rackUStart'], index)
+        self.assertEqual(imported['tablet']['typeDetails'], details)
+        # A current database may contain a historical directly racked Tablet. A
+        # SQLite restoration is not a v1.3.3 import or a new placement operation.
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,"
+            "'$.mountType','Rack Mounted','$.rackId','historical-rack','$.rackUStart',3,"
+            "'$.rackUEnd',3,'$.rackUHeight',1,'$.face','front') WHERE id='tablet'")
+        self.database.commit()
+        expected = reconstruct_inventory(self.database)
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / 'inventory.sqlite3'
+            with closing(sqlite3.connect(destination)) as backup:
+                self.database.backup(backup)
+            with closing(sqlite3.connect(destination)) as restored:
+                initialise_database(restored)
+                self.assertEqual(restored.execute('SELECT MAX(version) FROM schema_migrations').fetchone()[0], 36)
+                self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+                actual = reconstruct_inventory(restored)
+                self.assertEqual(actual['devices'], expected['devices'])
+                self.assertEqual(actual['racks'], expected['racks'])
+
     def test_legacy_import_rejects_new_reservation_intent_before_repair(self):
         for key, value in [('dhcpReservation',True)]:
             candidate=copy.deepcopy(self.backup);candidate['devices'][0][key]=value
@@ -105,7 +163,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def test_legacy_replacement_preserves_confirmed_static_pool_claim(self):
         from backend.ipam_saves import change_independent_allocation
         network=dict(id='network',name='Office LAN',kind='network',purpose='LAN',
-                     cidr='10.64.0.0/24',gateway='10.64.0.1',dhcpPool={'mode':'all'})
+                     cidr='10.64.0.0/24',gateway='10.64.0.1',gatewayState='configured',dhcpPool={'mode':'all'})
         change_ipam_subnet_and_vlan_records(self.database,self.owner,
             [dict(collection='subnets',id='network',record=network,expected=None)],expected_vlans=[])
         change_independent_allocation(self.database,self.owner,'10.64.0.100',
@@ -143,6 +201,31 @@ class ImportAndRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid allocation status'):
             prepare_published_export_review(self.raw(malformed_status))
 
+
+    def test_network_groups_are_disclosed_reviewed_and_removed_atomically(self):
+        from backend.network_groups import change_network_group
+        group = dict(id='office', name='Fictional Office')
+        change_network_group(self.database, self.owner, group['id'], group, expected=None, expected_members=[])
+        drafts = ImportDrafts()
+        identity, preview = drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertEqual(preview['counts']['current']['networkGroups'], 1)
+        self.assertEqual(preview['affectedNetworkGroups'], [group])
+        changed = dict(group, name='Fictional Warehouse')
+        change_network_group(self.database, self.owner, group['id'], changed, expected=group, expected_members=[])
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(ValueError, 'Network Groups changed'):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        with patch('backend.inventory._write_detached', side_effect=sqlite3.OperationalError('Fictional storage failure')):
+            with self.assertRaises(sqlite3.OperationalError):
+                drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(reconstruct_inventory(self.database)['networkGroups'], [])
+        events = [json.loads(raw) for (raw,) in self.database.execute('SELECT record_json FROM inventory_change_history')]
+        self.assertTrue(any(c.get('kind') == 'Network Group' and c['action'] == 'Deleted' for e in events for c in e['changes']))
 
     def test_server_owned_confirmation_and_atomic_replacement(self):
         drafts = ImportDrafts()
@@ -224,7 +307,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
 
     def test_legacy_replacement_cannot_remove_dhcp_subnet_association(self):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
-                       cidr='10.64.0.0/24', gateway='10.64.0.1', dhcpPool={'mode':'all'})
+                       cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured', dhcpPool={'mode':'all'})
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
             [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
         create_device(self.database, self.owner, dict(self.backup['devices'][0],

@@ -2,19 +2,24 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 async function checkNativeIpam({page}) {
   await page.evaluate(() => {switchTab('ipam'); openSubnetModal();});
+  assert.deepEqual(await page.locator('#sub-kind option').evaluateAll(options => options.map(option => option.value)), ['network', 'container']);
   assert.equal(await page.locator('#main-content .ipam-tabs [aria-selected="true"]').count(), 1);
   assert.equal(await page.locator('#main-content .subnav, #main-content .footer, #modal-container .subnav, #modal-container .footer').count(), 0);
-  await page.locator('#sub-kind').selectOption('container');
+  assert.equal(await page.locator('#sub-gateway-state').inputValue(), '');
+  assert.ok(await page.locator('#sub-gw').isHidden());
+  await page.locator('#sub-gateway-state').selectOption('configured');
+  assert.ok(await page.locator('#sub-gw').isEnabled());
+  assert.notEqual(await page.locator('#sub-gw').getAttribute('required'), null);
+  await page.locator('#sub-gateway-state').selectOption('none');
+  assert.ok(await page.locator('#sub-gw').isDisabled());
+  await page.evaluate(() => {closeModal(true);openSubnetModal(null,'container');});
   assert.ok(await page.locator('#sub-gw').isDisabled());
   assert.ok(await page.locator('#sub-vlan').isDisabled());
-  await page.locator('#sub-kind').selectOption('network');
-  await page.locator('#sub-purpose').selectOption('VPN');
-  assert.equal(await page.locator('#sub-gw').getAttribute('required'), null);
-  await page.locator('#sub-purpose').selectOption('LAN');
-  assert.notEqual(await page.locator('#sub-gw').getAttribute('required'), null);
+  await page.locator('#sub-name').fill('Discarded block');
   await page.locator('#modal-content [data-action="cancel-subnet-modal"]').first().click();
   await page.locator('#discard-dialog').getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -65,20 +70,66 @@ async function checkAllocationColours(page, subnetId) {
 }
 
 async function checkIpam(session) {
+  const select=id=>id+', '+id+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+  const field={count:1,size:{height:42}};
+  const fixture=(required,title,action,cancel,extra,measured=false)=>({
+    root:'#modal-content.ipam-modal',required,role:'IPAM editor',
+    source:'interface/screens/ipam.html:376-449,488-515; interface/styles/components.css:427-436,727-740',
+    ...(measured?{cap:580,gutter:18}:{}),
+    rules:width=>({
+      '.ipam-modal-head h2':{count:1,text:title,...(measured?{css:{fontSize:'20px',fontWeight:'700'}}:{})},
+      '.ipam-modal-actions button[type="submit"]':{count:1,text:action,...(width<=700?{min:{height:44}}:{})},
+      ['.ipam-modal-actions button[data-action="'+cancel+'"]']:{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+      ...extra
+    })
+  });
+  const subnetForm='form[data-form-action="subnet"]';
+  const layout=layoutSuite({
+    'ipam-add-subnet':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
+      '#sub-name':field,'#sub-cidr':field,[select('#sub-purpose')]:field,
+      [select('#sub-gateway-state')]:field,'#sub-kind':{count:0},
+      '#sub-dhcp-from':{count:0},'#sub-dhcp-to':{count:0}
+    },true),
+    'ipam-subnet-custom-dhcp':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
+      '#sub-name':{count:1},'#sub-gw':{count:1},'#sub-dhcp-from':{count:1},'#sub-dhcp-to':{count:1}
+    }),
+    'ipam-multiple-subnets':fixture('#subnet-batch-generator','Add Multiple Subnets','Preview Subnets','close-modal',{
+      '#subnet-batch-start':field,[select('#subnet-batch-prefix')]:field,
+      '#subnet-batch-count':field,[select('#subnet-batch-convention')]:field,
+      [select('#subnet-batch-spacing')]:field
+    },true)
+  });
   const {page, context, address, python, tmp} = session;
+  console.log('IPAM: Overview and native subnet controls');
+  await page.evaluate(() => {switchTab('ipam');activeIpamTab='overview';renderContent();});
+  const overviewStatus=page.locator('#ipam-overview-search-status');
+  const cards=page.locator('#ipam-overview-list [data-ipam-network-group]');
+  const count=await cards.count();
+  assert.ok(count>0);
+  assert.match(await overviewStatus.innerText(),new RegExp('^Showing '+count+' network '+(count===1?'card':'cards')+'\\.'));
+  await page.locator('#ipam-overview-search').fill('no-matching-fictional-network-576');
+  assert.equal(await overviewStatus.innerText(),'No matching IP Address Blocks or networks found.');
+  await page.locator('#ipam-overview-search').fill('');
+  assert.equal(await overviewStatus.innerText(),'Showing '+count+' matching network '+(count===1?'card.':'cards.'));
   await checkNativeIpam(session);
+  console.log('IPAM: Create subnet and review pool');
   const before = await state(page);
   await page.evaluate(() => openSubnetModal());
+  await page.locator('#sub-cidr').waitFor();
+  await layout.measure(page,'ipam-add-subnet');
   await page.locator('#sub-cidr').fill('10.80.0.0/24');
   await page.locator('#sub-cidr').dispatchEvent('change');
   await page.locator('#sub-name').fill('Fictional LAN');
   await page.locator('#sub-purpose').selectOption('LAN');
+  await page.locator('#sub-gateway-state').selectOption('configured');
   await page.locator('#sub-gw').fill('10.80.0.1');
+  await page.locator('#sub-optional-details > summary').click();
   await page.locator('#sub-dhcp-enabled').check();
   await page.locator('input[name="sub-dhcp-mode"][value="custom"]').check();
   await page.locator('#sub-dhcp-from').fill('10.80.0.100');
   await page.locator('#sub-dhcp-to').fill('10.80.0.200');
   assert.match(await page.locator('#sub-dhcp-hint').innerText(), /101/);
+  await layout.measure(page,'ipam-subnet-custom-dhcp');
   await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
   const saved = await persisted(page, inventory => inventory.subnets.some(item => item.name === 'Fictional LAN'), 'Subnet creation');
   const subnet = saved.subnets.find(item => item.name === 'Fictional LAN');
@@ -116,6 +167,7 @@ async function checkIpam(session) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.equal((await state(page)).ipAllocations['10.80.0.2'].status, 'Reserved');
+  console.log('IPAM: Check saved allocations and palettes');
   await checkAllocationColours(page, subnet.id);
   await page.evaluate(id => {switchTab('ipam'); openSubnetModal(id);}, subnet.id);
   await page.locator('#sub-name').fill('Unsaved subnet name');
@@ -126,6 +178,7 @@ async function checkIpam(session) {
   assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved subnet name');
   assert.equal((await state(page)).subnets.find(item => item.id === subnet.id).name, 'Fictional LAN');
   await page.evaluate(() => closeModal(true));
+  console.log('IPAM: Individual address editing and gateway protection');
   // Individual address editing keeps the notes and protects the gateway.
   await page.evaluate(() => openIpModal('10.80.0.2'));
   await page.locator('#ip-notes').fill('Fictional address note');
@@ -138,6 +191,7 @@ async function checkIpam(session) {
   assert.ok(await page.locator('#modal-container').isHidden());
   assert.equal(await page.locator('#toast-message').textContent(), 'Gateway 10.80.0.1 is protected. Edit the network device instead.');
   assert.deepEqual((await state(page)).ipAllocations, beforeGateway.ipAllocations);
+  console.log('IPAM: DHCP pool changes and review invalidation');
   await page.evaluate(id => openSubnetModal(id), subnet.id);
   assert.ok(await page.locator('#sub-dhcp-enabled').isChecked());
   assert.equal(await page.locator('#sub-dhcp-from').inputValue(), '10.80.0.100');
@@ -159,9 +213,12 @@ async function checkIpam(session) {
   const poolRemoved = await persisted(page, value => value.subnets.some(item => item.id === subnet.id && !item.dhcpPool), 'Remove DHCP pool');
   assert.deepEqual(poolRemoved.ipAllocations, beforeGateway.ipAllocations);
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  console.log('IPAM: Multiple-subnet preview and save');
   // Multiple-subnet preview creates neither networks nor VLANs until all rows are valid.
   const beforeBatch = await state(page);
   await page.evaluate(() => openMultipleSubnets());
+  await page.locator('#subnet-batch-generator').waitFor();
+  await layout.measure(page,'ipam-multiple-subnets');
   await page.locator('#subnet-batch-start').fill('10.81.0.0');
   await page.locator('#subnet-batch-count').fill('2');
   await page.locator('#subnet-batch-convention').selectOption('First usable IP');
@@ -169,21 +226,25 @@ async function checkIpam(session) {
   const rows = page.locator('#subnet-batch-preview [data-subnet-row]');
   await rows.last().waitFor();
   assert.equal(await rows.count(), 2);
-  assert.deepEqual(await rows.locator('[data-subnet-field="gateway"]').evaluateAll(inputs => inputs.map(input => input.value)), ['10.81.0.1', '10.81.1.1']);
+  assert.deepEqual(await rows.locator('[data-subnet-field="gatewayState"]').evaluateAll(inputs => inputs.map(input => input.value)), ['', '']);
   await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
   assert.deepEqual(await state(page), beforeBatch);
   for (let index = 0; index < 2; index++) {
     await rows.nth(index).locator('[data-subnet-field="name"]').fill('Fictional Batch ' + index);
     await rows.nth(index).locator('[data-subnet-field="purpose"]').selectOption('LAN');
+    await rows.nth(index).locator('[data-subnet-field="gatewayState"]').selectOption('configured');
   }
+  assert.deepEqual(await rows.locator('[data-subnet-field="gateway"]').evaluateAll(inputs => inputs.map(input => input.value)), ['10.81.0.1', '10.81.1.1']);
   await rows.first().locator('[data-subnet-field="vlan"]').fill('81');
   await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
   const batch = await persisted(page, value => value.subnets.some(item => item.cidr === '10.81.1.0/24'), 'Subnet batch');
+  assert.deepEqual(['10.81.0.0/24', '10.81.1.0/24'].map(cidr => batch.subnets.find(item => item.cidr === cidr)?.gateway), ['10.81.0.1', '10.81.1.1']);
   assert.ok(batch.vlans.some(item => item.vlanId === 81 && item.name === 'Fictional Batch 0'));
   const vlan = batch.vlans.find(item => item.vlanId === 81);
   await page.evaluate(id => deleteVlan(id), vlan.id);
   assert.ok((await state(page)).vlans.some(item => item.id === vlan.id));
 
+  console.log('IPAM: Subnet deletion review and stale changes');
   // A cancellable, empty subnet exercises the real deletion review without altering other records.
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   const emptySubnet = batch.subnets.find(item => item.cidr === '10.81.1.0/24');
@@ -209,6 +270,7 @@ async function checkIpam(session) {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved batch name');
 
+  console.log('IPAM: Concurrent subnet save and deletion rejection');
   // Save through the API while the editor still has its original review.
   const proof = await (await context.request.get(address + '/api/session')).json();
   const newerSubnet = {...emptySubnet, description: 'Saved in another editor'};
@@ -243,6 +305,7 @@ async function checkIpam(session) {
   await persisted(page, inventory => !inventory.subnets.some(item => item.id === emptySubnet.id), 'Subnet deletion');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 
+  console.log('IPAM: Historical allocation display');
   // A malformed value already in the database stays readable and keeps its notes.
   python(`
 import json, sqlite3, sys
@@ -258,6 +321,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.match(await legacyCard.innerText(), /Unknown/);
   assert.equal(await legacyCard.getAttribute('class'), 'ipam-address-card ');
   assert.equal((await state(page)).ipAllocations['10.80.0.4'].notes, 'Keep this note');
+  layout.finish();
+  console.log('IPAM: all subnet and address checks passed.');
 }
 
 module.exports.runNative = () => run(checkNativeIpam);

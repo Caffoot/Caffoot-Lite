@@ -197,3 +197,7 @@ html.dark #app .staff-live .btn[data-staff-action="staff-status"]:not(.primary){
 
 /* Staff names are meaningful identities and must remain readable in narrow cells. */
 .staff-live .staff-directory-list .userrow .username.directory-record-name{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
+
+#main-content .staff-department-modal .modal{width:min(580px,100%)}
+.staff-field-error{display:block;color:var(--theme-danger-text,#a52626);font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+html.dark .staff-field-error{color:var(--theme-danger-text,#ffb4b4)}

@@ -15,6 +15,7 @@ from urllib.parse import urlsplit, parse_qs, quote
 from .device_saves import UNCHANGED_SUPPLIER, DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
 from .ipam_linking import link_device_to_ipam, unique_link_fields
 from .dhcp_claims import reviewed_pool_rows
+from .network_groups import change_network_group
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
@@ -24,7 +25,8 @@ from .inventory import ProtectedDeviceConflict, reconstruct_inventory
 from .inventory_projection import project_inventory_response
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
 from .equipment_suppliers import assign_equipment_supplier, read_supplier_choices
-from .feature_settings import read_feature_settings, save_feature_setting, unique_feature_fields
+from .feature_settings import (read_feature_settings, save_feature_setting, unique_feature_fields,
+                               read_onboarding_settings, save_onboarding_settings)
 from .stock_reporting import read_stock_report
 from .stock_intake import stock_access, read_stock, receive_stock, update_stock_readiness
 from .stock_corrections import stock_correction_context, preview_stock_correction, save_stock_correction
@@ -202,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/settings/email-templates":
             self.handle_email_templates()
             return
-        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk"):
+        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk", "/api/settings/onboarding"):
             self.handle_feature_settings()
             return
         if self.path in ("/interface/account-names.js", "/interface/sign-in.js", "/interface/styles/sign-in.css",
@@ -415,6 +417,7 @@ class Handler(BaseHTTPRequestHandler):
                         "subnets": [json.loads(raw) for (raw,) in connection.execute(
                             "SELECT record_json FROM inventory_subnets ORDER BY ordinal"
                         )],
+                        "networkGroups": [json.loads(raw) for (raw,) in connection.execute("SELECT record_json FROM inventory_network_groups ORDER BY ordinal")],
                         "vlans": [json.loads(raw) for (raw,) in connection.execute(
                             "SELECT record_json FROM inventory_vlans ORDER BY ordinal"
                         )],
@@ -475,6 +478,7 @@ class Handler(BaseHTTPRequestHandler):
                         "SELECT record_json FROM inventory_devices ORDER BY ordinal"
                     )]
                 if sections["IPAM"]:
+                    result["networkGroups"] = [json.loads(raw) for (raw,) in connection.execute("SELECT record_json FROM inventory_network_groups ORDER BY ordinal")]
                     result["subnets"] = [json.loads(raw) for (raw,) in connection.execute(
                         "SELECT record_json FROM inventory_subnets ORDER BY ordinal"
                     )]
@@ -556,11 +560,12 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "service_desk_permissions": {
                         access: can_access(connection, account_id, "Service Desk", edit=access == 'edit')
-                        and any(can_access(connection, account_id, section) for section in ("Devices", "IT Assets"))
                         for access in ('read', 'edit')
                     },
-                    "can_use_my_tickets": linked_ticket_staff(connection, account_id) is not None
+                    "can_use_my_tickets": linked_ticket_staff(connection, account_id) is not None,
+                    "can_use_my_equipment": linked_ticket_staff(connection, account_id) is not None
                     and any(feature_enabled(connection, section) for section in ("Devices", "IT Assets")),
+                    "onboarding_pending": bool(account[1]) and not read_onboarding_settings(connection, account_id)['complete'],
                     "suppliers_enabled": feature_enabled(connection, "Suppliers"),
                     "supplier_permissions": {"read": can_access(connection, account_id, "Suppliers"),
                                              "edit": can_access(connection, account_id, "Suppliers", edit=True)},
@@ -597,7 +602,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/settings/email-templates":
             self.handle_email_templates()
             return
-        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk"):
+        if self.path in ("/api/settings/features", "/api/settings/lifecycle", "/api/settings/service-desk", "/api/settings/onboarding"):
             self.handle_feature_settings()
             return
         if self.path in ("/api/users/roles/preview", "/api/users/roles/confirm",
@@ -620,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/devices/edit/save", "/api/devices/create",
                          "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
-                         "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
+                         "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
                          "/api/inventory/record/delete", "/api/inventory/settings/save",
                          "/api/inventory/device-catalogue/change", "/api/inventory/reset",
@@ -1361,6 +1366,7 @@ class Handler(BaseHTTPRequestHandler):
         """Use existing session and request proofs for organisation settings."""
         settings = self.path.rsplit("/", 1)[-1]
         read, save, key, limit = {
+            "onboarding": (read_onboarding_settings, save_onboarding_settings, "onboarding", MAX_LOGIN_BYTES),
             "features": (read_feature_settings, save_feature_setting, "features", MAX_LOGIN_BYTES),
             "lifecycle": (read_lifecycle_settings, save_lifecycle_settings, "lifecycle", MAX_IMPORT_BYTES),
             "service-desk": (read_service_desk_settings, save_service_desk_settings, "serviceDesk", MAX_LOGIN_BYTES),
@@ -1527,6 +1533,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             duplicate_check = {"/api/devices/ipam/link": unique_link_fields,
                                "/api/devices/edit/save": unique_feature_fields,
+                               "/api/devices/create": unique_feature_fields,
+                               "/api/devices/delete": unique_feature_fields,
+                               "/api/inventory/record/save": unique_feature_fields,
+                               "/api/ipam/subnets/save": unique_feature_fields,
+                               "/api/ipam/allocation/save": unique_feature_fields,
+                               "/api/ipam/allocation/bulk": unique_feature_fields,
                                "/api/users/reset-password": unique_directory_fields}.get(self.path)
             payload = json.loads(self.rfile.read(int(length)), object_pairs_hook=duplicate_check)
             if not isinstance(payload, dict):
@@ -1598,7 +1610,7 @@ class Handler(BaseHTTPRequestHandler):
                         expected |= {"expectedRecord"}
                         if payload["collection"] == "subnets":
                             expected |= {"expectedVlans"}
-                    if set(payload) != expected and not rack_location_review:
+                    if set(payload) - ({"poolReview", "gatewayReview", "serviceEdit"} if payload.get("collection") == "subnets" else set()) != expected and not rack_location_review:
                         raise ValueError("Invalid inventory request")
                     if rack_location_review and (not isinstance(payload["expectedLocation"], str) or
                                                  type(payload["newLocation"]) is not bool):
@@ -1609,16 +1621,20 @@ class Handler(BaseHTTPRequestHandler):
                         **({"expected_location": payload["expectedLocation"], "new_location": payload["newLocation"]}
                            if rack_location_review else {}),
                         expected_record=payload.get("expectedRecord"), expected_vlans=payload.get("expectedVlans"),
+                        pool_review=payload.get("poolReview"), gateway_review=payload.get("gatewayReview"),
+                        service_edit=payload.get("serviceEdit"),
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
                     expected = ({"ip", "record"} if self.path.endswith("/save") else {"ip"})
-                    if set(payload) not in (expected,expected | {"expected","confirmation"}):
+                    optional = {"expected", "confirmation"} if "honeypot" not in payload else {"expected", "honeypot"}
+                    if set(payload) not in (expected, expected | optional):
                         raise ValueError("Invalid IPAM request")
                     change_independent_allocation(
                         connection, actor, payload["ip"],
                         payload["record"] if self.path.endswith("/save") else None,
-                        expected=payload.get("expected"),confirmation=payload.get("confirmation"),
+                        expected=payload.get("expected"), confirmation=payload.get("confirmation"),
+                        designation=payload.get("honeypot"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/delete":
@@ -1640,11 +1656,18 @@ class Handler(BaseHTTPRequestHandler):
                     if previous != payload['previous']:
                         raise ValueError('Subnet changed. Review again.')
                     result = {'rows':reviewed_pool_rows(connection,actor,state,previous,payload['proposed'])}
+                elif self.path == "/api/ipam/network-groups/save":
+                    if set(payload) != {"id", "record", "expected", "expectedMembers"}:
+                        raise ValueError("Invalid Network Group request")
+                    change_network_group(connection, actor, payload["id"], payload["record"],
+                                         expected=payload["expected"], expected_members=payload["expectedMembers"])
+                    result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/save":
-                    if set(payload) not in ({"changes", "expectedVlans"},{"changes", "expectedVlans", "poolReviews"}):
+                    if set(payload) - {"poolReviews", "gatewayReviews", "serviceEdits"} != {"changes", "expectedVlans"}:
                         raise ValueError("Invalid subnet save request")
                     change_ipam_subnet_and_vlan_records(
-                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"),
+                        connection, actor, payload["changes"], expected_vlans=payload["expectedVlans"],pool_reviews=payload.get("poolReviews"), gateway_reviews=payload.get("gatewayReviews"),
+                        service_edits=payload.get("serviceEdits"),
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/allocation/bulk":
@@ -1653,29 +1676,36 @@ class Handler(BaseHTTPRequestHandler):
                     change_bulk_allocations(connection, actor, payload["changes"])
                     result = {"status": "saved"}
                 elif self.path == "/api/devices/delete":
-                    if set(payload) - {"addressReview"} not in ({"deviceId", "revision"},
+                    if set(payload) - {"addressReview", "addressReviews"} not in ({"deviceId", "revision"},
                                             {"deviceId", "revision", "relatedDevices"}):
                         raise ValueError("Invalid device delete request")
                     delete_reserved_device(connection, actor, payload["deviceId"],
-                                           payload["revision"], payload.get("relatedDevices"),address_review=payload.get("addressReview"))
+                                           payload["revision"], payload.get("relatedDevices"), address_review=payload.get("addressReview"),
+                                           address_reviews=payload.get("addressReviews"))
                     result = {"status": "deleted"}
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
-                    if set(payload) - {"addressReview"} not in ({"record"}, {"record", "supplier"}):
+                    if set(payload) - {"addressReview", "networking", "virtualDrives"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
+                    if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
+                        raise ValueError('Virtual Drives must be a list')
                     result = {"revision": create_device(connection, actor, payload["record"],
-                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER),address_review=payload.get("addressReview"))}
+                                                        supplier=payload.get("supplier", UNCHANGED_SUPPLIER), address_review=payload.get("addressReview"), networking=payload.get("networking"),
+                                                        virtual_drives=payload.get("virtualDrives"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits"}:
                         raise ValueError("Invalid device save request")
+                    if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
+                        raise ValueError('Virtual Drives must be a list')
                     result = {"revision": save_reserved_device(
                         connection, actor, payload["deviceId"], payload["revision"],
                         payload["record"], payload.get("section", "Devices"),
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
-                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE),address_review=payload.get("addressReview"))}
+                        lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"),
+                        virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")

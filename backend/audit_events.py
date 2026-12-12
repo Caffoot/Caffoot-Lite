@@ -24,7 +24,8 @@ _DEVICE_DIFFERENCE_FIELDS = frozenset((
 # Exclude notes, descriptions, passwords, private data and arbitrary extensions.
 _INVENTORY_DIFFERENCE_FIELDS = {
     "ipAllocations": frozenset(("status", "deviceId", "reservedForDeviceId", "staticInDhcpPoolConfirmed")),
-    "subnets": frozenset(("name", "kind", "cidr", "parentId", "gateway", "vlan", "purpose")),
+    "subnets": frozenset(("name", "kind", "cidr", "parentId", "gateway", "gatewayState", "networkGroupId", "vlan", "purpose")),
+    "networkGroups": frozenset(("name",)),
     "vlans": frozenset(("name", "vlanId", "parentId")),
     "racks": frozenset(("name", "heightU", "location")),
     "rackAccessories": frozenset(("type", "rackId", "face", "startU", "heightU")),
@@ -75,7 +76,7 @@ def safe_device_differences(before, after):
 
 
 
-def safe_inventory_differences(before, after, collection):
+def safe_inventory_differences(before, after, collection, *, network_groups=()):
     """Safe structural before/after details for approved IPAM and Rack changes.
 
     Omit fields with unsafe, complex or excessively long values.  A record's
@@ -96,6 +97,12 @@ def safe_inventory_differences(before, after, collection):
             continue
         older[key] = previous
         newer[key] = current
+    if collection == 'subnets' and 'networkGroupId' in older:
+        names = {group['id']: group['name'] for group in network_groups}
+        for values in (older, newer):
+            identity = values['networkGroupId']
+            values['Network Group'] = names.get(identity, 'Recorded group reference: ' + str(identity)) if identity else 'Ungrouped'
+            del values['networkGroupId']
     if collection == 'subnets' and before.get('dhcpPool') != after.get('dhcpPool'):
         def pool_label(subnet):
             pool = subnet.get('dhcpPool')
@@ -127,7 +134,7 @@ def audit_subject(kind, identity, name):
     """
     if not isinstance(kind, str) or kind not in (
             'Staff Member', 'Department', 'Device', 'Account', 'Role', 'Settings',
-            'Subnet', 'VLAN', 'Rack', 'Rack Accessory', 'IPAM', 'Stock Item',
+            'Subnet', 'Network Group', 'VLAN', 'Rack', 'Rack Accessory', 'IPAM', 'Stock Item',
             'Stock Unit', 'Stock Movement', 'Supplier', 'Supplier Location',
             'Supplier Contact', 'Supplier Note', 'Supplier Issue', 'Supplier Category', 'Supplier Issue Category', 'Supplier Issue Update'):
         return {}

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.batch1_storage import active_records
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_catalogue import change_device_catalogue
@@ -214,7 +215,7 @@ class DeviceTests(unittest.TestCase):
 
     def test_dhcp_assignment_preserves_addresses_and_permissions(self):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
-                       cidr='10.64.0.0/24', gateway='10.64.0.1')
+                       cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured')
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
             [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
         record = self.device(primaryIp='10.64.0.20', ipReserved=True)
@@ -271,6 +272,56 @@ class DeviceTests(unittest.TestCase):
             saved = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
             self.assertEqual(saved['mountType'], mount)
             self.assertEqual(saved['notes'], 'Edited notes')
+
+    def test_virtual_drive_capacity_history_duplication_and_atomicity(self):
+        self.device('host', type='Server - Physical',
+                    typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM'))
+        guest = self.device('guest', type='Router', isVirtual=True, virtualHostId='host',
+                            virtualPlatform='KVM', mountType='Not Applicable', status='Powered Off',
+                            typeDetails=dict(vmDiskGb='0130', vmNicCount=2, vmVcpu=1, vmRamGb=4))
+        revision = self.reserve('guest')
+        drive_id = 'new-' + uuid4().hex
+        second_id = 'new-' + uuid4().hex
+        rows = [dict(id=drive_id, name='System', capacity=1.5, unit='TB'),
+                dict(id=second_id, purpose='Scratch')]
+        for bad in (dict(rows[0], capacity=True), dict(rows[0], capacity=float('inf')),
+                    dict(rows[0], capacity=0), dict(rows[0], unit='PB'), dict(rows[0], id='forged')):
+            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                                  'guest', revision, guest, virtual_drives=[bad])
+        self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+                              'guest', revision, guest, 'IPAM', virtual_drives=rows)
+        record = dict(guest, typeDetails=dict(vmNicCount=2, vmVcpu=1, vmRamGb=4))
+        save_reserved_device(self.database, self.owner, 'guest', revision, record, virtual_drives=rows)
+        snapshot = reconstruct_inventory(self.database)
+        original = active_records(snapshot, 'devices')['guest']['typeDetails']['virtualDrives']
+        self.assertEqual([(item.get('capacity'), item.get('unit')) for item in original], [(1.5, 'TB'), (None, None)])
+        saved = next(item for item in snapshot['devices'] if item['id'] == 'guest')
+        self.assertEqual(saved['typeDetails']['vmDiskGb'], '0130')
+        self.assertEqual(saved['virtualHostId'], 'host')
+        self.assertEqual(saved['typeDetails']['vmNicCount'], 2)
+        with sqlite3.connect(':memory:') as restored:
+            self.database.backup(restored)
+            initialise_database(restored)
+            self.assertEqual(reconstruct_inventory(restored).batch1, snapshot.batch1)
+        self.assertTrue(any('Virtual Drives' in row[0] for row in
+                            self.database.execute('SELECT record_json FROM inventory_change_history')))
+        duplicate = dict(saved, id='copy', name='Copy')
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner, duplicate, virtual_drives=original)
+        create_device(self.database, self.owner, duplicate,
+                      virtual_drives=[dict(row, id='new-' + uuid4().hex) for row in original])
+        copies = active_records(reconstruct_inventory(self.database), 'devices')
+        self.assertEqual(copies['guest']['typeDetails']['virtualDrives'], original)
+        self.assertNotEqual(copies['copy']['typeDetails']['virtualDrives'][0]['id'], original[0]['id'])
+        self.reject_unchanged(ValueError, create_device, self.database, self.owner,
+                              dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Desktop'),
+                              virtual_drives=rows)
+        revision = self.reserve('guest')
+        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                              'guest', revision - 1, saved, virtual_drives=[])
+        save_reserved_device(self.database, self.owner, 'guest', revision, saved, virtual_drives=[])
+        cleared = reconstruct_inventory(self.database)
+        self.assertNotIn('guest', active_records(cleared, 'devices'))
+        self.assertEqual(next(d for d in cleared['devices'] if d['id']=='guest')['typeDetails']['vmDiskGb'], '0130')
 
     def test_host_guest_relationships(self):
         host = self.device('host', type='Server - Physical',
@@ -392,6 +443,31 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(projected['warrantyWarning'], 'upcoming')
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails'], details)
 
+    def test_mobile_working_is_an_ordinary_optional_location(self):
+        from backend.inventory import read_shared_location_names
+        self.assertIn('Mobile Working', read_shared_location_names(self.database))
+        self.assertIn('Office', read_shared_location_names(self.database))
+        names = read_shared_location_names(self.database)
+        enable_inventory_features(self.database)
+        self.assertEqual(read_shared_location_names(self.database), names)
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'location', 'add', '', 'mobile working', [])
+        old = self.device('portable-mobile', type='Laptop', mountType='Not Applicable', location='Mobile Working')
+        self.assertEqual(old['location'], 'Mobile Working')
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'location', 'delete', 'Mobile Working', '', [old['id']])
+        change_device_catalogue(self.database, self.owner, 'location', 'rename', 'Mobile Working',
+                                'Remote Working', [old['id']])
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == old['id'])
+        self.assertEqual(saved['location'], 'Remote Working')
+        self.assertEqual(saved['mountType'], 'Not Applicable')
+        revision = self.reserve(old['id'])
+        save_reserved_device(self.database, self.owner, old['id'], revision, dict(saved, location='Unknown'))
+        change_device_catalogue(self.database, self.owner, 'location', 'delete', 'Remote Working', '', [])
+        initialise_database(self.database)
+        self.assertNotIn('Mobile Working', read_shared_location_names(self.database))
+        self.assertNotIn('Remote Working', read_shared_location_names(self.database))
+
     def test_device_location_selection_is_checked_against_current_catalogue(self):
         change_device_catalogue(self.database, self.owner, 'location', 'add', '', 'Previous Office', [])
         old = self.device('current')
@@ -421,6 +497,19 @@ class DeviceTests(unittest.TestCase):
         restored=sqlite3.connect(':memory:');self.addCleanup(restored.close)
         self.database.backup(restored);initialise_database(restored)
         self.assertEqual(reconstruct_inventory(restored),reconstruct_inventory(self.database))
+
+    def test_simple_storage_preserves_recorded_capacity_without_guessing_configuration(self):
+        for kind in ('Laptop', 'Desktop'):
+            for index, fields in enumerate(({}, {'driveType': 'NVMe SSD'}, {'capacity': '512'},
+                                           {'capacity': '512', 'unit': 'GB', 'driveType': 'NVMe SSD'})):
+                details = ({'bootStorage': dict(fields, source='independent', capacityMeaning='recorded')}
+                           if kind == 'Laptop' else {'additionalStorage': [dict(fields, id='ordinary')]})
+                record = self.device(f'simple-{kind}-{index}', type=kind, typeDetails=details)
+                self.assertEqual(record['typeDetails'], details)
+                revision = self.reserve(record['id'])
+                save_reserved_device(self.database, self.owner, record['id'], revision, dict(record, notes='Unrelated edit'))
+                saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == record['id'])
+                self.assertEqual(saved['typeDetails'], details)
 
     def test_shared_storage_configurations(self):
         boot = dict(source='independent', method='Hardware RAID', configuration='RAID 1',
@@ -500,6 +589,47 @@ class DeviceTests(unittest.TestCase):
         result = reassign_device(self.database, self.owner, self.token, payload)
         self.assertEqual(reassign_device(self.database, self.owner, self.token, payload), result)
         self.assertEqual(len(read_assignments(self.database, self.owner, device_id='printer')['history']), 2)
+
+    def test_stock_registration_rejects_new_portable_placement_atomically(self):
+        from backend.collection_saves import change_inventory_record
+        rack = dict(id='stock-rack', name='Stock Rack', heightU=12, location='Office')
+        change_inventory_record(self.database, self.owner, 'racks', rack['id'], rack)
+        shelf = dict(id='stock-shelf', name='Stock Shelf', type='shelf', rackId=rack['id'],
+                     face='front', startU=5, heightU=1)
+        change_inventory_record(self.database, self.owner, 'rackAccessories', shelf['id'], shelf)
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        record = dict(id='portable-stock', name='Stock Laptop', type='Laptop', status='Active',
+                      mountType='Not Applicable', primaryIp='', location='Office', typeDetails={})
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
+                       version=source['version'], record=record)
+        for placement in (
+            dict(mountType='Rack Mounted', rackId=rack['id'], face='front',
+                 rackUStart=1, rackUEnd=1, rackUHeight=1),
+            dict(mountType='Shelf Mounted', rackId=rack['id'], rackShelfAccessoryId=shelf['id']),
+        ):
+            with self.subTest(placement=placement):
+                before = list(self.database.iterdump())
+                with self.assertRaisesRegex(ValueError, 'cannot be newly associated'):
+                    register_stock_device(self.database, self.owner, self.token,
+                                          dict(payload, record=dict(record, **placement)))
+                self.assertEqual(list(self.database.iterdump()), before)
+        result = register_stock_device(self.database, self.owner, self.token, payload)
+        self.assertEqual(result['deviceId'], record['id'])
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == record['id'])
+        self.assertEqual(saved['mountType'], 'Not Applicable')
+        self.assertFalse(saved.get('rackId'))
+        self.assertFalse(saved.get('rackShelfAccessoryId'))
+        self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)
+
+    def test_catalogue_cannot_merge_custom_type_into_existing_portable_type(self):
+        change_device_catalogue(self.database, self.owner, 'type', 'add', '', 'Fictional Appliance', [])
+        original = self.device('custom-appliance', type='Fictional Appliance')
+        for name in ('Laptop', 'Tablet', 'Printer', 'Scanner'):
+            with self.subTest(name=name):
+                self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                      'type', 'rename', 'Fictional Appliance', name, [original['id']])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0], original)
 
     def test_registration_reissue_and_associated_equipment(self):
         receipt = self.receipt('Laptop', 'Fictional Laptop')

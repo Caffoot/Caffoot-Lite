@@ -118,8 +118,8 @@
 <!-- interface-template:dashboard/render-dashboard-html-4 --><p>{{slot:0}}</p><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-5 --><section id="next-dashboard-inventory-health" role="alert" class="card db-card db-callout db-error-card">
-                            <h3>Inventory Health — attention required</h3>
-                            <p>Existing inventory consistency checks found issues in saved records.</p>
+                            <h3>Inventory Health: Attention Required</h3>
+                            <p>Inventory checks found issues in saved records.</p>
                             <div>{{slot:0}}</div>
                         </section><!-- /interface-template -->
 
@@ -132,7 +132,7 @@
                                         <div class="db-bar" role="progressbar" aria-label="{{slot:3}} occupied rack units" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:4}}"><span style="width:{{slot:5}}%;background:{{slot:6}}"></span></div><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-8 --><section class="card db-card db-callout db-error-card" role="alert">
-                        <h3>Integrity issues</h3><p>{{slot:0}} inventory consistency issue(s) detected. Review Inventory Health on Dashboard Overview.</p>
+                        <h3>Integrity Issues</h3><p>{{slot:0}} inventory consistency issue(s) detected. Review Inventory Health on Dashboard Overview.</p>
                       </section><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-9 --><p class="db-empty-note">Showing {{slot:0}} of {{slot:1}} warnings</p><!-- /interface-template -->
@@ -157,7 +157,7 @@
                         <div class="db-two">
                             <div class="db-stack">
                                 <div class="card db-card">
-                                    <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-grid"></use></svg></span><div><h3>Quick Access</h3><p class="sub">Existing actions, available according to the signed-in user’s permissions.</p></div></div>
+                                    <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-grid"></use></svg></span><div><h3>Quick Access</h3><p class="sub">Actions available with your current permissions.</p></div></div>
                                     <div class="db-actionrow">{{slot:5}}</div>
                                 </div>
                                 <div class="card db-card" data-dashboard-sections="Devices">
@@ -210,7 +210,7 @@
                         </div>
                         <div class="card db-card">
                           <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-alert"></use></svg></span>
-                            <div><h3>Network Warnings</h3><p class="sub">Existing consistency and capacity checks.</p></div></div>
+                            <div><h3>Network Warnings</h3><p class="sub">Check inventory consistency and network capacity.</p></div></div>
                           <div class="db-stat-number" style="margin-top:12px">{{slot:18}}</div>
                         </div>
                       </div>
@@ -219,7 +219,7 @@
                         <div class="db-stack">
                           <div class="card db-card">
                             <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-history"></use></svg></span>
-                              <div><h3>Recent Activity</h3><p class="sub">Existing saved-change timeline and filters.</p></div></div>
+                              <div><h3>Recent Activity</h3><p class="sub">Review and filter recorded inventory changes.</p></div></div>
                             <div class="divider"></div>
                             {{slot:20}}
                             <div id="activity-results">{{slot:21}}</div>
@@ -241,7 +241,7 @@
                       </div>
                       <div class="db-section card db-card">
                         <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-download"></use></svg></span>
-                          <div><h3>Reports &amp; Exports</h3><p class="sub">Preserve all CSV and downloadable reports available in v2.0.1.</p></div></div>
+                          <div><h3>Reports &amp; Exports</h3></div></div>
                         <div class="divider"></div>
                         <p class="db-muted">Download a CSV report for the inventory you can view.</p>
                         <div class="db-report-buttons">
@@ -296,4 +296,29 @@
 <!-- interface-template:dashboard/lifecycle-row -->
 <tr role="row"><td role="cell"><button type="button" class="db-quicklink" data-lifecycle-device="{{slot:0}}">{{slot:1}}</button><span class="db-muted">{{slot:2}}</span></td>
 <td role="cell" data-label="Status">{{slot:3}}</td><td role="cell" data-label="Warranty Expiry">{{slot:4}}</td><td role="cell" data-label="Planned Replacement">{{slot:5}}</td><td role="cell" data-label="Attention">{{slot:6}}</td></tr>
+<!-- /interface-template -->
+
+<!-- interface-template:dashboard/onboarding -->
+<div class="caffoot-dashboard"><section class="card db-card" aria-labelledby="onboarding-heading">
+  <h2 id="onboarding-heading">Welcome / Choose Your Features</h2>
+  <p>Choose the features you need, or leave them all off. Staff Members, Departments and Service Desk are always available with the appropriate permissions. You can change these choices later in Settings &amp; Data.</p>
+  <form id="onboarding-form"><fieldset><legend>Optional Features</legend>{{slot:0}}</fieldset>
+    <p role="status" aria-live="polite">{{slot:1}}</p>
+    <button type="submit" class="btn btn-primary" {{slot:2}}>Save &amp; Continue</button>
+    <button type="button" class="btn btn-outline" data-onboarding-reload>Reload Saved Choices</button>
+  </form>
+</section></div>
+<!-- /interface-template -->
+
+<!-- interface-template:dashboard/core-next-steps -->
+<div class="caffoot-dashboard"><section class="card db-card" aria-labelledby="dashboard-core-heading">
+  <h2 id="dashboard-core-heading">Your Workspace</h2>
+  <p>Start with your Staff Members and Departments, or manage support in Service Desk. Choose optional features whenever you need them in Settings &amp; Data.</p>
+  <div class="db-actionrow">
+    <button type="button" class="btn btn-outline" data-action="tab-staff">Staff Members</button>
+    <button type="button" class="btn btn-outline" data-action="tab-departments">Departments</button>
+    <button type="button" class="btn btn-outline" data-action="tab-service-desk">Service Desk</button>
+    <button type="button" class="btn btn-outline" data-action="tab-settings">Settings &amp; Data</button>
+  </div>
+</section></div>
 <!-- /interface-template -->

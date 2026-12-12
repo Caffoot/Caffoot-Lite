@@ -961,3 +961,6 @@ html.dark .email-template-settings .test-result.error {
         max-width: none;
     }
 }
+
+.email-template-settings .email-field-feedback{display:block;color:#912d28;font-size:12px;font-weight:650;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
+html.dark .email-template-settings .email-field-feedback{color:#ffb4b4}

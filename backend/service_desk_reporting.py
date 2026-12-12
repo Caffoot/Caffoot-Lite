@@ -100,7 +100,7 @@ def read_service_desk_report(connection, actor, *, now=None):
     zone = ZoneInfo.from_file(BytesIO(rules), key=name)
     today = (now or datetime.now(UTC)).astimezone(zone).date()
     start, end = reporting_dates(today, preference)
-    sections = [section for section in ('Devices', 'IT Assets') if can_access(connection, actor, section)]
+    sections = [None, *[section for section in ('Devices', 'IT Assets') if can_access(connection, actor, section)]]
     technicians = {
         identity: {'name': label, 'started': 0, 'closed': 0}
         for identity, label in connection.execute('SELECT id,username FROM accounts WHERE active=1')

@@ -122,3 +122,8 @@
 
 
 
+
+.account-form-feedback{color:var(--theme-danger-text,#a52626);font-size:12px;line-height:1.5;font-weight:650;overflow-wrap:anywhere}
+.account-form-feedback:empty{display:none}
+.account-screen form [aria-invalid="true"]{outline:2px solid var(--theme-danger-text,#a52626);outline-offset:1px}
+#account-mfa-removal-form [data-mfa-removal-feedback]{color:var(--theme-danger-text,#a52626)}

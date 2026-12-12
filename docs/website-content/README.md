@@ -4,4 +4,4 @@ The versioned `documentation.json` files describe the existing guide addresses, 
 
 The remaining website pages are ordinary HTML in [website/](../../website/README.md). Earlier website content and its provenance remain available in [Git history](https://github.com/Caffoot/Caffoot-Lite/tree/2f92aaf0993bc2a61690ae0a54000314c8b6ac37/docs/website-content).
 
-The [v2.3.1 metadata](v2.3.1/documentation.json) prepares the same clean routes for the next website build without changing the public renderer's current version. Before switching, reconcile #566 against the accepted guides and live website, including approved screenshot references. Pin the accepted guides and retain existing historical redirects; switch only after verified publication and separate website approval.
+The [v2.3.2 metadata](v2.3.2/documentation.json) prepares the same clean routes for later website acceptance. The public renderer and immutable guide pin remain on v2.3.1. Reconcile the accepted guides, metadata and screenshots before switching; verified publication and Steve’s separate website approval are required. Preserve every existing public URL and historical redirect.

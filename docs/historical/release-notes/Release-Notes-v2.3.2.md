@@ -1,0 +1,35 @@
+# Caffoot Lite v2.3.2 — Advanced Networking & Inventory
+
+See [Development Status](../../development-guide/Development-Status.md) for development progress and verification, and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
+
+## What's Changed
+
+See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Provisional Portable JSON Export & Import is planning only, not a release claim. Deferred network configuration import (#558) is not part of this release.
+
+The approved first [simplicity corrections (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) remove obsolete development wording from Dashboard reports, Departments, Network Racks and the Device form. Subnet creation now opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types and placement rules are retained. Equipment-linked tickets retain their existing access and association requirements.
+
+On narrow screens, tabs wrap as needed in the Device editor, Device Details, the selected Network Rack view, My Account and Manage Permissions. Service Desk Ticket Details keeps its single row with evenly sized touch targets. Desktop layouts are unchanged.
+
+The approved consolidated IPAM improvements provide **Add Subnet**, **Add Multiple Subnets** and **Organise Networks**. Optional Network Groups organise disjoint ranges independently of CIDR IP Address Blocks. New networks explicitly distinguish **Gateway Configured**, **No Gateway** and **Not Yet Known**, with uncertainty explained beside recorded availability. Gateway changes review effective DHCP eligibility and retain real address records. Device networking places Subnet before its optional block filter. Field-level errors retain entered values without duplicate notifications. Remaining approved catalogue, Dashboard, Device, account and legacy-backup clarification text is corrected; historical events are preserved.
+
+Schema **33** adds an initially empty Network Groups collection without rewriting existing networks or adopting them. See [IPAM instructions](../../how-tos/features-and-instructions/v2.3.2/IPAM.md) and [database compatibility](../../technical-details/Database.md#network-organisation-and-gateway-compatibility--v232). The legacy v1.3.3 importer remains one-way and discloses groups removed by a confirmed replacement; it is not a schema-33 backup format.
+
+On a new installation, **Choose Your Features** lets the first administrator choose any of the six optional features, or none. The Dashboard still offers the core workspace with inventory features off. Upgrades keep existing choices and skip onboarding.
+
+Staff can raise **General IT Requests** from **My Tickets** without recording equipment. Service Desk editors can raise them on behalf of active Staff. The original requester's access is separate from Department and equipment access, and internal IT notes stay private.
+
+- Devices retain the simple Primary IP workflow and add optional interfaces, multiple addresses, port groups and Router/Firewall WAN documentation ([#231](https://github.com/Caffoot/Caffoot-Lite/issues/231)).
+- Virtual Machines can record several drives alongside vCPU and RAM on General. Device Details shows those resources in Overview, and existing single-capacity records are preserved ([#574](https://github.com/Caffoot/Caffoot-Lite/issues/574)).
+- IPAM lists recorded IPv6 addresses, documents existing DHCP and DNS services and can mark a recorded address as a honeypot without changing its address status ([#319](https://github.com/Caffoot/Caffoot-Lite/issues/319)).
+
+Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active Batch 1 records separately from historical inventory data. The schema 36 Compose lifecycle passed in development; the final matching-image recovery rehearsal remains outstanding.
+
+## Installation And Documentation
+
+Caffoot Lite is distributed as a Docker container image; GitHub's automatically generated source archives are not needed for installation. Confirm the release and image are available for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.2/Installation.md). See the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.2/README.md).
+
+Keep the existing `/data` mount, complete stopped backup, matching image and private settings. Follow the [upgrade, backup and recovery guide](../../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md) and verify recovery in isolation before upgrading.
+
+## Verification And Known Limitations
+
+[Development Status](../../development-guide/Development-Status.md) records the available evidence and its limits. Earlier verification remains tied to its original release and does not establish v2.3.2 acceptance or publication.

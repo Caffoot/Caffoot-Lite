@@ -24,7 +24,7 @@ Expect the private Portainer stack and container `caffoot-test` on HTTPS port 84
 
 ## 2. Back Up Test Data Where Required
 
-Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.1/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
+Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
 
 <a id="2-the-four-familiar-ssh-commands"></a>
 
@@ -84,6 +84,8 @@ Use the agreed native browser and test account against the verified test endpoin
 Check the approved changed journeys and representative existing test records. Use fictional or sanitised data and verify that retained records still behave as expected, including after a reload where persistence matters. Reuse accepted results where they cover the approved revision or unchanged behaviour; do not rerun unrelated successful tests. Stop on an unexpected result and record what happened. Do not improvise a fix, broaden the scope or rehearse recovery.
 
 <a id="5-acceptance-and-evidence"></a>
+
+When onboarding or general requests are in scope, verify a fresh installation separately from the restored-data path. Leave all six features off on the fresh copy; check **Your Workspace**, personal requests and an IT on-behalf request using fictional Staff identities. Check the existing requester and Department visibility rules. For a restored existing copy, check onboarding is not re-offered and existing choices, tickets and attachments remain available to the correct accounts. Reuse accepted test evidence. The full matching-image stopped-volume rehearsal remains a separate release gate.
 
 ## 8. Record Results, Tidy Up And Finish
 

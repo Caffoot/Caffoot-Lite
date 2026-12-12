@@ -1,0 +1,243 @@
+// Focused Batch 1 workflow on the disposable application and SQLite database.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const {run, persisted, state} = require('../fixtures/browser-session.cjs');
+
+async function rejectField(page, field, message, save = 'Save Device') {
+  const draft = await field.inputValue();
+  await page.getByRole('button', {name:save, exact:true}).click();
+  await field.evaluate(element => {
+    if (element !== document.activeElement || element.getAttribute('aria-invalid') !== 'true')
+      throw Error('Expected focus and invalid state on the rejected field');
+  });
+  const error = await field.getAttribute('aria-describedby');
+  assert.equal(await page.locator('#' + error).textContent(), message);
+  assert.equal(await field.inputValue(), draft);
+}
+
+async function saveDevice(page, test, label) {
+  await page.getByRole('button', {name:'Save Device',exact:true}).click();
+  await persisted(page,test,label);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+}
+
+async function checkDhcpOnlyConversion(page) {
+  const name = 'Fictional DHCP-only workstation';
+  await page.evaluate(() => openDeviceModal());
+  const form = page.locator('#device-editor-form');
+  await form.locator('#dev-type').selectOption('Desktop');
+  await form.locator('#dev-name').fill(name);
+  await form.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('#dev-subnet').selectOption('net-1');
+  await form.locator('#dev-dhcp-assigned').check();
+  await saveDevice(page, s => s.devices.some(d => d.name === name && d.dhcpAssigned === true), 'Simple DHCP Device');
+  const before = await state(page);
+  const device = before.devices.find(d => d.name === name);
+  const missingCount = before.devices.filter(d => !d.primaryIp && d.dhcpAssigned !== true).length;
+
+  await page.evaluate(id => openDeviceModal(id), device.id);
+  const editor = page.locator('#device-interface-editor');
+  await editor.locator('..').locator('summary').click();
+  await editor.getByRole('button', {name:'Move Networking To Interfaces'}).click();
+  await editor.getByLabel('Interface Name').fill('Office LAN');
+  await saveDevice(page, s => s.batch1.devices[device.id]?.networkInterfaces?.[0]?.dhcpSubnetId === 'net-1',
+    'Converted DHCP-only Device');
+  const after = await state(page);
+  const [lan] = after.batch1.devices[device.id].networkInterfaces;
+  assert.equal(lan.dhcpAssigned, true);
+  assert.deepEqual(lan.addresses, []);
+  assert.deepEqual(after.ipAllocations, before.ipAllocations);
+
+  await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
+  const inventory = page.locator('[data-device-panel="inventory"]');
+  const deviceRow = value => inventory.locator('tr').filter({has: page.getByRole('button', {name:value,exact:true})});
+  await deviceRow(name).waitFor();
+  assert.equal(await deviceRow(name).locator('.device-ip').textContent(), 'DHCP Assigned');
+  assert.equal(await deviceRow('Core-Switch-01').locator('.device-ip').textContent(), '10.0.10.2');
+  await inventory.locator('#device-more-filters > summary').click();
+  await inventory.locator('#device-assignment-filter').selectOption('dhcp');
+  assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), [name]);
+  await inventory.locator('#device-assignment-filter').selectOption('unassigned');
+  assert.equal(await deviceRow(name).count(), 0);
+  await inventory.locator('#device-assignment-filter').selectOption('');
+
+  await page.evaluate(() => {activeDeviceDetailsTab='overview'; deviceIntelligenceTab='overview'; switchTab('devices');});
+  await page.getByRole('tab', {name:'Data Quality',exact:true}).click();
+  const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
+  assert.equal(await missing.locator('.quality-number').innerText(), String(missingCount));
+  await missing.click();
+  assert.equal(await deviceRow(name).count(), 0);
+
+  const download = page.waitForEvent('download');
+  await page.evaluate(() => downloadInventoryReportCsv('devices'));
+  const csv = (await fs.readFile(await (await download).path(),'utf8')).split(/\r?\n/);
+  const columns = csv[0].split(',');
+  const primary = columns.indexOf('"Primary IP"');
+  const assignment = columns.indexOf('"Address Type"');
+  assert.ok(primary >= 0 && assignment >= 0);
+  const dhcp = csv.find(row => row.startsWith('"Fictional DHCP-only workstation",')).split(',');
+  const mixed = csv.find(row => row.startsWith('"Core-Switch-01",')).split(',');
+  assert.deepEqual([dhcp[primary], dhcp[assignment]], ['""', '"DHCP Assigned"']);
+  assert.deepEqual([mixed[primary], mixed[assignment]], ['"10.0.10.2"', '"Static Address"']);
+
+  await page.evaluate(id => openDeviceDetailView(id), device.id);
+  await page.getByRole('tab', {name:'Network',exact:true}).click();
+  assert.match(await page.locator('#device-details-panel-network').innerText(), /Workstations — 10\.0\.20\.0\/24/);
+  await page.evaluate(() => closeModal(true));
+}
+
+run(async ({page}) => {
+  await page.evaluate(() => openDeviceModal('visual-device-2'));
+  await page.getByRole('tab',{name:'General',exact:true}).waitFor();
+  const interfaces = page.locator('#device-interface-editor');
+  await interfaces.locator('..').locator('summary').click();
+  await interfaces.getByRole('button',{name:'Move Networking To Interfaces'}).click();
+  await interfaces.getByLabel('Interface Name').fill('Management');
+  await interfaces.getByLabel('MAC Address').fill('00-11-22-AA-BB-CC');
+  await interfaces.getByRole('button',{name:'Add Interface',exact:true}).click();
+  const second = interfaces.locator('[data-network-interface]').nth(1);
+  await second.getByLabel('Interface Name').fill('Guest access');
+  await second.getByLabel('DHCP Assigned').check();
+  const mac = second.locator('[data-field="mac"]');
+  await mac.fill('incorrect');
+  await rejectField(page, mac, 'Enter a six-octet MAC address.');
+  assert.equal(await second.getByLabel('Interface Name').inputValue(), 'Guest access');
+  await mac.fill('');
+  await interfaces.getByRole('button',{name:'Add Port Group'}).click();
+  const count = interfaces.locator('[data-field="count"]');
+  await count.fill('-1');
+  await rejectField(page, count, 'Port group count must be a positive whole number.');
+  await count.fill('4');
+  await saveDevice(page, s => s.batch1.devices['visual-device-2']?.networkInterfaces?.length===2, 'Network interfaces');
+
+  const networked = await state(page);
+  const active = networked.batch1.devices['visual-device-2'];
+  assert.equal(active.networkInterfaces[0].addresses[0].address,'10.0.10.2');
+  assert.equal(active.networkInterfaces[0].mac,'00:11:22:aa:bb:cc');
+  assert.equal(active.networkInterfaces[1].dhcpAssigned,true);
+  assert.equal(networked.ipAllocations['10.0.10.2'].status,'Assigned');
+  await checkDhcpOnlyConversion(page);
+
+  await page.evaluate(() => openDeviceModal('visual-device-1'));
+  const resources = page.locator('#device-form-panel-general #virtual-fields');
+  await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
+  assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
+  assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
+  assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
+  await resources.getByRole('button',{name:'Add Virtual Drive'}).click();
+  const drive = page.locator('[data-virtual-drive]').first();
+  await drive.getByLabel('Name').fill('System');
+  const capacity = drive.locator('[data-field="capacity"]');
+  await capacity.fill('-1');
+  await rejectField(page, capacity, 'Enter a positive Virtual Drive capacity.');
+  await capacity.fill('1.5');
+  await rejectField(page, drive.locator('[data-field="unit"]'), 'Select GB or TB for this Virtual Drive.');
+  await drive.getByLabel('Unit').selectOption('TB');
+  await page.getByRole('button',{name:'Add Virtual Drive'}).click();
+  assert.match(await page.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
+  await saveDevice(page, s => s.batch1.devices['visual-device-1']?.typeDetails?.virtualDrives?.length===2, 'Virtual Drives');
+  await page.evaluate(() => openDeviceModal('visual-device-1'));
+  await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
+  assert.equal(await resources.locator('[data-virtual-drive]').count(),2);
+  assert.equal(await resources.locator('[data-virtual-drive]').first().getByLabel('Name').inputValue(),'System');
+  assert.match(await resources.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
+  await page.evaluate(() => closeModal(true));
+  await page.evaluate(() => openDeviceDetailView('visual-device-1'));
+  const details = page.locator('#device-details-panel-overview');
+  await details.waitFor({state:'visible'});
+  const allocated = details.locator('section.device-details-section').filter({has:page.getByRole('heading',{name:'Allocated Virtual Hardware',exact:true})});
+  assert.equal(await allocated.count(),1);
+  assert.equal(await allocated.getByRole('heading',{name:'Virtual Drives',exact:true}).isVisible(),true);
+  assert.match(await allocated.innerText(), /Known total: 1.5 TB/);
+  assert.equal(await page.locator('#device-details-tab-hardware').count(),0);
+  await page.evaluate(() => closeModal(true));
+
+  await page.evaluate(() => openSubnetModal('net-0'));
+  if (!(await page.locator('#sub-optional-details').evaluate(details => details.open))) {
+    await page.locator('#sub-optional-details > summary').click();
+  }
+  await page.locator('#sub-network-services summary').click();
+  await page.getByRole('button',{name:'Add DNS server'}).click();
+  const service = page.locator('[data-service-row]');
+  await service.getByLabel('Name').fill('Documented resolver');
+  const resolver = service.locator('[data-field="address"]');
+  await resolver.fill('invalid');
+  await rejectField(page, resolver, 'Enter a valid external service IP address.', 'Save Subnet');
+  assert.equal(await service.getByLabel('Name').inputValue(), 'Documented resolver');
+  await resolver.fill('2001:db8::53');
+  await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+  await persisted(page,s => s.batch1.subnets['net-0']?.dnsServers?.[0]?.address==='2001:db8::53','DNS documentation');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+
+  await page.evaluate(() => openIpModal('10.0.10.2'));
+  await page.getByRole('button',{name:'Designate As Honeypot'}).click();
+  const marked = await persisted(page,s => s.batch1.ipAllocations['10.0.10.2']?.honeypot,'Honeypot designation');
+  assert.equal(marked.ipAllocations['10.0.10.2'].status,'Assigned');
+  await page.getByRole('button',{name:'Clear Honeypot Designation'}).waitFor();
+  await page.evaluate(() => {
+    closeModal(true);
+    activeIpamTab = 'addresses';
+    selectedSubnetId = 'net-0';
+    switchTab('ipam');
+  });
+  const marker = page.getByRole('button',{name:/View 10\.0\.10\.2,.*Honeypot/});
+  await marker.locator('.ipam-honeypot-shield').waitFor();
+
+  await page.evaluate(() => openSubnetModal());
+  await page.locator('#sub-name').fill('IPv6 recorded addresses');
+  await page.locator('#sub-cidr').fill('fd20:0:0:0::/64');
+  await page.locator('#sub-purpose').selectOption('LAN');
+  await page.locator('#sub-gateway-state').selectOption('none');
+  await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+  const dualStack = await persisted(page,s => s.subnets.some(net => net.cidr==='fd20::/64'),'IPv6 subnet');
+  const v6 = dualStack.subnets.find(net => net.cidr==='fd20::/64');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.locator('#ipam-select-network').selectOption(v6.id);
+  await page.getByRole('heading',{name:'Recorded IPv6 Addresses'}).waitFor();
+  assert.equal(await page.locator('#ipam-address-grid').count(),0);
+  await page.getByLabel('IPv6 Address').fill('fd20::ffff:abcd:eeee:1234');
+  await page.getByRole('button',{name:'Record Address',exact:true}).click();
+  await page.locator('#ip-status').selectOption('Assigned');
+  await page.locator('form[data-form-action="ip"] button[type="submit"]').click();
+  await persisted(page,s => s.ipAllocations['fd20::ffff:abcd:eeee:1234']?.status==='Assigned','IPv6 allocation');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.getByRole('button',{name:'View fd20::ffff:abcd:eeee:1234',exact:true}).click();
+  await page.getByRole('button',{name:'Designate As Honeypot'}).click();
+  await persisted(page,s => s.batch1.ipAllocations['fd20::ffff:abcd:eeee:1234']?.honeypot,'IPv6 honeypot');
+  await page.getByRole('button',{name:'Clear Honeypot Designation'}).waitFor();
+  await page.evaluate(() => closeModal(true));
+  await page.getByRole('button',{name:'View fd20::ffff:abcd:eeee:1234, Honeypot',exact:true})
+    .locator('.ipam-honeypot-shield').waitFor();
+  for (const theme of ['light','dark']) {
+    await page.evaluate(value => caffootSetTheme(value), theme);
+    await page.setViewportSize({width:320,height:844});
+    const row = page.locator('.ipv6-addresses li').filter({hasText:'Honeypot'});
+    assert.ok(await row.evaluate(element => element.scrollWidth <= element.clientWidth &&
+      element.getBoundingClientRect().right <= innerWidth && getComputedStyle(element.parentElement).listStyleType === 'none'));
+    await row.getByRole('button').focus();
+    assert.ok(await row.getByRole('button').evaluate(element => element === document.activeElement));
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(() => { switchTab('devices'); openDeviceModal(); });
+  const form = page.locator('#device-editor-form');
+  await form.locator('#dev-type').selectOption('Router');
+  await form.locator('#dev-mount-type').selectOption('On A Desk');
+  await form.locator('#dev-name').fill('Example edge router');
+  await form.locator('#dev-location').selectOption('Office');
+  const editor = form.locator('#device-interface-editor');
+  await editor.locator('..').locator('summary').click();
+  await editor.getByRole('button',{name:'Add Network Interface'}).click();
+  await editor.getByLabel('Interface Name').fill('Internet');
+  await editor.getByRole('button',{name:'Add WAN Connection'}).click();
+  await editor.getByLabel('Provider').fill('Example ISP');
+  const link = editor.locator('[data-field="interfaceId"]');
+  await rejectField(page, link, 'Select an interface for this WAN Connection.');
+  assert.equal(await editor.getByLabel('Provider').inputValue(), 'Example ISP');
+  await link.selectOption({label:'Internet'});
+  await saveDevice(page, s => Object.values(s.batch1.devices).some(d =>
+    d.wanConnections?.[0]?.interfaceId && d.wanConnections[0].interfaceId === d.networkInterfaces[0].id), 'WAN interface');
+}).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

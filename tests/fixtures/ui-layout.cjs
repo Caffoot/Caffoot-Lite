@@ -1,0 +1,308 @@
+// Measure existing journeys in CSS pixels. Each fixture names the visible state
+// and the controls that must be exercised, including conditional controls.
+const widths = [1440, 390, 320];
+const themes = ['light', 'dark'];
+
+async function inspect({root, rules, cap, gutter, required, source, id, role, width, theme}) {
+  await document.fonts.ready;
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const failures = [], manual = [];
+  const context = {id, source, role, width, theme};
+  function fail(selector, actual, expected, diagnostics) {
+    failures.push({...context, selector, actual, expected, ...(diagnostics ? {diagnostics} : {})});
+  }
+  const rect = element => element.getBoundingClientRect();
+  function visible(element) {
+    return element.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
+      rect(element).width > 0 && rect(element).height > 0;
+  }
+  const shells = [...document.querySelectorAll(root)].filter(visible);
+  if (shells.length !== 1) {
+    fail(root, shells.length, 'one visible fixture');
+    return {failures, manual};
+  }
+  const shell = shells[0], box = rect(shell);
+  if (innerWidth !== width || document.documentElement.classList.contains('dark') !== (theme === 'dark'))
+    fail(root, [innerWidth, document.documentElement.className], [width, theme]);
+  if (document.documentElement.scrollWidth > innerWidth)
+    fail('document', document.documentElement.scrollWidth, innerWidth);
+  if (cap && box.width > cap + .5) fail(root, box.width, 'maximum ' + cap);
+  if (width <= 700 && gutter != null && (Math.abs(box.left-gutter) > .5 || Math.abs(innerWidth-box.right-gutter) > .5))
+    fail(root, [box.left, innerWidth-box.right], 'side gutters ' + gutter);
+
+  // UK date inputs intentionally include a calendar button in the padded
+  // right-hand portion of the text input. Recognise only the real component
+  // structure; require its parts and validate the reserved space before
+  // treating those two particular elements as a composite control.
+  const datePairs = new Map();
+  for (const [index,wrap] of [...shell.querySelectorAll('.caffoot-uk-date-wrap')].filter(visible).entries()) {
+    const name = '.caffoot-uk-date-wrap[' + index + ']';
+    const sources = [...wrap.querySelectorAll(':scope > input[type="date"].caffoot-uk-date-source[data-caffoot-uk-date="true"]')];
+    const texts = [...wrap.querySelectorAll(':scope > input[type="text"].caffoot-uk-date-text')];
+    const triggers = [...wrap.querySelectorAll(':scope > button[type="button"].caffoot-uk-date-trigger')];
+    if (sources.length !== 1 || texts.length !== 1 || triggers.length !== 1 ||
+        sources.some(visible) || !texts.every(visible) || !triggers.every(visible)) {
+      fail(name, {sources:sources.length, visibleSources:sources.filter(visible).length,
+        texts:texts.length, visibleTexts:texts.filter(visible).length,
+        triggers:triggers.length, visibleTriggers:triggers.filter(visible).length},
+        'one hidden ISO source, one visible date text input and one visible calendar trigger');
+      continue;
+    }
+    const [text] = texts, [trigger] = triggers;
+    const t = rect(text), b = rect(trigger), css = getComputedStyle(text);
+    const reserved = t.right - parseFloat(css.borderRightWidth) - parseFloat(css.paddingRight);
+    if (b.left < reserved-.5 || b.right > t.right+.5 ||
+        b.top < t.top-.5 || b.bottom > t.bottom+.5) {
+      fail(name, {trigger:[b.left,b.top,b.right,b.bottom],
+        reserved:[reserved,t.top,t.right,t.bottom],paddingRight:css.paddingRight},
+        'calendar trigger inside reserved date input padding');
+      continue;
+    }
+    datePairs.set(text,trigger);
+  }
+
+  // Ancestor client boxes provide diagnostic estimates, not a general
+  // painted-geometry algorithm. Boxless display:contents ancestors do not clip.
+  function identity(element) {
+    return {
+      tag:element.localName,id:element.id,classes:[...element.classList],
+      type:element.getAttribute('type'),role:element.getAttribute('role'),
+      action:element.getAttribute('data-action'),kind:element.getAttribute('data-kind'),
+      label:element.getAttribute('aria-label'),
+      buttonText:element.matches('button') ? element.innerText.trim() : undefined
+    };
+  }
+  function bounds(r) {
+    return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};
+  }
+  function overlapDiagnostics(element) {
+    const raw = bounds(rect(element));
+    const clipped = {left:Math.max(0,raw.left),top:Math.max(0,raw.top),
+      right:Math.min(innerWidth,raw.right),bottom:Math.min(innerHeight,raw.bottom)};
+    const ancestors = [];
+    const clips = value => ['auto','scroll','hidden','clip'].includes(value);
+    for (let parent=element.parentElement; parent; parent=parent.parentElement) {
+      const css=getComputedStyle(parent);
+      if (css.display === 'contents') continue;
+      const clipX=clips(css.overflowX),clipY=clips(css.overflowY);
+      if (!clipX && !clipY) continue;
+      const r=rect(parent);
+      const left=r.left+parent.clientLeft,top=r.top+parent.clientTop;
+      const client={left,top,right:left+parent.clientWidth,bottom:top+parent.clientHeight};
+      ancestors.push({element:identity(parent),overflowX:css.overflowX,overflowY:css.overflowY,
+        position:css.position,raw:bounds(r),client,scrollLeft:parent.scrollLeft,scrollTop:parent.scrollTop,
+        scrollWidth:parent.scrollWidth,scrollHeight:parent.scrollHeight});
+      if (clipX) {clipped.left=Math.max(clipped.left,client.left);clipped.right=Math.min(clipped.right,client.right);}
+      if (clipY) {clipped.top=Math.max(clipped.top,client.top);clipped.bottom=Math.min(clipped.bottom,client.bottom);}
+    }
+    return {element:identity(element),position:getComputedStyle(element).position,
+      raw,approximateClippedBounds:clipped.right>clipped.left&&clipped.bottom>clipped.top?clipped:null,
+      clippingAncestors:ancestors};
+  }
+
+  // Only the approved Device editor's separate scrolling body and footer
+  // qualify for cross-region clipping. Keep raw overlap checks everywhere
+  // else, including within either region.
+  const body = shell.matches('.device-editor-dialog') ? shell.querySelector(':scope > .device-review-body') : null;
+  const footer = shell.matches('.device-editor-dialog') ? shell.querySelector(':scope > .device-review-footer') : null;
+  const scrollChecks = new Set();
+  const inside = (r,b) => r.left>=b.left-.5 && r.right<=b.right+.5 &&
+    r.top>=b.top-.5 && r.bottom<=b.bottom+.5;
+  const clientBox = element => {
+    const r=rect(element),left=r.left+element.clientLeft,top=r.top+element.clientTop;
+    return {left,top,right:left+element.clientWidth,bottom:top+element.clientHeight};
+  };
+  const viewport = {left:0,top:0,right:innerWidth,bottom:innerHeight};
+  const footerControls = footer ? [...footer.querySelectorAll('button')].filter(visible) : [];
+  let validRegions = false;
+  if (shell.matches('.device-editor-dialog')) {
+    validRegions = !!(body && footer && visible(body) && visible(footer) &&
+      shell.querySelectorAll(':scope > .device-review-body').length===1 &&
+      shell.querySelectorAll(':scope > .device-review-footer').length===1 &&
+      ['auto','scroll'].includes(getComputedStyle(body).overflowY) &&
+      rect(body).bottom<=rect(footer).top+.5 &&
+      inside(rect(body),box) && inside(rect(footer),box) && inside(rect(footer),viewport) &&
+      footerControls.length>=2 && footerControls.every(button=>inside(rect(button),rect(footer))));
+    if (!validRegions) fail('.device-review-body / .device-review-footer',
+      {body:body&&bounds(rect(body)),footer:footer&&bounds(rect(footer))},
+      'separate scrollable Device body and fully contained footer');
+  }
+  function inFlow(node, region) {
+    for (let el=node; el && el!==region; el=el.parentElement) {
+      const css=getComputedStyle(el);
+      if (!['static','relative'].includes(css.position) || css.transform!=='none') return false;
+    }
+    return true;
+  }
+  function clippedDevicePair(a,b) {
+    if (!validRegions) return false;
+    const field=body.contains(a)&&footer.contains(b)?a:body.contains(b)&&footer.contains(a)?b:null;
+    const action=field===a?b:a;
+    if (!field || !footerControls.includes(action) || !inFlow(field,body) || !inFlow(action,footer)) return false;
+    const r=rect(field), port=clientBox(body), f=rect(action);
+    // Require separation at the actual vertical clipping boundary, not just
+    // an arbitrary ancestor with overflow hidden.
+    if (Math.min(r.bottom,port.bottom,f.bottom)-Math.max(r.top,port.top,f.top)>.5) return false;
+    scrollChecks.add(field);
+    return true;
+  }
+  function fullyReachable(node) {
+    const r=rect(node), clipped=overlapDiagnostics(node).approximateClippedBounds;
+    if (!clipped || !inside(r,clipped)) return false;
+    const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+    return !!hit && (hit===node || node.contains(hit));
+  }
+
+  function luminance(rgb) {
+    return rgb.map(c => c/255).map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4)
+      .reduce((sum,c,i) => sum + c * [.2126,.7152,.0722][i], 0);
+  }
+  function contrast(node, selector, nonText) {
+    const style = getComputedStyle(node);
+    const colour = nonText ? style.borderTopColor : style.color;
+    let parent = nonText ? node.parentElement : node;
+    for (; parent; parent = parent.parentElement) {
+      const bg = getComputedStyle(parent);
+      if (bg.backgroundImage !== 'none' || bg.opacity !== '1') break;
+      if (bg.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
+      if (![colour,bg.backgroundColor].every(c => c.startsWith('rgb('))) break;
+      const [a,b] = [colour,bg.backgroundColor].map(c => luminance(c.match(/\d+/g).map(Number)));
+      const ratio = (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      const size = parseFloat(style.fontSize);
+      const minimum = nonText || size >= 24 || (size >= 56/3 && +style.fontWeight >= 700) ? 3 : 4.5;
+      if (ratio < minimum) fail(selector, ratio, 'contrast >= ' + minimum);
+      return;
+    }
+    manual.push({...context, selector, reason:'contrast needs manual review'});
+  }
+
+  for (const [selector, rule] of Object.entries({
+    ':scope':{bounded:true},
+    'form':{bounded:true, optional:true},
+    'input,select,textarea,button,[role="tab"]':{control:true, optional:true},
+    ...rules, [required]:{...rules?.[required],optional:false}
+  })) {
+    const all = selector === ':scope' ? [shell] : [...shell.querySelectorAll(selector)];
+    const nodes = all.filter(visible);
+    // A declared count of zero is a valid expectation for a hidden control.
+    // Required fixture markers must still be visible.
+    if ((selector === required && !nodes.length) ||
+        (rule.count != null ? nodes.length !== rule.count : !nodes.length && !rule.optional))
+      fail(selector, nodes.length, rule.count ?? 'visible control');
+    if (rule.allVisible && nodes.length !== all.length) fail(selector,nodes.length,all.length);
+    for (const [index,node] of nodes.entries()) {
+      const name = selector + '[' + index + ']';
+      const r = rect(node), css = getComputedStyle(node);
+      if (rule.bounded && node.scrollWidth > node.clientWidth) fail(name,node.scrollWidth,node.clientWidth);
+      if (r.left < -.5 || r.right > innerWidth+.5 || r.left < box.left-.5 || r.right > box.right+.5) {
+        let parent = node.parentElement;
+        while (parent && parent !== shell && !['auto','scroll'].includes(getComputedStyle(parent).overflowX))
+          parent = parent.parentElement;
+        if (!parent || parent === shell || parent.scrollWidth <= parent.clientWidth)
+          fail(name,[r.left,r.right],'inside shell and viewport');
+      }
+      if (rule.control || rule.distinct) {
+        for (const other of nodes.slice(0,index)) {
+          if (other.contains(node) || node.contains(other)) continue;
+          if (datePairs.get(node) === other || datePairs.get(other) === node) continue;
+          const o = rect(other);
+          if (Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top) > .5 &&
+              Math.min(r.right,o.right)-Math.max(r.left,o.left) > .5 &&
+              !clippedDevicePair(node,other))
+            fail(name,other.id || other.tagName,'no overlap',{
+              current:overlapDiagnostics(node),previous:overlapDiagnostics(other),
+              rawIntersection:{left:Math.max(r.left,o.left),top:Math.max(r.top,o.top),
+                right:Math.min(r.right,o.right),bottom:Math.min(r.bottom,o.bottom)}
+            });
+        }
+      }
+      if (rule.readable && (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth))
+        fail(name,[node.scrollWidth,node.scrollHeight],'unclipped label');
+      for (const [key,value] of Object.entries(rule.css || {}))
+        if (css[key] !== value) fail(name+' '+key,css[key],value);
+      for (const [key,value] of Object.entries(rule.size || {}))
+        if (Math.abs(r[key]-value) > .5) fail(name+' '+key,r[key],value);
+      for (const [key,value] of Object.entries(rule.min || {}))
+        if (r[key] < value) fail(name+' '+key,r[key],'>= '+value);
+      if (rule.columns && css.gridTemplateColumns.split(' ').length !== rule.columns)
+        fail(name,css.gridTemplateColumns,rule.columns+' columns');
+      if (rule.next) {
+        const next = node.parentElement.querySelector(rule.next);
+        const gap = next && visible(next) ? rect(next).top-r.bottom : null;
+        if (gap == null || (rule.gap != null ? Math.abs(gap-rule.gap) > .5 : gap < rule.minGap))
+          fail(name,gap,'gap '+(rule.gap ?? '>= '+rule.minGap));
+      }
+      if (rule.text && node.innerText.trim() !== rule.text) fail(name,node.innerText.trim(),rule.text);
+      if (rule.contrast) contrast(node,name,rule.contrast === 'border');
+    }
+  }
+  if (validRegions) {
+    const originalTop=body.scrollTop, originalLeft=body.scrollLeft;
+    const footerBefore=footerControls.map(button=>bounds(rect(button)));
+    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    try {
+      for (const field of scrollChecks) {
+        const r=rect(field),port=clientBox(body);
+        body.scrollTo({top:body.scrollTop+(r.top+r.bottom-port.top-port.bottom)/2,
+          left:originalLeft,behavior:'instant'});
+        await settle();
+        const footerStillReachable=footerControls.every((button,index)=>{
+          const now=bounds(rect(button)),before=footerBefore[index];
+          return fullyReachable(button) && Object.keys(before).every(key=>Math.abs(now[key]-before[key])<=.5);
+        });
+        if (!fullyReachable(field) || !inside(rect(field),clientBox(body)) || !footerStillReachable)
+          fail(field.id||field.tagName,overlapDiagnostics(field),
+            'scrollable Device field fully reachable with unchanged reachable footer');
+      }
+    } finally {
+      body.scrollTo({top:originalTop,left:originalLeft,behavior:'instant'});
+      await settle();
+    }
+  }
+  return {failures, manual, geometry:[box.x,box.y,box.width,box.height]};
+}
+
+function coverage(ids, seen) {
+  return ids.flatMap(id => widths.flatMap(w => themes.map(t => [id,w,t].join('/'))))
+    .filter(key => !seen.has(key)).map(key => 'Missing required fixture '+key);
+}
+
+function layoutSuite(fixtures) {
+  const seen = new Set(), errors = [], shells = new Map();
+  async function measure(page,id) {
+    const fixture = fixtures[id];
+    if (!fixture?.required || !fixture.role || !fixture.source) throw Error('Incomplete fixture '+id);
+    const old = page.viewportSize();
+    const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+    const setTheme = value => page.evaluate(value => document.documentElement.classList.toggle('dark',value),value);
+    try {
+      for (const width of widths) {
+        await page.setViewportSize({width,height:width === 1440 ? 950 : 844});
+        for (const theme of themes) {
+          await setTheme(theme === 'dark');
+          const result = await page.evaluate(inspect,{...fixture,id,width,theme,rules:fixture.rules?.(width)});
+          errors.push(...result.failures);
+          if (result.manual.length) console.warn(JSON.stringify(result.manual));
+          if (!result.geometry) continue;
+          seen.add([id,width,theme].join('/'));
+          if (fixture.stable) {
+            const key = [fixture.stable,width,theme].join('/');
+            const expected = shells.get(key);
+            if (expected && expected.some((v,i) => Math.abs(result.geometry[i]-v) > .5))
+              errors.push({id,key,actual:result.geometry,expected});
+            else shells.set(key,result.geometry);
+          }
+        }
+      }
+    } finally {
+      await setTheme(dark);
+      await page.setViewportSize(old);
+    }
+  }
+  function finish() {
+    const findings = [...errors,...coverage(Object.keys(fixtures),seen)];
+    if (findings.length) throw Error(findings.map(f => JSON.stringify(f)).join('\n'));
+  }
+  return {measure,finish};
+}
+module.exports = {layoutSuite,inspect,coverage};

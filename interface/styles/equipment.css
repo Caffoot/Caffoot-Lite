@@ -97,3 +97,11 @@ html.dark #modal-container .equipment-dialog .device-review-check-item:not(:has(
 .equipment-department-picker legend { font-weight: 750; padding: 0 4px; }
 .equipment-department-picker [data-department-search] { display: block; width: 100%; margin-top: 4px; }
 .equipment-department-picker [data-department-choices] { max-height: 12rem; overflow: auto; margin: 6px 0; }
+
+/* Keep the same equipment actions within reach while other columns remain scrollable. */
+.my-equipment-narrow .device-table{table-layout:fixed}
+.my-equipment-narrow .device-table th:first-child{width:180px}
+.my-equipment-narrow :is(.my-equipment-actions-heading,.my-equipment-actions-cell){display:none}
+.my-equipment-narrow [data-equipment-name-actions] .device-actions{justify-content:flex-start;align-items:flex-start;flex-wrap:wrap;white-space:normal;margin-top:9px}
+.my-equipment-narrow [data-equipment-name-actions] .device-actions button{max-width:100%;white-space:normal}
+.my-equipment-narrow .device-table th{white-space:normal}

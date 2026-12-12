@@ -1,4 +1,5 @@
 """Schema-only checks; no application inventory or compatibility claims."""
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -28,6 +29,38 @@ class SchemaTests(unittest.TestCase):
             "SELECT version FROM schema_migrations ORDER BY version"
         )]
         self.assertEqual(versions, list(range(1, SCHEMA_VERSION + 1)))
+        from backend.inventory import read_shared_location_names
+        self.assertEqual(read_shared_location_names(self.connection), ['Unknown', 'Mobile Working'])
+
+    def test_mobile_working_is_seeded_once_without_reassigning_equipment(self):
+        from backend.inventory import read_shared_location_names
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 33):
+            initialise_database(db)
+        db.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?)",
+                   (json.dumps(['Unknown', 'Workshop']),))
+        record = dict(id='laptop', name='Laptop', type='Laptop', location='Workshop', mountType='Vehicle Mounted')
+        raw = json.dumps(record)
+        db.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES('laptop','Laptop',?,0)", (raw,))
+        db.commit()
+        initialise_database(db)
+        self.assertEqual(read_shared_location_names(db), ['Unknown', 'Workshop', 'Mobile Working'])
+        self.assertEqual(db.execute("SELECT record_json FROM inventory_devices WHERE id='laptop'").fetchone(), (raw,))
+        db.execute("UPDATE inventory_settings SET value_json=? WHERE key='deviceLocations'", (json.dumps(['Unknown', 'Workshop']),))
+        db.commit()
+        initialise_database(db)
+        self.assertEqual(read_shared_location_names(db), ['Unknown', 'Workshop'])
+
+    def test_mobile_working_reuses_existing_case_insensitive_name(self):
+        from backend.inventory import read_shared_location_names
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 33):
+            initialise_database(db)
+        db.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?)",
+                   (json.dumps(['Unknown', 'mobile working']),))
+        db.commit()
+        initialise_database(db)
+        self.assertEqual(read_shared_location_names(db), ['Unknown', 'mobile working'])
 
     def test_reject_newer_database_without_downgrade(self):
         initialise_database(self.connection)
@@ -162,10 +195,25 @@ class SchemaTests(unittest.TestCase):
                   for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
                   if name != 'schema_migrations'}
         schema.initialise_database(db)
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (32,))
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (36,))
+        # The optional location and General Question are additive; ticket identities remain equipment.
+        old_locations = next((value for key, value in before['inventory_settings'] if key == 'deviceLocations'), None)
+        expected_locations = json.loads(old_locations) if old_locations is not None else ['Unknown']
+        if not any(name.casefold() == 'mobile working' for name in expected_locations):
+            expected_locations.append('Mobile Working')
+            before['inventory_settings'] = [(key, value) for key, value in before['inventory_settings'] if key != 'deviceLocations']
+            before['inventory_settings'].append(('deviceLocations', json.dumps(expected_locations, ensure_ascii=False, separators=(',', ':'))))
+        before['service_desk_tickets'] = [(*row, 'equipment', None) for row in before['service_desk_tickets']]
+        before['service_desk_categories'].append((13, 'General Question', 0))
+        self.assertEqual(db.execute('SELECT * FROM organisation_onboarding').fetchall(), [(1, 1)])
+        self.assertEqual(db.execute('SELECT * FROM inventory_network_groups').fetchall(), [])
         self.assertEqual(db.execute('SELECT * FROM service_desk_ticket_reads').fetchall(), [])
         for name, rows in before.items():
-            self.assertEqual(db.execute(f'SELECT * FROM "{name}"').fetchall(), rows, name)
+            actual = db.execute(f'SELECT * FROM "{name}"').fetchall()
+            if name == 'inventory_settings':
+                self.assertEqual(sorted(actual), sorted(rows), name)
+            else:
+                self.assertEqual(actual, rows, name)
         self.assertEqual(read_unread_counts(db, 2, 'it')['tickets']['it'], {str(ticket): 1})
         db.executemany('INSERT INTO service_desk_ticket_reads VALUES(?,?)', [(1, ticket), (2, ticket)])
         for values in ((1, ticket), (999, ticket), (2, 999)):

@@ -94,6 +94,7 @@ def _clear_operational_records(connection):
 def reset_inventory(connection, account_id, *, session_token):
     """Reset operational data and retain accounts and central Change History."""
     clean = copy.deepcopy(PUBLISHED_DEFAULTS)
+    clean['deviceLocations'].append('Mobile Working')
     clean["managedOptionsCleared"] = True
     clean["stateVersion"] = 3
     errors = validate_detached_application_state(clean)
@@ -114,6 +115,7 @@ def reset_inventory(connection, account_id, *, session_token):
         for key, kind, label_key in (
                 ("devices", "Device", "name"),
                 ("subnets", "Subnet", "cidr"),
+                ("networkGroups", "Network Group", "name"),
                 ("racks", "Rack", "name"),
                 ("vlans", "VLAN", "name")):
             for record in current[key]:

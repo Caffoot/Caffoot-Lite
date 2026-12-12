@@ -71,6 +71,7 @@ async function checkAudit({page, context, address}) {
   await page.getByLabel('Action',{exact:true}).selectOption('Not recorded');
   await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
   assert.match(await page.getByRole('dialog').innerText(),/Result[\s\S]*Not recorded/);
+  assert.equal(await page.getByRole('dialog').getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
   await page.keyboard.press('Escape');
   await page.locator('[data-action="audit-reset-filters"]').click();
   assert.equal(await page.locator('.audit-screen img').count(), 0);
@@ -84,6 +85,8 @@ async function checkAudit({page, context, address}) {
   const dialog = page.getByRole('dialog', {name: 'Device updated'});
   assert.ok(await dialog.isVisible());
   assert.match(await dialog.innerText(), /Old name[\s\S]*New name/);
+  assert.equal(await dialog.getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
+  assert.equal(await dialog.locator('details[open]').count(),0);
   assert.ok(await page.getByRole('button', {name: 'Close event details'}).evaluate(button => button === document.activeElement));
   await page.keyboard.press('Escape');
   assert.ok(await details.evaluate(button => button === document.activeElement));
@@ -110,7 +113,7 @@ async function checkAudit({page, context, address}) {
   const timeline=page.locator('#asset-timeline .timeline-entry');
   const timelineCount=await timeline.count();
   assert.equal(await page.locator('#asset-timeline .subtitle').innerText().then(text=>text.split(' · ')[0]),timelineCount+' saved '+(timelineCount===1?'change':'changes'));
-  assert.deepEqual(await page.locator('.audit-stat .label').allTextContents(),['Recorded Events','Inventory Activity','Accounts & Security','People Represented']);
+  assert.deepEqual(await page.locator('.audit-stat .label').allTextContents(),['Recorded Events','Inventory Activity','Accounts & Security','Recorded Users']);
   const detailAction=timeline.getByRole('button',{name:'View Event Details'});
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
@@ -163,7 +166,7 @@ async function checkAudit({page, context, address}) {
     const dialog=page.getByRole('dialog');
     assert.match(await dialog.innerText(),/Sign-in credentials rejected/);
     assert.match(await dialog.innerText(),/Result[\s\S]*Failed/);
-    assert.match(await dialog.innerText(),/Performed by[\s\S]*Unauthenticated/);
+    assert.match(await dialog.innerText(),/Performed By[\s\S]*Unauthenticated/);
     assert.ok(await dialog.getByText('Target account',{exact:true}).isVisible());
     assert.ok(await dialog.getByText(target,{exact:true}).isVisible());
     await page.keyboard.press('Escape');

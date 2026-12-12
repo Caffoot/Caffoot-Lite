@@ -9,7 +9,7 @@
 
 <!-- interface-template:racks/print-equipment-list --><ul>{{slot:0}}</ul><!-- /interface-template -->
 
-<!-- interface-template:racks/print-capacity-page --><section><h2>{{slot:0}} elevation</h2><p>{{slot:1}}U occupied · {{slot:2}}U available · {{slot:3}}% utilised</p><table>{{slot:4}}</table><h3>Vertical Rail Accessories (0U)</h3>{{slot:5}}</section><!-- /interface-template -->
+<!-- interface-template:racks/print-capacity-page --><section><h2>{{slot:0}} elevation</h2><p>{{slot:1}}U occupied · {{slot:2}}U available · {{slot:3}}% utilised</p><table>{{slot:4}}</table><h3>Vertical Accessories</h3>{{slot:5}}</section><!-- /interface-template -->
 
 <!-- interface-template:racks/print-rack-elevation-1 --><!doctype html><html><head><meta charset="utf-8"><title>{{slot:0}} — Rack elevations</title><style>body{font:13px system-ui,sans-serif;color:#0f172a;margin:20px}h1{margin:0 0 4px}section{break-before:page;page-break-before:always}section:first-of-type{break-before:auto;page-break-before:auto}.print-actions{display:flex;gap:12px;margin:0 0 14px}.print-actions button{padding:8px 14px;cursor:pointer}h3{font-size:13px;margin:14px 0 4px}ul{margin:4px 0 0;padding-left:20px}table{width:100%;border-collapse:collapse;table-layout:fixed}tr{height:19px}th{width:55px;background:#1e293b;color:#fff;font-size:10px}td{padding:1px 12px;text-align:center;font-weight:600;border:1px solid #94a3b8}.device td{background:#14532d;color:white}.accessory td{background:#334155;color:white}.empty td{background:#f1f5f9}p{color:#475569}@media print{.print-actions{display:none}body{margin:8mm}section{break-inside:avoid}thead{display:table-header-group}}</style></head><body><div class="print-actions"><button type="button" onclick="window.print()">Print / PDF</button><button type="button" onclick="window.close()">Close Print View</button></div><h1>{{slot:1}}</h1><p>{{slot:2}} · {{slot:3}}U · Printed {{slot:4}}</p>{{slot:5}}</body></html><!-- /interface-template -->
 
@@ -43,7 +43,7 @@
 
 <!-- interface-template:racks/panel-10 --><div class="space-y-4">{{slot:0}}</div><!-- /interface-template -->
 
-<!-- interface-template:racks/panel-11 --><div class="space-y-4">{{slot:0}}</div><p class="text-xs text-slate-500 dark:text-slate-400">Rack-type charts will follow the Phase 1C rack-type schema update.</p><!-- /interface-template -->
+<!-- interface-template:racks/panel-11 --><div class="space-y-4">{{slot:0}}</div><!-- /interface-template -->
 
 <!-- interface-template:racks/panel-12 --><div class="grid grid-cols-1 xl:grid-cols-2 gap-4 rack-overview-grid">{{slot:0}}{{slot:1}}</div><!-- /interface-template -->
 
@@ -67,7 +67,7 @@
 
 <!-- interface-template:racks/inventory-panel --><section class="racks-panel active" data-panel="inventory" role="tabpanel" aria-label="Rack inventory">
  <div class="racks-hub-bar"><div><h2>Rack Inventory</h2><p>Select a rack card to view its equipment and settings.</p></div></div>
- <label class="racks-search-label" for="rack-inventory-search">Search racks
+ <label class="racks-search-label" for="rack-inventory-search">Search Racks
   <input id="rack-inventory-search" class="rack-text-input" type="search" placeholder="Search by rack name or location" autocomplete="off">
  </label>
  <div class="rack-directory">{{slot:0}}</div>
@@ -114,7 +114,7 @@
 
 <!-- interface-template:racks/render-racks-html-4 -->{{slot:0}} possible position(s). Suggested: <b>U{{slot:1}}{{slot:2}}</b><!-- /interface-template -->
 
-<!-- interface-template:racks/render-racks-html-5 --><div class="rack-suggestion">{{slot:0}}</div><button type="button" class="btn btn-outline" style="margin-top:12px;width:100%" data-action="mount-rack-accessory" data-u="{{slot:1}}" {{slot:2}}>Mount at Suggested U</button><!-- /interface-template -->
+<!-- interface-template:racks/render-racks-html-5 --><div class="rack-suggestion">{{slot:0}}</div><button type="button" class="btn btn-outline" style="margin-top:12px;width:100%" data-action="mount-rack-accessory" data-u="{{slot:1}}" {{slot:2}}>Mount At Suggested U</button><!-- /interface-template -->
 
 <!-- interface-template:racks/render-racks-html-6 --><div class="rack-other-device"><div><strong>{{slot:0}}</strong><small>U{{slot:1}} · {{slot:2}}</small></div><button type="button" class="btn btn-outline" data-action="rack-face-device" data-face="{{slot:3}}" data-u="{{slot:4}}">View</button></div><!-- /interface-template -->
 
@@ -235,8 +235,8 @@
                     <form data-form-action="rack" data-rack-id="{{slot:2}}" data-correction="{{slot:3}}" class="rack-editor-form">
                         <div class="rack-form-grid">
                             <label class="rack-field">Rack Name *<input type="text" id="rack-name" required maxlength="120" value="{{slot:4}}" placeholder="e.g. Rack C - Garage"></label>
-                            <label class="rack-field">Location Area (optional)<select id="rack-location">{{slot:5}}</select></label>
-                            <label class="rack-field" id="rack-new-location-field" hidden>New Location Area<input type="text" id="rack-new-location" maxlength="100" placeholder="Enter location name"></label>
+                            <label class="rack-field">Location (Optional)<select id="rack-location">{{slot:5}}</select></label>
+                            <label class="rack-field" id="rack-new-location-field" hidden>New Location<input type="text" id="rack-new-location" maxlength="100" placeholder="Enter location name"></label>
                             <label class="rack-field">Rack Type<select id="rack-type" {{slot:6}}>{{slot:7}}</select></label>
                             <label class="rack-field">Height (U)<select id="rack-height" {{slot:8}}>{{slot:9}}<option value="custom">Custom…</option></select>
                                 <input type="number" id="rack-height-custom" min="1" max="100" step="1" placeholder="Custom U" hidden {{slot:10}}></label>
@@ -244,7 +244,6 @@
                             <label class="rack-field">Depth (mm)<input type="number" id="rack-depth" min="1" max="10000" step="1" value="{{slot:13}}" {{slot:14}}></label>
                         </div>
                         {{slot:15}}
-                        <div class="rack-modal-info">All changes are saved to your current Caffoot Lite inventory, subject to rack permissions and placement validation.</div>
                         <div class="form-error" data-form-error role="alert"></div>
                         <div class="rack-form-actions">
                             <button type="button" class="btn btn-outline" data-action="cancel-rack-from-device">Cancel</button>
@@ -256,7 +255,7 @@
 
 <!-- interface-template:racks/open-rack-slot-placement-dialog-1 -->
                 <div class="rack-modal" role="dialog" aria-modal="true" aria-label="Rack equipment placement">
-                    <div class="rack-modal-top"><div><div class="eyebrow">RACK MANAGEMENT</div><h2>Place Device / Horizontal Accessory at U{{slot:0}}</h2></div>
+                    <div class="rack-modal-top"><div><h2>Place Device / Horizontal Accessory at U{{slot:0}}</h2></div>
                         <button type="button" class="rack-modal-close app-modal-close" data-action="close-modal">Close ×</button></div>
                     <p>Choose a physical device or a horizontal rack accessory. This form places equipment into rack U positions on the selected face.</p>
                     <form id="rack-placement-form" data-form-action="assign" data-rack-id="{{slot:1}}" data-default-slot="{{slot:2}}" class="rack-editor-form">
@@ -271,7 +270,6 @@
                             <label class="rack-field" id="place-port-field">Patch Panel Ports<select name="portCount" id="place-port-count"><option value="12">12 ports</option><option value="24" selected>24 ports</option><option value="48">48 ports</option></select></label>
                         </div>
                         <div class="rack-modal-info">U positions cannot overlap other devices or horizontal accessories on the same face. The left and right vertical 0U rails are managed directly from the rails, not here.</div>
-                        <div class="rack-modal-info">Changes are saved to this Caffoot Lite inventory, subject to the existing permission and collision checks.</div>
                         <div class="form-error" data-form-error role="alert" aria-live="polite"></div>
                         <div class="rack-form-actions"><button type="button" data-action="close-modal" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">Place Equipment</button></div>
                     </form>
@@ -283,13 +281,13 @@
 <!-- interface-template:racks/open-rack-accessory-editor-1 --><button type="button" id="rack-accessory-remove-button" class="btn rack-danger mr-auto">Remove Accessory</button><!-- /interface-template -->
 
 <!-- interface-template:racks/open-rack-accessory-editor-2 --><div role="dialog" aria-modal="true" aria-label="Rack accessory" class="rack-modal accessory-modal">
-                <div class="rack-modal-top"><div><div class="eyebrow">RACK MANAGEMENT</div><h2>{{slot:0}}</h2></div><button type="button" class="rack-modal-close app-modal-close" data-action="close-modal">Close ×</button></div><p>{{slot:1}}</p>
+                <div class="rack-modal-top"><div><h2>{{slot:0}}</h2></div><button type="button" class="rack-modal-close app-modal-close" data-action="close-modal">Close ×</button></div><p>{{slot:1}}</p>
                 <form id="rack-accessory-form" class="rack-editor-form">
                   <div class="rack-form-grid">
                     <label class="rack-field">{{slot:2}}<select name="type" required class="rack-accessory-field">{{slot:3}}</select></label>
                     <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}><option value="12" {{slot:6}}>12 ports</option><option value="24" {{slot:7}}>24 ports</option><option value="48" {{slot:8}}>48 ports</option></select></label>
                   <label class="rack-field">Name<input name="name" maxlength="80" class="rack-accessory-field" value="{{slot:9}}" placeholder="e.g. Rack PDU or fibre patch panel"></label>
-                    <label id="rack-pdu-outlet-field" class="rack-field" style="display:none;">Number of Power Outlets (Optional)<input name="pduOutletCount" type="number" min="1" step="1" class="rack-accessory-field" disabled></label>
+                    <label id="rack-pdu-outlet-field" class="rack-field" style="display:none;">Number Of Power Outlets (Optional)<input name="pduOutletCount" type="number" min="1" step="1" class="rack-accessory-field" disabled></label>
                   
                       <label class="rack-field">Face<select name="face" class="rack-accessory-field"><option value="front" {{slot:10}}>Front</option><option value="rear" {{slot:11}}>Rear</option></select></label>
                       <label id="rack-side-field" class="rack-field" style="{{slot:12}}">Side<select name="side" class="rack-accessory-field"><option value="left" {{slot:13}}>Left (L)</option><option value="right" {{slot:14}}>Right (R)</option></select></label>
@@ -302,6 +300,6 @@
                 </form>
             </div><!-- /interface-template -->
 
-<!-- interface-template:racks/request-rack-accessory-deletion-1 --><div class="w-full max-w-md rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-6 shadow-2xl space-y-4 text-slate-900 dark:text-white"><h3 id="rack-remove-title" class="text-lg font-bold">Remove rack accessory?</h3><p class="text-sm text-slate-700 dark:text-slate-200">Remove <strong>{{slot:0}}</strong> from this rack? Other equipment will not be changed.</p><div class="flex flex-wrap justify-end gap-3"><button type="button" id="remove-cancel" class="btn btn-outline rack-secondary">Keep Accessory</button><button type="button" id="remove-accept" class="btn rack-danger">Remove Accessory</button></div></div><!-- /interface-template -->
+<!-- interface-template:racks/request-rack-accessory-deletion-1 --><div class="w-full max-w-md rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-6 shadow-2xl space-y-4 text-slate-900 dark:text-white"><h3 id="rack-remove-title" class="text-lg font-bold">Remove Rack Accessory?</h3><p class="text-sm text-slate-700 dark:text-slate-200">Remove <strong>{{slot:0}}</strong> from this rack? Other equipment will not be changed.</p><div class="flex flex-wrap justify-end gap-3"><button type="button" id="remove-cancel" class="btn btn-outline rack-secondary">Keep Accessory</button><button type="button" id="remove-accept" class="btn rack-danger">Remove Accessory</button></div></div><!-- /interface-template -->
 
-<!-- interface-template:racks/shelf-removal-review-1 --><div class="rack-modal accessory-modal" role="dialog" aria-modal="true" aria-label="Remove Rack Shelf"><div class="rack-modal-top"><div><div class="eyebrow">RACK MANAGEMENT</div><h2 id="rack-shelf-review-title">Remove Rack Shelf</h2></div><button type="button" class="rack-modal-close app-modal-close" data-action="close-modal">Close ×</button></div><p>Review every device resting on {{slot:0}}. Reassign it to another shelf or deliberately mark it Retired. Device records are kept. Nothing changes until the complete review is saved.</p><form id="rack-shelf-removal-form" class="rack-editor-form"><div data-shelf-removal-devices></div><p class="rack-modal-info">A newly created replacement shelf is saved separately and remains if you cancel this review.</p><p class="text-sm text-rose-600 dark:text-rose-400" role="alert"></p><div class="rack-form-actions"><button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button><button type="submit" class="rack-danger">Confirm Shelf Removal</button></div></form></div><!-- /interface-template -->
+<!-- interface-template:racks/shelf-removal-review-1 --><div class="rack-modal accessory-modal" role="dialog" aria-modal="true" aria-label="Remove Rack Shelf"><div class="rack-modal-top"><div><h2 id="rack-shelf-review-title">Remove Rack Shelf</h2></div><button type="button" class="rack-modal-close app-modal-close" data-action="close-modal">Close ×</button></div><p>Review every device resting on {{slot:0}}. Reassign it to another shelf or deliberately mark it Retired. Device records are kept. Nothing changes until the complete review is saved.</p><form id="rack-shelf-removal-form" class="rack-editor-form"><div data-shelf-removal-devices></div><p class="rack-modal-info">A newly created replacement shelf is saved separately and remains if you cancel this review.</p><p class="text-sm text-rose-600 dark:text-rose-400" role="alert"></p><div class="rack-form-actions"><button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button><button type="submit" class="rack-danger">Confirm Shelf Removal</button></div></form></div><!-- /interface-template -->

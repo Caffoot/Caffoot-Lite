@@ -5,7 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const {spawn, spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
-const address = 'https://127.0.0.1:8080';
+const testPort = process.env.CAFFOOT_TEST_PORT || '8080';
+const address = 'https://127.0.0.1:' + testPort;
 function python(code, args = []) {
   const result = spawnSync('python3', ['-c', code, ...args], {cwd: root, encoding: 'utf8'});
   assert.equal(result.status, 0, result.stderr);
@@ -39,10 +40,13 @@ async function run(check, {fresh = false, prepare, profile = 'browser'} = {}) {
       assert.equal(result.status, 0, result.stderr);
     }
     const log = fs.openSync(logfile, 'w');
-    server = spawn('python3', ['-m', 'backend.server'], {cwd: root, stdio: ['ignore', log, log], env: {
+    const serverArguments = process.env.CAFFOOT_TEST_PORT
+      ? ['-c', 'import os; import backend.server as server; server.PORT=int(os.environ["CAFFOOT_TEST_PORT"]); server.main()']
+      : ['-m', 'backend.server'];
+    server = spawn('python3', serverArguments, {cwd: root, stdio: ['ignore', log, log], env: {
       ...process.env, PYTHONDONTWRITEBYTECODE: '1', CAFFOOT_DB_PATH: path.join(tmp, 'inventory.sqlite3'),
       CAFFOOT_TLS_DIR: path.join(tmp, 'tls'), CAFFOOT_WEB_ADDRESS: address,
-      CAFFOOT_SERVER_ADDRESS: '127.0.0.1', CAFFOOT_PORT: '8080', CAFFOOT_HOST: '127.0.0.1'
+      CAFFOOT_SERVER_ADDRESS: '127.0.0.1', CAFFOOT_PORT: testPort, CAFFOOT_HOST: '127.0.0.1'
     }});
     fs.closeSync(log);
     const engine = process.env.CAFFOOT_BROWSER_ENGINE || 'chromium';
@@ -109,4 +113,63 @@ async function run(check, {fresh = false, prepare, profile = 'browser'} = {}) {
     fs.rmSync(tmp, {recursive: true, force: true});
   }
 }
-module.exports = {run, mfaCode, state, persisted};
+
+// Check the actual responsive strip rather than scroll the selected tab into view.
+// Device detail tab counts vary with record type and permission; do not invent missing tabs.
+async function checkResponsiveTabStrip(page,strip,{narrowRows,naturalWrap=false,wrap=false,footer}={}){
+  await strip.waitFor();
+  const labels=await strip.getByRole('tab').allTextContents();
+  assert.ok(labels.length>=2);
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const geometry=await strip.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        const tabs=[...el.querySelectorAll('[role="tab"]')].filter(tab=>!tab.hidden).map(tab=>{
+          const b=tab.getBoundingClientRect();
+          return {label:tab.textContent,width:b.width,height:b.height,top:b.top,
+            fits:b.left>=bounds.left-1&&b.right<=bounds.right+1,
+            overflow:tab.scrollWidth-tab.clientWidth};
+        });
+        const style=getComputedStyle(el);
+        const available=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+        const gap=parseFloat(style.columnGap)||0;
+        return {tabs,available,gap,stripWidth:bounds.width,rows:new Set(tabs.map(t=>Math.round(t.top))).size,
+          overflow:el.scrollWidth-el.clientWidth};
+      });
+      const diagnostic=JSON.stringify({width,theme,geometry});
+      assert.deepEqual(geometry.tabs.map(tab=>tab.label),labels,diagnostic);
+      assert.ok(geometry.tabs.every(tab=>tab.fits&&tab.overflow<=1)&&geometry.overflow<=1,diagnostic);
+      if(width===1440)assert.equal(geometry.rows,1,diagnostic);
+      else {
+        assert.ok(geometry.tabs.every(tab=>tab.height>=44),diagnostic);
+        if(narrowRows!==undefined)assert.equal(geometry.rows,narrowRows,diagnostic);
+        if(naturalWrap){
+          // With natural wrapping, require the actual row arrangement to follow the available space.
+          // Do not require an artificial second row when all full-width tabs fit together.
+          assert.ok(geometry.rows>=1&&geometry.rows<=2,diagnostic);
+          const needed=geometry.tabs.reduce((total,tab)=>total+tab.width,0)+geometry.gap*(geometry.tabs.length-1);
+          if(needed>geometry.available+1)assert.equal(geometry.rows,2,diagnostic);
+          if(needed<geometry.available-1)assert.equal(geometry.rows,1,diagnostic);
+        }
+        if(wrap)assert.ok(geometry.rows>=2,diagnostic);
+        if(footer){
+          const box=await footer.boundingBox();
+          assert.ok(box&&box.y>=0&&box.y+box.height<=844+1,diagnostic);
+        }
+      }
+      if(width===390){
+        const tabs=strip.getByRole('tab');
+        await tabs.last().click();
+        assert.equal(await tabs.last().getAttribute('aria-selected'),'true');
+        await tabs.first().click();
+        assert.equal(await tabs.first().getAttribute('aria-selected'),'true');
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
+module.exports = {run, mfaCode, state, persisted, checkResponsiveTabStrip};

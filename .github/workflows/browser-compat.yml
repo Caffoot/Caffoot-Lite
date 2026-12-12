@@ -54,13 +54,29 @@ jobs:
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
           failed=0
           echo '### Chromium results' >> "$GITHUB_STEP_SUMMARY"
+          echo '::group::UI layout checker self-tests'
+          if timeout --kill-after=10s 5m node tests/fixtures/ui-layout-test.cjs; then
+              echo 'UI layout checker self-tests: Passed' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+              status=$?
+              failed=1
+              echo "::error::UI layout checker self-tests failed (exit $status)"
+              echo "UI layout checker self-tests: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo '::endgroup::'
           for section in $APPLICATION_SECTIONS; do
               result=Passed
               echo "::group::$section"
               for test in "tests/$section/"*.cjs; do
-                  if ! node "$test"; then
+                  echo "Starting $test (5-minute limit)"
+                  if timeout --kill-after=10s 5m node "$test"; then
+                      echo "$test: Passed"
+                  else
+                      status=$?
                       result=Failed
                       failed=1
+                      echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                      echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
                   fi
               done
               echo "::endgroup::"
@@ -117,9 +133,15 @@ jobs:
               section=${test%%/*}
               result=Passed
               echo "::group::$section"
-              if ! TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+              echo "Starting $test (5-minute limit)"
+              if TEST_FILE="./tests/$test" timeout --kill-after=10s 5m node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+                  echo "$test: Passed"
+              else
+                  status=$?
                   result=Failed
                   failed=1
+                  echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                  echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
               fi
               echo "::endgroup::"
               echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -171,9 +193,15 @@ jobs:
               section=${test%%/*}
               result=Passed
               echo "::group::$section"
-              if ! TEST_FILE="./tests/$test" node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+              echo "Starting $test (5-minute limit)"
+              if TEST_FILE="./tests/$test" timeout --kill-after=10s 5m node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
+                  echo "$test: Passed"
+              else
+                  status=$?
                   result=Failed
                   failed=1
+                  echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                  echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
               fi
               echo "::endgroup::"
               echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"

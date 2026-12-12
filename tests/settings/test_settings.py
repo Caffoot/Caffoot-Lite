@@ -88,7 +88,7 @@ class SettingsTests(unittest.TestCase):
             save_inventory_setting(self.database, self.owner, 'installedSoftware', [dict(key='editor', label='x' * 101)])
         self.assertEqual(list(self.database.iterdump()), before)
         subnet = dict(id='office', name='Office LAN', kind='network', purpose='LAN',
-                      cidr='192.0.2.0/24', gateway='192.0.2.1')
+                      cidr='192.0.2.0/24', gateway='192.0.2.1', gatewayState='configured')
         change_ipam_subnet_and_vlan_records(self.database, self.owner, [
             dict(collection='subnets', id=subnet['id'], record=subnet, expected=None)
         ], expected_vlans=[])
@@ -104,6 +104,7 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
         self.assertEqual(reconstruct_inventory(self.database)['subnets'], [])
         self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
+        self.assertEqual(reconstruct_inventory(self.database)['deviceLocations'], ['Unknown', 'Mobile Working'])
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
         self.assertEqual(session_account(self.database, self.token), self.owner)
         self.assertEqual(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()[:len(history)], history)
@@ -203,6 +204,7 @@ class SettingsTests(unittest.TestCase):
     def test_lifecycle_and_service_desk_configuration_conflicts(self):
         save_feature_setting(self.database, self.owner, self.token, dict(feature='equipment_lifecycle', enabled=True))
         current = read_lifecycle_settings(self.database, self.owner)
+        self.assertEqual(next(item['label'] for item in current['types'] if item['name'] == 'Desktop'), 'Workstation PC')
         payload = dict(revision=current['revision'], warrantyDays=45, replacementDays=90,
                        types=[dict(name=item['name'], years=item['years']) for item in current['types']])
         updated = save_lifecycle_settings(self.database, self.owner, self.token, payload)

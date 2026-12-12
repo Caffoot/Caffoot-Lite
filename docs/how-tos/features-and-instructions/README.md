@@ -1,6 +1,12 @@
 # Caffoot Lite — Versioned Guides
 
-## v2.3.1 — Sales And Customer Foundations
+## v2.3.2 — Advanced Networking & Inventory
+
+Read the [v2.3.2 guides](../../how-tos/features-and-instructions/v2.3.2/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.2/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.2.md). Check [Development Status](../../development-guide/Development-Status.md) and [GitHub Releases][github-releases] before using the installation examples.
+
+<a id="v231--sales-and-customer-foundations"></a>
+
+## v2.3.1 — IT Infrastructure Consolidation & General Improvements
 
 Read the [v2.3.1 guides](../../how-tos/features-and-instructions/v2.3.1/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.1/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.1.md). Check [Development Status](../../development-guide/Development-Status.md) and [GitHub Releases][github-releases] before using the installation examples.
 

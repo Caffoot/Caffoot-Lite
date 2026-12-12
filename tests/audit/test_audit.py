@@ -62,7 +62,7 @@ class AuditTests(unittest.TestCase):
             history = db.execute('SELECT record_json FROM inventory_change_history').fetchall()
             self.assertEqual(len(history), 103)
             self.assertNotIn('actorId', events[0])
-            self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone()[0], 32)
+            self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone()[0], 36)
 
     def test_recognised_legacy_blocked_rows_share_the_public_budget(self):
         event = dict(at='2026-12-09T08:00:01.000000Z', actor='Unauthenticated',outcome='Blocked',

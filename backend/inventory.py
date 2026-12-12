@@ -5,10 +5,12 @@ review and explicit confirmation must precede live inventory replacement.
 Account and security tables are not part of an inventory import."""
 import json
 import sqlite3
+from .batch1_storage import BATCH_TABLES, InventorySnapshot, batch1_installed
 
 COLLECTIONS = {
     "devices": "inventory_devices",
     "subnets": "inventory_subnets",
+    "networkGroups": "inventory_network_groups",
     "vlans": "inventory_vlans",
     "racks": "inventory_racks",
     "rackAccessories": "inventory_rack_accessories",
@@ -104,6 +106,8 @@ def inspect_export(raw: bytes):
             isinstance(a,dict) and ('staticInDhcpPoolConfirmed' in a or a.get('status') == 'DHCP Reservation')
             for a in data['ipAllocations'].values()):
         raise ImportRejected('DHCP reservation data is not supported by the legacy v1.3.3 JSON importer')
+    if "networkGroups" in data or any("gatewayState" in s or "networkGroupId" in s for s in data["subnets"]):
+        raise ImportRejected("Network Groups and gateway states are not supported by the legacy v1.3.3 importer")
     meta = data.get("caffootBackup")
     if not isinstance(meta, dict) or any((
         meta.get("format") != "caffoot-inventory",
@@ -215,6 +219,8 @@ def preview_inventory_counts(candidate, current):
     # Published v1.3.3 confirmation displays IPAM count for the backup,
     # but only device, rack and subnet counts for current inventory.
     current_counts.pop("ipAllocations")
+    if current.get("networkGroups"):
+        current_counts["networkGroups"] = len(current["networkGroups"])
     return {"backup": backup, "current": current_counts}
 
 
@@ -293,6 +299,12 @@ def retain_protected_devices(connection, records, *, clean_start=False):
 
 def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     """Replace validated inventory inside the caller's transaction."""
+    if batch1_installed(connection):
+        if clean_start:
+            for table, _, _ in BATCH_TABLES.values():
+                connection.execute(f'DELETE FROM {table}')
+        else:
+            require_legacy_replacement_compatible(connection)
     if not clean_start and (connection.execute("SELECT 1 FROM inventory_devices WHERE json_type(record_json,'$.dhcpReservation') IS NOT NULL LIMIT 1").fetchone() or
             connection.execute("SELECT 1 FROM inventory_ip_allocations WHERE json_extract(record_json,'$.status')='DHCP Reservation' OR json_type(record_json,'$.staticInDhcpPoolConfirmed') IS NOT NULL LIMIT 1").fetchone()):
         raise ImportRejected('Legacy replacement cannot remove fixed DHCP reservation or in-pool static confirmation data. Use matching-version SQLite recovery.')
@@ -371,9 +383,22 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
         raise
 
 
+def require_legacy_replacement_compatible(connection):
+    """The legacy backup cannot represent active Batch 1 relationships."""
+    if not batch1_installed(connection):
+        return
+    has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
+                          for table, _, _ in BATCH_TABLES.values())
+    has_ipv6 = connection.execute("""
+        SELECT 1 FROM inventory_subnets WHERE instr(json_extract(record_json, '$.cidr'), ':') > 0 LIMIT 1
+    """).fetchone()
+    if has_active_data or has_ipv6:
+        raise ImportRejected('Legacy replacement cannot remove active Batch 1 inventory. Use matching-version SQLite recovery.')
+
+
 def reconstruct_inventory(connection: sqlite3.Connection):
     """Rebuild source-shaped collections; retain optional top-level settings."""
-    result = {}
+    result = InventorySnapshot(connection)
     for name, table in COLLECTIONS.items():
         result[name] = [
             json.loads(row[0]) for row in connection.execute(
@@ -412,6 +437,20 @@ def read_shared_location_names(connection):
             "SELECT json_extract(record_json,'$.location') FROM " + COLLECTIONS[collection] +
             " WHERE json_type(record_json,'$.location')='text' ORDER BY ordinal")]
     return shared_location_names(state)
+
+
+def seed_mobile_working_location(connection):
+    """Offer an optional shared location once without changing recorded equipment."""
+    if any(name.casefold() == 'mobile working' for name in read_shared_location_names(connection)):
+        return
+    row = connection.execute("SELECT value_json FROM inventory_settings WHERE key='deviceLocations'").fetchone()
+    names = json.loads(row[0]) if row else ['Unknown']
+    if not isinstance(names, list):
+        raise ValueError('Invalid saved Locations catalogue. No upgrade changes were saved.')
+    connection.execute(
+        "INSERT INTO inventory_settings(key,value_json) VALUES('deviceLocations',?) "
+        "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json",
+        (_json([*names, 'Mobile Working']),))
 
 
 def retain_location_names(connection, state, previous_names):

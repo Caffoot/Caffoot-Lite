@@ -138,7 +138,7 @@
   function renderOverview() {
     const location = supplier.locations.find(item => item.main);
     const information = info('Supplier Name', safe(supplier.name)) +
-      info('Supplier Description', `<span class="supplier-note-text">${safe(supplier.description || 'Not Recorded')}</span>`) +
+      info('Description', `<span class="supplier-note-text">${safe(supplier.description || 'Not Recorded')}</span>`) +
       info('Website', webLink(supplier.website, supplier.website)) + info('Company Address', locationAddress(location)) +
       info('Categories', categoryTags(supplier.categoryIds, supplier.categories));
     const metrics = [
@@ -150,8 +150,7 @@
       `<button class="card card-padded stat stock-report-metric" type="button" data-supplier-action="tab" data-id="${key}">
         <span class="statnum">${count}</span><span class="stathead">${label}</span></button>`).join('');
     return sectionHeading('Supplier Overview', 'Company details and a summary of the supplier relationship.') +
-      `<div class="two-col">${card('Company Information', information + '<p class="sub">The company address uses the Main Office Location.</p>',
-        editable() ? button('Edit', 'supplier-form', supplier.id) : '')}
+      `<div class="two-col">${card('Company Information', information + '<p class="sub">The company address uses the Main Office Location.</p>')}
       ${card('At A Glance', '<div class="supplier-metrics">' + metrics + '</div>')}</div>`;
   }
   function renderLocations() {
@@ -282,7 +281,7 @@
       ${recentCell('Last Updated', time(issue.updatedAt))}</tr>`).join('');
     const recent = dashboardCard('Recent Supplier Issues', 'Open and In Progress, most recently updated first.', 'alert',
       `<div class="purchasing-recent">${table(['Issue', 'Supplier', 'Category', 'Status', 'Last Updated'], rows, 'No Active Supplier Issues')}</div>
-       <div class="db-actionrow">${button('View All Issues', 'all-issues')}</div>`, 'orange');
+       <div class="db-actionrow">${button('View All Supplier Issues', 'all-issues')}</div>`, 'orange');
     const breakdown = issueStatuses.map((status, index) => {
       const count = statusCounts[status];
       const tone = ['', 'blue', 'green', 'gray'][index];
@@ -294,8 +293,8 @@
       `<div class="purchasing-dashboard"><section class="db-summary" aria-label="Purchasing Summary">${metrics}</section>
       <div class="db-two"><div class="db-stack">${recent}</div><div class="db-stack">
         ${dashboardCard('Supplier Issue Status', `Current status of ${totalIssues} tracked ${totalIssues === 1 ? 'Issue' : 'Issues'}.`, 'history', breakdown)}
-        ${dashboardCard('Quick Access', 'Open Suppliers or the full Issues list.', 'box',
-          `<div class="db-actionrow">${button('View Suppliers', 'directory')}${button('View All Issues', 'all-issues')}</div>`, 'orange')}
+        ${dashboardCard('Quick Access', 'Find a supplier in the directory.', 'box',
+          `<div class="db-actionrow">${button('View Suppliers', 'directory')}</div>`, 'orange')}
       </div></div></div>`;
   }
 
@@ -327,7 +326,7 @@
     const content = {overview: renderOverview, locations: renderLocations, contacts: renderContacts,
       notes: renderNotesIssues, equipment: renderEquipment}[visibleTab]();
     const {buttons, explanation} = lifecycleActions('supplier', supplier, supplier.status);
-    const edit = editable() ? button('Edit Supplier', 'supplier-form', supplier.id) : '';
+    const edit = editable() ? button('Edit Supplier Details', 'supplier-form', supplier.id) : '';
     return header(supplier.name, 'Supplier Details', button('Back To Suppliers', 'directory') + edit + buttons, explanation) +
       `<div class="row-between supplier-row">${badge(supplier.status)}</div>
       <nav class="tabs" role="tablist" aria-label="Supplier Details Tabs">${supplierTabs().map(([key, label, symbol]) =>
@@ -588,6 +587,78 @@
     if (build && !destructive) document.querySelector('[data-supplier-form] input:not([type="checkbox"]),[data-supplier-form] textarea')?.focus();
   }
 
+  function showSupplierFormFeedback(form,message,field=null){
+    if(!form.isConnected)return;
+    form.clearSupplierFeedback?.();
+    const feedback=form.querySelector('[data-supplier-feedback]');
+    const formWide=/record changed|refresh|reopen|permission|access is unavailable|reserved for editing/i.test(message);
+    const fieldRules=[
+      [/professional link|web address for each professional/,'[name="profiles"]'],
+      [/website address/,'[name="website"],[name="profiles"]'],
+      [/supplier from the choices|choose an available supplier|invalid device supplier/,'[name="equipment-choice"]'],
+      [/supplier name|supplier with this name|location name|category name|category with this name/,'[name="name"]'],
+      [/contact name|supplier contact with this name/,'[name="name"],[name$="-name"]'],
+      [/contact role/,'[name="role"],[name$="-role"]'],
+      [/email address/,'[name="emails"],[name$="-emails"]'],
+      [/telephone number/,'[name="phones"],[name$="-phones"]'],
+      [/contact scope|company-wide contact|location assignments|locations cannot be newly assigned/,'[name="companyWide"],[name="locationIds"],[name$="-scope"]'],
+      [/street address/,'[name="address"]'],[/town or city/,'[name="city"]'],
+      [/postcode/,'[name="postcode"]'],[/country/,'[name="country"]'],
+      [/save or cancel the new issue category/,'[name="new-issue-category"]'],
+      [/issue category|issue categories/,'[name="issue-category"],[name="name"]'],
+      [/supplier categories|supplier record selections/,'[name="categoryIds"]'],
+      [/issue title/,'[name="issue-title"]'],[/description/,'[name="description"],[name="issue-description"]'],
+      [/issue status/,'[name="issue-status"]'],[/contacts cannot be newly linked/,'[name="issue-contacts"]'],
+      [/issue update/,'[name="issue-new-update"],[name="issue-correction"]'],[/note/,'[name="note"]']
+    ];
+    const selector=formWide?null:fieldRules.find(([pattern])=>pattern.test(message.toLowerCase()))?.[1];
+    const contactEntries=form.querySelector('#supplier-contact-entries');
+    const searchRoot=contactEntries&&/contact name|supplier contact with this name/i.test(message) ? contactEntries : form;
+    let controls=field?[field]:selector?[...searchRoot.querySelectorAll(selector)]:[];
+    if(!field&&controls.length>1&&/email address|telephone number/i.test(message)){
+      const entered=controls.filter(control=>control.value.trim());
+      if(entered.length)controls=entered;
+    }
+    const visible=controls.filter(control=>!control.disabled)
+      .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
+      .filter(control=>control?.getClientRects().length);
+    const target=visible[0];
+    const attributes=visible.map(control=>[control,control.getAttribute('aria-describedby')]);
+    if(target){
+      const group=visible.length>1?(target.closest('.supplier-check-list,#supplier-contact-entries')||target.closest('.supplier-form-section')):null;
+      const anchor=group || target.closest('.record-form-field,label') || target;
+      if(group?.id==='supplier-contact-entries')group.before(feedback);
+      else anchor.after(feedback);
+      feedback.id='supplier-field-error';
+      for(const [control,description] of attributes){
+        control.setAttribute('aria-invalid','true');
+        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+      }
+    }else{
+      form.querySelector('.stock-form-actions').before(feedback);
+      feedback.tabIndex=-1;
+    }
+    feedback.textContent=message;
+    (target||feedback).focus();
+    const clear=()=>{
+      form.removeEventListener('input',correct);
+      form.removeEventListener('change',correct);
+      for(const [control,description] of attributes){
+        control.removeAttribute('aria-invalid');
+        if(description)control.setAttribute('aria-describedby',description);
+        else control.removeAttribute('aria-describedby');
+      }
+      feedback.textContent='';
+      form.querySelector('.stock-form-actions').before(feedback);
+    };
+    const correct=event=>{
+      if((controls.includes(event.target)||visible.includes(event.target))&&event.target.validity?.valid!==false)clear();
+    };
+    form.clearSupplierFeedback=clear;
+    form.addEventListener('input',correct);
+    form.addEventListener('change',correct);
+  }
+
   let submitDialog;
   const required = 'required maxlength="160"';
   const lines = value => String(value || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -616,9 +687,9 @@
     return `<div class="card card-padded" data-supplier-contact-entry data-prefix="${prefix}">
       <div class="row-between supplier-row"><h3>Contact ${index}</h3>${button('Remove', 'remove-entry')}</div>
       <div class="staff-fields">${field('Contact Name', prefix + '-name', '', {attrs:'maxlength="160" placeholder="Contact Name"'})}
-        ${field('Role / Job Title', prefix + '-role', '', {attrs:'maxlength="160" placeholder="Account Manager"'})}
-        ${field('Telephone Numbers', prefix + '-phones', '', {type:'textarea', attrs:'placeholder="One Per Line"'})}
-        ${field('Email Addresses', prefix + '-emails', '', {type:'textarea', attrs:'placeholder="One Per Line"'})}
+        ${field('Role / Job Title (Optional)', prefix + '-role', '', {attrs:'maxlength="160" placeholder="Account Manager"'})}
+        ${field('Telephone Numbers (Optional)', prefix + '-phones', '', {type:'textarea', attrs:'placeholder="One Per Line"'})}
+        ${field('Email Addresses (Optional)', prefix + '-emails', '', {type:'textarea', attrs:'placeholder="One Per Line"'})}
         <div class="staff-span-two">${select('Contact Scope', prefix + '-scope', [['main', 'Main Office'], ['company', 'Company-wide']], 'main')}</div></div></div>`;
   }
   function supplierForm({catalogue, trigger, onCreated} = {}) {
@@ -628,16 +699,16 @@
     const categories = checkList('categoryIds', catalogue.filter(item => !item.archived || selected.includes(item.id)), selected);
     const company = `<div class="staff-fields">
       ${field('Supplier Name *', 'name', existing?.name, {attrs: required + ' placeholder="Example Supplier Ltd" autocomplete="off"'})}
-      ${field('Website', 'website', existing?.website, {type: 'url', attrs: 'maxlength="2048" placeholder="https://www.example.com"'})}
-      ${field('Supplier Description', 'description', existing?.description, {type: 'textarea', attrs: 'maxlength="4000" placeholder="What does this supplier provide?"', wide: true})}</div>`;
+      ${field('Website (Optional)', 'website', existing?.website, {type: 'url', attrs: 'maxlength="2048" placeholder="https://www.example.com"'})}
+      ${field('Description (Optional)', 'description', existing?.description, {type: 'textarea', attrs: 'maxlength="4000" placeholder="What does this supplier provide?"', wide: true})}</div>`;
     const location = existing?.locations.find(item => item.main);
     const content = company +
-      formSection('Main Office Address', existing ? 'Changes here also update the Main Office Location.' : 'This address creates the first Location, named Main Office by default.',
+      formSection('Main Office Address (Optional)', existing ? 'Changes here also update the Main Office Location.' : 'The first location is named Main Office by default.',
         `<div class="staff-fields">${addressFields(location, !existing)}</div>`) +
-      formSection('Supplier Categories', 'Select any categories that apply to this company.', categories) +
-      (existing ? '' : formSection('Contacts', 'Enter any contacts you already have.',
-        `<div id="supplier-contact-entries" class="stock-card-stack">${contactEntry(1)}</div>`, button('Add Another Contact', 'add-entry')));
-    dialog(existing ? 'Edit Supplier' : 'Add Supplier', existing ? existing.name : 'Capture Company Details, Categories And Contacts', content, {
+      formSection('Supplier Categories (Optional)', 'Select any categories that apply to this company.', categories) +
+      (existing ? '' : formSection('Contacts (Optional)', '',
+        '<div id="supplier-contact-entries" class="stock-card-stack"></div>', button('Add Contact', 'add-entry')));
+    dialog(existing ? 'Edit Supplier Details' : 'Add Supplier', existing ? existing.name : '', content, {
       submit: existing ? 'Save Supplier' : 'Add Supplier', trigger,
       build(form) {
         const data = new FormData(form);
@@ -748,7 +819,7 @@
         <div class="staff-fields">${info('Issue Title', safe(issue.title))}${info('Issue Status', issueStatusBadge(issue.status))}
         ${info('Issue Category', issueCategoryLabel(issue.categoryId, company.issueCategories))}
         ${info('Associated Contacts', linked || '—')}</div>
-        ${card('Main Description', `<p class="supplier-note-text">${safe(issue.description)}</p>`)}
+        ${card('Description', `<p class="supplier-note-text">${safe(issue.description)}</p>`)}
         ${card('Chronological Updates', `<div class="stock-card-stack">${issueUpdates(issue)}</div>`)}`, {restore});
       return;
     }
@@ -763,7 +834,7 @@
     dialog(issue ? 'Supplier Issue Details' : 'Add Supplier Issue', company.name, attribution +
       `<div class="staff-fields" data-issue-fields>${field('Issue Title *', 'issue-title', issue?.title, {attrs: required, wide: true})}
       ${status}${category}
-      ${field('Main Description *', 'issue-description', issue?.description, {type: 'textarea', attrs: issueText + ' required', wide: true})}</div>` +
+      ${field('Description *', 'issue-description', issue?.description, {type: 'textarea', attrs: issueText + ' required', wide: true})}</div>` +
       formSection('Associated Contacts', 'Choose contacts who are dealing with this Issue.',
         contacts.length ? checkList('issue-contacts', contacts, issue?.contactIds || []) : '<p class="sub">No Contacts Available.</p>') +
       (issue ? formSection('Chronological Updates', '', `<div class="stock-card-stack">${issueUpdates(issue)}</div>
@@ -830,14 +901,14 @@
       feedback.textContent = '';
       config.notify('Issue Category added.');
     } catch (failure) {
-      feedback.textContent = failure.message;
-      entry.focus();
+      showSupplierFormFeedback(form,failure.message,/permission|unavailable|changed/i.test(failure.message)?null:entry);
     } finally {
       pending = false;
       delete form.dataset.saving;
     }
   }
   function toggleInlineCategory(form, visible) {
+    form.clearSupplierFeedback?.();
     form.querySelector('[data-inline-issue-category]').hidden = !visible;
     const entry = form.querySelector('#supplier-new-issue-category');
     entry.value = '';
@@ -1032,6 +1103,7 @@
             break;
           }
           case 'remove-entry': {
+            target.closest('form').clearSupplierFeedback?.();
             target.closest('[data-supplier-contact-entry]').remove();
             [...document.getElementById('supplier-contact-entries').children].forEach((entry, index) => {
               entry.querySelector('h3').textContent = 'Contact ' + (index + 1);
@@ -1047,6 +1119,20 @@
         }
     }
   });
+  document.addEventListener('invalid',event=>{
+    const form=event.target.form;
+    if(!form?.matches('[data-supplier-form]'))return;
+    event.preventDefault();
+    if(form.dataset.supplierValidationPending)return;
+    form.dataset.supplierValidationPending='true';
+    queueMicrotask(()=>{
+      delete form.dataset.supplierValidationPending;
+      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
+      if(!field)return;
+      const label=field.labels?.[0]?.textContent.replace('*','').trim()||'This field';
+      showSupplierFormFeedback(form,label+': '+field.validationMessage,field);
+    });
+  },true);
   document.addEventListener('submit', event => {
     const form = event.target;
     if (!form.matches('form[data-supplier-form]')) return;
@@ -1054,7 +1140,7 @@
     if (pending || !submitDialog) return;
     const {build, success, path, equipmentSection} = submitDialog;
     if (equipmentSection ? !config.canAssignEquipmentSupplier(equipmentSection) : !editable()) return;
-    const feedback = form.querySelector('[data-supplier-feedback]');
+    form.clearSupplierFeedback?.();
     const submit = form.querySelector('button[type="submit"]');
     pending = submit.disabled = true;
     form.dataset.saving = 'true';
@@ -1066,7 +1152,7 @@
         success(data);
         config.notify('Supplier changes saved.');
       } catch (failure) {
-        feedback.textContent = failure.message;
+        showSupplierFormFeedback(form,failure.message);
       } finally {
         delete form.dataset.saving;
         pending = submit.disabled = false;

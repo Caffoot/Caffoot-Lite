@@ -1,5 +1,13 @@
 # Inventory Behaviour And v1.3.3 Migration
 
+## Network Organisation Compatibility — v2.3.2
+
+[Schema 33](Database.md#network-organisation-and-gateway-compatibility--v232) adds initially empty Network Groups independently of existing CIDR parents. No records are automatically adopted. New gateway states distinguish a configured address, confirmed absence and incomplete documentation. Older valid addresses and permitted VPN blanks are interpreted without migration rewrites. Existing Device links, allocations, VLAN domains and historical events remain intact.
+
+The supported one-way v1.3.3 import does not accept `networkGroups`, `networkGroupId` or `gatewayState` fields, and does not promise a new JSON export/import format. Its full replacement review discloses existing groups that will be removed. Server-held group snapshots are checked again inside the final transaction; changed or unreviewed groups reject the replacement. Explicitly confirmed replacement clears those reviewed groups and memberships with the replaced subnets, retaining historical events and adding group-removal events. Existing protected Device and DHCP restrictions still apply. Use a complete stopped-volume backup with its matching image for schema-33 recovery; do not run an older schema-32 image against the upgraded database.
+
+General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+
 ## In Simple Terms
 
 The shared application stores Devices, IPAM, Racks, their relationships and Change History in SQLite. Its one-way migration accepts a fresh inventory backup exported by published **Caffoot Lite v1.3.3**. This import replaces the inventory collections after an explicit server-owned review; it is separate from a full persistent-volume restore.
@@ -66,3 +74,7 @@ See [Import backend tests](../../tests/import-and-recovery/test_import_and_recov
 ## Related Reading
 
 [Database](Database.md) · [Frontend and API](Frontend-and-Backend.md) · [v2.2 import and upgrade guide](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)
+
+## Preserve Schema 36 Active And Historical Records
+
+Schema 36 adds separately stored active networking, virtual drive, network-service and honeypot details. Historical values with matching names stay where they were recorded; migration and v1.3.3 import do not promote them into active fields. A legacy JSON file is not a full schema 36 backup. Keep a complete stopped-volume backup with its exact image. On isolated restoration, compare representative active and historical details, verify relationships and confirm that the same details remain readable after restarting and recreating the container.

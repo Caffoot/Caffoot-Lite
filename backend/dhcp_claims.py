@@ -9,6 +9,8 @@ import time
 from .ipam_validation import _ip_number
 from .subnet_validation import dhcp_pool_bounds
 from .permissions import can_access
+from .batch1_storage import active_records, write_batch1
+from .network_interfaces import address_summary, derive_primary, owning_addresses
 
 RESERVATION = 'DHCP Reservation'
 STATIC_CONFIRMATION = 'staticInDhcpPoolConfirmed'
@@ -30,18 +32,24 @@ def expected_status(device):
 
 def validate_claims(state):
     errors = []
-    devices = {d['id']: d for d in state['devices']}
+    addressed = {}
+    active = active_records(state, 'devices')
     for device in state['devices']:
-        if 'dhcpReservation' in device and device['dhcpReservation'] is not True:
+        advanced = 'networkInterfaces' in active.get(device['id'], {})
+        if not advanced and 'dhcpReservation' in device and device['dhcpReservation'] is not True:
             errors.append('DHCP Reservation must be true or omitted')
-        if device.get('dhcpReservation'):
-            if (not device.get('primaryIp') or device.get('primaryIpMode') == 'basic' or device.get('ipReserved') or
-                    device.get('dhcpAssigned') or device.get('dhcpSubnetId')):
+        for row in owning_addresses(device, state):
+            ip = row['address']
+            addressed[(device['id'], ip)] = row
+            details = address_summary(row) if advanced else device
+            if details.get('dhcpReservation') and (
+                    row['mode'] != 'managed' or details.get('ipReserved') or
+                    details.get('dhcpAssigned') or details.get('dhcpSubnetId')):
                 errors.append('DHCP Reservation requires a managed fixed IP without contradictory address modes')
-        if device.get('primaryIp') and pool_networks(state, device['primaryIp']):
-            allocation = state['ipAllocations'].get(device['primaryIp'], {})
-            if device.get('primaryIpMode') == 'basic' or allocation.get('deviceId') != device['id']:
-                errors.append('Basic or unmatched Device addresses cannot be enclosed by a DHCP pool')
+            if pool_networks(state, ip):
+                allocation = state['ipAllocations'].get(ip, {})
+                if row['mode'] == 'basic' or allocation.get('deviceId') != device['id']:
+                    errors.append('Basic or unmatched Device addresses cannot be enclosed by a DHCP pool')
     for ip, allocation in state['ipAllocations'].items():
         if not isinstance(allocation, dict):
             continue
@@ -54,9 +62,9 @@ def validate_claims(state):
             if confirmed and (allocation[STATIC_CONFIRMATION] is not True or allocation.get('status') != 'Assigned'):
                 errors.append('Static confirmation requires an in-pool Static Address: ' + ip)
             linked = allocation.get('deviceId')
-            if linked and (linked not in devices or devices[linked].get('primaryIp') != ip or
-                           devices[linked].get('primaryIpMode') == 'basic' or
-                           expected_status(devices[linked]) != allocation.get('status')):
+            row = addressed.get((linked, ip))
+            if linked and (not row or row['mode'] != 'managed' or
+                           expected_status(address_summary(row)) != allocation.get('status')):
                 errors.append('Fixed-address ownership is inconsistent: ' + ip)
         if pools and not (fixed or confirmed) and (allocation.get('deviceId') or allocation.get('reservedForDeviceId') or
                 allocation.get('status') not in (None, '', 'Available')):
@@ -67,10 +75,14 @@ def validate_claims(state):
 def reviewed_pool_rows(connection, account_id, state, previous, proposed):
     """Deduplicate Device+allocation; never disclose hidden Device identities."""
     rows = []
-    ips = set(state['ipAllocations']) | {d.get('primaryIp') for d in state['devices'] if d.get('primaryIp')}
+    addresses = [(d, address) for d in state['devices'] for address in owning_addresses(d, state)
+                 if address['family'] == 4]
+    ips = set(state['ipAllocations']) | {address['address'] for _, address in addresses}
     for ip in sorted(ips, key=lambda value: (_ip_number(value) or 0, value)):
         allocation = state['ipAllocations'].get(ip)
-        owners = [d for d in state['devices'] if _ip_number(d.get('primaryIp')) == _ip_number(ip)]
+        if _ip_number(ip) is None:
+            continue
+        owners = [(d, row) for d, row in addresses if _ip_number(row['address']) == _ip_number(ip)]
         aliases = [key for key in state['ipAllocations'] if key != ip and _ip_number(key) == _ip_number(ip)]
         old = bool(previous and in_pool(previous, ip))
         new = bool(proposed and in_pool(proposed, ip))
@@ -81,9 +93,9 @@ def reviewed_pool_rows(connection, account_id, state, previous, proposed):
         if owners or allocation and (allocation.get('deviceId') or allocation.get('reservedForDeviceId')):
             if not can_access(connection, account_id, 'Devices'):
                 raise PermissionError('This pool affects Device relationships unavailable with your current access. No changes were made.')
-        owner = owners[0] if len(owners) == 1 else None
+        owner = owners[0][0] if len(owners) == 1 else None
         linked = allocation.get('deviceId') if allocation else None
-        blocked = bool(aliases or len(owners) > 1 or any(d.get('primaryIpMode') == 'basic' for d in owners) or
+        blocked = bool(aliases or len(owners) > 1 or any(row['mode'] == 'basic' for _, row in owners) or
                        owner and (not allocation or linked != owner['id']) or linked and (not owner or linked != owner['id']) or
                        allocation and allocation.get('reservedForDeviceId') and not any(d['id'] == allocation['reservedForDeviceId'] for d in state['devices']))
         if allocation and allocation.get('status') not in ('Available', 'Assigned', 'Reserved', RESERVATION):
@@ -91,11 +103,15 @@ def reviewed_pool_rows(connection, account_id, state, previous, proposed):
         if owner and allocation and allocation.get('reservedForDeviceId') not in (None, '', owner['id']):
             blocked = True
         snapshots = []
-        for d in owners:
+        for d, address in owners:
             revision = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (d['id'],)).fetchone()
-            snapshots.append(dict(id=d['id'], revision=revision[0], name=d.get('name'), primaryIp=d.get('primaryIp'),
-                                  primaryIpMode=d.get('primaryIpMode'), ipReserved=d.get('ipReserved'),
-                                  dhcpReservation=d.get('dhcpReservation'), dhcpAssigned=d.get('dhcpAssigned'), dhcpSubnetId=d.get('dhcpSubnetId')))
+            details = address_summary(address) if 'id' in address else d
+            snapshot = dict(id=d['id'], revision=revision[0], name=d.get('name'))
+            snapshot.update({key: details.get(key) for key in (
+                'primaryIp', 'primaryIpMode', 'ipReserved', 'dhcpReservation', 'dhcpAssigned', 'dhcpSubnetId')})
+            if 'id' in address:
+                snapshot['addressId'] = address['id']
+            snapshots.append(snapshot)
         rows.append(dict(ip=ip, allocation=copy.deepcopy(allocation), devices=snapshots, blocked=blocked,
                          entering=new, status=(allocation or {}).get('status') or 'Available',
                          owner=owner.get('name') if owner else (allocation or {}).get('hostname') or '',
@@ -150,12 +166,27 @@ def apply_pool_review(connection, account_id, state, previous, proposed, review)
                 raise ValueError('An affected Device has an active edit reservation. Close it and review again.')
             device = next(d for d in state['devices'] if d['id'] == snapshot['id'])
             old_device = dict(device)
-            device.pop('dhcpReservation', None)
-            device['ipReserved'] = status == 'Reserved'
-            if status == RESERVATION:
-                device['dhcpReservation'] = True
-            if device != old_device:
-                updates.append((old_device, device))
+            active = active_records(state, 'devices').get(device['id'])
+            updated = None
+            if 'addressId' in snapshot:
+                updated = copy.deepcopy(active)
+                address = next(row for interface in updated['networkInterfaces'] for row in interface['addresses']
+                               if row['id'] == snapshot['addressId'])
+                address.pop('reservation', None)
+                if status in ('Reserved', RESERVATION):
+                    address['reservation'] = 'reserved' if status == 'Reserved' else 'dhcp'
+                summary = derive_primary(device, updated)
+                device.clear()
+                device.update(summary)
+                active_records(state, 'devices')[device['id']] = updated
+            else:
+                device.pop('dhcpReservation', None)
+                if status == 'Reserved' or 'ipReserved' in device:
+                    device['ipReserved'] = status == 'Reserved'
+                if status == RESERVATION:
+                    device['dhcpReservation'] = True
+            if device != old_device or updated is not None and updated != active:
+                updates.append((old_device, dict(device), updated))
         changes.append((ip, before, dict(allocation)))
     return updates, changes
 
@@ -189,10 +220,13 @@ def persist_pool_claims(connection, account_id, updates, changes):
     from .audit_events import attribute_event, safe_device_differences, safe_inventory_differences, audit_subject
     from datetime import datetime, timezone
     events = []
-    for before, device in updates:
+    for before, device, active in updates:
         connection.execute('UPDATE inventory_devices SET record_json=?,revision=revision+1 WHERE id=?',
                            (json.dumps(device,ensure_ascii=False,allow_nan=False),device['id']))
-        events.append(dict(action='Updated',kind='Device',label=device['name'][:100],fields=['dhcpReservation','ipReserved'],
+        if active is not None:
+            write_batch1(connection, 'devices', device['id'], active)
+        events.append(dict(action='Updated',kind='Device',label=device['name'][:100],
+                           fields=['Network Interfaces'] if active is not None else ['dhcpReservation','ipReserved'],
                            **audit_subject('Device',device['id'],device['name']),**safe_device_differences(before,device)))
     for ip, before, allocation in changes:
         connection.execute('INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?) ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json',

@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 const deviceById = (inventory, id) => inventory.devices.find(device => device.id === id);
 const accessoryById = (inventory, id) => inventory.rackAccessories.find(accessory => accessory.id === id);
@@ -99,7 +100,7 @@ async function checkNativeControls(session) {
   await page.locator('#dev-rack-u').selectOption('');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#dev-rack-u')?.getAttribute('aria-invalid') === 'true');
-  const feedback = page.locator('[data-device-editor-feedback]');
+  const feedback = page.locator('#device-editor-field-error');
   assert.match(await feedback.innerText(), /Start U/i);
   assert.ok(await feedback.isVisible());
   // Error feedback moves focus on the next animation frame.
@@ -121,7 +122,7 @@ async function checkNativeControls(session) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(({theme, message}) => {
       caffootSetTheme(theme);
-      showDeviceEditorFeedback(message, 'dev-rack-u');
+      showNotification(message, 'error');
     }, {theme, message});
     await page.waitForFunction(() => {
       const toast = document.getElementById('toast'), bounds = toast.getBoundingClientRect();
@@ -164,12 +165,14 @@ async function checkOverview(page) {
     await page.setViewportSize({width, height: 900});
     await page.evaluate(theme => caffootSetTheme(theme), theme);
     for (const [tab, headings] of [
-      ['capacity', ['Combined face utilisation', 'Front vs rear occupancy', 'Largest contiguous free space']],
-      ['equipment', ['Mounted equipment by type', 'Devices and accessories by rack']],
-      ['locations', ['Racks by location', 'Mounted devices by location']]
+      ['capacity', ['Combined Face Utilisation', 'Front And Rear Occupancy', 'Largest Contiguous Free Space']],
+      ['equipment', ['Mounted Equipment By Type', 'Devices And Accessories By Rack', 'How To Read These Charts']],
+      ['locations', ['Racks By Location', 'Mounted Devices By Location', 'How To Read Location Charts']]
     ]) {
       await selectOverview(page, tab);
       assert.deepEqual(await page.locator('#rack-overview-stats strong').allTextContents(), ['2', '24U', '1', '2']);
+      assert.deepEqual((await page.locator('#rack-overview-stats .metric-name').allTextContents()).map(label => label.trim()),
+        ['Total Racks', 'Physical Rack Capacity', 'Mounted Devices', 'Rack Accessories']);
       const insights = page.locator('#rack-overview-insights');
       for (const heading of headings) assert.ok(await insights.getByRole('heading', {name: heading, exact: true}).isVisible());
       // Compare the displayed figures with the known inventory, not with a second calculation.
@@ -178,15 +181,15 @@ async function checkOverview(page) {
           .map(value => [value.previousElementSibling?.textContent, value.textContent])])));
       if (tab === 'capacity') {
         assert.ok(await insights.getByRole('img', {name: '3 of 48 rack units occupied', exact: true}).isVisible());
-        assert.deepEqual(charts['Front vs rear occupancy'], [['Front occupied', '2U'], ['Rear occupied', '1U']]);
-        assert.deepEqual(charts['Largest contiguous free space'], [['Second Rack', '12U'], ['Network Rack', '10U']]);
+        assert.deepEqual(charts['Front And Rear Occupancy'], [['Front Occupied', '2U'], ['Rear Occupied', '1U']]);
+        assert.deepEqual(charts['Largest Contiguous Free Space'], [['Second Rack', '12U'], ['Network Rack', '10U']]);
       } else if (tab === 'equipment') {
-        assert.deepEqual(charts['Mounted equipment by type'], [['Switch', '1']]);
-        assert.deepEqual(charts['Devices and accessories by rack'],
+        assert.deepEqual(charts['Mounted Equipment By Type'], [['Switch', '1']]);
+        assert.deepEqual(charts['Devices And Accessories By Rack'],
           [['Devices', '1'], ['Accessories', '1'], ['Devices', '0'], ['Accessories', '1']]);
       } else {
-        assert.deepEqual(charts['Racks by location'], [['Rack Room', '1'], ['Second Rack Room', '1']]);
-        assert.deepEqual(charts['Mounted devices by location'], [['Rack Room', '1'], ['Second Rack Room', '0']]);
+        assert.deepEqual(charts['Racks By Location'], [['Rack Room', '1'], ['Second Rack Room', '1']]);
+        assert.deepEqual(charts['Mounted Devices By Location'], [['Rack Room', '1'], ['Second Rack Room', '0']]);
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
@@ -201,8 +204,42 @@ async function checkOverview(page) {
 }
 
 async function checkRackEditor(page) {
+  // Use the approved Compact Rack reference for the ordinary editor and its
+  // expanded and locked-dimension states. The measurements do not save records.
+  const rackFixture = (heading, expanded = false) => ({
+    root: '#modal-content > .rack-modal[role="dialog"]',
+    required: 'form[data-form-action="rack"]',
+    role: 'IT rack editor',
+    source: 'interface/screens/racks.html:228-255; interface/styles/racks.css:265',
+    cap: 580,
+    gutter: 10,
+    rules: width => ({
+      '.rack-modal-top h2': {count:1, text:heading, css:{fontSize:'21px'}},
+      '.rack-form-grid': {count:1, css:{rowGap:'14px', columnGap:'14px'}},
+      '.rack-form-grid > .rack-field': {css:{rowGap:'6px'}},
+      '#rack-name': {size:{height:42}},
+      // Longer location lists keep the native select as a hidden value source.
+      // Require exactly one visible representation, with the same approved size.
+      '#rack-location, #rack-location[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger': {count:1,size:{height:42}},
+      '#rack-type': {size:{height:42}},
+      '#rack-height': {size:{height:42}},
+      '#rack-width': {size:{height:42}},
+      '#rack-depth': {size:{height:42}},
+      '#rack-new-location': expanded ? {size:{height:42}} : {count:0},
+      '#rack-height-custom': expanded ? {size:{height:42}} : {count:0},
+      '.rack-form-actions [type="submit"]': {count:1,text:'Save Rack',...(width<=700 ? {min:{height:44}} : {})},
+      '.rack-form-actions [data-action="cancel-rack-from-device"]': {count:1,text:'Cancel',...(width<=700 ? {min:{height:44}} : {})}
+    })
+  });
+  const layout = layoutSuite({
+    'rack-add':rackFixture('Add Network Rack'),
+    'rack-add-expanded':rackFixture('Add Network Rack',true),
+    'rack-edit':rackFixture('Edit Network Rack')
+  });
   await page.evaluate(() => openRackModal());
   const form = 'form[data-form-action="rack"]';
+  await page.locator(form).waitFor();
+  await layout.measure(page,'rack-add');
   assert.equal(await page.locator('#rack-width').inputValue(), '600');
   assert.equal(await page.locator('#rack-depth').inputValue(), '600');
   await page.locator('#rack-name').fill('Test Rack <&>');
@@ -212,6 +249,7 @@ async function checkRackEditor(page) {
   await page.locator('#rack-height').selectOption('custom');
   await page.locator('#rack-height-custom').fill('12');
   await page.locator('#rack-depth').fill('800');
+  await layout.measure(page,'rack-add-expanded');
   await submit(page, form);
   const created = await persisted(page, inventory => inventory.racks.some(rack => rack.name === 'Test Rack <&>'), 'Rack creation');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -221,6 +259,8 @@ async function checkRackEditor(page) {
   assert.equal(rack.location, 'Test Room');
   assert.ok(created.settings.deviceLocations.includes('Test Room'));
   await page.evaluate(id => openRackModal(id), rack.id);
+  await page.locator(form).waitFor();
+  await layout.measure(page,'rack-edit');
   for (const field of ['#rack-height', '#rack-width', '#rack-depth', '#rack-type'])
     assert.ok(await page.locator(field).isDisabled());
   assert.equal(await page.locator('#rack-location').inputValue(), 'Test Room');
@@ -230,6 +270,7 @@ async function checkRackEditor(page) {
   const updated=await persisted(page, inventory => inventory.racks.some(item => item.id === rack.id && item.location === 'Updated Room'), 'Rack edit');
   assert.ok(updated.settings.deviceLocations.includes('Updated Room'));
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  layout.finish();
   return rack.id;
 }
 
@@ -314,9 +355,10 @@ async function checkPlacement(session, rackId) {
   assert.equal(await page.locator(`${accessoryForm} [name="startU"]`).inputValue(), '');
   assert.match(await page.locator('#rack-position-hint').innerText(), /Choose another Start U/);
   await submit(page, accessoryForm);
-  await page.waitForFunction(() => document.getElementById('toast-message').textContent ===
-    'The selected U position is unavailable. Choose another Start U before saving.' &&
-    document.getElementById('toast').dataset.notificationType === 'error');
+  assert.equal(await page.locator('#rack-field-error').innerText(),
+    'The selected U position is unavailable. Choose another Start U before saving.');
+  assert.equal(await page.locator('#rack-position-hint').isHidden(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.name),'startU');
   assert.ok(await page.locator(accessoryForm).isVisible());
   assert.deepEqual(savedRecords(await state(page)), beforeShelf);
   await page.locator(`${accessoryForm} [name="startU"]`).selectOption('3');
@@ -392,7 +434,7 @@ async function checkPlacement(session, rackId) {
   await page.locator('#rack-height').selectOption('custom');
   await page.locator('#rack-height-custom').fill('4');
   await submit(page, 'form[data-form-action="rack"]');
-  await page.waitForFunction(() => /cannot be reduced/.test(document.getElementById('toast-message').textContent));
+  assert.match(await page.locator('#rack-field-error').innerText(), /cannot be reduced/);
   assert.equal((await state(page)).racks.find(rack => rack.id === rackId).heightU, 12);
   await page.locator('#rack-height-custom').fill('14');
   await submit(page, 'form[data-form-action="rack"]');
@@ -516,6 +558,43 @@ async function checkVerticalPduDrag(session) {
   console.log('#573 vertical PDU drag: occupied rail rejection, persisted opposite-side move, exact preview range, failed-save rollback, unchanged accessory count and central capacity passed.');
 }
 
+async function checkWrappedRackTabs(page){
+  const strip=page.getByRole('tablist',{name:'Selected rack sections'});
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const geometry=await strip.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        const tabs=[...el.querySelectorAll('[role="tab"]')].map(tab=>{
+          const b=tab.getBoundingClientRect();
+          return {label:tab.textContent.trim(),width:b.width,height:b.height,top:b.top,fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
+        });
+        return {tabs,stripWidth:bounds.width,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,overflow:el.scrollWidth-el.clientWidth};
+      });
+      assert.equal(geometry.tabs.length,3);
+      assert.ok(geometry.tabs.every(tab=>tab.fits)&&geometry.overflow<=1,JSON.stringify({width,theme,geometry}));
+      assert.equal(geometry.rows,width===1440?1:2,JSON.stringify({width,theme,geometry}));
+      assert.deepEqual(geometry.tabs.map(tab=>tab.label),['Rack View','Equipment','Rack Settings']);
+      if(width!==1440){
+        assert.equal(geometry.tabs[0].top,geometry.tabs[1].top,JSON.stringify({width,theme,geometry}));
+        assert.ok(geometry.tabs[2].top>geometry.tabs[1].top,JSON.stringify({width,theme,geometry}));
+      }
+      if(width!==1440)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify(geometry));
+      if(width===390){
+        const tabs=strip.getByRole('tab');
+        await tabs.first().focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await tabs.nth(1).evaluate(el=>el===document.activeElement));
+        await page.keyboard.press('Tab');
+        assert.ok(await tabs.nth(2).evaluate(el=>el===document.activeElement));
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 async function checkRackNavigation(page, rackId) {
   const before = savedRecords(await state(page));
   await page.locator('[data-action="select-rack-section"][data-section-tab="accessories"]').click();
@@ -526,6 +605,7 @@ async function checkRackNavigation(page, rackId) {
   // The hidden rack elevation also contains this name; check the Equipment tab.
   const panel = page.locator('section[aria-label="Mounted equipment"]');
   await panel.getByRole('cell', {name: 'Test Patch Panel', exact: true}).waitFor({state: 'visible'});
+  await checkWrappedRackTabs(page);
   await page.locator('[data-action="select-rack-tab"][data-tab="settings"]').click();
   await page.waitForFunction(() => activeRackTab === 'settings');
   await page.locator('[data-action="select-rack-tab"][data-tab="view"]').click();
@@ -698,6 +778,7 @@ async function checkShelfEditor(page) {
   assert.equal(await page.locator('#dev-mount-type option').filter({hasText: /^On A Shelf$/}).count(), 1);
   await page.locator('#dev-name').fill('Unsaved printer name');
   const reservations = (await state(page)).deviceEditors;
+  await page.setViewportSize({width:390,height:844});
   await page.locator('[data-action="create-rack-shelf-from-device"]').click();
   await page.locator('#rack-accessory-form').waitFor();
   await page.locator('#rack-accessory-form [name="name"]').fill('Unsaved Shelf');
@@ -716,6 +797,7 @@ async function checkShelfEditor(page) {
   assert.equal(accessoryById(await state(page), selected).name, 'Replacement Shelf');
   assert.deepEqual((await state(page)).deviceEditors, reservations);
   await closeEditor(page);
+  await page.setViewportSize({width:1440,height:950});
   const before = savedRecords(await state(page));
   await page.evaluate(() => requestRackAccessoryDeletion('shelf-a'));
   await page.locator('#rack-shelf-removal-form').waitFor();
@@ -843,7 +925,80 @@ async function checkRemoval(page, rackId, accessories) {
   await persisted(page, inventory => !inventory.racks.some(rack => rack.id === rackId), 'Empty rack removal');
 }
 
+async function checkRecordedPortableShelf(session) {
+  const {page,context,address}=session;
+  // Use an isolated historical fixture rather than create a newly prohibited placement.
+  session.python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.type','Laptop','$.status','Active') WHERE id='shelf'")
+`, [path.join(session.tmp,'inventory.sqlite3')]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const original=deviceById(await state(page),'shelf');
+  const originalShelves=(await state(page)).rackAccessories;
+  async function open(target=page){
+    await target.evaluate(()=>{switchTab('devices');openDeviceModal('shelf');});
+    await target.locator('#device-editor-form').waitFor();
+    assert.ok(await target.locator('#device-form-mounting-options').isHidden());
+  }
+  await open();
+  const recorded=page.locator('#device-recorded-rack-shelf');
+  assert.ok(await recorded.isVisible());
+  assert.equal(await recorded.locator('#dev-shelf-rack').inputValue(),'rack');
+  assert.equal(await recorded.locator('#dev-rack-shelf').inputValue(),'shelf-a');
+  assert.ok(await recorded.locator('[data-action="create-rack-shelf-from-device"]').isHidden());
+  await recorded.locator('#dev-remove-recorded-shelf').click();
+  assert.equal(await recorded.locator('#dev-shelf-rack').inputValue(),'');
+  await closeEditor(page);
+  assert.deepEqual(deviceById(await state(page),'shelf'),original);
+  // Device editing without Racks access must not expose or change the recorded shelf.
+  const restricted=await openAccountContext(session,'editor');
+  try{
+    const other=await restricted.newPage();
+    await other.goto(address+'/inventory');
+    await other.locator('#app[aria-busy="false"]').waitFor();
+    await open(other);
+    assert.ok(await other.locator('#device-recorded-rack-shelf').isHidden());
+    await closeEditor(other);
+  }finally{await restricted.close();}
+  await post(context,address,'/api/settings/features',{feature:'racks',enabled:false,confirmDisable:true});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await open();
+  assert.ok(await recorded.isHidden());
+  await page.locator('#dev-name').fill('Historical portable shelf');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await persisted(page,inventory=>deviceById(inventory,'shelf')?.name==='Historical portable shelf','Edit portable with Racks disabled');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await post(context,address,'/api/settings/features',{feature:'racks',enabled:true});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const retained=deviceById(await state(page),'shelf');
+  for(const key of ['mountType','rackId','rackShelfAccessoryId','face','rackUStart','rackUEnd','rackUHeight','location'])
+    assert.deepEqual(retained[key],original[key],key);
+  await open();
+  await recorded.locator('#dev-shelf-rack').selectOption('rack-b');
+  await recorded.locator('#dev-rack-shelf').selectOption('shelf-b');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await persisted(page,inventory=>deviceById(inventory,'shelf')?.rackShelfAccessoryId==='shelf-b','Move recorded portable shelf');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await open();
+  await recorded.locator('#dev-remove-recorded-shelf').click();
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  const saved=await persisted(page,inventory=>deviceById(inventory,'shelf')?.mountType==='Not Applicable','Remove recorded portable shelf');
+  assert.equal(deviceById(saved,'shelf').rackId,'');
+  assert.equal(deviceById(saved,'shelf').rackShelfAccessoryId,'');
+  assert.equal(deviceById(saved,'shelf').status,'Active');
+  assert.deepEqual(saved.rackAccessories,originalShelves);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await open();
+  assert.equal(await recorded.count(),0);
+  await closeEditor(page);
+}
+
 async function checkRacks(session) {
+  await checkRackFieldFeedback(session.page);
   await checkNativeControls(session);
   await checkOverview(session.page);
   const rackId = await checkRackEditor(session.page);
@@ -871,11 +1026,42 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal((await state(session.page)).racks.find(rack => rack.id === 'legacy-height').heightU, height);
 }
 
+async function checkRackFieldFeedback(page) {
+  const before = await state(page);
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{caffootSetTheme('dark');openRackModal();});
+  const form=page.locator('form[data-form-action="rack"]');
+  const error=form.locator('#rack-field-error');
+  assert.ok(await page.getByRole('heading',{name:'Add Network Rack',exact:true}).isVisible());
+  assert.equal(await form.locator('#rack-location').inputValue(),'');
+  const toast=await page.locator('#toast-message').textContent();
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal(await error.innerText(),'Enter a rack name.');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rack-name');
+  assert.equal(await form.locator('#rack-name').getAttribute('aria-describedby'),'rack-field-error');
+  assert.equal(await page.locator('#toast-message').textContent(),toast);
+  await form.locator('#rack-width').fill('601');
+  assert.equal(await error.innerText(),'Enter a rack name.');
+  await form.locator('#rack-name').fill('Fictional rack draft');
+  assert.equal(await error.count(),0);
+  await form.locator('#rack-height').selectOption('custom');
+  await form.locator('#rack-height-custom').fill('101');
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal(await error.innerText(),'Enter a whole rack height from 1 to 100 U.');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rack-height-custom');
+  assert.equal(await form.locator('#rack-name').inputValue(),'Fictional rack draft');
+  assert.deepEqual((await state(page)).racks,before.racks);
+  await closeEditor(page);
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 // Firefox and WebKit run the checks that depend on their native form controls.
 // Chromium also checks the remaining Rack interface, including print output.
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
   run(checkRacks, {profile: 'placement'})
+    .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
     .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
     .catch(error => {console.error(error); process.exitCode = 1;});

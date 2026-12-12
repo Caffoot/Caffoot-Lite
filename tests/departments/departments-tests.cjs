@@ -29,10 +29,23 @@ async function checkDepartments({page, context, address, department, other, devi
   // An unused Department still offers deletion in its management dialogue.
   await page.locator('[data-staff-action="department-edit"][data-id="' + other.id + '"]').click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
+  const departmentName=page.locator('#staff-department-name');
+  const departmentEditor=page.getByRole('dialog',{name:'Manage Department',exact:true});
+  assert.ok((await departmentEditor.boundingBox()).width<=580);
+  await departmentName.clear();
+  await page.getByRole('button',{name:'Save Department',exact:true}).click();
+  await departmentEditor.locator('#staff-field-error').waitFor();
+  assert.equal(await departmentName.getAttribute('aria-invalid'),'true');
+  assert.ok(await departmentName.evaluate(field=>field===document.activeElement));
+  await departmentName.fill(other.name);
+  assert.equal(await departmentEditor.locator('#staff-field-error').count(),0);
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 1);
   await page.keyboard.press('Escape');
   await page.locator(`[data-staff-action="department-details"][data-id="${department.id}"]`).click();
   await page.getByRole('tab', {name: 'Overview', exact: true}).waitFor();
+  assert.equal(await page.getByText('Independent Department',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Independent Section Rights',{exact:true}).count(),0);
+  await page.getByText('Joining a department does not change what a person can access.',{exact:true}).waitFor();
   await page.getByRole('tab', {name: 'Staff Members', exact: true}).click();
   assert.match(await page.locator('#department-panel-staff').innerText(), /Morgan Reed/);
   const heading = page.locator("#department-panel-staff .section-heading");

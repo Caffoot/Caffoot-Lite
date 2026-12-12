@@ -39,7 +39,33 @@ Before renaming a directory, review all Markdown links, GitHub issue and pull-re
 
 Use **Title Case** consistently for navigation, page headings, tabs, buttons, form labels, table headings and brief statuses: **Add User**, **Back To All Users**, **No Access**, **Read Only**, **MFA Enrolled**. Keep technical acronyms correctly capitalised: IPAM, MFA, VLAN, LDAP, SQLite. Use ordinary sentence case for help text, instructions, error details and paragraphs, prioritising readability and accessibility.
 
-Apply the same approved design principles, terminology and labels throughout the light and dark interfaces.
+Use the same term for the same action or record across navigation, screens, notifications and guides. Use straightforward British English. In everyday screens, describe the current task rather than a development phase, former release or internal implementation. Keep useful version information, historical records and compatibility guidance where they belong.
+
+## Application Design
+
+**Powerful when needed, simple by default.** Design for small businesses with up to 50 employees and for home labs. Put essential information and ordinary actions first. Keep optional specialist information available without making every user work through it. Use the current task and approved vocabulary in screens, feedback and guides. Remove obsolete development wording, not useful warnings, version information or historical records.
+
+Reuse existing controls and patterns. Preserve approved navigation, tabs, destinations, workflows and behaviour. Apply shared conventions within the agreed design; they do not authorise a redesign, a change in meaning, or a blanket resize. Agree exceptions and further changes with Steve. Preserve permissions, privacy, security, data integrity and recovery safeguards, including validation and confirmations that prevent genuine harm.
+
+### Form Layout And Responsive Behaviour
+
+Use these shared desktop editor widths. They are **maximums in CSS pixels**, not fixed widths or new breakpoints:
+
+| Width | Maximum | When to use it |
+| --- | ---: | --- |
+| Large | 1320px | Complex editors with related groups or tabs, such as the approved Add/Edit Device shell. |
+| Standard | 1030px | Ordinary record editors, such as Supplier details or the main Service Desk ticket editor. |
+| Compact | 580px | Short forms, such as Rack creation or the Add/Manage Department editor. |
+
+Brief confirmations may be narrower. In-page forms and cards keep widths appropriate to their workspace, rather than inheriting modal caps. Preserve existing approved widths, responsive gutters, control sizing and narrower/mobile behaviour until any change is agreed. Keep a tabbed editor's shell stable where approved. Group related fields in reading and keyboard order; use space horizontally only when labels and controls fit, then reduce columns as needed. Do not squeeze long content, hide actions behind horizontal scrolling or disturb surrounding cards.
+
+Use consistent headings, label alignment, control heights and spacing, required/optional wording and Save/Cancel placement. Keep conditional fields near the choice that controls them. Use accurate labels for what an action actually saves or closes; avoid redundant headings and messages. Preserve readable contrast and visible focus in Light and Dark Mode, keyboard operation, logical tab order and sensible focus return. Check representative desktop and smaller viewports, the relevant roles and complete journeys, including empty, populated and error states. Reuse the [existing verification guidance](Testing-and-Maintenance.md#rendered-accessibility-checks).
+
+### Validation And Feedback
+
+- Show **one persistent, actionable error** beside each invalid field or related control group. Explain how to correct it in plain English. Associate the message with its control for assistive technology and do not rely on colour alone. On failed submission, select the existing tab and reveal authorised conditional fields if needed, then focus the first invalid visible control, including its interactive control where a select is enhanced.
+- Preserve authorised non-sensitive draft values. Keep the error until its own cause is corrected or revalidated; do not clear it on unrelated input. Keep existing secret-handling, retention, redaction, and authentication/recovery disclosure rules. Do not retain, echo or log passwords, codes or other secrets just to preserve a draft or clarify an error.
+- Do not duplicate field or group errors in a toast, footer or summary. A short overview may point users to multiple invalid fields without repeating their text. Use **one clear form-level message** for a genuine record-wide failure, such as an unsuccessful save; give an appropriate next step without disclosing restricted information. Preserve meaningful success feedback, backend validation and necessary security or destructive-action confirmations.
 
 ## Refactoring And Compatibility
 
@@ -82,6 +108,14 @@ Apply the public-facing comment standard above to source comments and docstrings
 Use semantic component and state names and existing shared classes and theme tokens. Keep specialist layout rules in their owning stylesheet. Preserve readable labels, ordinary and selected controls, hover and keyboard focus in Light and Dark Mode. Do not rely on colour alone or override the approved IPAM and rack palettes as a side effect of a shared rule. See [Rendered Accessibility Checks](Testing-and-Maintenance.md#rendered-accessibility-checks) for measurement and evidence.
 
 ## Acceptance And Review
+
+Use one proportionate development process. Coordinate application and documentation work on the authorised version-named release branch wherever practical. Agree who owns overlapping files before making changes. Use the existing release PR and issue; do not create duplicate plans, branches or PRs.
+
+1. **Review & Agree.** Review the existing behaviour, affected source, data, permissions, documentation and tests. Reuse the approved specification and record only new findings, dependencies, blockers and the proposed scope. Obtain Steve's explicit implementation approval before starting. Return for approval if scope, behaviour or safeguards would change.
+2. **Develop & Test.** Develop in small, coherent blocks on the authorised development branch. Update affected documentation and run proportionate checks, reusing valid evidence. **As soon as each coherent change or work block is completed, commit it AND push it to GitHub before starting the next block.** This is mandatory for all Codex tasks and applies to those developing on the authorised branch. Do not wait for the full task, final CI, handover or allowance exhaustion. A local commit alone is not a checkpoint. If a push fails, stop and report it; do not continue on an unpushed checkpoint or bypass branch protection. Do not push directly to main, include unrelated files or commit secrets.
+3. **Review & Accept.** Use one coordinated technical review, applicable verification and Steve's acceptance of the exact revision. Update the existing issue or PR with the result and remaining limitations. This process does not replace mandatory documentation, security, release, native/private, recovery or other existing checks and approval gates. Merging, publication and deployment still require separate approval.
+
+For each checkpoint, record the exact remote commit SHA, completed scope, actual test results (including pending, failed, skipped or not run), outstanding work, blockers and next step in the existing issue or PR. Before handover or approaching an allowance limit, save recoverable progress on the authorised branch and clearly identify incomplete work. Never claim that an unfinished or unverified check passed. Preserve secret scanning, permissions and branch protections throughout.
 
 Contributions that do not meet these standards **must not be merged** until corrected, or a strictly necessary compatibility exception is explicitly documented and approved. Apply a proportionate combination of automated checks and human review; automated naming patterns alone cannot judge descriptive quality.
 

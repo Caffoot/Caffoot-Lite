@@ -72,3 +72,52 @@ def save_feature_setting(connection, account_id, session_token, payload):
     except BaseException:
         connection.rollback()
         raise
+
+
+def validate_onboarding_state(connection):
+    """Require the one durable organisation state rather than guessing freshness."""
+    if connection.execute('SELECT id,complete FROM organisation_onboarding').fetchall() not in (
+            [(1, 0)], [(1, 1)]):
+        raise RuntimeError('Invalid organisation onboarding state')
+
+
+def read_onboarding_settings(connection, account_id):
+    """Expose the first-run state only to an active MFA-enrolled administrator."""
+    features = read_feature_settings(connection, account_id)
+    validate_onboarding_state(connection)
+    return {'complete': bool(connection.execute(
+        'SELECT complete FROM organisation_onboarding WHERE id=1').fetchone()[0]), 'features': features}
+
+
+def save_onboarding_settings(connection, account_id, session_token, payload):
+    """Save all six choices, audit and completion once under the same writer lock."""
+    connection.execute('BEGIN IMMEDIATE')
+    try:
+        if session_account(connection, session_token) != account_id:
+            raise PermissionError('Verified administrator session required')
+        current = read_onboarding_settings(connection, account_id)
+        if (not isinstance(payload, dict) or set(payload) != {'expectedFeatures', 'features'}
+                or any(not isinstance(payload[key], dict) or set(payload[key]) != set(FEATURES)
+                       or any(type(value) is not bool for value in payload[key].values())
+                       for key in ('expectedFeatures', 'features'))):
+            raise ValueError('Send all six expected and proposed feature choices as booleans')
+        if current['complete'] or payload['expectedFeatures'] != current['features']:
+            raise FileExistsError('Feature choices have changed or onboarding is complete. Reload the saved choices.')
+        labels = dict(zip(FEATURES, ('Devices', 'IPAM', 'Racks', 'Suppliers', 'Equipment Lifecycle', 'IT Assets')))
+        for feature in FEATURES:
+            enabled = payload['features'][feature]
+            if enabled != current['features'][feature]:
+                connection.execute('UPDATE organisation_features SET enabled=? WHERE feature=?', (int(enabled), feature))
+                record_actor_event(connection, account_id, kind='Settings', action='Updated', label=feature,
+                    reason='Optional feature setting changed', subject=('Settings', 'feature:' + feature, labels[feature]),
+                    fields=['Enabled'], before={'enabled': current['features'][feature]}, after={'enabled': enabled})
+        connection.execute('UPDATE organisation_onboarding SET complete=1 WHERE id=1')
+        record_actor_event(connection, account_id, kind='Settings', action='Updated', label='First-Run Onboarding',
+            reason='First-run feature selection completed', subject=('Settings', 'onboarding', 'First-Run Onboarding'),
+            fields=['Complete'], before={'complete': False}, after={'complete': True})
+        result = read_onboarding_settings(connection, account_id)
+        connection.commit()
+        return result
+    except BaseException:
+        connection.rollback()
+        raise

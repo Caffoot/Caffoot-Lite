@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 32
+SCHEMA_VERSION = 36
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -85,6 +85,9 @@ def initialise_database(connection: sqlite3.Connection) -> None:
     rebuild = SCHEMA_VERSION >= 29 and (not has_migrations or not connection.execute(
         'SELECT 1 FROM schema_migrations WHERE version=29'
     ).fetchone())
+    rebuild = rebuild or (SCHEMA_VERSION >= 35 and (not has_migrations or not connection.execute(
+        'SELECT 1 FROM schema_migrations WHERE version=35'
+    ).fetchone()))
     restore_foreign_keys = rebuild and connection.execute('PRAGMA foreign_keys').fetchone()[0]
     if restore_foreign_keys:
         connection.execute('PRAGMA foreign_keys=OFF')
@@ -341,6 +344,42 @@ def _initialise_database(connection):
             validate_ticket_reads(connection)
         if SCHEMA_VERSION >= 31:
             reconcile_employment_logins(connection)
+        if SCHEMA_VERSION >= 33 and 33 not in versions:
+            if connection.execute("SELECT 1 FROM inventory_settings WHERE key='networkGroups'").fetchone():
+                raise RuntimeError('Network Groups storage conflicts with an existing inventory setting. No upgrade changes were saved.')
+            connection.execute("""CREATE TABLE inventory_network_groups (
+                id TEXT PRIMARY KEY,
+                record_json TEXT NOT NULL CHECK(json_valid(record_json)),
+                ordinal INTEGER NOT NULL UNIQUE
+            )""")
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(33)")
+        if SCHEMA_VERSION >= 33:
+            connection.execute("SELECT id,record_json,ordinal FROM inventory_network_groups LIMIT 0")
+        if SCHEMA_VERSION >= 34 and 34 not in versions:
+            from backend.inventory import seed_mobile_working_location
+            seed_mobile_working_location(connection)
+            connection.execute("INSERT INTO schema_migrations(version) VALUES(34)")
+        if SCHEMA_VERSION >= 35:
+            from backend.service_desk_schema import migrate_general_requests, validate_general_requests
+            from backend.feature_settings import validate_onboarding_state
+            if 35 not in versions:
+                connection.execute("""CREATE TABLE organisation_onboarding (
+                    id INTEGER PRIMARY KEY CHECK(id=1),
+                    complete INTEGER NOT NULL CHECK(typeof(complete)='integer' AND complete IN (0,1))
+                )""")
+                connection.execute('INSERT INTO organisation_onboarding VALUES(1,?)', (int(existing_database),))
+                if not existing_database:
+                    connection.execute('UPDATE organisation_features SET enabled=0')
+                migrate_general_requests(connection)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES(35)")
+            validate_onboarding_state(connection)
+            validate_general_requests(connection)
+        if SCHEMA_VERSION >= 36:
+            from backend.batch1_storage import migrate_batch1, validate_batch1_storage
+            if 36 not in versions:
+                migrate_batch1(connection)
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(36)')
+            validate_batch1_storage(connection)
         connection.commit()
     except BaseException:
         connection.rollback()

@@ -69,6 +69,8 @@ with sqlite3.connect('file:/data/caffoot.sqlite3?mode=ro', uri=True) as db:
     assert integrity == [('ok',)], integrity
     foreign_keys = db.execute('PRAGMA foreign_key_check').fetchall()
     assert not foreign_keys, foreign_keys
+    assert db.execute('SELECT id,complete FROM organisation_onboarding').fetchall() == [(1,1)]
+    assert {'ticket_kind','requester_account_id'} <= {row[1] for row in db.execute('PRAGMA table_info(service_desk_tickets)')}
     print(SCHEMA_VERSION)
 """
         password_state_check = """
@@ -117,7 +119,7 @@ with sqlite3.connect('/data/caffoot.sqlite3') as db:
                 "import hashlib,pathlib; p=pathlib.Path('/data/account-email-secret.key'); "
                 "assert p.stat().st_mode&0o777==0o600; print(hashlib.sha256(p.read_bytes()).hexdigest())")
             schema_version = inside(schema_check)
-            self.assertEqual(schema_version, "32")
+            self.assertEqual(schema_version, "36")
             # Verify the same persisted state after both restart and recreation.
             for operation in (("restart", "caffoot-lite"), ("up", "-d", "--wait", "--force-recreate")):
                 run(*operation)

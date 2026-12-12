@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **The v2.3.1 preparation branch starts from the published v2.3.0 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **Published v2.3.1 uses schema 32. The v2.3.2 candidate uses [schema 36](Database.md#advanced-networking-and-virtual-drives--schema-36).** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 
@@ -77,6 +77,12 @@ Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets
 Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. `permissions.set_administrator` requires the recipient's enrolled MFA and verified saved email and rejects promotion with a pending mandatory password change. Account activation separately calls `require_active_staff_login` to prevent enabling the login of someone marked Left Company. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
 
 Administrator role lifecycle, membership and individual override requests now use [`roles.py`](../../backend/roles.py). A server-computed before/after preview is required; confirmation repeats authorisation and checks dependencies under the SQLite write lock before atomically applying values, audit and affected revocation. Membership assignment/removal always revokes that account's sessions; other role/override changes revoke only where effective rights or MFA requirements change. Staff Member and separate Administrator safeguards remain protected. Notification work happens after commit and cannot undo access changes. See the [endpoint and security contract](Role-Permissions.md#administrator-role-operations). The old direct-permission HTTP write is retired.
+
+## Onboarding And General Request Access — v2.3.2
+
+First-run feature selection uses an active administrator session with confirmed MFA, origin and session-bound CSRF checks. The Settings writer revalidates the session and administrator role in the transaction; neither dashboard visibility nor browser controls grant access. See [Optional Features](Optional-Features.md#first-run-onboarding--v232).
+
+Personal **My Tickets** authorisation is independent of equipment navigation. General request access follows the original account and its current active Staff link, not Department membership or ownership of a new login. Equipment-linked access and **My Equipment** retain their own gates. See [general requester identity](Service-Desk-Foundation.md#general-it-requests-and-requester-identity).
 
 ## My Account, Users And Settings
 

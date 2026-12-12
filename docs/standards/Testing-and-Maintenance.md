@@ -106,6 +106,6 @@ The original Raspberry Pi 5 acceptance and Docker/SQLite release stages, includi
 Run `PYTHONPATH=.:tests:$(printf '%s:' tests/*/) python -m unittest discover -s tests/devices -v`
 for Device backend checks, including assignment integrity and permissions.
 The related browser checks are grouped under Devices, Departments and Stock.
-Use `CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary.
+Use `CAFFOOT_CHROMIUM_PATH` only when selecting an existing local Chromium binary. `CAFFOOT_TEST_PORT` may select a free isolated test listener where the default 8080 is reserved by the execution environment; it changes only the disposable test process, not the application’s Docker port contract.
 The [Batch 3.4 report](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-handovers/evidence/stage-3-batch-34/Report.md)
 records the original results, source-preservation checks and then-outstanding owner decisions. Use the v2.2 release acceptance record for subsequent acceptance.

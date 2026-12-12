@@ -226,8 +226,10 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 html.dark #app .switch-row.account-status-control[data-account-status="active"] :is(strong,small){color:var(--theme-good-text)}
 html.dark #app .switch-row.account-status-control[data-account-status="disabled"] :is(strong,small){color:var(--theme-danger-text)}
 
-/* Keep the mounting condition wrappers from adding columns to the source grid. */
-.device-review-dialog #racked-options:not([hidden]):not(.hidden),
+/* Keep rack, face and the two U fields together within the mounting card. */
+.device-editor-dialog #racked-options:not([hidden]):not(.hidden) {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:16px;
+}
 .device-review-dialog #racked-options > .rack-grid { display:contents; }
 .device-review-dialog #dev-rack-range-hint { grid-column:1 / -1; }
 
@@ -345,9 +347,15 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 /* Device form amendments are isolated from the read-only Details window. */
 .device-editor-dialog .device-editor-hosting{grid-column:1/-1;min-width:0}
 .device-editor-dialog .device-editor-hosting>.device-review-form-grid{margin-top:13px}
+.device-editor-record-fields:not(:empty){margin-top:16px}
+.device-editor-record-fields .device-review-catalogue-actions{margin:0}
+.device-editor-record-fields #dev-location-help{margin:0}
 .device-editor-dialog [hidden]{display:none!important}
 .device-editor-dialog>.device-editor-feedback{flex:none;margin:0 24px 12px;max-height:25dvh;overflow:auto}
 .device-editor-feedback{overflow-wrap:anywhere}
+#modal-content .device-editor-field-error{display:block;color:var(--theme-danger-text,#892020);font-size:12px;font-weight:650;line-height:1.5}
+.device-editor-dialog #racked-options .device-editor-field-error{grid-column:1/-1}
+#modal-content .rack-field-error{display:block;color:var(--theme-danger-text,#892020);font-size:12px;line-height:1.5;font-weight:650}
 .device-editor-notes .device-review-body{display:flex;min-height:0}
 .device-editor-notes #device-editor-form{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
 .device-editor-notes #device-form-panel-notes{display:flex;flex:1;min-height:0}
@@ -358,6 +366,9 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .device-editor-notes .notes-workspace .device-review-field{display:flex;flex-direction:column;flex:1;min-height:min-content}
 .device-editor-notes #dev-notes,.device-editor-notes #notes-preview{flex:1;min-height:125px!important;height:auto!important;max-height:100%;width:100%;resize:none;overflow:auto;box-sizing:border-box}
 @media(max-width:700px){.device-editor-dialog>.device-editor-feedback{margin:0 15px 12px}}
+@media(max-width:700px){
+ .device-editor-dialog #racked-options:not([hidden]):not(.hidden){grid-template-columns:minmax(0,1fr);gap:12px}
+}
 
 /* The source field grid supplies the spacing around retained rack controls. */
 .device-editor-dialog #racked-options>.device-review-catalogue-actions,
@@ -400,7 +411,10 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 .device-editor-dialog .device-server-software-grid .device-review-inline-tools .device-review-field{min-width:min(170px,100%)}
 .device-editor-dialog .device-server-software-grid .device-review-inline-tools > button{max-width:100%;white-space:normal;align-self:flex-end;height:38px}
 @media(min-width:1200px){
- .device-review-dialog.device-editor-server-software{width:min(1320px,100%)}
+ .device-review-dialog.device-editor-dialog{width:min(1320px,100%)}
+ .device-editor-dialog :is(.device-editor-identity-fields,.device-editor-record-fields,.device-editor-hardware-fields){
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
  .device-editor-dialog .device-server-software-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .device-editor-dialog .device-server-software-grid.device-server-software-hosting{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -622,3 +636,105 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 /* Reuse the established action styles in the two device catalogue managers. */
 #modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn {appearance:none;box-shadow:none;}
 #modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn.danger-button {width:auto;}
+
+/* #576: wrap the approved record-level tab strips without changing desktop or workspace navigation. */
+@media(max-width:700px){
+ .device-review-head .device-form-tabs{
+  flex-wrap:wrap;gap:4px 8px;padding:2px 2px 4px;overflow:visible;
+ }
+ .device-review-head .device-form-tabs > button{
+  min-height:44px;max-width:100%;padding:9px 8px 11px;white-space:normal;overflow-wrap:anywhere;
+ }
+ /* Minimum widths reconstructed from the accepted preview, independent of font metrics.
+    Keep them bounded by the strip so enlarged or longer labels can still wrap. */
+ .device-review-head .device-form-tabs #device-form-tab-general{min-width:min(100%,62px)}
+ .device-review-head .device-form-tabs #device-form-tab-hardware{min-width:min(100%,73px)}
+ .device-review-head .device-form-tabs #device-form-tab-software{min-width:min(100%,138px)}
+ .device-review-head .device-form-tabs #device-form-tab-networking{min-width:min(100%,85px)}
+ .device-review-head .device-form-tabs #device-form-tab-notes{min-width:min(100%,50px)}
+ #main-content .rack-subtabs[aria-label="Selected rack sections"]{
+  flex-wrap:wrap;gap:4px 7px;padding:2px 2px 4px;overflow:visible;
+ }
+ #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{
+  flex:none;min-height:44px;max-width:100%;padding:8px 9px;white-space:normal;overflow-wrap:anywhere;
+ }
+}
+/* Preserve the approved two-row layout when the available rack strip is especially narrow. */
+@media(max-width:360px){
+ #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{padding-inline:6px}
+}
+
+/* Wrap workspace and record tabs without changing their order or table scrolling. */
+@media (max-width: 700px) {
+  #modal-container .device-details-dialog .device-review-head > nav[aria-label="Device detail sections"],
+  #main-content :is(.rack-subtabs[aria-label="Overview insights"], nav:is(.subnav, .intelligence-pills, .racks-tabs, .ipam-tabs, .audit-tabs, .email-tabs, .employee-ticket-tabs, .tabs:not(.account-management-tabs))),
+  #main-content .account-management-modal > .modal > .account-management-tabs {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 4px 8px;
+    padding-block: 2px 4px;
+    overflow: visible;
+  }
+
+  #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"],
+  #main-content :is(.rack-subtabs[aria-label="Overview insights"], nav:is(.subnav, .intelligence-pills, .racks-tabs, .ipam-tabs, .audit-tabs, .email-tabs, .employee-ticket-tabs, .tabs:not(.account-management-tabs))) > button,
+  #main-content .account-management-modal > .modal > .account-management-tabs > [role="tab"] {
+    flex: 0 0 auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding-inline: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Ticket tabs already fit. Equalise the targets without changing the row. */
+  .service-desk-dialog [data-ticket-tabs] > [role="tab"] {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  /* Keep the first four short Device Details labels together at 320 px. */
+  #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"] {
+    padding-inline: 6px;
+  }
+}
+
+/* Proposal only: let Device Inventory result actions wrap on narrow screens. */
+@media (max-width: 360px) {
+  #main-content [data-device-panel="inventory"] .device-results-head > .result-actions {
+    flex-wrap: wrap;
+  }
+}
+
+#virtual-drive-editor {margin-top:20px}
+fieldset.form-section-card {
+    min-width:0;
+    margin:14px 0;
+    padding:14px;
+    border:1px solid var(--border, #d3e0e9);
+    border-radius:12px;
+}
+fieldset.form-section-card legend {padding:0 6px;font-weight:700}
+fieldset.form-section-card > .btn, fieldset.form-section-card > label {margin:12px 6px 0 0}
+fieldset.form-section-card > label {display:inline-block}
+
+/* Keep record labels consistent without changing optional markers or help. */
+form.aligned-record-form .record-form-field > label {
+    font-weight: 750;
+}
+
+/* Only the main form actions need taller targets on phones. */
+@media (max-width: 700px) {
+    #modal-content .device-editor-dialog .device-review-footer > button,
+    #modal-content [data-ticket-footer] > :is([type="submit"], [data-ticket-dismiss], [data-ticket-save-close]),
+    #modal-content .service-desk-form-actions > button.btn,
+    #modal-content .rack-form-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-rack-from-device"]),
+    #staff-department-form .modal-actions > :is([type="submit"], [data-staff-action="department-close"]),
+    #modal-content .ipam-modal-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-subnet-modal"], [data-action="return-from-bulk-ip-assignment"]),
+    #modal-content [data-supplier-form] .stock-form-actions > button,
+    .stock-live #stock-panel form .stock-form-actions > button.btn,
+    form[data-direct-handover] .assignment-modal-actions > button {
+        min-height: 44px;
+    }
+}
