@@ -664,6 +664,10 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
  #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{padding-inline:6px}
 }
 
+/* Long IPv6 addresses and the designation action share the IP editor width. */
+#modal-content.ipam-record-modal .ipam-modal-head > div {min-width:0;overflow-wrap:anywhere}
+#modal-content.ipam-record-modal form[data-form-action="ip"] > .ipam-honeypot-legend {white-space:normal}
+
 /* Wrap workspace and record tabs without changing their order or table scrolling. */
 @media (max-width: 700px) {
   #modal-container .device-details-dialog .device-review-head > nav[aria-label="Device detail sections"],
@@ -732,6 +736,7 @@ form.aligned-record-form .record-form-field > label {
     #modal-content .service-desk-form-actions > button.btn,
     #modal-content .rack-form-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-rack-from-device"]),
     #staff-department-form .modal-actions > :is([type="submit"], [data-staff-action="department-close"]),
+    .ipv6-records form[data-form-action="record-ipv6"] > [type="submit"],
     #modal-content .ipam-modal-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-subnet-modal"], [data-action="return-from-bulk-ip-assignment"]),
     #modal-content [data-supplier-form] .stock-form-actions > button,
     .stock-live #stock-panel form .stock-form-actions > button.btn,

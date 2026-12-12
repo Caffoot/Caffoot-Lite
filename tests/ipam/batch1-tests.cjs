@@ -3,6 +3,49 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const {run, persisted, state} = require('../fixtures/browser-session.cjs');
 
+const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const one={count:1}, two={count:2};
+function layouts() {
+  const primary=(width,text)=>({count:1,text,...(width<=700?{min:{height:44}}:{})});
+  const device=(required,rules,edit=true)=>({
+    root:'#modal-content > .device-editor-dialog',required,role:'Devices editor',cap:1320,
+    source:'interface/application.js',rules:width=>({
+      '.device-review-footer [type="submit"]':primary(width,'Save Device'),
+      ...(edit?{'.device-review-footer [data-action="device-editor-back"]':primary(width,'Back To Details')}:
+        {'.device-review-footer [data-action="close-modal"]':primary(width,'Cancel')}),...rules
+    })
+  });
+  const invalid=key=>'[data-field="'+key+'"][aria-invalid="true"]:focus';
+  const network=key=>device(invalid(key),{'[data-network-interface]':two,
+    '#device-interface-editor [data-field="mac"]':two});
+  const vm=key=>device(key?invalid(key):'#virtual-drive-editor',{
+    '[data-virtual-drive]':key?one:two,'#dev-vmRamGb':one,'#dev-vmVcpu':one,
+    '#device-form-tab-hardware':{count:0,present:1},'#virtual-drive-editor':{css:{marginTop:'20px'}}
+  });
+  const ipam=(required,rules,subnet=false)=>({
+    root:'#modal-content.ipam-modal',required,role:'IPAM editor',cap:580,
+    source:'interface/screens/ipam.html',rules:width=>({
+      ...(!subnet?{'.modal-scroll-body':{count:1,bounded:true},'.ipam-modal-head .app-modal-close':{count:1,reachable:true}}:{}),
+      '.ipam-modal-actions [type="submit"]':primary(width,subnet?'Save Subnet':'Save IP'),
+      ['.ipam-modal-actions [data-action="'+(subnet?'cancel-subnet-modal':'close-modal')+'"]']:primary(width,'Cancel'),
+      ...rules
+    })
+  });
+  const marked=ipam('.ipam-honeypot-shield',{'.ipam-honeypot-legend button':{text:'Clear Honeypot Designation',count:1}});
+  const dns=required=>ipam(required,{'[data-service-row]':one,'#sub-network-services[open]':one},true);
+  return layoutSuite({
+    mac:network('mac'),ports:network('count'),wan:device(invalid('interfaceId'),{'[data-network-interface]':one},false),
+    dhcp:device('#dev-dhcp-assigned:checked',{'#device-form-tab-networking[aria-selected="true"]':one},false),
+    converted:device('[data-network-interface]',{'#device-interface-editor':one}),
+    capacity:vm('capacity'),unit:vm('unit'),drives:vm(),saved:vm(),
+    dns:dns('[data-service-row] [data-field="address"]'),'dns-invalid':dns(invalid('address')),
+    'marked-v4':marked,'marked-v6':marked,
+    'record-v6':{root:'form[data-form-action="record-ipv6"]',role:'IPAM editor',source:'interface/application.js',
+      required:'[name="ipv6"]',rules:width=>({'label':{title:true,direct:true},'[type="submit"]':primary(width,'Record Address')})},
+    'assign-v6':ipam('#ip-status:enabled',{'#ip-hostname':one,'#ip-notes':one})
+  });
+}
+
 async function rejectField(page, field, message, save = 'Save Device') {
   const draft = await field.inputValue();
   await page.getByRole('button', {name:save, exact:true}).click();
@@ -21,7 +64,7 @@ async function saveDevice(page, test, label) {
   await page.locator('#modal-container').waitFor({state:'hidden'});
 }
 
-async function checkDhcpOnlyConversion(page) {
+async function checkDhcpOnlyConversion(page,layout) {
   const name = 'Fictional DHCP-only workstation';
   await page.evaluate(() => openDeviceModal());
   const form = page.locator('#device-editor-form');
@@ -31,6 +74,7 @@ async function checkDhcpOnlyConversion(page) {
   await page.locator('#device-form-tab-networking').click();
   await form.locator('#dev-subnet').selectOption('net-1');
   await form.locator('#dev-dhcp-assigned').check();
+  await layout.measure(page,'dhcp');
   await saveDevice(page, s => s.devices.some(d => d.name === name && d.dhcpAssigned === true), 'Simple DHCP Device');
   const before = await state(page);
   const device = before.devices.find(d => d.name === name);
@@ -41,6 +85,7 @@ async function checkDhcpOnlyConversion(page) {
   await editor.locator('..').locator('summary').click();
   await editor.getByRole('button', {name:'Move Networking To Interfaces'}).click();
   await editor.getByLabel('Interface Name').fill('Office LAN');
+  await layout.measure(page,'converted');
   await saveDevice(page, s => s.batch1.devices[device.id]?.networkInterfaces?.[0]?.dhcpSubnetId === 'net-1',
     'Converted DHCP-only Device');
   const after = await state(page);
@@ -88,6 +133,7 @@ async function checkDhcpOnlyConversion(page) {
 }
 
 run(async ({page}) => {
+  const layout=layouts();
   await page.evaluate(() => openDeviceModal('visual-device-2'));
   await page.getByRole('tab',{name:'General',exact:true}).waitFor();
   const interfaces = page.locator('#device-interface-editor');
@@ -102,12 +148,14 @@ run(async ({page}) => {
   const mac = second.locator('[data-field="mac"]');
   await mac.fill('incorrect');
   await rejectField(page, mac, 'Enter a six-octet MAC address.');
+  await layout.measure(page,'mac');
   assert.equal(await second.getByLabel('Interface Name').inputValue(), 'Guest access');
   await mac.fill('');
   await interfaces.getByRole('button',{name:'Add Port Group'}).click();
   const count = interfaces.locator('[data-field="count"]');
   await count.fill('-1');
   await rejectField(page, count, 'Port group count must be a positive whole number.');
+  await layout.measure(page,'ports');
   await count.fill('4');
   await saveDevice(page, s => s.batch1.devices['visual-device-2']?.networkInterfaces?.length===2, 'Network interfaces');
 
@@ -117,7 +165,7 @@ run(async ({page}) => {
   assert.equal(active.networkInterfaces[0].mac,'00:11:22:aa:bb:cc');
   assert.equal(active.networkInterfaces[1].dhcpAssigned,true);
   assert.equal(networked.ipAllocations['10.0.10.2'].status,'Assigned');
-  await checkDhcpOnlyConversion(page);
+  await checkDhcpOnlyConversion(page,layout);
 
   await page.evaluate(() => openDeviceModal('visual-device-1'));
   const resources = page.locator('#device-form-panel-general #virtual-fields');
@@ -131,16 +179,20 @@ run(async ({page}) => {
   const capacity = drive.locator('[data-field="capacity"]');
   await capacity.fill('-1');
   await rejectField(page, capacity, 'Enter a positive Virtual Drive capacity.');
+  await layout.measure(page,'capacity');
   await capacity.fill('1.5');
   await rejectField(page, drive.locator('[data-field="unit"]'), 'Select GB or TB for this Virtual Drive.');
+  await layout.measure(page,'unit');
   await drive.getByLabel('Unit').selectOption('TB');
   await page.getByRole('button',{name:'Add Virtual Drive'}).click();
   assert.match(await page.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
+  await layout.measure(page,'drives');
   await saveDevice(page, s => s.batch1.devices['visual-device-1']?.typeDetails?.virtualDrives?.length===2, 'Virtual Drives');
   await page.evaluate(() => openDeviceModal('visual-device-1'));
   await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
   assert.equal(await resources.locator('[data-virtual-drive]').count(),2);
   assert.equal(await resources.locator('[data-virtual-drive]').first().getByLabel('Name').inputValue(),'System');
+  await layout.measure(page,'saved');
   assert.match(await resources.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
   await page.evaluate(() => closeModal(true));
   await page.evaluate(() => openDeviceDetailView('visual-device-1'));
@@ -161,9 +213,11 @@ run(async ({page}) => {
   await page.getByRole('button',{name:'Add DNS server'}).click();
   const service = page.locator('[data-service-row]');
   await service.getByLabel('Name').fill('Documented resolver');
+  await layout.measure(page,'dns');
   const resolver = service.locator('[data-field="address"]');
   await resolver.fill('invalid');
   await rejectField(page, resolver, 'Enter a valid external service IP address.', 'Save Subnet');
+  await layout.measure(page,'dns-invalid');
   assert.equal(await service.getByLabel('Name').inputValue(), 'Documented resolver');
   await resolver.fill('2001:db8::53');
   await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
@@ -175,6 +229,7 @@ run(async ({page}) => {
   const marked = await persisted(page,s => s.batch1.ipAllocations['10.0.10.2']?.honeypot,'Honeypot designation');
   assert.equal(marked.ipAllocations['10.0.10.2'].status,'Assigned');
   await page.getByRole('button',{name:'Clear Honeypot Designation'}).waitFor();
+  await layout.measure(page,'marked-v4');
   await page.evaluate(() => {
     closeModal(true);
     activeIpamTab = 'addresses';
@@ -197,8 +252,10 @@ run(async ({page}) => {
   await page.getByRole('heading',{name:'Recorded IPv6 Addresses'}).waitFor();
   assert.equal(await page.locator('#ipam-address-grid').count(),0);
   await page.getByLabel('IPv6 Address').fill('fd20::ffff:abcd:eeee:1234');
+  await layout.measure(page,'record-v6');
   await page.getByRole('button',{name:'Record Address',exact:true}).click();
   await page.locator('#ip-status').selectOption('Assigned');
+  await layout.measure(page,'assign-v6');
   await page.locator('form[data-form-action="ip"] button[type="submit"]').click();
   await persisted(page,s => s.ipAllocations['fd20::ffff:abcd:eeee:1234']?.status==='Assigned','IPv6 allocation');
   await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -206,6 +263,7 @@ run(async ({page}) => {
   await page.getByRole('button',{name:'Designate As Honeypot'}).click();
   await persisted(page,s => s.batch1.ipAllocations['fd20::ffff:abcd:eeee:1234']?.honeypot,'IPv6 honeypot');
   await page.getByRole('button',{name:'Clear Honeypot Designation'}).waitFor();
+  await layout.measure(page,'marked-v6');
   await page.evaluate(() => closeModal(true));
   await page.getByRole('button',{name:'View fd20::ffff:abcd:eeee:1234, Honeypot',exact:true})
     .locator('.ipam-honeypot-shield').waitFor();
@@ -233,10 +291,12 @@ run(async ({page}) => {
   await editor.getByLabel('Provider').fill('Example ISP');
   const link = editor.locator('[data-field="interfaceId"]');
   await rejectField(page, link, 'Select an interface for this WAN Connection.');
+  await layout.measure(page,'wan');
   assert.equal(await editor.getByLabel('Provider').inputValue(), 'Example ISP');
   await link.selectOption({label:'Internet'});
   await saveDevice(page, s => Object.values(s.batch1.devices).some(d =>
     d.wanConnections?.[0]?.interfaceId && d.wanConnections[0].interfaceId === d.networkInterfaces[0].id), 'WAN interface');
+  layout.finish();
 }).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
   console.error(error);
   process.exitCode = 1;

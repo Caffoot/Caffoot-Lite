@@ -161,6 +161,17 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   };
   const viewport = {left:0,top:0,right:innerWidth,bottom:innerHeight};
   const footerControls = footer ? [...footer.querySelectorAll('button')].filter(visible) : [];
+  // The Device header is the only approved upper scroll boundary. A
+  // generic header, arbitrary sibling or overlay cannot satisfy this check.
+  const header=family==='Device' && shell.querySelector(':scope > header.device-heading.device-review-head');
+  const tabs=header && header.querySelector(':scope > .device-form-tabs[data-device-tabs="true"][role="tablist"]');
+  const headerControls=header?[...header.querySelectorAll('button')].filter(visible):[];
+  const validHeader=header && tabs && visible(header) && visible(tabs) && body &&
+    headerControls.filter(node=>node.matches('.device-review-close[data-action="close-modal"]')).length===1 &&
+    headerControls.filter(node=>tabs.contains(node) && node.matches('[role="tab"][aria-selected="true"]')).length===1 &&
+    headerControls.every(node=>inside(rect(node),rect(header))) && inside(rect(header),box) &&
+    inside(rect(header),viewport) && rect(header).bottom<=rect(body).top+.5;
+  const fixedControls=validHeader?[...headerControls,...footerControls]:footerControls;
   let validRegions = false;
   if (family) {
     validRegions = !!(body && footer && visible(body) && visible(footer) &&
@@ -186,9 +197,10 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   }
   function clippedEditorPair(a,b) {
     if (!validRegions) return false;
-    const field=body.contains(a)&&footer.contains(b)?a:body.contains(b)&&footer.contains(a)?b:null;
+    const field=body.contains(a)?a:body.contains(b)?b:null;
     const action=field===a?b:a;
-    if (!field || !footerControls.includes(action) || !inFlow(field,body) || !inFlow(action,footer)) return false;
+    const region=footerControls.includes(action)?footer:validHeader && headerControls.includes(action)?header:null;
+    if (!field || !region || !inFlow(field,body) || !inFlow(action,region)) return false;
     const r=rect(field), port=clientBox(body), f=rect(action);
     // Require separation at the actual vertical clipping boundary, not just
     // an arbitrary ancestor with overflow hidden.
@@ -332,7 +344,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   }
   if (validRegions) {
     const originalTop=body.scrollTop, originalLeft=body.scrollLeft;
-    const footerBefore=footerControls.map(button=>bounds(rect(button)));
+    const fixedBefore=fixedControls.map(button=>bounds(rect(button)));
     const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     try {
       for (const field of scrollChecks) {
@@ -340,13 +352,13 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
         body.scrollTo({top:body.scrollTop+(r.top+r.bottom-port.top-port.bottom)/2,
           left:originalLeft,behavior:'instant'});
         await settle();
-        const footerStillReachable=footerControls.every((button,index)=>{
-          const now=bounds(rect(button)),before=footerBefore[index];
+        const fixedStillReachable=fixedControls.every((button,index)=>{
+          const now=bounds(rect(button)),before=fixedBefore[index];
           return fullyReachable(button) && Object.keys(before).every(key=>Math.abs(now[key]-before[key])<=.5);
         });
-        if (!fullyReachable(field) || !inside(rect(field),clientBox(body)) || !footerStillReachable)
+        if (!fullyReachable(field) || !inside(rect(field),clientBox(body)) || !fixedStillReachable)
           fail(field.id||field.tagName,overlapDiagnostics(field),
-            'scrollable '+family+' field fully reachable with unchanged reachable footer');
+            'scrollable '+family+' field fully reachable with unchanged reachable '+(validHeader?'header and footer':'footer'));
       }
     } finally {
       body.scrollTo({top:originalTop,left:originalLeft,behavior:'instant'});

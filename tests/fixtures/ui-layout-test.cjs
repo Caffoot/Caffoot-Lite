@@ -217,6 +217,23 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     await saveAction.evaluate(node=>node.style.pointerEvents='none');
     assert.ok((await readDevice()).some(f=>f.expected==='reachable action'));
 
+    await saveAction.evaluate(el=>el.style.removeProperty('pointer-events'));
+    await page.locator('.device-editor-dialog').evaluate(shell=>shell.insertAdjacentHTML('afterbegin',
+      '<header class="device-heading device-review-head" style="display:flex;height:40px">'+
+      '<button class="device-review-close" data-action="close-modal">×</button>'+
+      '<div class="device-form-tabs" role="tablist" data-device-tabs="true">'+
+      '<button role="tab" aria-selected="true">General</button></div></header>'));
+    await deviceBody.evaluate(el=>{el.querySelector("form").style.paddingBottom="40px";el.scrollTop=120;});
+    assert.deepEqual(await readDevice(),[]);
+    assert.equal(await deviceBody.evaluate(el=>el.scrollTop),120);
+    const tab=page.locator('[role="tab"]');
+    await tab.evaluate(el=>el.style.pointerEvents='none');
+    assert.ok((await readDevice()).some(f=>f.expected.includes('unchanged reachable header and footer')));
+    await tab.evaluate(el=>{el.style.removeProperty('pointer-events');el.parentElement.removeAttribute('data-device-tabs');});
+    assert.ok((await readDevice()).some(f=>f.expected==='no overlap'));
+    await page.locator('header').evaluate(el=>el.remove());
+    await deviceBody.evaluate(el=>el.querySelector("form").style.removeProperty("padding-bottom"));
+
     // Same shared components, but the ticket-specific attributes and a
     // single Close Window are required even when no editing actions remain.
     await page.locator('.device-editor-dialog').evaluate(shell=>{
