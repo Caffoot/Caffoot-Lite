@@ -1,6 +1,6 @@
 """Exercise the actual source parsers without loading application data."""
 import unittest
-from scripts.check_ui import Wording
+from scripts.check_ui import Wording, rendered
 
 
 class WordingTests(unittest.TestCase):
@@ -26,3 +26,35 @@ class WordingTests(unittest.TestCase):
         self.assertIn('example:2', audit.errors[1])
         self.assertIn('SQLite', audit.errors[1])
         self.assertIn('IPAM', audit.errors[-1])
+
+    def test_fragment_boundaries_and_slot_sources(self):
+        audit = Wording('fragments')
+        audit.templates('<label>Account<input class="<!-- /interface-template -->\n'
+                        '<!-- interface-template:panel/action --><button>Back to {{slot:0}}</button>')
+        self.assertEqual(audit.slots, {'panel/action': {0}})
+        self.assertIn('fragments:2', audit.errors[0])
+        audit.javascript("""renderInterfaceTemplate('panel/action',
+            [enabled ? 'All Users' : 'staff members', 'user data']);""", {'panel/action': [0]})
+        self.assertEqual(len(audit.errors), 2)
+        self.assertIn('Staff Members', audit.errors[-1])
+
+    def test_helper_arguments_and_review(self):
+        audit = Wording('builders')
+        audit.javascript("""const field=(key,label)=>label;
+            field('technical-id','IPv6 And PoE');
+            field('ip','record address');
+            const item={'label':'bad label',fields:[]};
+            stockField('Checked &amp; Ready', 'checked');
+            button(record.name);
+            field('subject', 'New ' + 'ticket');""")
+        self.assertEqual(len(audit.errors), 3)
+        self.assertIn('computed label', audit.review[0])
+        self.assertEqual(rendered([('editor', 'Add IPv6 And DHCP')]), [])
+        self.assertEqual(len(rendered([('editor', ''), ('editor', 'Back to Devices')])), 2)
+
+    def test_conditional_markup_and_attributes(self):
+        audit = Wording('inline')
+        audit.javascript("""const action = `<button data-mode="${ok ? 'edit' : 'save'}">
+             ${ok ? 'Edit Ticket' : 'save ticket'}</button>`;""")
+        self.assertEqual(len(audit.errors), 1)
+        self.assertIn('Save Ticket', audit.errors[0])

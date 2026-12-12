@@ -201,6 +201,11 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     await page.setContent('<form style="width:200px"><button>Save</button><input hidden></form>');
     const state={root:'form',role:'editor',required:'button',source:'fixture',stable:'editor',
       rules:()=>({input:{count:0,present:1},button:{reachable:true},':scope':{count:1}})};
+    const wording=layoutSuite({caption:{...state,stable:null,rules:()=>({button:{title:true}})}});
+    await page.locator('button').evaluate(el=>el.textContent='Back to Details');
+    await wording.measure(page,'caption');
+    assert.throws(()=>wording.finish(),/Back To Details/);
+    await page.locator('button').evaluate(el=>el.textContent='Save');
     const missing=layoutSuite({first:state,second:state});
     await missing.measure(page,'first');
     assert.throws(()=>missing.finish(),/Missing required fixture second\/320\/dark/);

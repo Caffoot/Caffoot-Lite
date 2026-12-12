@@ -1,5 +1,7 @@
 // Measure existing journeys in CSS pixels. Each fixture names the visible state
 // and the controls that must be exercised, including conditional controls.
+const {spawnSync} = require('node:child_process');
+const path = require('node:path');
 const widths = [1440, 390, 320];
 const themes = ['light', 'dark'];
 
@@ -11,7 +13,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   await Promise.allSettled(document.getAnimations()
     .filter(animation=>animation instanceof CSSTransition && animation.playState==='running')
     .map(animation=>animation.finished));
-  const failures = [], manual = [];
+  const failures = [], manual = [], labels = [];
   const context = {id, source, role, width, theme};
   function fail(selector, actual, expected, diagnostics) {
     failures.push({...context, selector, actual, expected, ...(diagnostics ? {diagnostics} : {})});
@@ -286,6 +288,13 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
         if (gap == null || (rule.gap != null ? Math.abs(gap-rule.gap) > .5 : gap < rule.minGap))
           fail(name,gap,'gap '+(rule.gap ?? '>= '+rule.minGap));
       }
+      // Only application-owned text. Do not send values, record names,
+      // user-authored options or validation messages to the wording check.
+      if (rule.title || rule.text || (rule.control && node.matches('[role="tab"]'))) {
+        const label = (rule.direct ? [...node.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE)
+          .map(n=>n.textContent).join(' ') : node.innerText).trim();
+        labels.push([JSON.stringify({...context,selector:name}),label]);
+      }
       if (rule.text && node.innerText.trim() !== rule.text) fail(name,node.innerText.trim(),rule.text);
       if (rule.contrast) contrast(node,name,rule.contrast === 'border');
     }
@@ -313,7 +322,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       await settle();
     }
   }
-  return {failures, manual, geometry:[box.x,box.y,box.width,box.height]};
+  return {failures, manual, labels, geometry:[box.x,box.y,box.width,box.height]};
 }
 
 function coverage(ids, seen) {
@@ -322,7 +331,7 @@ function coverage(ids, seen) {
 }
 
 function layoutSuite(fixtures) {
-  const seen = new Set(), errors = [], shells = new Map();
+  const seen = new Set(), errors = [], shells = new Map(), labels = [];
   async function measure(page,id) {
     const fixture = fixtures[id];
     if (!fixture?.required || !fixture.role || !fixture.source) throw Error('Incomplete fixture '+id);
@@ -353,6 +362,7 @@ function layoutSuite(fixtures) {
           await setTheme(theme === 'dark');
           const result = await page.evaluate(inspect,{...fixture,id,width,theme,rules:fixture.rules?.(width)});
           errors.push(...result.failures);
+          labels.push(...(result.labels || []));
           if (result.manual.length) console.warn(JSON.stringify(result.manual));
           if (!result.geometry) continue;
           seen.add([id,width,theme].join('/'));
@@ -376,6 +386,11 @@ function layoutSuite(fixtures) {
         errors.push('Missing comparison state for '+fixture.stable);
     }
     const findings = [...errors,...coverage(Object.keys(fixtures),seen)];
+    if (labels.length) {
+      const check=spawnSync('python3',[path.join(__dirname,'../../scripts/check_ui.py'),'--rendered'],
+        {input:JSON.stringify(labels),encoding:'utf8'});
+      if (check.status!==0) findings.push(check.error?.message || check.stderr || check.stdout || 'Wording check failed');
+    }
     if (findings.length) throw Error(findings.map(f => JSON.stringify(f)).join('\n'));
   }
   return {measure,finish};

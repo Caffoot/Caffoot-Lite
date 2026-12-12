@@ -122,7 +122,7 @@
     const key = record === 'supplier' ? '' : item.id;
     let lifecycle = status === 'archived' ? button('Reactivate', record + '.reactivate', key) : button('Archive', record + '.archive', key);
     if (record === 'supplier' && item.hasSupplyHistory)
-      lifecycle = config.admin ? button(status === 'disabled' ? 'Re-enable' : 'Disable', status === 'disabled' ? 'supplier.enable' : 'supplier.disable') : '';
+      lifecycle = config.admin ? button(status === 'disabled' ? 'Re-Enable' : 'Disable', status === 'disabled' ? 'supplier.enable' : 'supplier.disable') : '';
     const explanation = item.deleteReason || '';
     const adminHint = record === 'supplier' && item.hasSupplyHistory && !config.admin
       ? ' An administrator can change its availability.' : '';
@@ -749,7 +749,7 @@
       ${field('Professional / Social Links', 'profiles', contact?.profiles.map(item => item.label + ' | ' + item.url).join('\n'),
         {type:'textarea', attrs:'placeholder="LinkedIn | https://www.linkedin.com"', wide:true})}</div>` +
       formSection('Contact Scope', 'Company-wide Contacts appear at every Location. Otherwise choose one or more Locations.',
-        `<label class="stock-check"><input type="checkbox" id="supplier-company-wide" name="companyWide" ${wide ? 'checked' : ''}> Company-wide Contact</label>
+        `<label class="stock-check"><input type="checkbox" id="supplier-company-wide" name="companyWide" ${wide ? 'checked' : ''}> Company-Wide Contact</label>
          <div id="supplier-contact-locations" ${wide ? 'hidden' : ''}>${checkList('locationIds', choices, selected)}</div>`);
     dialog(contact ? 'Edit Contact' : 'Add Contact', supplier.name, content, {
       submit: contact ? 'Save Contact' : 'Add Contact', restore,

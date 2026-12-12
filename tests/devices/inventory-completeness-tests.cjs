@@ -22,7 +22,7 @@ async function checkInventoryCompleteness({page,context,address}) {
   assert.match(await page.locator('#modal-content').innerText(),/Duplex Scanning[\s\S]*No/);
   assert.doesNotMatch(await page.locator('#device-details-panel-hardware').innerText(),/Printer Colour/);
   await page.locator('#device-details-tab-history').click();
-  assert.match(await page.locator('#device-details-panel-history').innerText(),/Previously recorded printer fields[\s\S]*Colour/);
+  assert.match(await page.locator('#device-details-panel-history').innerText(),/Previously Recorded Printer Fields[\s\S]*Colour/);
   await page.evaluate(()=>closeModal(true));
   await page.evaluate(()=>openDeviceModal('hardware-scanner'));
   await page.locator('#device-form-tab-hardware').click();

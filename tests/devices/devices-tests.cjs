@@ -1408,7 +1408,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     await open(id);await support.selectOption('all');await save();
     await page.evaluate(id=>{openDeviceDetailView(id);selectDeviceDetailsTab('hardware');},id);
     const text=await page.locator('#device-details-panel-hardware').innerText();
-    assert.match(text,/All Ports Support PoE/);assert.match(text,/Number of Non-PoE Ports/);
+    assert.match(text,/All Ports Support PoE/);assert.match(text,/Number Of Non-PoE Ports/);
     await close();
     const sourceBeforeCopy=await saved(id);
     await page.evaluate(id=>duplicateDevice(id),id);await page.locator('#device-editor-form').waitFor();
@@ -1455,7 +1455,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     await page.evaluate(id=>{openDeviceDetailView(id);selectDeviceDetailsTab('hardware');},record.id);
     const text=await page.locator('#device-details-panel-hardware').innerText();
     assert.match(text,capability==='none'?/No PoE Ports/:capability==='all'?/All Ports Support PoE/:capability==='some'?/Some Ports Support PoE/:/Not Recorded/);
-    assert.equal(text.includes('Number of Non-PoE Ports'),false);
+    assert.equal(text.includes('Number Of Non-PoE Ports'),false);
     await close();
   }
   for(const total of [null,0]) {

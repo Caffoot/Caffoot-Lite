@@ -1016,7 +1016,7 @@ window.caffootServiceDesk = (() => {
             if (!ticketDialogActive(dialog)) return;
             dialog.equipment = employee ? [
                 ...equipment.map(item => ({...item, scope:'personal', label:item.label + ' · Assigned To Me'})),
-                ...shared.equipment.map(item => ({...item, scope:'department', label:item.label + ' · Shared with ' + shared.department}))
+                ...shared.equipment.map(item => ({...item, scope:'department', label:item.label + ' · Shared With ' + shared.department}))
             ] : equipment;
             const choices = dialog.equipment;
             const selected = linkedEquipment ? choices.findIndex(item => item.scope === linkedEquipment.scope

@@ -30,7 +30,7 @@
   <strong>{{slot:2}}</strong>
   <small>{{slot:3}}</small>
   <span class="count">{{slot:4}} {{slot:5}}</span>
-  <span class="go">View in Organise Networks <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+  <span class="go">View In Organise Networks <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
 </button><!-- /interface-template -->
 
 <!-- interface-template:ipam/render-ipam-html-1 --><div class="ipam-stat"><small>{{slot:0}}</small><strong>{{slot:1}}</strong><span>Saved inventory</span></div><!-- /interface-template -->
@@ -41,7 +41,7 @@
   </div>
   <div class="ipam-card">
     <div class="ipam-card-title"><div><h2>Network Summary</h2><p class="ipam-subtitle">Find an IP Address Block and open its networks in Organise Networks.</p></div></div>
-    <label class="ipam-search" for="ipam-overview-search">Search IP Address Blocks and networks
+    <label class="ipam-search" for="ipam-overview-search">Search IP Address Blocks And Networks
       <input id="ipam-overview-search" type="search" autocomplete="off" placeholder="Search name, CIDR or VLAN…" />
     </label>
     <div id="ipam-overview-list" class="ipam-overview-list">{{slot:1}}</div>
@@ -370,7 +370,7 @@
         {{slot:5}}
         <p class="ipam-modal-note">All changes are saved together to the central inventory.</p>
       </div>
-      <footer class="ipam-modal-actions"><button type="button" class="btn btn-outline" data-action="return-from-bulk-ip-assignment">Back To Editing</button><button type="button" class="btn btn-primary" data-action="apply-bulk-ip-assignment" {{slot:6}}>Apply {{slot:7}} changes</button></footer>
+      <footer class="ipam-modal-actions"><button type="button" class="btn btn-outline" data-action="return-from-bulk-ip-assignment">Back To Editing</button><button type="button" class="btn btn-primary" data-action="apply-bulk-ip-assignment" {{slot:6}}>Apply {{slot:7}} Changes</button></footer>
     <!-- /interface-template -->
 
 <!-- interface-template:ipam/open-subnet-modal-1 -->
@@ -493,12 +493,12 @@
   <label class="ipam-field wide" for="subnet-batch-existing" data-existing-parent>Existing IP Address Block<select id="subnet-batch-existing"><option value="">Select an IP Address Block...</option>{{slot:3}}</select></label>
   <label class="ipam-field" for="subnet-batch-parent-name" data-new-parent>IP Address Block Name *<input id="subnet-batch-parent-name" value="{{slot:5}}"></label>
   <label class="ipam-field" for="subnet-batch-parent-cidr" data-new-parent>IP Address Block CIDR *<input id="subnet-batch-parent-cidr" aria-describedby="subnet-batch-capacity" value="{{slot:6}}" placeholder="10.20.0.0/16"></label>
-  <label class="ipam-field wide" for="subnet-batch-pool">Private Range Quick-fill (Optional)<select id="subnet-batch-pool"><option value="">No Quick-fill Range</option>{{slot:4}}</select><small>Fills the starting address and, when creating a block, its CIDR. Nothing is created until Save.</small></label>
+  <label class="ipam-field wide" for="subnet-batch-pool">Private Range Quick-Fill (Optional)<select id="subnet-batch-pool"><option value="">No Quick-fill Range</option>{{slot:4}}</select><small>Fills the starting address and, when creating a block, its CIDR. Nothing is created until Save.</small></label>
    <label class="ipam-field wide" for="subnet-batch-group">Network Group (Optional)<select id="subnet-batch-group"><option value="">No Network Group</option></select></label>
  </div></details><h3>Create Your Subnets</h3><p id="subnet-batch-capacity" class="ipam-modal-note" role="status" aria-live="polite"></p><div class="ipam-form-grid">
   <label class="ipam-field" for="subnet-batch-start">Starting Network Address *<input id="subnet-batch-start" aria-describedby="subnet-batch-capacity" required value="{{slot:7}}" placeholder="10.20.0.0"></label>
   <label class="ipam-field" for="subnet-batch-prefix">Subnet Size (/Prefix) *<select id="subnet-batch-prefix" aria-describedby="subnet-batch-capacity" required>{{slot:8}}</select></label>
-  <label class="ipam-field" for="subnet-batch-count">Number of Subnets *<input id="subnet-batch-count" aria-describedby="subnet-batch-capacity" type="number" min="1" max="50" step="1" required value="{{slot:9}}"><small>1–50 per operation. You can create further batches.</small></label>
+  <label class="ipam-field" for="subnet-batch-count">Number Of Subnets *<input id="subnet-batch-count" aria-describedby="subnet-batch-capacity" type="number" min="1" max="50" step="1" required value="{{slot:9}}"><small>1–50 per operation. You can create further batches.</small></label>
   <label class="ipam-field" for="subnet-batch-convention">Suggested Gateway (Optional)<select id="subnet-batch-convention"><option value="">No Suggestion</option>{{slot:10}}</select></label>
   <label class="ipam-field wide" for="subnet-batch-spacing">Subnet Spacing<select id="subnet-batch-spacing">{{slot:11}}</select><small>Consecutive uses adjacent subnets. Every 10th uses ten subnet-sized steps. Custom lets you edit CIDRs in the preview.</small></label>
  </div><p class="ipam-modal-note">Preview every subnet before saving. Choose a unique name, purpose and gateway state for each row. Manual gateways are kept and rechecked after changes.</p></div>

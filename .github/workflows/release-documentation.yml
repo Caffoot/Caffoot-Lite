@@ -33,3 +33,10 @@ jobs:
         run: PYTHONPATH=tests/release python3 -m unittest -v test_release_preflight.RepositoryStandardsTests.test_documentation_standards
       - name: Coding Standards
         run: PYTHONPATH=tests/release python3 -m unittest -v test_release_preflight.RepositoryStandardsTests.test_coding_standards test_release_preflight.RepositoryStandardsTests.test_application_section_selection
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: UI wording and checker regression tests
+        run: |
+          PYTHONPATH=.:tests/release python3 -m unittest -v test_ui_wording
+          python3 scripts/check_ui.py --review
