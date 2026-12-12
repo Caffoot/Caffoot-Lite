@@ -786,6 +786,18 @@ class RepositoryStandardsTests(unittest.TestCase):
         self.assertEqual(native_test_files(['stock', 'racks', 'dashboard']),
                          ['racks/rack-tests.cjs', 'dashboard/dashboard-tests.cjs'])
         root = Path(__file__).resolve().parents[2]
+        # Cross-check the release selection independently. Enumerating just
+        # APPLICATION_GROUPS would also pass if a whole group went missing.
+        tests = root / 'tests'
+        browser_files = [path for path in tests.glob('*/*.cjs') if path.parent.name != 'fixtures']
+        backend_files = list(tests.glob('*/test_*.py'))
+        self.assertCountEqual(select_test_groups('', release_verification=True),
+                              {path.parent.name for path in browser_files})
+        self.assertCountEqual(select_test_groups('', release_verification=True, backend=True),
+                              {path.parent.name for path in backend_files})
+        exported = [path.relative_to(tests).as_posix() for path in browser_files
+                    if 'module.exports.runNative' in path.read_text(encoding='utf-8')]
+        self.assertCountEqual(native_test_files(APPLICATION_GROUPS), exported)
         for group in APPLICATION_GROUPS:
             self.assertTrue(list((root / 'tests' / group).glob('*.cjs')), group)
         for group in select_test_groups('', release_verification=True, backend=True):
