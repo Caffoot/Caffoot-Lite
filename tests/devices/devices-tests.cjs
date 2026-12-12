@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {run, state, persisted, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
+const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 async function checkSoftwareAlignment(page) {
   await page.locator('#device-form-tab-software').click();
@@ -449,19 +450,62 @@ async function checkServerSoftwareLayout(page, hosting=false) {
 
 async function checkServerSoftwareQuickAdd(session) {
   const {page,context,address}=session;
+  // The existing server journey also checks stable shell widths at seven
+  // breakpoints. Keep that check; the shared suite measures the approved
+  // reference components in both themes, including the 320px viewport.
+  const select=id=>id+', '+id+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
+  const field={count:1,size:{height:42}};
+  const fixture=(panel,extra)=>({
+    root:'#modal-content > .device-editor-dialog',required:'#device-form-panel-'+panel,
+    role:'administrator Device editor',cap:1320,gutter:0,
+    source:'interface/application.js:8540-8599,9015-9045; interface/styles/components.css:408-422,640-740; approved Device references',
+    rules:width=>({
+      '.device-review-head h2':{count:1,css:{fontSize:width<=700?'20px':'24px'}},
+      '.device-form-tabs [role="tab"][aria-selected="true"]':{count:1},
+      ['#device-form-tab-'+panel+'[aria-selected="true"]']:{count:1},
+      '.device-form-tabs [role="tab"]':{...(width<=700?{min:{height:44}}:{})},
+      '.device-review-body':{count:1,bounded:true},
+      '.device-review-footer':{count:1,css:{gap:'9px',flexShrink:'0'}},
+      '.device-review-footer [type="submit"]':{count:1,text:'Save Device',...(width<=700?{min:{height:44}}:{})},
+      '.device-review-footer [data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+      ...extra(width)
+    })
+  });
+  const layout=layoutSuite({
+    'device-add-general':fixture('general',width=>({
+      '#dev-name':field,[select('#dev-type')]:field,[select('#dev-location')]:field,
+      '.device-form-tabs [role="tab"]':{count:5,...(width<=700?{min:{height:44}}:{})},
+      '#device-form-panel-general .device-review-grid':{count:1,css:{columnGap:width<=700?'12px':'16px',rowGap:width<=700?'12px':'16px'}}
+    })),
+    'device-server-software':fixture('software',width=>({
+      '.device-server-software-grid':{count:1,columns:width<=700?1:3,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
+      '[data-action="device-inline-quick-open"][data-kind="software"]':{count:1},
+      '[data-action="device-inline-quick-open"][data-kind="services"]':{count:1}
+    })),
+    'device-host-software':fixture('software',width=>({
+      '.device-server-software-grid':{count:1,columns:width<=700?1:2,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
+      '#software-platform':{count:0},
+      '[data-action="device-inline-quick-open"][data-kind="software"]':{count:1},
+      '[data-action="device-inline-quick-open"][data-kind="services"]':{count:1}
+    }))
+  });
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
   assert.equal(await page.locator('#dev-location').inputValue(),'');
   assert.equal(await page.locator('#dev-location option').nth(1).textContent(),'Unknown');
   assert.equal(await page.locator('#dev-location-help').textContent(),'Select Unknown if you do not yet know where the device is located.');
+  await layout.measure(page,'device-add-general');
   await page.locator('#dev-type').selectOption('Server - Physical');
   await page.locator('#device-form-tab-software').click();
+  await layout.measure(page,'device-server-software');
   await checkServerSoftwareLayout(page);
   await page.locator('#device-form-tab-general').click();
   assert.equal((await page.locator('.device-editor-dialog').boundingBox()).width,1320);
   await page.locator('#device-hosting-enabled').check();
   await page.locator('#device-form-tab-software').click();
   assert.ok(await page.locator('#software-platform').isHidden());
+  await layout.measure(page,'device-host-software');
+  layout.finish();
   await checkServerSoftwareLayout(page,true);
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-deployment').selectOption('virtual');
