@@ -452,7 +452,7 @@ window.caffootEmailTemplates = (() => {
                 setEmailFeedback(editorFeedback, {
                     draft: 'Draft saved. The published email is unchanged.',
                     publish: 'Template published.',
-                    restore: 'Default wording loaded. Save as Draft and Publish to use it.'
+                    restore: 'Default wording loaded. Save As Draft and Publish to use it.'
                 }[action]);
             } catch (error) {
                 if (showEmailValidation('wording', wordingValidationFields(error), error.message)) {

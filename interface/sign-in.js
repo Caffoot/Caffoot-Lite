@@ -230,7 +230,7 @@ function resetRecoveryFlow(){
  }
  $('recovery-confirm-form').hidden=true;$('recovery-reset-fields').disabled=true;
  $('recovery-request-form').hidden=false;$('recovery-resend').hidden=true;$('recovery-resend').disabled=false;
- $('recovery-heading').textContent='Request a Recovery Code';
+ $('recovery-heading').textContent='Request A Recovery Code';
  $('recovery-guidance').hidden=false;$('recovery-reset-guidance').hidden=true;
  $('recovery-message').classList.remove('status');$('recovery-message').textContent='';
 }

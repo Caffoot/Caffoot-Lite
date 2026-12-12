@@ -238,3 +238,4 @@ html.dark .db-ipam-legend .db-dot.ipam-reserved{background:#fef3c7}
 html.dark .db-ipam-legend .db-dot.ipam-pool{background:#dbeafe}
 html.dark .db-ipam-legend .db-dot.ipam-reservation{background:#ccfbf1}
 html.dark .db-ipam-legend .db-dot.ipam-available{background:#e2e8f0}
+@media(max-width:700px){.db-metric-head{flex-wrap:wrap}}

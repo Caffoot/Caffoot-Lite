@@ -110,3 +110,12 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
   .audit-screen #pane-assets .asset-layout {grid-template-columns:minmax(0,1fr);}
   .audit-screen #pane-assets .timeline-entry {flex-direction:column;align-items:flex-start;gap:10px;}
 }
+
+html:not(.dark) .audit-modal :is(.detail-meta small, .detail-description, .diff-head, .diff-row .dim) {
+    color:#395771;
+}
+@media(max-width:730px) {
+    .audit-screen .header {flex-wrap:wrap}
+    .audit-screen .header > div {min-width:0;max-width:100%}
+    .audit-screen [data-action="export-audit"] {white-space:normal;max-width:100%}
+}

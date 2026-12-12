@@ -166,7 +166,7 @@ async function checkAudit({page, context, address}) {
     const dialog=page.getByRole('dialog');
     assert.match(await dialog.innerText(),/Sign-in credentials rejected/);
     assert.match(await dialog.innerText(),/Result[\s\S]*Failed/);
-    assert.match(await dialog.innerText(),/Performed by[\s\S]*Unauthenticated/);
+    assert.match(await dialog.innerText(),/Performed By[\s\S]*Unauthenticated/);
     assert.ok(await dialog.getByText('Target account',{exact:true}).isVisible());
     assert.ok(await dialog.getByText(target,{exact:true}).isVisible());
     await page.keyboard.press('Escape');

@@ -1147,13 +1147,13 @@ function hierarchyValidateTypes(subnets) {
           supplierId:'Supplier',supplierText:'Supplier Name',supplierName:'Recorded Supplier Name',
           movementId:'Stock Movement Reference',id:'Internal Record ID',departmentId:'Department Reference',
           staffId:'Staff Reference',accountId:'Account Reference',assignedAt:'Assigned At',
-          first_name:'First Name',last_name:'Last Name',department_id:'Department Reference',
-          firstName:'First Name',lastName:'Last Name',active:'Active',archived:'Archived',
+          first_name:'First Name',last_name:'Surname',department_id:'Department Reference',
+          firstName:'First Name',lastName:'Surname',active:'Active',archived:'Archived',
           enabled:'Enabled',hidden:'Hidden',effectiveAt:'Effective At',value:'Value',
           roles:'Assigned roles',grants:'Role grants',sections:'Section permissions',sources:'Inherited role grants',
           roleId:'Role reference',level:'Permission level',override:'Individual override',inherited:'Inherited access',
           effective:'Effective access',featureEnabled:'Section enabled',canRead:'Can read',canEdit:'Can edit',
-          isAdmin:'Administrator',mfaEnrolled:'MFA enrolled',mfaMandatory:'MFA mandatory',requiresMfa:'MFA required',mfaPending:'MFA pending',
+          isAdmin:'Administrator',mfaEnrolled:'MFA Enrolled',mfaMandatory:'MFA mandatory',requiresMfa:'MFA required',mfaPending:'MFA pending',
           assignmentId:'Assignment reference',addedDepartmentIds:'Added Department references',removedDepartmentIds:'Removed Department references',
           addedDepartments:'Added Departments',removedDepartments:'Removed Departments'
         });
@@ -1285,7 +1285,7 @@ function hierarchyValidateTypes(subnets) {
               }
             }else add('Section access',left,right,v=>v===undefined?missing:invalid);
           }
-          for(const [key,label] of [['active','Account active'],['isAdmin','Administrator'],['mfaEnrolled','MFA enrolled'],['mfaMandatory','MFA mandatory'],['requiresMfa','MFA required'],['mfaPending','MFA pending']])add(label,before[key],after[key]);
+          for(const [key,label] of [['active','Account active'],['isAdmin','Administrator'],['mfaEnrolled','MFA Enrolled'],['mfaMandatory','MFA mandatory'],['requiresMfa','MFA required'],['mfaPending','MFA pending']])add(label,before[key],after[key]);
           if(!rows.length&&!auditValuesEqual(before,after))rows.push(auditDiffRow('Roles and permissions',invalid,invalid));
           return rows;
         }
@@ -1333,10 +1333,10 @@ function hierarchyValidateTypes(subnets) {
                 auditAccessDifferences(auditOwnValue(before,key),auditOwnValue(after,key)):auditReadableRows(auditFieldLabel(key,row),auditOwnValue(before,key),auditOwnValue(after,key),row,false,[key])));
           }
           let fields=differences.length?renderInterfaceTemplate("audit-trail/fields-1",[])+differences.join(''):
-            row.fields.length?'<h3 class="detail-section">Recorded field names</h3><p class="detail-description">'+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p><p class="detail-description">'+(pair?'No differing before-and-after values were captured for this event.':'No paired before-and-after values are available for this event.')+'</p>':
+            row.fields.length?'<h3 class="detail-section">Recorded Field Names</h3><p class="detail-description">'+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p><p class="detail-description">'+(pair?'No differing before-and-after values were captured for this event.':'No paired before-and-after values are available for this event.')+'</p>':
             '<p class="detail-description">No field-level differences were captured for this event.</p>';
           if(supplierAssociation&&row.kind==='IT Assets')fields+='<p class="detail-description">This change concerns the linked Supplier, not the original receipt text.</p>';
-          const identity='<h3 class="detail-section">Affected record</h3><dl class="identity-grid">'+
+          const identity='<h3 class="detail-section">Affected Record</h3><dl class="identity-grid">'+
             '<div><dt>'+(row.signInTarget===undefined?'Displayed record':'Target account')+'</dt><dd>'+escapeHtml(row.signInTarget===undefined?row.label:row.signInTarget?.username||'Unknown account')+'</dd></div></dl>';
           const technicalIdentity='<dl class="identity-grid">'+
             [['Internal Record ID',row.signInTarget?.id||row.canonicalId],['Record Name Source',row.signInTarget===undefined?row.labelSource:row.signInTarget===null?'No matching account in recorded lookup':'Canonical account from sign-in lookup; credentials not verified'],['Original recorded label',row.originalLabel]]
@@ -1347,9 +1347,9 @@ function hierarchyValidateTypes(subnets) {
           if(pair&&(!Object.keys(before).length||!Object.keys(after).length)){
             contextRows.unshift(auditDiffRow('Recorded value',auditReadableValue(row.before,[]),auditReadableValue(row.after,[])));
           }
-          const recordedValues=contextRows.length?'<h3 class="detail-section">Recorded values (including unchanged context)</h3><div class="diff-head"><span>Field</span><span>Previous value</span><span>New value</span></div>'+contextRows.join(''):'';
+          const recordedValues=contextRows.length?'<h3 class="detail-section">Recorded Values</h3><p class="detail-description">These values include unchanged context.</p><div class="diff-head"><span>Field</span><span>Previous Value</span><span>New Value</span></div>'+contextRows.join(''):'';
           const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalFields+recordedValues+'</details>';
-          document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed by</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(row.reason)+'</p><p class="detail-description">Only values captured in this event and available to your account are shown.</p>'+identity+fields+technical;
+          document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed By</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(row.reason)+'</p><p class="detail-description">Only values captured in this event and available to your account are shown.</p>'+identity+fields+technical;
           layer.hidden=false;
           layer.querySelector('[data-action="audit-close-detail"]').focus();
         }
@@ -2571,14 +2571,14 @@ function hierarchyValidateTypes(subnets) {
                         const u=12-i,free=u>=7||u<=3;
                         return renderInterfaceTemplate("racks/cells-1",[u,free?'border-emerald-300 dark:border-emerald-700 bg-emerald-100 dark:bg-emerald-900/40':'border-slate-400 dark:border-slate-500 bg-slate-300 dark:bg-slate-600']);
                     }).join('');
-                    return chartBox('Understanding available rack space','Illustrative 12U rack — not a live reading or an actual inventory rack.',renderInterfaceTemplate("racks/rack-space-guide-1",[cells]));
+                    return chartBox('Understanding Available Rack Space','Illustrative 12U rack — not a live reading or an actual inventory rack.',renderInterfaceTemplate("racks/rack-space-guide-1",[cells]));
                 };
                 let panel='';
                 if(activeRackOverviewTab==='capacity'){
                     const front=insights.reduce((n,r)=>n+r.faces[0].used,0),rear=insights.reduce((n,r)=>n+r.faces[1].used,0);
                     const faceChart=chartRows([['Front occupied',front],['Rear occupied',rear]],totalU,'U');
                     const freeChart=chartRows(insights.map(r=>[r.rack.name,Math.max(r.faces[0].largest,r.faces[1].largest)]).sort((a,b)=>b[1]-a[1]),Math.max(1,...insights.map(r=>r.height)),'U');
-                    panel=renderInterfaceTemplate("racks/panel-4",[chartBox('Combined face utilisation','Front and rear rack-unit capacity are counted separately.',renderInterfaceTemplate("racks/panel-1",[bar(usedFaceU,totalFaceCapacity),usedFaceU,totalFaceCapacity-usedFaceU,percent])),chartBox('Front vs rear occupancy','Occupied units on each face, compared with physical estate height.',renderInterfaceTemplate("racks/panel-2",[faceChart])),chartBox('Largest contiguous free space','Longest uninterrupted empty U block on either the front or rear face of each rack. A rack can have more free U in total than this value.',renderInterfaceTemplate("racks/panel-3",[freeChart])),rackSpaceGuide()]);
+                    panel=renderInterfaceTemplate("racks/panel-4",[chartBox('Combined Face Utilisation','Front and rear rack-unit capacity are counted separately.',renderInterfaceTemplate("racks/panel-1",[bar(usedFaceU,totalFaceCapacity),usedFaceU,totalFaceCapacity-usedFaceU,percent])),chartBox('Front And Rear Occupancy','Occupied units on each face, compared with physical estate height.',renderInterfaceTemplate("racks/panel-2",[faceChart])),chartBox('Largest Contiguous Free Space','Longest uninterrupted empty U block on either the front or rear face of each rack. A rack can have more free U in total than this value.',renderInterfaceTemplate("racks/panel-3",[freeChart])),rackSpaceGuide()]);
                 } else if(activeRackOverviewTab==='equipment'){
                     const counts=new Map();mounted.forEach(d=>{const name=publicDeviceTypeName(d.type||'Unspecified');counts.set(name,(counts.get(name)||0)+1);});
                     const types=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
@@ -3372,7 +3372,7 @@ function hierarchyValidateTypes(subnets) {
                 return renderInterfaceTemplate("device-management/render-archived-software-2",[affected.sort((a,b)=>String(a.device.name||'').localeCompare(String(b.device.name||''))).map(x=>renderInterfaceTemplate("device-management/render-archived-software-1",[escapeHtml(String(x.device.id)),escapeHtml(String(x.device.name||'Unnamed Device')),x.software.map(entry=>escapeHtml(String(entry.label||entry.key))).join(', ')])).join('')]);
             };
             const assignSupplier = devicePersistenceBridge?.canAssignSupplier();
-            return renderInterfaceTemplate("devices/render-devices-html-9",[activeDeviceDetailsTab==='manufacturers'?renderHardwareManufacturersHtml():'',activeDeviceDetailsTab==='models'?renderHardwareModelsHtml():'',activeDeviceDetailsTab==='software'?renderSoftwareCatalogueHtml():'',activeDeviceDetailsTab==='overview'?'':'hidden',deviceIntelligenceTab==='overview',deviceIntelligenceTab==='overview'?'active':'',deviceIntelligenceTab==='hardware',deviceIntelligenceTab==='hardware'?'active':'',deviceIntelligenceTab==='os',deviceIntelligenceTab==='os'?'active':'',deviceIntelligenceTab==='software',deviceIntelligenceTab==='software'?'active':'',deviceIntelligenceTab==='quality',deviceIntelligenceTab==='quality'?'active':'',deviceIntelligenceTab==='overview'?'':'hidden',[['Total Devices',appState.devices.length,'i-box','orange','Recorded in inventory'],['With Primary IP',appState.devices.filter(d=>String(d.primaryIp||'').trim()).length,'i-network','green','Devices with a primary IP'],['Locations Recorded',appState.devices.filter(d=>String(d.location||'').trim() && d.location!=='Unknown').length,'i-rack','','Known location assigned'],['Device Types',new Set(appState.devices.map(d=>String(d.type||'').trim()).filter(Boolean)).size,'i-grid','','Different classifications']].map(([label,value,icon,tone,caption])=>renderInterfaceTemplate("devices/render-devices-html-1",[label,icon,value,tone,caption])).join(''),[['Devices by Type','type'],['Devices by Location','location']].map(([heading,field])=>{
+            return renderInterfaceTemplate("devices/render-devices-html-9",[activeDeviceDetailsTab==='manufacturers'?renderHardwareManufacturersHtml():'',activeDeviceDetailsTab==='models'?renderHardwareModelsHtml():'',activeDeviceDetailsTab==='software'?renderSoftwareCatalogueHtml():'',activeDeviceDetailsTab==='overview'?'':'hidden',deviceIntelligenceTab==='overview',deviceIntelligenceTab==='overview'?'active':'',deviceIntelligenceTab==='hardware',deviceIntelligenceTab==='hardware'?'active':'',deviceIntelligenceTab==='os',deviceIntelligenceTab==='os'?'active':'',deviceIntelligenceTab==='software',deviceIntelligenceTab==='software'?'active':'',deviceIntelligenceTab==='quality',deviceIntelligenceTab==='quality'?'active':'',deviceIntelligenceTab==='overview'?'':'hidden',[['Total Devices',appState.devices.length,'i-box','orange','Recorded in inventory'],['With Primary IP',appState.devices.filter(d=>String(d.primaryIp||'').trim()).length,'i-network','green','Devices with a primary IP'],['Locations Recorded',appState.devices.filter(d=>String(d.location||'').trim() && d.location!=='Unknown').length,'i-rack','','Known location assigned'],['Device Types',new Set(appState.devices.map(d=>String(d.type||'').trim()).filter(Boolean)).size,'i-grid','','Different classifications']].map(([label,value,icon,tone,caption])=>renderInterfaceTemplate("devices/render-devices-html-1",[label,icon,value,tone,caption])).join(''),[['Devices By Type','type'],['Devices By Location','location']].map(([heading,field])=>{
                                 const counts=new Map();
                                 appState.devices.forEach(d=>{
                                     const raw=String(d[field]||'').trim();
@@ -6382,7 +6382,7 @@ function openIpModal(ip) {
             const device=appState.devices.find(d=>String(d.id)===String(deviceId));
             const software=getConfiguredSoftwareCatalogueEntries().find(x=>x.key===key&&x.archived);
             if(!device||!software||(device.typeDetails?.[key]!==true&&device[key]!==true))return showToast('Archived installation not found.','error');
-            openModal(renderInterfaceTemplate("device-management/confirm-uninstall-of-archived-software-1",[])+escapeHtml(software.label)+'</strong> as uninstalled on <strong>'+escapeHtml(device.name)+renderInterfaceTemplate("device-management/confirm-uninstall-of-archived-software-2",[])+escapeHtml(String(device.id))+'" data-name="'+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold">Mark as Uninstalled</button></div></div>');
+            openModal(renderInterfaceTemplate("device-management/confirm-uninstall-of-archived-software-1",[])+escapeHtml(software.label)+'</strong> as uninstalled on <strong>'+escapeHtml(device.name)+renderInterfaceTemplate("device-management/confirm-uninstall-of-archived-software-2",[])+escapeHtml(String(device.id))+'" data-name="'+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold">Mark As Uninstalled</button></div></div>');
         }
         async function recordUninstallOfArchivedSoftware(deviceId,key){
             const device=appState.devices.find(d=>String(d.id)===String(deviceId));
@@ -7397,9 +7397,9 @@ function openIpModal(ip) {
                 ? renderInterfaceTemplate("shared/associations-1",[])+types.map(t=>'<label><input type="checkbox" value="'+escapeHtml(t)+'" '+(t===current?'checked':'')+'><span>'+escapeHtml(publicDeviceTypeName(t))+'</span></label>').join('')+'</div>'
                 : '';
             return '<div class="device-review-inline-create" data-review-create="'+kind+'" hidden>'
-                +'<h4>Add '+label+' without leaving the device form</h4>'
+                +'<h4>Add '+label+'</h4><p class="device-review-inline-explain">Add this item without leaving the device form.</p>'
                 +'<div class="device-review-inline-add-actions"><div class="device-review-field">'
-                +'<label for="review-new-'+kind+'">'+label+' name</label><input id="review-new-'+kind+'" data-review-new-name="'+kind+'" type="text" maxlength="100" placeholder="Enter '+label.toLowerCase()+' name"></div></div>'
+                +'<label for="review-new-'+kind+'">'+label+' Name</label><input id="review-new-'+kind+'" data-review-new-name="'+kind+'" type="text" maxlength="100" placeholder="Enter '+label.toLowerCase()+' name"></div></div>'
                 +associations+'<p class="device-review-inline-explain" role="alert" data-review-create-error hidden></p>'
                 +renderInterfaceTemplate("shared/render-inline-hardware-quick-add-1",[])+kind+'">Add &amp; Select</button>'
                 +'<button type="button" class="device-review-smallbtn" data-action="device-inline-quick-cancel" data-kind="'+kind+'">Cancel</button></div></div>';
@@ -8794,16 +8794,19 @@ function openIpModal(ip) {
             const locationPanel=locationRow?.querySelector('#dev-create-location-panel');
             if(locationPanel){
                 locationPanel.className='device-review-inline-create';
-                const title=document.createElement('h4');title.textContent='Add Location without leaving the device form';
+                const title=document.createElement('h4');title.textContent='Add Location';
+                const help=document.createElement('p');
+                help.className='device-review-inline-explain';
+                help.textContent='Add this location without leaving the device form.';
                 const label=locationPanel.querySelector('label');
                 const input=locationPanel.querySelector('input');
                 const buttons=[...locationPanel.querySelectorAll('button')];
                 const field=document.createElement('div');field.className='device-review-field';
                 const row=document.createElement('div');row.className='device-review-inline-add-actions';
                 const actions=document.createElement('div');actions.className='device-review-catalogue-actions';
-                if(label&&input){label.className='';label.textContent='Location name';input.className='';input.placeholder='Enter location name';input.maxLength=100;field.append(label,input);row.append(field);}
+                if(label&&input){label.className='';label.textContent='Location Name';input.className='';input.placeholder='Enter location name';input.maxLength=100;field.append(label,input);row.append(field);}
                 buttons.forEach((button,index)=>{button.className='device-review-smallbtn'+(index===0?' primary':'');if(index===0)button.textContent='Add & Select';actions.append(button);});
-                locationPanel.replaceChildren(title,row,actions);
+                locationPanel.replaceChildren(title,help,row,actions);
             }
             const statusField=identityFields.querySelector('#dev-status')?.parentElement;
             const recordFields = document.createElement('div');
@@ -13627,7 +13630,7 @@ void (async () => {
       renderInterfaceTemplate("my-account/new-password-field",[])+field+'"></label>' +
       '<button type="submit" class="'+button+'">Change Password</button></form></section>';
     if(sessionMfaEnrolled) {
-      html+='<section class="'+card+'"><h3 class="font-bold">Authenticator</h3><p class="text-sm">MFA enrolled</p></section>';
+      html+='<section class="'+card+'"><h3 class="font-bold">Authenticator</h3><p class="text-sm">MFA Enrolled</p></section>';
     } else {
       html+='<section class="'+card+'"><h3 class="font-bold">Authenticator Setup</h3>' +
         '<p class="text-sm">Enrol an authenticator before receiving edit or administrator access.</p>' +
@@ -14082,10 +14085,10 @@ void (async () => {
       const total=users.length,admins=users.filter(u=>u.isAdmin).length;
       const active=users.filter(u=>u.active).length,enrolled=users.filter(u=>u.mfaEnrolled).length;
       const stats=[
-        ['Total users',total,'users','Recorded accounts'],
+        ['Total Users',total,'users','Recorded accounts'],
         ['Administrators',admins,'shield','Full administration access'],
-        ['Active users',active,'check','Accounts currently enabled'],
-        ['MFA enrolled',enrolled,'key','Protected by an authenticator']
+        ['Active Users',active,'check','Accounts currently enabled'],
+        ['MFA Enrolled',enrolled,'key','Protected by an authenticator']
       ];
       const stat=([label,count,icon,foot])=>'<section class="card cardpad stat">'+
         '<div class="stathead"><span>'+label+'</span><span class="stat-icon">'+renderInterfaceTemplate('users/icon-'+icon,[])+'</span></div>'+
@@ -14097,11 +14100,11 @@ void (async () => {
         renderInterfaceTemplate("users/overview-summary",[])+
         '<button class="btn" type="button" data-action="users-view-staff">Staff Members</button></div>';
       html+='<div class="cards4">'+stats.map(stat).join('')+'</div>';
-      html+='<div class="two-col"><div class="card cardpad"><h3 class="cardtitle">Accounts by role</h3>'+
+      html+='<div class="two-col"><div class="card cardpad"><h3 class="cardtitle">Accounts By Role</h3>'+
         '<p class="sub">Staff Member is automatic; additional roles grant reusable section access.</p>'+
         bars([['Administrators',admins,''],['Staff Members',total,'soft']])+
         '<div class="card-end"><span class="tiny">All figures come from the saved accounts.</span></div></div>';
-      html+='<div class="card cardpad"><h3 class="cardtitle">Authenticator enrolment</h3>'+
+      html+='<div class="card cardpad"><h3 class="cardtitle">Authenticator Enrolment</h3>'+
         '<p class="sub">Enabled additional roles and wider Read/Edit access require MFA.</p>'+
         bars([['Enrolled',enrolled,''],['Not Enrolled',total-enrolled,'orange']])+
         '<div class="card-end"><span class="tiny">Required enrolment starts at sign-in.</span></div></div></div>';
