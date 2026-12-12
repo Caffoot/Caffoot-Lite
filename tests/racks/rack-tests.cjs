@@ -218,7 +218,9 @@ async function checkRackEditor(page) {
       '.rack-form-grid': {count:1, css:{rowGap:'14px', columnGap:'14px'}},
       '.rack-form-grid > .rack-field': {css:{rowGap:'6px'}},
       '#rack-name': {size:{height:42}},
-      '#rack-location': {size:{height:42}},
+      // Longer location lists keep the native select as a hidden value source.
+      // Require exactly one visible representation, with the same approved size.
+      '#rack-location, #rack-location[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger': {count:1,size:{height:42}},
       '#rack-type': {size:{height:42}},
       '#rack-height': {size:{height:42}},
       '#rack-width': {size:{height:42}},
