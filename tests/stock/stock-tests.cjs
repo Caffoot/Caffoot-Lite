@@ -22,6 +22,14 @@ async function checkStock({page, context, address}) {
     '#stock-readyQuantity':{count:1}
   };
   const layout=layoutSuite({
+    individual:stockFixture('receipt','Record Receipt',{
+      '#stock-individual-fields:enabled':{count:1},'#stock-serialNumber':{count:1},'#stock-assetTag':{count:1}
+    }),
+    readiness:stockFixture('readiness','Save Readiness Change',{'#stock-readyQuantity':{count:1},'#stock-reason':{count:1}}),
+    preparation:stockFixture('preparation','Mark Ready To Issue',{'[name="cleanedWorking"]:checked':{count:1}}),
+    writeoff:stockFixture('writeoff','Record Write Off',{'#stock-writeOffReason':{count:1},[select('#stock-writeOffTarget')]:{count:1}}),
+    blocked:stockFixture('correction','Save Correction',{'[type="submit"]:disabled':{count:1},'#stock-correction-validation':{count:1}}),
+    preview:stockFixture('correction','Save Correction',{'[type="submit"]:enabled':{count:1},'.stock-correction-balances':{count:1}}),
     // Only the measured Receive Stock reference receives precise field metrics.
     'stock-receive-new':stockFixture('receipt','Record Receipt',{
       ...receiptFields,
@@ -63,6 +71,10 @@ async function checkStock({page, context, address}) {
   assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   assert.ok(await page.locator('#stock-computer-fields').isVisible());
   await layout.measure(page,'stock-receive-new');
+  await page.locator('#stock-trackingMode').selectOption('individual');
+  await layout.measure(page,'individual');
+  await page.locator('#stock-trackingMode').selectOption('quantity');
+  assert.ok(await page.locator('#stock-individual-fields').isHidden());
   assert.ok(await form.evaluate(element=>{
     const date=element.querySelector('#stock-receivedOn');
     const shared=element.querySelector('#stock-computer-fields');
@@ -188,12 +200,14 @@ async function checkStock({page, context, address}) {
   await page.locator('[data-stock-action="details"][data-id="' + item.id + '"]').last().click();
   const preparation = page.locator('#stock-preparation-form');
   await preparation.waitFor();
+  await layout.measure(page,'readiness');
   const heading = page.locator("#stock-item-details .section-heading");
   await heading.waitFor({state:'visible'});
   assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
   assert.equal(await heading.evaluate(el => getComputedStyle(el).flexWrap), 'wrap');
   assert.equal(await preparation.evaluate(form => form.checkValidity()), false);
   await preparation.locator('[name="cleanedWorking"]').check();
+  await layout.measure(page,'preparation');
   const prepared = page.waitForResponse(r => r.url() === address + '/api/it-assets/preparation' && r.request().method() === 'POST');
   await preparation.locator('[type="submit"]').click();
   assert.equal((await prepared).status(), 200);
@@ -205,6 +219,7 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-tab-writeoff').click();
   await page.locator('#stock-writeOffTarget').selectOption('issue:' + issue.id);
   await page.locator('#stock-writeOffReason').fill('Fictional damaged equipment');
+  await layout.measure(page,'writeoff');
   const writtenOff = page.waitForResponse(r => r.url() === address + '/api/it-assets/write-off' && r.request().method() === 'POST');
   await page.locator('#stock-writeoff-form [type="submit"]').click();
   assert.equal((await writtenOff).status(), 200);
@@ -228,12 +243,14 @@ async function checkStock({page, context, address}) {
     return form?.dataset.previewCompleted && JSON.parse(form.dataset.previewCompleted).correctedQuantity === 1;
   });
   assert.ok(await submit.isDisabled());
+  await layout.measure(page,'blocked');
   await page.locator('#stock-correctedQuantity').fill('3');
   await page.waitForFunction(() => {
     const form = document.getElementById('stock-correction-form');
     return form?.dataset.previewCompleted && JSON.parse(form.dataset.previewCompleted).correctedQuantity === 3;
   });
   assert.ok(await submit.isEnabled());
+  await layout.measure(page,'preview');
   assert.deepEqual(await stock(), data);
   const corrected = page.waitForResponse(r => r.url() === address + '/api/it-assets/corrections' && r.request().method() === 'POST');
   await submit.click();

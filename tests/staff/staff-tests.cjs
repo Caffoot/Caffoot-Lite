@@ -18,6 +18,14 @@ async function checkStaff({page, context, address, python, tmp}) {
   const visibleSelect = id => id + ', ' + id + '[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
   const loginFields = ['#staff-form-username','#staff-form-initial-password','#staff-form-confirm-initial-password'];
   const layout = layoutSuite({
+    conflict:staffFixture('[data-staff-action="staff-refresh"]',{
+      '[data-staff-action="staff-refresh"]':{count:1,title:true,reachable:true},'#staff-form-job-title':{count:1}
+    }),
+    reconciliation:staffFixture('#staff-resolve-firstName',{
+      '#staff-form-first-name':{count:0,present:0},'#staff-saved-firstName':{count:1},
+      '#staff-resolve-firstName[aria-describedby~="staff-saved-firstName"]':{count:1},
+      'label[for="staff-resolve-firstName"]':{count:1,title:true}
+    }),
     // Staff Add was measured in the approved reference register. Do not freeze
     // its flexible workspace width or impose a 44px action target on Staff.
     'staff-add':staffFixture('.staff-fields',{
@@ -163,6 +171,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal((await conflict).status(), 409);
   const refresh = page.locator('[data-staff-action="staff-refresh"]');
   await refresh.waitFor();
+  await layout.measure(page,'conflict');
   assert.equal(await page.locator('#staff-form-job-title').inputValue(), 'Unsaved engineer');
   page.once('dialog', dialog => dialog.dismiss());
   await refresh.click();
@@ -214,6 +223,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.match(await page.locator('#staff-saved-firstName').innerText(), /Staff: Morgan\s+Account: Morg/);
   assert.equal(await resolution.inputValue(), '');
   await resolution.selectOption('account');
+  await layout.measure(page,'reconciliation');
   page.once('dialog', dialog => dialog.dismiss());
   await form.locator('[type="submit"]').click();
   assert.equal(await resolution.inputValue(), 'account');

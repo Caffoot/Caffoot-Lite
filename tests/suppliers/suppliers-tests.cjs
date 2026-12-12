@@ -8,7 +8,7 @@ async function checkSuppliers({page, context, address}) {
     root:'#modal-content:has(> [data-supplier-dialog])',required:'form[data-supplier-form]',
     role:'administrator Supplier editor',
     source:'interface/suppliers.js:576-590,695-724; interface/styles/suppliers.css:75-102; interface/styles/components.css aligned-record and mobile action rules',
-    ...(measured ? {cap:1030,gutter:16} : {}),
+    cap:1030,...(measured ? {gutter:16} : {}),
     rules:width => ({
       '[data-supplier-dialog]':{count:1,bounded:true},
       '.assignment-modal-head h2':{count:1,text:title},
@@ -18,6 +18,19 @@ async function checkSuppliers({page, context, address}) {
     })
   });
   const layout=layoutSuite({
+    edit:supplierFixture('Edit Supplier Details','Save Supplier',{'#supplier-name':{count:1}}),
+    location:supplierFixture('Add Location','Add Location',{'#supplier-name':{count:1}}),
+    contact:supplierFixture('Add Contact','Add Contact',{'#supplier-name':{count:1}}),
+    note:supplierFixture('Add Supplier Note','Save Note',{'#supplier-note':{count:1}}),
+    archive:supplierFixture('Archive Supplier?','Archive Supplier',{}),
+    reactivate:supplierFixture('Reactivate Supplier?','Reactivate Supplier',{}),
+    issue:supplierFixture('Add Supplier Issue','Add Issue',{'#supplier-issue-title':{count:1}}),
+    'issue-invalid':supplierFixture('Add Supplier Issue','Add Issue',{
+      '#supplier-issue-description:focus':{count:1},'#supplier-field-error':{count:1,contrast:true}
+    }),
+    'issue-edit':supplierFixture('Supplier Issue Details','Save Issue Changes',{'#supplier-issue-status':{count:1}}),
+    'issue-category':supplierFixture('Add Category','Add Category',{'#supplier-name':{count:1}}),
+    assignment:supplierFixture('Assign Supplier','Confirm Assignment',{'[role="combobox"]':{count:1}}),
     'supplier-add':supplierFixture('Add Supplier','Add Supplier',{
       '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
       '.record-form-field':{count:7,css:{rowGap:'7px'}},
@@ -83,20 +96,41 @@ async function checkSuppliers({page, context, address}) {
   const supplier = (await (await context.request.get(address + '/api/suppliers')).json()).suppliers.find(item => item.name === name);
   // Archive and reactivate the same record, rather than creating another supplier.
   const dialog = page.locator('[data-supplier-dialog]');
+  async function inspectDraft(name,id) {
+    await page.getByRole('button',{name,exact:true}).click();
+    await dialog.locator('form').waitFor();
+    await layout.measure(page,id);
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await dialog.locator('form').waitFor({state:'detached'});
+  }
+  await inspectDraft('Edit Supplier Details','edit');
+  await page.locator('#supplier-tab-locations').click();
+  await inspectDraft('Add Location','location');
+  await page.locator('#supplier-tab-contacts').click();
+  await inspectDraft('Add Contact','contact');
+  await page.locator('#supplier-tab-overview').click();
   await page.getByRole('button', {name: 'Archive', exact: true}).click();
+  await layout.measure(page,'archive');
   await dialog.getByRole('button', {name: 'Archive Supplier', exact: true}).click();
   await page.getByRole('button', {name: 'Reactivate', exact: true}).waitFor();
   await page.getByRole('button', {name: 'Reactivate', exact: true}).click();
+  await layout.measure(page,'reactivate');
   await dialog.getByRole('button', {name: 'Reactivate Supplier', exact: true}).click();
   await page.getByRole('button', {name: 'Archive', exact: true}).waitFor();
   // Supplier issue status drives the live purchasing dashboard and its filtered list.
   await page.getByRole('tab', {name: 'Notes & Issues', exact: true}).click();
+  await inspectDraft('Add Supplier Note','note');
   await page.getByRole('button', {name: 'Issues', exact: true}).click();
+  await page.getByRole('button',{name:'Manage Issue Categories',exact:true}).click();
+  await inspectDraft('Add Category','issue-category');
+  if(await dialog.isVisible())await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await page.getByRole('button', {name: 'Add Issue', exact: true}).click();
   await dialog.getByLabel('Issue Title').fill('Fictional delivery problem');
+  await layout.measure(page,'issue');
   await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
   assert.match(await dialog.locator('#supplier-field-error').innerText(),/Description/);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-issue-description');
+  await layout.measure(page,'issue-invalid');
   await dialog.getByLabel('Description').fill('Delivery was incomplete.');
   await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
   const issue = page.getByRole('button', {name: 'Fictional delivery problem', exact: true});
@@ -104,6 +138,7 @@ async function checkSuppliers({page, context, address}) {
   await issue.click();
   await dialog.getByLabel('Issue Status').selectOption('In Progress');
   await dialog.getByLabel('New Dated Update').fill('Supplier is arranging the remaining equipment.');
+  await layout.measure(page,'issue-edit');
   await dialog.getByRole('button', {name: 'Save Issue Changes', exact: true}).click();
   const row = page.locator('#supplier-issue-rows tr').filter({hasText: 'Fictional delivery problem'});
   await row.getByText('In Progress', {exact: true}).waitFor();
@@ -147,6 +182,7 @@ async function checkSuppliers({page, context, address}) {
   await assign.click();
   await dialog.getByRole('combobox', {name: 'Supplier'}).fill('Fictional');
   await dialog.getByRole('option', {name, exact: true}).click();
+  await layout.measure(page,'assignment');
   const assigned = page.waitForResponse(r => r.url() === address + '/api/suppliers/assign/devices' && r.request().method() === 'POST');
   await dialog.getByRole('button', {name: 'Confirm Assignment', exact: true}).click();
   const result = await assigned;
