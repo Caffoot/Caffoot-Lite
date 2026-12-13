@@ -353,6 +353,5 @@
 @media(max-width:550px){.linked-filter-context{flex-wrap:wrap}}
 
 /* Documentation reasons wrap within the existing inventory and details shells. */
-.device-documentation-reasons{font-size:12px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;margin:8px 0;padding-left:18px}
 #app .intelligence-quality-card .quality-needs-attention{color:#b91c1c}
 html.dark #app .intelligence-quality-card .quality-needs-attention{color:#fca5a5}

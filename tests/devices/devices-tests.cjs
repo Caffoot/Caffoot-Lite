@@ -277,12 +277,13 @@ async function checkInventoryAndDuplication({page,context,address}) {
   await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
   await page.getByRole('tab', {name: 'Data Quality', exact: true}).click();
   const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
-  assert.equal(await missing.locator('.quality-number').innerText(), '1');
+  // #291 excludes the retired legacy record; active reason drill-downs are covered separately.
+  assert.equal(await missing.locator('.quality-number').innerText(), '0');
   await missing.click();
   const inventory = page.locator('[data-device-panel="inventory"]');
   const names = inventory.locator('button.device-name');
-  assert.deepEqual(await names.allTextContents(), ['Legacy-Test-01']);
-  await inventory.locator('[data-action="clear-device-filters"]').click();
+  assert.deepEqual(await names.allTextContents(), []);
+  await inventory.locator('.device-toolbar-head [data-action="clear-device-filters"]').click();
   await inventory.locator('#device-search').fill('Workstation PC');
   assert.deepEqual(await names.allTextContents(), ['Reception-PC']);
   await inventory.locator('#device-search').fill('WS-0920');
@@ -330,6 +331,7 @@ async function checkInventoryAndDuplication({page,context,address}) {
   await inventory.locator('[data-action="clear-device-filters"]').click();
   await inventory.locator('button.device-name[data-id="visual-device-4"]').click();
   await page.locator('[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Single Device',exact:true}).click();
   const form = page.locator('#device-editor-form');
   await form.waitFor();
   // A copy starts with a new identity, retaining the source classification and location.
@@ -1139,10 +1141,11 @@ async function checkDhcpDevice({page}) {
   await page.getByRole('tab', {name:'Data Quality', exact:true}).click();
   const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
   assert.equal(await missing.locator('.quality-number').innerText(),
-    String(before.devices.filter(item => !item.primaryIp && item.dhcpAssigned !== true).length));
+    String(Object.values(before.deviceDocumentationReasons).filter(reasons=>reasons.includes('ip')).length));
   await page.evaluate(id => openDeviceDetailView(id), device.id);
   assert.match(await page.locator('.device-details-dialog').innerText(), /DHCP Assigned/);
   await page.locator('[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Single Device',exact:true}).click();
   await form.waitFor();
   await page.locator('#device-form-tab-networking').click();
   assert.ok(!(await form.locator('#dev-dhcp-assigned').isChecked()));
@@ -1697,3 +1700,4 @@ module.exports.checkCatalogues=checkCatalogues;
 module.exports.checkMountingDefaults=checkMountingDefaults;
 module.exports.checkStorageControls=checkStorageControls;
 module.exports.checkTabletHardware=checkTabletHardware;
+module.exports.checkInventoryAndDuplication=checkInventoryAndDuplication;

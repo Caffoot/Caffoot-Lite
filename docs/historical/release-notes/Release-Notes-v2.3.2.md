@@ -26,6 +26,8 @@ Schema **34** adds the optional Mobile Working location without moving existing 
 
 Inventory Completeness adds a distinct **Needs Attention** count and contextual reasons in the existing Data Quality, filtered inventory and Device Details views ([#291](https://github.com/Caffoot/Caffoot-Lite/issues/291)). It respects inherited locations and current permissions, excludes retired Devices and keeps optional details optional. It does not change validation or saved operational statuses.
 
+Multiple Device Duplication adds an explicit 1–50-row review and atomic creation, with batch-only identity checks, fresh child records and safe retry receipts ([#289](https://github.com/Caffoot/Caffoot-Lite/issues/289)). VM rows require a deliberate power-status choice; physical copies begin Active. Single Device retains its existing editor. Shared additive schema **37** adds account-owned duplication receipts and the storage for personal inventory views, without rewriting earlier migrations.
+
 ## Installation And Documentation
 
 Caffoot Lite is distributed as a Docker container image; GitHub's automatically generated source archives are not needed for installation. Confirm the release and image are available for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.2/Installation.md). See the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.2/README.md).

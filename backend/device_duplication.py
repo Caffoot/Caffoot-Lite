@@ -254,7 +254,7 @@ def duplicate_devices(connection, actor, token, payload):
         for index,row in enumerate(rows):
             for key,seen in (('name',names),('serialNumber',serials)):
                 value = row[key]
-                if not isinstance(value,str) or any(ord(char)<32 or ord(char)==127 for char in value) or len(value)>200 or key=='name' and not value.strip():
+                if not isinstance(value,str) or any(ord(char)<32 or ord(char)==127 for char in value) or key=='name' and not value.strip():
                     raise DuplicationRowError(index,key,'Enter a valid Device name.' if key=='name' else 'Enter a valid serial number or leave it blank.')
                 identity = value.strip().casefold()
                 if identity and identity in seen:
@@ -274,6 +274,9 @@ def duplicate_devices(connection, actor, token, payload):
                 host = next((device for device in state['devices'] if device['id'] == record.get('virtualHostId')), None)
                 if host:
                     record['virtualPlatform'] = (host.get('typeDetails') or {}).get('hypervisorProduct') or record.get('virtualPlatform', '')
+            if record.get('mountType') != 'Rack Mounted':
+                for key in ('rackUStart','rackUEnd','rackUHeight','face','rackSide'):
+                    record.pop(key,None)
             if record.get('rackId') and not record.get('rackShelfAccessoryId'):
                 start, height = record.get('rackUStart'), record.get('rackUHeight')
                 if type(start) is not int or type(height) is not int:

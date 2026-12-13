@@ -756,3 +756,16 @@ form.aligned-record-form .record-form-field > label {
 
 /* Keep the selected subnet identity readable beneath the native selector. */
 #device-ipam-link-selection{white-space:normal;overflow-wrap:anywhere}
+
+/* These components are available from every permitted Device entry point. */
+.device-documentation-reasons{font-size:12px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;margin:8px 0;padding-left:18px}
+.device-duplication-dialog .device-duplication-table{width:100%;table-layout:fixed;margin-top:18px;border-collapse:collapse}
+.device-duplication-dialog th,.device-duplication-dialog td{text-align:left;vertical-align:top;padding:12px;overflow-wrap:anywhere}
+.device-duplication-dialog details{margin-top:12px}
+.device-duplication-dialog summary{cursor:pointer;font-weight:700;min-height:42px;padding:10px 0}
+.device-duplication-dialog .device-review-facts dd,.device-duplication-dialog li{overflow-wrap:anywhere}
+.device-duplication-dialog #duplication-error{margin:0;padding:12px 24px}
+.device-duplication-dialog [data-duplicate-network-row]{grid-column:1/-1;min-width:0}
+@media(max-width:700px){.device-duplication-dialog .device-duplication-table,.device-duplication-dialog tbody,.device-duplication-dialog tr,.device-duplication-dialog td{display:block;width:100%}.device-duplication-dialog thead{display:none}.device-duplication-dialog tr{border-bottom:1px solid var(--line)}.device-duplication-dialog .device-review-footer .btn{min-height:44px;white-space:normal}}
+
+@media(min-width:1200px){.device-review-dialog.device-duplication-dialog{width:min(1320px,100%)}}

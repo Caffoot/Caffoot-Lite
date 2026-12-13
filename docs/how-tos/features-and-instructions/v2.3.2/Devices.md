@@ -110,7 +110,7 @@ Previously recorded direct rack placements can be managed through Network Racks 
 
 ### Duplicating Devices
 
-**Duplicate Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
+**Duplicate Device → Single Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
 
 - A copy of a directly rack-mounted printer or scanner starts with **On A Desk** and no rack placement.
 - A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default.
@@ -254,7 +254,30 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 ## Duplicate A Device
 
-Use the established **Duplicate** action on an existing record to start a *new* record using its details as a starting point. Supply a unique Device Name and, if recording an address, a unique unused primary IP. The copied name, serial number and IP are cleared; review the new record's placement, host and other copied details. The copy is a new Device, not a way to reissue or transfer the original. Choose **Save Device** to create it or **Back to Details** and discard changes to leave the source unchanged. The source Device is not overwritten.
+You need Devices Edit. Use **Duplicate Device** on an existing record, then choose **Single Device** or **Multiple Devices**. Both create new inventory identities; neither reissues equipment, transfers custody or changes the source. Rack placement and managed address changes also require the existing Racks/IPAM permissions.
+
+### Create One Copy In The Existing Editor
+
+Choose **Single Device** to use the established full Device editor. Supply a unique Device Name and, if recording an address, a unique unused Primary IP. The copied name, serial number and IP are cleared. Review the new record's placement, host and other copied details. Choose **Save Device** to create it or **Back To Details** and discard changes to leave the source unchanged. The existing single-copy defaults and validation are retained.
+
+### Review Several Copies Together
+
+1. Choose **Multiple Devices**. Read the source name and **Shared Specifications**. These are read-only: type, applicable hardware/software, storage, interfaces and active VM drives come from the source. Correct shared specifications in the source's ordinary editor before starting again if needed.
+2. Enter **Number Of Duplicated Devices Required**, a whole number from 1 to 50. It starts at 1. Choose **Review Devices** to open that many rows. No records have been created.
+3. Enter each required **Device Name**, optional **Serial Number** and **Location**. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to multiple-copy batches and do not change ordinary editing or Single Device duplication.
+4. Open each row's **Device Details** disclosure for its conditional fields. Choose an allowed **Mounting Method**. Rack-mounted rows need their own rack, face, Start U and U Height, or side rail and vertical span for a vertical PDU. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
+5. Each VM row requires an explicit **Device Status** of **Powered On** or **Powered Off**, initially unselected. Review its eligible **Physical Hypervisor Host**. Power is not inferred from the host or copied from the source. Physical copies start **Active**. VM rows cannot receive physical rack placement.
+6. Add a new address or deliberately choose **DHCP Assigned** only if known. The existing basic/interface address controls and address review safeguards apply. Shared interface names, types, speeds and port groups remain read-only. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for otherwise valid copies.
+7. Choose **Review Devices** again. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
+8. Choose **Create Devices**. Every Device, child, allocation, audit event and retry receipt commits together. If any row fails, none of the batch is saved. Read the associated error, correct it and review again. A historical shared specification that is invalid for a new record must be corrected in the source's normal editor; copying cannot grant a historical exception.
+
+**Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing. Safe names, serials and other drafts remain available after a rejected save. A changed/deleted source blocks creation. Use **Reload Source** explicitly, review the fresh shared specifications and retained row inputs, then confirm again; no silent rebase occurs.
+
+If completion is uncertain after a network failure, keep the dialog open and retry **Create Devices**. It reconciles the same operation identifier and exact request; it does not create another batch. Current permissions are checked again, including permissions revoked since the first successful save. Resolve access problems with an administrator. A retry receipt never grants access to a hidden result. Do not start a separate new batch merely because the first response was lost.
+
+For example, create two fictional Switch copies named `Training Switch A` and `Training Switch B`. They share the recorded port specifications, but require their own placement and any deliberately entered addressing. Their optional serials can both be blank. Two VM copies instead require an explicit power status for each, even if the source VM is Powered Off.
+
+Multiple copies receive fresh storage/interface/drive child identities and remapped within-copy pool/port references. Missing recorded capacities remain missing; historical aggregate capacities are not converted into new drives. Per-device licences, custody, supplier/lifecycle/stock links, notes, photos, credentials, history, tickets, honeypot designation and edit reservations are not copied. The original Device and its children remain unchanged.
 
 ## Remove Or Retire A Device
 
@@ -359,7 +382,7 @@ For example, on a training Server, add **Fictional Baseline Monitor** with **Ser
 
 The following workflows depend on the relevant enabled sections and Edit access. Rack operations need Network Racks and Racks Edit; related Device changes need Devices Edit.
 
-For physical **On A Shelf** equipment, open **General → Mounting & Rack Configuration**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Duplicate can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving.
+For physical **On A Shelf** equipment, open **General → Mounting & Rack Configuration**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Single Device duplication can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving.
 
 Removing a shelf that holds devices requires an explicit choice for each device: another shelf, a newly created replacement, or **Retired**. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Another editor's active five-minute reservation prevents the operation. Devices and Racks edit access are required.
 
@@ -522,7 +545,7 @@ With **Devices Edit**, open **Add Device** or **Edit Device** and select **Netwo
 
 If an existing Device has an individually recorded IP address or reservation, explicitly remove the address and resolve its protected relationships, then save before selecting DHCP. The checkbox does not release an existing assignment automatically.
 
-Select **Save Device**. Reopen Device Details and check the recorded network and **DHCP Assigned** status. Device Inventory displays DHCP Assigned instead of an individual Primary IP. Use **More Filters → Network Assignment → DHCP Assigned** to find these Devices. They are not included in the missing-Primary-IP statistic or the Unassigned filter. A blank Primary IP on an older Device is not automatically treated as DHCP, and a duplicated Device starts without the DHCP selection.
+Select **Save Device**. Reopen Device Details and check the recorded network and **DHCP Assigned** status. Device Inventory displays DHCP Assigned instead of an individual Primary IP. Use **More Filters → Network Assignment → DHCP Assigned** to find these Devices. They are not included in Network Address Not Recorded or the Unassigned filter. A blank Primary IP on an older Device is not automatically treated as DHCP, and a duplicated Device starts without the DHCP selection.
 
 To stop recording DHCP, reopen Networking and clear the checkbox with the appropriate permissions. Saving clears the DHCP subnet association; you can enter a static address where permitted. Existing protected subnet associations cannot be changed when IPAM is disabled or its edit permission is unavailable. A linked DHCP Device must be explicitly reassigned or unlinked before its subnet can be deleted. Cancel or discard unsaved changes to leave the original record intact.
 

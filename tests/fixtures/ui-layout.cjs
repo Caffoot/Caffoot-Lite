@@ -160,6 +160,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   }
 
   // Only these approved editor structures can separate clipped fields from footer actions.
+  const duplication=shell.matches('form#device-duplication-form.device-review-dialog.device-duplication-dialog');
   const ticket=shell.matches('.service-desk-dialog');
   const account=shell.matches('[data-staff-account-modal] .account-management-modal > .modal[role="dialog"]');
   const generator=shell.matches('#modal-content.ipam-modal.ipam-subnet-generator');
@@ -167,7 +168,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   const ipam=generator || preview;
   const formSelector=generator?'form#subnet-batch-generator[data-ipam-subnet-creation]':'form#subnet-batch-preview[data-ipam-subnet-creation]';
   const regionRoot=ipam?shell.querySelector(':scope > '+formSelector):shell;
-  const family=ipam?(generator?'IPAM generator':'IPAM preview'):account?'Manage Account':ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
+  const family=duplication?'Device duplication':ipam?(generator?'IPAM generator':'IPAM preview'):account?'Manage Account':ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
   const bodySelector=ipam?'.ipam-modal-body':account?'.users-modal-scroll.account-management-content':'.device-review-body';
   const footerSelector=ipam?'footer.ipam-modal-actions':account?'.modal-actions.account-management-footer':'.device-review-footer';
   const body=family && regionRoot?.querySelector(':scope > '+bodySelector);
@@ -181,9 +182,9 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   };
   const viewport = {left:0,top:0,right:innerWidth,bottom:innerHeight};
   const footerControls = footer ? [...footer.querySelectorAll('button')].filter(visible) : [];
-  // The Device header is the only approved upper scroll boundary. A
-  // generic header, arbitrary sibling or overlay cannot satisfy this check.
-  const header=ipam?shell.querySelector(':scope > .ipam-modal-head'):family==='Device' && shell.querySelector(':scope > header.device-heading.device-review-head');
+  // Recognise the exact approved Device or duplication header. A generic
+  // header, arbitrary sibling or overlay cannot satisfy this check.
+  const header=duplication?shell.querySelector(':scope > header.device-review-head'):ipam?shell.querySelector(':scope > .ipam-modal-head'):family==='Device' && shell.querySelector(':scope > header.device-heading.device-review-head');
   const tabs=header && header.querySelector(':scope > .device-form-tabs[data-device-tabs="true"][role="tablist"]');
   const headerControls=header?[...header.querySelectorAll('button')].filter(visible):[];
   const validDeviceHeader=header && tabs && visible(header) && visible(tabs) && body &&
@@ -199,14 +200,20 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
     headerControls.length===1 && headerControls[0].matches('button.ipam-modal-close.app-modal-close[data-action="close-modal"]') &&
     visible(header) && inside(rect(header),box) && inside(rect(header),viewport) &&
     inside(rect(headerControls[0]),rect(header)) && rect(header).bottom<=rect(body).top+.5;
-  const validHeader=ipam?validIpamHeader:validDeviceHeader;
+  const validDuplicationHeader=duplication && header && body &&
+    shell.querySelectorAll(':scope > header.device-review-head').length===1 &&
+    ['Duplicate Device','Duplicate Multiple Devices'].includes(header.querySelector('h2')?.innerText) &&
+    headerControls.length===1 && headerControls[0].matches('button.device-review-close[data-action="close-modal"]') &&
+    visible(header) && inside(rect(header),box) && inside(rect(header),viewport) &&
+    inside(rect(headerControls[0]),rect(header)) && rect(header).bottom<=rect(body).top+.5;
+  const validHeader=duplication?validDuplicationHeader:ipam?validIpamHeader:validDeviceHeader;
   const fixedControls=validHeader?[...headerControls,...footerControls]:footerControls;
   let validRegions = false;
   if (family) {
     validRegions = !!(body && footer && visible(body) && visible(footer) &&
       regionRoot.querySelectorAll(':scope > '+bodySelector).length===1 &&
       regionRoot.querySelectorAll(':scope > '+footerSelector).length===1 &&
-      (!ipam || validHeader) &&
+      (!(ipam || duplication) || validHeader) &&
       ['auto','scroll'].includes(getComputedStyle(body).overflowY) &&
       rect(body).bottom<=rect(footer).top+.5 &&
       inside(rect(body),box) && inside(rect(footer),box) && inside(rect(footer),viewport) &&

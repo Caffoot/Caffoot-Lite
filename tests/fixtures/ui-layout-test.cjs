@@ -336,6 +336,26 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     await page.locator('.users-modal-scroll').evaluate(el=>el.style.overflow='hidden');
     assert.ok((await readAccount()).some(f=>f.expected==='no overlap'));
 
+    // Batch duplication has its own approved header/body/footer structure.
+    // Missing header controls or a trapped body must not gain a clipping exemption.
+    await page.setContent(`<style>body{margin:0}form{display:flex;flex-direction:column;width:300px;height:260px;overflow:hidden}
+      header{height:60px;flex:none}h2{font-size:14px;margin:0}.device-review-body{height:100px;overflow:auto;flex:none}
+      footer{height:100px;display:flex;flex:none}input,button{height:44px;box-sizing:border-box}</style>
+      <form id="device-duplication-form" class="device-review-dialog device-duplication-dialog">
+      <header class="device-review-head"><h2>Duplicate Multiple Devices</h2><button type="button" class="device-review-close" data-action="close-modal">×</button></header>
+      <div class="device-review-body"><div style="height:100px"></div><input id="duplicate-name"></div>
+      <footer class="device-review-footer"><button type="button">Cancel</button><button type="submit">Create Devices</button></footer></form>`);
+    const readDuplication=async()=> (await page.evaluate(inspect,{...deviceFixture,
+      id:'duplication-scrollport',root:'#device-duplication-form',required:'#duplicate-name'})).failures;
+    assert.deepEqual(await readDuplication(),[]);
+    await page.locator('.device-review-close').evaluate(node=>node.removeAttribute('data-action'));
+    assert.ok((await readDuplication()).some(f=>String(f.expected).includes('separate scrollable Device duplication')));
+    await page.locator('.device-review-close').evaluate(node=>node.dataset.action='close-modal');
+    await page.locator('.device-review-body').evaluate(node=>node.style.overflow='hidden');
+    assert.ok((await readDuplication()).some(f=>f.expected==='no overlap'));
+    await page.locator('.device-review-body').evaluate(node=>node.style.overflow='auto');
+    assert.deepEqual(await readDuplication(),[]);
+
     await page.setContent('<form style="width:200px"><button>Save</button><input hidden></form>');
     const state={root:'form',role:'editor',required:'button',source:'fixture',stable:'editor',
       rules:()=>({input:{count:0,present:1},button:{reachable:true},':scope':{count:1}})};

@@ -151,6 +151,17 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.assertEqual(record['primaryIp'],'192.0.2.40')
         self.assertEqual(self.save(payload),result)
 
+    def test_explicit_unmounted_copy_does_not_require_hidden_source_placement(self):
+        rack={'id':'rack','name':'Source Rack','location':'Office','heightU':12}
+        self.database.execute("INSERT INTO inventory_racks(id,record_json,ordinal) VALUES('rack',?,0)",(json.dumps(rack),));self.database.commit()
+        self.device('source',type='Switch',mountType='Rack Mounted',rackId='rack',face='front',rackUStart=1,rackUEnd=2,rackUHeight=2)
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'");self.database.commit()
+        payload=self.request(mountType='On A Desk')
+        result=self.save(payload)
+        record=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==result['deviceIds'][0])
+        self.assertFalse(record.get('rackId'))
+        self.assertNotIn('rackUHeight',record)
+
     def add_network(self):
         self.database.execute("INSERT INTO inventory_subnets(id,record_json,ordinal) VALUES('v4',?,0)",
             (json.dumps({'id':'v4','name':'IPv4','cidr':'192.0.2.0/24','gateway':'192.0.2.1','gatewayState':'configured','purpose':'LAN'}),))
