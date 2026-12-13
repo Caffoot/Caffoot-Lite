@@ -1,5 +1,15 @@
 # Caffoot Lite — Function Index
 
+
+## Selected Subnet Readout And Device Details Statuses — v2.3.2
+
+The two affected definitions are pinned to [`c71abc5c`](https://github.com/Caffoot/Caffoot-Lite/commit/c71abc5ca7f53c0104932230928830a4e3eb72f4). Link To IPAM retains its selector and adds a wrapping plain-text description of the selected name and CIDR. Device Details corrects confirmed short fallback statuses without changing saved values or explanatory prose. No named runtime definition was added or removed; earlier indexes retain their original source snapshots.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c71abc5ca7f53c0104932230928830a4e3eb72f4/interface/application.js#L6301) | `openDeviceDetailView` | 6301 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/c71abc5ca7f53c0104932230928830a4e3eb72f4/interface/application.js#L13280) | `openDeviceIpamLink` | 13280 |
+
 ## Account And IPAM Presentation Checks — v2.3.2
 
 This supplement pins the affected runtime definitions to [`e36fb561`](https://github.com/Caffoot/Caffoot-Lite/commit/e36fb5617c95b4e8273e8fdbb590389cee982abf). It covers catalogue caption casing, the existing Link To IPAM editor and account presentation/feedback. No named runtime definition was added or removed. Earlier complete indexes remain valid for their own source revisions. The [testing guidance](../standards/Testing-and-Maintenance.md#ui-wording-and-form-checks) describes the separate source and rendered regressions.
