@@ -13670,9 +13670,9 @@ void (async () => {
     const username=escapeHtml(signedInUsername||'');
     return accountMarkup
       .replaceAll('{{C_USERNAME}}',username)
-      .replaceAll('{{C_ROLE}}','<span aria-label="Assigned Roles">'+sessionAssignedRoles.map(role=>
+      .replaceAll('{{C_ROLE}}','<span role="group" aria-label="Assigned Roles">'+sessionAssignedRoles.map(role=>
         escapeHtml(role.name)+(role.enabled?'':' (Disabled)')).join(', ')+'</span>'+
-        (sessionIsAdmin?'<br><span aria-label="Administrator Status">Administrator</span>':''))
+        (sessionIsAdmin?'<br><span role="group" aria-label="Administrator Status">Administrator</span>':''))
       .replaceAll('{{C_MFA}}',sessionMfaEnrolled?'Enabled':'Not Enrolled')
       .replace('<!--CAFFOOT_MFA_PANEL-->',renderAccountMfaPanel());
   };
@@ -14628,6 +14628,8 @@ void (async () => {
         const holder=document.getElementById('my-account-mfa-setup-qr');
         try{
           new QRCode(holder,{text:result.mfaUri,width:204,height:204,correctLevel:QRCode.CorrectLevel.M});
+          // The named image container provides the QR code's accessible text.
+          holder.querySelectorAll('img').forEach(image=>image.alt='');
         }catch(error){holder.textContent='QR code unavailable. Use the setup key below.';}
       }else{
         await postInventory('/api/account/mfa/confirm',{code:data.get('code')});

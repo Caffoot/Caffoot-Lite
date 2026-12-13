@@ -25,9 +25,37 @@ function accountLayouts(){
   enabled:removal('.optional-mfa-removal:not([open])',{'.security-band b':{count:1,text:'MFA Enabled'},'summary':action}),
   removal:removal('.optional-mfa-removal[open]',{'#account-mfa-removal-form [type="submit"]':action,'[type="password"]':one,'[name="code"]':one}),
   'removal-invalid':removal('#account-mfa-removal-form [aria-invalid="true"]',{'#account-mfa-removal-form [type="submit"]':action,'.account-form-feedback':{count:1,contrast:true}}),
-  help:card('.account-panel[data-section="help"]','.expander.open',{'[data-action="toggle-account-help"]':{count:11,title:true,reachable:true}}),
+  help:card('.account-panel[data-section="help"]','.expander.open',{'[data-action="toggle-account-help"]':{count:11,title:true,reachable:true,contrast:true},'.expander.open .body':{count:1,contrast:true}}),
   about:card('.account-panel[data-section="about"]','[data-action="caffoot-licences"]',{'[data-action="caffoot-licences"]':action,'h3,h4':{title:true}})
  });
+}
+async function checkAccountAccessibility(page,label){
+ const old=page.viewportSize(),dark=await page.evaluate(()=>document.documentElement.classList.contains('dark'));
+ await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE||require.resolve('axe-core/axe.min.js')});
+ try{
+  for(const width of [1440,390,320])for(const theme of ['light','dark']){
+   await page.setViewportSize({width,height:width===1440?950:844});
+   await page.evaluate(async theme=>{
+    const key='caffoot_theme_preference',previous=localStorage.getItem(key);
+    try{localStorage.setItem(key,theme);caffootApplyTheme();}
+    finally{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}
+    await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished));
+   },theme);
+   const result=await page.evaluate(()=>axe.run(document.querySelector('.account-screen'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}));
+   assert.deepEqual(result.violations,[],JSON.stringify({label,width,theme}));
+   for(const finding of result.incomplete){
+    // These unchanged chevrons are decorative; the containing button's real
+    // text contrast and expanded state are checked separately, not waived.
+    assert.equal(label,'help');assert.equal(finding.id,'color-contrast');
+    for(const node of finding.nodes)for(const target of node.target){
+     assert.ok(await page.locator(target).evaluate(el=>el.matches('[data-action="toggle-account-help"] > span[aria-hidden="true"]')&&el.textContent==='⌄'));
+    }
+   }
+  }
+ }finally{
+  await page.setViewportSize(old);
+  await page.evaluate(value=>{const key='caffoot_theme_preference',previous=localStorage.getItem(key);try{localStorage.setItem(key,value?'dark':'light');caffootApplyTheme();}finally{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}},dark);
+ }
 }
 async function checkMyAccount({context,browser,address,errors,mfaCode}){
  const layout=accountLayouts();
@@ -49,7 +77,7 @@ async function checkMyAccount({context,browser,address,errors,mfaCode}){
   await signIn();
   const page=await employee.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>errors.push(error.message));
   const account=async()=>{await page.goto(address+'/account');await page.locator('#personal-details-form').waitFor();};
-  await account();
+  await account();await checkAccountAccessibility(page,'overview');
   assert.equal((await employee.request.get(address+'/api/users')).status(),403);
   await layout.measure(page,'equipment');await layout.measure(page,'tickets');
   await page.locator('[data-account-my-equipment] button').click();await page.locator('.my-equipment').waitFor();
@@ -90,14 +118,17 @@ async function checkMyAccount({context,browser,address,errors,mfaCode}){
   const help=page.locator('[data-action="toggle-account-help"]').first();
   assert.equal(await help.getAttribute('aria-expanded'),'true');await help.click();
   assert.equal(await help.getAttribute('aria-expanded'),'false');await help.click();
-  assert.equal(await page.locator('[data-action="toggle-account-help"]').first().getAttribute('aria-expanded'),'true');await layout.measure(page,'help');
-  await page.getByRole('tab',{name:'About',exact:true}).click();await layout.measure(page,'about');
+  assert.equal(await page.locator('[data-action="toggle-account-help"]').first().getAttribute('aria-expanded'),'true');await layout.measure(page,'help');await checkAccountAccessibility(page,'help');
+  await page.getByRole('tab',{name:'About',exact:true}).click();await layout.measure(page,'about');await checkAccountAccessibility(page,'about');
   await page.getByRole('tab',{name:'Security',exact:true}).click();await layout.measure(page,'enrol');
   await page.locator('#my-account-mfa-enrolment-start-form [type="submit"]').click();
   await page.locator('#my-account-mfa-enrolment-start-form [aria-invalid="true"]').waitFor();await layout.measure(page,'enrol-invalid');
   await page.locator('#my-account-mfa-enrolment-start-form [name="password"]').fill(login.password);
   await page.locator('#my-account-mfa-enrolment-start-form [type="submit"]').click();
   await page.locator('#my-account-mfa-setup-qr img').waitFor();await layout.measure(page,'qr');
+  assert.equal(await page.getByRole('img',{name:'Authenticator setup QR code',exact:true}).count(),1);
+  assert.equal(await page.locator('#my-account-mfa-setup-qr img').getAttribute('alt'),'');
+  await checkAccountAccessibility(page,'qr');
   await page.locator('#my-account-mfa-setup-details summary').click();await layout.measure(page,'key');
   const secret=await page.locator('#my-account-mfa-setup-key').innerText();assert.match(secret,/^[A-Z2-7]{32}$/);
   await page.locator('#my-account-mfa-enrolment-confirm-form [name="code"]').fill('12');
