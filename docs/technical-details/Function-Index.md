@@ -1,5 +1,38 @@
 # Caffoot Lite — Function Index
 
+## Multiple Device Duplication And Shared Schema 37 — v2.3.2
+
+These affected definitions are pinned to [`73816d5d`](https://github.com/Caffoot/Caffoot-Lite/commit/73816d5dc8604ff46cef49b93312a00b33aa6342). The retained single-device path is reached through the new chooser. The backend applies the approved allowlist, current permissions, explicit VM status and atomic receipt design. Earlier source snapshots retain their original scope.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L40) | `digest` | 40 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L45) | `require_editor` | 45 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L50) | `source_context` | 50 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L60) | `copied_detail_fields` | 60 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L112) | `fresh_storage` | 112 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L139) | `shared_specifications` | 139 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L148) | `empty_network` | 148 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L162) | `network_specifications` | 162 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L177) | `preview_duplication` | 177 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L198) | `require_row_permissions` | 198 |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_duplication.py#L216) | `duplicate_devices` | 216 |
+| [backend/device_preferences_schema.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_preferences_schema.py#L4) | `migrate_device_preferences` | 4 |
+| [backend/device_preferences_schema.py](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/backend/device_preferences_schema.py#L21) | `validate_device_preferences_storage` | 21 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L5306) | `formHasChanges` | 5306 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6476) | `duplicationField` | 6476 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6484) | `duplicationShell` | 6484 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6492) | `duplicationError` | 6492 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6505) | `duplicationSharedSummary` | 6505 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6524) | `newDuplicationRow` | 6524 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6531) | `openDeviceDuplicationChooser` | 6531 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6552) | `captureDuplicationNetwork` | 6552 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6564) | `installDuplicationNetwork` | 6564 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6589) | `duplicationRowInputs` | 6589 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6605) | `duplicationRequestRows` | 6605 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L6619) | `renderDeviceDuplication` | 6619 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/73816d5dc8604ff46cef49b93312a00b33aa6342/interface/application.js#L12377) | `postInventory` | 12377 |
+
 ## Inventory Completeness — v2.3.2
 
 These affected definitions are pinned to [`d993f49f`](https://github.com/Caffoot/Caffoot-Lite/commit/d993f49fac7e0699fdd8642b3ad1017007c93bf0). The backend calculates reasons after permission projection; the frontend uses the same map for counts, filters and explanations. Existing source snapshots retain their original scope.
