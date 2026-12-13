@@ -1,5 +1,19 @@
 # Caffoot Lite — Function Index
 
+## Account And IPAM Presentation Checks — v2.3.2
+
+This supplement pins the affected runtime definitions to [`e36fb561`](https://github.com/Caffoot/Caffoot-Lite/commit/e36fb5617c95b4e8273e8fdbb590389cee982abf). It covers catalogue caption casing, the existing Link To IPAM editor and account presentation/feedback. No named runtime definition was added or removed. Earlier complete indexes remain valid for their own source revisions. The [testing guidance](../standards/Testing-and-Maintenance.md#ui-wording-and-form-checks) describes the separate source and rendered regressions.
+
+| Source | Definition Or Binding | Line |
+| --- | --- | --- |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L2908) | `renderCatalogueRecord` | 2908 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L13280) | `openDeviceIpamLink` | 13280 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L13668) | `renderAccountMfaPanel` | 13668 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L13679) | `renderMyAccountHTML` | 13679 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L13961) | `showAccountFormFeedback` | 13961 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L13991) | `isSelfAccountForm` | 13991 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e36fb5617c95b4e8273e8fdbb590389cee982abf/interface/application.js#L14026) | `clearCorrectedAccountFormFeedback` | 14026 |
+
 ## Onboarding And General IT Requests — v2.3.2
 
 These 19 named definitions are pinned to [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b). Lines and one-based columns were checked against that source. This is a scoped supplement for [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576), not a full-project re-index. Earlier source snapshots remain unchanged. See [Function and Code Reference](Function-and-Code-Reference.md#onboarding-and-general-requests--v232).

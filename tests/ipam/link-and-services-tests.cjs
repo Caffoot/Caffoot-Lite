@@ -8,7 +8,7 @@ async function checkLinkAndServices({page}){
   '#device-ipam-link-subnet':one,'footer [type="submit"]':{...action,...(width<=700?{min:{height:44}}:{})},'footer [data-action="cancel-device-ipam-link"]':action,
   ...(blocked?{'footer [type="submit"]:disabled':one}:{})
  })});
- const services=rules=>({root:'#modal-content.ipam-modal',required:'#sub-network-services[open]',role:'IPAM editor with Devices read',source:'interface/application.js:bindNetworkServiceEditor',rules:()=>rules});
+ const services=rules=>({root:'#modal-content.ipam-modal',required:'#sub-network-services[open]',role:'IPAM editor with Devices read',source:'interface/application.js:installSubnetServiceEditor',rules:()=>rules});
  const layout=layoutSuite({link:link(),blocked:link(true),
   'link-invalid':{...link(),required:'#device-ipam-link-subnet[aria-invalid="true"]:focus'},
   dhcp:services({'[data-service-kind="dhcpServers"] [data-service-row]':{count:2},'[data-service-action="up"]':action,'[data-service-action="down"]':action}),
