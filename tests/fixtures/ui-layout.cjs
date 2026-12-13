@@ -162,11 +162,16 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   // Only these approved editor structures can separate clipped fields from footer actions.
   const ticket=shell.matches('.service-desk-dialog');
   const account=shell.matches('[data-staff-account-modal] .account-management-modal > .modal[role="dialog"]');
-  const family=account?'Manage Account':ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
-  const bodySelector=account?'.users-modal-scroll.account-management-content':'.device-review-body';
-  const footerSelector=account?'.modal-actions.account-management-footer':'.device-review-footer';
-  const body=family && shell.querySelector(':scope > '+bodySelector);
-  const footer=family && shell.querySelector(':scope > '+footerSelector);
+  const generator=shell.matches('#modal-content.ipam-modal.ipam-subnet-generator');
+  const preview=shell.matches('#modal-content.ipam-modal.ipam-subnet-preview');
+  const ipam=generator || preview;
+  const formSelector=generator?'form#subnet-batch-generator[data-ipam-subnet-creation]':'form#subnet-batch-preview[data-ipam-subnet-creation]';
+  const regionRoot=ipam?shell.querySelector(':scope > '+formSelector):shell;
+  const family=ipam?(generator?'IPAM generator':'IPAM preview'):account?'Manage Account':ticket?'Service Desk':shell.matches('.device-editor-dialog')?'Device':null;
+  const bodySelector=ipam?'.ipam-modal-body':account?'.users-modal-scroll.account-management-content':'.device-review-body';
+  const footerSelector=ipam?'footer.ipam-modal-actions':account?'.modal-actions.account-management-footer':'.device-review-footer';
+  const body=family && regionRoot?.querySelector(':scope > '+bodySelector);
+  const footer=family && regionRoot?.querySelector(':scope > '+footerSelector);
   const scrollChecks = new Set();
   const inside = (r,b) => r.left>=b.left-.5 && r.right<=b.right+.5 &&
     r.top>=b.top-.5 && r.bottom<=b.bottom+.5;
@@ -178,20 +183,30 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   const footerControls = footer ? [...footer.querySelectorAll('button')].filter(visible) : [];
   // The Device header is the only approved upper scroll boundary. A
   // generic header, arbitrary sibling or overlay cannot satisfy this check.
-  const header=family==='Device' && shell.querySelector(':scope > header.device-heading.device-review-head');
+  const header=ipam?shell.querySelector(':scope > .ipam-modal-head'):family==='Device' && shell.querySelector(':scope > header.device-heading.device-review-head');
   const tabs=header && header.querySelector(':scope > .device-form-tabs[data-device-tabs="true"][role="tablist"]');
   const headerControls=header?[...header.querySelectorAll('button')].filter(visible):[];
-  const validHeader=header && tabs && visible(header) && visible(tabs) && body &&
+  const validDeviceHeader=header && tabs && visible(header) && visible(tabs) && body &&
     headerControls.filter(node=>node.matches('.device-review-close[data-action="close-modal"]')).length===1 &&
     headerControls.filter(node=>tabs.contains(node) && node.matches('[role="tab"][aria-selected="true"]')).length===1 &&
     headerControls.every(node=>inside(rect(node),rect(header))) && inside(rect(header),box) &&
     inside(rect(header),viewport) && rect(header).bottom<=rect(body).top+.5;
+  const validIpamHeader=ipam && header && body &&
+    shell.querySelectorAll(':scope > .ipam-modal-head').length===1 &&
+    shell.querySelectorAll(':scope > form').length===1 &&
+    shell.querySelectorAll(':scope > '+formSelector).length===1 &&
+    header.querySelector('h2')?.innerText===(generator?'Add Multiple Subnets':'Review Subnets') &&
+    headerControls.length===1 && headerControls[0].matches('button.ipam-modal-close.app-modal-close[data-action="close-modal"]') &&
+    visible(header) && inside(rect(header),box) && inside(rect(header),viewport) &&
+    inside(rect(headerControls[0]),rect(header)) && rect(header).bottom<=rect(body).top+.5;
+  const validHeader=ipam?validIpamHeader:validDeviceHeader;
   const fixedControls=validHeader?[...headerControls,...footerControls]:footerControls;
   let validRegions = false;
   if (family) {
     validRegions = !!(body && footer && visible(body) && visible(footer) &&
-      shell.querySelectorAll(':scope > '+bodySelector).length===1 &&
-      shell.querySelectorAll(':scope > '+footerSelector).length===1 &&
+      regionRoot.querySelectorAll(':scope > '+bodySelector).length===1 &&
+      regionRoot.querySelectorAll(':scope > '+footerSelector).length===1 &&
+      (!ipam || validHeader) &&
       ['auto','scroll'].includes(getComputedStyle(body).overflowY) &&
       rect(body).bottom<=rect(footer).top+.5 &&
       inside(rect(body),box) && inside(rect(footer),box) && inside(rect(footer),viewport) &&

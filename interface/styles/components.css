@@ -745,7 +745,7 @@ form.aligned-record-form .record-form-field > label {
     #modal-content .rack-form-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-rack-from-device"]),
     #staff-department-form .modal-actions > :is([type="submit"], [data-staff-action="department-close"]),
     .ipv6-records form[data-form-action="record-ipv6"] > [type="submit"],
-    #modal-content .ipam-modal-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-subnet-modal"], [data-action="return-from-bulk-ip-assignment"]),
+    #modal-content .ipam-modal-actions > :is([type="submit"], [data-action="close-modal"], [data-action="cancel-subnet-modal"], [data-action="return-from-bulk-ip-assignment"], [data-action="apply-bulk-ip-assignment"]),
     #modal-content [data-supplier-form] .stock-form-actions > button,
     .stock-live #stock-panel form .stock-form-actions > button.btn,
     form[data-direct-handover] .assignment-modal-actions > button {

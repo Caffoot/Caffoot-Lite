@@ -279,6 +279,43 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     await otherField.evaluate(el=>el.style.marginTop='-10px');
     assert.ok((await readTicket()).some(f=>f.expected==='no overlap' && f.actual==='body-field'));
 
+    // Only the approved generator and preview structures may clip across their own boundaries.
+    for(const [kind,title] of [['generator','Add Multiple Subnets'],['preview','Review Subnets']]){
+      await page.setContent(`<style>body{margin:0}#modal-content{width:300px;background:white}
+        .ipam-modal-head{height:40px;display:flex;justify-content:space-between}h2{margin:0;font-size:16px}
+        form{display:flex;flex-direction:column;margin:0}.ipam-modal-body{height:80px;overflow:auto}
+        input,button{box-sizing:border-box;height:40px}input{display:block;width:100%}
+        footer{display:flex;height:40px}footer button{width:50%}</style>
+        <div id="modal-content" class="ipam-modal ipam-subnet-${kind}">
+        <div class="ipam-modal-head"><h2>${title}</h2><button type="button" class="ipam-modal-close app-modal-close" data-action="close-modal">Close ×</button></div>
+        <form id="subnet-batch-${kind}" data-ipam-subnet-creation><div class="ipam-modal-body">
+        <div style="height:80px"></div><input id="ipam-field"></div>
+        <footer class="ipam-modal-actions"><button type="button" data-action="close-modal">Cancel</button><button type="submit">Save</button></footer></form></div>`);
+      const readIpam=async()=> (await page.evaluate(inspect,{id:kind,role:'IPAM editor',root:'#modal-content',required:'#ipam-field',width:390,theme:'light'})).failures;
+      const body=page.locator('.ipam-modal-body'),field=page.locator('#ipam-field'),footer=page.locator('footer');
+      assert.deepEqual(await readIpam(),[]);
+      assert.equal(await body.evaluate(el=>el.scrollTop),0);
+      await footer.evaluate(el=>el.style.marginTop='-10px');
+      assert.ok((await readIpam()).some(f=>f.expected.includes('separate scrollable IPAM')));
+      await footer.evaluate(el=>el.style.removeProperty('margin-top'));
+      await page.locator('form').evaluate(el=>el.removeAttribute('data-ipam-subnet-creation'));
+      assert.ok((await readIpam()).some(f=>f.expected.includes('separate scrollable IPAM')));
+      await page.locator('form').evaluate(el=>el.setAttribute('data-ipam-subnet-creation',''));
+      await page.locator('.ipam-modal-close').evaluate(el=>el.style.pointerEvents='none');
+      assert.ok((await readIpam()).some(f=>f.expected.includes('unchanged reachable header and footer')));
+      await page.locator('.ipam-modal-close').evaluate(el=>el.style.removeProperty('pointer-events'));
+      await field.evaluate(el=>el.style.pointerEvents='none');
+      assert.ok((await readIpam()).some(f=>f.expected.includes('fully reachable')));
+      await field.evaluate(el=>el.style.removeProperty('pointer-events'));
+      await field.evaluate(el=>{el.insertAdjacentHTML('afterend','<input id="overlap">');el.nextElementSibling.style.marginTop='-20px';});
+      assert.ok((await readIpam()).some(f=>f.expected==='no overlap'));
+      await page.locator('#overlap').evaluate(el=>el.remove());
+      await body.evaluate(el=>el.style.overflow='hidden');
+      assert.ok((await readIpam()).some(f=>f.expected.includes('separate scrollable IPAM')));
+      await body.evaluate(el=>el.style.removeProperty('overflow'));
+      assert.deepEqual(await readIpam(),[]);
+    }
+
     await page.setContent(`<style>.modal{width:300px}.users-modal-scroll{height:80px;overflow:auto}
       input,button{display:block;width:100%;box-sizing:border-box;height:40px}</style>
       <div data-staff-account-modal><div class="account-management-modal"><div class="modal" role="dialog">
