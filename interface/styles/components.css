@@ -769,3 +769,14 @@ form.aligned-record-form .record-form-field > label {
 @media(max-width:700px){.device-duplication-dialog .device-duplication-table,.device-duplication-dialog tbody,.device-duplication-dialog tr,.device-duplication-dialog td{display:block;width:100%}.device-duplication-dialog thead{display:none}.device-duplication-dialog tr{border-bottom:1px solid var(--line)}.device-duplication-dialog .device-review-footer .btn{min-height:44px;white-space:normal}}
 
 @media(min-width:1200px){.device-review-dialog.device-duplication-dialog{width:min(1320px,100%)}}
+
+.inventory-view-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:16px;min-width:0}
+.inventory-view-controls>.device-filter{flex:1 1 200px;min-width:0}
+.inventory-view-controls select{width:100%;min-width:0;height:42px}
+.inventory-view-actions{display:flex;flex-wrap:wrap;gap:8px}
+.inventory-view-readout,.inventory-view-warning{flex-basis:100%;overflow-wrap:anywhere;margin:0}
+.inventory-view-dialog{max-width:580px}
+.inventory-view-manage-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.inventory-view-manage-row>span{flex:1 1 170px;min-width:0;overflow-wrap:anywhere}
+.inventory-view-manage-row>div{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){.inventory-view-dialog .btn,.inventory-view-actions .btn{min-height:44px;white-space:normal}}

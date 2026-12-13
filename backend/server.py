@@ -23,7 +23,7 @@ from .collection_saves import (StaleIpamReview, change_inventory_record, remove_
 from .settings_saves import save_inventory_setting
 from .inventory import ProtectedDeviceConflict, reconstruct_inventory
 from .device_inventory_views import (read_inventory_views, save_inventory_view,
-                                      unique_view_fields, InventoryViewConflict)
+                                      unique_view_fields, InventoryViewConflict, InventoryViewInputError)
 from .inventory_projection import project_inventory_response
 from .device_duplication import (preview_duplication, duplicate_devices,
                                  DuplicationConflict, DuplicationRowError)
@@ -1946,6 +1946,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         except StaleProfileEdit as exc:
             self.respond(409, {"error": str(exc), "code": "stale_profile_edit"})
+            return
+        except InventoryViewInputError as exc:
+            self.respond(400, {"error": str(exc), "field": exc.field})
             return
         except InventoryViewConflict as exc:
             self.respond(409, {"error": str(exc), "code": "inventory_views_conflict"})

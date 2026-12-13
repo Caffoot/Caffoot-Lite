@@ -11,7 +11,7 @@ A device can describe a physical server, switch, workstation, printer or another
 ## Find Equipment And Understand Your Inventory
 
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
-2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The disclosure shows how many of its filters are active, and you can remove each active value while it is collapsed. **Clear Filters** clears the search, visible filters and any filters applied by a linked view.
+2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The disclosure shows how many of its filters are active, and you can remove each active value while it is collapsed. **Clear All** clears the search, visible filters and linked filters, remembers All Devices, and preserves the current sorting.
 3. Use **Sort by** to order the results. Read the **Name**, **Type**, **Location Area**, **Primary IP**, **Status** and **Hardware** columns to identify the record before selecting **Details**.
 4. Open **Overview** for the **Devices Dashboard**, including saved hardware, operating systems, software and data completeness. Under **Data Quality**, **Inventory Completeness** explains useful documentation gaps. Select a count to open the matching Device Inventory. See [Review Documentation Gaps](#review-documentation-gaps).
 
@@ -49,6 +49,35 @@ Any recorded valid effective IPv4 or IPv6 address counts, including WAN upstream
 For example, a fictional Switch with Unknown location and no address appears once in Needs Attention and in two reason counts. Recording its known rack location and DHCP assignment clears both gaps. An address-free Laptop in Mobile Working is not flagged. An empty filtered result can mean the relevant gaps were corrected; clear filters to find the Device again. Never invent an address or location to reduce a count.
 
 <a id="devices-virtual-machines-and-physical-hosts"></a>
+
+## Save Personal Inventory Views
+
+Use a saved view to reopen a useful current filter without entering it again. A view stores your choices, not a copy of equipment. Devices must be enabled and your account must have Devices Read. Devices Edit is not needed to save a personal view and is not granted by it. Each account has its own views; administrators do not get a browse-all list.
+
+1. Open **IT → Devices → Device Inventory**. **Inventory View** starts with **All Devices**, followed by your own named views. Your last explicit selection is restored on ordinary entry, including a new sign-in or another computer/browser, after current data and permissions are checked.
+2. Set the ordinary search, filters and sorting. Existing Dashboard choices can also supply Operating System, Software / Service, Hardware or Data Quality filters, including **Needs Attention**. Existing filters still combine in the same way.
+3. Choose **Save View**, enter **View Name**, then choose **Save View** in the Compact form. Names are trimmed, 1–100 characters, without control characters, and unique within your account ignoring case. **All Devices** is reserved in every letter case. You can keep up to 25 personal views. Saving a new view selects it; the full selected name is readable below the selector.
+4. When a saved view is selected, manual filter, search or sort changes show **Modified**. Choose **Update View** to replace that view's saved filters, or **Save As New View** to enter a different name and keep the original unchanged. Ordinary edits never save themselves.
+5. Select another named view to load its saved filter and sort choices and remember that explicit selection. **All Devices** clears the filters and remembers All Devices. **Clear All** does the same while preserving its existing sort behaviour. A fresh session with All Devices selected starts at **Name A–Z**.
+6. Open **Manage Views** to **Rename** or **Delete** one of your views. Deletion asks for confirmation and never deletes Devices. Deleting the selected view selects All Devices and clears its active filters. Deleting another view changes neither the active filters nor selection. **Done** closes the personal list.
+
+Manual filters and Dashboard/context drill-downs are temporary during the current inventory visit. A drill-down takes priority over automatic restoration and shows **Temporary Filters**. Returning after leaving the inventory restores the last explicitly selected saved view; it does not overwrite a drill-down you intentionally just opened. Temporary changes do not update a saved view or remember a new selection until you explicitly choose an action above.
+
+For example, save **Office Workstations** using Workstation PC and Office. Search for a fictional serial during this visit to narrow it temporarily. Choose Update View only if that serial should become part of the saved configuration. Save As New View instead keeps Office Workstations available unchanged. Another account must make its own view, even on the same computer.
+
+### Unavailable Choices And Empty Results
+
+If a stored type, location, operating system, software/service, hardware value or required permission is unavailable, the view retains its literal filter and displays **Unavailable**. It returns no matches while that dependency cannot be resolved; it never drops the filter to show more equipment. Renamed string values are not guessed to be replacements. The message does not reveal hidden replacements or records. A recognised option with no matching Devices is an ordinary empty result, without an Unavailable warning.
+
+Choose an available value explicitly and update the view, or select All Devices. If access changed, ask an administrator to review your permissions rather than repeatedly retrying. For example, a saved **Unracked** view becomes unavailable when Racks access is removed; it must not suddenly show every Device because the rack list is hidden. A Needs Attention view continues to use the shared current reasons and can become empty when its gaps are corrected.
+
+### Failed Saves, Conflicts And Account Changes
+
+Cancel, the close icon and Escape use the existing changed-draft safeguards. A failed save, rename, delete or selection keeps safe form inputs and the current filter choices and reports one associated field or form error. It does not pretend that a failed selection was remembered.
+
+If another session changed your view list, use **Reload Views** before explicitly applying the action again. Your safe name input remains. After uncertain network completion, reload the authoritative list and check whether the view already exists before retrying. A create is never automatically repeated. An unreadable stored preference reports a recoverable error and is not silently reset or overwritten; ask an administrator to use the existing recovery procedure if reloading does not resolve it.
+
+Inactive accounts keep their preferences, which are usable again only after fresh authorised access. Renaming an account or changing its linked Staff record does not transfer them. Deleting an account removes its preferences; recreating the same username starts without the old views. Personal preferences are not inventory edits or operational audit events, and are not added to the legacy inventory export/import format or to provisional Portable JSON Export & Import.
 
 ## Device Types And Mounting Defaults
 

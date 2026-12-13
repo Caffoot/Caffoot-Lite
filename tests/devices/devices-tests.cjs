@@ -272,6 +272,7 @@ async function checkInventoryAndDuplication({page,context,address}) {
   const workstation = page.locator('[data-action="device-intelligence-drilldown"][data-kind="type"][data-value="Desktop"]');
   assert.match(await workstation.innerText(), /Workstation PC/);
   await workstation.click();
+  await page.locator('#inventory-view-selector').waitFor();
   assert.deepEqual(await page.locator('[data-device-panel="inventory"] button.device-name').allTextContents(), ['Reception-PC']);
   await page.locator('[data-device-panel="inventory"] [data-action="clear-device-filters"]').click();
   await page.evaluate(() => {activeDeviceDetailsTab = 'overview'; deviceIntelligenceTab = 'overview'; switchTab('devices');});
@@ -280,6 +281,7 @@ async function checkInventoryAndDuplication({page,context,address}) {
   // #291 excludes the retired legacy record; active reason drill-downs are covered separately.
   assert.equal(await missing.locator('.quality-number').innerText(), '0');
   await missing.click();
+  await page.locator('#inventory-view-selector').waitFor();
   const inventory = page.locator('[data-device-panel="inventory"]');
   const names = inventory.locator('button.device-name');
   assert.deepEqual(await names.allTextContents(), []);
@@ -1105,6 +1107,7 @@ async function checkDhcpDevice({page}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
+  await page.locator('#inventory-view-selector').waitFor();
   const inventory = page.locator('[data-device-panel="inventory"]');
   const moreFilters = inventory.locator('#device-more-filters summary');
   assert.ok(await inventory.locator('#device-assignment-filter').isHidden());
@@ -1133,6 +1136,7 @@ async function checkDhcpDevice({page}) {
   assert.ok(!(await inventory.locator('button.device-name').allTextContents()).includes(device.name));
   await moreFilters.click();
   await inventory.locator('[data-action="clear-device-filters"]').click();
+  await page.waitForFunction(()=>!document.querySelector('.device-toolbar[aria-busy="true"]'));
   assert.equal(await moreFilters.textContent(), 'More Filters');
   assert.equal(await inventory.locator('.device-active-filters').count(), 0);
   await page.setViewportSize({width:1440,height:950});

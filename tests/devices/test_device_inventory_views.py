@@ -126,5 +126,15 @@ class InventoryViewTests(unittest.TestCase):
         with self.assertRaises(InventoryViewConflict):self.save('select',revision=1,viewId=None)
         self.assertEqual(before,list(self.database.iterdump()))
 
+    def test_account_rename_and_recreation_do_not_transfer_preferences(self):
+        actor,token=self.reader();self.save('create',actor=actor,token=token,name='Personal',filters=filters())
+        self.database.execute("UPDATE accounts SET username='renamed-reader' WHERE id=?",(actor,));self.database.commit()
+        self.assertEqual(self.read(actor,token)['views'][0]['name'],'Personal')
+        self.database.execute('PRAGMA foreign_keys=ON')
+        self.database.execute('DELETE FROM accounts WHERE id=?',(actor,));self.database.commit()
+        fresh=create_user(self.database,self.owner,'renamed-reader','Fictional password')
+        self.assertNotEqual(fresh,actor)
+        self.assertEqual(self.database.execute('SELECT account_id FROM device_inventory_view_preferences').fetchall(),[])
+
 
 if __name__=='__main__':unittest.main()

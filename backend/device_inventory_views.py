@@ -21,6 +21,12 @@ class InventoryViewConflict(ValueError):
     """A stale or malformed preference must be reloaded without overwriting it."""
 
 
+class InventoryViewInputError(ValueError):
+    def __init__(self, field, message):
+        super().__init__(message)
+        self.field=field
+
+
 def view_text(value, maximum, *, nonblank=False):
     if not isinstance(value,str) or len(value)>maximum or any(unicodedata.category(char)=='Cc' for char in value) or nonblank and not value.strip():
         raise ValueError('Enter valid view text within the supported length.')
@@ -161,11 +167,14 @@ def save_inventory_view(connection,actor,token,payload):
             if view is None:raise ValueError('Choose one of your current saved views.')
         if operation not in ('create','select') and view is None:raise ValueError('Choose a saved view.')
         if 'name' in payload:
-            name=view_name(payload['name'])
-            if any(item['name'].casefold()==name.casefold() and item is not view for item in views):raise ValueError('That view name is already used. Choose another name.')
+            try:name=view_name(payload['name'])
+            except ValueError as exc:raise InventoryViewInputError('name',str(exc)) from None
+            if any(item['name'].casefold()==name.casefold() and item is not view for item in views):raise InventoryViewInputError('name','That view name is already used. Choose another name.')
         if 'filters' in payload:
-            filters=filter_structure(payload['filters']);options,state=current_view_options(connection,actor)
-            if unavailable_filters(filters,options,state,connection,actor):raise ValueError('A selected filter is unavailable. Choose currently available options before saving.')
+            try:filters=filter_structure(payload['filters'])
+            except ValueError as exc:raise InventoryViewInputError('filters',str(exc)) from None
+            options,state=current_view_options(connection,actor)
+            if unavailable_filters(filters,options,state,connection,actor):raise InventoryViewInputError('filters','A selected filter is unavailable. Choose currently available options before saving.')
         if operation=='create':
             if len(views)>=25:raise ValueError('You can save up to 25 personal views. Delete an unused view first.')
             view={'id':str(uuid.uuid4()),'name':name,'filters':filters};views.append(view);document['selectedViewId']=view['id']

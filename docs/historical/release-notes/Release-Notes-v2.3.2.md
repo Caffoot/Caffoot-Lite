@@ -28,6 +28,8 @@ Inventory Completeness adds a distinct **Needs Attention** count and contextual 
 
 Multiple Device Duplication adds an explicit 1–50-row review and atomic creation, with batch-only identity checks, fresh child records and safe retry receipts ([#289](https://github.com/Caffoot/Caffoot-Lite/issues/289)). VM rows require a deliberate power-status choice; physical copies begin Active. Single Device retains its existing editor. Shared additive schema **37** adds account-owned duplication receipts and the storage for personal inventory views, without rewriting earlier migrations.
 
+Personal Saved Inventory Views adds account-specific named filter/sort choices, explicit update/save-as-new and personal management ([#241](https://github.com/Caffoot/Caffoot-Lite/issues/241)). Current data and permissions are checked before restoration; unavailable dependencies retain their filters and return no matches. All Devices is reserved. Read-only Device users can save preferences without gaining edit access.
+
 ## Installation And Documentation
 
 Caffoot Lite is distributed as a Docker container image; GitHub's automatically generated source archives are not needed for installation. Confirm the release and image are available for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.2/Installation.md). See the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.2/README.md).

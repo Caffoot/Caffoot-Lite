@@ -1,0 +1,159 @@
+// Check persisted personal choices independently of ordinary temporary filters.
+const assert=require('node:assert/strict');
+const {run,state}=require('../fixtures/browser-session.cjs');
+const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+async function checkInventoryViews({page,context,address,browser,credentials,mfaCode}){
+  const enter=async()=>{await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();};
+  await enter();
+  const before=(await state(page)).devices;
+  await page.locator('#device-type-filter').selectOption('Desktop');
+  await page.getByRole('button',{name:'Save View',exact:true}).click();
+  const layout=layoutSuite({name:{root:'.inventory-view-dialog',required:'#inventory-view-name',role:'Devices reader preference',source:'interface/application.js',cap:580},
+    error:{root:'.inventory-view-dialog',required:'#inventory-view-form-error',role:'Devices reader preference',source:'interface/application.js',cap:580},
+    manage:{root:'.inventory-view-dialog',required:'[data-view-rename]',role:'Devices reader preference',source:'interface/application.js',cap:580},
+    toolbar:{root:'.device-toolbar',required:'#inventory-view-selector',role:'Devices reader personal filters',source:'interface/application.js',rules:()=>({'.inventory-view-readout':{readable:true}})}});
+  await layout.measure(page,'name');await page.locator('#inventory-view-name').fill('all devices');
+  await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#inventory-view-form-error').waitFor({state:'visible'});
+  assert.match(await page.locator('#inventory-view-form-error').innerText(),/reserved/);await layout.measure(page,'error');
+  await page.locator('#inventory-view-name').fill('Fictional Workstations With A Long Descriptive Personal View Name');
+  await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const identity=await page.locator('#inventory-view-selector').inputValue();assert.ok(identity);
+  await page.waitForFunction(()=>document.activeElement===document.getElementById('inventory-view-selector'));
+  assert.deepEqual(await page.evaluate(()=>getVisibleDevices().map(row=>row.id)),['visual-device-4']);
+  await page.locator('#device-search').fill('No such record');
+  assert.match(await page.locator('.inventory-view-readout').innerText(),/Modified/);
+  assert.equal(await page.locator('#inventory-view-selector').getAttribute('aria-describedby'),'inventory-view-readout');
+  await layout.measure(page,'toolbar');
+  await page.getByRole('button',{name:'Update View',exact:true}).click();await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.locator('#device-search').fill('Reception');await page.getByRole('button',{name:'Save As New View',exact:true}).click();await page.locator('#inventory-view-name').fill('Second View');
+  await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const second=await page.locator('#inventory-view-selector').inputValue();assert.notEqual(second,identity);
+  await page.locator('#inventory-view-selector').selectOption(identity);await page.waitForFunction(()=>deviceSearchTerm==='No such record');
+  assert.equal(await page.evaluate(()=>getVisibleDevices().length),0);
+  await page.locator('#device-search').fill('Temporary');await page.evaluate(()=>switchTab('dashboard'));await enter();
+  assert.equal(await page.locator('#device-search').inputValue(),'No such record');
+  // An explicit dashboard/context drill-down has priority over automatic restoration.
+  await page.evaluate(()=>{activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';renderContent();});
+  await page.locator('[data-action="device-intelligence-drilldown"][data-kind="type"][data-value="Switch"]').click();await page.locator('#inventory-view-selector').waitFor();
+  assert.equal(await page.locator('#device-type-filter').inputValue(),'Switch');assert.match(await page.locator('.inventory-view-readout').innerText(),/Temporary Filters/);
+  await page.locator('#device-sort').selectOption('name-desc');await page.getByRole('button',{name:'Clear All',exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('inventory-view-selector')?.value==='');assert.equal(await page.locator('#device-sort').inputValue(),'name-desc');assert.equal(await page.locator('#device-type-filter').inputValue(),'');
+  await page.locator('#inventory-view-selector').selectOption(second);await page.waitForFunction(()=>deviceSearchTerm==='Reception');
+  await page.getByRole('button',{name:'Manage Views',exact:true}).click();await layout.measure(page,'manage');
+  await page.locator('[data-view-rename="'+second+'"]').click();await page.locator('#inventory-view-name').fill('Renamed Personal View');await page.locator('#inventory-view-form button[type="submit"]').click();await page.getByRole('heading',{name:'Manage Views',exact:true}).waitFor();
+  page.once('dialog',dialog=>dialog.accept());await page.locator('[data-view-delete="'+identity+'"]').click();await page.waitForFunction(id=>!inventoryViews.document.views.some(view=>view.id===id),identity);
+  assert.equal(await page.locator('#inventory-view-selector').inputValue(),second);
+  page.once('dialog',dialog=>dialog.accept());await page.locator('[data-view-delete="'+second+'"]').click();await page.waitForFunction(()=>inventoryViews.document.selectedViewId===null);
+  assert.equal(await page.locator('#device-search').inputValue(),'');await page.getByRole('button',{name:'Done',exact:true}).click();
+  // A second independent authenticated context restores server-side selection.
+  await page.locator('#device-type-filter').selectOption('Switch');await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill('Across Contexts');await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const other=await browser.newContext({ignoreHTTPSErrors:true});
+  try{
+    const login=await other.request.post(address+'/api/login',{headers:{Origin:address},data:{username:credentials.username,password:credentials.password,mfa_code:mfaCode(credentials.secret)}});assert.equal(login.status(),200,await login.text());
+    const p=await other.newPage();await p.goto(address+'/inventory');await p.locator('#app[aria-busy="false"]').waitFor();await p.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await p.locator('#inventory-view-selector').waitFor();
+    assert.equal(await p.locator('#device-type-filter').inputValue(),'Switch');assert.match(await p.locator('.inventory-view-readout').innerText(),/Across Contexts/);
+  }finally{await other.close();}
+  assert.deepEqual((await state(page)).devices,before);layout.finish();
+  console.log('Personal save/update/save-as-new/rename/delete, temporary/restored/context/Clear All semantics, independent-context restoration and Compact Light/Dark 1440/390/320 checks passed.');
+}
+if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkInventoryViews};
+
+async function checkUnavailableAndConflicts({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const enter=async()=>{await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();};
+  const saveName=async name=>{await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill(name);await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});};
+  await enter();await page.locator('#device-more-filters summary').click();await page.locator('#device-mount-filter').selectOption('unracked');
+  await saveName('Unracked Under Current Access');const identity=await page.locator('#inventory-view-selector').inputValue();
+  assert.ok(await page.evaluate(()=>getVisibleDevices().length>0));
+  let response=await context.request.post(address+'/api/settings/features',{headers,data:{feature:'racks',enabled:false,confirmDisable:true}});assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await enter();
+  assert.equal(await page.locator('#inventory-view-selector').inputValue(),identity);assert.equal(await page.evaluate(()=>getVisibleDevices().length),0);
+  assert.match(await page.locator('.inventory-view-warning').innerText(),/Unavailable: Mounting/);
+  const document=await(await context.request.get(address+'/api/devices/views')).json();assert.equal(document.views[0].filters.mounting,'unracked');
+  // A failed selection keeps both the current filters and persisted selection.
+  await page.route('**/api/devices/views',route=>route.request().method()==='POST'?route.fulfill({status:400,contentType:'application/json',body:'{"error":"Could not remember this selection."}'}):route.continue());
+  await page.getByRole('button',{name:'Clear All',exact:true}).click();await page.getByText('Could not remember this selection.',{exact:false}).waitFor();
+  assert.equal(await page.locator('#inventory-view-selector').inputValue(),identity);assert.equal(await page.evaluate(()=>deviceMountFilter),'unracked');
+  await page.unroute('**/api/devices/views');await page.getByRole('button',{name:'Clear All',exact:true}).click();await page.waitForFunction(()=>document.getElementById('inventory-view-selector')?.value==='');
+  await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill('Draft After Conflict');
+  const old=await(await context.request.get(address+'/api/devices/views')).json();
+  response=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'create',expectedRevision:old.revision,name:'Other Context Write',filters:old.views[0].filters}});
+  // The old mounting filter is unavailable; use the valid empty filter document instead.
+  assert.equal(response.status(),400);
+  const empty={...old.views[0].filters,mounting:''};
+  response=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'create',expectedRevision:old.revision,name:'Other Context Write',filters:empty}});assert.equal(response.status(),200,await response.text());
+  await page.locator('#inventory-view-form button[type="submit"]').click();await page.getByRole('button',{name:'Reload Views',exact:true}).click();
+  assert.equal(await page.locator('#inventory-view-name').inputValue(),'Draft After Conflict');
+  await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views.length,3);
+  // An uncertain create is reconciled by GET before another explicit action.
+  await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill('Uncertain Personal View');let posts=0,gets=0;
+  await page.route('**/api/devices/views',async route=>{if(route.request().method()==='POST'){posts++;const result=await route.fetch();assert.equal(result.status(),200);await route.abort('failed');}else{gets++;await route.continue();}});
+  await page.locator('#inventory-view-form button[type="submit"]').click();await page.getByRole('button',{name:'Reload Views',exact:true}).click();
+  assert.equal(posts,1);assert.ok(gets>=1);assert.equal(await page.locator('#inventory-view-name').inputValue(),'Uncertain Personal View');
+  await page.unroute('**/api/devices/views');assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views.filter(view=>view.name==='Uncertain Personal View').length,1);
+  await page.evaluate(()=>closeModal(true));
+  console.log('Unavailable permission-dependent filters return no matches; failed selection preserves filters, stale writes require reload, and uncertain create performs GET without automatic repetition.');
+}
+module.exports.checkUnavailableAndConflicts=checkUnavailableAndConflicts;
+
+async function checkReadOnlyViews({page,context,browser,address,credentials,mfaCode,python,tmp}){
+  python(`import sqlite3,sys
+from backend.permissions import create_user
+c=sqlite3.connect(sys.argv[1]);c.execute('PRAGMA foreign_keys=ON')
+owner=c.execute("SELECT id FROM accounts WHERE username='owner'").fetchone()[0]
+actor=create_user(c,owner,'view-reader','Fictional-Reader-Password')
+c.execute('UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?',(sys.argv[2],actor))
+c.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",(actor,));c.commit()
+`,[tmp+'/inventory.sqlite3',credentials.secret]);
+  const other=await browser.newContext({ignoreHTTPSErrors:true});
+  try{
+    const r=await other.request.post(address+'/api/login',{headers:{Origin:address},data:{username:'view-reader',password:'Fictional-Reader-Password',mfa_code:mfaCode(credentials.secret)}});assert.equal(r.status(),200,await r.text());
+    const p=await other.newPage();await p.goto(address+'/inventory');await p.locator('#app[aria-busy="false"]').waitFor();await p.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await p.locator('#inventory-view-selector').waitFor();
+    assert.equal(await p.locator('#inventory-view-selector option').count(),1);await p.getByRole('button',{name:'Save View',exact:true}).click();await p.locator('#inventory-view-name').fill('<Personal & Safe>');
+    await p.locator('#inventory-view-form button[type="submit"]').click();await p.locator('#modal-container').waitFor({state:'hidden'});assert.match(await p.locator('.inventory-view-readout').innerText(),/<Personal & Safe>/);
+    assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views.length,0);
+    const session=await(await other.request.get(address+'/api/session')).json();
+    const denied=await other.request.post(address+'/api/devices/views',{headers:{Origin:address},data:{operation:'select',expectedRevision:1,viewId:null}});assert.equal(denied.status(),403);
+    const duplicate=await other.request.post(address+'/api/devices/views',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token,'Content-Type':'application/json'},data:'{"operation":"select","expectedRevision":1,"expectedRevision":1,"viewId":null}'});assert.equal(duplicate.status(),400);
+  }finally{await other.close();}
+  console.log('Read-only personal saves, separate-account isolation, escaped names, CSRF and duplicate-JSON rejection passed.');
+}
+module.exports.checkReadOnlyViews=checkReadOnlyViews;
+
+async function checkAttentionView({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const record={id:'view-attention',name:'Fictional Needs Attention Switch',type:'Switch',status:'Active',location:'Unknown',mountType:'On A Desk',primaryIp:'',typeDetails:{}};
+  let response=await context.request.post(address+'/api/devices/create',{headers,data:{record}});assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');activeDeviceDetailsTab='overview';deviceIntelligenceTab='quality';renderContent();});
+  await page.locator('[data-kind="missing"][data-value="needs-attention"]').click();await page.locator('#inventory-view-selector').waitFor();
+  const expected=Object.entries((await state(page)).deviceDocumentationReasons).filter(([,reasons])=>reasons.length).map(([id])=>id).sort();
+  assert.deepEqual(await page.evaluate(()=>getVisibleDevices().map(device=>device.id).sort()),expected);
+  await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill('Needs Attention');await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:record.id}});assert.equal(response.status(),200);const reservation=await response.json();
+  response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:record.id,revision:reservation.revision,record:{...record,location:'Office',dhcpAssigned:true}}});assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();
+  assert.equal(await page.evaluate(()=>deviceMissingFilter),'needs-attention');assert.equal(await page.evaluate(()=>getVisibleDevices().length),0);
+  assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views[0].filters.missing,'needs-attention');
+  console.log('Saved Needs Attention uses the canonical reason map and retains its filter when corrections clear every matching Device.');
+}
+module.exports.checkAttentionView=checkAttentionView;
+
+async function checkRestorationRace({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const filters={version:1,search:'',type:'Desktop',status:'',location:'',assignment:'',mounting:'',os:'',service:'',missing:'',hardware:null,sort:'name-asc'};
+  const saved=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'create',expectedRevision:0,name:'Saved Desktop',filters}});assert.equal(saved.status(),200,await saved.text());
+  let release,seen,first=true;const gate=new Promise(resolve=>release=resolve),held=new Promise(resolve=>seen=resolve);
+  await page.route('**/api/devices/views',async route=>{if(route.request().method()==='GET'&&first){first=false;seen();await gate;}await route.continue();});
+  await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await held;
+  await page.evaluate(()=>{activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';renderContent();});
+  await page.locator('[data-action="device-intelligence-drilldown"][data-kind="type"][data-value="Switch"]').click();await page.locator('#inventory-view-selector').waitFor();
+  assert.equal(await page.locator('#device-type-filter').inputValue(),'Switch');
+  const completed=page.waitForResponse(response=>response.url()===address+'/api/devices/views');release();await completed;
+  assert.equal(await page.locator('#device-type-filter').inputValue(),'Switch');assert.match(await page.locator('.inventory-view-readout').innerText(),/Temporary Filters/);
+  await page.unroute('**/api/devices/views');await page.evaluate(()=>switchTab('dashboard'));await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();
+  assert.equal(await page.locator('#device-type-filter').inputValue(),'Desktop');
+  console.log('A late ordinary-restoration response cannot overwrite a newer explicit drill-down; the next ordinary visit restores the saved selection.');
+}
+module.exports.checkRestorationRace=checkRestorationRace;
