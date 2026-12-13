@@ -141,7 +141,7 @@ Use this workflow when your organisation deliberately records Device IPs without
 2. With Devices Edit, open **Devices → Add Device**, or edit a Device that has no address or is already basic.
 3. Open **Networking** and enter an unused valid address in **Primary IP Address (Optional)**, for example `192.0.2.10`. The form explains **Optional basic IPv4. No subnet or allocation is created.**
 4. Complete the remaining required Device fields, then select **Save Device**.
-5. Reopen **Device Details → Network** and check the saved **Primary IP**. The subnet is **Not linked**.
+5. Reopen **Device Details → Network** and check the saved **Primary IP**. The subnet is **Not Linked**.
 6. If an administrator later re-enables IPAM, reopen the Device and confirm that the address remains recorded. It stays basic until an authorised user deliberately links it.
 
 An existing managed address does not become basic when IPAM is disabled. Its address field remains read-only. Re-enable IPAM and use the authorised managed-address workflow if it needs changing.
@@ -166,7 +166,7 @@ Linking connects one existing basic address to an existing managed subnet. It pr
 4. Review **Existing Subnet**. Only existing managed subnets containing that address are offered. An IP Address Block alone is not an addressable subnet.
 5. If the dialog says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
 6. Before confirming, recheck the exact address under **IPAM → IP Addresses**. Investigate any assignment, reservation, gateway restriction or other conflict. Do not release another allocation to force this Device into it.
-7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`, then select **Link To IPAM**.
+7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`. Check the complete selected name and CIDR in the wrapping text beneath the selector, then select **Link To IPAM**.
 8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address shows **Static Address** for the correct Device.
 
 The Device association and IPAM allocation save together. **Cancel** changes neither. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Repeatedly submitting the old dialog cannot make its saved address or revision current.

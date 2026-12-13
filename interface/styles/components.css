@@ -753,3 +753,6 @@ form.aligned-record-form .record-form-field > label {
         min-height: 44px;
     }
 }
+
+/* Keep the selected subnet identity readable beneath the native selector. */
+#device-ipam-link-selection{white-space:normal;overflow-wrap:anywhere}
