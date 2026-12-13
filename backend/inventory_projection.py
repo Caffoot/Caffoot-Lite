@@ -3,11 +3,13 @@ from .batch1_storage import batch1_installed, read_batch1
 from .network_interfaces import canonical_ip, ipv6_network
 from .network_services import projected_services
 import ipaddress
+import json
 
 from .equipment_lifecycle import device_type_availability, project_device_lifecycle
 from .equipment_suppliers import read_device_suppliers
 from .permissions import can_access, feature_enabled
 from .inventory import SETTINGS, read_shared_location_names
+from .inventory_completeness import device_documentation_reasons
 
 
 def project_inventory_response(connection, account_id, result):
@@ -60,6 +62,20 @@ def project_inventory_response(connection, account_id, result):
     if sections['Devices'] and sections['IPAM'] and 'devices' in result and 'subnets' in result:
         result['basicIpsOutsideSubnets'] = count_basic_ips_outside_subnets(
             result['devices'], result['subnets'], result.get('batch1', {}).get('devices', {}))
+    if sections['Devices'] and 'devices' in result:
+        # Section-only reads still need permitted inheritance sources for the
+        # same answer as the complete snapshot; do not add those sources to it.
+        context = dict(result)
+        if sections['Racks']:
+            for key, table in (('racks', 'inventory_racks'),
+                               ('rackAccessories', 'inventory_rack_accessories')):
+                if key not in context:
+                    context[key] = [json.loads(raw) for (raw,) in connection.execute(
+                        f'SELECT record_json FROM {table} ORDER BY ordinal')]
+        result['deviceDocumentationReasons'] = device_documentation_reasons(
+            context, racks_visible=sections['Racks'])
+    else:
+        result.pop('deviceDocumentationReasons', None)
     return result
 
 

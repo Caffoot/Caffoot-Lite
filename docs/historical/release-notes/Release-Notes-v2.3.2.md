@@ -24,6 +24,8 @@ Staff can raise **General IT Requests** from **My Tickets** without recording eq
 
 Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active Batch 1 records separately from historical inventory data. The schema 36 Compose lifecycle passed in development; the final matching-image recovery rehearsal remains outstanding.
 
+Inventory Completeness adds a distinct **Needs Attention** count and contextual reasons in the existing Data Quality, filtered inventory and Device Details views ([#291](https://github.com/Caffoot/Caffoot-Lite/issues/291)). It respects inherited locations and current permissions, excludes retired Devices and keeps optional details optional. It does not change validation or saved operational statuses.
+
 ## Installation And Documentation
 
 Caffoot Lite is distributed as a Docker container image; GitHub's automatically generated source archives are not needed for installation. Confirm the release and image are available for your architecture before using the [Portainer, Docker Compose or Docker CLI instructions](../../how-tos/features-and-instructions/v2.3.2/Installation.md). See the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.2/README.md).

@@ -13,7 +13,7 @@ A device can describe a physical server, switch, workstation, printer or another
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
 2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The disclosure shows how many of its filters are active, and you can remove each active value while it is collapsed. **Clear Filters** clears the search, visible filters and any filters applied by a linked view.
 3. Use **Sort by** to order the results. Read the **Name**, **Type**, **Location Area**, **Primary IP**, **Status** and **Hardware** columns to identify the record before selecting **Details**.
-4. Open **Overview** for the **Devices Dashboard**, including saved hardware, operating systems, software and data completeness. A **Missing Primary IP** count means an address was not recorded; an intentionally address-free Device is allowed, and Devices recorded as DHCP Assigned are excluded from this count. Do not assign a made-up IP merely to reduce that count.
+4. Open **Overview** for the **Devices Dashboard**, including saved hardware, operating systems, software and data completeness. Under **Data Quality**, **Inventory Completeness** explains useful documentation gaps. Select a count to open the matching Device Inventory. See [Review Documentation Gaps](#review-documentation-gaps).
 
 For example, filter by location and device type to find the switch in a fictional Training Room. If it does not appear, clear filters and check access before creating another record. The inventory is based on recorded information, not a live network discovery scan.
 
@@ -30,6 +30,23 @@ The Devices section also provides **Device Types**, **Locations**, **Manufacture
 ![Device Inventory with Switch and Training Equipment Room filters selected and one matching switch.](../v2.2/screenshots/batch-7a/devices-combined-filters.png)
 
 *Device Type and Location filters narrow the inventory to training-switch-01.*
+
+## Review Documentation Gaps
+
+You need Devices Read to inspect documentation gaps. Devices Edit is required to correct a record; rack or IPAM changes may also need their existing edit permissions. This view checks recorded information, not equipment health or network reachability. It does not add required fields or block ordinary saves.
+
+1. Open **IT → Devices → Overview → Data Quality** and find **Inventory Completeness**.
+2. Read **Needs Attention** for the number of distinct Devices with a recognised gap. The count is red when nonzero. A Device with several gaps counts once here and once under each applicable reason. Retired Devices are excluded.
+3. Select **Needs Attention**, **Device Type Not Recorded**, **Location Not Established** or **Network Address Not Recorded** to open the existing filtered inventory. Other ordinary filters can narrow that result further; **Clear All** clears the filters.
+4. Read the explanations beside the Device name, or open **Details** to see **Needs Attention** in Overview. If you have edit access, use **Edit Device** and correct only information you know. Save normally; cancelling retains the saved record. Counts and matching filtered rows update from the saved information.
+
+**Device Type Not Recorded** means the type is blank or Unknown. Custom types count as recorded. **Location Not Established** means there is no meaningful own location and no known location from the actual rack, rack shelf or eligible physical VM host, including that host's rack. Mobile Working counts as a recorded location. Blank, Unknown and historical Blank/Racked placeholders do not. A restricted inheritance source does not cause a location warning or a claim that the record is complete. Ask someone with appropriate access to check the source if needed.
+
+**Network Address Not Recorded** applies to Routers, Firewalls, Switches, Layer 3 Switches, Access Points, Wireless LAN Controllers, Print Servers, NAS and Servers when neither an effective address nor DHCP assignment is recorded. Printers, Scanners, UPS and PDU equipment are checked only with a recorded Ethernet, Wi-Fi, Fibre or Other connection, or actual address/DHCP evidence. Unused interfaces, network-card specifications and port counts do not establish a connection. Workstation PCs, Laptops, Tablets, Phone Systems, Tape Drives and custom types are not inferred to require an address.
+
+Any recorded valid effective IPv4 or IPv6 address counts, including WAN upstream and interface-local addresses. A DHCP assignment counts without a concrete IP. You do not need an address on every interface, a Primary IP, an IPAM subnet or DNS record merely to clear this reason. Serial number, manufacturer/model, warranty, notes and software remain optional.
+
+For example, a fictional Switch with Unknown location and no address appears once in Needs Attention and in two reason counts. Recording its known rack location and DHCP assignment clears both gaps. An address-free Laptop in Mobile Working is not flagged. An empty filtered result can mean the relevant gaps were corrected; clear filters to find the Device again. Never invent an address or location to reduce a count.
 
 <a id="devices-virtual-machines-and-physical-hosts"></a>
 

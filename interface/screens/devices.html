@@ -22,7 +22,7 @@
 
 <!-- interface-template:devices/render-device-insight-chart-1 --><button type="button" class="intelligence-chart-row" {{slot:0}} aria-label="View {{slot:1}} devices for {{slot:2}}"><div class="intelligence-chart-label"><span>{{slot:3}}</span><strong>{{slot:4}}</strong></div><div class="intelligence-track"><div class="intelligence-fill orange" style="width:{{slot:5}}%"></div></div></button><!-- /interface-template -->
 
-<!-- interface-template:devices/render-device-quality-cards-1 --><button class="intelligence-quality-card" data-action="device-intelligence-drilldown" data-kind="missing" data-value="{{slot:0}}" type="button"><span class="quality-title">{{slot:1}}</span><span class="quality-number">{{slot:2}}</span><span class="quality-caption">Open Filtered Inventory</span></button><!-- /interface-template -->
+<!-- interface-template:devices/render-device-quality-cards-1 --><button class="intelligence-quality-card" data-action="device-intelligence-drilldown" data-kind="missing" data-value="{{slot:0}}" type="button"><span class="quality-title">{{slot:1}}</span><span class="quality-number {{slot:3}}">{{slot:2}}</span><span class="quality-caption">Open Filtered Inventory</span></button><!-- /interface-template -->
 
 <!-- interface-template:devices/render-devices-html-1 --><div class="intelligence-metric"><div class="metric-top"><span class="metric-label">{{slot:0}}</span><span class="metric-ico {{slot:3}}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#{{slot:1}}"></use></svg></span></div><div class="metric-number">{{slot:2}}</div><div class="metric-caption">{{slot:4}}</div></div><!-- /interface-template -->
 
@@ -33,7 +33,7 @@
 <!-- interface-template:devices/render-devices-html-4 -->
                                         <tr>
                                             {{slot:12}}
-                                            <td><button type="button" data-action="view-device" data-id="{{slot:0}}" class="device-name" title="View device details">{{slot:1}}</button><div class="device-detail">{{slot:2}}</div></td>
+                                            <td><button type="button" data-action="view-device" data-id="{{slot:0}}" class="device-name" title="View device details">{{slot:1}}</button><div class="device-detail">{{slot:2}}</div>{{slot:13}}</td>
                                             <td><span class="device-chip {{slot:3}}">{{slot:4}}</span></td>
                                             <td>{{slot:5}}{{slot:6}}</td>
                                             <td><span class="device-ip">{{slot:7}}</span></td>
@@ -124,7 +124,7 @@
                         <article class="intelligence-card intelligence-section"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-info"></use></svg></span><div><h3>Devices With Archived Software</h3><p>Preserved inventory references to software removed from the catalogue.</p></div></div><div class="divider"></div><div id="insight-archived">{{slot:26}}</div></article>
                         </div>
                         <div class="intelligence-panel" data-insight-panel="quality" {{slot:27}}>
-                        <article class="intelligence-card" style="margin-bottom:16px"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-shield"></use></svg></span><div><h3>Inventory Completeness</h3><p>Missing fields across devices. A device may appear in more than one category.</p></div></div><div class="divider"></div><div class="intelligence-breakdown" id="insight-quality" style="margin-bottom:0">{{slot:28}}</div></article>
+                        <article class="intelligence-card" style="margin-bottom:16px"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-shield"></use></svg></span><div><h3>Inventory Completeness</h3><p>Useful documentation gaps in current records. A Device may appear in more than one reason count.</p></div></div><div class="divider"></div><div class="intelligence-breakdown" id="insight-quality" style="margin-bottom:0">{{slot:28}}</div></article>
                         <div class="intelligence-overview-box"><span>Select a category to identify the affected example devices.</span><button class="btn btn-outline" data-action="sidebar-devices-inventory" type="button">View Device Inventory</button></div>
                         </div>
                                             </section>
