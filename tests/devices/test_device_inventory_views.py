@@ -1,0 +1,130 @@
+"""Check personal ownership, closed filters, unavailable values and stale writes."""
+import copy
+import json
+import time
+import unittest
+from uuid import uuid4
+
+import test_devices
+from backend.device_inventory_views import (read_inventory_views,save_inventory_view,InventoryViewConflict,unique_view_fields)
+from backend.inventory import reconstruct_inventory
+from backend.mfa import code_at
+from backend.permissions import create_user
+from backend.sessions import login_session, revoke_account_sessions
+
+
+def filters(**values):
+    return dict(dict(version=1,search='',type='',status='',location='',assignment='',mounting='',
+                     os='',service='',missing='',hardware=None,sort='name-asc'),**values)
+
+
+class InventoryViewTests(unittest.TestCase):
+    setUp=test_devices.DeviceTests.setUp
+    device=test_devices.DeviceTests.device
+
+    def read(self,actor=None,token=None):
+        return read_inventory_views(self.database,actor or self.owner,token or self.token)
+
+    def save(self,operation,revision=None,actor=None,token=None,**values):
+        actor=actor or self.owner;token=token or self.token
+        if revision is None:revision=self.read(actor,token)['revision']
+        return save_inventory_view(self.database,actor,token,dict(operation=operation,expectedRevision=revision,**values))
+
+    def reader(self):
+        actor=create_user(self.database,self.owner,'view-reader','Fictional password')
+        secret=self.database.execute('SELECT mfa_secret FROM accounts WHERE id=?',(self.owner,)).fetchone()[0]
+        self.database.execute('UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?',(secret,actor))
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",(actor,));self.database.commit()
+        return actor,login_session(self.database,'view-reader','Fictional password',mfa_code=code_at(secret,time.time()))
+
+    def test_read_only_ownership_and_no_inventory_or_audit_write(self):
+        actor,token=self.reader();before=reconstruct_inventory(self.database)
+        empty=self.read(actor,token);self.assertEqual(empty,{'revision':0,'selectedViewId':None,'views':[]})
+        created=self.save('create',actor=actor,token=token,name='  My View  ',filters=filters(search='<literal & text>'))
+        self.assertEqual(created['views'][0]['name'],'My View');self.assertEqual(created['selectedViewId'],created['views'][0]['id'])
+        self.assertEqual(self.read()['views'],[])
+        with self.assertRaises(ValueError):self.save('rename',viewId=created['selectedViewId'],name='Forged')
+        self.assertEqual(reconstruct_inventory(self.database),before)
+        self.database.execute('UPDATE accounts SET active=0 WHERE id=?',(actor,));self.database.commit()
+        revoke_account_sessions(self.database,actor)
+        with self.assertRaises(PermissionError):self.read(actor,token)
+        self.database.execute('UPDATE accounts SET active=1 WHERE id=?',(actor,));self.database.commit()
+        secret=self.database.execute('SELECT mfa_secret FROM accounts WHERE id=?',(actor,)).fetchone()[0]
+        token=login_session(self.database,'view-reader','Fictional password',mfa_code=code_at(secret,time.time()))
+        self.assertEqual(self.read(actor,token)['views'][0]['name'],'My View')
+
+    def test_reserved_unique_names_and_twenty_five_limit(self):
+        for name in ('All Devices',' ALL devices ','a'*101,'','Bad\x7fName'):
+            with self.assertRaises(ValueError):self.save('create',name=name,filters=filters())
+        first=self.save('create',name='Case Preserved',filters=filters())
+        with self.assertRaises(ValueError):self.save('create',name='CASE PRESERVED',filters=filters())
+        for index in range(24):self.save('create',name='View '+str(index),filters=filters())
+        before=list(self.database.iterdump())
+        with self.assertRaises(ValueError):self.save('create',name='View 26',filters=filters())
+        self.assertEqual(list(self.database.iterdump()),before)
+        self.assertEqual(len(self.read()['views']),25)
+        with self.assertRaises(ValueError):self.save('rename',viewId=first['selectedViewId'],name='all devices')
+
+    def test_update_save_new_select_delete_and_revision_conflicts(self):
+        first=self.save('create',revision=0,name='First',filters=filters(search='first'))
+        identity=first['selectedViewId'];revision=first['revision']
+        updated=self.save('update',revision=revision,viewId=identity,filters=filters(search='updated',sort='name-desc'))
+        second=self.save('create',name='Second',filters=filters(search='second'))
+        self.assertEqual(second['views'][0]['filters']['search'],'updated')
+        self.assertEqual(second['views'][0]['id'],identity)
+        before=list(self.database.iterdump())
+        with self.assertRaises(InventoryViewConflict):self.save('create',revision=revision,name='Uncertain retry',filters=filters())
+        self.assertEqual(before,list(self.database.iterdump()))
+        selected=self.save('select',viewId=identity);self.assertEqual(selected['selectedViewId'],identity)
+        other=second['selectedViewId'];self.save('delete',viewId=other)
+        self.assertEqual(self.read()['selectedViewId'],identity)
+        self.save('delete',viewId=identity);self.assertIsNone(self.read()['selectedViewId'])
+        self.save('select',viewId=None);self.assertEqual(self.read()['views'],[])
+
+    def test_filter_contract_and_duplicate_json_keys(self):
+        invalid=[filters(version=True),filters(version=2),filters(search='x'*1001),filters(search=' untrimmed'),
+            filters(search='a\n'),filters(sort='random'),filters(assignment='any'),filters(missing='unknown'),
+            filters(hardware={'field':'id','value':'hidden'}),filters(service='poeSupport'),filters(type='Unavailable')]
+        extra=filters();extra['sql']='unsafe';invalid.append(extra)
+        missing=filters();missing.pop('search');invalid.append(missing)
+        for value in invalid:
+            before=list(self.database.iterdump())
+            with self.assertRaises(ValueError):self.save('create',name='Invalid',filters=value)
+            self.assertEqual(before,list(self.database.iterdump()))
+        with self.assertRaises(ValueError):json.loads('{"filters":{"search":"one","search":"two"}}',object_pairs_hook=unique_view_fields)
+        with self.assertRaises(ValueError):self.save('create',revision=True,name='Invalid',filters=filters())
+        with self.assertRaises(PermissionError):self.read(self.owner,'0'*64)
+
+    def test_unavailable_values_and_permissions_preserve_original_filters(self):
+        self.device('source',type='Switch',mountType='On A Desk',manufacturer='Fictional Manufacturer',location='Office')
+        document=self.save('create',name='Restricted',filters=filters(type='Switch',location='Office',assignment='assigned',mounting='racked'))
+        raw=self.database.execute('SELECT * FROM device_inventory_view_preferences').fetchall()
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature IN ('ipam','racks')");self.database.commit()
+        view=self.read()['views'][0]
+        self.assertEqual(set(view['unavailable']),{'assignment','mounting'})
+        self.assertEqual(self.database.execute('SELECT * FROM device_inventory_view_preferences').fetchall(),raw)
+        self.assertEqual(view['filters'],document['views'][0]['filters'])
+        self.save('rename',viewId=view['id'],name='Still Restricted')
+        with self.assertRaises(ValueError):self.save('update',viewId=view['id'],filters=view['filters'])
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'");self.database.commit()
+        with self.assertRaises(PermissionError):self.read()
+
+    def test_missing_option_is_unavailable_but_recognised_empty_option_is_valid(self):
+        self.device('source',type='Switch',mountType='On A Desk',location='Office',manufacturer='Fictional Manufacturer')
+        document=self.save('create',name='Maker',filters=filters(hardware={'field':'manufacturer','value':'Fictional Manufacturer'}))
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.manufacturer','Different Manufacturer') WHERE id='source'");self.database.commit()
+        view=self.read()['views'][0];self.assertEqual(view['unavailable'],['hardware'])
+        self.assertEqual(view['filters']['hardware']['value'],'Fictional Manufacturer')
+        empty=self.save('create',name='Known Empty Location',filters=filters(location='Mobile Working'))
+        self.assertEqual(empty['views'][-1]['unavailable'],[])
+
+    def test_malformed_stored_document_is_not_silently_reset(self):
+        self.save('create',name='Original',filters=filters())
+        self.database.execute("UPDATE device_inventory_view_preferences SET views_json='[{\"id\":\"broken\"}]'");self.database.commit()
+        before=list(self.database.iterdump())
+        with self.assertRaises(InventoryViewConflict):self.read()
+        with self.assertRaises(InventoryViewConflict):self.save('select',revision=1,viewId=None)
+        self.assertEqual(before,list(self.database.iterdump()))
+
+
+if __name__=='__main__':unittest.main()

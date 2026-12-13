@@ -22,6 +22,8 @@ from .collection_saves import (StaleIpamReview, change_inventory_record, remove_
                                delete_subnet_with_dependencies)
 from .settings_saves import save_inventory_setting
 from .inventory import ProtectedDeviceConflict, reconstruct_inventory
+from .device_inventory_views import (read_inventory_views, save_inventory_view,
+                                      unique_view_fields, InventoryViewConflict)
 from .inventory_projection import project_inventory_response
 from .device_duplication import (preview_duplication, duplicate_devices,
                                  DuplicationConflict, DuplicationRowError)
@@ -437,6 +439,18 @@ class Handler(BaseHTTPRequestHandler):
                         )],
                     }
                 self.respond(200, project_inventory_response(connection, account_id, result))
+        elif self.path == "/api/devices/views":
+            with connect() as connection:
+                actor = authenticated_account(connection, self.headers.get("Cookie"))
+                if actor is None:
+                    self.respond(401, {"error": "unauthorised"})
+                    return
+                try:
+                    self.respond(200, read_inventory_views(connection, actor, read_session_cookie(self.headers.get("Cookie"))))
+                except PermissionError:
+                    self.respond(403, {"error": "forbidden"})
+                except InventoryViewConflict as exc:
+                    self.respond(409, {"error": str(exc), "code": "inventory_views_conflict"})
         elif self.path == "/api/inventory/state":
             """Return one permission-filtered SQLite snapshot for the inventory UI."""
             with connect() as connection:
@@ -625,7 +639,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/account/mfa/start", "/api/account/mfa/confirm", "/api/account/mfa/remove",
                          "/api/devices/edit/start", "/api/devices/edit/cancel",
                          "/api/devices/edit/save", "/api/devices/create",
-                         "/api/devices/duplicate/preview", "/api/devices/duplicate",
+                         "/api/devices/duplicate/preview", "/api/devices/duplicate", "/api/devices/views",
                          "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
                          "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
@@ -1539,6 +1553,7 @@ class Handler(BaseHTTPRequestHandler):
                                "/api/devices/create": unique_feature_fields,
                                "/api/devices/duplicate/preview": unique_feature_fields,
                                "/api/devices/duplicate": unique_feature_fields,
+                               "/api/devices/views": unique_view_fields,
                                "/api/devices/delete": unique_feature_fields,
                                "/api/inventory/record/save": unique_feature_fields,
                                "/api/ipam/subnets/save": unique_feature_fields,
@@ -1691,6 +1706,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
+                elif self.path == "/api/devices/views":
+                    result = save_inventory_view(connection, actor, read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path in ("/api/devices/duplicate/preview", "/api/devices/duplicate"):
                     operation = preview_duplication if self.path.endswith('/preview') else duplicate_devices
                     result = operation(connection, actor, read_session_cookie(self.headers.get("Cookie")), payload)
@@ -1930,6 +1947,9 @@ class Handler(BaseHTTPRequestHandler):
         except StaleProfileEdit as exc:
             self.respond(409, {"error": str(exc), "code": "stale_profile_edit"})
             return
+        except InventoryViewConflict as exc:
+            self.respond(409, {"error": str(exc), "code": "inventory_views_conflict"})
+            return
         except DuplicationConflict as exc:
             self.respond(409, {"error": str(exc), "code": "stale_duplication"})
             return
@@ -1942,7 +1962,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
             message = str(exc)
             # This fixed identity message contains no hidden record details.
-            if not isinstance(exc, DeviceIdentityConflict) and self.path != "/api/devices/ipam/link" and self.path.startswith(("/api/devices/", "/api/ipam/", "/api/inventory/")):
+            if not isinstance(exc, DeviceIdentityConflict) and self.path not in ("/api/devices/ipam/link", "/api/devices/views") and self.path.startswith(("/api/devices/", "/api/ipam/", "/api/inventory/")):
                 with connect() as connection:
                     actor = authenticated_account(connection, self.headers.get("Cookie"))
                     if not all(can_access(connection, actor, section)
