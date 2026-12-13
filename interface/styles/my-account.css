@@ -127,3 +127,10 @@
 .account-form-feedback:empty{display:none}
 .account-screen form [aria-invalid="true"]{outline:2px solid var(--theme-danger-text,#a52626);outline-offset:1px}
 #account-mfa-removal-form [data-mfa-removal-feedback]{color:var(--theme-danger-text,#a52626)}
+
+/* Keep the QR symbol and its white padding inside the existing card. */
+#my-account-mfa-setup-qr{max-width:100%}
+#my-account-mfa-setup-qr > :is(canvas,img){max-width:100%;height:auto}
+@media(max-width:700px){
+ .account-screen :is([data-account-my-equipment],[data-account-my-tickets]) > .row-between{flex-wrap:wrap}
+}

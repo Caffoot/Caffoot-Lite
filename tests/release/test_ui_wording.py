@@ -4,6 +4,18 @@ from scripts.check_ui import Wording, rendered
 
 
 class WordingTests(unittest.TestCase):
+    def test_account_security_status_and_explanatory_text(self):
+        audit = Wording('account')
+        audit.feed('<div class="security-band"><div><b>MFA not yet enrolled</b>'
+                   '<p>Enrol your authenticator to enable editing.</p></div></div>')
+        self.assertEqual(audit.checked, 1)
+        self.assertEqual(len(audit.errors), 1)
+        self.assertIn('MFA Not Yet Enrolled', audit.errors[0])
+        corrected = Wording('account')
+        corrected.feed('<div class="security-band"><div><b>MFA Not Yet Enrolled</b>'
+                       '<p>Enrol your authenticator to enable editing.</p></div></div>')
+        self.assertEqual(corrected.errors, [])
+
     def test_approved_and_non_ui(self):
         audit = Wording('example')
         audit.feed('<h1>Back To All Users</h1><label>IPv6 And SQLite</label>'

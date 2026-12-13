@@ -60,6 +60,8 @@ class Wording(HTMLParser):
         active = (tag in 'h1 h2 h3 h4 h5 h6 th button label legend summary'.split()
                   or attrs.get('role') in ('tab', 'button', 'columnheader')
                   or bool(set(classes) & {'field-label','status-badge','nav-label','section-tab-control','form-section-heading','form-label'}))
+        if tag == 'b' and any('security-band' in entry[2] for entry in self.stack):
+            active = True
         if tag in ('span', 'strong', 'b') and self.stack and self.stack[-1][1]:
             active = not (attrs.get('aria-hidden') == 'true' or any(c.endswith('-help') for c in classes))
         if active and ('rack-small' in classes or

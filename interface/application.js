@@ -1744,7 +1744,7 @@ function hierarchyValidateTypes(subnets) {
         // visible in the form and announced, even when submit is prevented.
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
-            if(!form||form.id==='device-editor-form'||form.matches('#smtp-settings-form,#smtp-test-form,#role-definition-form,#personal-details-form')||(event.defaultPrevented&&form.closest('.stock-live')))return;
+            if(!form||form.id==='device-editor-form'||form.matches('#smtp-settings-form,#smtp-test-form,#role-definition-form,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form')||(event.defaultPrevented&&form.closest('.stock-live')))return;
             // These editors already handle native invalid events and associate
             // one persistent error with the first invalid field.
             if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
@@ -14006,13 +14006,10 @@ void (async () => {
     event.preventDefault();
     if(form.accountValidationPending)return;
     form.accountValidationPending=true;
-    const invalidTarget=event.target;
     queueMicrotask(()=>{
       delete form.accountValidationPending;
       // Native submission can dispatch a separate invalid event for each field.
-      const field=form.matches('#smtp-settings-form,#smtp-test-form')
-        ? [...form.elements].find(control=>control.willValidate&&!control.validity.valid)
-        : invalidTarget;
+      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
       if(field)showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form));
     });
   },true);
