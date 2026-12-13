@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **The v2.3.2 development branch uses schema 36; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **The v2.3.2 development branch uses schema 37; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -22,6 +22,12 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Device Duplication And Personal Inventory Views — Schema 37
+
+Schema 37 adds two account-owned tables without rewriting migrations 1–36 or existing inventory records. `device_duplication_operations` stores an account/operation identifier, request digest, created Device identifiers and creation time. A successful receipt is inserted in the same transaction as every new Device, child, allocation and audit event. Retries revalidate current session and conditional permissions before reconciling a completed operation, even if its source has since changed or been deleted. Receipt identifiers do not grant access to records. No automatic receipt cleanup is added.
+
+`device_inventory_view_preferences` reserves one row per account, a non-negative revision, nullable selected view identifier and a JSON list of personal saved filters. Both tables reference account identity with deletion cascades; deleting and recreating a username does not transfer preferences or receipts. Neither table is added to the legacy inventory import/export format. The existing account/security lifecycle and recovery safeguards remain in force. Migration failure rolls back both tables and its version marker; repeat initialisation preserves existing rows.
 
 ## Advanced Networking And Virtual Drives — Schema 36
 

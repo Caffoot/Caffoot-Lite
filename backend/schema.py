@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 36
+SCHEMA_VERSION = 37
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -380,6 +380,12 @@ def _initialise_database(connection):
                 migrate_batch1(connection)
                 connection.execute('INSERT INTO schema_migrations(version) VALUES(36)')
             validate_batch1_storage(connection)
+        if SCHEMA_VERSION >= 37:
+            from backend.device_preferences_schema import migrate_device_preferences, validate_device_preferences_storage
+            if 37 not in versions:
+                migrate_device_preferences(connection)
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(37)')
+            validate_device_preferences_storage(connection)
         connection.commit()
     except BaseException:
         connection.rollback()

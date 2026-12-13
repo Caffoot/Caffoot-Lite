@@ -23,6 +23,8 @@ from .collection_saves import (StaleIpamReview, change_inventory_record, remove_
 from .settings_saves import save_inventory_setting
 from .inventory import ProtectedDeviceConflict, reconstruct_inventory
 from .inventory_projection import project_inventory_response
+from .device_duplication import (preview_duplication, duplicate_devices,
+                                 DuplicationConflict, DuplicationRowError)
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
 from .equipment_suppliers import assign_equipment_supplier, read_supplier_choices
 from .feature_settings import (read_feature_settings, save_feature_setting, unique_feature_fields,
@@ -623,6 +625,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/account/mfa/start", "/api/account/mfa/confirm", "/api/account/mfa/remove",
                          "/api/devices/edit/start", "/api/devices/edit/cancel",
                          "/api/devices/edit/save", "/api/devices/create",
+                         "/api/devices/duplicate/preview", "/api/devices/duplicate",
                          "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
                          "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
@@ -1534,6 +1537,8 @@ class Handler(BaseHTTPRequestHandler):
             duplicate_check = {"/api/devices/ipam/link": unique_link_fields,
                                "/api/devices/edit/save": unique_feature_fields,
                                "/api/devices/create": unique_feature_fields,
+                               "/api/devices/duplicate/preview": unique_feature_fields,
+                               "/api/devices/duplicate": unique_feature_fields,
                                "/api/devices/delete": unique_feature_fields,
                                "/api/inventory/record/save": unique_feature_fields,
                                "/api/ipam/subnets/save": unique_feature_fields,
@@ -1686,6 +1691,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
+                elif self.path in ("/api/devices/duplicate/preview", "/api/devices/duplicate"):
+                    operation = preview_duplication if self.path.endswith('/preview') else duplicate_devices
+                    result = operation(connection, actor, read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
                     if set(payload) - {"addressReview", "networking", "virtualDrives"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
@@ -1921,6 +1929,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         except StaleProfileEdit as exc:
             self.respond(409, {"error": str(exc), "code": "stale_profile_edit"})
+            return
+        except DuplicationConflict as exc:
+            self.respond(409, {"error": str(exc), "code": "stale_duplication"})
+            return
+        except DuplicationRowError as exc:
+            self.respond(400, {"error": str(exc), "row": exc.row, "field": exc.field})
             return
         except StaleIpamReview as exc:
             self.respond(409, {"error": str(exc)})

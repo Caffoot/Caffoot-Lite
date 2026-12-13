@@ -1,0 +1,405 @@
+"""Construct explicitly reviewed copies and commit them as one recoverable operation."""
+import copy
+import hashlib
+import json
+import re
+import time
+import uuid
+from pathlib import Path
+
+from .batch1_storage import active_records
+from .device_saves import create_device_in_transaction, _is_vm
+from .inventory import reconstruct_inventory
+from .permissions import can_access, feature_enabled
+from .sessions import session_account
+
+
+class DuplicationConflict(ValueError):
+    """The source or completed operation differs from the reviewed request."""
+
+
+class DuplicationRowError(ValueError):
+    def __init__(self, row, field, message):
+        super().__init__(message)
+        self.row, self.field = row, field
+
+
+SHARED_FIELDS = ('type', 'isVirtual', 'manufacturer', 'model', 'mountType', 'rackUHeight',
+                 'pduMountingOrientation', 'virtualPlatform', 'virtualHostId')
+ROW_FIELDS = {'name', 'serialNumber', 'location', 'mountType', 'rackId', 'rackShelfAccessoryId',
+              'face', 'rackUStart', 'rackUHeight', 'rackSide', 'virtualHostId', 'primaryIp',
+              'dhcpAssigned', 'dhcpSubnetId', 'ipReserved', 'dhcpReservation',
+              'networking', 'addressReview', 'status'}
+STORAGE_FIELDS = {'driveType','name','description','poolName','driveCount','capacity','unit',
+                  'method','raidLevel','configuration','capacityMeaning'}
+SERVICE_KEYS = {'ActiveDirectory','DNS','DHCP','printserver','BackupSoftware','serverService_File',
+                'serverService_Web','serverService_Database','serverService_Hypervisor',
+                'serverService_RemoteDesktop','serverService_Monitoring','serverService_VPN'}
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
+                                     allow_nan=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def require_editor(connection, actor, token):
+    if session_account(connection, token) != actor or not can_access(connection, actor, 'Devices', edit=True):
+        raise PermissionError('Current Devices edit access required')
+
+
+def source_context(connection, source_id):
+    state = reconstruct_inventory(connection)
+    source = next((device for device in state['devices'] if device['id'] == source_id), None)
+    if source is None:
+        raise DuplicationConflict('The source is unavailable. Reload and review the source.')
+    revision = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (source_id,)).fetchone()[0]
+    active = active_records(state, 'devices').get(source_id, {})
+    return state, source, active, revision, digest({'record':source, 'active':active})
+
+
+def copied_detail_fields(source, state):
+    """Use the approved current type profiles, excluding identities and history."""
+    kind, virtual = source.get('type', ''), _is_vm(source)
+    group = TYPE_GROUPS.get(kind.strip().lower())
+    allowed = set(DETAIL_PROFILES.get(group, ()))
+    software = json.loads((Path(__file__).resolve().parents[1] / 'interface/installed-software-catalogue.json').read_text())
+    allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence','storage','storageUnit','driveCount','raid'}
+    saved = state.get('installedSoftware', [])
+    configured_keys = {row['key'] for row in saved}
+    configured_names = {row.get('label','').strip().casefold() for row in saved}
+    entries = [row for row in saved if not row.get('archived')]
+    for row in software['suggestions']:
+        key = 'catalogSoftware_' + re.sub(r'[^a-z0-9]+', '_', row['name'].lower()).strip('_')
+        if key not in configured_keys and row['name'].casefold() not in configured_names and kind not in state.get('softwareTypeExclusions',{}).get(row['name'],[]):
+            entries.append({'key':key, 'deviceTypes':row['types']})
+    choices = {row['key'] for row in entries if not row.get('deviceTypes') or
+               kind.casefold() in [value.casefold() for value in row['deviceTypes']]}
+    if group == 'server':
+        if kind == 'Server - Physical':
+            allowed.add('storageType')
+        services = state.get('serverFunctions', [])
+        choices |= SERVICE_KEYS - {row['key'] for row in services}
+        choices |= {row['key'] for row in services if not row.get('archived')}
+    if group == 'computer':
+        if kind in ('Desktop','Laptop'):
+            allowed.add('storageType')
+        if kind == 'Tablet':
+            allowed -= {'graphics','networkCard'}
+    if group in ('computer','server'):
+        allowed |= {'softwarePlatform','softwareVersion','os'}
+    if not virtual and kind in ('Switch','Layer 3 Switch','Router','Firewall'):
+        allowed |= {'portCount','poeSupport','poePortCount'}
+    if virtual:
+        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType',
+                    'scannerDocumentSize','scannerAdf','scannerDuplex','upsRatingVA','upsRatingW',
+                    'pduCurrentRating','pduOutletCount','storageType'}
+        allowed |= {'vmVcpu','vmRamGb','vmNicCount'}
+    if kind == 'Server - Physical':
+        allowed |= {'hypervisorProduct','hypervisorVersion'}
+    details = source.get('typeDetails') or {}
+    result = {key:copy.deepcopy(value) for key,value in details.items() if key in allowed}
+    for key in choices:
+        value = details.get(key, source.get(key))
+        if type(value) is bool:
+            result[key] = value
+    if not virtual and kind in ('Desktop','Laptop','Server - Physical'):
+        for key in ('bootStorage','additionalStorage','zfsPools'):
+            if key in details:
+                result[key] = copy.deepcopy(details[key])
+    return result
+
+
+def fresh_storage(details):
+    """Give every stored child a new identity and keep only current storage fields."""
+    pools = details.get('zfsPools') or []
+    references = {}
+    for pool in pools:
+        if not isinstance(pool, dict) or set(pool) - {'id','name','vdevs'}:
+            raise ValueError('Correct the source ZFS Pool fields before duplicating.')
+        previous = pool.get('id')
+        pool['id'] = uuid.uuid4().hex
+        references[previous] = pool['id']
+        for vdev in pool.get('vdevs', []):
+            if not isinstance(vdev, dict) or set(vdev) - {'id','layout','driveCount','capacity','unit','driveType'}:
+                raise ValueError('Correct the source VDEV fields before duplicating.')
+            vdev['id'] = uuid.uuid4().hex
+    for row in details.get('additionalStorage') or []:
+        if not isinstance(row, dict) or set(row) - (STORAGE_FIELDS | {'id'}):
+            raise ValueError('Correct the source Additional Storage fields before duplicating.')
+        row['id'] = uuid.uuid4().hex
+    boot = details.get('bootStorage')
+    if boot:
+        if not isinstance(boot, dict) or set(boot) - (STORAGE_FIELDS | {'source','poolId'}):
+            raise ValueError('Correct the source Boot Storage fields before duplicating.')
+        if boot.get('source') == 'pool':
+            boot['poolId'] = references.get(boot.get('poolId'))
+    return details
+
+
+def shared_specifications(source, state):
+    record = {key:copy.deepcopy(source[key]) for key in SHARED_FIELDS if key in source}
+    if _is_vm(source):
+        record['mountType'] = 'Not Applicable'
+        record.pop('rackUHeight', None)
+    record['typeDetails'] = copied_detail_fields(source, state)
+    return record
+
+
+def empty_network(active):
+    if 'networkInterfaces' not in active:
+        return None
+    groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
+    result = {'networkInterfaces':[], 'portGroups':[], 'wanConnections':[]}
+    for row in active.get('portGroups', []):
+        result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count') if key in row}))
+    for row in active['networkInterfaces']:
+        result['networkInterfaces'].append(dict(id='new-'+str(uuid.uuid4()), addresses=[],
+            **{key:row[key] for key in ('name','portType','maxSpeed') if key in row},
+            **({'portGroupId':groups[row['portGroupId']]} if row.get('portGroupId') in groups else {})))
+    return result
+
+
+def network_specifications(network):
+    """Compare shared interface specifications without comparing their new identities."""
+    if not isinstance(network, dict):
+        raise ValueError('Review the network interface inputs.')
+    for key in ('portGroups','networkInterfaces'):
+        rows = network.get(key, [])
+        if not isinstance(rows,list) or any(not isinstance(row,dict) or not isinstance(row.get('id'),str) for row in rows):
+            raise ValueError('Review the shared network interface specifications.')
+    groups = {row['id']:index for index,row in enumerate(network.get('portGroups', []))}
+    return {
+        'portGroups':[{key:row[key] for key in ('portType','maxSpeed','count') if key in row} for row in network.get('portGroups',[])],
+        'networkInterfaces':[dict({key:row[key] for key in ('name','portType','maxSpeed') if key in row},
+            **({'portGroup':groups.get(row['portGroupId'])} if row.get('portGroupId') else {})) for row in network.get('networkInterfaces',[])]}
+
+
+def preview_duplication(connection, actor, token, payload):
+    if not isinstance(payload, dict) or set(payload) != {'sourceId'} or not isinstance(payload['sourceId'], str):
+        raise ValueError('Choose a source Device.')
+    connection.execute('BEGIN')
+    try:
+        require_editor(connection, actor, token)
+        state, source, active, revision, fingerprint = source_context(connection, payload['sourceId'])
+        specifications = shared_specifications(source,state)
+        # Preview carries no custody, notes, source addresses, MAC or private history.
+        result = {'sourceId':source['id'], 'sourceName':source['name'], 'sourceRevision':revision,
+                  'sourceFingerprint':fingerprint, 'specifications':specifications,
+                  'location':source.get('location') or 'Unknown', 'networking':empty_network(active),
+                  'virtualDrives':[{key:row[key] for key in ('name','purpose','capacity','unit') if key in row}
+                                   for row in active.get('typeDetails',{}).get('virtualDrives',[])]}
+        connection.commit()
+        return result
+    except BaseException:
+        connection.rollback()
+        raise
+
+
+def require_row_permissions(connection, actor, row, *, allow_new_basic=False):
+    if (row.get('rackId') or row.get('rackShelfAccessoryId') or row.get('mountType') == 'Rack Mounted') and not can_access(connection, actor,'Racks',edit=True):
+        raise PermissionError('Current Racks edit access required')
+    managed = (row.get('primaryIp') and row.get('primaryIpMode') != 'basic'
+               and not (allow_new_basic and not feature_enabled(connection,'IPAM'))) or row.get('dhcpSubnetId')
+    network = row.get('networking')
+    if network is not None:
+        if not isinstance(network,dict) or set(network) != {'details','reviews'} or not isinstance(network['details'],dict):
+            raise ValueError('Review the network address inputs.')
+        interfaces = network['details'].get('networkInterfaces')
+        if not isinstance(interfaces,list) or any(not isinstance(item,dict) or not isinstance(item.get('addresses'),list) or any(not isinstance(address,dict) for address in item['addresses']) for item in interfaces):
+            raise ValueError('Review the network interface and address inputs.')
+    for interface in (network or {}).get('details', {}).get('networkInterfaces', []):
+        managed = managed or interface.get('dhcpSubnetId') or any(address.get('mode') == 'managed' for address in interface.get('addresses', []))
+    if managed and not can_access(connection,actor,'IPAM',edit=True):
+        raise PermissionError('Current IPAM edit access required')
+
+
+def duplicate_devices(connection, actor, token, payload):
+    required = {'sourceId','sourceRevision','sourceFingerprint','operationId','rows'}
+    if not isinstance(payload,dict) or set(payload) != required or not isinstance(payload['sourceId'],str) or type(payload['sourceRevision']) is not int or not isinstance(payload['sourceFingerprint'],str):
+        raise ValueError('Invalid duplication request.')
+    try:
+        if str(uuid.UUID(payload['operationId'])) != payload['operationId']:
+            raise ValueError()
+    except (ValueError,TypeError,AttributeError):
+        raise ValueError('Invalid operation identifier.') from None
+    rows = payload['rows']
+    if not isinstance(rows,list) or not 1 <= len(rows) <= 50 or any(not isinstance(row,dict) or not {'name','serialNumber','location'} <= row.keys() <= ROW_FIELDS for row in rows):
+        raise ValueError('Review between 1 and 50 Devices with the supported row fields.')
+    request_digest = digest(payload)
+    connection.execute('BEGIN IMMEDIATE')
+    try:
+        require_editor(connection, actor, token)
+        for row in rows:
+            require_row_permissions(connection,actor,row,allow_new_basic=True)
+        receipt = connection.execute('SELECT request_digest,result_ids FROM device_duplication_operations WHERE account_id=? AND operation_id=?', (actor,payload['operationId'])).fetchone()
+        if receipt:
+            if receipt[0] != request_digest:
+                raise DuplicationConflict('This operation identifier was already used. Reload and review the operation.')
+            ids = json.loads(receipt[1])
+            visible = []
+            for identity in ids:
+                row = connection.execute('SELECT record_json FROM inventory_devices WHERE id=?',(identity,)).fetchone()
+                if row:
+                    require_row_permissions(connection,actor,json.loads(row[0]))
+                    visible.append(identity)
+            connection.commit()
+            return {'deviceIds':visible, 'completed':True}
+        state, source, active, revision, fingerprint = source_context(connection,payload['sourceId'])
+        if revision != payload['sourceRevision'] or fingerprint != payload['sourceFingerprint']:
+            raise DuplicationConflict('The source changed. Reload it and review the copies again.')
+        names = {str(device.get('name') or '').strip().casefold() for device in state['devices']}
+        serials = {str(device.get('serialNumber') or '').strip().casefold() for device in state['devices'] if str(device.get('serialNumber') or '').strip()}
+        ids = []
+        specifications = shared_specifications(source,state)
+        for index,row in enumerate(rows):
+            for key,seen in (('name',names),('serialNumber',serials)):
+                value = row[key]
+                if not isinstance(value,str) or any(ord(char)<32 or ord(char)==127 for char in value) or len(value)>200 or key=='name' and not value.strip():
+                    raise DuplicationRowError(index,key,'Enter a valid Device name.' if key=='name' else 'Enter a valid serial number or leave it blank.')
+                identity = value.strip().casefold()
+                if identity and identity in seen:
+                    raise DuplicationRowError(index,key,'Choose a different Device name.' if key=='name' else 'Choose a different serial number or leave it blank.')
+                if identity:
+                    seen.add(identity)
+            record = copy.deepcopy(specifications)
+            record['typeDetails'] = fresh_storage(record['typeDetails'])
+            record.update({key:copy.deepcopy(value) for key,value in row.items() if key not in ('networking','addressReview')})
+            record.update(id=uuid.uuid4().hex,name=row['name'].strip(),serialNumber=row['serialNumber'].strip(),
+                          status=row.get('status') if _is_vm(source) else 'Active')
+            if _is_vm(source) and row.get('status') not in ('Powered On', 'Powered Off'):
+                raise DuplicationRowError(index,'status','Choose Powered On or Powered Off.')
+            if not _is_vm(source) and 'status' in row:
+                raise DuplicationRowError(index,'status','Physical copies start as Active.')
+            if _is_vm(source):
+                host = next((device for device in state['devices'] if device['id'] == record.get('virtualHostId')), None)
+                if host:
+                    record['virtualPlatform'] = (host.get('typeDetails') or {}).get('hypervisorProduct') or record.get('virtualPlatform', '')
+            if record.get('rackId') and not record.get('rackShelfAccessoryId'):
+                start, height = record.get('rackUStart'), record.get('rackUHeight')
+                if type(start) is not int or type(height) is not int:
+                    raise DuplicationRowError(index,'rackUStart','Choose a Start U and positive U Height.')
+                record['rackUEnd'] = start + height - 1
+            networking = copy.deepcopy(row.get('networking'))
+            if networking is not None and (not isinstance(networking,dict) or set(networking) != {'details','reviews'}):
+                raise DuplicationRowError(index,'networking','Review the network address inputs.')
+            if networking is None and 'networkInterfaces' in active:
+                networking = {'details':empty_network(active), 'reviews':{}}
+            if 'networkInterfaces' in active and network_specifications(networking['details']) != network_specifications(empty_network(active)):
+                raise DuplicationRowError(index,'networking','Shared interface specifications must match the source. Edit the source separately.')
+            drives = [dict(id='new-'+str(uuid.uuid4()), **{key:entry[key] for key in ('name','purpose','capacity','unit') if key in entry})
+                      for entry in active.get('typeDetails',{}).get('virtualDrives',[])] if _is_vm(source) else None
+            try:
+                create_device_in_transaction(connection,actor,record,address_review=row.get('addressReview'),networking=networking,virtual_drives=drives)
+            except ValueError as exc:
+                message = str(exc) if all(can_access(connection,actor,section) for section in ('Devices','IPAM','Racks')) else 'Check this row’s values and your access before trying again.'
+                raise DuplicationRowError(index,'row',message) from None
+            ids.append(record['id'])
+        connection.execute('INSERT INTO device_duplication_operations VALUES(?,?,?,?,?)',
+                           (actor,payload['operationId'],request_digest,json.dumps(ids),int(time.time())))
+        connection.commit()
+        return {'deviceIds':ids,'completed':True}
+    except BaseException:
+        connection.rollback()
+        raise
+
+
+# Current Device type profile keys at the approved Batch 2 baseline.
+DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
+ 'printer': ['networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
+ 'computer': ['windowsLicence',
+              'os',
+              'networkCard',
+              'networkConnection',
+              'processor',
+              'graphics',
+              'memory',
+              'memoryUnit',
+              'storage',
+              'storageUnit',
+              'Swan',
+              'MicrosoftOffice',
+              'Planet',
+              'SpindleSoftware',
+              'Preactor',
+              'RedLionApp',
+              'SalesBase',
+              'HelpDesk',
+              'ProductionITHelpDeskDashboards',
+              'PDA',
+              'TMS',
+              'PhoneBook',
+              'EasyLabel'],
+ 'server': ['windowsLicence',
+            'os',
+            'networkCard',
+            'networkConnection',
+            'processor',
+            'graphics',
+            'memory',
+            'memoryUnit',
+            'storage',
+            'storageUnit',
+            'SwanServer',
+            'SQLServer',
+            'TMSServer',
+            'printserver',
+            'keriserver',
+            'ActiveDirectory',
+            'AntivirusSoftware',
+            'DNS',
+            'DHCP',
+            'ExchangeServer',
+            'BackupSoftware',
+            'PlanetDB',
+            'SystemsDatabaseBackEndTables',
+            'PDASystem',
+            'raid',
+            'driveCount'],
+ 'nas': ['networkCard',
+         'networkConnection',
+         'memory',
+         'memoryUnit',
+         'storage',
+         'storageUnit',
+         'raid',
+         'driveCount',
+         'storageType'],
+ 'phone': ['handsetCount'],
+ 'ups': ['powerOutlets', 'serialPort', 'usbPort', 'upsRatingVA', 'upsRatingW'],
+ 'tape': ['networkCard', 'networkConnection', 'driveCount'],
+ 'ap': ['wifiGeneration', 'uplinkSpeed', 'powerInput'],
+ 'switch': ['portCount', 'networkCard', 'networkConnection'],
+ 'router': ['portCount', 'networkConnection'],
+ 'scanner': ['networkCard',
+             'networkConnection',
+             'scannerType',
+             'scannerDocumentSize',
+             'scannerAdf',
+             'scannerDuplex'],
+ 'pdu': ['pduType', 'pduCurrentRating', 'pduOutletCount']}
+TYPE_GROUPS = {'switch': 'switch',
+ 'router': 'router',
+ 'firewall': 'network',
+ 'print servers': 'network',
+ 'printer': 'printer',
+ 'scanner': 'scanner',
+ 'desktop': 'computer',
+ 'laptop': 'computer',
+ 'tablet': 'computer',
+ 'server': 'server',
+ 'server - virtual': 'server',
+ 'server - physical': 'server',
+ 'physical server': 'server',
+ 'virtual server': 'server',
+ 'pdu': 'pdu',
+ 'nas': 'nas',
+ 'phone system': 'phone',
+ 'ups': 'ups',
+ 'tape drive': 'tape',
+ 'access point': 'ap',
+ 'ap': 'ap',
+ 'print server': 'network',
+ 'wireless access point': 'ap',
+ 'wireless lan controller': 'network',
+ 'layer 3 switch': 'network'}
+LEGACY_SERVICES = frozenset(['SwanServer', 'SQLServer', 'TMSServer', 'printserver', 'keriserver', 'ActiveDirectory', 'AntivirusSoftware', 'DNS', 'DHCP', 'ExchangeServer', 'BackupSoftware', 'PlanetDB', 'SystemsDatabaseBackEndTables', 'PDASystem'])

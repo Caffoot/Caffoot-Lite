@@ -76,7 +76,7 @@ class Batch1NetworkingTests(unittest.TestCase):
         before = reconstruct_inventory(self.db)
         self.assertEqual(active_records(before, 'devices'), {})
         self.assertEqual(active_records(before, 'ipAllocations'), {})
-        self.assertEqual(self.db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (36,))
+        self.assertEqual(self.db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (schema.SCHEMA_VERSION,))
         with patch.object(schema, 'SCHEMA_VERSION', 35), self.assertRaisesRegex(RuntimeError, 'newer'):
             schema.initialise_database(self.db)
         with self.assertRaisesRegex(ValueError, 'Historical'):
