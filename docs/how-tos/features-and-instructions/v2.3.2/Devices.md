@@ -165,7 +165,7 @@ When the subnet says **Not Yet Known** for its gateway, available addresses refl
 | Fixed address from DHCP | In Networking, select the documented subnet and **DHCP Reservation**, choose an eligible fixed address, review the record and save. Use **DHCP Assigned** instead if there is no fixed address. |
 | Existing managed IP with IPAM off or without IPAM Edit | The saved address is protected from editing. Turning IPAM off does not clear the relationship. |
 
-For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link to IPAM** with both Edit permissions. Read the full [Optional Features and Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
+For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link To IPAM** with both Edit permissions. Read the full [Optional Features and Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
 
 ### Record Multiple Interfaces And Addresses
 

@@ -205,7 +205,7 @@ Changing or clearing a managed primary IP releases its previous Device ownership
 
 A Device can have no primary IP. A new basic IPv4 address is entered with IPAM off and Devices Edit; it has no allocation or subnet link. An existing basic record stays basic after enabling IPAM, even inside a newly created subnet. Ordinary Device Save never converts it.
 
-Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address): both features enabled and both Edit grants; saved Device **Details → Network → Network Identity → IPAM Association → Link to IPAM**; choose an existing containing managed subnet; check conflicts; deliberately confirm. **No suitable existing subnet** disables submission. Cancel changes nothing. Linking saves the Device association and **Static Address** allocation together, retaining existing address notes. Finish/cancel any Device edit first. Stale address/revision, active edit or allocation conflict saves neither part.
+Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address): both features enabled and both Edit grants; saved Device **Details → Network → Network Identity → IPAM Association → Link To IPAM**; choose an existing containing managed subnet; check conflicts; deliberately confirm. **No suitable existing subnet** disables submission. Cancel changes nothing. Linking saves the Device association and **Static Address** allocation together, retaining existing address notes. Finish/cancel any Device edit first. Stale address/revision, active edit or allocation conflict saves neither part.
 
 **Basic IPs Outside Subnets** on **IPAM → Overview** is visible only with both Devices Read and IPAM Read. It counts non-empty basic addresses outside all managed network ranges. A basic address inside a network is excluded; an Address Block alone is not a managed network. Zero does not mean all addresses are linked. Network/broadcast boundaries count as inside for this statistic even though they are unusable for managed linking. Inspect the exact association instead of treating the count as a conversion tool.
 
@@ -213,7 +213,7 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 
 *Basic IPs Outside Subnets is 1: the offsite printer is basic and outside the two managed networks. A count does not prove linking.*
 
-*Example: [the same printer after deliberate linking](../v2.2/screenshots/batch-7a/devices-details-network.png) shows the saved managed subnet for the address in the chooser.*
+*This [saved managed-address example](../v2.2/screenshots/batch-7a/devices-details-network.png) shows the result after linking.*
 
 ## Record Individual IPv6 Addresses
 

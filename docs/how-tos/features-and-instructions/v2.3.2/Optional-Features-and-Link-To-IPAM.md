@@ -158,26 +158,26 @@ The card requires effective Devices Read **and** IPAM Read. It is hidden if eith
 
 ## Deliberately Link A Saved Basic Address
 
-Linking connects one existing basic address to an existing managed subnet. It preserves the Device's identity and changes how that address is managed. The control is labelled **Link to IPAM**.
+Linking connects one existing basic address to an existing managed subnet. It preserves the Device's identity and changes how that address is managed. The control is labelled **Link To IPAM**.
 
 1. Ensure **Devices** and **IP Address Management** are enabled and your account has both Devices Edit and IPAM Edit. Finish or cancel any open edit of this Device first.
 2. Open **Devices**, open the Device's read-only **Details** view, then select **Network**. This is **Device Details → Network**, not **Edit Device → Networking**.
-3. Under **Network Identity → IPAM Association**, select **Link to IPAM**. Check that the displayed Device name and exact saved address are correct.
+3. Under **Network Identity → IPAM Association**, select **Link To IPAM**. Check that the displayed Device name and exact saved address are correct.
 4. Review **Existing Subnet**. Only existing managed subnets containing that address are offered. An IP Address Block alone is not an addressable subnet.
 5. If the dialog says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
 6. Before confirming, recheck the exact address under **IPAM → IP Addresses**. Investigate any assignment, reservation, gateway restriction or other conflict. Do not release another allocation to force this Device into it.
-7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`, then select **Link to IPAM**.
+7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`, then select **Link To IPAM**.
 8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address shows **Static Address** for the correct Device.
 
 The Device association and IPAM allocation save together. **Cancel** changes neither. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Repeatedly submitting the old dialog cannot make its saved address or revision current.
 
 After successful linking, the existing managed-IP permissions apply. Disabling IPAM later preserves the managed relationship and makes its address read-only; it does not unlink it or turn it back into basic mode.
 
-![Link to IPAM dialog for training-basic-printer at 192.0.2.30 with Lab Network 192.0.2.0/24 selected and Cancel or Link to IPAM actions.](../v2.2/screenshots/batch-7a/optional-existing-subnet-chooser.png)
+![Link To IPAM dialog with a saved basic address, the existing Office LAN subnet selected, and Cancel and Link To IPAM buttons.](screenshots/batch-1/link-to-ipam-desktop-light.png)
 
-*Link to IPAM deliberately selects an existing containing subnet for the exact saved basic address. No link has been confirmed.*
+*The existing subnet is selected, but the basic address has not been linked.*
 
-*Example: [the same printer after deliberate linking](../v2.2/screenshots/batch-7a/devices-details-network.png) is the saved result for this chooser; the draft and result are different states.*
+*A [saved managed-address example](../v2.2/screenshots/batch-7a/devices-details-network.png) shows how the result differs from the chooser.*
 
 ## Preserve Devices When Network Racks Is Off
 
@@ -211,7 +211,7 @@ When Rack information is unavailable, related views may show **Rack information 
 | A feature switch appears to revert | Wait for the pending save, read its error and check the reloaded saved state. Verify your session before trying again. |
 | I cannot edit the Device's IP | Determine whether it is managed. Managed changes require enabled IPAM and IPAM Edit; turning IPAM off preserves the address read-only. |
 | I cannot start a new basic address with IPAM on | The basic entry route starts with IPAM disabled. A previously basic Device remains editable after re-enabling; a new managed address uses the normal subnet workflow. |
-| Link to IPAM is absent | Check for a non-empty basic address, enabled Devices/IPAM and both Edit permissions. A managed or address-free Device does not qualify. |
+| **Link To IPAM** is absent | Check for a non-empty basic address, enabled Devices/IPAM and both Edit permissions. A managed or address-free Device does not qualify. |
 | The dialog has no suitable subnet | Create an appropriate managed subnet separately through authorised IPAM controls. An organisational address block does not substitute for it. |
 | Linking reports a changed Device or active edit | Finish or cancel the edit, refresh Details and reopen the dialog. Recheck the current saved address before confirming. |
 | An address is rejected although I cannot see its owner | Ask an authorised administrator to investigate. Hidden records still protect uniqueness and reservations; do not bypass the conflict. |
