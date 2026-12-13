@@ -1567,7 +1567,7 @@ function hierarchyValidateTypes(subnets) {
             const rack=group.querySelector('#dev-shelf-rack');
             for(const r of appState.racks)rack.add(new Option(r.name,r.id));
             const recorded=form.querySelector('#dev-rack-id')?.value||'';
-            if(recorded&&![...rack.options].some(o=>o.value===recorded))rack.add(new Option('Recorded rack unavailable — retained',recorded));
+            if(recorded&&![...rack.options].some(o=>o.value===recorded))rack.add(new Option('Recorded Rack Unavailable — Retained',recorded));
             rack.value=recorded;
             const shelf=group.querySelector('#dev-rack-shelf');shelf.dataset.recordedShelf=form.dataset.rackShelfAccessoryId||'';
             rack.addEventListener('change',()=>{shelf.dataset.recordedShelf='';refreshDeviceShelfFields();defaultDeviceLocationFromRack(rack.value,true);});
@@ -1584,9 +1584,9 @@ function hierarchyValidateTypes(subnets) {
             if(recordedSection)recordedSection.hidden=!active;
             const rack=group.querySelector('#dev-shelf-rack'),shelf=group.querySelector('#dev-rack-shelf');
             const chosen=selectedId??shelf.dataset.recordedShelf??'';
-            shelf.replaceChildren(new Option('Select a Rack Shelf...',''));
+            shelf.replaceChildren(new Option('Select A Rack Shelf...',''));
             for(const a of appState.rackAccessories||[])if(a.type==='shelf'&&a.rackId===rack.value)shelf.add(new Option(`${a.name||'Rack Shelf'} · U${a.startU} (${a.face==='rear'?'Rear':'Front'})`,a.id));
-            if(chosen&&![...shelf.options].some(o=>o.value===chosen))shelf.add(new Option('Recorded shelf unavailable — review',chosen));
+            if(chosen&&![...shelf.options].some(o=>o.value===chosen))shelf.add(new Option('Recorded Shelf Unavailable — Review',chosen));
             shelf.value=chosen;shelf.dataset.recordedShelf=chosen;
             group.querySelector('[data-device-shelf-field]').hidden=!rack.value;
             rack.disabled=!active||!permitted;shelf.disabled=!active||!rack.value||!permitted;
@@ -1744,7 +1744,7 @@ function hierarchyValidateTypes(subnets) {
         // visible in the form and announced, even when submit is prevented.
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
-            if(!form||form.id==='device-editor-form'||form.matches('#smtp-settings-form,#smtp-test-form,#role-definition-form,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form')||(event.defaultPrevented&&form.closest('.stock-live')))return;
+            if(!form||form.id==='device-editor-form'||form.matches('#device-ipam-link-form,#smtp-settings-form,#smtp-test-form,#role-definition-form,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form')||(event.defaultPrevented&&form.closest('.stock-live')))return;
             // These editors already handle native invalid events and associate
             // one persistent error with the first invalid field.
             if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
@@ -2907,7 +2907,7 @@ function hierarchyValidateTypes(subnets) {
         }
         function renderCatalogueRecord(attributes, name, source, description, controls) {
             const tone=source==='Custom'?' pill-custom':source==='Archived'?' pill-archived':'';
-            const badge=source?`<span class="catalog-pill${tone}">${escapeHtml(source)}</span>`:'';
+            const badge=source?`<span class="catalog-pill${tone}">${escapeHtml(source==='Built-in'?'Built-In':source)}</span>`:'';
             return renderInterfaceTemplate("device-management/source-record",[attributes,escapeHtml(name),badge,escapeHtml(description),controls]);
         }
         function renderDeviceCategoryCatalogue(kind) {
@@ -4666,7 +4666,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
         function openMultipleSubnets(resume=false) {
             if(!resume||!subnetBatchDraft)subnetBatchDraft={organisation:'none',pool:'',parentName:'',parentCidr:'',existing:'',start:'',prefix:'24',count:'',convention:'',group:'',spacing:'consecutive',parentId:'sub_'+crypto.randomUUID(),rows:[]};
             const draft=subnetBatchDraft,option=(value,label,current)=>'<option value="'+escapeHtml(value)+'" '+(value===current?'selected':'')+'>'+escapeHtml(label)+'</option>';
-            openIpamModal(renderInterfaceTemplate("ipam/multiple-subnets-generator",[...['none','existing','new'].map(v=>draft.organisation===v?'selected':''),appState.subnets.filter(s=>s.kind==='container').map(s=>option(s.id,s.name+' — '+s.cidr,draft.existing)).join(''),['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'].map(v=>option(v,v,draft.pool)).join(''),escapeHtml(draft.parentName),escapeHtml(draft.parentCidr),escapeHtml(draft.start),[23,24,25,26,27,28,29,30].map(v=>option(String(v),'/'+v,draft.prefix)).join(''),escapeHtml(draft.count),['First usable IP','Last usable IP'].map(v=>option(v,v,draft.convention)).join(''),[['consecutive','Consecutive'],['tenth','Every 10th Subnet'],['custom','Custom CIDRs']].map(([value,label])=>option(value,label,draft.spacing||'consecutive')).join(''),draft.planningOpen?'open':'']));
+            openIpamModal(renderInterfaceTemplate("ipam/multiple-subnets-generator",[...['none','existing','new'].map(v=>draft.organisation===v?'selected':''),appState.subnets.filter(s=>s.kind==='container').map(s=>option(s.id,s.name+' — '+s.cidr,draft.existing)).join(''),['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'].map(v=>option(v,v,draft.pool)).join(''),escapeHtml(draft.parentName),escapeHtml(draft.parentCidr),escapeHtml(draft.start),[23,24,25,26,27,28,29,30].map(v=>option(String(v),'/'+v,draft.prefix)).join(''),escapeHtml(draft.count),['First usable IP','Last usable IP'].map(v=>option(v,v==='First usable IP'?'First Usable IP':'Last Usable IP',draft.convention)).join(''),[['consecutive','Consecutive'],['tenth','Every 10th Subnet'],['custom','Custom CIDRs']].map(([value,label])=>option(value,label,draft.spacing||'consecutive')).join(''),draft.planningOpen?'open':'']));
             document.getElementById('modal-content').classList.add('ipam-subnet-generator');
             const form=document.getElementById('subnet-batch-generator');
             document.getElementById('subnet-batch-group').innerHTML=networkGroupOptions(draft.group);
@@ -5922,7 +5922,7 @@ function openIpModal(ip) {
             const errorField = select.closest('form').querySelector('[data-form-error]');
             select.replaceChildren();
             if (!device || !rack) {
-                select.add(new Option('Select a device first', ''));
+                select.add(new Option('Select A Device First', ''));
                 select.disabled = true;
                 if (errorField) errorField.textContent = '';
                 return;
@@ -5933,7 +5933,7 @@ function openIpModal(ip) {
                 if (!validateRackPlacement(device.id, rackId, face, u, u + height - 1)) available.push(u);
             }
             if (!available.length) {
-                select.add(new Option('No available positions', ''));
+                select.add(new Option('No Available Positions', ''));
                 select.disabled = true;
                 if (errorField) errorField.textContent = 'No available positions for this device on the selected face.';
                 return;
@@ -7059,7 +7059,7 @@ function openIpModal(ip) {
             const version = document.getElementById('host-version');
             if (!select || !version) return;
             const choices = getPlatformVersionOptions(document.getElementById('host-platform')?.value || '');
-            select.replaceChildren(new Option('Select a version...',''), ...choices.map(value => new Option(value,value)), new Option('Custom / Other...','__custom__'));
+            select.replaceChildren(new Option('Select A Version...',''), ...choices.map(value => new Option(value,value)), new Option('Custom / Other...','__custom__'));
             const custom = !!version.value && !choices.includes(version.value);
             select.value = custom ? '__custom__' : version.value;
             version.hidden = !custom;
@@ -8305,7 +8305,7 @@ function openIpModal(ip) {
                 if(custom.value!==deviceDetailFormValues.softwarePlatform){
                     clearDeviceDraftPlatformVersion();
                     const version=document.getElementById('version-select');
-                    version.replaceChildren(new Option('Select a version...',''),...getPlatformVersionOptions(custom.value).map(value=>new Option(value,value)),new Option('Custom / Other...','__custom__'));
+                    version.replaceChildren(new Option('Select A Version...',''),...getPlatformVersionOptions(custom.value).map(value=>new Option(value,value)),new Option('Custom / Other...','__custom__'));
                     document.getElementById('platform-version').hidden=true;
                 }
                 captureSoftwarePlatformFields();refreshDeviceSoftwareSuggestions();refreshDeviceEditorDropdowns();
@@ -9012,14 +9012,14 @@ function openIpModal(ip) {
                         if(record && isRecordedVirtualMachine(record)){
                             const current=getDeviceById(record.virtualHostId);
                             const currentName=current?.name || (record.virtualHostId ? 'Missing or legacy host (retained)' : 'No host recorded (historical)');
-                            select.options[0].textContent='Keep current host';
+                            select.options[0].textContent='Keep Current Host';
                             select.hidden=select.options.length===1;
                             select.disabled=select.hidden;
                             help.textContent='Current host: '+currentName+'. '+(select.hidden
                                 ? 'No other eligible Hypervisor is available.'
                                 : 'Select another eligible Hypervisor only to record a migration.');
                         }else{
-                            select.options[0].textContent='Select a physical Hypervisor host...';
+                            select.options[0].textContent='Select A Physical Hypervisor Host...';
                             help.textContent='Required for new virtual machines.';
                         }
                         label.parentElement.append(help);
@@ -13286,6 +13286,12 @@ void (async () => {
     const subnets=appState.subnets.filter(subnet=>(subnet.kind||'network')==='network'&&ipBelongsToSubnet(ip,subnet.cidr));
     deviceLinkDraft={deviceId,revision:deviceRevisions[deviceId],primaryIp:ip,...(address?{addressId}:{})};
     openDeviceReviewModal(renderInterfaceTemplate('device-details/link-ipam-dialog',[escapeHtml(device.name),escapeHtml(ip),subnets.length?'':'disabled','<option value="">Select An Existing Subnet…</option>'+subnets.map(subnet=>'<option value="'+escapeHtml(subnet.id)+'">'+escapeHtml((subnet.name||subnet.id)+' — '+subnet.cidr)+'</option>').join(''),subnets.length?'Choose the existing managed subnet for this address.':'No suitable existing subnet. An authorised user must create one in IPAM first.']));
+    document.getElementById('device-ipam-link-form').addEventListener('invalid',event=>{
+      event.preventDefault();
+      const form=event.target.form;
+      showAccountFormFeedback(form,'Choose an existing subnet before linking.',[event.target],form.querySelector('#device-ipam-link-feedback'));
+      form.accountFormFeedback.message.classList.add('device-editor-field-error');
+    },true);
   }
   function cancelDeviceIpamLink(){
     if(pendingSave)return;
@@ -13311,7 +13317,11 @@ void (async () => {
     if(!deviceLinkDraft||pendingSave)return;
     const form=event.target,feedback=form.querySelector('#device-ipam-link-feedback');
     const subnetId=form.querySelector('#device-ipam-link-subnet').value;
-    if(!subnetId){feedback.textContent='Choose an existing subnet before linking.';showNotification(feedback.textContent,'error');return;}
+    if(!subnetId){
+      showAccountFormFeedback(form,'Choose an existing subnet before linking.',[form.querySelector('#device-ipam-link-subnet')],feedback);
+      form.accountFormFeedback.message.classList.add('device-editor-field-error');
+      return;
+    }
     const payload={...deviceLinkDraft,subnetId};
     if (appState.subnets.some(subnet => isDhcpPoolAddress(subnet,payload.primaryIp))) {
       if (!confirm('The real DHCP server must exclude this static address. Link to IPAM?')) return;

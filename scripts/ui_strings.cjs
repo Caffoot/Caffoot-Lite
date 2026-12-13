@@ -38,7 +38,7 @@ function visit(node, parent, owner, parameters = new Map(), uiTargets = new Set(
         const name=declaration.id?.name;
         const init=declaration.init;
         if (init?.type==='CallExpression' && init.callee.property?.name==='createElement' &&
-            /^(button|h[1-6]|label|legend|summary)$/.test(init.arguments[0]?.value)) uiTargets.add(name);
+            /^(button|h[1-6]|label|legend|summary|option)$/.test(init.arguments[0]?.value)) uiTargets.add(name);
         if (!builders.has(name)) continue;
         const params=(declaration.init || declaration).params;
         if (params) parameters.set(name,params.findIndex(p=>['label','title','text'].includes(p.name)));
@@ -61,6 +61,7 @@ function visit(node, parent, owner, parameters = new Map(), uiTargets = new Set(
     if (index<0) record(node,'review','mapped value '+node.callee.name);
     else label(node.arguments[index]);
   }
+  if (node.type==='NewExpression' && node.callee.name==='Option') label(node.arguments[0]);
   if (node.type==='CallExpression' && node.callee.name==='renderInterfaceTemplate') {
     const [key,values]=node.arguments;
     if (values?.type==='ArrayExpression') {
@@ -76,7 +77,7 @@ function visit(node, parent, owner, parameters = new Map(), uiTargets = new Set(
     const target = source.slice(node.left.object.start,node.left.object.end);
     const destination=node.left.object;
     const selector=destination.type==='CallExpression' && destination.arguments[0]?.value;
-    if (uiTargets.has(target) ||
+    if (uiTargets.has(target) || /\.options\[/.test(target) ||
         (typeof selector==='string' && /^(h[1-6]|button|label|legend|summary)(?:$|[.#\s[:])/.test(selector)) ||
         /^(save|send|toggle|badge)$/.test(target) ||
         (!/subtitle/i.test(target) && /button|submit|heading|title|label|eyebrow/i.test(target))) label(node.right);

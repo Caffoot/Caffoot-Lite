@@ -739,6 +739,7 @@ form.aligned-record-form .record-form-field > label {
 /* Only the main form actions need taller targets on phones. */
 @media (max-width: 700px) {
     #modal-content .device-editor-dialog .device-review-footer > button,
+    #modal-content .device-review-dialog:has(#device-ipam-link-form) .device-review-footer > button,
     #modal-content [data-ticket-footer] > :is([type="submit"], [data-ticket-dismiss], [data-ticket-save-close]),
     #modal-content .service-desk-form-actions > button.btn,
     #vertical-pdu-placement > .flex > :is([type="submit"], [data-action="close-modal"]),

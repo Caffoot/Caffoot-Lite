@@ -22,6 +22,15 @@ class WordingTests(unittest.TestCase):
         self.assertFalse(any('Technical Value' in error for error in audit.errors))
         self.assertTrue(any('DOM text destination custom' in entry for entry in audit.review))
 
+    def test_option_constructors_and_replacement_captions(self):
+        audit = Wording('options')
+        audit.javascript("""new Option('Select a host', 'unchanged value');
+            select.options[0].textContent='Keep current host';
+            const choice=document.createElement('option'); choice.textContent='No available host';""")
+        self.assertEqual(len(audit.errors), 3)
+        self.assertTrue(any('Keep Current Host' in error for error in audit.errors))
+        self.assertFalse(any('Unchanged Value' in error for error in audit.errors))
+
     def test_account_security_status_and_explanatory_text(self):
         audit = Wording('account')
         audit.feed('<div class="security-band"><div><b>MFA not yet enrolled</b>'
