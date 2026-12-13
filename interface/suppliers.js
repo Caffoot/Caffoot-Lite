@@ -443,7 +443,7 @@
     let choices = [], activeOption = -1, requestNumber = 0;
     const value = () => ({name: input.value, id: selection.value ? Number(selection.value) : null});
     function describe() {
-      status.textContent = selection.value ? 'Linked to Supplier' : input.value.trim()
+      status.textContent = selection.value ? 'Linked To Supplier' : input.value.trim()
         ? 'Recorded as text unless you select a Supplier.' : '';
     }
     function close() {

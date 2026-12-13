@@ -149,7 +149,7 @@
     return `<div class="account-page my-equipment"><div class="main"><div class="header"><div><h1>My Equipment</h1><p>Your personally assigned Devices and equipment shared with your current Department.</p></div></div>
       <section class="device-toolbar" aria-labelledby="my-equipment-filter-heading"><div class="device-toolbar-head"><div><h2 id="my-equipment-filter-heading">Search &amp; Filter Equipment</h2><p>Narrow your equipment by name, hardware or type.</p></div><button type="button" class="btn btn-outline" data-equipment-clear disabled>Clear Filters</button></div>
       <div><label class="device-search-label" for="my-equipment-search">Search Equipment</label><div class="device-search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input class="device-search" id="my-equipment-search" type="search" autocomplete="off" placeholder="Search by name, type, manufacturer, model or operating system" disabled></div></div>
-      <div class="device-filters"><label class="device-filter">Equipment Type<select data-equipment-type disabled><option value="">All types</option></select></label><label class="device-filter">Equipment Kind<select data-equipment-kind disabled><option value="">All equipment</option><option>Device</option><option>IT Asset</option></select></label></div></section>
+      <div class="device-filters"><label class="device-filter">Equipment Type<select data-equipment-type disabled><option value="">All Types</option></select></label><label class="device-filter">Equipment Kind<select data-equipment-kind disabled><option value="">All Equipment</option><option>Device</option><option>IT Asset</option></select></label></div></section>
       <div class="my-equipment-error" data-equipment-error hidden role="alert">Equipment could not be loaded. Please try again. <button type="button" class="btn btn-outline" data-equipment-retry>Try Again</button></div>
       <div data-equipment-sections>${section('personal','Assigned To Me')}${section('shared','Shared With My Department','<p>Shared equipment remains assigned to your Department.</p>')}</div>
       <dialog class="my-equipment-details" aria-labelledby="my-equipment-detail-title"><div class="modal-scroll-body">
@@ -215,7 +215,7 @@
         const next=await read();if(!root.isConnected)return;
         data=next;
         const previous=type.value,types=[...new Set([...data.personal,...data.department].map(equipmentType))].sort();
-        type.innerHTML='<option value="">All types</option>'+types.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+        type.innerHTML='<option value="">All Types</option>'+types.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
         type.value=types.includes(previous)?previous:'';
         error.hidden=true;sections.hidden=false;controls(false);render();
       }catch(err){if(root.isConnected){data={personal:[],department:[]};Object.values(hosts).forEach(host=>host.replaceChildren());sections.hidden=true;error.hidden=false;}}

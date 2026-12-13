@@ -4,6 +4,24 @@ from scripts.check_ui import Wording, rendered
 
 
 class WordingTests(unittest.TestCase):
+    def test_options_and_created_controls_without_changing_values(self):
+        audit = Wording('dynamic')
+        audit.feed('<select><option value="unchanged value">Select a subnet...</option>'
+                   '<option value="user-defined">{{slot:0}}</option></select>')
+        audit.javascript("""const download = document.createElement('button');
+            download.textContent = 'Download original data';
+            panel.querySelector('h3').textContent = 'Contact details';
+            const option = (value, label, current) => label;
+            option('technical value', 'Use an Existing Block', current);
+            { const custom = document.createElement('button'); custom.textContent = 'Add subnet'; }
+            custom.textContent = record.name;""")
+        self.assertEqual(len(audit.errors), 5)
+        self.assertTrue(any('Download Original Data' in error for error in audit.errors))
+        self.assertTrue(any('Contact Details' in error for error in audit.errors))
+        self.assertTrue(any('Use An Existing Block' in error for error in audit.errors))
+        self.assertFalse(any('Technical Value' in error for error in audit.errors))
+        self.assertTrue(any('DOM text destination custom' in entry for entry in audit.review))
+
     def test_account_security_status_and_explanatory_text(self):
         audit = Wording('account')
         audit.feed('<div class="security-band"><div><b>MFA not yet enrolled</b>'

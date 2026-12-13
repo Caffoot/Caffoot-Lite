@@ -57,7 +57,7 @@ class Wording(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         classes = (attrs.get('class') or '').split()
-        active = (tag in 'h1 h2 h3 h4 h5 h6 th button label legend summary'.split()
+        active = (tag in 'h1 h2 h3 h4 h5 h6 th button label legend summary option'.split()
                   or attrs.get('role') in ('tab', 'button', 'columnheader')
                   or bool(set(classes) & {'field-label','status-badge','nav-label','section-tab-control','form-section-heading','form-label'}))
         if tag == 'b' and any('security-band' in entry[2] for entry in self.stack):

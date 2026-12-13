@@ -334,8 +334,8 @@
                     </label>
                     <label class="ipam-field wide" for="bulk-status">Allocation Status
                         <select id="bulk-status">
-                            <option value="Reserved">Reserve unassigned addresses</option>
-                            <option value="Available">Release unowned allocations</option>
+                            <option value="Reserved">Reserve Unassigned Addresses</option>
+                            <option value="Available">Release Unowned Allocations</option>
                         </select>
                         <small>Choose Reserve or Release. Assigned addresses remain protected.</small>
                     </label>
@@ -393,7 +393,7 @@
                         <select id="sub-purpose">{{slot:12}}</select>
                     </label>
                     <label class="ipam-field wide" for="sub-gateway-state" data-network-only>Default Gateway *
-                        <select id="sub-gateway-state" required aria-describedby="sub-gateway-state-hint"><option value="">Select a gateway state...</option><option value="configured">Gateway Configured</option><option value="none">No Gateway</option><option value="unknown">Not Yet Known</option></select>
+                        <select id="sub-gateway-state" required aria-describedby="sub-gateway-state-hint"><option value="">Select A Gateway State...</option><option value="configured">Gateway Configured</option><option value="none">No Gateway</option><option value="unknown">Not Yet Known</option></select>
                         <small id="sub-gateway-state-hint"></small>
                     </label>
                     <label class="ipam-field wide" for="sub-gw" data-network-only><span>Gateway IP <span id="sub-gw-required">*</span></span>
@@ -489,11 +489,11 @@
 <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>Add Multiple Subnets</h2></div><button type="button" class="ipam-modal-close app-modal-close" data-action="close-modal" aria-label="Close dialog">Close ×</button></div>
 <form id="subnet-batch-generator" data-ipam-subnet-creation novalidate>
  <div class="ipam-modal-body"><div class="form-error" data-form-error role="alert" tabindex="-1"></div><details class="ipam-optional-planning" {{slot:12}}><summary tabindex="0">Address Block &amp; Private Range Planning (Optional)</summary><p class="ipam-modal-note">A block groups subnets; it is not required. Its CIDR can be broader, such as /16. Addressable subnet prefixes remain /23–/30.</p><div class="ipam-form-grid">
-  <label class="ipam-field wide" for="subnet-batch-organisation">IP Address Block<select id="subnet-batch-organisation"><option value="none" {{slot:0}}>No Address Block</option><option value="existing" {{slot:1}}>Use an Existing IP Address Block</option><option value="new" {{slot:2}}>Create a New IP Address Block</option></select></label>
-  <label class="ipam-field wide" for="subnet-batch-existing" data-existing-parent>Existing IP Address Block<select id="subnet-batch-existing"><option value="">Select an IP Address Block...</option>{{slot:3}}</select></label>
+  <label class="ipam-field wide" for="subnet-batch-organisation">IP Address Block<select id="subnet-batch-organisation"><option value="none" {{slot:0}}>No Address Block</option><option value="existing" {{slot:1}}>Use An Existing IP Address Block</option><option value="new" {{slot:2}}>Create A New IP Address Block</option></select></label>
+  <label class="ipam-field wide" for="subnet-batch-existing" data-existing-parent>Existing IP Address Block<select id="subnet-batch-existing"><option value="">Select An IP Address Block...</option>{{slot:3}}</select></label>
   <label class="ipam-field" for="subnet-batch-parent-name" data-new-parent>IP Address Block Name *<input id="subnet-batch-parent-name" value="{{slot:5}}"></label>
   <label class="ipam-field" for="subnet-batch-parent-cidr" data-new-parent>IP Address Block CIDR *<input id="subnet-batch-parent-cidr" aria-describedby="subnet-batch-capacity" value="{{slot:6}}" placeholder="10.20.0.0/16"></label>
-  <label class="ipam-field wide" for="subnet-batch-pool">Private Range Quick-Fill (Optional)<select id="subnet-batch-pool"><option value="">No Quick-fill Range</option>{{slot:4}}</select><small>Fills the starting address and, when creating a block, its CIDR. Nothing is created until Save.</small></label>
+  <label class="ipam-field wide" for="subnet-batch-pool">Private Range Quick-Fill (Optional)<select id="subnet-batch-pool"><option value="">No Quick-Fill Range</option>{{slot:4}}</select><small>Fills the starting address and, when creating a block, its CIDR. Nothing is created until Save.</small></label>
    <label class="ipam-field wide" for="subnet-batch-group">Network Group (Optional)<select id="subnet-batch-group"><option value="">No Network Group</option></select></label>
  </div></details><h3>Create Your Subnets</h3><p id="subnet-batch-capacity" class="ipam-modal-note" role="status" aria-live="polite"></p><div class="ipam-form-grid">
   <label class="ipam-field" for="subnet-batch-start">Starting Network Address *<input id="subnet-batch-start" aria-describedby="subnet-batch-capacity" required value="{{slot:7}}" placeholder="10.20.0.0"></label>

@@ -267,7 +267,7 @@
                             <label class="rack-field" id="place-accessory-name">Accessory Name<input type="text" id="place-accessory-name-input" name="accessoryName" maxlength="80" placeholder="Patch panel"></label>
                             <label class="rack-field">Start U<select name="startU" id="assign-u-start" required aria-label="Available start U position"></select></label>
                             <label class="rack-field">Height (U)<input name="heightU" id="place-height" type="number" min="1" max="{{slot:10}}" value="{{slot:11}}" required></label>
-                            <label class="rack-field" id="place-port-field">Patch Panel Ports<select name="portCount" id="place-port-count"><option value="12">12 ports</option><option value="24" selected>24 ports</option><option value="48">48 ports</option></select></label>
+                            <label class="rack-field" id="place-port-field">Patch Panel Ports<select name="portCount" id="place-port-count"><option value="12">12 Ports</option><option value="24" selected>24 Ports</option><option value="48">48 Ports</option></select></label>
                         </div>
                         <div class="rack-modal-info">U positions cannot overlap other devices or horizontal accessories on the same face. The left and right vertical 0U rails are managed directly from the rails, not here.</div>
                         <div class="form-error" data-form-error role="alert" aria-live="polite"></div>
@@ -285,7 +285,7 @@
                 <form id="rack-accessory-form" class="rack-editor-form">
                   <div class="rack-form-grid">
                     <label class="rack-field">{{slot:2}}<select name="type" required class="rack-accessory-field">{{slot:3}}</select></label>
-                    <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}><option value="12" {{slot:6}}>12 ports</option><option value="24" {{slot:7}}>24 ports</option><option value="48" {{slot:8}}>48 ports</option></select></label>
+                    <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}><option value="12" {{slot:6}}>12 Ports</option><option value="24" {{slot:7}}>24 Ports</option><option value="48" {{slot:8}}>48 Ports</option></select></label>
                   <label class="rack-field">Name<input name="name" maxlength="80" class="rack-accessory-field" value="{{slot:9}}" placeholder="e.g. Rack PDU or fibre patch panel"></label>
                     <label id="rack-pdu-outlet-field" class="rack-field" style="display:none;">Number Of Power Outlets (Optional)<input name="pduOutletCount" type="number" min="1" step="1" class="rack-accessory-field" disabled></label>
                   
