@@ -1,5 +1,21 @@
 # Caffoot Lite — Function Index
 
+## Inventory Completeness — v2.3.2
+
+These affected definitions are pinned to [`d993f49f`](https://github.com/Caffoot/Caffoot-Lite/commit/d993f49fac7e0699fdd8642b3ad1017007c93bf0). The backend calculates reasons after permission projection; the frontend uses the same map for counts, filters and explanations. Existing source snapshots retain their original scope.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [backend/inventory_completeness.py](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/backend/inventory_completeness.py#L18) | `meaningful_location` | 18 |
+| [backend/inventory_completeness.py](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/backend/inventory_completeness.py#L23) | `location_established` | 23 |
+| [backend/inventory_completeness.py](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/backend/inventory_completeness.py#L48) | `device_documentation_reasons` | 48 |
+| [backend/inventory_projection.py](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/backend/inventory_projection.py#L15) | `project_inventory_response` | 15 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/interface/application.js#L2741) | `matchesDeviceDocumentationReason` | 2741 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/interface/application.js#L2745) | `renderDeviceDocumentationReasons` | 2745 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/interface/application.js#L2755) | `getVisibleDevices` | 2755 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/interface/application.js#L3324) | `renderDevicesHTML` | 3324 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/d993f49fac7e0699fdd8642b3ad1017007c93bf0/interface/application.js#L6312) | `openDeviceDetailView` | 6312 |
+
 
 ## Selected Subnet Readout And Device Details Statuses — v2.3.2
 
