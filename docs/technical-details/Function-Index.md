@@ -1,5 +1,47 @@
 # Caffoot Lite — Function Index
 
+## Personal Saved Inventory Views — v2.3.2
+
+These affected definitions are pinned to [`de0f5644`](https://github.com/Caffoot/Caffoot-Lite/commit/de0f56442c8f6db5257aa7a1ff667b217f6376b1). They cover account-owned preference validation, current option/permission resolution, explicit writes, restoration and unavailable-result guards. The existing inventory predicate and account/session lifecycle are retained. Earlier source snapshots remain valid for their own revisions.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L20) | `InventoryViewConflict` | 20 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L24) | `InventoryViewInputError` | 24 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L30) | `view_text` | 30 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L36) | `view_name` | 36 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L44) | `filter_structure` | 44 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L63) | `unique_view_fields` | 63 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L71) | `stored_views` | 71 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L92) | `current_view_options` | 92 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L125) | `unavailable_filters` | 125 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L137) | `present_views` | 137 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L142) | `require_view_access` | 142 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L147) | `read_inventory_views` | 147 |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/device_inventory_views.py#L155) | `save_inventory_view` | 155 |
+| [backend/server.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/server.py#L187) | `Handler.do_GET` | 187 |
+| [backend/server.py](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/backend/server.py#L1530) | `Handler.handle_user_mutation` | 1530 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L1939) | `renderContent` | 1939 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2780) | `currentInventoryFilters` | 2780 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2785) | `applyInventoryFilters` | 2785 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2790) | `emptyInventoryFilters` | 2790 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2793) | `inventoryFilterSignature` | 2793 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2796) | `selectedInventoryView` | 2796 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2799) | `resolveInventoryViewAvailability` | 2799 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2810) | `loadInventoryViews` | 2810 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2816) | `enterInventoryViews` | 2816 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2831) | `refreshInventoryViewAvailability` | 2831 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2836) | `changeInventoryView` | 2836 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2845) | `focusInventoryViewSelector` | 2845 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2854) | `selectInventoryView` | 2854 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2873) | `inventoryViewFormError` | 2873 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2887) | `openInventoryViewNameForm` | 2887 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2911) | `openManageInventoryViews` | 2911 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2929) | `mountInventoryViewControls` | 2929 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L2959) | `getVisibleDevices` | 2959 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L3529) | `renderDevicesHTML` | 3529 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/de0f56442c8f6db5257aa7a1ff667b217f6376b1/interface/application.js#L12539) | `refreshCentralInventory` | 12539 |
+
 ## Multiple Device Duplication And Shared Schema 37 — v2.3.2
 
 These affected definitions are pinned to [`73816d5d`](https://github.com/Caffoot/Caffoot-Lite/commit/73816d5dc8604ff46cef49b93312a00b33aa6342). The retained single-device path is reached through the new chooser. The backend applies the approved allowlist, current permissions, explicit VM status and atomic receipt design. Earlier source snapshots retain their original scope.

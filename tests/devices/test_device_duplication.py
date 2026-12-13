@@ -162,6 +162,25 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.assertFalse(record.get('rackId'))
         self.assertNotIn('rackUHeight',record)
 
+    def test_staged_rack_collisions_are_atomic_and_distinct_positions_succeed(self):
+        rack={'id':'rack','name':'Batch Rack','location':'Office','heightU':12}
+        self.database.execute("INSERT INTO inventory_racks(id,record_json,ordinal) VALUES('rack',?,0)",(json.dumps(rack),));self.database.commit()
+        self.device('source',type='Switch',mountType='On A Desk')
+        payload=self.request(count=2,mountType='Rack Mounted',rackId='rack',face='front',rackUStart=1,rackUHeight=1)
+        before=self.snapshot()
+        with self.assertRaises(DuplicationRowError) as error:self.save(payload)
+        self.assertEqual(error.exception.row,1);self.assertEqual(self.snapshot(),before)
+        payload['rows'][1]['rackUStart']=2
+        result=self.save(payload)
+        records=[device for device in reconstruct_inventory(self.database)['devices'] if device['id'] in result['deviceIds']]
+        self.assertEqual([device['rackUStart'] for device in records],[1,2])
+
+    def test_staged_managed_address_collision_rolls_back_allocations_and_receipt(self):
+        self.add_network();self.device('source',type='Switch',mountType='On A Desk')
+        payload=self.request(count=2,primaryIp='192.0.2.31');before=self.snapshot()
+        with self.assertRaises(DuplicationRowError) as error:self.save(payload)
+        self.assertEqual(error.exception.row,1);self.assertEqual(self.snapshot(),before)
+
     def add_network(self):
         self.database.execute("INSERT INTO inventory_subnets(id,record_json,ordinal) VALUES('v4',?,0)",
             (json.dumps({'id':'v4','name':'IPv4','cidr':'192.0.2.0/24','gateway':'192.0.2.1','gatewayState':'configured','purpose':'LAN'}),))
