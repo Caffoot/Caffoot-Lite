@@ -7,7 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .batch1_storage import active_records
+from .advanced_inventory_storage import active_records
 from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
 from .permissions import can_access, feature_enabled

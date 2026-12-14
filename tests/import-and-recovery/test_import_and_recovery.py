@@ -16,7 +16,7 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_pa
 from backend.device_assignments import assign_devices
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
-from backend.batch1_storage import active_records
+from backend.advanced_inventory_storage import active_records
 from backend.http_security import session_cookie
 from backend.import_drafts import ImportDrafts
 from backend.import_review import prepare_published_export_review

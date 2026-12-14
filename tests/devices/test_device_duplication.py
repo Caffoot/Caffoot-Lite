@@ -6,7 +6,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import test_devices
-from backend.batch1_storage import active_records, write_batch1
+from backend.advanced_inventory_storage import active_records, write_advanced_inventory
 from backend.device_duplication import (preview_duplication, duplicate_devices, DuplicationConflict,
                                         DuplicationRowError, shared_specifications)
 from backend.inventory import reconstruct_inventory
@@ -83,7 +83,7 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.device('source',type='Server - Virtual',isVirtual=True,status='Powered Off',mountType='Not Applicable',
                     virtualHostId='host',virtualPlatform='KVM',typeDetails={'vmVcpu':'2','vmRamGb':'4','vmNicCount':'1','vmDiskGb':'999'})
         self.database.execute('BEGIN IMMEDIATE')
-        write_batch1(self.database,'devices','source',{'typeDetails':{'virtualDrives':[
+        write_advanced_inventory(self.database,'devices','source',{'typeDetails':{'virtualDrives':[
             {'id':'original-drive','name':'Boot','capacity':2,'unit':'TB'}, {'id':'unknown-drive','purpose':'Data'}]}})
         self.database.commit()
         preview=self.preview();payload=self.request(preview,count=2,mountType='Not Applicable')
@@ -110,7 +110,7 @@ class DeviceDuplicationTests(unittest.TestCase):
             'bootStorage':{'source':'pool','poolId':'pool'},
             'additionalStorage':[{'id':'extra','name':'Archive','method':'No RAID','capacity':2,'unit':'TB'}]})
         self.database.execute('BEGIN IMMEDIATE')
-        write_batch1(self.database,'devices','source',{'networkInterfaces':[
+        write_advanced_inventory(self.database,'devices','source',{'networkInterfaces':[
             {'id':'interface','name':'LAN','mac':'00:11:22:33:44:55','dhcpAssigned':True,'addresses':[]}],
             'portGroups':[]})
         self.database.commit();preview=self.preview();payload=self.request(preview,count=2)
@@ -130,7 +130,7 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.device('source',type='Switch',mountType='On A Desk')
         original = {'id':'physical-ports','portType':'RJ45','maxSpeed':'1 Gbit/s','count':8}
         self.database.execute('BEGIN IMMEDIATE')
-        write_batch1(self.database,'devices','source',{'portGroups':[original]})
+        write_advanced_inventory(self.database,'devices','source',{'portGroups':[original]})
         self.database.commit()
         preview = self.preview()
         self.assertNotIn('networkInterfaces',preview['networking'])
@@ -287,7 +287,7 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.device('source',type='Switch',mountType='On A Desk')
         payload=self.request()
         self.database.execute('BEGIN IMMEDIATE')
-        write_batch1(self.database,'devices','source',{'networkInterfaces':[{'id':'changed','name':'New interface','addresses':[]}]})
+        write_advanced_inventory(self.database,'devices','source',{'networkInterfaces':[{'id':'changed','name':'New interface','addresses':[]}]})
         self.database.commit()
         with self.assertRaises(DuplicationConflict):self.save(payload)
         for network in (True,[],{'details':[],'reviews':{}},{'details':{'networkInterfaces':[False]},'reviews':{}}):

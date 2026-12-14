@@ -1,7 +1,7 @@
 """Address ownership and reviewed changes for active Device networking."""
 import copy
 
-from .batch1_storage import active_records, write_batch1
+from .advanced_inventory_storage import active_records, write_advanced_inventory
 from .dhcp_claims import STATIC_CONFIRMATION, RESERVATION, expected_status, pool_networks, require_address_review
 from .ipam_validation import live_ip_belongs_to_subnet
 from .honeypots import require_honeypot_release
@@ -216,7 +216,7 @@ def persist_interface_allocations(connection, state, updates):
                 'ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json',
                 (ip, json.dumps(allocation, ensure_ascii=False, allow_nan=False)))
         if binding != old_binding:
-            write_batch1(connection, 'ipAllocations', ip, binding)
+            write_advanced_inventory(connection, 'ipAllocations', ip, binding)
         if allocation != before or binding != old_binding:
             changes.append((ip, before or {}, allocation, binding != old_binding))
     return changes

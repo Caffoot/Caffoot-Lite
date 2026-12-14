@@ -8,7 +8,7 @@ from backend.device_addresses import is_basic_address, basic_address_errors, dhc
 from backend.inventory import RECOGNISED_MOUNTS
 from backend.shelf_associations import validate_device_shelf_association
 from backend.ipam_validation import IP_ALLOCATION_STATUSES, ip_belongs_to_subnet, live_ip_belongs_to_subnet
-from .batch1_storage import active_records
+from .advanced_inventory_storage import active_records
 from backend.normalisation_pipeline import _valid_supported_cidr
 from backend.normalisation_validation import _number, _valid_ipv4
 from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types, validate_dhcp_pools

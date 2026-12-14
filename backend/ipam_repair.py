@@ -8,7 +8,7 @@ from .application_integrity import validate_live_application_state as validate_d
 from .inventory import reconstruct_inventory
 from .dhcp_claims import pool_networks, RESERVATION
 from .ipam_validation import live_ip_belongs_to_subnet
-from .batch1_storage import active_records, write_batch1
+from .advanced_inventory_storage import active_records, write_advanced_inventory
 from .network_interfaces import canonical_ip, owning_addresses
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access
@@ -124,7 +124,7 @@ def apply_ipam_repairs(connection, account_id, expected_fixes):
                                 ensure_ascii=False, allow_nan=False))
             )
             if 'addressId' in fix:
-                write_batch1(connection, 'ipAllocations', ip,
+                write_advanced_inventory(connection, 'ipAllocations', ip,
                              active_records(state, 'ipAllocations')[ip])
         event = {
             "at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),

@@ -375,11 +375,11 @@ def _initialise_database(connection):
             validate_onboarding_state(connection)
             validate_general_requests(connection)
         if SCHEMA_VERSION >= 36:
-            from backend.batch1_storage import migrate_batch1, validate_batch1_storage
+            from backend.advanced_inventory_storage import create_advanced_inventory_tables, validate_advanced_inventory_storage
             if 36 not in versions:
-                migrate_batch1(connection)
+                create_advanced_inventory_tables(connection)
                 connection.execute('INSERT INTO schema_migrations(version) VALUES(36)')
-            validate_batch1_storage(connection)
+            validate_advanced_inventory_storage(connection)
         if SCHEMA_VERSION >= 37:
             from backend.device_preferences_schema import migrate_device_preferences, validate_device_preferences_storage
             if 37 not in versions:

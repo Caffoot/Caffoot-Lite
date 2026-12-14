@@ -1,5 +1,5 @@
 """Document DHCP and DNS servers in the existing subnet transaction."""
-from .batch1_storage import active_records
+from .advanced_inventory_storage import active_records
 from .network_interfaces import bounded_rows, canonical_ip, child_id, effective_addresses, fields, text
 from .permissions import can_access
 

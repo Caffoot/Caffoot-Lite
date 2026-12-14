@@ -3,7 +3,7 @@ import ipaddress
 import re
 import uuid
 
-from .batch1_storage import active_records
+from .advanced_inventory_storage import active_records
 
 ROUTING_TYPES = ('Router', 'Firewall', 'Layer 3 Switch')
 NETWORK_FIELDS = {'networkInterfaces', 'portGroups', 'wanConnections', 'primaryAddressId'}

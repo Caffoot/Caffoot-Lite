@@ -7,7 +7,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
-from backend.batch1_storage import active_records
+from backend.advanced_inventory_storage import active_records
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_catalogue import change_device_catalogue

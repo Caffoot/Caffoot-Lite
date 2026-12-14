@@ -10,7 +10,7 @@ from .device_addresses import is_basic_address, basic_address_errors
 from .device_saves import _check_primary_ip_claim
 from .inventory import reconstruct_inventory
 from .ipam_validation import live_ip_belongs_to_subnet
-from .batch1_storage import active_records, write_batch1
+from .advanced_inventory_storage import active_records, write_advanced_inventory
 from .network_interfaces import canonical_ip, derive_primary, ROUTING_TYPES
 from .dhcp_claims import pool_networks, STATIC_CONFIRMATION
 from .honeypots import require_honeypot_release
@@ -107,8 +107,8 @@ def link_device_to_ipam(connection, account_id, session_token, payload):
         connection.execute('INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?) ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json',
                            (ip,json.dumps(allocation,ensure_ascii=False,allow_nan=False)))
         if advanced:
-            write_batch1(connection, 'devices', device['id'], active)
-            write_batch1(connection, 'ipAllocations', ip, {'addressId': address['id']})
+            write_advanced_inventory(connection, 'devices', device['id'], active)
+            write_advanced_inventory(connection, 'ipAllocations', ip, {'addressId': address['id']})
         record_actor_event(connection, account_id, kind='Device', action='Updated', label=device['name'],
                            reason='Device linked to IPAM', fields=['Primary IP Mode'],
                            subject=('Device', device['id'], device['name']),

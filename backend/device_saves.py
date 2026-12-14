@@ -4,7 +4,7 @@ from .audit_events import attribute_event, safe_device_differences, safe_invento
 import time
 from datetime import datetime, timezone
 
-from .batch1_storage import active_records, preserve_device_collisions, write_batch1
+from .advanced_inventory_storage import active_records, preserve_device_collisions, write_advanced_inventory
 from .interface_address_saves import (change_address_ownership, prepare_interface_save, stage_independent_port_groups,
                                       persist_interface_allocations)
 from .virtual_drives import preserve_virtual_disk_history, stage_virtual_drives, persist_virtual_drives
@@ -447,7 +447,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         if drives is not None:
             changes.append(persist_virtual_drives(connection, record, drives))
         if designations is not None:
-            write_batch1(connection, 'devices', device_id, designations)
+            write_advanced_inventory(connection, 'devices', device_id, designations)
             changes.append({"action": "Updated", "kind": "Device", "label": record["name"][:100],
                             **audit_subject("Device", device_id, record["name"]), "fields": ["Honeypot"]})
         if previous != record:
@@ -631,7 +631,7 @@ def append_network_events(connection, account_id, changes):
 def persist_advanced_network(connection, state, record, previous, active, allocations):
     events = advanced_allocation_events(persist_interface_allocations(connection, state, allocations))
     if active != previous:
-        write_batch1(connection, 'devices', record['id'], active)
+        write_advanced_inventory(connection, 'devices', record['id'], active)
         fields = [label for key, label in (
             ('networkInterfaces', 'Network Interfaces'), ('primaryAddressId', 'Primary IP'),
             ('portGroups', 'Port Groups'), ('wanConnections', 'WAN Connections'),
@@ -771,7 +771,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
             raise ValueError(conflicts[0])
         _persist_related_guests(connection, related_updates)
         if active:
-            write_batch1(connection, 'devices', device_id, {})
+            write_advanced_inventory(connection, 'devices', device_id, {})
         connection.execute("DELETE FROM inventory_devices WHERE id=?", (device_id,))
         for ip, (_, allocation) in allocation_updates.items():
             connection.execute(

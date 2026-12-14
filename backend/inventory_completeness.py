@@ -1,7 +1,7 @@
 """Explain useful documentation gaps using only the caller's visible inventory."""
 from types import SimpleNamespace
 
-from .batch1_storage import active_records
+from .advanced_inventory_storage import active_records
 from .device_saves import _eligible_hypervisor, _is_vm
 from .network_interfaces import canonical_ip, effective_addresses
 

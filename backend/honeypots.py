@@ -1,5 +1,5 @@
 """Explicit honeypot designations, separate from allocation state."""
-from .batch1_storage import active_records
+from .advanced_inventory_storage import active_records
 from .network_interfaces import effective_addresses, fields
 from .permissions import can_access
 

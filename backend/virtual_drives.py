@@ -1,5 +1,5 @@
 """Validate active virtual drive specifications without reinterpreting history."""
-from .batch1_storage import active_records, preserve_fields, write_batch1
+from .advanced_inventory_storage import active_records, preserve_fields, write_advanced_inventory
 from .device_storage import storage_number, storage_text
 from .network_interfaces import bounded_rows, child_id, fields
 from .permissions import can_access
@@ -59,6 +59,6 @@ def stage_virtual_drives(connection, actor, state, record, rows, section, *, vir
 
 def persist_virtual_drives(connection, record, active):
     from .audit_events import audit_subject
-    write_batch1(connection, 'devices', record['id'], active)
+    write_advanced_inventory(connection, 'devices', record['id'], active)
     return {'action': 'Updated', 'kind': 'Device', 'label': record['name'][:100],
             'fields': ['Virtual Drives'], **audit_subject('Device', record['id'], record['name'])}

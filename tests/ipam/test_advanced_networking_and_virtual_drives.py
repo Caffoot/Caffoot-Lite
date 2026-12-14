@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from backend import schema
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
-from backend.batch1_storage import active_records
+from backend.advanced_inventory_storage import active_records
 from backend.collection_saves import change_inventory_record
 from backend.device_saves import create_device, save_reserved_device
 from backend.inventory import ImportRejected, reconstruct_inventory, stage_inventory

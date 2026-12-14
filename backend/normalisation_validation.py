@@ -74,7 +74,7 @@ def validate_normalisation_devices(candidate):
             raise ValueError(
                 f"Device {name} has an incompatible mounting type for {device.get('type')}."
             )
-        from .batch1_storage import active_records
+        from .advanced_inventory_storage import active_records
         advanced = 'networkInterfaces' in active_records(candidate, 'devices').get(device['id'], {})
         if not advanced and device.get("primaryIp") and not _valid_ipv4(device["primaryIp"]):
             raise ValueError(f"Invalid primary IP on device {name}.")

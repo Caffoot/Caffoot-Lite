@@ -8,7 +8,7 @@ from .inventory import reconstruct_inventory
 from .dhcp_claims import pool_networks, STATIC_CONFIRMATION, RESERVATION
 from .ipam_validation import IP_ALLOCATION_STATUSES
 from .permissions import can_access
-from .batch1_storage import preserve_fields, write_batch1
+from .advanced_inventory_storage import preserve_fields, write_advanced_inventory
 from .honeypots import stage_allocation_designation
 from .network_interfaces import canonical_ip, owning_addresses
 
@@ -110,7 +110,7 @@ def change_independent_allocation(connection, account_id, ip, record, *, expecte
                 (ip, json.dumps(record, ensure_ascii=False, allow_nan=False)),
             )
         if changed_designation is not None:
-            write_batch1(connection, 'ipAllocations', ip, changed_designation)
+            write_advanced_inventory(connection, 'ipAllocations', ip, changed_designation)
         if before != record or changed_designation is not None:
             action = "Created" if before is None else "Deleted" if record is None else "Updated"
             fields = ([key for key in dict.fromkeys((*before, *record))

@@ -5,7 +5,7 @@ review and explicit confirmation must precede live inventory replacement.
 Account and security tables are not part of an inventory import."""
 import json
 import sqlite3
-from .batch1_storage import BATCH_TABLES, InventorySnapshot, batch1_installed
+from .advanced_inventory_storage import ADVANCED_INVENTORY_TABLES, InventorySnapshot, has_advanced_inventory_schema
 
 COLLECTIONS = {
     "devices": "inventory_devices",
@@ -299,9 +299,9 @@ def retain_protected_devices(connection, records, *, clean_start=False):
 
 def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     """Replace validated inventory inside the caller's transaction."""
-    if batch1_installed(connection):
+    if has_advanced_inventory_schema(connection):
         if clean_start:
-            for table, _, _ in BATCH_TABLES.values():
+            for table, _, _ in ADVANCED_INVENTORY_TABLES.values():
                 connection.execute(f'DELETE FROM {table}')
         else:
             require_legacy_replacement_compatible(connection)
@@ -385,10 +385,10 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
 
 def require_legacy_replacement_compatible(connection):
     """The legacy backup cannot represent active Batch 1 relationships."""
-    if not batch1_installed(connection):
+    if not has_advanced_inventory_schema(connection):
         return
     has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
-                          for table, _, _ in BATCH_TABLES.values())
+                          for table, _, _ in ADVANCED_INVENTORY_TABLES.values())
     has_ipv6 = connection.execute("""
         SELECT 1 FROM inventory_subnets WHERE instr(json_extract(record_json, '$.cidr'), ':') > 0 LIMIT 1
     """).fetchone()

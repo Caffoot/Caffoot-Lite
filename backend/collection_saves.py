@@ -8,7 +8,7 @@ from .application_integrity import validate_live_application_state as validate_d
 from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
 from .ipam_validation import live_ip_belongs_to_subnet as ip_belongs_to_subnet
-from .batch1_storage import active_records, preserve_fields, write_batch1
+from .advanced_inventory_storage import active_records, preserve_fields, write_advanced_inventory
 from .network_services import stage_subnet_services
 from .honeypots import require_honeypot_release
 from .network_interfaces import canonical_ip, owning_addresses
@@ -54,7 +54,7 @@ def require_ipam_vlan_match(vlans, expected):
 
 
 def persist_subnet_services(connection, account_id, identity, name, services):
-    write_batch1(connection, 'subnets', identity, services)
+    write_advanced_inventory(connection, 'subnets', identity, services)
     record_actor_event(connection, account_id, kind='IPAM', action='Updated',
                        label=name, reason='Network service documentation saved',
                        fields=['DHCP and DNS servers'], subject=('Subnet', identity, name))

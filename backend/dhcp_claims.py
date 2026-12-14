@@ -9,7 +9,7 @@ import time
 from .ipam_validation import _ip_number
 from .subnet_validation import dhcp_pool_bounds
 from .permissions import can_access
-from .batch1_storage import active_records, write_batch1
+from .advanced_inventory_storage import active_records, write_advanced_inventory
 from .network_interfaces import address_summary, derive_primary, owning_addresses
 
 RESERVATION = 'DHCP Reservation'
@@ -224,7 +224,7 @@ def persist_pool_claims(connection, account_id, updates, changes):
         connection.execute('UPDATE inventory_devices SET record_json=?,revision=revision+1 WHERE id=?',
                            (json.dumps(device,ensure_ascii=False,allow_nan=False),device['id']))
         if active is not None:
-            write_batch1(connection, 'devices', device['id'], active)
+            write_advanced_inventory(connection, 'devices', device['id'], active)
         events.append(dict(action='Updated',kind='Device',label=device['name'][:100],
                            fields=['Network Interfaces'] if active is not None else ['dhcpReservation','ipReserved'],
                            **audit_subject('Device',device['id'],device['name']),**safe_device_differences(before,device)))
