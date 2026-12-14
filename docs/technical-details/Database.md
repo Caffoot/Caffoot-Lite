@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **The v2.3.2 development branch uses schema 37; published v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 [Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 37](#device-duplication-and-personal-inventory-views--schema-37) · [See what a backup must include](#supporting-files-and-backup-boundary)
 

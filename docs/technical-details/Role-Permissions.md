@@ -4,7 +4,7 @@
 
 <a id="current-development--section-permissions"></a>
 
-The published implementation uses schema 32. Its eight section names are
+The eight permission sections are
 Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service
 Desk, defined in [`role_policy.py`](../../backend/role_policy.py). Section access,
 organisation feature choices and employee equipment access are separate decisions.

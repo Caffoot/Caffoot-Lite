@@ -1,6 +1,6 @@
 # Optional Features
 
-The published v2.3.1 baseline uses schema 32. The v2.3.2 development candidate uses schema 37. Both have six switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk have no organisation feature switch. Availability and effective account permissions remain independent. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
+v2.3.2 has six optional feature switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk have no organisation feature switch. Availability and effective account permissions remain independent. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
 
 See the [administrator guide](../how-tos/features-and-instructions/v2.3.2/Optional-Features-and-Link-To-IPAM.md) for procedures. Source ownership is [feature_settings.py](../../backend/feature_settings.py), [permissions.py](../../backend/permissions.py), [inventory_projection.py](../../backend/inventory_projection.py) and [application.js](../../interface/application.js).
 
@@ -74,7 +74,7 @@ With Racks off, Device forms hide Rack-only selectors/actions and retain type-sp
 
 The saved combined snapshot includes `basicIpsOutsideSubnets` only with both effective Devices Read and IPAM Read. It counts nonblank basic addresses outside all configured managed network ranges, including network/broadcast boundaries as inside; containers do not substitute for managed network subnets. The existing IPAM Overview statistic reads this value, without a repair or write.
 
-Device Details → Network shows Link to IPAM only for a nonblank basic address with IPAM enabled and both effective Edit grants. Its chooser lists suitable existing subnets. No candidate gives clear existing-IPAM setup guidance and disables submission. Cancel saves nothing; submission uses the existing revision/address-bound operation. Stale/conflicting requests show validation without silently adopting a new address or revision. No new grants or alternate linking operation are introduced.
+**Device Details → Network** offers **Link To IPAM** for a recorded basic address when IPAM is enabled and you have Devices Edit and IPAM Edit. The chooser lists suitable existing subnets. If none are suitable, it shows setup guidance and disables submission. Cancel saves nothing; submission uses the existing revision/address-bound operation. Stale/conflicting requests show validation without silently adopting a new address or revision. No new grants or alternate linking operation are introduced.
 
 ## Shared Interface And Static Test References
 
