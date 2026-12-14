@@ -220,9 +220,21 @@ When the subnet says **Not Yet Known** for its gateway, available addresses refl
 
 For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link To IPAM** with both Edit permissions. Read the full [Optional Features and Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
 
-### Record Multiple Interfaces And Addresses
+<a id="record-multiple-interfaces-and-addresses"></a>
 
-For an ordinary device, including a server, desktop or virtual machine, use **Networking → Network Identity**. Select **Add IP Address** to record another address. The address already entered remains in the form. Choose IPv4 or IPv6, enter the address and select its matching subnet if IPAM manages it. Choose one **Primary IP** for the inventory summary. With IPAM disabled, basic addresses remain documentation without an allocation. Select **Save Device** and review any applicable address change or DHCP reservation before confirming. No interface name is required.
+### Add Multiple IP Addresses
+
+Use **Networking → Network Identity** to record more than one IP address on a Device. You do not need to name a network interface.
+
+1. Select **Add IP Address**. Any address you have already entered stays in the form.
+2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. With IPAM disabled, basic addresses are recorded without creating allocations.
+3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
+
+![Networking tab showing two managed IPv4 addresses on the same subnet, with the first address selected as Primary IP and no interface name required.](screenshots/device-multiple-ip-addresses.png)
+
+*Add a second IP address without naming an interface.*
+
+### Record Named Network Interfaces
 
 Open **General → Network Interfaces** only when you want to document individual named physical or virtual interfaces. For an existing simple device, **Move Networking To Interfaces** transfers the recorded address or DHCP association to a named interface. Save any intended changes to the simple address first if you are using this named-interface action.
 
@@ -232,11 +244,20 @@ Open **General → Network Interfaces** only when you want to document individua
 
 To document groups of physical ports, use [Record Port Groups](#record-port-groups). Network Interfaces are not required for Port Groups.
 
-For a **Router** or **Firewall**, select **Add WAN Connection** directly in **Networking** to open the WAN entry under **General → Network Interfaces**. Select a named interface (use **Add Interface** if it is not recorded yet), then enter the provider, connection method, role, static or dynamic assignment and whether upstream addressing is public or private, as known. For a static connection, select **Add WAN IP Address** to enter the upstream address directly in that connection. No internal IPAM subnet is needed for an upstream address. These fields document the connection; they do not configure a router, switch, firewall or DHCP service.
+![General tab in Edit Device showing a named interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/batch-1/network-interfaces-current-desktop-light.png)
 
-![General tab in Edit Device showing an interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/batch-1/network-interfaces-current-desktop-light.png)
+*Use Network Interfaces when you want to document individual named interfaces.*
 
-*On General, use Network Interfaces when you want to document individual named interfaces.*
+### Record A WAN Connection
+
+1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens **General → Network Interfaces** at the WAN entry.
+2. Select a named **Interface**. If it is not listed, use **Add Interface** and give it a name. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
+3. Choose **Static** or **Dynamic** in **Address Assignment**. For a static connection, use **Add WAN IP Address** to record the upstream address. No internal IPAM subnet is required for that address.
+4. Select **Save Device**, then check the connection in **Device Details → Network**. These fields document the connection; they do not configure your equipment or DHCP service.
+
+![General tab with a WAN connection linked to Uplink, Static selected and a fictional upstream IPv4 address recorded without an IPAM subnet.](screenshots/device-router-wan-static-address.png)
+
+*Record a static WAN address under the connection it belongs to.*
 
 ## View An Existing Device
 
