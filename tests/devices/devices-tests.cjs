@@ -383,6 +383,41 @@ async function checkServerQuickAddContrast({page}) {
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
 }
 
+// Measure from the whole catalogue action/help row, including wrapped help, to the specifications.
+async function checkHardwareCatalogueBoundary(page, state) {
+  const details=page.locator('#device-form-panel-hardware #details-section');
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width<=700?844:950});
+      const result=await details.evaluate(section=>{
+        const row=section.previousElementSibling;
+        const button=row?.querySelector('[data-action="hardware-catalog-manage"]');
+        const help=row?.querySelector('p');
+        const fields=section.querySelector('#device-detail-fields-panel > .device-review-form-grid');
+        const bounds=element=>element?.getBoundingClientRect();
+        const r=bounds(row), b=bounds(button), h=bounds(help), g=bounds(fields);
+        const dialog=section.closest('.device-editor-dialog'),body=dialog.querySelector('.device-review-body');
+        const footer=dialog.querySelector('.device-review-footer'),f=bounds(footer);
+        const contained=box=>!!(r&&box&&box.width>0&&box.height>0&&box.top>=r.top-0.5&&box.bottom<=r.bottom+0.5&&box.left>=r.left-0.5&&box.right<=r.right+0.5);
+        return {row:row?.matches('.device-review-catalogue-actions')===true,
+          buttonAndHelpContained:contained(b)&&contained(h),
+          fieldsVisible:!!(g&&g.width>0&&g.height>0),
+          gap:r&&g?g.top-r.bottom:null,
+          overflow:body.scrollWidth-body.clientWidth,
+          documentOverflow:document.documentElement.scrollWidth-innerWidth,
+          footerVisible:f.top>=0&&f.bottom<=innerHeight+1};
+      });
+      const diagnostic=JSON.stringify({state,theme,width,...result});
+      assert.ok(result.row&&result.buttonAndHelpContained&&result.fieldsVisible,diagnostic);
+      assert.ok(Number.isFinite(result.gap)&&Math.abs(result.gap-(width<=700?12:16))<=0.5,diagnostic);
+      assert.ok(result.overflow<=1&&result.documentOverflow<=1&&result.footerVisible,diagnostic);
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 // Check the outer Hardware-to-storage boundary, independently of internal storage gaps.
 async function checkStorageBoundary(page, storage, state) {
   for(const theme of ['light','dark']){
@@ -752,6 +787,7 @@ async function checkStorageControls({page}) {
   const serverStorage=page.locator('#device-storage-controls');
   const boot=serverStorage.locator('[data-device-boot-enabled]');
   assert.equal(await boot.isChecked(),false);
+  await checkHardwareCatalogueBoundary(page,'Physical Server — Boot Storage off');
   await checkStorageBoundary(page,serverStorage,'Physical Server — Boot Storage off');
   await boot.check();
   assert.ok(await boot.isChecked());
@@ -1025,10 +1061,15 @@ async function checkCatalogues({page}) {
   await page.locator('#device-form-tab-hardware').click();
   await page.evaluate(() => openInlineDeviceQuickAdd('manufacturer'));
   await page.locator('#review-new-manufacturer').fill('Fictional Inline Manufacturer');
+  await checkHardwareCatalogueBoundary(page,'Workstation PC — manufacturer quick-add open');
   await layout.measure(page,'inline');
   await page.evaluate(() => saveInlineHardwareQuickAdd('manufacturer'));
   assert.equal(await page.locator('#dev-manufacturer').inputValue(), 'Fictional Inline Manufacturer');
   assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved duplicate');
+  await page.locator('[data-action="device-inline-quick-open"][data-kind="model"]').click();
+  assert.ok(await page.locator('[data-review-create="model"]').isVisible());
+  await checkHardwareCatalogueBoundary(page,'Workstation PC — model quick-add open');
+  await page.locator('[data-review-create="model"] [data-action="device-inline-quick-cancel"]').click();
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   const current = await state(page);
@@ -1230,6 +1271,7 @@ async function checkSimpleStorage({page}) {
     assert.ok(await storage.locator('#device-simple-storage').isVisible());
     assert.equal(await storage.locator('[data-device-boot-enabled]').count(),0);
     assert.equal(await storage.locator('[data-device-storage-field="new-method"]').count(),0);
+    await checkHardwareCatalogueBoundary(page,type+' — simple storage');
     await checkStorageBoundary(page,storage,type+' — simple storage');
     await storage.locator('#device-storage-simple-driveType').selectOption('NVMe SSD');
     await storage.locator('#device-storage-simple-capacity').fill('512');
@@ -1278,6 +1320,7 @@ async function checkTabletHardware(session) {
     assert.ok(await form.locator('#device-detail-'+key).isVisible(),key);
   for(const key of ['graphics','networkCard'])assert.equal(await form.locator('#device-detail-'+key).count(),0,key);
   assert.equal(await form.locator('#device-tablet-recorded-hardware').count(),0);
+  await checkHardwareCatalogueBoundary(page,'Tablet — ordinary hardware');
   await layout.measure(page,'tablet');
   await page.evaluate(()=>closeModal(true));
   // A detached fictional historical record exercises existing-value disclosure and capture.
@@ -1513,6 +1556,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
   for(const id of ['poe-switch','layer-switch','poe-router','poe-firewall']) {
     const original=await saved(id);
     await open(id);
+    await checkHardwareCatalogueBoundary(page,id+' — physical network hardware');
     assert.equal(await page.locator('#device-detail-portCount').inputValue(),original.typeDetails.portCount);
     const hardware=await page.locator('#device-detail-fields-panel [data-device-detail-field]').evaluateAll(fields=>fields.map(f=>f.dataset.deviceDetailField));
     assert.deepEqual(hardware.slice(0,3),['portCount','poeSupport','poePortCount']);

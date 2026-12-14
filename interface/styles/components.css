@@ -398,6 +398,12 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
  flex:none;accent-color:#e88130;
 }
 
+/* Separate the Hardware Catalogue action and help from the following specifications. */
+#modal-content .device-editor-dialog #device-form-panel-hardware .device-review-catalogue-actions + #details-section{margin-top:16px}
+@media(max-width:700px){
+ #modal-content .device-editor-dialog #device-form-panel-hardware .device-review-catalogue-actions + #details-section{margin-top:12px}
+}
+
 /* Separate the physical Hardware grid from the following storage section. */
 #modal-content .device-editor-dialog #device-form-panel-hardware .device-review-form-grid + #device-storage-controls{margin-top:16px}
 @media(max-width:700px){
