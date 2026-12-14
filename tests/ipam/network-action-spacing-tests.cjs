@@ -75,6 +75,10 @@ async function checkNetworkActionSpacing({page}){
   await page.evaluate(()=>openDeviceDetailView('visual-device-2'));await page.getByRole('heading',{name:'At A Glance',exact:true}).waitFor();
   await page.evaluate(()=>{closeModal(true);openSubnetModal();});
   assert.equal(await page.locator('#sub-purpose option[value=""]').innerText(),'Select A Purpose...');
+  await page.evaluate(()=>{closeModal(true);openSubnetModal('net-0');});
+  const unmappedPurpose=page.locator('#sub-purpose');
+  assert.equal(await unmappedPurpose.inputValue(),'');
+  assert.equal(await unmappedPurpose.locator('option[value=""]').innerText(),'Not Assigned (Previously Recorded)');
   console.log('Network action grouping, actual sibling/field gaps, alignment, padding and reachability passed in seven states, including populated Port/WAN rows, at 1440/390/320 Light/Dark.');
 }
 if(require.main===module)run(checkNetworkActionSpacing).catch(error=>{console.error(error);process.exitCode=1;});
