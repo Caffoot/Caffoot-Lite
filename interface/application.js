@@ -986,7 +986,7 @@ function hierarchyValidateTypes(subnets) {
           // are grouped here. Reusable inventory IDs require lifetime proof.
           const stable=(['Staff Member','Department'].includes(recordKind)&&/^[0-9a-f]{32}$/.test(id))||
             (recordKind==='Account'&&/^[1-9][0-9]{0,18}$/.test(id));
-          return {label:name||originalLabel,originalLabel,canonicalId:id||'Not recorded',
+          return {label:name||originalLabel,originalLabel,canonicalId:id||'Not Recorded',
             labelSource:source,verifiedIdentity:stable,
             recordKey:stable?JSON.stringify([recordKind,id]):'unlinked-'+index};
         }
@@ -1016,10 +1016,11 @@ function hierarchyValidateTypes(subnets) {
                 ['Device','Device types','Locations'].includes(kind)?'Devices':
                 ['Staff Member','Department'].includes(kind)?'Staff':
                 ['IT Assets','Suppliers','Service Desk'].includes(kind)?kind:'Other';
-              rows.push({index:rows.length,at:ev.at||'',actor:typeof ev.actor==='string'&&ev.actor.trim()?ev.actor:'Not recorded',
+              const actorRecorded = typeof ev.actor === 'string' && !!ev.actor.trim();
+              rows.push({index:rows.length,at:ev.at||'',actor:actorRecorded?ev.actor:'Not Recorded',actorRecorded,
                 personActor:Number.isInteger(ev.actorId)&&ev.actorId>0||!['Unauthenticated','Initial setup','Setup operation','Local host operator','Application upgrade'].includes(ev.actor),
-                area,kind,action:String(change.action||'Not recorded'),...auditRecordPresentation(change, ev.reason, rows.length),
-                reason:String(ev.reason||'Recorded change'),outcome:String(ev.outcome||'Not recorded'),
+                area,kind,action:String(change.action||'Not Recorded'),...auditRecordPresentation(change, ev.reason, rows.length),
+                reason:String(ev.reason||'Recorded change'),outcome:String(ev.outcome||'Not Recorded'),
                 signInTarget:auditSignInTarget(change,ev),
                 fields:Array.isArray(change.fields)?change.fields.filter(x=>typeof x==='string'):[],
                 before:change.before,after:change.after});
@@ -1029,7 +1030,7 @@ function hierarchyValidateTypes(subnets) {
         }
         function auditDate(value){
           const d=new Date(value);
-          return Number.isNaN(d.getTime())?'Not recorded':d.toISOString().replace('T',' ').slice(0,19);
+          return Number.isNaN(d.getTime())?'Not Recorded':d.toISOString().replace('T',' ').slice(0,19);
         }
         function auditAssetPanels(rows){
           const assetGroups=new Map();
@@ -1050,17 +1051,17 @@ function hierarchyValidateTypes(subnets) {
           const chosen=assets.find(([key])=>key===selectedAuditAsset)?.[1];
           const timeline=chosen?assetGroups.get(selectedAuditAsset):[];
           const timelineHtml=timeline.length?'<h3>'+escapeHtml(chosen.label)+'</h3><p class="subtitle">'+timeline.length+(timeline.length===1?' saved change':' saved changes')+(chosen.verifiedIdentity?' · Latest recorded label':' · No verified link to other events')+'</p>' +
-            '<div class="timeline-list">'+timeline.map(r=>'<div class="timeline-entry"><div class="timeline-entry-text"><strong>'+escapeHtml(r.kind+' '+r.action.toLowerCase())+'</strong><p>'+escapeHtml(r.actor)+' · '+escapeHtml(auditDate(r.at))+' UTC<br>'+escapeHtml(r.label)+' · '+escapeHtml(r.labelSource)+'</p></div><button type="button" class="audit-row-button" data-action="audit-view-detail" data-index="'+r.index+'">View Event Details</button></div>').join('')+'</div>':
+            '<div class="timeline-list">'+timeline.map(r=>'<div class="timeline-entry"><div class="timeline-entry-text"><strong>'+escapeHtml(r.kind+' '+r.action)+'</strong><p>'+escapeHtml(r.actor)+' · '+escapeHtml(auditDate(r.at))+' UTC<br>'+escapeHtml(r.label)+' · '+escapeHtml(r.labelSource)+'</p></div><button type="button" class="audit-row-button" data-action="audit-view-detail" data-index="'+r.index+'">View Event Details</button></div>').join('')+'</div>':
             '<p class="audit-empty">Select a record to view its history.</p>';
           return {list,timelineHtml};
         }
         function renderAuditHTML() {
           const rows=auditVisibleRows();
-          const names=[...new Set(rows.map(r=>r.actor).filter(n=>n!=='Not recorded'))].sort();
-          const tr=rows.map(r=>'<tr data-audit-index="'+r.index+'" data-area="'+escapeHtml(r.area)+'" data-verb="'+escapeHtml(r.action)+'" data-actor="'+escapeHtml(r.actor)+'" data-search="'+escapeHtml([r.actor,r.area,r.action,r.kind,r.label,r.originalLabel,r.canonicalId,r.labelSource,r.reason].join(' ').toLowerCase())+'">' +
+          const names=[...new Set(rows.filter(row=>row.actorRecorded).map(row=>row.actor))].sort();
+          const tr=rows.map(r=>'<tr data-audit-index="'+r.index+'" data-area="'+escapeHtml(r.area)+'" data-verb="'+escapeHtml(r.action)+'" data-actor="'+escapeHtml(r.actor)+'" data-actor-recorded="'+String(r.actorRecorded)+'" data-search="'+escapeHtml([r.actor,r.area,r.action,r.kind,r.label,r.originalLabel,r.canonicalId,r.labelSource,r.reason].join(' ').toLowerCase())+'">' +
             '<td><div class="time">'+escapeHtml(auditDate(r.at))+'</div><div class="secondary">UTC</div></td>' +
             '<td><strong>'+escapeHtml(r.actor)+'</strong></td>' +
-            '<td><div class="event-name">'+escapeHtml(r.kind+' '+r.action.toLowerCase())+'</div><div class="event-note">'+escapeHtml(r.reason)+'</div></td>' +
+            '<td><div class="event-name">'+escapeHtml(r.kind+' '+r.action)+'</div><div class="event-note">'+escapeHtml(r.reason)+'</div></td>' +
             '<td><span class="act-badge '+escapeHtml(r.action.toLowerCase())+'">'+escapeHtml(r.action)+'</span></td>' +
             '<td><div class="subject">'+escapeHtml(r.label)+'</div><div class="secondary">'+escapeHtml(r.area)+(r.labelSource==='Historical name not recorded'?' · Historical name not recorded':'')+'</div></td>' +
             '<td><button class="audit-row-button" type="button" data-action="audit-view-detail" data-index="'+r.index+'">View Details</button></td></tr>').join('')||
@@ -1077,7 +1078,7 @@ function hierarchyValidateTypes(subnets) {
             .replace('id="stat-total">0','id="stat-total">'+rows.length)
             .replace('id="stat-inventory">0','id="stat-inventory">'+rows.filter(r=>['Devices','IPAM','Racks'].includes(r.area)).length)
             .replace('id="stat-security">0','id="stat-security">'+rows.filter(r=>['Users','Security'].includes(r.area)).length)
-            .replace('id="stat-actors">0','id="stat-actors">'+new Set(rows.filter(row=>row.personActor&&row.actor!=='Not recorded').map(row=>row.actor)).size)
+            .replace('id="stat-actors">0','id="stat-actors">'+new Set(rows.filter(row=>row.personActor&&row.actorRecorded).map(row=>row.actor)).size)
             .replace('id="result-count">0 saved events','id="result-count">'+rows.length+' saved events');
         }
         function hydrateAudit(container){
@@ -1099,7 +1100,7 @@ function hierarchyValidateTypes(subnets) {
           root.querySelectorAll('#activity-results tr[data-audit-index]').forEach(row=>{
             const show=(!q||row.dataset.search.includes(q))&&(!area||row.dataset.area===area)&&
               (!action||row.dataset.verb===action)&&
-              (!actor||(actor==='unknown'?row.dataset.actor==='Not recorded':row.dataset.actor===actor));
+              (!actor||(actor==='unknown'?row.dataset.actorRecorded==='false':row.dataset.actor===actor));
             row.hidden=!show;if(show)matching++;
           });
           const empty=root.querySelector('#audit-no-matches');
@@ -1178,8 +1179,8 @@ function hierarchyValidateTypes(subnets) {
           if(value===undefined)return 'Not Recorded';
           const key=path[path.length-1],access=path[0]==='Roles and permissions';
           if(access&&(['override','inherited','effective','level'].includes(key)||path[path.length-2]==='grants')){
-            const empty={override:'Inherit from roles',inherited:'No inherited access',effective:'No access'};
-            if(value===null)return Object.hasOwn(empty,key)?empty[key]:'No grant';
+            const empty={override:'Inherit From Roles',inherited:'No Inherited Access',effective:'No Access'};
+            if(value===null)return Object.hasOwn(empty,key)?empty[key]:'No Grant';
             const levels={read:'Read',edit:'Edit',deny:'Denied'};
             return typeof value==='string'&&Object.hasOwn(levels,value)?levels[value]:'Recorded value has an unsupported format';
           }
@@ -1217,14 +1218,14 @@ function hierarchyValidateTypes(subnets) {
           return rows.concat(children(left,undefined,a),children(undefined,right,b));
         }
         function auditSupplierValue(values,isDevice){
-          if(!auditValueObject(values)||!Object.hasOwn(values,'supplierId'))return 'Not recorded';
+          if(!auditValueObject(values)||!Object.hasOwn(values,'supplierId'))return 'Not Recorded';
           const id=values.supplierId;
           if(id===null){
-            if(!isDevice)return 'Not assigned';
-            if(typeof values.supplierText!=='string')return 'Not recorded';
-            return values.supplierText===''?'Not assigned':values.supplierText;
+            if(!isDevice)return 'Not Assigned';
+            if(typeof values.supplierText!=='string')return 'Not Recorded';
+            return values.supplierText===''?'Not Assigned':values.supplierText;
           }
-          if(!Number.isSafeInteger(id)||id<=0)return 'Not recorded';
+          if(!Number.isSafeInteger(id)||id<=0)return 'Not Recorded';
           if(typeof values.supplierName==='string'&&values.supplierName.trim()&&values.supplierName.length<=160&&!/[\u0000-\u001f\u007f]/.test(values.supplierName))return values.supplierName;
           return (devicePersistenceBridge?.canReadSuppliers()?'Historical name not recorded':'Historical name not available')+' (Supplier reference '+id+')';
         }
@@ -1232,7 +1233,7 @@ function hierarchyValidateTypes(subnets) {
           return '<div class="diff-row"><b>'+escapeHtml(label)+'</b><span class="before">'+escapeHtml(before)+'</span><span class="after">'+escapeHtml(after)+'</span></div>';
         }
         function auditAccessDifferences(before,after){
-          const rows=[],missing='Not recorded',invalid='Recorded value has an unsupported format';
+          const rows=[],missing='Not Recorded',invalid='Recorded value has an unsupported format';
           const own=(value,key)=>auditValueObject(value)&&Object.hasOwn(value,key);
           const text=value=>value===undefined?missing:value===null?'Null (recorded)':
             typeof value==='boolean'?(value?'Yes':'No'):typeof value==='string'?(value||'Empty (recorded)'):
@@ -1245,7 +1246,7 @@ function hierarchyValidateTypes(subnets) {
             typeof value==='string'&&Object.hasOwn(levels,value)?levels[value]:invalid;
           const grants=(left,right,prefix)=>{
             for(const section of new Set([...Object.keys(auditValueObject(left)?left:{}),...Object.keys(auditValueObject(right)?right:{})])){
-              add(prefix+' — '+section,own(left,section)?left[section]:undefined,own(right,section)?right[section]:undefined,v=>level(v,'No grant'));
+              add(prefix+' — '+section,own(left,section)?left[section]:undefined,own(right,section)?right[section]:undefined,v=>level(v,'No Grant'));
             }
           };
           const roleFields=(left,right,prefix)=>{
@@ -1263,7 +1264,7 @@ function hierarchyValidateTypes(subnets) {
               const left=new Map(before.roles.map(r=>[r.id,r])),right=new Map(after.roles.map(r=>[r.id,r]));
               for(const id of new Set([...left.keys(),...right.keys()])){
                 const old=left.get(id),now=right.get(id),label=(now?.name||old?.name||'Role reference '+id)+' (Role reference '+id+')';
-                if(!old||!now)add('Role membership — '+label,!!old,!!now,v=>v?'Assigned':'Not assigned');
+                if(!old||!now)add('Role membership — '+label,!!old,!!now,v=>v?'Assigned':'Not Assigned');
                 else roleFields(old,now,'Role '+label+' — ');
               }
             }else add('Role membership',before.roles,after.roles,v=>v===undefined?missing:invalid);
@@ -1276,13 +1277,13 @@ function hierarchyValidateTypes(subnets) {
                 if(!auditValueObject(old)||!auditValueObject(now)){
                   add(section,old,now,v=>v===undefined?missing:invalid);continue;
                 }
-                for(const [key,label,empty] of [['override','Individual override','Inherit from roles'],['inherited','Inherited access','No inherited access'],['effective','Effective access','No access']]){
+                for(const [key,label,empty] of [['override','Individual override','Inherit From Roles'],['inherited','Inherited access','No Inherited Access'],['effective','Effective access','No Access']]){
                   add(label+' — '+section,old[key],now[key],v=>level(v,empty));
                 }
                 for(const [key,label] of [['featureEnabled','Section enabled'],['canRead','Can read'],['canEdit','Can edit']])add(label+' — '+section,old[key],now[key]);
                 add('Inherited role grants — '+section,old.sources,now.sources,v=>v===undefined?missing:
                   Array.isArray(v)&&v.every(source=>auditValueObject(source)&&Number.isSafeInteger(source.roleId)&&['read','edit'].includes(source.level))?
-                    (v.map(source=>'Role reference '+source.roleId+': '+level(source.level,'No grant')).join('; ')||'None (recorded)'):invalid);
+                    (v.map(source=>'Role reference '+source.roleId+': '+level(source.level,'No Grant')).join('; ')||'None (recorded)'):invalid);
               }
             }else add('Section access',left,right,v=>v===undefined?missing:invalid);
           }
@@ -1297,14 +1298,14 @@ function hierarchyValidateTypes(subnets) {
             if(!Object.hasOwn(after,key))continue;
             const ids=after[key];
             if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'&&id.trim())){
-              rows.push(auditDiffRow(added?'Department additions':'Department removals','Not recorded','Recorded value has an unsupported format'));continue;
+              rows.push(auditDiffRow(added?'Department Additions':'Department Removals','Not Recorded','Recorded value has an unsupported format'));continue;
             }
             for(const id of new Set(ids)){
               const names=after[namesKey],matches=Array.isArray(names)?names.filter(item=>auditValueObject(item)&&item.id===id):[];
               const name=matches.length===1?matches[0].name:undefined;
               const value=typeof name==='string'&&name.trim()&&name.length<=200&&!/[\u0000-\u001f\u007f]/.test(name)?
                 name:'Historical name not recorded (Department reference '+id+')';
-              rows.push(auditDiffRow(added?'Department added':'Department removed',added?'Not assigned':value,added?value:'Not assigned'));
+              rows.push(auditDiffRow(added?'Department Added':'Department Removed',added?'Not Assigned':value,added?value:'Not Assigned'));
             }
           }
           return rows;
@@ -1313,7 +1314,7 @@ function hierarchyValidateTypes(subnets) {
           const row=auditVisibleRows()[index],layer=document.getElementById('audit-detail-layer');
           if(!row||!layer)return;
           auditLastFocus=document.activeElement;
-          document.getElementById('audit-detail-title').textContent=row.kind+' '+row.action.toLowerCase();
+          document.getElementById('audit-detail-title').textContent=row.kind+' '+row.action;
           document.getElementById('audit-detail-lead').textContent=row.label+' · '+row.area;
           const before=auditValueObject(row.before)?row.before:{},after=auditValueObject(row.after)?row.after:{};
           const keys=[...new Set([...Object.keys(before),...Object.keys(after)])];

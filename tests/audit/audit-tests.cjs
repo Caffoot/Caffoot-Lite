@@ -79,9 +79,9 @@ async function checkAudit({page, context, address}) {
   assert.ok(!await page.getByRole('dialog').getByText('Unknown account',{exact:true}).count());
   await page.keyboard.press('Escape');
   await page.locator('[data-action="audit-reset-filters"]').click();
-  await page.getByLabel('Action',{exact:true}).selectOption('Not recorded');
+  await page.getByLabel('Action',{exact:true}).selectOption('Not Recorded');
   await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
-  assert.match(await page.getByRole('dialog').innerText(),/Result[\s\S]*Not recorded/);
+  assert.match(await page.getByRole('dialog').innerText(),/Result[\s\S]*Not Recorded/);
   assert.equal(await page.getByRole('dialog').getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
   await layout.measure(page,'unknown');
   await page.keyboard.press('Escape');
@@ -95,7 +95,7 @@ async function checkAudit({page, context, address}) {
   assert.equal(await rows.filter({visible: true}).count(), 1);
   const details = page.locator('#activity-results tr[data-area="Devices"] [data-action="audit-view-detail"]');
   await details.click();
-  const dialog = page.getByRole('dialog', {name: 'Device updated'});
+  const dialog = page.getByRole('dialog', {name: 'Device Updated'});
   assert.ok(await dialog.isVisible());
   assert.match(await dialog.innerText(), /Old name[\s\S]*New name/);
   assert.equal(await dialog.getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
@@ -110,6 +110,8 @@ async function checkAudit({page, context, address}) {
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Performed By').selectOption('unknown');
   assert.equal(await rows.filter({visible: true}).count(), 1);
+  assert.match(await rows.filter({visible:true}).first().innerText(),/Not Recorded/);
+  assert.equal(await rows.filter({visible:true}).first().getAttribute('data-actor-recorded'),'false');
   await page.locator('#tab-coverage').click();
   const coverage=page.locator('#pane-coverage');
   assert.equal(await coverage.locator('.coverage-row').filter({hasText:'User and permission changes'}).locator('.coverage-status').innerText(),'Recorded');
