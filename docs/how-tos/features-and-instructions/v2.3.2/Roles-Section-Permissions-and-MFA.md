@@ -226,11 +226,11 @@ You cannot disable, demote or delete your own signed-in administrator account, a
 
 *Morgan’s initial Active employment/login controls; promotion unavailable. This is not Alex’s later eligibility or offboarding result.*
 
-![Sarah Lewis Account Controls with Disabled badge, Active Employment Status and the red Enable Login panel.](../v2.2/screenshots/batch-7b/account-login-disabled.png)
+![Account Controls for Alex Morgan: login Disabled, employment Active and Enable Login available.](screenshots/account-disabled-login.png)
 
-*Sarah’s saved login is Disabled while employment remains Active. Enable Login is available; this is not an offboarding result.*
+*Disabling Alex’s login leaves employment Active. This is not an offboarding result.*
 
-For the depicted Sarah example, **Delete User** opens the browser-native confirmation **“Delete sarah.lewis?”**. Choose Cancel to keep the login. The illustration above shows her disabled login before that confirmation; it does not show deletion.
+In this example, **Delete User** opens the browser confirmation **Delete alex.morgan?**. Choose **Cancel** to keep the account.
 
 ## Employment Status And Linked Login Security
 
@@ -258,13 +258,13 @@ If **Make Administrator** stays disabled, check the guidance beside it. If an em
 
 On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](#recover-administrator-access) remains available to the system operator when its conditions are met.
 
-![Alex Morgan Account Controls with Authenticator Enrolled, Email Address Verified and an available Make admin button.](../v2.2/screenshots/batch-7b/account-administrator-eligible.png)
+![Account Controls for Alex Morgan: Authenticator Enrolled, Email Address Verified and Make Administrator available.](screenshots/account-eligible-administrator.png)
 
-*In this earlier example, Alex’s authenticator is enrolled and their email is verified. The button now reads **Make Administrator**. No promotion has been applied.*
+*Alex meets the requirements. No promotion has been applied.*
 
-![Your administrator account, Account Controls tab, with the self-protection warning and disabled Disable Login, Remove admin, Reset Password and Delete User controls.](../v2.2/screenshots/batch-7b/account-administrator-protected.png)
+![Your Administrator Account: a self-protection warning and unavailable Disable Login, Remove Administrator, Reset Password and Delete User actions.](screenshots/account-protected-sole-administrator.png)
 
-*The signed-in account is the only active administrator in this earlier example. **Remove Administrator** (previously **Remove admin**) and the disable, reset and deletion controls remain protected.*
+*The signed-in account cannot disable, demote, reset or delete itself here. Use My Account to manage your own security settings.*
 
 ## Reset A Staff Member’s Password
 
