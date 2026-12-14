@@ -126,6 +126,44 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.assertEqual(len(children),len(set(children)))
         self.assertTrue(set(children).isdisjoint({'pool','vdev','extra','interface'}))
 
+    def test_hardware_only_port_groups_copy_without_address_conversion(self):
+        self.device('source',type='Switch',mountType='On A Desk')
+        original = {'id':'physical-ports','portType':'RJ45','maxSpeed':'1 Gbit/s','count':8}
+        self.database.execute('BEGIN IMMEDIATE')
+        write_batch1(self.database,'devices','source',{'portGroups':[original]})
+        self.database.commit()
+        preview = self.preview()
+        self.assertNotIn('networkInterfaces',preview['networking'])
+        payload = self.request(preview,count=2,mountType='On A Desk')
+        result = self.save(payload)
+        state = reconstruct_inventory(self.database)
+        active = active_records(state,'devices')
+        self.assertEqual(active['source']['portGroups'],[original])
+        ids = []
+        for identity in result['deviceIds']:
+            self.assertNotIn('networkInterfaces',active[identity])
+            group = active[identity]['portGroups'][0]
+            self.assertEqual({k:v for k,v in group.items() if k!='id'},
+                             {k:v for k,v in original.items() if k!='id'})
+            ids.append(group['id'])
+        self.assertEqual(len(set(ids)),2)
+        self.assertNotIn(original['id'],ids)
+        self.assertFalse(state['ipAllocations'])
+
+        # A source without saved interfaces does not lock the new Device's own interfaces.
+        named = self.request(preview,mountType='On A Desk')
+        named['rows'][0]['name'] = 'Copy with its own interface'
+        details = copy.deepcopy(preview['networking'])
+        details['networkInterfaces'] = [
+            {'id':'new-'+str(uuid4()), 'name':'New management interface', 'addresses':[]}
+        ]
+        named['rows'][0]['networking'] = {'details':details,'reviews':{}}
+        result = self.save(named)
+        active = active_records(reconstruct_inventory(self.database),'devices')
+        self.assertEqual(active[result['deviceIds'][0]]['networkInterfaces'][0]['name'],
+                         'New management interface')
+        self.assertEqual(active['source'],{'portGroups':[original]})
+
     def test_last_row_failure_rolls_back_everything(self):
         self.device('source',type='Switch',mountType='On A Desk')
         for field,value in (('name','copy 0'),('serialNumber',' SERIAL '),('location','Unavailable')):

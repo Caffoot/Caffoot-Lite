@@ -290,10 +290,15 @@ def duplicate_devices(connection, actor, token, payload):
             networking = copy.deepcopy(row.get('networking'))
             if networking is not None and (not isinstance(networking,dict) or set(networking) != {'details','reviews'}):
                 raise DuplicationRowError(index,'networking','Review the network address inputs.')
-            if networking is None and ('networkInterfaces' in active or active.get('portGroups')):
-                networking = {'details':empty_network(active), 'reviews':{}}
-            if ('networkInterfaces' in active or active.get('portGroups')) and network_specifications(networking['details']) != network_specifications(empty_network(active)):
-                raise DuplicationRowError(index,'networking','Shared interface specifications must match the source. Edit the source separately.')
+            if 'networkInterfaces' in active or active.get('portGroups'):
+                shared_network = empty_network(active)
+                if networking is None:
+                    networking = {'details':shared_network, 'reviews':{}}
+                actual = network_specifications(networking['details'])
+                expected = network_specifications(shared_network)
+                if actual['portGroups'] != expected['portGroups'] or (
+                        'networkInterfaces' in active and actual['networkInterfaces'] != expected['networkInterfaces']):
+                    raise DuplicationRowError(index,'networking','Shared network specifications must match the source. Edit the source separately.')
             drives = [dict(id='new-'+str(uuid.uuid4()), **{key:entry[key] for key in ('name','purpose','capacity','unit') if key in entry})
                       for entry in active.get('typeDetails',{}).get('virtualDrives',[])] if _is_vm(source) else None
             try:
