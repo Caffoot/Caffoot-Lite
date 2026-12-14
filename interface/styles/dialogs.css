@@ -414,7 +414,7 @@
 @media(max-width:950px){.catalog-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.catalog-toolbar{gap:10px}}
 @media(max-width:680px){.catalog-card{padding:16px}.catalog-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-kpis>.intelligence-metric:last-child{grid-column:1/-1}.catalog-record{align-items:flex-start;flex-direction:column;gap:10px}.record-controls{justify-content:flex-start}.catalog-toolbar{align-items:stretch}.catalog-search{flex-basis:100%}.catalog-select-label{flex:1}.catalog-clear{align-self:end}.catalog-header{align-items:flex-start}}
 @media(max-width:430px){.catalog-kpis{grid-template-columns:1fr}.catalog-kpis>.intelligence-metric:last-child{grid-column:auto}.catalog-modal{padding:16px}.catalog-header .btn{width:100%}}
-/* Devices detail/edit design batch; visual prototype only. */
+/* Device detail and edit dialogs use consistent tab, panel and action styles. */
 :scope.device-review-overlay{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(12,29,48,.76);padding:20px}
 :scope.device-review-overlay[hidden]{display:none!important}
 .device-review-dialog{width:min(1030px,100%);height:min(870px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);background:#f5f7fa;border:1px solid #dce5ec;border-radius:17px;box-shadow:0 28px 80px #0b1f32a8;overflow:hidden;display:flex;flex-direction:column;color:#223b53}
