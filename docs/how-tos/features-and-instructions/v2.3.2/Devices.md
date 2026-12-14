@@ -357,7 +357,7 @@ If a deletion is rejected, retain the record, read the reason and investigate us
 
 Caffoot Lite records where a VM is configured and its recorded power status. It does not start, stop, move or delete anything on your hypervisor. Make or confirm any real change on the hypervisor separately before updating your inventory.
 
-You need **Devices Edit**. First record a physical **Server** and, on **General**, tick **This Physical Server Hosts Virtual Machines**. Choose **Hypervisor Software**, optionally enter its version, then save. An eligible host is a non-retired physical server with VM hosting enabled.
+You need **Devices Edit**. First record a physical **Server** and, on **General**, tick **This Physical Server Hosts Virtual Machines**. Choose **Hypervisor Software/OS**, optionally enter its **Version**, then save. An eligible host is a non-retired physical server with VM hosting enabled.
 
 1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The built-in **Workstation PC** purpose replaces the former **Desktop** label. The virtual deployment option requires at least one eligible host.
 2. On **General**, choose **Physical Hypervisor Host** and explicitly set **Device Status** to **Powered On** or **Powered Off**. There is no default power status for a new VM.
