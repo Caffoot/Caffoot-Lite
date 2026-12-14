@@ -152,6 +152,11 @@ See [Personal Details](Personal-Details.md) for field limits, examples, cancella
 6. After success, review the refreshed account. If MFA enrolment is pending, the current tabbed dialogue shows its warning in **Roles**. Review effective levels in the separate **Permissions** tab. Tell the person to sign in again and complete enrolment.
 
 Staff Member cannot be removed. An additional role may be assigned before MFA enrolment, but cannot be used to bypass enrolment. Removing a role does not automatically remove an enrolled authenticator or erase individual overrides.
+
+![Review Access Change showing one affected fictional account and before-and-after role and section access.](screenshots/role-impact-v232-desktop-light.png)
+
+*This preview shows the effect of proposing the IT Staff role for Morgan’s account. Scroll to review the full effects and reach Cancel or Confirm Change. This example was cancelled.*
+
 ## Set An Individual Section Override
 
 1. Open **Staff Details → Manage Permissions → Permissions** for the ordinary account.
@@ -385,13 +390,13 @@ If no email arrives, check the junk folder and ask your administrator to check y
 
 *Request step, with recovery prerequisites and administrator fallback.*
 
-![Reset Your Password on desktop, with empty recovery fields and Reset Password.](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-reset-desktop.png)
+![Reset Your Password on desktop, with empty recovery fields and Reset Password.](screenshots/recovery-confirm-v232-desktop-light.png)
 
 *Reset step, showing the neutral request response and Reset Password.*
 
-![Invalid or expired confirmation in desktop light mode, highlighted with an exclamation indicator.](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-rejected-desktop-light.png)
+![Reset Your Password showing Invalid or expired confirmation, with the recovery code and password fields blank for the illustration.](screenshots/recovery-rejected-v232-desktop-light.png)
 
-*A rejected recovery attempt shows a generic message. Check your username and the current code without sharing them.*
+*The message does not reveal account eligibility. Check your username and current code without sharing them.*
 
 ### Password Values And Lost Authenticators
 

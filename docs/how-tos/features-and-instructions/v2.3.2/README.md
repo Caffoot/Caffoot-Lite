@@ -166,6 +166,8 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 
 ## Screenshot Sources
 
+The role impact, recovery confirmation and rejected confirmation illustrations were captured from [the same application revision `60646f24`](https://github.com/Caffoot/Caffoot-Lite/commit/60646f245dc9197e4d369e332afb40e3edbd8bd8) on 14 December 2026. They use fictional data, isolated local HTTPS and Chromium 151.0.7922.34 at 1440 × 950 in Light Mode. The role change was cancelled. Recovery was exercised against a fictional username with no account; no email was sent or password reset, and no entered code or password appears in the captures. These are not full recovery or accessibility acceptance evidence.
+
 The current Network Interfaces, Personal Details, My Equipment and email verification illustrations were captured on 14 December 2026 from [source revision `60646f24`](https://github.com/Caffoot/Caffoot-Lite/commit/60646f245dc9197e4d369e332afb40e3edbd8bd8). They show the running application at 1440 × 950 in Chromium 151.0.7922.34, Light Mode, with fictional records on isolated local HTTPS. Email delivery was simulated locally to show the confirmation form; no message or code was sent. These illustrations do not establish native-browser, accessibility or release acceptance.
 
 These guides reuse the original illustrations for unchanged controls. See the [published v2.3.1 guide snapshot and provenance](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md#screenshot-sources) and the original version-specific asset records. No images have been relabelled as new captures.
