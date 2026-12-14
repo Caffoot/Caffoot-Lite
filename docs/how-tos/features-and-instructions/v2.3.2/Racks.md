@@ -246,9 +246,9 @@ Correcting a measurement is different from recording a physically replaced enclo
 3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 4. Check the inventory afterwards. A rejected or failed save restores the previous record. Do not treat a network interruption as evidence of successful deletion; refresh before retrying.
 
-![Light-theme Remove rack accessory confirmation naming Fictional 0U, with a focused Keep accessory button beside the destructive Remove accessory button.](../v2.2.1/screenshots/rack-confirmation-candidate.png)
+![Remove Rack Accessory confirmation for the fictional Training Rear PDU, with Keep Accessory focused beside Remove Accessory.](screenshots/remove-rack-accessory-confirmation-desktop-light.png)
 
-*Dated example of the **Keep Accessory** and **Remove Accessory** choices for a fictional vertical accessory.*
+*Keep Accessory has initial focus. In this example, Escape closes the confirmation without removing the PDU.*
 
 ## Print Or Save A PDF
 
