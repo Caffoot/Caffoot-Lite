@@ -272,7 +272,11 @@ run(async session => {
   if (!(await page.locator('#sub-optional-details').evaluate(details => details.open))) {
     await page.locator('#sub-optional-details > summary').click();
   }
-  await page.locator('#sub-network-services summary').click();
+  const serviceDisclosure = page.locator('#sub-network-services > summary');
+  assert.equal(await serviceDisclosure.innerText(), 'DHCP And DNS Servers');
+  assert.ok(await serviceDisclosure.evaluate(el => el.classList.contains('btn') && el.classList.contains('btn-outline')));
+  await serviceDisclosure.click();
+  assert.equal(await page.locator('#sub-network-services').evaluate(el => el.open), true);
   await page.getByRole('button',{name:'Add DNS server'}).click();
   const service = page.locator('[data-service-row]');
   await service.getByLabel('Name').fill('Documented resolver');
