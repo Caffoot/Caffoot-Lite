@@ -3067,6 +3067,37 @@ function hierarchyValidateTypes(subnets) {
               deleting?'':'id="manufacturer-form" data-form-action="manufacturer"');
             if(!deleting)rememberModalForm();
         }
+        function showHardwareCatalogueFieldFeedback(feedback, control, message, group) {
+            if (!feedback || !control) {
+                showNotification(message, 'error');
+                return;
+            }
+            feedback.clearCatalogueFieldFeedback?.();
+            const previousDescription = control.getAttribute('aria-describedby');
+            const previousInvalid = control.getAttribute('aria-invalid');
+            if (!feedback.id) feedback.id = control.id + '-error';
+            if (group) group.append(feedback);
+            else (control.closest('label') || control).after(feedback);
+            feedback.textContent = message;
+            feedback.hidden = false;
+            feedback.classList.remove('hidden');
+            control.setAttribute('aria-describedby', [previousDescription, feedback.id].filter(Boolean).join(' '));
+            control.setAttribute('aria-invalid', 'true');
+            const scope = group || control;
+            const clearFeedback = () => {
+                scope.removeEventListener('input', clearFeedback);
+                feedback.textContent = '';
+                feedback.hidden = true;
+                if (previousDescription === null) control.removeAttribute('aria-describedby');
+                else control.setAttribute('aria-describedby', previousDescription);
+                if (previousInvalid === null) control.removeAttribute('aria-invalid');
+                else control.setAttribute('aria-invalid', previousInvalid);
+                delete feedback.clearCatalogueFieldFeedback;
+            };
+            feedback.clearCatalogueFieldFeedback = clearFeedback;
+            scope.addEventListener('input', clearFeedback);
+            focusDeviceQuickAddControl(control);
+        }
         async function saveHardwareManufacturer(id='',remove=false){
             const items=getConfiguredHardwareCatalogueEntries().map(x=>({...x}));
             const entry=items.find(x=>x.id===id&&!x.model);
@@ -3088,7 +3119,13 @@ function hierarchyValidateTypes(subnets) {
                 types.push(...seedTypes);
                 types=[...new Set(types)];
                 const message=builtIn&&name.toLowerCase()!==makerName.toLowerCase()?'Built-in manufacturer names cannot be changed.':!name?'Enter a manufacturer name.':name.length>120?'Manufacturer name must be 120 characters or fewer.':!types.length?'Select at least one device type.':types.some(t=>items.some(x=>!x.model&&!existing.includes(x)&&x.type===t&&x.manufacturer.toLowerCase()===name.toLowerCase()))?'This manufacturer already has a custom association for a selected device type.':'';
-                if(message){if(error){error.textContent=message;error.classList.remove('hidden');}field?.focus();showNotification(message,'error');return;}
+                if (message) {
+                    const typesGroup = message === 'Select at least one device type.'
+                        ? document.querySelector('[data-multi-device-types="manufacturers"]') : null;
+                    showHardwareCatalogueFieldFeedback(error, typesGroup?.querySelector('input:not(:disabled)') || field,
+                        message, typesGroup);
+                    return;
+                }
             }
             // Only manufacturer-only rows are managed here. Model rows remain untouched.
             const keep=items.filter(x=>!existing.includes(x));
@@ -3120,14 +3157,16 @@ function hierarchyValidateTypes(subnets) {
         async function saveBuiltInManufacturerOverride(original){
             const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
             if(!defaults.includes(original)&&!Object.values(builtInHardwareSuggestions).some(m=>Object.keys(m).includes(original)))return;
-            const label=String(document.getElementById('built-in-manufacturer-name')?.value||'').trim();
-            const hidden=!!document.getElementById('built-in-manufacturer-hidden')?.checked;
+            const field = document.getElementById('built-in-manufacturer-name');
+            const visibility = document.getElementById('built-in-manufacturer-hidden');
+            const label = String(field?.value || '').trim();
+            const hidden = !!visibility?.checked;
             const error=document.getElementById('built-in-manufacturer-error');
-            if(!label||label.length>120){if(error){error.textContent='Enter a manufacturer name of up to 120 characters.';showNotification(error.textContent,'error');}return;}
-            if(hidden&&appState.devices.some(d=>[original,String(getHardwareSeedPreferences()['maker:'+original.toLowerCase()]?.label||original)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase()))){if(error){error.textContent='Manufacturer is assigned to devices and cannot be hidden.';showNotification(error.textContent,'error');}return;}
+            if(!label||label.length>120){showHardwareCatalogueFieldFeedback(error,field,'Enter a manufacturer name of up to 120 characters.');return;}
+            if(hidden&&appState.devices.some(d=>[original,String(getHardwareSeedPreferences()['maker:'+original.toLowerCase()]?.label||original)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase()))){showHardwareCatalogueFieldFeedback(error,visibility,'Manufacturer is assigned to devices and cannot be hidden.');return;}
             const prefs=getHardwareSeedPreferences();
             const duplicates=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),...defaults,...getConfiguredHardwareCatalogueEntries().map(x=>x.manufacturer)])].filter(n=>n.toLowerCase()!==original.toLowerCase());
-            if(duplicates.some(n=>String(prefs['maker:'+n.toLowerCase()]?.label||n).toLowerCase()===label.toLowerCase())){if(error){error.textContent='Another manufacturer suggestion already uses that name.';showNotification(error.textContent,'error');}return;}
+            if(duplicates.some(n=>String(prefs['maker:'+n.toLowerCase()]?.label||n).toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'Another manufacturer suggestion already uses that name.');return;}
             const previous=appState.hardwareSeedPreferences;
             appState.hardwareSeedPreferences={...prefs,['maker:'+original.toLowerCase()]:{label,hidden}};
             if(!await settingsPersistenceBridge.save('hardwareSeedPreferences')){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;showToast('Could not save manufacturer preference.','error');return;}
@@ -3300,17 +3339,19 @@ function hierarchyValidateTypes(subnets) {
             if(!Array.isArray(identity)||identity.length!==3)return;
             const [type,maker,model]=identity;
             if(!(builtInHardwareSuggestions[type]?.[maker]||[]).includes(model))return;
-            const label=String(document.getElementById('built-in-model-name')?.value||'').trim();
-            const hidden=!!document.getElementById('built-in-model-hidden')?.checked;
+            const field = document.getElementById('built-in-model-name');
+            const visibility = document.getElementById('built-in-model-hidden');
+            const label = String(field?.value || '').trim();
+            const hidden = !!visibility?.checked;
             const error=document.getElementById('built-in-model-error');
-            if(!label||label.length>120){if(error){error.textContent='Enter a model name of up to 120 characters.';showNotification(error.textContent,'error');}return;}
+            if(!label||label.length>120){showHardwareCatalogueFieldFeedback(error,field,'Enter a model name of up to 120 characters.');return;}
             const users=appState.devices.filter(d=>d.type===type&&[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label||maker)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase())&&[model,String(getHardwareSeedPreferences()['model:'+key]?.label||model)].some(name=>String(d.model||'').trim().toLowerCase()===name.trim().toLowerCase()));
-            if(hidden&&users.length){if(error){error.textContent='This model is assigned to devices and cannot be hidden.';showNotification(error.textContent,'error');}return;}
+            if(hidden&&users.length){showHardwareCatalogueFieldFeedback(error,visibility,'This model is assigned to devices and cannot be hidden.');return;}
             const prefs=getHardwareSeedPreferences(),next={...prefs,['model:'+key]:{label,hidden}};
             const displayMaker=String(prefs['maker:'+maker.toLowerCase()]?.label||maker).trim()||maker;
             const effective=getVisibleBuiltInHardwareSuggestions()[type]||{};
             const other=[...(effective[displayMaker]||[]).filter(x=>x.toLowerCase()!==String(prefs['model:'+key]?.label||model).toLowerCase()),...getConfiguredHardwareCatalogueEntries().filter(x=>x.type===type&&x.manufacturer.toLowerCase()===displayMaker.toLowerCase()).map(x=>x.model)];
-            if(other.some(x=>String(x||'').toLowerCase()===label.toLowerCase())){if(error){error.textContent='This model suggestion already exists.';showNotification(error.textContent,'error');}return;}
+            if(other.some(x=>String(x||'').toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'This model suggestion already exists.');return;}
             const previous=appState.hardwareSeedPreferences;
             appState.hardwareSeedPreferences=next;
             if(!await settingsPersistenceBridge.save('hardwareSeedPreferences')){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;showToast('Could not save model preference.','error');return;}
@@ -7919,7 +7960,11 @@ function openIpModal(ip) {
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel||panel.hidden)return;
             const input=panel.querySelector('[data-review-new-name]'),error=panel.querySelector('[data-review-create-error]');
-            const fail=msg=>{if(error){error.textContent=msg;error.hidden=false;}input?.focus();showNotification(msg,'error');};
+            const fail = (message, group) => {
+                showHardwareCatalogueFieldFeedback(error,
+                    group?.querySelector('input:not(:disabled)') || input, message, group);
+                panel.clearQuickAddFeedback = () => error?.clearCatalogueFieldFeedback?.();
+            };
             const label=String(input?.value||'').trim(),type=document.getElementById('dev-type')?.value||'';
             if(!label||label.length>100)return fail('Enter a name of 100 characters or fewer.');
             if(!type||isVirtualDeviceForm()||type==='Server - Virtual')return fail('Select a physical device type first.');
@@ -7928,7 +7973,8 @@ function openIpModal(ip) {
             if(kind==='manufacturer'){
                 const knownTypes=new Set(getUniqueDeviceTypes());
                 const types=[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map(x=>x.value).filter(t=>knownTypes.has(t)&&t!=='Server - Virtual');
-                if(!types.length)return fail('Select at least one device type.');
+                if (!types.length) return fail('Select at least one device type.',
+                    panel.querySelector('[data-review-associated-types="manufacturer"]'));
                 const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
                 const known=[...Object.values(getVisibleBuiltInHardwareSuggestions()).flatMap(x=>Object.keys(x)),...defaults.map(n=>getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n),...items.map(x=>x.manufacturer),...appState.devices.map(x=>x.manufacturer)];
                 if(known.some(n=>String(n||'').trim().toLowerCase()===label.toLowerCase()))return fail('That manufacturer already exists. Select it from the list.');
@@ -7950,7 +7996,14 @@ function openIpModal(ip) {
             try{
                 if(!await settingsPersistenceBridge.save('hardwareCatalogue')){
                     appState.hardwareCatalogue=previous;
-                    return fail('Could not save this catalogue item. The device form is unchanged.');
+                    if (error) {
+                        error.clearCatalogueFieldFeedback?.();
+                        error.textContent = 'Could not save this catalogue item. The device form is unchanged.';
+                        error.hidden = false;
+                        error.tabIndex = -1;
+                        focusDeviceQuickAddControl(error);
+                    } else showNotification('Could not save this catalogue item. The device form is unchanged.', 'error');
+                    return;
                 }
                 if(kind==='manufacturer'){
                     document.getElementById('dev-manufacturer').value=label;
