@@ -11,12 +11,16 @@ Use this procedure for each explicitly authorised private acceptance build. Alan
 
 Confirm the approved branch, full 40-character commit SHA, expected schema and affected acceptance checks. Use the agreed ARM64 Raspberry Pi and existing checkout `~/caffoot-stage2-bda35d`; verify the path before reuse. `main` remains the sole permanent branch. Use the exact approved branch for this build, normally the temporary release development branch. Do not invent a new checkout or deployment route.
 
-From the Pi SSH session, batch these read-only checks. If production is present, record its image and mount for step 5; do not assume a fixed production version. If the owner confirms production is intentionally absent and the container listing agrees, record that and skip the production inspection.
+From the Pi SSH session, run this read-only batch to list the containers and inspect the test mount.
 
 ```sh
 docker ps -a --filter name=caffoot --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}'
 docker inspect caffoot-test --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
-# Only if the container listing shows production is present:
+```
+
+Only if the listing shows production is present, run the read-only inspection below. Record its image from the listing and its mount from the inspection for step 5; do not assume a fixed production version. If Steve confirms production is intentionally absent and the listing agrees, record that and skip this command.
+
+```sh
 docker inspect caffoot-lite --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
 ```
 
