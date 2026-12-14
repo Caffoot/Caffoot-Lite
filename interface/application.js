@@ -6835,10 +6835,54 @@ function openIpModal(ip) {
                 return output;
             });
         }
+        function reconcileDuplicationNetworks(draft,fresh) {
+            // Match complete shared specifications; a renamed or changed interface needs review.
+            const signature=(network,row)=>JSON.stringify([row.name||'',row.portType||'',row.maxSpeed||'',
+                row.portGroupId?(network.portGroups||[]).filter(group=>group.id===row.portGroupId).map(group=>[group.portType||'',group.maxSpeed||'',group.count]):null]);
+            for(const row of draft.rows){
+                const previous=row._network;
+                if(!fresh.networking&&!draft.preview.networking)continue;
+                const next=fresh.networking?structuredClone(fresh.networking):null,retained=new Map();
+                const oldRows=previous?.networkInterfaces||[],newRows=next?.networkInterfaces||[];
+                const unchanged=JSON.stringify(oldRows.map(item=>signature(previous,item)))===JSON.stringify(newRows.map(item=>signature(next,item)));
+                for(const [index,target] of newRows.entries()){
+                    const key=signature(next,target),matches=oldRows.filter(item=>signature(previous,item)===key);
+                    if(!unchanged&&(matches.length!==1||newRows.filter(item=>signature(next,item)===key).length!==1))continue;
+                    const original=unchanged?oldRows[index]:matches[0];retained.set(original.id,target.id);
+                    for(const field of ['mac','dhcpAssigned','dhcpSubnetId','addresses'])if(field in original)target[field]=structuredClone(original[field]);
+                }
+                const wans=previous?.wanConnections||[];
+                if(next)next.wanConnections=wans.filter(item=>retained.has(item.interfaceId)).map(item=>({...structuredClone(item),interfaceId:retained.get(item.interfaceId)}));
+                const changedWans=wans.filter(item=>!retained.has(item.interfaceId));
+                if(changedWans.length)row._wanReview=[...(row._wanReview||[]),...structuredClone(changedWans)];
+                const needsReview=oldRows.filter(item=>!retained.has(item.id)&&
+                    (item.mac||item.dhcpAssigned||item.dhcpSubnetId||item.addresses.length));
+                if(needsReview.length)row._networkReview=[...(row._networkReview||[]),...needsReview.map(item=>({
+                    ...structuredClone(item),primaryAddressId:previous.primaryAddressId}))];
+                if(next&&newRows.some(item=>item.addresses.some(address=>address.id===previous?.primaryAddressId)))next.primaryAddressId=previous.primaryAddressId;
+                if(next&&!previous&&(row.primaryIp||row.dhcpAssigned))row._basicNetworkReview={primaryIp:row.primaryIp,dhcpAssigned:row.dhcpAssigned,dhcpSubnetId:row.dhcpSubnetId};
+                row._network=next;
+            }
+        }
+        function duplicationNetworkReview(row,index) {
+            const previous=row._networkReview||[],basic=row._basicNetworkReview;
+            const subnetName=id=>appState.subnets.find(subnet=>subnet.id===id)?.name||'Unavailable Subnet';
+            if(!previous.length&&!basic&&!row._wanReview?.length)return '';
+            const lines=previous.map(item=>[item.name||'Interface',item.mac?'MAC Address: '+item.mac:'',
+                item.dhcpAssigned?'DHCP Assigned':'',item.dhcpSubnetId?'DHCP Subnet: '+subnetName(item.dhcpSubnetId):'',
+                ...item.addresses.map(address=>[address.address,'IPv'+address.family,address.mode,
+                    address.subnetId?'Subnet: '+subnetName(address.subnetId):'',address.reservation,
+                    address.id===item.primaryAddressId?'Primary IP':''].filter(Boolean).join(' · '))].filter(Boolean).join(' — '));
+            for(const wan of row._wanReview||[])lines.push(['WAN Connection',wan.provider,wan.method,wan.role,wan.assignment,wan.visibility].filter(Boolean).join(' · '));
+            if(basic)lines.push([basic.primaryIp,basic.dhcpAssigned?'DHCP Assigned':'',basic.dhcpSubnetId?subnetName(basic.dhcpSubnetId):''].filter(Boolean).join(' · '));
+            return '<section class="device-review-panel" data-duplicate-network-review="'+index+'"><h3>Device '+(index+1)+' Network Inputs Need Review</h3>'+
+                '<p>Shared interface specifications changed. These previous inputs are retained here but have not been applied to changed interfaces. Review the current specifications and enter any applicable inputs in Device '+(index+1)+' Details before continuing.</p><ul>'+
+                lines.map(line=>'<li>'+escapeHtml(line)+'</li>').join('')+'</ul></section>';
+        }
         function renderDeviceDuplication() {
             const draft=deviceDuplicationDraft,preview=draft.preview;
             const summary=duplicationSharedSummary(preview);
-            let body=summary,actions='';
+            let body=summary+draft.rows.map(duplicationNetworkReview).join(''),actions='';
             if(draft.step==='number'){
                 body+=duplicationField('count','count','Number Of Duplicated Devices Required',draft.count,null,true,'number');
                 actions='<button type="submit" class="btn btn-primary">Review Devices</button>';
@@ -6859,7 +6903,7 @@ function openIpModal(ip) {
             openDeviceReviewModal(duplicationShell('Duplicate Multiple Devices',body,actions));
             const form=document.getElementById('device-duplication-form');
             if(draft.step==='number'){const count=form.querySelector('[data-duplicate-field="count"]');count.min='1';count.max='50';count.step='1';count.oninput=()=>draft.count=count.value;}
-            form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
+            form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Reload the source before reviewing again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
             form.addEventListener('input',event=>{
                 const key=event.target.dataset.duplicateField,index=event.target.closest('[data-duplicate-row]')?.dataset.duplicateRow;
                 if(key&&index!==undefined)draft.rows[Number(index)][key]=['rackUStart','rackUHeight'].includes(key)?(event.target.value===''?'':Number(event.target.value)):event.target.value;
@@ -6876,6 +6920,7 @@ function openIpModal(ip) {
             }));
             form.onsubmit=async event=>{
                 event.preventDefault();if(form.dataset.saving==='true')return;
+                if(draft.blocked)return duplicationError('Reload the source before reviewing again.');
                 if(draft.step==='number'){
                     const count=Number(draft.count);if(!Number.isInteger(count)||count<1||count>50)return duplicationError('Enter a whole number from 1 to 50.',null,'count');
                     draft.count=count;while(draft.rows.length<count)draft.rows.push(newDuplicationRow(preview));draft.step='rows';renderDeviceDuplication();return;
@@ -6904,11 +6949,11 @@ function openIpModal(ip) {
                     if(completed){showToast('Devices created. Reload the inventory to see the current records.','error');return;}
                     if(error.status===409){duplicationError(error.message+' Your drafts are retained. Reload the source before reviewing again.');
                         const reload=document.createElement('button');reload.type='button';reload.className='btn btn-outline';reload.textContent='Reload Source';
-                        reload.onclick=async()=>{try{const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';draft.rows.forEach(row=>row._network=fresh.networking?structuredClone(fresh.networking):null);renderDeviceDuplication();}catch(error){duplicationError(error.message);}};
+                        reload.onclick=async()=>{try{const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});reconcileDuplicationNetworks(draft,fresh);draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';renderDeviceDuplication();}catch(error){duplicationError(error.message);}};
                         form.querySelector('.device-review-footer').append(reload);draft.blocked=true;
                     }else if(error.row!==undefined){draft.step='rows';renderDeviceDuplication();duplicationError(error.message,error.row,error.field);}
                     else{draft.uncertain=!error.status;duplicationError(draft.uncertain?'Completion is uncertain. Retry Create Devices to reconcile the same operation.':error.message);}
-                }finally{if(form.isConnected){delete form.dataset.saving;form.querySelectorAll('button').forEach(button=>button.disabled=false);if(draft.blocked)form.querySelector('button[type="submit"]').disabled=true;if(draft.uncertain)form.querySelector('[data-duplicate-back]').disabled=true;}}
+                }finally{if(form.isConnected){delete form.dataset.saving;form.querySelectorAll('button').forEach(button=>button.disabled=false);if(draft.blocked)form.querySelector('button[type="submit"]').disabled=true;if(draft.uncertain||draft.blocked)form.querySelector('[data-duplicate-back]').disabled=true;}}
             };
             rememberModalForm();
         }

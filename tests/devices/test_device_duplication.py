@@ -52,6 +52,32 @@ class DeviceDuplicationTests(unittest.TestCase):
             with self.assertRaises(ValueError):self.save(dict(payload,operationId=str(uuid4()),rows=rows))
             self.assertEqual(before,self.snapshot())
 
+    def test_specialist_current_fields_and_private_exclusions(self):
+        cases=[
+            ('Switch',{'softwarePlatform':'Cisco IOS','softwareVersion':'15.2','portCount':8}),
+            ('Layer 3 Switch',{'softwarePlatform':'ArubaOS-CX','softwareVersion':'10.15','portCount':8}),
+            ('Router',{'softwarePlatform':'OpenWrt','softwareVersion':'24.10'}),
+            ('Firewall',{'softwarePlatform':'OPNsense Community','softwareVersion':'26.1'}),
+            ('NAS',{'softwarePlatform':'Synology DSM','softwareVersion':'7.2','storage':'24',
+                    'storageUnit':'TB','raid':'RAID 6','driveCount':'6','storageType':'SATA HDD'}),
+            ('Tape Drive',{'driveCount':'2'}),
+        ]
+        for index,(kind,expected) in enumerate(cases):
+            with self.subTest(kind=kind):
+                identity='specialist-'+str(index)
+                self.device(identity,type=kind,mountType='On A Desk',serialNumber='Source '+str(index),
+                            notes='Private notes',typeDetails={**expected,'windowsLicence':'Private licence',
+                            'hiddenMetadata':'Private metadata','assetId':'Private identity','vmDiskGb':'999'})
+                original=self.database.execute('SELECT record_json FROM inventory_devices WHERE id=?',(identity,)).fetchone()
+                preview=self.preview(identity)
+                self.assertEqual(preview['specifications']['typeDetails'],expected)
+                payload=self.request(preview);payload['rows'][0]['name']='Specialist copy '+str(index)
+                result=self.save(payload)
+                device=next(row for row in reconstruct_inventory(self.database)['devices'] if row['id']==result['deviceIds'][0])
+                self.assertEqual(device['typeDetails'],expected)
+                self.assertEqual(device['serialNumber'],'');self.assertNotIn('notes',device)
+                self.assertEqual(self.database.execute('SELECT record_json FROM inventory_devices WHERE id=?',(identity,)).fetchone(),original)
+
     def test_vm_status_is_explicit_and_drives_are_fresh(self):
         self.device('host',type='Server - Physical',typeDetails={'serverService_Hypervisor':True,'hypervisorProduct':'KVM'})
         self.device('source',type='Server - Virtual',isVirtual=True,status='Powered Off',mountType='Not Applicable',

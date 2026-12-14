@@ -63,7 +63,10 @@ def copied_detail_fields(source, state):
     group = TYPE_GROUPS.get(kind.strip().lower())
     allowed = set(DETAIL_PROFILES.get(group, ()))
     software = json.loads((Path(__file__).resolve().parents[1] / 'interface/installed-software-catalogue.json').read_text())
-    allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence','storage','storageUnit','driveCount','raid'}
+    allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence'}
+    if group != 'nas':allowed -= {'storage','storageUnit','raid'}
+    if group not in ('nas','tape'):allowed.discard('driveCount')
+    allowed |= {'softwarePlatform','softwareVersion'}
     saved = state.get('installedSoftware', [])
     configured_keys = {row['key'] for row in saved}
     configured_names = {row.get('label','').strip().casefold() for row in saved}
@@ -86,7 +89,7 @@ def copied_detail_fields(source, state):
         if kind == 'Tablet':
             allowed -= {'graphics','networkCard'}
     if group in ('computer','server'):
-        allowed |= {'softwarePlatform','softwareVersion','os'}
+        allowed.add('os')
     if not virtual and kind in ('Switch','Layer 3 Switch','Router','Firewall'):
         allowed |= {'portCount','poeSupport','poePortCount'}
     if virtual:
