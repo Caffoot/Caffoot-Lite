@@ -33,7 +33,11 @@ function layouts() {
     })
   });
   const marked=ipam('.ipam-honeypot-shield',{'.ipam-honeypot-legend button':{text:'Clear Honeypot Designation',count:1}});
-  const dns=required=>ipam(required,{'[data-service-row]':one,'#sub-network-services[open]':one},true);
+  const dns=required=>ipam(required,{'[data-service-row]':one,'#sub-network-services[open]':one,
+    '[data-service-row] > .ipam-form-grid':{next:'.ipam-service-actions',gap:12},
+    '[data-service-row] > .ipam-service-actions':{count:1,css:{columnGap:'10px',rowGap:'12px'}},
+    '[data-service-row] > .ipam-service-actions > button':{count:1,size:{height:40},reachable:true}
+  },true);
   return layoutSuite({
     mac:network('mac'),ports:network('count'),wan:device(invalid('interfaceId'),{'[data-network-interface]':one},false),
     dhcp:device('#dev-dhcp-assigned:checked',{'#device-form-tab-networking[aria-selected="true"]':one},false),

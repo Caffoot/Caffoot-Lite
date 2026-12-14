@@ -156,11 +156,28 @@ async function checkIpam(session) {
   assert.equal(plan.changes.length, 2);
   assert.deepEqual((await state(page)).ipAllocations, before.ipAllocations);
   await page.evaluate(id => openBulkIpModal(id), subnet.id);
+  // Review the zero- and one-change captions without committing either preview.
+  for (const [start,end,caption,disabled] of [
+    ['10.80.0.1','10.80.0.1','Apply 0 Changes',true],
+    ['10.80.0.2','10.80.0.2','Apply 1 Change',false]
+  ]) {
+    await page.locator('#bulk-start').fill(start);
+    await page.locator('#bulk-end').fill(end);
+    await page.locator('#bulk-status').selectOption('Reserved');
+    await page.locator('form[data-form-action="bulk-ip"]').evaluate(form => form.requestSubmit());
+    const apply=page.locator('[data-action="apply-bulk-ip-assignment"]');
+    await apply.waitFor();
+    assert.equal(await apply.innerText(),caption);
+    assert.equal(await apply.isDisabled(),disabled);
+    assert.deepEqual((await state(page)).ipAllocations, before.ipAllocations);
+    await page.getByRole('button',{name:'Back To Editing',exact:true}).click();
+  }
   await page.locator('#bulk-start').fill('10.80.0.2');
   await page.locator('#bulk-end').fill('10.80.0.3');
   await page.locator('#bulk-status').selectOption('Reserved');
   await page.locator('form[data-form-action="bulk-ip"]').evaluate(form => form.requestSubmit());
   await page.locator('[data-action="apply-bulk-ip-assignment"]').waitFor();
+  assert.equal(await page.locator('[data-action="apply-bulk-ip-assignment"]').innerText(),'Apply 2 Changes');
   assert.deepEqual((await state(page)).ipAllocations, before.ipAllocations);
   await page.locator('[data-action="apply-bulk-ip-assignment"]').click();
   await persisted(page, inventory => inventory.ipAllocations['10.80.0.3']?.status === 'Reserved', 'Reviewed reservation');
