@@ -284,7 +284,7 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 *General keeps identity, location and status together. Hosting and mounting controls appear where they apply.*
 
-![Edit Device Hardware tab for fictional Hypervisor-01, showing Manufacturer, Model and Serial Number above the related specifications and storage.](screenshots/device-editor/hardware-after.png)
+![Edit Device Hardware tab for Hypervisor-01, with Manufacturer, Model and Serial Number above the Memory fields and optional Boot Storage.](screenshots/device-hardware-boot-storage-desktop-light.png)
 
 *Hardware puts routine specifications and storage before the optional Equipment Lifecycle dates.*
 
@@ -519,13 +519,13 @@ Existing general Server and Workstation storage appears in Additional Storage; e
 
 Each pool, VDEV and ordinary storage block has its own controls. Follow the headings to identify the block before selecting **Remove Pool**, **Remove VDEV** or **Remove Storage**. Use **New Storage Configuration** below the existing blocks to begin another configuration. The layout does not change the advanced fields, boot-pool link or recorded capacities. Laptop advanced storage remains boot-only.
 
-![Additional Storage showing the Pool Name field for Fictional Data Pool and the separate Remove Pool button below it.](../../../development-handovers/evidence/device-editor-storage-software/after-storage-actions-light-1440.png)
+![Additional Storage showing Workshop Data Pool, a separate Remove Pool button and the first VDEV.](screenshots/device-hardware-additional-zfs-pool-desktop-light.png)
 
 *The top of a ZFS pool in Additional Storage. Remove Pool applies to this pool; the rest of its VDEV controls are further down.*
 
 Review the fields and select **Save Device**, then reopen Device Details to check the recorded values. Cancel or discard unsaved changes to leave the original record unchanged. If a storage save is rejected, review the recorded layout, drive count and linked pool instead of guessing missing values. Use the existing complete stopped-volume backup and matching image procedure before an upgrade or rollback.
 
-![Device Hardware form showing Use An Existing ZFS Pool in the Boot Storage configuration choices](../v2.3.0/screenshots/devices-boot-storage.png)
+![Boot Storage with Use An Existing ZFS Pool selected and Workshop Data Pool chosen.](screenshots/device-hardware-existing-zfs-boot-pool-desktop-light.png)
 
 *On a physical Server or Workstation PC, choose an existing pool to record the boot source without entering that pool’s drives twice.*
 
