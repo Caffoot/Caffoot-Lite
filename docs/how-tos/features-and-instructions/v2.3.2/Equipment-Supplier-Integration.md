@@ -17,7 +17,7 @@ Devices Read lets a colleague see the recorded Supplier name on Device Details w
 2. In the opening **Device Identity** card, find **Supplier (Optional)**. Enter part of a company name. Select an available result with the pointer, or use the arrow keys and press **Enter** to confirm the highlighted company.
 3. If the company is unlisted, type its name and leave the field without selecting a result. Caffoot Lite saves that text with the Device. A typed name that exactly matches a company is also text until you explicitly select the result.
 4. Complete the other Device fields as normal. Select **Save Device** to save. Open Device Details to check the recorded name. If you have Suppliers Read and the Device has a confirmed company association, **View Supplier** opens that company.
-5. Choose **Cancel** when adding a Device or **Back to Details** when editing. You can also use the close button or press **Escape**. If the choice list is open, the first Escape closes the list. When asked about unsaved changes, select **Keep Editing** to return to the form or **Discard Changes** to drop the draft.
+5. Choose **Cancel** when adding a Device or **Back To Details** when editing. You can also use the close button or press **Escape**. If the choice list is open, the first Escape closes the list. When asked about unsaved changes, select **Keep Editing** to return to the form or **Discard Changes** to drop the draft.
 
 **Example.** Create Meeting Room Laptop, set its Manufacturer to Dell and select Northlight Technology Ltd as Supplier. If you duplicate the laptop to record another unit, check the blank Supplier field and record its own purchase information if known.
 

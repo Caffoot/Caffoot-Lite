@@ -33,7 +33,7 @@ For the changes in this version, see the [v2.3.2 release notes](docs/historical/
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
 - **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Review collisions and dependent equipment; print or save a rack view as PDF.
 
-![v2.2 Device Inventory in the desktop light theme, with search, network/type/status/location filters and fictional physical and virtual equipment.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7a/devices-inventory.png)
+![Device Inventory in Light Mode with personal views, search, filters and fictional physical and virtual equipment.](docs/how-tos/features-and-instructions/v2.3.2/screenshots/device-inventory-desktop-light.png)
 
 *Device Inventory shows recorded equipment, including Devices without an IP address. These records describe your estate; they are not a live discovery scan.*
 

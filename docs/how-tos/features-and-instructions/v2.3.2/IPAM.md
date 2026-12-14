@@ -95,7 +95,7 @@ Consider this fictional documentation example; substitute your approved real net
 6. Select **Save Subnet**. In **Organise Networks**, find Lab Network under **Ungrouped Networks** in Network Groups or **Unassigned Networks** in IP Address Blocks. Use **Browse IP Addresses** to inspect its saved details. **Cancel** abandons the draft; if prompted, **Keep Editing** returns to it and **Discard Changes** leaves saved inventory unchanged.
 7. If validation fails, correct the field beside the message. Focus moves to the first reported field; entered values remain. A permission, conflict or save failure appears in the form without a duplicate toast. After a connection failure, check saved inventory before retrying rather than creating another network.
 
-![Add Subnet for Workshop LAN, with name, CIDR, LAN purpose, Gateway Configured and Gateway IP, followed by collapsed Optional Details.](screenshots/ipam-organisation/add-subnet.png)
+![Add Subnet for Lab Network with the fictional CIDR and gateway, LAN purpose, and Optional Details collapsed.](screenshots/ipam-add-subnet-desktop-light.png)
 
 *Enter the network basics first. Optional details stay together below them; this draft has not been saved.*
 

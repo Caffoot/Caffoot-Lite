@@ -24,19 +24,19 @@ A device can describe a physical server, switch, workstation, printer or another
 
 For example, filter by location and device type to find the switch in a fictional Training Room. If it does not appear, clear filters and check access before creating another record. The inventory is based on recorded information, not a live network discovery scan.
 
-![Device Inventory with More Filters collapsed and removable buttons for Assigned and Not In Rack.](screenshots/device-inventory/filters-after.png)
+![Device Inventory with More Filters collapsed and removable buttons for Assigned and Not In Rack.](screenshots/device-inventory-collapsed-filters-desktop-light.png)
 
 *Both selections still apply while More Filters is collapsed. Select either button to remove that filter alone.*
 
 The Devices section also provides **Device Types**, **Locations**, **Manufacturers**, **Models**, **Software** and **Server Services** tabs. Use these to [maintain the catalogue](#maintain-hardware-software-and-service-catalogues). To record what is on a particular server, use [Software & Firmware in its Device editor](#server-software-and-firmware).
 
-![Device Inventory listing eight training devices with type, location, primary IP, status and hardware columns.](../v2.2/screenshots/batch-7a/devices-inventory.png)
+![Device Inventory showing Inventory View, search, filters and recorded equipment.](screenshots/device-inventory-desktop-light.png)
 
 *Recorded fictional Device Inventory; these are saved records, not discovery results.*
 
-![Device Inventory with Switch and Training Equipment Room filters selected and one matching switch.](../v2.2/screenshots/batch-7a/devices-combined-filters.png)
+![Device Inventory with Switch and Server Room selected and one matching switch.](screenshots/device-inventory-combined-filters-desktop-light.png)
 
-*Device Type and Location filters narrow the inventory to training-switch-01.*
+*Device Type and Location filters narrow the inventory to Core-Switch-01.*
 
 ## Review Documentation Gaps
 
@@ -63,7 +63,7 @@ Use a saved view to reopen a useful current filter without entering it again. A 
 
 1. Open **IT → Devices → Device Inventory**. **Inventory View** starts with **All Devices**, followed by your own named views. Your last explicit selection is restored on ordinary entry, including a new sign-in or another computer/browser, after current data and permissions are checked.
 2. Set the ordinary search, filters and sorting. Existing Dashboard choices can also supply Operating System, Software / Service, Hardware or Data Quality filters, including **Needs Attention**. Existing filters still combine in the same way.
-3. Choose **Save View**, enter **View Name**, then choose **Save View** in the Compact form. Names are trimmed, 1–100 characters, without control characters, and unique within your account ignoring case. **All Devices** is reserved in every letter case. You can keep up to 25 personal views. Saving a new view selects it; the full selected name is readable below the selector.
+3. Choose **Save View**, enter **View Name**, then choose **Save View** in the form. Names are trimmed, 1–100 characters, without control characters, and unique within your account ignoring case. **All Devices** is reserved in every letter case. You can keep up to 25 personal views. Saving a new view selects it; the full selected name is readable below the selector.
 4. When a saved view is selected, manual filter, search or sort changes show **Modified**. Choose **Update View** to replace that view's saved filters, or **Save As New View** to enter a different name and keep the original unchanged. Ordinary edits never save themselves.
 5. Select another named view to load its saved filter and sort choices and remember that explicit selection. **All Devices** clears the filters and remembers All Devices. **Clear All** does the same while preserving its existing sort behaviour. A fresh session with All Devices selected starts at **Name A–Z**.
 6. Open **Manage Views** to **Rename** or **Delete** one of your views. Deletion asks for confirmation and never deletes Devices. Deleting the selected view selects All Devices and clears its active filters. Deleting another view changes neither the active filters nor selection. **Done** closes the personal list.
@@ -192,7 +192,7 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 2. Enter a unique **Device Name**, such as *lab-switch-01*. On **General**, select the physical deployment and supported device type under **Device Identity**. The new record starts **Active**; an existing record offers **Device Status** (Active, Maintenance or Retired).
 3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number (Optional)** if known. **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
 4. Complete any relevant **Additional details for this device type**, such as hardware properties, installed software or supported service flags. These vary by device type.
-5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the device is located. Then **Device Mounting** under **Mounting & Rack Configuration**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Use a free position for the entire height.
+5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Device Mounting** under **Mounting & Rack Configuration**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Use a free position for the entire height.
 6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **Primary IP Address (Optional)**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
 7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft.
 8. Reopen the saved record and check the name, hardware, network details and location. In IPAM and Racks, verify the related records where applicable.
@@ -227,7 +227,7 @@ For the basic-IP example, record a fictional offline printer without an address,
 Use **Networking → Network Identity** to record more than one IP address on a Device. You do not need to name a network interface.
 
 1. Select **Add IP Address**. Any address you have already entered stays in the form.
-2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. With IPAM disabled, basic addresses are recorded without creating allocations.
+2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. Use **General → Network Interfaces** only if you want to describe named adapters; adding an ordinary address does not create one. With IPAM disabled, basic addresses are recorded without creating allocations.
 3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
 ![Networking tab showing two managed IPv4 addresses on the same subnet, with the first address selected as Primary IP and no interface name required.](screenshots/device-multiple-ip-addresses.png)
@@ -295,7 +295,7 @@ Available tabs and fields depend on type, recorded information, enabled features
 1. Open the device details and choose **Edit Device**, if you have permission.
 2. Caffoot first requests a temporary exclusive edit reservation on that device. The editing form opens only if the reservation is granted.
 3. Change only the permitted fields and select **Save Device**. The server checks permissions, current revision, references and validations before storing the change.
-4. Choose **Back to Details** to leave the editor. If prompted, choose **Discard Changes** to abandon unsaved edits and release the reservation, or **Keep Editing** to continue.
+4. Choose **Back To Details** to leave the editor. If prompted, choose **Discard Changes** to abandon unsaved edits and release the reservation, or **Keep Editing** to continue.
 
 When a field prevents saving, the editor opens its tab and places feedback beside the field or related controls. Correct the highlighted entry and save again. The rest of your draft stays in the form. A changed record or expired editing reservation is reported for the whole form.
 
@@ -305,7 +305,7 @@ If another user already has the reservation, the read-only screen remains availa
 
 A recorded assignment or stock unit protects the Device's type and physical/virtual identity even when related features are hidden. If the server refuses a change to that identity, keep the original identity and edit only permitted fields. Do not create another Device to conceal its history.
 
-![Edit Device General tab for fictional Hypervisor-01, showing its identity, hosting controls, Location, Active status and the start of Mounting & Rack Configuration.](screenshots/device-editor/general-after.png)
+![Edit Device General tab for fictional Hypervisor-01, showing its identity, This Physical Server Hosts Virtual Machines, Hypervisor Software/OS, Location, Active status and the start of Mounting & Rack Configuration.](screenshots/physical-server-general-desktop-light.png)
 
 *General keeps identity, location and status together. Hosting and mounting controls appear where they apply.*
 
@@ -378,11 +378,11 @@ Open the VM's details, choose **Edit Device** and use **General**:
 
 - **Device Status** records the actual power state. **Powered Off** leaves the VM configured on its host and keeps its allocated virtual hardware. It does not retire or detach the VM. Physical Devices still use **Active**, **Maintenance** and **Retired**.
 - To record a migration, select another eligible **Physical Hypervisor Host**. The current host is not a destination; **Keep current host** leaves the relationship unchanged. If there is no eligible alternative, the destination selector is not offered for an existing VM. Migration retains previous host history and uses the destination's recorded platform when available, retaining the previous platform in history if it changes.
-- Select **Save Device** and reopen the records to check the result. To abandon unsaved changes, choose **Back to Details** and, if prompted, **Discard Changes**. **Keep Editing** returns to the unsaved form.
+- Select **Save Device** and reopen the records to check the result. To abandon unsaved changes, choose **Back To Details** and, if prompted, **Discard Changes**. **Keep Editing** returns to the unsaved form.
 
 Existing historical statuses and missing or unassigned hosts are not rewritten automatically. For example, **Active (historical VM status)** is not evidence that the VM is powered on. Leave the historical choice in place for unrelated edits. An eligible physical host is required when you explicitly update the power status; select one if the previous host is missing or no longer eligible.
 
-Use the **Status** filter in Device Inventory to find **Powered On**, **Powered Off** or a recorded historical status. When VMs are present, the Dashboard Devices summary separates recorded powered-on VMs from active physical Devices. It is not a live health or power check.
+Use the **Device Status** filter in Device Inventory to find **Powered On**, **Powered Off** or a recorded historical status. When VMs are present, the Dashboard Devices summary separates recorded powered-on VMs from active physical Devices. It is not a live health or power check.
 
 ## Remove Hosting, Retire Or Delete A Host
 

@@ -29,9 +29,7 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 *Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport.*
 
-![Device Inventory with the same sidebar scrolled to the bottom and Settings & Data and Collapse Menu visible.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/sidebar-device-inventory-light.png)
-
-*The same navigation works from Device Inventory.*
+The same navigation works from [Device Inventory](Devices.md#find-equipment-and-understand-your-inventory).
 
 ## Help & Guides And About
 
@@ -206,3 +204,5 @@ The current **Add Contact Note** and **Receipt History** illustrations use isola
 The current **Reset Password** illustration shows the running application at [`5237dff`](https://github.com/Caffoot/Caffoot-Lite/commit/5237dff62c21ff42008021944b670fdd5ec8ca9d) with a fictional Staff Member, loaded Inter and a 1440 × 950 Light Mode Chromium viewport. Both password fields are empty; no reset or email was sent. The [earlier screenshot](../v2.2/screenshots/batch-7b/account-reset-password.png) remains with the historical guide.
 
 The current **DHCP And DNS Servers** illustration uses [application revision `fef3537`](https://github.com/Caffoot/Caffoot-Lite/commit/fef35377b20a37a87e7b65794fb7ae4364896383). It shows fictional external servers at 1440 × 950 in Light Mode Chromium with Inter loaded on an isolated local instance. The [previous compact-layout capture](https://github.com/Caffoot/Caffoot-Lite/blob/bd44d83a807021f3a1b1326900fdb7e3da5c0928/docs/how-tos/features-and-instructions/v2.3.2/screenshots/subnet-dhcp-and-dns-servers-desktop-light.png) is retained in Git history.
+
+The current Device Inventory, combined filters, collapsed filters, physical server General, Add Subnet and front-right PDU Device illustrations were captured on 14 December 2026 from [application revision `4f599c4`](https://github.com/Caffoot/Caffoot-Lite/commit/4f599c4959a602da4ea935a5d412a9e783902ebf) in Chromium 151.0.7922.34 at 1440 × 950, Light Mode, with Inter and fictional records on isolated HTTPS. The Add Subnet example is unsaved; the PDU Device is a fictional recorded placement, not a Vertical Accessory. Earlier images and their original reference points remain in the [preceding guide snapshot](https://github.com/Caffoot/Caffoot-Lite/tree/fb49038937ad7637f2b4e994b3efc63fb9bc283a/docs/how-tos/features-and-instructions/v2.3.2). These captures explain current controls; they are not additional release acceptance.

@@ -131,7 +131,7 @@ An offline printer awaiting network configuration is a useful example. All names
 3. Open **Networking** and leave **Primary IP Address (Optional)** empty. No subnet is needed for an address-free Device.
 4. Select **Save Device** and reopen the Device to check its details. Saving an empty address creates no IPAM allocation.
 
-Leave the form without saving to discard your edits, confirming any unsaved-change prompt. Existing-Device editing uses **Back to Details**; the Add Device form provides **Cancel**. A validation rejection means you should correct the stated fields and save again, rather than assume part of the Device was recorded.
+Leave the form without saving to discard your edits, confirming any unsaved-change prompt. Existing-Device editing uses **Back To Details**; the Add Device form provides **Cancel**. A validation rejection means you should correct the stated fields and save again, rather than assume part of the Device was recorded.
 
 ### Enter A Basic IPv4 Address
 

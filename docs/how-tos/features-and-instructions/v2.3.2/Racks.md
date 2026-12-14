@@ -183,9 +183,9 @@ Use the Device mounting form when the physical PDU already has a Device record. 
 
 From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
 
-![Fictional rack elevation with a vertical PDU Device on the right side rail, next to the central rack positions and capacity panel.](../v2.3.1/screenshots/4d5a5f7-viewport/573-vertical-pdu-light-1440.png)
+![Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and capacity panel.](screenshots/rack-front-right-vertical-pdu-device-desktop-light.png)
 
-*The same fictional PDU occupies the front-right rail from U2 to U9 in both the elevation and Device Location review captures. It does not use numbered central U.*
+*Training Rack PDU occupies the front-right rail from U2 to U9. It does not use numbered central U.*
 
 ## Record A Device On A Rack Shelf
 

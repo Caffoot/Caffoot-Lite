@@ -167,9 +167,9 @@ The local-host-only [`recover_admin.py`](../../backend/recover_admin.py) is a
 separate recovery command. It has no HTTP endpoint and requires the exact sole
 active administrator identity and the matching schema build. Its transaction
 retains identity/data, replaces credentials, revokes sessions/reservations/email
-proofs and requires fresh authenticator enrolment. Follow the existing
-[recovery instructions](../development-guide/Account-Recovery.md); this source
-description is not a verified recovery rehearsal.
+proofs and requires fresh authenticator enrolment. Follow [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+for v2.3.2, or the guide for the installed release. The [original v2.1 recovery instructions](../development-guide/Account-Recovery.md)
+are retained for historical reference. This source description is not a verified recovery rehearsal.
 
 ## Administrator Audit History
 
