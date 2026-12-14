@@ -78,7 +78,15 @@ async function checkDhcpOnlyConversion(page,layout) {
   await saveDevice(page, s => s.devices.some(d => d.name === name && d.dhcpAssigned === true), 'Simple DHCP Device');
   const before = await state(page);
   const device = before.devices.find(d => d.name === name);
-  const missingCount = before.devices.filter(d => !d.primaryIp && d.dhcpAssigned !== true).length;
+  // The retired server is deliberately excluded by #291, as is the DHCP workstation.
+  const retired = before.devices.find(d => d.name === 'Legacy-Test-01');
+  assert.equal(retired.status, 'Retired');
+  assert.ok(!retired.primaryIp);
+  assert.deepEqual(before.deviceDocumentationReasons[retired.id], []);
+  assert.ok(!before.deviceDocumentationReasons[device.id].includes('ip'));
+  const missingIds = snapshot => Object.keys(snapshot.deviceDocumentationReasons)
+    .filter(id => snapshot.deviceDocumentationReasons[id].includes('ip')).sort();
+  assert.deepEqual(missingIds(before), []);
 
   await page.evaluate(id => openDeviceModal(id), device.id);
   const editor = page.locator('#device-interface-editor');
@@ -93,10 +101,14 @@ async function checkDhcpOnlyConversion(page,layout) {
   assert.equal(lan.dhcpAssigned, true);
   assert.deepEqual(lan.addresses, []);
   assert.deepEqual(after.ipAllocations, before.ipAllocations);
+  assert.ok(!after.deviceDocumentationReasons[device.id].includes('ip'));
+  assert.deepEqual(after.deviceDocumentationReasons[retired.id], []);
+  assert.deepEqual(missingIds(after), missingIds(before));
 
   await page.evaluate(() => {activeDeviceDetailsTab='inventory'; switchTab('devices');});
   const inventory = page.locator('[data-device-panel="inventory"]');
   const deviceRow = value => inventory.locator('tr').filter({has: page.getByRole('button', {name:value,exact:true})});
+  await page.locator('#inventory-view-selector').waitFor();
   await deviceRow(name).waitFor();
   assert.equal(await deviceRow(name).locator('.device-ip').textContent(), 'DHCP Assigned');
   assert.equal(await deviceRow('Core-Switch-01').locator('.device-ip').textContent(), '10.0.10.2');
@@ -110,9 +122,12 @@ async function checkDhcpOnlyConversion(page,layout) {
   await page.evaluate(() => {activeDeviceDetailsTab='overview'; deviceIntelligenceTab='overview'; switchTab('devices');});
   await page.getByRole('tab', {name:'Data Quality',exact:true}).click();
   const missing = page.locator('[data-action="device-intelligence-drilldown"][data-kind="missing"][data-value="ip"]');
-  assert.equal(await missing.locator('.quality-number').innerText(), String(missingCount));
+  assert.equal(await missing.locator('.quality-number').innerText(), '0');
   await missing.click();
+  await page.locator('#inventory-view-selector').waitFor();
   assert.equal(await deviceRow(name).count(), 0);
+  assert.equal(await deviceRow(retired.name).count(), 0);
+  assert.deepEqual(await inventory.locator('button.device-name').allTextContents(), []);
 
   const download = page.waitForEvent('download');
   await page.evaluate(() => downloadInventoryReportCsv('devices'));
