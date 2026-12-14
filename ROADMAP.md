@@ -2,8 +2,6 @@
 
 <a id="caffoot-lite--public-roadmap"></a>
 
-> **Review draft.** Proposed presentation only. No change to release scope, milestones, issue assignments or approval gates.
-
 Caffoot Lite aims to be the best free, open-source, self-hosted IT management platform for small businesses with up to 50 employees and home lab enthusiasts. It connects infrastructure, equipment, stock, suppliers and IT support without requiring a hosted service. **Powerful when needed, simple by default. Simplicity in everything. Your infrastructure. Your users. Your data.** Apply the [product direction](CONTRIBUTING.md#who-is-caffoot-lite-for) to future proposals. Optional integrations must not become prerequisites for everyday IT work.
 
 [Available Now](#available-now) · [In Development](#in-development) · [Coming Next](#coming-next) · [Future Ideas](#future-ideas) · [Release History](#release-history)
@@ -32,7 +30,7 @@ The approved [website and documentation improvement package (#584)](https://gith
 - [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289) (multiple-device duplication)
 - [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) (Personal Saved Inventory Views)
 
-**Earlier planning decisions:** Steve required the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242) as the first substantive application activity, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval. The review and proposed changes were to go to Steve before new features were designed or implemented. First-Run Onboarding and internal General IT Requests were included in the release plan but were outside the original A–D implementation approval; separately approved #576 work followed its own sequence. The original networking and inventory entries recorded product direction, not implementation specifications. The interface and addressing model was to be established before finalising related DHCP/DNS references or the portable data format. See the [corrective implementation checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690648141) and [Alan’s verification record](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690896218) for current progress. These milestones and checkpoints do not replace final approval or release safeguards.
+**Earlier planning decisions:** Steve required the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242) as the first substantive application activity, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval. The review and proposed changes were to go to Steve before new features were designed or implemented. First-Run Onboarding and internal General IT Requests were included in the release plan but were outside the original A–D implementation approval; separately approved #576 work followed its own sequence. The original networking and inventory entries recorded product direction, not implementation specifications. The interface and addressing model was to be established before finalising related DHCP/DNS references or the portable data format. See the [corrective implementation checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690648141) and [Alan’s verification record](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690896218) for earlier evidence. The [latest affected checks and remaining gates](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7693918431) are recorded in draft PR #581. These milestones and checkpoints do not replace final approval or release safeguards.
 
 <a id="what-comes-next"></a>
 
@@ -234,4 +232,4 @@ Please [report security vulnerabilities privately](SECURITY.md), not in public i
 
 ---
 
-*Updated: 11 December 2026.*
+*Updated: 14 December 2026.*
