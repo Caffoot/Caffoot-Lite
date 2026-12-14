@@ -2633,12 +2633,12 @@ function hierarchyValidateTypes(subnets) {
                         const percent=height?Math.round(occupied.size/height*100):0;
                         const name=escapeHtml(r.name||'Unnamed Rack'),location=escapeHtml(r.location||'Not Recorded'),type=escapeHtml(r.type||'Not Recorded');
                         const search=escapeHtml((r.name||'')+' '+(r.location||''));
-                        return renderInterfaceTemplate("racks/rack-cards-2",[search,escapeHtml(r.id),name,location,height,type,percent,percent,occupied.size,rackDevices.length,rackAccessories.length])
+                        return renderInterfaceTemplate("racks/rack-cards-2",[search,escapeHtml(r.id),name,location,height,type,percent,percent,occupied.size,formatInventoryCount(rackDevices.length,'device'),formatInventoryCount(rackAccessories.length,'accessory','accessories')])
                     }).join('');
                     body=renderInterfaceTemplate("racks/inventory-panel",[rackCards||'<p class="rack-note">No racks recorded yet. Add a rack to get started.</p>']);
                 }
             } else {
-                body=renderInterfaceTemplate("racks/accessories-panel",[racks.map(r=>{const items=linkedAccessories.filter(a=>a.rackId===r.id);return renderInterfaceTemplate("racks/accessory-directory-entry",[escapeHtml(r.id),escapeHtml(r.name),items.length,items.filter(a=>rackAccessoryTypeDefinitions[a.type]?.vertical).length,escapeHtml(r.location||'Not Recorded'),escapeHtml(String(r.heightU))]);}).join('')||'<p class="rack-note">No racks recorded yet.</p>']);
+                body=renderInterfaceTemplate("racks/accessories-panel",[racks.map(r=>{const items=linkedAccessories.filter(a=>a.rackId===r.id);return renderInterfaceTemplate("racks/accessory-directory-entry",[escapeHtml(r.id),escapeHtml(r.name),formatInventoryCount(items.length,'accessory','accessories'),formatInventoryCount(items.filter(a=>rackAccessoryTypeDefinitions[a.type]?.vertical).length,'vertical 0U accessory','vertical 0U accessories'),escapeHtml(r.location||'Not Recorded'),escapeHtml(String(r.heightU))]);}).join('')||'<p class="rack-note">No racks recorded yet.</p>']);
             }
             return renderInterfaceTemplate("racks/workspace-body",[body]);
         }
