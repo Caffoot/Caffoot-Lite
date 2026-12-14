@@ -170,7 +170,7 @@ async function checkIpam(session) {
     assert.equal(await apply.innerText(),caption);
     assert.equal(await apply.isDisabled(),disabled);
     assert.deepEqual((await state(page)).ipAllocations, before.ipAllocations);
-    await page.getByRole('button',{name:'Back To Editing',exact:true}).click();
+    await page.locator('.ipam-modal-actions').getByRole('button',{name:'Back To Editing',exact:true}).click();
   }
   await page.locator('#bulk-start').fill('10.80.0.2');
   await page.locator('#bulk-end').fill('10.80.0.3');
