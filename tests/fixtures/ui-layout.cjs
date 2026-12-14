@@ -363,6 +363,27 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
         if (r[key] < value) fail(name+' '+key,r[key],'>= '+value);
       if (rule.columns && css.gridTemplateColumns.split(' ').length !== rule.columns)
         fail(name,css.gridTemplateColumns,rule.columns+' columns');
+      if (rule.siblings) {
+        const spec=rule.siblings,children=[...node.querySelectorAll(spec.selector)].filter(visible);
+        if(spec.count!=null&&children.length!==spec.count)fail(name,children.length,'sibling count '+spec.count);
+        for(let index=1;index<children.length;index++){
+          const previous=rect(children[index-1]),current=rect(children[index]);
+          const sameRow=Math.abs(current.top-previous.top)<=.5;
+          const gap=sameRow?current.left-previous.right:current.top-previous.bottom;
+          const minimum=sameRow?spec.column:spec.row;
+          if(gap<minimum-.5)fail(name,{gap,sameRow},'sibling gap >= '+minimum);
+          if(!sameRow&&Math.abs(current.left-rect(children[0]).left)>.5)fail(name,current.left,'wrapped sibling aligned to first column');
+        }
+      }
+      if (rule.fieldGap!=null) {
+        const label=node.querySelector(':scope > span,:scope > label');
+        const control=[...node.querySelectorAll('input,select,textarea,.caffoot-search-trigger')].find(visible);
+        if(!label||!control)fail(name,null,'visible label and control');
+        else{
+          const l=rect(label),c=rect(control),gap=c.top-l.bottom;
+          if(Math.abs(gap-rule.fieldGap)>.5||Math.abs(c.left-l.left)>.5)fail(name,{gap,labelLeft:l.left,controlLeft:c.left},'aligned label with gap '+rule.fieldGap);
+        }
+      }
       if (rule.next) {
         const next = node.parentElement.querySelector(rule.next);
         const gap = next && visible(next) ? rect(next).top-r.bottom : null;

@@ -24,6 +24,20 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     assert.equal(coverage(['sample'],new Set()).length,6);
     await page.locator('form').evaluate(node => node.remove());
     assert.match(JSON.stringify(await read()),/visible fixture/);
+    // A declared CSS gap is insufficient when margins or transforms close the real space.
+    await page.setContent('<style>body{margin:0}.actions{display:flex;gap:10px}button{height:40px}</style><form><div class="actions"><button>Add</button><button>Remove</button></div></form>');
+    const spacing={id:'network-spacing',role:'Devices editor',root:'form',required:'.actions',width:390,theme:'light',rules:{'.actions':{siblings:{selector:':scope > button',count:2,column:10,row:12}}}};
+    const readSpacing=async()=> (await page.evaluate(inspect,spacing)).failures;
+    assert.deepEqual(await readSpacing(),[]);
+    await page.locator('.actions button').nth(1).evaluate(node=>node.style.transform='translateX(-10px)');
+    assert.ok((await readSpacing()).some(f=>f.expected==='sibling gap >= 10'));
+    await page.locator('.actions button').nth(1).evaluate(node=>{node.style.transform='';node.parentElement.after(node);});
+    assert.ok((await readSpacing()).some(f=>f.expected==='sibling count 2'));
+    await page.setContent('<style>body{margin:0}.field{display:flex;flex-direction:column;gap:6px;width:200px}</style><form><label class="field"><span>Interface Name</span><input></label></form>');
+    const fieldSpacing={id:'network-field-spacing',role:'Devices editor',root:'form',required:'.field',width:390,theme:'light',rules:{'.field':{fieldGap:6}}};
+    assert.deepEqual((await page.evaluate(inspect,fieldSpacing)).failures,[]);
+    await page.locator('input').evaluate(node=>node.style.transform='translateX(3px)');
+    assert.ok((await page.evaluate(inspect,fieldSpacing)).failures.some(f=>f.expected==='aligned label with gap 6'));
     // Model the actual searchable select structure and visually hidden native
     // source used by enhanceLongSelects. The visible control must still measure
     // 42px, and neither a missing nor a duplicate representation is acceptable.
