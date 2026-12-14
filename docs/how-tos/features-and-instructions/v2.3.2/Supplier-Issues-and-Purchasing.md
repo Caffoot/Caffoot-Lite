@@ -83,11 +83,11 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 3. Choose **Save Issue Changes**. The Issue keeps the same record and complete history.
 4. Open **Contacts**, select the new contact and look under **Associated Supplier Issues**. Choose **View Supplier Issue** to confirm it opens the same record. The outgoing contact no longer lists that Issue after removal. That person's ordinary notes remain under **Contact Notes**.
 
-![Supplier Issue Details showing In Progress, Jo Patel and a dated update.](../v2.2/screenshots/batch-7c/supplier-issue-update.png)
+![Supplier Issue Details with Jo Patel, the dated update and an unobstructed Save Issue Changes button.](screenshots/supplier-issue-dated-update-and-actions-desktop-light.png)
 
 *Saved In Progress Issue with a dated update. The status belongs to Supplier work; it is separate from employee tickets and stock.*
 
-![Supplier Issue Details with Kim Cooper selected and the corrected dated update attribution.](../v2.2/screenshots/batch-7c/supplier-issue-handover.png)
+![Supplier Issue Details with Kim Cooper selected, the correction attribution and an unobstructed Save Issue Changes button.](screenshots/supplier-issue-contact-handover-and-actions-desktop-light.png)
 
 *Kim is now the linked contact. The corrected update retains its original author/date and a correction attribution; earlier contact notes are not transferred.*
 

@@ -84,7 +84,7 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 *Confirm Issue Equipment retains the exact equipment, quantity and recipient. Back To Edit returns to the draft; Cancel records no issue.*
 
-![Issue Equipment with the individual mouse serial/asset identity and Sarah as proposed recipient.](../v2.2/screenshots/batch-7d/individual-issue-selection.png)
+![Issue Equipment with one serialised mouse selected for Morgan Reed and unobstructed Cancel and Issue Equipment actions.](screenshots/issue-individually-tracked-mouse-desktop-light.png)
 
 *An individually tracked mouse is selected by its own identity. This draft is cancelled, so it does not add another issue to the connected journey.*
 
@@ -243,9 +243,11 @@ With independent access, Staff/Department equipment shows actual outstanding Ass
 
 All issue/return/preparation/write-off quantities are whole units: positive for an actual movement, zero allowed for optional Ready/damaged dispositions, and no more than the relevant current balance. Ready plus damaged cannot exceed returned. Notes and mandatory reasons allow up to 2,000 characters. Blank mandatory reasons, insufficient checks, excessive quantities, duplicate units, stale versions, ended sessions and revoked permissions reject the operation. For partial returns, check the outstanding remainder before closing the form. Returning or writing off a Device leaves its accessory issues outstanding until resolved separately.
 
-![Movement History with original receipt twenty, effective ten and appended reasoned correction records.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
+![Stock Movement History shows a receipt originally recorded as 20, its effective quantity 10 and a separate attributed correction.](screenshots/stock-movement-original-and-correction-history-desktop-light.png)
 
-*The original twenty-unit receipt and both attributed corrections remain. Its effective quantity is ten; prior issue/return facts and physical Device identities are preserved.*
+*The original receipt remains 20 and its effective quantity is 10. The separate correction retains its actor, reason and original entry reference.*
+
+[Full historical capture: attributed correction and original movement history.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
 
 ## Troubleshooting And Recovery
 
