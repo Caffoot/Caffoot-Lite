@@ -398,6 +398,12 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
  flex:none;accent-color:#e88130;
 }
 
+/* Separate the physical Hardware grid from the following storage section. */
+#modal-content .device-editor-dialog #device-form-panel-hardware .device-review-form-grid + #device-storage-controls{margin-top:16px}
+@media(max-width:700px){
+ #modal-content .device-editor-dialog #device-form-panel-hardware .device-review-form-grid + #device-storage-controls{margin-top:12px}
+}
+
 /* Shared Device storage actions use one form-grid gap without stacked margins. */
 #modal-content .device-editor-dialog #device-storage-controls :is(.device-storage-pool-action,.device-storage-vdev-action,.device-storage-add-vdev){
  display:flex;align-items:center;margin:16px 0 0;

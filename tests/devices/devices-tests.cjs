@@ -383,6 +383,42 @@ async function checkServerQuickAddContrast({page}) {
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
 }
 
+// Check the outer Hardware-to-storage boundary, independently of internal storage gaps.
+async function checkStorageBoundary(page, storage, state) {
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width<=700?844:950});
+      const result=await storage.evaluate(root=>{
+        const preceding=root.previousElementSibling;
+        const dialog=root.closest('.device-editor-dialog');
+        const body=dialog.querySelector('.device-review-body');
+        const footer=dialog.querySelector('.device-review-footer');
+        const rect=root.getBoundingClientRect(), f=footer.getBoundingClientRect();
+        return {
+          grid:preceding?.matches('.device-review-form-grid')===true,
+          gap:preceding?rect.top-preceding.getBoundingClientRect().bottom:null,
+          visible:rect.width>0&&rect.height>0,
+          overflow:body.scrollWidth-body.clientWidth,
+          documentOverflow:document.documentElement.scrollWidth-innerWidth,
+          footerVisible:f.top>=0&&f.bottom<=innerHeight+1,
+          actions:[...footer.querySelectorAll('button')].filter(button=>!button.hidden&&button.getClientRects().length).map(button=>{
+            const b=button.getBoundingClientRect();
+            return {height:b.height,fits:b.left>=0&&b.right<=innerWidth+1&&b.top>=f.top-1&&b.bottom<=f.bottom+1};
+          })
+        };
+      });
+      const diagnostic=JSON.stringify({state,theme,width,...result});
+      assert.ok(result.grid&&result.visible,diagnostic);
+      assert.ok(Math.abs(result.gap-(width<=700?12:16))<=0.5,diagnostic);
+      assert.ok(result.overflow<=1&&result.documentOverflow<=1&&result.footerVisible,diagnostic);
+      assert.ok(result.actions.length>=2&&result.actions.every(action=>action.fits&&(width>700||action.height>=44)),diagnostic);
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 // Measure the rendered separation, including nested fieldsets and their following controls.
 async function checkStorageActionGaps(page, storage) {
   for(const theme of ['light','dark']){
@@ -709,6 +745,19 @@ async function checkStorageControls({page}) {
   },true);
   const layout=layoutSuite({workstation:expanded,'duplicate-storage':expanded});
   const before = await state(page);
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-type').selectOption('Server - Physical');
+  await page.locator('#device-form-tab-hardware').click();
+  const serverStorage=page.locator('#device-storage-controls');
+  const boot=serverStorage.locator('[data-device-boot-enabled]');
+  assert.equal(await boot.isChecked(),false);
+  await checkStorageBoundary(page,serverStorage,'Physical Server — Boot Storage off');
+  await boot.check();
+  assert.ok(await boot.isChecked());
+  await checkStorageBoundary(page,serverStorage,'Physical Server — Boot Storage on');
+  await page.evaluate(()=>closeModal(true));
+  await page.locator('#modal-container').waitFor({state:'hidden'});
   await page.evaluate(() => {switchTab('devices'); duplicateDevice('visual-device-0');});
   await page.locator('#device-form-tab-hardware').click();
   const storage = page.locator('#device-storage-controls');
@@ -1181,11 +1230,13 @@ async function checkSimpleStorage({page}) {
     assert.ok(await storage.locator('#device-simple-storage').isVisible());
     assert.equal(await storage.locator('[data-device-boot-enabled]').count(),0);
     assert.equal(await storage.locator('[data-device-storage-field="new-method"]').count(),0);
+    await checkStorageBoundary(page,storage,type+' — simple storage');
     await storage.locator('#device-storage-simple-driveType').selectOption('NVMe SSD');
     await storage.locator('#device-storage-simple-capacity').fill('512');
     await storage.locator('#device-storage-simple-unit').selectOption('GB');
     await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
     assert.equal(await storage.locator('#device-simple-storage').count(),0);
+    await checkStorageBoundary(page,storage,type+' — advanced storage');
     const prefix=type==='Laptop'?'boot':'additional-0';
     assert.equal(await storage.locator('#device-storage-'+prefix+'-capacity').inputValue(),'512');
     assert.equal(await storage.locator('#device-storage-'+prefix+'-driveCount').inputValue(),'');
