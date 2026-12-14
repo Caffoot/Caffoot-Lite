@@ -60,7 +60,11 @@ if __name__ == '__main__':
     if action == 'seed-published':
         seed_published()
     elif action == 'seed-final':
-        seed_final_with_batch1(seed_final, connect)
+        seed_final_with_batch2(lambda: seed_final_with_batch1(seed_final, connect), connect, PASSWORD, SECRET)
+    elif action == 'batch2-facts':
+        with closing(sqlite3.connect('file:/data/caffoot.sqlite3?mode=ro', uri=True)) as db:
+            db.execute('BEGIN')
+            print(json.dumps(batch2_replay_facts(db)))
     elif action == 'upgrade-facts':
         print(json.dumps(upgrade_facts()))
     elif action == 'upgrade-locations':

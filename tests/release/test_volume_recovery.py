@@ -39,6 +39,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             (fixtures / 'upgrade_inventory.py').read_text(), historical,
             (fixtures / 'schema32_recovery.py').read_text().split("if __name__ == '__main__':")[0],
             (fixtures / 'schema36_recovery.py').read_text(),
+            (fixtures / 'schema37_recovery.py').read_text(),
             (fixtures / 'schema35_recovery.py').read_text(),
         ])
         self.evidence = Path(os.environ['CAFFOOT_FINAL_EVIDENCE']) if os.environ.get('CAFFOOT_FINAL_EVIDENCE') else None
@@ -138,6 +139,25 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             self.assertIn('192.0.2.10', ipam_inventory['ipAllocations'])
             full_inventory = get('/api/inventory/state')
             self.assertEqual(batch1_recovery_view(full_inventory, full_inventory['batch1']), data['batch1'])
+            facts = json.loads(self.helper(self.review, self.restored, 'batch2-facts'))
+            self.assertEqual(facts['rows'], data['batch2']['rows'])
+            for name, session in (('restore-owner', owner), ('editor', editor)):
+                expected = data['batch2']['accounts'][name]
+                document = get('/api/devices/views', session)
+                self.assertEqual(document, expected['document'])
+                selected, = [view for view in document['views'] if view['id'] == document['selectedViewId']]
+                self.assertEqual(selected['unavailable'], [])
+                filters = selected['filters']
+                matches = [device['id'] for device in full_inventory['devices'] if
+                    filters['search'].casefold() in device['name'].casefold() and
+                    device['type'] == filters['type'] and device['status'] == filters['status'] and
+                    device.get('typeDetails',{}).get('softwarePlatform') == filters['os']]
+                self.assertEqual(set(matches), set(expected['result']['deviceIds']))
+                replay = self.request('/api/devices/duplicate', session=session, payload=expected['payload'])[0]
+                self.assertEqual(replay, expected['result'])
+            self.assertEqual(get('/api/devices/views', reader)['views'], [])
+            self.assertEqual(json.loads(self.helper(self.review, self.restored, 'batch2-facts')), facts,
+                             'Exact receipt replay must not create copies, audit records or preferences')
             for section, response in (('devices', device_inventory), ('subnets', ipam_inventory),
                                       ('ipAllocations', ipam_inventory)):
                 projected = response['batch1'][section]
@@ -285,6 +305,11 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.compare(self.snapshot(self.published, original), saved10)
         data = json.loads(self.helper(self.review, self.upgrade, 'seed-final'))
         saved37 = self.snapshot(self.review, self.upgrade)
+        for table in ('device_inventory_view_preferences', 'device_duplication_operations'):
+            self.assertEqual(saved37['tables'][table][0], 2, table)
+        populated = json.loads(self.helper(self.review, self.upgrade, 'batch2-facts'))
+        self.assertEqual(populated['rows'], data['batch2']['rows'])
+        self.assertTrue(all(len(account['result']['deviceIds']) == 2 for account in data['batch2']['accounts'].values()))
         print(self.helper(self.review, self.upgrade, 'verify-final-security'), flush=True)
         self.assertEqual(saved37['tables']['service_desk_attachments'][0], 4)
         self.assertEqual(saved37['tables']['service_desk_ticket_reads'][0], 1)
@@ -298,6 +323,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
 
         self.helper(self.review, restored, 'restore', 'schema37')
         self.compare(self.snapshot(self.review, restored), saved37)
+        self.restored = restored
         target = self.compose('restore37', self.review, restored)
         container = self.start(target, restored, self.review)
         self.functional_final(data)
@@ -314,7 +340,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.stop(target, replacement)
         self.compare(self.snapshot(self.review, restored), saved37, after_start=True)
         print('SCHEMA 37 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, '
-              'Batch 1 records and bindings, shared custody, private notes and independent ticket/message receipts after restart/recreation', flush=True)
+              'Batch 1 records and bindings, personal views and exact duplication replay without new copies/audit, shared custody, private notes and independent ticket/message receipts after restart/recreation', flush=True)
 
         # Change one employee receipt, then prove it survives recreation and
         # another employee's state is still independent. Only receipts may change.
