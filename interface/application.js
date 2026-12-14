@@ -2341,10 +2341,10 @@ function hierarchyValidateTypes(subnets) {
 
             // The approved Rack Details panel keeps the existing rack-selection action.
             const rackCards = racks.length ? racks.map(rack =>
-                renderInterfaceTemplate("racks/rack-cards-1",[escapeHtml(rack.id),escapeHtml(rack.name),Number(rack.heightU) || 0])).join('') : '<p class="db-muted">No racks configured yet.</p>';
+                renderInterfaceTemplate("racks/rack-cards-1",[escapeHtml(rack.id),escapeHtml(rack.name),Number(rack.heightU) || 0])).join('') : '<p class="db-muted">No racks are recorded.</p>';
 
             const recentDevices = devices.slice().reverse().slice(0, 6);
-            const recentDeviceRows = recentDevices.slice(0,3).map(d=>renderInterfaceTemplate("devices/recent-device-rows-1",[escapeHtml(d.name),escapeHtml(publicDeviceTypeName(d.type||'Device')),escapeHtml(d.primaryIp||'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(d))?'db-good':'',escapeHtml(recordedDeviceStatus(d))])).join('')||'<p class="db-muted">No devices configured yet.</p>';
+            const recentDeviceRows = recentDevices.slice(0,3).map(d=>renderInterfaceTemplate("devices/recent-device-rows-1",[escapeHtml(d.name),escapeHtml(publicDeviceTypeName(d.type||'Device')),escapeHtml(d.primaryIp||'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(d))?'db-good':'',escapeHtml(recordedDeviceStatus(d))])).join('')||'<p class="db-muted">No devices are recorded.</p>';
             const deviceRows = recentDevices.length ? recentDevices.map(device => renderInterfaceTemplate("devices/device-rows-1",[getCategoryIcon(device.type),escapeHtml(device.name),escapeHtml(publicDeviceTypeName(device.type || 'Device')),escapeHtml(device.primaryIp || 'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(device)) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',escapeHtml(recordedDeviceStatus(device))])).join('') : renderInterfaceTemplate("devices/device-rows-2",[]);
 
             const typeRows = topTypes.length ? topTypes.map(([type, count]) => renderInterfaceTemplate("dashboard/type-rows-1",[escapeHtml(publicDeviceTypeName(type)),escapeHtml(publicDeviceTypeName(type)),Math.round((count / maxTypeCount) * 100),count])).join('') : renderInterfaceTemplate("dashboard/type-rows-2",[]);
@@ -2379,7 +2379,7 @@ function hierarchyValidateTypes(subnets) {
                 return {rack, faces};
             });
             // Original approved four-card grid: all figures are from saved inventory.
-            const networkInsights = renderInterfaceTemplate("dashboard/network-insights-4",[ipUtilisation,ipUtilisation,ipUtilisation,allocationLegend,devices.length,statusEntries.length?statusEntries.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-1",[i%3===0?'green':i%3===1?'':'gray',escapeHtml(name),count])).join(''):'<p class="db-muted">No devices configured yet.</p>',topTypes.length?topTypes.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-2",[i?'margin-top:18px':'',escapeHtml(publicDeviceTypeName(name)),count,Math.round(count/maxTypeCount*100)])).join(''):'<p class="db-muted">No devices configured yet.</p>',rackInsights.length?rackInsights.flatMap(({rack,faces})=>faces.map(({face,used,capacity,percent})=>renderInterfaceTemplate("dashboard/network-insights-3",[escapeHtml(rack.name),face==='front'?'Front':'Rear',used,capacity,percent,face==='front'?'#7396bb':'#4a9c86']))).join(''):'<p class="db-muted">No racks configured yet.</p>',historicalAddressNote]);
+            const networkInsights = renderInterfaceTemplate("dashboard/network-insights-4",[ipUtilisation,ipUtilisation,ipUtilisation,allocationLegend,devices.length,statusEntries.length?statusEntries.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-1",[i%3===0?'green':i%3===1?'':'gray',escapeHtml(name),count])).join(''):'<p class="db-muted">No devices are recorded.</p>',topTypes.length?topTypes.map(([name,count],i)=>renderInterfaceTemplate("dashboard/network-insights-2",[i?'margin-top:18px':'',escapeHtml(publicDeviceTypeName(name)),count,Math.round(count/maxTypeCount*100)])).join(''):'<p class="db-muted">No devices are recorded.</p>',rackInsights.length?rackInsights.flatMap(({rack,faces})=>faces.map(({face,used,capacity,percent})=>renderInterfaceTemplate("dashboard/network-insights-3",[escapeHtml(rack.name),face==='front'?'Front':'Rear',used,capacity,percent,face==='front'?'#7396bb':'#4a9c86']))).join(''):'<p class="db-muted">No racks are recorded.</p>',historicalAddressNote]);
             if (!equipmentLifecycle && activeDashboardTab==='lifecycle') activeDashboardTab='overview';
             lifecycleDashboard=equipmentLifecycle?window.caffootLifecycle.renderDashboard(
                 equipmentLifecycle,devices,activeDashboardTab==='lifecycle'):null;
@@ -3268,7 +3268,7 @@ function hierarchyValidateTypes(subnets) {
             field.disabled=!maker.value;
             field.value=[...field.options].some(o=>o.value===previous)?previous:(same&&legacy?legacy:'');
             const note=document.getElementById('hardware-model-device-type-note');
-            if(note)note.textContent=!maker.value?'Select a manufacturer first.':allowed.length?'Only device types associated with '+maker.value+' are offered.':'No associations yet. Add one in Manufacturers first.';
+            if(note)note.textContent=!maker.value?'Select a manufacturer first.':allowed.length?'Only device types associated with '+maker.value+' are offered.':'Link a device type to this manufacturer in Manufacturers first.';
         }
         document.addEventListener('change',e=>{if(e.target?.id==='hardware-model-manufacturer-select')refreshModelDeviceTypeChoices();});
         function openHardwareModelManager(id='',remove=false) {
@@ -5141,7 +5141,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 delete form.dataset.saving;
                 if(!saved){
                     appState=JSON.parse(before);controls.forEach((control,index)=>control.disabled=disabled[index]);form.querySelector('[aria-invalid=true]')?.focus();
-                    const error=form.querySelector('[data-form-error]');if(!error.textContent&&!form.querySelector('.ipam-field-error'))error.textContent='The batch was not saved. Please review and try again.';error.classList.toggle('is-visible',!!error.textContent);
+                    const error=form.querySelector('[data-form-error]');if(!error.textContent&&!form.querySelector('.ipam-field-error'))error.textContent='No subnets were saved. Review the entries and try again.';error.classList.toggle('is-visible',!!error.textContent);
                     return;
                 }
                 subnetBatchDraft=null;closeModal(true);renderContent();

@@ -977,7 +977,7 @@
       writeoff.elements.writeOffQuantity.readOnly=individual;
       const available=state==='unrecorded'?1:states[state]||0,quantity=Number(writeoff.elements.writeOffQuantity.value),valid=!!item&&Number.isSafeInteger(quantity)&&quantity>0&&quantity<=available;
       writeoff.elements.writeOffQuantity.max=String(available);
-      writeoff.querySelector('#stock-writeoff-summary').textContent=item?`${item.name||stockLabel(item)} · ${available} In Selected State. ${state==='issued'||state==='unrecorded'?'No physical return or held stock is invented.':'Writing off removes the selected quantity from Physically Held.'}`:'Select equipment to write off.';
+      writeoff.querySelector('#stock-writeoff-summary').textContent=item?`${item.name||stockLabel(item)} · ${available} In Selected State. ${state==='issued'||state==='unrecorded'?'This does not record a return or add stock.':'Writing off removes the selected quantity from Physically Held.'}`:'Select equipment to write off.';
       writeoff.querySelector('[type="submit"]').disabled=!valid||!writeoff.elements.writeOffReason.value.trim();
     }
     const preparation=document.getElementById('stock-preparation-form');
