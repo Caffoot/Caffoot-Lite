@@ -36,7 +36,7 @@ In the existing SSH session, check the checkout and branch before pulling. Repla
 cd ~/caffoot-stage2-bda35d && git status --short --branch
 ```
 
-Continue only when the checkout is clean and on the approved branch.
+Continue only when the checkout is clean and on the approved branch. If the reused checkout tracks only an earlier branch, stop before pulling or building. See the [recorded branch-tracking remedy](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7697458358); Alan must confirm the appropriate additive tracking change for the approved branch before you proceed. Recheck the clean checkout and approved branch afterwards. Do not reset or force-pull.
 
 ```sh
 git pull --ff-only origin APPROVED_BRANCH && git rev-parse HEAD && git status --short --branch
