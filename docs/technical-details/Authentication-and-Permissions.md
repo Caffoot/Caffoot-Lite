@@ -117,8 +117,6 @@ for a fresh sign-in.
 
 <a id="application-release-changes--v230-candidate"></a>
 
-<a id="application-release-changes--v230-candidate"></a>
-
 ### Application Release Changes — v2.3.0
 
 When an installation moves to a different application release, users sign in again and complete MFA where required. Restarting or recreating the same release does not itself end valid sessions.

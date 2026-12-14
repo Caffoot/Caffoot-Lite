@@ -59,7 +59,7 @@ In **v2.3.0**, the importer rejects an unsupported address-allocation status and
 
 There is **no application-managed ongoing backup/export and restore scheme** for the Docker version. Back up the deployed SQLite data and supporting persistent files with an existing external container/volume backup tool. Do not add pre-import snapshots, browser recovery keys or reverse-export machinery without express approval.
 
-For Docker backup and recovery, use the [v2.3.0 guide](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation). For a rollback, also see [session handling across releases](Authentication-and-Permissions.md#application-release-changes--v230-candidate). The recorded rehearsal and its limits are listed in the [upgrade and recovery guide](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
+For Docker backup and recovery, follow the [v2.3.2 stopped-volume procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) or use the guide for the release you run. Check [which recovery paths have been verified](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) and read the [session safeguards for rollback](Authentication-and-Permissions.md#application-release-changes--v230-candidate) before restoring.
 
 ## Draft Lifetime And Failure Behaviour
 

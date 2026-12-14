@@ -360,6 +360,10 @@ If a save is rejected, read the message beside the affected field and correct th
 
 Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
+![Ticket Details on the Updates tab, with an internal draft in Add Ticket Update and Save & Close Window available.](screenshots/ticket-update-save-and-close-desktop-light.png)
+
+*Save the draft and close the ticket window with Save & Close Window.*
+
 [Historical v2.2.2 Ticket Updates screenshot](../v2.2.2/screenshots/service-desk-ticket-updates.png) (previous Close Window label; not current instructions).
 
 Historical capture provenance: supplied and approved by Steve, 4 December 2026; [v2.2.2 `b20a323`](https://github.com/Caffoot/Caffoot-Lite/commit/b20a323984372f98e732a8ef1a2895dfc246adc5), private ARM64 Raspberry Pi, native macOS Safari, desktop light theme. Original PNG: 2047 × 1086; SHA-256 `2b202a6fa672fe50a62a59374305452db1beb97285562216e0a9f301c1a069e1`.
