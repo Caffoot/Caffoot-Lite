@@ -1,5 +1,16 @@
 # Caffoot Lite — Function Index
 
+## Duplication Draft And Specialist Corrections — v2.3.2
+
+These corrected definitions are pinned to [`e24aa184`](https://github.com/Caffoot/Caffoot-Lite/commit/e24aa184b0176a24bf62dd43b52003ec4a407497). Explicit source reload keeps compatible network inputs, retains incompatible inputs for review and regenerates address approvals before final confirmation. Current specialist firmware, NAS storage and Tape Drive fields follow their existing profiles; historical aggregates are not converted. Earlier references remain unchanged.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/e24aa184b0176a24bf62dd43b52003ec4a407497/backend/device_duplication.py#L60) | `copied_detail_fields` | 60 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e24aa184b0176a24bf62dd43b52003ec4a407497/interface/application.js#L6838) | `reconcileDuplicationNetworks` | 6838 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e24aa184b0176a24bf62dd43b52003ec4a407497/interface/application.js#L6867) | `duplicationNetworkReview` | 6867 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/e24aa184b0176a24bf62dd43b52003ec4a407497/interface/application.js#L6882) | `renderDeviceDuplication` | 6882 |
+
 ## Saved View Reconciliation — v2.3.2
 
 These corrected definitions are pinned to [`28cf81e5`](https://github.com/Caffoot/Caffoot-Lite/commit/28cf81e59fe5700c1c7eb370607980146cf35c32). Conflicted or uncertain changes require a successful authoritative reload before another explicit mutation. Current filters and safe name drafts remain. Earlier source snapshots are preserved.
