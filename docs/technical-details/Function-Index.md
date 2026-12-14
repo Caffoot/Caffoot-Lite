@@ -1,5 +1,16 @@
 # Caffoot Lite — Function Index
 
+## Network Interface Grouping And Captions — v2.3.2
+
+These corrected definitions are pinned to [`2736ae88`](https://github.com/Caffoot/Caffoot-Lite/commit/2736ae883e95d6940b26962b78d1af911601074b). Interface and add-control pairs use wrapping action groups; ordinary network field captions follow the existing Device label reference. Submitted sort/purpose values and behaviour are unchanged. Earlier source snapshots remain preserved.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/2736ae883e95d6940b26962b78d1af911601074b/interface/application.js#L9746) | `installNetworkEditor` | 9746 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/2736ae883e95d6940b26962b78d1af911601074b/interface/application.js#L3541) | `renderDevicesHTML` | 3541 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/2736ae883e95d6940b26962b78d1af911601074b/interface/application.js#L6532) | `openDeviceDetailView` | 6532 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/2736ae883e95d6940b26962b78d1af911601074b/interface/application.js#L4491) | `openSubnetModal` | 4491 |
+
 ## Duplication Draft And Specialist Corrections — v2.3.2
 
 These corrected definitions are pinned to [`e24aa184`](https://github.com/Caffoot/Caffoot-Lite/commit/e24aa184b0176a24bf62dd43b52003ec4a407497). Explicit source reload keeps compatible network inputs, retains incompatible inputs for review and regenerates address approvals before final confirmation. Current specialist firmware, NAS storage and Tape Drive fields follow their existing profiles; historical aggregates are not converted. Earlier references remain unchanged.
