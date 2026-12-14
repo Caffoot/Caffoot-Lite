@@ -63,15 +63,17 @@ Unavailable values are not disclosed by expanding **Technical Details**.
 
 In **All Activity**, find the account or role and select **View Details**. The existing **Field**, **Previous value** and **New value** columns show the recorded differences:
 
-- **Role membership** means a role was assigned to or removed from the account. **Role grant** describes a change to the role's configured Read or Edit permission; it does not mean that every account's effective access necessarily changed.
-- **Individual override** describes the account's own choice for that section. **Inherit from roles** removes the individual choice; **Denied** explicitly blocks access. **Effective access** is the resulting recorded access. An Edit override can change effective Read access to Edit; an override can also change while effective access stays the same. Only differing recorded values are shown.
-- **Inherited access**, **Inherited role grants**, section availability and effective read/edit flags appear when those recorded values differ. Unchanged role or account context is retained in **Technical Details**, rather than presented as a change.
+- **Role Membership** means a role was assigned to or removed from the account. **Role Grant** describes a change to the role's configured Read or Edit permission; it does not mean that every account's effective access necessarily changed.
+- **Individual Override** describes the account's own choice for that section. **Inherit From Roles** removes the individual choice; **Denied** explicitly blocks access. **Effective Access** is the resulting recorded access. An Edit override can change effective Read access to Edit; an override can also change while effective access stays the same. Only differing recorded values are shown.
+- **Inherited Access**, **Inherited Role Grants**, section availability and effective read/edit flags appear when those recorded values differ. Unchanged role or account context is retained in **Technical Details**, rather than presented as a change.
 
-For example, fictional technician Morgan inherits Read access to Devices. An administrator confirms an individual Edit override. The event shows the override changing from **Inherit from roles** to **Edit**, and effective access changing from **Read** to **Edit**. It does not list the unchanged role as newly assigned. The event describes the saved decision at that time, not a live permission check.
+For example, fictional technician Morgan inherits Read access to Devices. An administrator confirms an individual Edit override. The event shows the override changing from **Inherit From Roles** to **Edit**, and effective access changing from **Read** to **Edit**. It does not list the unchanged role as newly assigned. The event describes the saved decision at that time, not a live permission check.
 
-![Activity Details showing an individual Devices override and effective access changing to Edit.](../../../development-handovers/evidence/milestone-01-final-native-corrections/audit/audit-final-permissions.png)
+![Activity Details for a fictional account shows a Devices override, effective access changing from No Access to Edit, and MFA becoming required.](screenshots/audit-individual-permission-override-desktop-light.png)
 
-*Individual choices and their recorded effective access appear separately.*
+*An individual choice, its effect on access and its effect on MFA are shown separately when those values change.*
+
+If a permission change you just confirmed is not visible, clear the filters and reload before looking for the event again.
 
 For **Device Departments changed**, the comparison shows **Department Added** and **Department Removed**. **Not Assigned** describes the opposite side of that recorded addition or removal. New changes retain each affected Department's name at the time of the change. When a recorded name is available, the ordinary comparison shows only that name; its internal reference remains available in **Technical Details**. If Fictional Operations is removed and Fictional Facilities is added, the event keeps those names even if a Department is renamed later.
 
