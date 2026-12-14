@@ -204,7 +204,8 @@ async function checkUsersAndPermissions(session) {
   await layout.measure(page,'controls');
   await active.click();
   await page.getByRole('button', {name: 'Disable Login', exact: true}).waitFor();
-  assert.ok(await modal.locator('[data-user-editor-operation="admin"]').isDisabled());
+  assert.ok(await modal.getByRole('button',{name:'Make Administrator',exact:true}).isDisabled());
+  assert.equal(await modal.locator('.danger-zone strong').textContent(),'Delete User');
   assert.ok(await modal.locator('[data-user-editor-operation="delete"]').isEnabled());
   await modal.locator('[data-account-tab="personal"]').click();
   assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved reader');

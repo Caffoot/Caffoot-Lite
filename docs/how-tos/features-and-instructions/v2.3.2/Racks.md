@@ -30,7 +30,7 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 
 ## Find A Rack And Read Capacity
 
-1. Open **IT → Network Racks**. **Overview** describes the recorded estate. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries.
+1. Open **IT → Network Racks**. **Overview** describes the recorded estate. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries. **Not Recorded** in **Locations & Types** means a rack has no saved location or type.
 2. Open **Rack Inventory** and use **Search racks** to find a name or recorded room. Select the matching rack card to open it. Clear the search if no racks match before adding another enclosure.
 3. Check the name, room, type, height and dimensions. Use **Viewing rack** to select another enclosure or **Back to Rack Inventory** to return.
 4. Select **Rack View**, **Equipment** or **Rack Settings**. In Rack View choose **Front** or **Rear** and scroll the elevation. Use the equipment list to identify the item before moving it.

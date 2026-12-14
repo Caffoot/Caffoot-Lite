@@ -211,13 +211,13 @@ Notification feedback is separate from saving access. **Notices Queued** means a
 
 ## Enable, Disable Or Delete A Login
 
-Account controls are separate from role previews. Check the account identity before selecting them: **Disable Login**, **Enable Login**, **Make admin** and **Remove admin** apply their own operation directly when selected. **Save Personal Details & Close Window** saves any changed Personal Details before closing; it does not reapply or undo these earlier actions.
+Account controls are separate from role previews. Check the account identity before selecting them: **Disable Login**, **Enable Login**, **Make Administrator** and **Remove Administrator** apply their own operation directly when selected. **Save Personal Details & Close Window** saves any changed Personal Details before closing; it does not reapply or undo these earlier actions.
 
 1. Open **Staff → Staff Members → Staff Details → Manage Permissions → Account Controls** for the person.
 2. An active account has a green status panel. In **Account Controls**, select **Disable Login** to end its sessions and prevent sign-in while retaining the account.
 3. A disabled account has a red status panel. Select **Enable Login** to restore login eligibility after the Staff Member is Active, then review the current roles, permissions and MFA requirements.
-4. To appoint an Administrator, review the eligibility checks and select **Make admin** once the account qualifies. See [Make An Existing User An Administrator](#make-an-existing-user-an-administrator).
-5. To remove independent Administrator status, select **Remove admin**. Remaining ordinary access comes from the account's roles and overrides. The account must sign in again after Administrator status changes.
+4. To appoint an Administrator, review the eligibility checks and select **Make Administrator** once the account qualifies. See [Make An Existing User An Administrator](#make-an-existing-user-an-administrator).
+5. To remove independent Administrator status, select **Remove Administrator**. Remaining ordinary access comes from the account's roles and overrides. The account must sign in again after Administrator status changes.
 6. To remove the account permanently, select **Delete User** and read its confirmation. Confirm only if deletion is intended; cancelling keeps the account. Prefer disabling when the requirement is simply to prevent sign-in while retaining the login.
 
 You cannot disable, demote or delete your own signed-in administrator account, and the last active administrator is protected. Deleting a login does not delete its Staff directory identity or return its equipment; review those separately in the [Staff lifecycle](Staff-Members.md). These controls do not provide an administrator bypass for a forgotten password or authenticator.
@@ -250,21 +250,21 @@ The [matching saved Staff illustration](Staff-Members.md#mark-as-left-company-or
 Use an existing administrator session protected by MFA. The proposed administrator must have confirmed their authenticator, verified the email address saved in **My Account** and completed any required temporary password change. Saving an email address alone does not verify it.
 
 1. Open **Staff → Staff Members → Staff Details → Manage Permissions** for the intended account. Confirm the **Sign-in Username**, for example `alex.morgan`.
-2. Under **Account controls → Make administrator**, review **Authenticator** and **Email Address**. If Alex sees **Not Enrolled** or **Not Verified**, ask them to [complete MFA enrolment](#required-enrolment-at-sign-in) or [verify their email](#prepare-verified-email-recovery). If Alex still uses a temporary password, ask them to [change it](#after-an-administrator-gives-you-a-temporary-password).
-3. Reopen **Manage Permissions** after the person completes the checks. With **Enrolled** and **Verified** displayed and the password change complete, select **Make admin**. The choice takes effect immediately and ends that person’s existing sessions. They must sign in again with their authenticator.
+2. Under **Account Controls → Make Administrator**, review **Authenticator** and **Email Address**. If Alex sees **Not Enrolled** or **Not Verified**, ask them to [complete MFA enrolment](#required-enrolment-at-sign-in) or [verify their email](#prepare-verified-email-recovery). If Alex still uses a temporary password, ask them to [change it](#after-an-administrator-gives-you-a-temporary-password).
+3. Reopen **Manage Permissions** after the person completes the checks. With **Enrolled** and **Verified** displayed and the password change complete, select **Make Administrator**. The choice takes effect immediately and ends that person’s existing sessions. They must sign in again with their authenticator.
 4. Confirm that the account now shows **Administrator · All Sections**. Enabled features determine which sections they can use. **Save Personal Details & Close Window** saves any changed Personal Details before closing.
 
-If **Make admin** stays disabled, check the guidance beside it. If an email address was just changed, the user must verify the new address. The server checks eligibility again when it receives the promotion request.
+If **Make Administrator** stays disabled, check the guidance beside it. If an email address was just changed, the user must verify the new address. The server checks eligibility again when it receives the promotion request.
 
 On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](#recover-administrator-access) remains available to the system operator when its conditions are met.
 
 ![Alex Morgan Account Controls with Authenticator Enrolled, Email Address Verified and an available Make admin button.](../v2.2/screenshots/batch-7b/account-administrator-eligible.png)
 
-*Alex’s authenticator is enrolled and email verified, so Make admin is available. No promotion has been applied.*
+*In this earlier example, Alex’s authenticator is enrolled and their email is verified. The button now reads **Make Administrator**. No promotion has been applied.*
 
 ![Your administrator account, Account Controls tab, with the self-protection warning and disabled Disable Login, Remove admin, Reset Password and Delete User controls.](../v2.2/screenshots/batch-7b/account-administrator-protected.png)
 
-*The signed-in account is also the only active administrator in this example. Its own disable, demotion, reset and deletion controls are protected.*
+*The signed-in account is the only active administrator in this earlier example. **Remove Administrator** (previously **Remove admin**) and the disable, reset and deletion controls remain protected.*
 
 ## Reset A Staff Member’s Password
 

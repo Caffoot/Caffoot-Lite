@@ -198,6 +198,18 @@ async function checkOverview(page) {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => activeRackOverviewTab === 'capacity');
   }
+  // Check the label for a legacy blank location without changing the saved record.
+  const recordedLocation = await page.evaluate(() => {
+    const originalLocation = appState.racks[0].location;
+    appState.racks[0].location = '';
+    return originalLocation;
+  });
+  try {
+    await selectOverview(page, 'locations');
+    assert.equal(await page.locator('#rack-overview-insights').getByText('Not Recorded',{exact:true}).count(),2);
+  } finally {
+    await page.evaluate(location => { appState.racks[0].location = location; }, recordedLocation);
+  }
   assert.deepEqual(savedRecords(await state(page)), original);
   await page.setViewportSize({width: 1440, height: 950});
   await page.evaluate(() => caffootSetTheme('light'));

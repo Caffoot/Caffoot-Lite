@@ -199,7 +199,7 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 
 The application refuses invalid addresses, incompatible rack positions and other relationship errors; follow the message rather than attempting to force the save. A rejected save is not a successful partial creation. Check the saved record before retrying after an unclear connection failure.
 
-The subnet control comes before the optional block filter in reading and keyboard order. Its label includes the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is derived and read-only.
+The subnet control comes before the optional block filter in reading and keyboard order. Its label includes the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is read-only. If the selected subnet has no recorded VLAN, the field shows **Not Assigned**.
 
 When the subnet says **Not Yet Known** for its gateway, available addresses reflect recorded inventory only. You may document a known static address, fixed DHCP reservation or DHCP association, but must independently verify the real gateway and DHCP configuration before using an address. Choosing a subnet never invents a gateway or assigns an individual IP to a DHCP Assigned Device.
 
