@@ -6,7 +6,7 @@ See [Development Status](../../development-guide/Development-Status.md) for deve
 
 ## What's Changed
 
-See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Provisional Portable JSON Export & Import is planning only, not a release claim. Deferred network configuration import (#558) is not part of this release.
+See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. [Portable JSON Export & Import (#346)](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment, without an assigned release version. Deferred network configuration import (#558) is not part of this release.
 
 The approved first [simplicity corrections (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) remove obsolete development wording from Dashboard reports, Departments, Network Racks and the Device form. Subnet creation now opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types and placement rules are retained. Equipment-linked tickets retain their existing access and association requirements.
 
@@ -20,7 +20,7 @@ On a new installation, **Choose Your Features** lets the first administrator cho
 
 Staff can raise **General IT Requests** from **My Tickets** without recording equipment. Service Desk editors can raise them on behalf of active Staff. The original requester's access is separate from Department and equipment access, and internal IT notes stay private.
 
-Network Interface action pairs now wrap together with consistent spacing, independently of DHCP choices. Ordinary interface field captions follow the existing Device label reference.
+Network Interface and DHCP/DNS row actions wrap with consistent spacing. Virtual Drive captions use the ordinary Device field style. Bulk IPAM review shows **Apply 1 Change** for one eligible change and keeps the zero-change action disabled. A saved honeypot designation is reported as saved even if inventory cannot refresh; reload before attempting another change. A stale equipment ticket link no longer allows submission until another authorised item is deliberately selected, while General IT Request remains available.
 
 - Devices retain the simple Primary IP workflow and add optional interfaces, multiple addresses, port groups and Router/Firewall WAN documentation ([#231](https://github.com/Caffoot/Caffoot-Lite/issues/231)).
 - Virtual Machines can record several drives alongside vCPU and RAM on General. Device Details shows those resources in Overview, and existing single-capacity records are preserved ([#574](https://github.com/Caffoot/Caffoot-Lite/issues/574)).

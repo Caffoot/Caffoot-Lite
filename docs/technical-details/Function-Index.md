@@ -1,5 +1,22 @@
 # Caffoot Lite — Function Index
 
+## Corrected IPAM, Virtual Drives And Service Desk — v2.3.2
+
+These affected definitions are pinned to [`9c8d3de`](https://github.com/Caffoot/Caffoot-Lite/commit/9c8d3de0194074425910e79b916f433b3f7edff7). The named Service Desk closure updates only availability and its stale-link warning; IPAM distinguishes a committed designation from a failed refresh. The source links describe this correction only. Earlier index sections retain their original scope, counts and provenance.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [`interface/application.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/application.js#L4234) | `handleBulkIpSubmit` | 4234 |
+| [`interface/application.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/application.js#L4376) | `installSubnetServiceEditor` | 4376 |
+| [`interface/application.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/application.js#L5358) | `openIpModal` | 5358 |
+| [`interface/application.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/application.js#L10027) | `installVirtualDriveEditor` | 10027 |
+| [`interface/application.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/application.js#L13573) | `ipamPersistenceBridge.designate` | 13573 |
+| [`interface/service-desk.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/service-desk.js#L1004) | `openCreateTicket` | 1004 |
+| [`interface/service-desk.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/service-desk.js#L1063) | `openCreateTicket → updateCreateAvailability` | 1063 |
+| [`interface/service-desk.js`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/interface/service-desk.js#L1612) | `saveTicketForm` | 1612 |
+| [`backend/ipam_saves.py`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/backend/ipam_saves.py#L21) | `change_independent_allocation` | 21 |
+| [`backend/service_desk_access.py`](https://github.com/Caffoot/Caffoot-Lite/blob/9c8d3de0194074425910e79b916f433b3f7edff7/backend/service_desk_access.py#L102) | `ticket_equipment_for_creation` | 102 |
+
 ## Saved View Type Catalogue Parity — v2.3.2
 
 The corrected option resolver is pinned to [`735b4321`](https://github.com/Caffoot/Caffoot-Lite/commit/735b4321c65c94bb4c45a71f62ea46a5871eff73). It recognises the same published built-in Device types as the ordinary selector even in an empty inventory, excludes renamed original defaults and retains exact recorded legacy keys. Earlier snapshots remain intact.
