@@ -62,7 +62,7 @@ async function checkDuplication({page,context,address}){
   layout.finish();
   console.log('Batch duplication chooser, single-copy preservation, number/rows/errors/review, drafts, confirmation, atomic persistence, CSRF/duplicate JSON and six layout combinations passed.');
 }
-if(require.main===module)run(checkDuplication).then(()=>run(checkVmAndRetry)).then(()=>run(checkSharedInterfaces)).then(()=>run(checkStaleNetworkDrafts)).then(()=>run(checkIndependentDuplicationAddresses)).catch(error=>{console.error(error);process.exitCode=1});
+if(require.main===module)run(checkDuplication).then(()=>run(checkVmAndRetry)).then(()=>run(checkSharedInterfaces)).then(()=>run(checkStaleNetworkDrafts)).then(()=>run(checkIndependentDuplicationAddresses)).then(()=>run(checkPendingRackAndAddressChoices)).catch(error=>{console.error(error);process.exitCode=1});
 module.exports={checkDuplication};
 
 async function checkVmAndRetry({page,context,address}){
@@ -269,3 +269,55 @@ async function checkIndependentDuplicationAddresses({page,context,address}) {
   }
 }
 module.exports.checkIndependentDuplicationAddresses=checkIndependentDuplicationAddresses;
+
+async function checkPendingRackAndAddressChoices({page}) {
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-2');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.locator('#duplicate-count-count').fill('2');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const open=async index=>{
+    const details=page.locator('[data-duplicate-details="'+index+'"]');
+    if (!await details.evaluate(element=>element.open)) await details.locator('summary').click();
+  };
+  const rack=async index=>{
+    await open(index);
+    await page.locator('#duplicate-'+index+'-rackId').selectOption('rack-0');
+    await page.locator('#duplicate-'+index+'-face').selectOption('front');
+  };
+  await rack(0);
+  const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
+  assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
+  await first.selectOption('3');
+  await rack(1);
+  assert.equal(await second.locator('option[value="3"]').count(),0,'The first pending copy occupies U3');
+  await second.selectOption('4');
+  await open(0);
+  await page.locator('#duplicate-0-rackUHeight').fill('2');
+  await page.locator('#duplicate-0-rackUHeight').press('Tab');
+  assert.equal(await first.inputValue(),'');
+  assert.equal(await second.inputValue(),'4');
+  assert.match(await page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]').textContent(),/Choose another Start U/);
+  const addressRow=async index=>{
+    await open(index);
+    const direct=page.locator('[data-duplicate-network-row="'+index+'"] #device-address-editor');
+    await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+    const row=direct.locator('[data-network-address]');
+    await row.getByLabel('Managed Subnet').selectOption('net-0');
+    return row;
+  };
+  const firstAddress=await addressRow(0);
+  const choices=firstAddress.locator('[data-available-address]');
+  const ip=await choices.locator('option').nth(1).getAttribute('value');
+  assert.ok(ip && !['10.0.10.1','10.0.10.2'].includes(ip));
+  await choices.selectOption(ip);
+  const secondAddress=await addressRow(1);
+  assert.equal(await secondAddress.locator('[data-available-address] option').evaluateAll((options,ip)=>
+    options.some(option=>option.value===ip),ip),false);
+  await secondAddress.getByLabel('IP Address',{exact:true}).fill('10.0.10.120');
+  assert.equal(await secondAddress.locator('[data-available-address]').isDisabled(),true);
+  assert.equal(await secondAddress.getByLabel('IP Address',{exact:true}).inputValue(),'10.0.10.120');
+  assert.equal(await page.evaluate(()=>deviceDuplicationDraft.rows[0]._network.networkInterfaces
+    .flatMap(row=>row.addresses)[0].address),ip);
+}
+module.exports.checkPendingRackAndAddressChoices=checkPendingRackAndAddressChoices;
