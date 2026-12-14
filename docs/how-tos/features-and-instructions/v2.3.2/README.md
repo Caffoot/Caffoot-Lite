@@ -78,6 +78,7 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 | Understand Staff Member, IT Staff, shared roles and individual overrides | [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) |
 | Add a login, resolve linked profile differences or open Manage Permissions | [Staff Members](Staff-Members.md) |
 | Enrol MFA, recover a password or understand a session ending | [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) |
+| Understand a temporary sign-in restriction and when to try again | [Temporary Sign-In Restrictions](Sign-In-Throttling.md) |
 | Reset an ordinary user’s password or sign in with a temporary password | [Reset A Staff Member’s Password](Roles-Section-Permissions-and-MFA.md#reset-a-staff-members-password) · [Change A Temporary Password](Roles-Section-Permissions-and-MFA.md#after-an-administrator-gives-you-a-temporary-password) |
 | Check eligibility and promote an existing user to Administrator | [Make An Existing User An Administrator](Roles-Section-Permissions-and-MFA.md#make-an-existing-user-an-administrator) |
 | Edit, preview, test and publish email wording or set shared branding | [Email Templates And Company Branding](Email-Templates-and-Company-Branding.md) |

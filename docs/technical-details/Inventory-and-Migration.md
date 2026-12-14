@@ -1,10 +1,12 @@
 # Inventory Behaviour And v1.3.3 Migration
 
+The v2.3.2 database uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.2 backup.
+
 ## Network Organisation Compatibility — v2.3.2
 
 [Schema 33](Database.md#network-organisation-and-gateway-compatibility--v232) adds initially empty Network Groups independently of existing CIDR parents. No records are automatically adopted. New gateway states distinguish a configured address, confirmed absence and incomplete documentation. Older valid addresses and permitted VPN blanks are interpreted without migration rewrites. Existing Device links, allocations, VLAN domains and historical events remain intact.
 
-The supported one-way v1.3.3 import does not accept `networkGroups`, `networkGroupId` or `gatewayState` fields, and does not promise a new JSON export/import format. Its full replacement review discloses existing groups that will be removed. Server-held group snapshots are checked again inside the final transaction; changed or unreviewed groups reject the replacement. Explicitly confirmed replacement clears those reviewed groups and memberships with the replaced subnets, retaining historical events and adding group-removal events. Existing protected Device and DHCP restrictions still apply. Use a complete stopped-volume backup with its matching image for schema-33 recovery; do not run an older schema-32 image against the upgraded database.
+The supported one-way v1.3.3 import does not accept `networkGroups`, `networkGroupId` or `gatewayState` fields, and does not promise a new JSON export/import format. Its full replacement review discloses existing groups that will be removed. Server-held group snapshots are checked again inside the final transaction; changed or unreviewed groups reject the replacement. Explicitly confirmed replacement clears those reviewed groups and memberships with the replaced subnets, retaining historical events and adding group-removal events. Existing protected Device and DHCP restrictions still apply. Use a complete stopped-volume backup with its matching image. Do not run an older image against an upgraded database.
 
 General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 
