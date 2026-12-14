@@ -2,10 +2,6 @@
 
 > **Published v2.3.1 uses schema 32. The v2.3.2 candidate uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37).** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-## IPAM Organisation — v2.3.2
-
-The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) keep the existing HTML/CSS/JavaScript, Python and SQLite architecture. [Network Groups](../../backend/network_groups.py) provides bounded transactional organisational metadata; CIDR parentage and VLAN ownership remain in the existing subnet writers. The two Organise Networks views show the same saved subnet records. [Database](Database.md#network-organisation-and-gateway-compatibility--v232) describes schema 33, gateway compatibility, permissions, import and recovery boundaries. That schema 33 change preceded Device interfaces, IPv6, WAN connections and DNS documentation. The candidate does not add a parser or portable JSON support.
-
 ## In Simple Terms
 
 The schema number identifies the structure of the database. The application release identifier is separate; see [session handling across application releases](Authentication-and-Permissions.md#application-release-changes--v230-candidate).
@@ -14,9 +10,13 @@ Shared role tables, permission policy and MFA govern account access. Optional fe
 
 The Docker version of Caffoot Lite is a small web application, not a collection of separate services. A browser opens the application's HTTPS page; the Python server serves that page and processes its requests; SQLite stores the shared inventory and account details. A Portainer stack or Docker Compose configuration starts the same application.
 
+## IPAM Organisation — v2.3.2
+
+The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) keep the existing HTML/CSS/JavaScript, Python and SQLite architecture. [Network Groups](../../backend/network_groups.py) provides bounded transactional organisational metadata; CIDR parentage and VLAN ownership remain in the existing subnet writers. The two Organise Networks views show the same saved subnet records. [Database](Database.md#network-organisation-and-gateway-compatibility--v232) describes schema 33, gateway compatibility, permissions, import and recovery boundaries. That schema 33 change preceded Device interfaces, IPv6, WAN connections and DNS documentation. The candidate does not add a parser or portable JSON support.
+
 ## The Implemented Pieces
 
-The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). Production guidance below applies to the published v2.2.2 release.
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). That earlier production guidance applied to v2.2.2. For the current candidate, follow the version-specific installation and recovery guides.
 
 | Part | Source | Responsibility |
 | --- | --- | --- |

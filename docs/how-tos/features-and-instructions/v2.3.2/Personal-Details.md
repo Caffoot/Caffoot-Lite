@@ -22,13 +22,13 @@ For example, change fictional colleague Morgan Reed’s display name to “Morga
 
 Changing an email address removes its previous verification. The account owner must verify the new address through My Account. Saving details never changes the sign-in username, grants access or bypasses account security. My Account retains its own existing save controls.
 
-![Manage alex.morgan in the desktop light theme, showing the Personal Details fields, optional email verification status and orange Done button.](../v2.2.1/screenshots/personal-details.png)
+![Manage Permissions showing Personal Details, Surname and Close Window with no unsaved edits.](screenshots/manage-permissions-clean-desktop-light.png)
 
-*Earlier-version screenshot: the Done button is now labelled according to whether personal details have changed. Other account controls continue to save separately.*
+*Close Window is shown before any edits. After a change, use Save Personal Details & Close Window.*
 
 ## Cancel Personal Edits
 
-Select **Close** or press Escape. When personal details are unchanged the dialogue closes immediately. Otherwise **Unsaved Personal Details** offers:
+Select **Close** (the window close control) or press Escape. When personal details are unchanged the dialogue closes immediately. Otherwise **Unsaved Personal Details** offers:
 
 - **Keep Editing**, the initially focused safe choice, keeps the dialogue and draft open. Escape in this confirmation also keeps the draft.
 - **Discard Changes** closes and discards only the unsaved personal details. Already saved role, permission and account changes remain in effect.
@@ -43,9 +43,9 @@ Escape in a nested role or password dialogue acts on that dialogue first. Mandat
 
 Display Name is optional. A new or changed value must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names). For example, `Support` is reserved, while `Morgan — Support` is allowed. If **This name is reserved. Please choose another.** appears, the dialogue stays open with your draft: correct Display Name and select **Save Personal Details & Close Window** again. You may keep an existing reserved display name unchanged while editing other fields, or replace it with an allowed name or a blank value. Changing only its capitalisation still counts as a change. Sign-in Username remains read-only; ordinary first names and surnames are unaffected.
 
-![Personal Details showing the rejected Display Name, the correction message and the Done button.](../v2.3.1/screenshots/personal-details-reserved-display-name.png)
+![Personal Details showing the reserved Display Name error and Save Personal Details & Close Window.](screenshots/manage-permissions-name-error-desktop-light.png)
 
-*Earlier-version screenshot: the dialogue stays open. Correct Display Name or leave it blank, then select Save Personal Details & Close Window.*
+*The dialogue retains your draft. Correct Display Name or leave it blank, then select Save Personal Details & Close Window.*
 
 ## Correct A Problem
 

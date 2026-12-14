@@ -230,9 +230,9 @@ Keep using **Networking → Network Identity** for a device with one ordinary ad
 
 For physical equipment, you can document **Port Groups** by port type, maximum speed and count. This is optional; you do not need to create a row for every switch port. For a **Router** or **Firewall**, **Add WAN Connection** lets you select an interface and document its provider, connection method, role, assignment and whether upstream addressing is public or private. These fields do not configure a router, switch, firewall or DHCP service.
 
-![Device Networking tab showing an existing interface and its recorded address](screenshots/batch-1/network-interfaces-desktop-light.png)
+![General tab in Edit Device showing an interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/batch-1/network-interfaces-current-desktop-light.png)
 
-*Use interfaces when a single Primary IP no longer tells the whole story.*
+*On General, use Network Interfaces when a single Primary IP is not enough to describe the device.*
 
 ## View An Existing Device
 

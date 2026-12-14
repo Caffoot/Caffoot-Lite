@@ -356,13 +356,13 @@ If you try to leave with changes you haven’t saved, select **Keep Editing** to
 3. Enter **Email Confirmation Code (8 Digits)**, retaining any leading zeroes, then select **Verify Email Address**.
 4. Check that the address shows **Verified**. Changing the saved address removes verification. **Cancel** clears verification password/code fields without verifying the address.
 
-![My Account Overview with jamie.taylor@example.invalid, Not Verified status and Verify Email.](../v2.2/screenshots/batch-7b/account-email-unverified.png)
+![My Account Overview with jamie.taylor@example.invalid, Not Verified status and Verify Email.](screenshots/account-email-not-verified-desktop-light.png)
 
 *Jamie’s saved fictional address is Not Verified. Save Personal Details alone does not verify an address.*
 
-![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](../v2.2/screenshots/batch-7b/account-email-verification.png)
+![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](screenshots/account-email-code-desktop-light.png)
 
-*Request confirmation for your saved email address. Current Password and Email Confirmation Code are empty in this example.*
+*Current Password and Email Confirmation Code are empty in this example. The confirmation form was captured without sending an email.*
 
 ### Recover Your Password From Sign-In
 

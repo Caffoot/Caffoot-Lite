@@ -2,6 +2,8 @@
 
 See [Development Status](../../development-guide/Development-Status.md) for development progress and verification, and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
 
+[What changed](#whats-changed) · [Installation and upgrading](#installation-and-documentation) · [What has and hasn’t been verified](#verification-and-known-limitations)
+
 ## What's Changed
 
 See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. Record completed changes and their verified user impact here as they are accepted. Provisional Portable JSON Export & Import is planning only, not a release claim. Deferred network configuration import (#558) is not part of this release.
@@ -24,7 +26,7 @@ Network Interface action pairs now wrap together with consistent spacing, indepe
 - Virtual Machines can record several drives alongside vCPU and RAM on General. Device Details shows those resources in Overview, and existing single-capacity records are preserved ([#574](https://github.com/Caffoot/Caffoot-Lite/issues/574)).
 - IPAM lists recorded IPv6 addresses, documents existing DHCP and DNS services and can mark a recorded address as a honeypot without changing its address status ([#319](https://github.com/Caffoot/Caffoot-Lite/issues/319)).
 
-Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active Batch 1 records separately from historical inventory data. The schema 36 Compose lifecycle passed in development; the final matching-image recovery rehearsal remains outstanding.
+Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active Batch 1 records separately from historical inventory data. The earlier schema 36 Compose lifecycle passed in development. The [schema 37 Compose check](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7688547793) also verified persistence after restart and recreation. Neither replaces the final matching-image stopped-volume recovery rehearsal, which remains outstanding.
 
 Inventory Completeness adds a distinct **Needs Attention** count and contextual reasons in the existing Data Quality, filtered inventory and Device Details views ([#291](https://github.com/Caffoot/Caffoot-Lite/issues/291)). It respects inherited locations and current permissions, excludes retired Devices and keeps optional details optional. It does not change validation or saved operational statuses.
 

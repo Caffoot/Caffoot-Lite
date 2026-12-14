@@ -198,7 +198,7 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 ### Find Equipment And Open Details
 
-![My Account Overview for a fictional Staff Member with the Open My Equipment shortcut.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/my-account-1440-light.png)
+![My Account Overview for a fictional Staff Member with the Open My Equipment shortcut.](screenshots/my-equipment-shortcut-desktop-light.png)
 
 *Open My Equipment brings you to the personal and Department lists.*
 

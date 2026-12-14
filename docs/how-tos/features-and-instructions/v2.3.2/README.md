@@ -166,6 +166,8 @@ Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names
 
 ## Screenshot Sources
 
+The current Network Interfaces, Personal Details, My Equipment and email verification illustrations were captured on 14 December 2026 from [source revision `60646f24`](https://github.com/Caffoot/Caffoot-Lite/commit/60646f245dc9197e4d369e332afb40e3edbd8bd8). They show the running application at 1440 × 950 in Chromium 151.0.7922.34, Light Mode, with fictional records on isolated local HTTPS. Email delivery was simulated locally to show the confirmation form; no message or code was sent. These illustrations do not establish native-browser, accessibility or release acceptance.
+
 These guides reuse the original illustrations for unchanged controls. See the [published v2.3.1 guide snapshot and provenance](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md#screenshot-sources) and the original version-specific asset records. No images have been relabelled as new captures.
 
 The four reused v2.3.0 PNGs were captured on 8 December 2026 from [source revision `540e28d`](https://github.com/Caffoot/Caffoot-Lite/commit/540e28d877351f12317b6d48571cddedc751752f), using Chromium 155.0.8059.79 at 1440 × 1050, desktop Light Mode and isolated fictional inventory. They illustrate the controls, not additional test results. The [reviewed handover](https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7522817517) identifies the four originals. For older illustrations, see the [v2.2.1 screenshot sources](../v2.2.1/screenshots/README.md) and the [v2.2.2 guides](../v2.2.2/README.md).
