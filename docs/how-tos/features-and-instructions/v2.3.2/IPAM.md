@@ -63,7 +63,7 @@ A **DHCP Pool** card uses **Dynamic Range** for a slot with no individual alloca
 
 ## Document A DHCP Pool
 
-With **IPAM Edit**, open **Add Subnet** or **Edit Subnet**, expand **Optional Details** and tick **DHCP Enabled**. Choose **All Eligible Host Addresses** or enter an inclusive **Custom DHCP Range** inside the subnet. The network address, broadcast address and any configured gateway are not eligible. You can document a known pool while the gateway is **Not Yet Known**, but must verify the real network independently before using its addresses. For a fictional `192.0.2.0/24` lab with gateway `192.0.2.1`, `192.0.2.100` to `192.0.2.110` is an 11-address pool.
+With **IPAM Edit**, open **Add Subnet** or **Edit Subnet**, expand **Optional Details → DHCP And DNS Servers** and tick **DHCP Enabled** in the **DHCP Servers** column. Choose **All Eligible Host Addresses** or enter an inclusive **Custom DHCP Range** inside the subnet. The network address, broadcast address and any configured gateway are not eligible. You can document a known pool while the gateway is **Not Yet Known**, but must verify the real network independently before using its addresses. For a fictional `192.0.2.0/24` lab with gateway `192.0.2.1`, `192.0.2.100` to `192.0.2.110` is an 11-address pool.
 
 1. Check the range and select **Save Subnet**. If the change affects saved allocations, **Review Affected Addresses** lists each IP, Device or independent allocation, current status and reason. The review keeps the same addresses and ownership. No types are preselected. Resolve blocked rows, such as conflicting ownership, before saving. If the review is refused because you cannot access affected Devices, ask someone with the appropriate access.
 2. Choose a **Confirmed Type** per row. For an address joining the pool, choose **Statically Assigned** or **DHCP Reservation**. For example, set one training device to **Statically Assigned** and a printer to **DHCP Reservation**. An address leaving the pool cannot remain a **DHCP Reservation** there; choose the available **Static Address** or **Reserved** option as appropriate.
@@ -229,11 +229,11 @@ Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Ad
 
 ## Document DHCP And DNS Servers
 
-Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. Select **Add DHCP Server** or **Add DNS Server**. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and its pool settings are on the left and **DNS Servers** is on the right; on narrow screens they stack. Select **Add DHCP Server** or **Add DNS Server** in the relevant list. You can document a DHCP server without enabling a DHCP pool. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
-![Subnet editor with the DHCP Servers and DNS Servers lists side by side, each showing one fictional external server.](screenshots/subnet-dhcp-and-dns-servers-desktop-light.png)
+![Expanded DHCP and DNS settings, with DHCP Enabled, a custom pool and a fictional server on the left and a fictional DNS resolver on the right.](screenshots/subnet-dhcp-dns-configuration-desktop-light.png)
 
 *On desktop, the two lists appear side by side. On smaller screens, DNS Servers appears below DHCP Servers.*
 

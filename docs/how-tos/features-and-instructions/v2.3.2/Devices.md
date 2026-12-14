@@ -146,7 +146,7 @@ Previously recorded direct rack placements can be managed through Network Racks 
 
 ### Duplicating Devices
 
-**Duplicate Device → Single Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
+**Duplicate → Single Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
 
 - A copy of a directly rack-mounted printer or scanner starts with **On A Desk** and no rack placement.
 - A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default.
@@ -227,35 +227,31 @@ For the basic-IP example, record a fictional offline printer without an address,
 Use **Networking → Network Identity** to record more than one IP address on a Device. You do not need to name a network interface.
 
 1. Select **Add IP Address**. Any address you have already entered stays in the form.
-2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. Use **General → Network Interfaces** only if you want to describe named adapters; adding an ordinary address does not create one. With IPAM disabled, basic addresses are recorded without creating allocations.
+2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. For IPv4, either enter an address or use **Choose An Available IP Address** before typing one. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
 3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
-![Networking tab showing two managed IPv4 addresses on the same subnet, with the first address selected as Primary IP and no interface name required.](screenshots/device-multiple-ip-addresses.png)
+![Networking tab showing two managed IPv4 addresses and the available-address selector. Neither address is assigned to an interface.](screenshots/device-networking-available-ip-desktop-light.png)
 
 *Add a second IP address without naming an interface.*
 
 ### Record Named Network Interfaces
 
-Open **General → Network Interfaces** only when you want to document individual named physical or virtual interfaces. For an existing simple device, **Move Networking To Interfaces** transfers the recorded address or DHCP association to a named interface. Save any intended changes to the simple address first if you are using this named-interface action.
+On a physical Device, open **Hardware → Network Interfaces** to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
 
-1. Name the first interface, for example **Management LAN**. Select **Add Interface** to enter others. A MAC address is optional.
-2. Use **Add IP Address** for each known address or **DHCP Assigned** if the interface takes its address dynamically. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet. **WAN Upstream** records the address seen upstream, not an IPAM assignment.
-3. If you record individual addresses, choose one as **Primary IP**. DHCP-only equipment remains identified as **DHCP Assigned** without inventing a static Primary IP. Save, then review the records in **Device Details → Network**.
+1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. You can record more than one address on the same interface, or leave an interface without addresses.
+2. To document dynamic addressing, select **DHCP Assigned** on the relevant interface under **Network Configuration**. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
+3. Select **Primary IP** for the address the inventory should show. To mark an eligible saved address as a **Honeypot**, use **Honeypot Designation** in **Networking**. Save and check the record in **Device Details → Network**.
 
-To document groups of physical ports, use [Record Port Groups](#record-port-groups). Network Interfaces are not required for Port Groups.
-
-![General tab in Edit Device showing a named interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/device-named-network-interface.png)
-
-*Use Network Interfaces when you want to document individual named interfaces.*
+![Hardware tab showing the name, MAC address, port type and maximum speed of a fictional physical interface.](screenshots/physical-device-network-interfaces-hardware-desktop-light.png)
 
 ### Record A WAN Connection
 
-1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens **General → Network Interfaces** at the WAN entry.
-2. Select a named **Interface**. If it is not listed, use **Add Interface** and give it a name. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
+1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens the WAN entry under **Network Configuration** in the same tab.
+2. Select a named **Interface**. If it is not listed, add and name it under **Hardware → Network Interfaces**, then return to **Networking**. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
 3. Choose **Static** or **Dynamic** in **Address Assignment**. For a static connection, use **Add WAN IP Address** to record the upstream address. No internal IPAM subnet is required for that address.
 4. Select **Save Device**, then check the connection in **Device Details → Network**. These fields document the connection; they do not configure your equipment or DHCP service.
 
-![General tab with a WAN connection linked to Uplink, Static selected and a fictional upstream IPv4 address recorded without an IPAM subnet.](screenshots/device-router-wan-static-address.png)
+![Networking tab with a WAN connection linked to Uplink, Static selected and a fictional upstream IPv4 address recorded without an IPAM subnet.](screenshots/router-wan-static-address-networking-desktop-light.png)
 
 *Record a static WAN address under the connection it belongs to.*
 
@@ -315,7 +311,9 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 ## Duplicate A Device
 
-You need Devices Edit. Use **Duplicate Device** on an existing record, then choose **Single Device** or **Multiple Devices**. Both create new inventory identities; neither reissues equipment, transfers custody or changes the source. Rack placement and managed address changes also require the existing Racks/IPAM permissions.
+You need Devices Edit. In **Device Details**, select **Duplicate**, then choose **Single Device** or **Multiple Devices**. Both create new inventory identities; neither reissues equipment, transfers custody or changes the source. Rack placement and managed address changes also require the existing Racks/IPAM permissions.
+
+![The Duplicate action in Device Details offers Single Device and Multiple Devices without opening another dialog.](screenshots/device-details-duplicate-actions-desktop-light.png)
 
 ### Create One Copy In The Existing Editor
 
@@ -326,11 +324,13 @@ Choose **Single Device** to use the established full Device editor. Supply a uni
 1. Choose **Multiple Devices**. Read the source name and **Shared Specifications**. These are read-only: type, applicable hardware/software, storage, interfaces and active VM drives come from the source. Correct shared specifications in the source's ordinary editor before starting again if needed.
 2. Enter **Number Of Duplicated Devices Required**, a whole number from 1 to 50. It starts at 1. Choose **Review Devices** to open that many rows. No records have been created.
 3. Enter each required **Device Name**, optional **Serial Number** and **Location**. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to multiple-copy batches and do not change ordinary editing or Single Device duplication.
-4. Open each row's **Device Details** disclosure for its conditional fields. Choose an allowed **Mounting Method**. Rack-mounted rows need their own rack, face, Start U and U Height, or side rail and vertical span for a vertical PDU. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
+4. Open each row's **Device Details** disclosure for its conditional fields. Choose an allowed **Mounting Method**. For rack-mounted rows, choose the rack, face and **U Height** first, then select an available **Start U**. For a vertical PDU, also choose its side rail and vertical span. If the selected position becomes unavailable, choose another before reviewing. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
 5. Each VM row requires an explicit **Device Status** of **Powered On** or **Powered Off**, initially unselected. Review its eligible **Physical Hypervisor Host**. Power is not inferred from the host or copied from the source. Physical copies start **Active**. VM rows cannot receive physical rack placement.
-6. Use **Add IP Address** in the row's details for a new ordinary address, even when the source has named interfaces. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for otherwise valid copies.
+6. Use **Add IP Address** in the row's details for a new ordinary address, even when the source has named interfaces. For a managed IPv4 address, choose **Managed Subnet**, then pick an available address or enter one manually. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for otherwise valid copies.
 7. Choose **Review Devices** again. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
 8. Choose **Create Devices**. Every Device, child, allocation, audit event and retry receipt commits together. If any row fails, none of the batch is saved. Read the associated error, correct it and review again. A historical shared specification that is invalid for a new record must be corrected in the source's normal editor; copying cannot grant a historical exception.
+
+![The Start U selector shows a valid two-unit position for a fictional Switch copy.](screenshots/multiple-device-duplicate-rack-position-desktop-light.png)
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing. Safe names, serials and other drafts remain available after a rejected save. A changed/deleted source blocks creation. Use **Reload Source** explicitly, review the fresh shared specifications and retained row inputs, then confirm again; no silent rebase occurs. Back cannot bypass this reload. Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, its previous inputs remain visible under **Network Inputs Need Review** but are not applied to the changed interface. Review and re-enter applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 
@@ -361,10 +361,12 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The built-in **Workstation PC** purpose replaces the former **Desktop** label. The virtual deployment option requires at least one eligible host.
 2. On **General**, choose **Physical Hypervisor Host** and explicitly set **Device Status** to **Powered On** or **Powered Off**. There is no default power status for a new VM.
-3. Record its virtual resources as appropriate: vCPUs, allocated RAM, the virtual network adapter count and optional virtual drives under **Allocated Virtual Hardware** on **General**. Use **General → Network Interfaces** for individual interfaces and their addresses. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
+3. Record its virtual resources as appropriate: vCPUs, allocated RAM, the virtual network adapter count and optional virtual drives under **Allocated Virtual Hardware** on **General**. Use **Networking → Network Configuration** to review recorded interfaces and their addresses. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
 4. Select **Save Device**. Reopen the VM and check the host, resources and status. Open the host's **Virtual Machines** tab to confirm the guest is listed.
 
-**Virtual Network Adapters** records the total you know about the VM. This number does not create or limit named interfaces, and does not assign an IP address. Leave it blank if unknown. Keep the simple address workflow unless you need to record the individual interfaces.
+**Virtual Network Adapters** controls the numbered choices in **Networking**. A count of 2 offers **Virtual Adapter 1** and **Virtual Adapter 2**; a count of 0 offers none. When adding an address, leave it as **Device-Level Address** or select the desired **Virtual Adapter**. You can assign more than one address to an adapter. Entering a count does not create interfaces or assign addresses. You cannot reduce the count below an assigned adapter. Reassign its addresses and clear its dependent networking settings before removing the unused adapter. Older named interfaces remain separate; Caffoot Lite never guesses their adapter numbers.
+
+![Virtual Machine Networking shows a fictional address assigned to Virtual Adapter 2.](screenshots/virtual-machine-numbered-network-adapter-desktop-light.png)
 
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. The previous single capacity remains a historical value; it is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
