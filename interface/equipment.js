@@ -202,7 +202,7 @@
       const query=search.value.trim().toLowerCase();
       for(const [scope,host] of Object.entries(hosts)){
         const all=data[scope],matches=all.filter(item=>(!type.value||equipmentType(item)===type.value)&&(!kind.value||equipmentKind(item)===kind.value)&&[item.name,equipmentType(item),item.manufacturer,item.model,item.operatingSystem].filter(Boolean).join(' ').toLowerCase().includes(query));
-        host.parentElement.querySelector('[data-equipment-count]').textContent=`Showing ${matches.length} of ${all.length} equipment records`;
+        host.parentElement.querySelector('[data-equipment-count]').textContent=`Showing ${matches.length} of ${all.length} ${all.length === 1 ? 'equipment record' : 'equipment records'}`;
         host.parentElement.querySelector('.my-equipment-scroll-tip').hidden=!matches.length;
         host.innerHTML=matches.length?`<div class="device-table-scroll" tabindex="0" role="region" aria-label="${heading(scope)} equipment table"><table class="device-table"><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Hardware</th><th scope="col">Operating System</th><th scope="col">Assigned Date</th><th scope="col" class="my-equipment-actions-heading">Actions</th></tr></thead><tbody>${rows(matches,scope)}</tbody></table></div>`:`<div class="device-empty"><strong>${all.length?'No Matching Equipment':'No Equipment Available'}</strong>${all.length?'Try a different search or clear your filters.':empty(scope)}</div>`;
       }
