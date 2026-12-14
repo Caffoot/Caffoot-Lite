@@ -233,9 +233,9 @@ Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. Select *
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
-![Subnet editor showing one fictional External DHCP Server and one External DNS Server.](screenshots/subnet-dhcp-and-dns-servers-desktop-light.png)
+![Subnet editor with the DHCP Servers and DNS Servers lists side by side, each showing one fictional external server.](screenshots/subnet-dhcp-and-dns-servers-desktop-light.png)
 
-*Record existing DHCP and DNS servers without changing how the network operates.*
+*On desktop, the two lists appear side by side. On smaller screens, DNS Servers appears below DHCP Servers.*
 
 ## Mark A Recorded Address As A Honeypot
 
