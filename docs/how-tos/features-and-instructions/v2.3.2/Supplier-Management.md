@@ -137,9 +137,9 @@ Review the record and its links before confirming a lifecycle action. Read users
 
 Records with linked supply history have stronger permanent retention. Any cross-section **Disable** or **Re-enable** action requires a verified administrator and confirmation of the named affected sections. Equipment editors can confirm Supplier links on Devices and stock receipts. Existing free-text receipt names stay as originally recorded. For explicit assignments, the Supplier Equipment total and historical corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md).
 
-![Archive Supplier confirmation for Northlight, retaining its recorded history.](../v2.2/screenshots/batch-7c/supplier-archive-protection.png)
+![Archive Supplier confirmation for Northlight Equipment, with Cancel and Archive Supplier.](screenshots/supplier-archive-confirmation.png)
 
-*Archive is a proposed lifecycle action, retaining notes, Issues and equipment links. This confirmation is cancelled for the continuing journey.*
+*Archiving keeps the Supplier’s history and relationships. Nothing changes if you select Cancel.*
 
 ![Disable Supplier confirmation naming Northlight, affected sections and retained associations and supply history.](../v2.2/screenshots/batch-7c/supplier-disable-impact.png)
 
