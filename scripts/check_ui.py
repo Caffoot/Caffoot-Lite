@@ -104,7 +104,7 @@ class Wording(HTMLParser):
             offset += fragment.count('\n')
 
     def javascript(self, source, slots=None):
-        output = subprocess.check_output(['node','--expose-internals',str(ROOT/'scripts/ui_strings.cjs')],
+        output = subprocess.check_output(['node','--expose-internals',str(ROOT/'scripts/ui-strings.cjs')],
                                          input=json.dumps(dict(source=source, slots=slots or {})), text=True)
         self.template = None
         for item in json.loads(output):
