@@ -1,4 +1,4 @@
-"""Add the two approved account-owned Batch 2 records without changing inventory."""
+"""Store each account’s saved inventory views and duplication receipts without changing inventory records."""
 
 
 def migrate_device_preferences(connection):

@@ -2065,7 +2065,7 @@ function hierarchyValidateTypes(subnets) {
                 if(!state.subnets.some(n=>ipBelongsToSubnet(ip,n.cidr))) {
                     blocked.push(`${d.name}: ${ip} has no matching subnet.`); continue;
                 }
-                const linkedAddressId = batch1Inventory.ipAllocations?.[ip]?.addressId;
+                const linkedAddressId = advancedInventory.ipAllocations?.[ip]?.addressId;
                 if (Object.keys(state.ipAllocations).some(key => key !== ip && hierarchyIpNumber(key) !== null &&
                         hierarchyIpNumber(key) === hierarchyIpNumber(ip)) || linkedAddressId && linkedAddressId !== row.id) {
                     blocked.push(`${ip} has conflicting address identities. Review manually.`); continue;
@@ -3967,7 +3967,7 @@ function hierarchyValidateTypes(subnets) {
         }
 
         function honeypotForIp(ip) {
-            return batch1Inventory.ipAllocations?.[ip]?.honeypot === true || recordedDeviceHoneypots.has(ip);
+            return advancedInventory.ipAllocations?.[ip]?.honeypot === true || recordedDeviceHoneypots.has(ip);
         }
 
         function honeypotLegend() {
@@ -4355,7 +4355,7 @@ function updateSubnetDhcpForm() {
 const networkServiceLabels = {dhcpServers:'DHCP Servers', dnsServers:'DNS Servers'};
 
 function networkServiceRows(subnetId) {
-    return batch1Inventory.subnets?.[subnetId] || {};
+    return advancedInventory.subnets?.[subnetId] || {};
 }
 
 function networkServicesMarkup(subnetId) {
@@ -5131,7 +5131,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     const a=state.ipAllocations[ip];
                     const expected = row.reservation==='dhcp'?'DHCP Reservation':row.reservation==='reserved'?'Reserved':'Assigned';
                     if(row.mode==='managed' && (!a || a.deviceId!==d.id || a.status!==expected ||
-                            row.id!==batch1Inventory.ipAllocations?.[ip]?.addressId))
+                            row.id!==advancedInventory.ipAllocations?.[ip]?.addressId))
                         issues.push(`IPAM mismatch for ${d.name} (${ip})`);
                 }
                 if(d.rackId && !rackIds.has(d.rackId)) issues.push(`Missing rack for ${d.name}`);
@@ -5744,7 +5744,7 @@ function openIpModal(ip) {
                 content.setAttribute('aria-labelledby', heading.id);
             } else {
                 content.removeAttribute('aria-labelledby');
-                content.setAttribute('aria-label', 'Caffoot dialog');
+                content.setAttribute('aria-label', 'Caffoot Dialog');
             }
             const first = content.querySelector('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])');
             (first || content).focus();
@@ -7582,8 +7582,8 @@ function openIpModal(ip) {
             const recordFailure = /permission|denied|revoked|reservation is no longer valid|since editing|identity.*(?:lock|cannot)|reopen|sign in|unable to save/i.test(message);
             const rules = [
                 [/duplicate device name|device name|hostname|this name|unique.*name/i,'dev-name'],
-                [/PoE.*(?:count|number)|number.*PoE/i,'device-detail-poePortCount'],
-                [/PoE (?:support|capability)/i,'device-detail-poeSupport'],
+                [/PoE.*(?:count|number)|number.*PoE/i,'device-detail-poe-port-count'],
+                [/PoE (?:support|capability)/i,'device-detail-poe-support'],
                 [/number of ports/i,'device-detail-portCount'],
                 [/existing recorded ZFS Pool for Boot Storage/i,'device-storage-boot-poolId'],
                 [/Boot Storage configuration and capacity meaning|independent boot drives or an existing/i,'device-storage-boot-method'],
@@ -7663,7 +7663,7 @@ function openIpModal(ip) {
                         form.deviceEditorErrorScope = null;
                     };
                     form.deviceEditorErrorScope = group || wrapper;
-                    form.deviceEditorErrorRelated = id==='device-detail-poePortCount' ? ['device-detail-portCount','device-detail-poeSupport'] : [];
+                    form.deviceEditorErrorRelated = id==='device-detail-poe-port-count' ? ['device-detail-portCount','device-detail-poe-support'] : [];
                     visibleControl.scrollIntoView({block:'nearest',inline:'nearest'});
                     visibleControl.focus({preventScroll:true});
                     return true;
@@ -8259,8 +8259,8 @@ function openIpModal(ip) {
             return '<div class="device-review-form-grid">'+keys.map(key=>{
                 const label=(deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]==='router'&&key==='networkConnection')?'WAN Connection Method':(getAvailableServerServiceCatalogueEntries().find(x=>x.key===key)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===key)?.label||deviceDetailFieldLabels[key]||key);
                 const value=values[key]??'';
-                if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poeSupport">PoE Support</label><select id="device-detail-poeSupport" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.</p></div>`;
-                if(key==='poePortCount')return `<div class="device-review-field" data-device-poe-count ${values.poeSupport==='some'?'':'hidden'}><label class="form-label" for="device-detail-poePortCount">Number Of PoE Ports (Optional)</label><input id="device-detail-poePortCount" data-device-detail-field="poePortCount" type="number" min="1" step="1" ${values.poeSupport==='some'?'':'disabled'} value="${escapeHtml(String(value))}" aria-describedby="device-poe-count-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700"><p id="device-poe-count-help" class="device-review-quiet">Leave blank if unknown. An entered count must be a positive whole number below the recorded total number of ports.</p></div>`;
+                if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poe-support">PoE Support</label><select id="device-detail-poe-support" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.</p></div>`;
+                if(key==='poePortCount')return `<div class="device-review-field" data-device-poe-count ${values.poeSupport==='some'?'':'hidden'}><label class="form-label" for="device-detail-poe-port-count">Number Of PoE Ports (Optional)</label><input id="device-detail-poe-port-count" data-device-detail-field="poePortCount" type="number" min="1" step="1" ${values.poeSupport==='some'?'':'disabled'} value="${escapeHtml(String(value))}" aria-describedby="device-poe-count-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700"><p id="device-poe-count-help" class="device-review-quiet">Leave blank if unknown. An entered count must be a positive whole number below the recorded total number of ports.</p></div>`;
                 if(booleanDeviceDetailFields.has(key)||getAvailableServerServiceFieldKeys().includes(key)||getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) {
                     const tile = section === 'services' || section === 'installed';
                     return tile ? renderInterfaceTemplate("devices/render-device-detail-fields-1",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]) : renderInterfaceTemplate("devices/render-device-detail-fields-2",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]);
@@ -8273,10 +8273,10 @@ function openIpModal(ip) {
             }).join('')+'</div>'+historicalTabletEditor+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
         }
         document.addEventListener('change',event=>{
-            if(event.target.id!=='device-detail-poeSupport')return;
+            if(event.target.id!=='device-detail-poe-support')return;
             const count=document.querySelector('[data-device-poe-count]');
             if(count)count.hidden=event.target.value!=='some';
-            const input=document.getElementById('device-detail-poePortCount');
+            const input=document.getElementById('device-detail-poe-port-count');
             if(input)input.disabled=event.target.value!=='some';
         });
         function devicePoeDetailRows(type,details,field,virtual=false) {
@@ -8300,12 +8300,12 @@ function openIpModal(ip) {
             }
             const support=details.poeSupport;
             if(support && !['none','all','some'].includes(support)) {
-                showDeviceEditorFeedback('Select a valid PoE capability.','device-detail-poeSupport');return false;
+                showDeviceEditorFeedback('Select a valid PoE capability.','device-detail-poe-support');return false;
             }
             if(support==='some'&&String(details.poePortCount??'').trim()!=='') {
                 const raw=String(details.poePortCount).trim(),total=Number(details.portCount),count=Number(raw);
                 if(!/^\d+$/.test(raw)||!Number.isSafeInteger(count)||count<1||!/^\d+$/.test(String(details.portCount))||!Number.isSafeInteger(total)||total<1||count>=total) {
-                    showDeviceEditorFeedback('Enter a positive whole PoE count below a known total number of ports, or leave the count blank.','device-detail-poePortCount');return false;
+                    showDeviceEditorFeedback('Enter a positive whole PoE count below a known total number of ports, or leave the count blank.','device-detail-poe-port-count');return false;
                 }
                 details.poePortCount=count;
             }else delete details.poePortCount;
@@ -9059,7 +9059,7 @@ function openIpModal(ip) {
             const nav = document.createElement('div');
             nav.className = 'device-form-tabs device-review-tabs';
             nav.setAttribute('role', 'tablist');
-            nav.setAttribute('aria-label', 'Device form sections');
+            nav.setAttribute('aria-label', 'Device Form Sections');
             nav.dataset.deviceTabs = 'true';
             const panels = new Map();
             const buttons = new Map();
@@ -9698,10 +9698,10 @@ function openIpModal(ip) {
 
         }
 
-        let batch1Inventory = {};
+        let advancedInventory = {};
 
         function recordedNetwork(deviceId) {
-            return batch1Inventory.devices?.[deviceId] || {};
+            return advancedInventory.devices?.[deviceId] || {};
         }
 
         function newInventoryChildId() {
@@ -12712,7 +12712,7 @@ void (async () => {
     window.nextDeviceAddressPolicy={ipamEnabled:state.ipamEnabled===true,canEditManaged:!!editPermissions.IPAM,racksEnabled:state.racksEnabled===true};
     window.nextBasicIpsOutsideSubnets=typeof state.basicIpsOutsideSubnets==='number'?state.basicIpsOutsideSubnets:null;
     canImportLegacyInventory = ['Devices','IPAM','Racks'].every(key => editPermissions[key]);
-    batch1Inventory = state.batch1 || {};
+    advancedInventory = state.batch1 || {};
     staleHoneypotAddresses.clear();
     deviceRevisions = state.deviceRevisions || {};
     deviceSuppliers = state.deviceSuppliers || {};
@@ -12967,7 +12967,7 @@ void (async () => {
       chevron.setAttribute('href','#i-chevron');arrow.append(chevron);
       trigger.append(caption,arrow);
       const label=document.querySelector('label[for="'+select.id+'"]');
-      trigger.setAttribute('aria-label',label?.textContent?.trim()||select.getAttribute('aria-label')||'Select option');
+      trigger.setAttribute('aria-label',label?.textContent?.trim()||select.getAttribute('aria-label')||'Select Option');
       trigger.setAttribute('aria-haspopup','listbox');
       trigger.setAttribute('aria-expanded','false');
       const popup=document.createElement('div');

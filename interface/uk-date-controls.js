@@ -203,7 +203,7 @@
     previous.type = 'button';
     previous.className = 'caffoot-uk-date-nav';
     previous.textContent = '‹';
-    previous.setAttribute('aria-label','Previous month');
+    previous.setAttribute('aria-label','Previous Month');
     const heading = document.createElement('strong');
     heading.id = state.headingId;
     heading.textContent = MONTHS[state.month] + ' ' + state.year;
@@ -211,7 +211,7 @@
     next.type = 'button';
     next.className = 'caffoot-uk-date-nav';
     next.textContent = '›';
-    next.setAttribute('aria-label','Next month');
+    next.setAttribute('aria-label','Next Month');
     previous.disabled = state.year === 1 && state.month === 0;
     next.disabled = state.year === 9999 && state.month === 11;
     function stepMonth(delta) {

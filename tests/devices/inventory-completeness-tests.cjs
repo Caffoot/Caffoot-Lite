@@ -159,7 +159,7 @@ module.exports={checkInventoryCompleteness};
 async function checkHardwareEditors({page,context,address}){
   const capture=async name=>{if(!process.env.CAFFOOT_CAPTURE_DIR)return;fs.mkdirSync(process.env.CAFFOOT_CAPTURE_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CAFFOOT_CAPTURE_DIR,name+'.png'),fullPage:true});};
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});await page.locator('#dev-name').fill('Fictional Custom Port Switch');await page.locator('#dev-type').selectOption('Switch');await page.locator('#dev-mount-type').selectOption('On A Desk');await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();
-  await page.locator('#device-detail-portCount').fill('10');await page.locator('#device-detail-poeSupport').selectOption('some');await page.locator('#device-detail-poePortCount').fill('3');
+  await page.locator('#device-detail-portCount').fill('10');await page.locator('#device-detail-poe-support').selectOption('some');await page.locator('#device-detail-poe-port-count').fill('3');
   await capture('573-add-custom-port-switch-light-1440');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   let saved=(await state(page)).devices.find(d=>d.name==='Fictional Custom Port Switch');assert.equal(saved.typeDetails.portCount,'10');assert.equal(saved.typeDetails.poePortCount,3);

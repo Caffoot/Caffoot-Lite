@@ -384,7 +384,7 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
 
 
 def require_legacy_replacement_compatible(connection):
-    """The legacy backup cannot represent active Batch 1 relationships."""
+    """An older backup cannot represent current network and virtual drive relationships."""
     if not has_advanced_inventory_schema(connection):
         return
     has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()

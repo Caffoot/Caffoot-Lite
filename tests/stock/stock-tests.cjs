@@ -236,7 +236,7 @@ async function checkStock({page, context, address}) {
   await correction.waitFor();
   const submit = correction.locator('[type="submit"]');
   assert.ok(await submit.isDisabled());
-  await page.locator('#stock-correctionReason').fill('Fictional allocation record checked');
+  await page.locator('#stock-correction-reason').fill('Fictional allocation record checked');
   await page.locator('#stock-correctedQuantity').fill('1');
   await page.waitForFunction(() => {
     const form = document.getElementById('stock-correction-form');

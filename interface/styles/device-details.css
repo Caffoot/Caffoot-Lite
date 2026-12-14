@@ -476,7 +476,7 @@
 @media(max-width:420px){.device-review-facts{grid-template-columns:1fr}.device-review-sub{font-size:11px}.device-review-footer .btn{min-width:90px}}
 
 
-/* Batch 03: inline catalog choices and non-persistent quick-add UI in the Add/Edit Device preview. */
+/* Catalogue choices and quick-add controls inside the Device editor. */
 .device-review-inline-pick{margin-top:2px}
 .device-review-inline-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0}
 .device-review-inline-tools .device-review-field{flex:1;min-width:170px}

@@ -316,7 +316,7 @@ def duplicate_devices(connection, actor, token, payload):
         raise
 
 
-# Current Device type profile keys at the approved Batch 2 baseline.
+# These keys describe the hardware that can be copied for each Device profile.
 DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
  'printer': ['networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
  'computer': ['windowsLicence',
