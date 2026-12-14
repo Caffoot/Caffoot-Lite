@@ -279,6 +279,6 @@ html.dark #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{outlin
 
 /* Keep keyboard focus visible inside the clipped elevation controls in both themes. */
 .rack-elevation :is(.rack-empty,.rail-add,.rack-vertical-accessory-placed):focus-visible{outline:3px solid #fff;outline-offset:-3px}
-/* Keep the focus outline inside the dark fill, clear of the lighter rim. */
-.rack-elevation .rack-vertical-accessory-placed:focus-visible{outline-offset:-4px}
+/* Keep the white focus outline against the dark fill on both sides. */
+.rack-elevation .rack-vertical-accessory-placed:focus-visible{border-color:transparent;outline-offset:-4px}
 .rack-elevation .rack-actions button:focus-visible{outline:2px solid #142b43;outline-offset:-2px}

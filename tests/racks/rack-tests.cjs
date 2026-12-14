@@ -798,9 +798,11 @@ async function checkRackLayout(session) {
         const cue = await target.evaluate(element => {
           const style = getComputedStyle(element);
           return {active: document.activeElement === element && element.matches(':focus-visible'),
-            color: style.outlineColor, width: style.outlineWidth, offset: style.outlineOffset, style: style.outlineStyle};
+            color: style.outlineColor, width: style.outlineWidth, offset: style.outlineOffset, style: style.outlineStyle,
+            placedRim: element.matches('.rack-vertical-accessory-placed') ? style.borderTopColor : null};
         });
-        assert.deepEqual(cue, {active: true, color, width: outlineWidth, offset, style: 'solid'},
+        assert.deepEqual(cue, {active: true, color, width: outlineWidth, offset, style: 'solid',
+          placedRim: selector.startsWith('.rack-vertical-accessory-placed') ? 'rgba(0, 0, 0, 0)' : null},
           `Rack keyboard focus ${selector}, ${width}px ${theme} ${face}`);
       }
     }
