@@ -1651,7 +1651,7 @@ function hierarchyValidateTypes(subnets) {
                     const shelf=(appState.rackAccessories||[]).find(a=>'shelf:'+a.id===value);
                     return {deviceId:d.id,revision:d.revision,action:'reassign',rackId:shelf?.rackId||'',shelfId:shelf?.id||''};});
                 try{await rackPersistenceBridge.removeShelf(review.shelf,choices);closeModal(true);renderContent();}
-                catch(error){feedback.textContent=error.message;feedback.tabIndex=-1;feedback.focus();showNotification(error.message,'error');}
+                catch(error){feedback.textContent=error.message;feedback.tabIndex=-1;feedback.focus();}
             });
         }
 
@@ -13931,7 +13931,7 @@ void (async () => {
       root.querySelector('#optional-feature-infrastructure').innerHTML=cards.slice(0,3).join('');
       root.querySelector('#optional-feature-additional').innerHTML=cards.slice(3).join('');
       feedback.textContent='Only administrators can change these organisation-wide settings.';
-    }catch(error){if(root.isConnected){feedback.textContent=error.message;showNotification(error.message,'error');}}
+    }catch(error){if(root.isConnected)feedback.textContent=error.message;}
     finally{delete root.dataset.featuresLoading;}
   }
   optionalFeatureSettingsBridge={hydrate:hydrateOptionalFeatureSettings};
@@ -14028,7 +14028,7 @@ void (async () => {
         await refreshCentralInventory(false);
         openDeviceDetailView(payload.deviceId);selectDeviceDetailsTab('network');
         showToast('Device address linked to IPAM.');
-      }catch(error){if(form.isConnected){feedback.textContent=error.message;showToast(error.message,'error');}}
+      }catch(error){if(form.isConnected){feedback.textContent=error.message;feedback.tabIndex=-1;feedback.focus();}}
       finally{pendingSave=false;if(form.isConnected)document.querySelectorAll('#modal-content button').forEach(button=>button.disabled=false);}
     })();
   },true);
