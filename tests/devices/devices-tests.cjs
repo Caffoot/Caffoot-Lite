@@ -1566,6 +1566,9 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
       assert.ok(await page.getByLabel('Network Connection Method',{exact:true}).isVisible());
     }
     const support=page.locator('#device-detail-poeSupport'),count=page.locator('#device-detail-poePortCount');
+    assert.equal(await page.locator('#device-port-count-help').innerText(),'Count Ethernet ports only. Leave blank if unknown.');
+    assert.equal(await page.locator('#device-detail-portCount').getAttribute('aria-describedby'),'device-port-count-help');
+    assert.equal(await page.locator('#device-poe-help').innerText(),'Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.');
     assert.equal(await support.inputValue(),'');
     assert.equal(await count.isVisible(),false);
     await support.selectOption('some');await count.fill('3');
