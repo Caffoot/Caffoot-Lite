@@ -199,7 +199,7 @@ If you leave a changed preparation form before saving, choose **Keep Editing** t
 3. Enter **Quantity To Write Off**, **Date Written Off**, a mandatory **Write-Off Reason** and any optional **Write-Off Note**. The quantity must fit the selected state; an individually identified unit or Device remains one unit.
 4. Review **Selected Equipment**, then choose **Record Write Off**. Check the resulting stock and movement history. **Cancel** or a rejected save does not write off equipment. If you switch tabs or leave with a changed write-off draft, choose **Keep Editing** or **Discard Changes**. No stock leaves its saved state unless **Record Write Off** succeeds.
 
-Held equipment leaves its actual held state and cannot remain Ready. An issued individual Asset or assigned Device is written off directly: its outstanding issue/assignment closes without inventing a physical return. Damaged quantities physically received from a quantity issue use the mixed Return Equipment form.
+Held equipment leaves its actual held state and cannot remain Ready. An issued individual Asset or assigned Device is written off directly: its outstanding issue or assignment closes without recording a return or adding stock. Damaged quantities physically received from a quantity issue use the mixed Return Equipment form.
 
 The Device record, specifications, original holder and prior history remain. Operational status and other Device associations are retained; writing off a Device does not automatically write off its accessories. An explicitly selected Device which was never recorded as stock gets a write-off fact without a receipt or opening stock balance.
 
