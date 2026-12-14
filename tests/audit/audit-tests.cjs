@@ -13,6 +13,16 @@ async function checkAudit({page, context, address}) {
   });
   const auditDetails=panel('.audit-modal[role="dialog"]','#audit-detail-title',{'.app-modal-close':{count:1,reachable:true}});
   const layout=layoutSuite({actor:toolbar,empty:toolbar,blocked:auditDetails,unknown:auditDetails});
+  // Display labels follow the UI standard without changing stored audit data.
+  const recordedMfaChange = await page.evaluate(() => {
+    const before = Object.freeze({mfaMandatory: false});
+    const after = Object.freeze({mfaMandatory: true});
+    const markup = auditAccessDifferences(before, after).join('');
+    const template = document.createElement('template');
+    template.innerHTML = markup;
+    return [...template.content.querySelectorAll('b, .before, .after')].map(part => part.textContent);
+  });
+  assert.deepEqual(recordedMfaChange, ['Roles And Permissions — MFA Mandatory', 'No', 'Yes']);
   // Recorded names must be shown safely even after the live record has changed.
   const events = [
     {at:'2026-12-01T09:00:00Z',actor:'Unauthenticated',outcome:'Failed',reason:'Sign-in credentials rejected',

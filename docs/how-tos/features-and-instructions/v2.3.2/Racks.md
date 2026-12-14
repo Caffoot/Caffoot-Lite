@@ -30,7 +30,7 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 
 ## Find A Rack And Read Capacity
 
-1. Open **IT → Network Racks**. **Overview** describes the recorded estate. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries. **Not Recorded** in **Locations & Types** means a rack has no saved location or type.
+1. Open **IT → Network Racks**. **Overview** describes the recorded estate. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries. **Not Recorded** in **Locations & Types** means a rack has no saved location or type. A missing location also reads **Not Recorded** in **Rack View** and **Rack Settings**.
 2. Open **Rack Inventory** and use **Search racks** to find a name or recorded room. Select the matching rack card to open it. Clear the search if no racks match before adding another enclosure.
 3. Check the name, room, type, height and dimensions. Use **Viewing rack** to select another enclosure or **Back to Rack Inventory** to return.
 4. Select **Rack View**, **Equipment** or **Rack Settings**. In Rack View choose **Front** or **Rear** and scroll the elevation. Use the equipment list to identify the item before moving it.
@@ -69,7 +69,7 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 ## Shared Location
 
-When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. Location Area remains optional for Racks, and previously unrecorded locations remain unrecorded. Existing Rack-only location names are included without rewriting them.
+When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. **Location** is optional. A previously unrecorded Rack location is not filled in automatically. Existing Rack-only location names are included without rewriting them.
 
 If adding a Rack from a Device, the Device's selected location is preselected; check it rather than entering it again. A saved Rack remains saved if you later cancel the Device editor. Renaming a location across Devices and Racks requires the relevant Edit permissions; locations in use cannot be deleted. See [Shared Locations](Devices.md#shared-locations). If the Rack location has changed since opening its editor, reopen the editor before saving.
 
@@ -84,7 +84,7 @@ Imagine a fictional 12U *Training Rack*, 600 mm wide and 600 mm deep, in *Traini
 5. Enter **Width (mm)** and **Depth (mm)** as positive whole millimetres from 1 to 10,000. Do not enter decimal dimensions or a description in these fields.
 6. Select **Save Rack**, reopen the rack and check the empty elevation and specifications. **Cancel** abandons the unsaved form. When an entry prevents saving, the form keeps your draft and focuses the field or placement controls that need correction.
 
-Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s Location Area uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
+Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
 
 ![Add Network Rack showing a field error beside Rack Name, the optional Location and the default rack dimensions.](screenshots/racks/required-name-after.png)
 

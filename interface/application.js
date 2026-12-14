@@ -1152,18 +1152,18 @@ function hierarchyValidateTypes(subnets) {
           first_name:'First Name',last_name:'Surname',department_id:'Department Reference',
           firstName:'First Name',lastName:'Surname',active:'Active',archived:'Archived',
           enabled:'Enabled',hidden:'Hidden',effectiveAt:'Effective At',value:'Value',
-          roles:'Assigned roles',grants:'Role grants',sections:'Section permissions',sources:'Inherited role grants',
-          roleId:'Role reference',level:'Permission level',override:'Individual override',inherited:'Inherited access',
-          effective:'Effective access',featureEnabled:'Section enabled',canRead:'Can read',canEdit:'Can edit',
-          isAdmin:'Administrator',mfaEnrolled:'MFA Enrolled',mfaMandatory:'MFA mandatory',requiresMfa:'MFA required',mfaPending:'MFA pending',
-          assignmentId:'Assignment reference',addedDepartmentIds:'Added Department references',removedDepartmentIds:'Removed Department references',
+          roles:'Assigned Roles',grants:'Role Grants',sections:'Section Permissions',sources:'Inherited Role Grants',
+          roleId:'Role Reference',level:'Permission Level',override:'Individual Override',inherited:'Inherited Access',
+          effective:'Effective Access',featureEnabled:'Section Enabled',canRead:'Can Read',canEdit:'Can Edit',
+          isAdmin:'Administrator',mfaEnrolled:'MFA Enrolled',mfaMandatory:'MFA Mandatory',requiresMfa:'MFA Required',mfaPending:'MFA Pending',
+          assignmentId:'Assignment Reference',addedDepartmentIds:'Added Department References',removedDepartmentIds:'Removed Department References',
           addedDepartments:'Added Departments',removedDepartments:'Removed Departments'
         });
         function auditFieldLabel(key,row){
           if(key==='Department'&&row.kind==='Staff Member')return 'Department Reference';
           if(Object.hasOwn(auditFieldLabels,key))return auditFieldLabels[key];
           const label=key.replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();
-          return label?label[0].toUpperCase()+label.slice(1):'Unnamed field';
+          return label?label[0].toUpperCase()+label.slice(1):'Unnamed Field';
         }
         function auditValueObject(value){return !!value&&typeof value==='object'&&!Array.isArray(value);}
         function auditOwnValue(values,key){return auditValueObject(values)&&Object.hasOwn(values,key)?values[key]:undefined;}
@@ -1175,7 +1175,7 @@ function hierarchyValidateTypes(subnets) {
         }
         // Present projected, recorded values as readable rows, not serialised data.
         function auditReadableValue(value,path){
-          if(path.at(-1)==='gatewayState'&&typeof value==='string')return {configured:'Gateway Configured',none:'No Gateway',unknown:'Not Yet Known'}[value]||'Unsupported gateway state';
+          if(path.at(-1)==='gatewayState'&&typeof value==='string')return {configured:'Gateway Configured',none:'No Gateway',unknown:'Not Yet Known'}[value]||'Unsupported Gateway State';
           if(value===undefined)return 'Not Recorded';
           const key=path[path.length-1],access=path[0]==='Roles and permissions';
           if(access&&(['override','inherited','effective','level'].includes(key)||path[path.length-2]==='grants')){
@@ -1239,7 +1239,7 @@ function hierarchyValidateTypes(subnets) {
             typeof value==='boolean'?(value?'Yes':'No'):typeof value==='string'?(value||'Empty (recorded)'):
             typeof value==='number'?String(value):invalid;
           const add=(label,left,right,format=text)=>{
-            if(!auditValuesEqual(left,right))rows.push(auditDiffRow('Roles and permissions — '+label,format(left),format(right)));
+            if(!auditValuesEqual(left,right))rows.push(auditDiffRow('Roles And Permissions — '+label,format(left),format(right)));
           };
           const levels={read:'Read',edit:'Edit',deny:'Denied'};
           const level=(value,empty)=>value===undefined?missing:value===null?empty:
@@ -1251,11 +1251,11 @@ function hierarchyValidateTypes(subnets) {
           };
           const roleFields=(left,right,prefix)=>{
             for(const [key,label] of [['name','Name'],['enabled','Enabled']])add(prefix+label,left?.[key],right?.[key]);
-            grants(left?.grants,right?.grants,prefix+'Role grant');
+            grants(left?.grants,right?.grants,prefix+'Role Grant');
           };
           // Only known recorded access structures are interpreted; readable context remains below.
           if(!auditValueObject(before)||!auditValueObject(after)){
-            add('Recorded role',before,after,v=>v===null?'Role not present (recorded)':auditValueObject(v)?text(v.name):text(v));
+            add('Recorded Role',before,after,v=>v===null?'Role not present (recorded)':auditValueObject(v)?text(v.name):text(v));
             return rows;
           }
           roleFields(before,after,'');
@@ -1263,11 +1263,11 @@ function hierarchyValidateTypes(subnets) {
             if(Array.isArray(before.roles)&&Array.isArray(after.roles)&&[...before.roles,...after.roles].every(r=>auditValueObject(r)&&Number.isSafeInteger(r.id)&&r.id>0)){
               const left=new Map(before.roles.map(r=>[r.id,r])),right=new Map(after.roles.map(r=>[r.id,r]));
               for(const id of new Set([...left.keys(),...right.keys()])){
-                const old=left.get(id),now=right.get(id),label=(now?.name||old?.name||'Role reference '+id)+' (Role reference '+id+')';
-                if(!old||!now)add('Role membership — '+label,!!old,!!now,v=>v?'Assigned':'Not Assigned');
+                const old=left.get(id),now=right.get(id),label=(now?.name||old?.name||'Role Reference '+id)+' (Role reference '+id+')';
+                if(!old||!now)add('Role Membership — '+label,!!old,!!now,v=>v?'Assigned':'Not Assigned');
                 else roleFields(old,now,'Role '+label+' — ');
               }
-            }else add('Role membership',before.roles,after.roles,v=>v===undefined?missing:invalid);
+            }else add('Role Membership',before.roles,after.roles,v=>v===undefined?missing:invalid);
           }
           if(own(before,'sections')||own(after,'sections')){
             const left=before.sections,right=after.sections;
@@ -1277,18 +1277,18 @@ function hierarchyValidateTypes(subnets) {
                 if(!auditValueObject(old)||!auditValueObject(now)){
                   add(section,old,now,v=>v===undefined?missing:invalid);continue;
                 }
-                for(const [key,label,empty] of [['override','Individual override','Inherit From Roles'],['inherited','Inherited access','No Inherited Access'],['effective','Effective access','No Access']]){
+                for(const [key,label,empty] of [['override','Individual Override','Inherit From Roles'],['inherited','Inherited Access','No Inherited Access'],['effective','Effective Access','No Access']]){
                   add(label+' — '+section,old[key],now[key],v=>level(v,empty));
                 }
-                for(const [key,label] of [['featureEnabled','Section enabled'],['canRead','Can read'],['canEdit','Can edit']])add(label+' — '+section,old[key],now[key]);
-                add('Inherited role grants — '+section,old.sources,now.sources,v=>v===undefined?missing:
+                for(const [key,label] of [['featureEnabled','Section Enabled'],['canRead','Can Read'],['canEdit','Can Edit']])add(label+' — '+section,old[key],now[key]);
+                add('Inherited Role Grants — '+section,old.sources,now.sources,v=>v===undefined?missing:
                   Array.isArray(v)&&v.every(source=>auditValueObject(source)&&Number.isSafeInteger(source.roleId)&&['read','edit'].includes(source.level))?
-                    (v.map(source=>'Role reference '+source.roleId+': '+level(source.level,'No Grant')).join('; ')||'None (recorded)'):invalid);
+                    (v.map(source=>'Role Reference '+source.roleId+': '+level(source.level,'No Grant')).join('; ')||'None (recorded)'):invalid);
               }
-            }else add('Section access',left,right,v=>v===undefined?missing:invalid);
+            }else add('Section Access',left,right,v=>v===undefined?missing:invalid);
           }
-          for(const [key,label] of [['active','Account active'],['isAdmin','Administrator'],['mfaEnrolled','MFA Enrolled'],['mfaMandatory','MFA mandatory'],['requiresMfa','MFA required'],['mfaPending','MFA pending']])add(label,before[key],after[key]);
-          if(!rows.length&&!auditValuesEqual(before,after))rows.push(auditDiffRow('Roles and permissions',invalid,invalid));
+          for(const [key,label] of [['active','Account Active'],['isAdmin','Administrator'],['mfaEnrolled','MFA Enrolled'],['mfaMandatory','MFA Mandatory'],['requiresMfa','MFA Required'],['mfaPending','MFA Pending']])add(label,before[key],after[key]);
+          if(!rows.length&&!auditValuesEqual(before,after))rows.push(auditDiffRow('Roles And Permissions',invalid,invalid));
           return rows;
         }
         function auditDepartmentDifferences(row,after){
@@ -2712,7 +2712,7 @@ function hierarchyValidateTypes(subnets) {
                 }
             }
 
-            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Server Room'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical rack height',currentRack.heightU+'U'],['Front mounted devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear mounted devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected face occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[positions.length,positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',ds.length,rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack name',currentRack.name],['Location',currentRack.location||'Not set'],['Rack type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
+            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[positions.length,positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',ds.length,rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
         }
 
         function changeRack(id) {

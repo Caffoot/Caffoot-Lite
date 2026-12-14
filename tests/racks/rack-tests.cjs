@@ -207,6 +207,12 @@ async function checkOverview(page) {
   try {
     await selectOverview(page, 'locations');
     assert.equal(await page.locator('#rack-overview-insights').getByText('Not Recorded',{exact:true}).count(),2);
+    const rackId = await page.evaluate(() => appState.racks[0].id);
+    await openRack(page, rackId);
+    assert.match(await page.locator('.rack-elev-bottom').innerText(), /^Not Recorded • Total Height:/);
+    await page.getByRole('tab', {name: 'Rack Settings'}).click();
+    const location = page.locator('.rack-editor-grid > div').filter({has: page.locator('dt').filter({hasText: /^Location$/})});
+    assert.equal(await location.locator('dd').innerText(), 'Not Recorded');
   } finally {
     await page.evaluate(location => { appState.racks[0].location = location; }, recordedLocation);
   }
