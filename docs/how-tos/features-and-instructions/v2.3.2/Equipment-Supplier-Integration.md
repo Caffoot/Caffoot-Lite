@@ -62,7 +62,7 @@ With Suppliers switched off, **Supplier (Optional)** still accepts text on the r
 An administrator needs Devices Edit with Devices and Suppliers enabled. An ordinary Devices editor can correct one Device in its own form.
 
 1. Open **IT → Devices → Device Inventory**. Use **Search & Filter Devices** to find the records you want to change.
-2. Select the checkboxes beside the Devices and choose **Assign Supplier** next to **Sort by**. Check the number of selected Devices.
+2. Select the checkboxes beside the Devices and choose **Assign Supplier** next to **Sort By**. Check the number of selected Devices.
 3. Search for an available Supplier and select the matching company. Read the replacement warning if a selected Device already has Supplier information.
 4. Select **Confirm Assignment** to apply the same Supplier to the selected Devices. Open Device Details to check a result. This action preserves their other fields and records who made the changes.
 5. Select **Cancel** or close the dialog to leave the saved Devices unchanged. If any selected Device was removed, changed or is reserved for editing, the assignment is rejected for the entire selection. Refresh Device Inventory, wait for the other edit to finish if needed, and select the records again.

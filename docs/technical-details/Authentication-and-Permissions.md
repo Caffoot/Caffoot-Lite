@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **Published v2.3.1 uses schema 32. The v2.3.2 candidate uses [schema 36](Database.md#advanced-networking-and-virtual-drives--schema-36).** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **Published v2.3.1 uses schema 32. The v2.3.2 candidate uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37).** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 

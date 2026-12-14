@@ -90,7 +90,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 
 ## Save A Draft And Publish
 
-1. After editing, check **Unsaved Changes** and preview your wording. Choose **Save as Draft**. The saved version replaces the previous draft for this template. The currently published wording continues to be used for eligible account and Service Desk emails.
+1. After editing, check **Unsaved Changes** and preview your wording. Choose **Save As Draft**. The saved version replaces the previous draft for this template. The currently published wording continues to be used for eligible account and Service Desk emails.
 2. **Saved Draft Ready** means a draft is stored. You can reopen this template later to continue editing. A draft can be incomplete. Fill in both **Email Subject** and **Email Body**, and save again, to enable **Publish**.
 3. Review the sample and, if you can, send a test email. Choose **Publish** when you want Caffoot Lite to use this wording. It becomes the published version, and the saved draft is cleared.
 4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, the app rejects your stale save or publish. Reopen Email Templates, check their changes and apply yours again if needed.
@@ -104,14 +104,14 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 
 1. Sign in as an administrator and go to **Settings & Data → Email Templates → Ticket Created**. **Live Email Preview** uses the fictional reference `SD-0048` and shows the ticket’s **Open** status.
 2. Edit **Email Subject** and **Email Body**. For example, use `New IT request {{ticket_number}}` as the subject and ask the recipient to review the ticket in Caffoot Lite. The three available variables are **Ticket Number**, **Ticket Status** and **Secure Ticket Link**. The protected section includes all three details even if the surrounding wording omits the variables.
-3. Choose **Save as Draft** and review the preview. If you need a mail-client check, send a fictional test using **Send Test Email To**. The sample address and reference are for review. To test a real alert, use the [mailbox verification steps](Service-Desk-Administration.md#configure-the-it-support-mailbox).
+3. Choose **Save As Draft** and review the preview. If you need a mail-client check, send a fictional test using **Send Test Email To**. The sample address and reference are for review. To test a real alert, use the [mailbox verification steps](Service-Desk-Administration.md#configure-the-it-support-mailbox).
 4. Choose **Publish**, then check that **Published** or **Published Default** appears. To abandon unsaved changes, select another template and confirm that you want to discard the edits. To switch back to the built-in wording, load **Restore Default**, save the draft and publish it.
 
 ## Restore One Template To Its Default
 
 1. Select the template you want to reset. Choose **Restore Default** and confirm that you want to load the original wording for that template. Cancel the prompt to keep the current editor text.
 2. Review the built-in subject and body in the editor. The published wording, any saved draft and shared company branding are still in place at this point.
-3. Choose **Save as Draft**, review the preview and then choose **Publish**. The template shows **Published Default** and uses the saved shared branding.
+3. Choose **Save As Draft**, review the preview and then choose **Publish**. The template shows **Published Default** and uses the saved shared branding.
 4. To leave the original published version in use, leave the default in the editor without publishing it. A saved draft can be opened again later. The **Audit Trail** records who saved a draft, published or loaded a default and when. The entries describe the action and affected settings without copying the message text.
 
 ## Review Account Security Emails
@@ -165,7 +165,7 @@ SMTP is the service Caffoot Lite uses to send email. To check the connection fir
 | What You See | What To Check |
 | --- | --- |
 | Email Templates is missing or access is refused | Sign in with an active administrator account and complete MFA. A permission to edit tickets does not grant access to these settings. |
-| Publish is unavailable | Enter a subject and body, select **Save as Draft**, then check the editor for remaining unsaved changes or validation messages. |
+| Publish is unavailable | Enter a subject and body, select **Save As Draft**, then check the editor for remaining unsaved changes or validation messages. |
 | A subject or body value is blank in an account email | Check whether that template offers the variable and the account has an authorised **Display Name**. For example, a blank display name becomes empty in `{{recipient_name}}`. |
 | A draft or branding change was rejected as stale | Reopen **Email Templates**, review the saved changes and reapply yours only where needed. |
 | The header still shows an older logo or company name | Save **Company Branding**, then reopen the editor. A message sent before you saved has the previous branding. |
