@@ -1,5 +1,11 @@
 # Service Desk Tickets
 
+## Start With A Task
+
+- **Request help:** [Raise a General IT Request](#raise-a-general-it-request), [report a problem with equipment](#raise-an-equipment-linked-ticket) or [reply to IT](#reply-to-it-or-reopen-a-ticket).
+- **Respond as IT:** [Find a ticket in the IT queue](#find-tickets-in-the-it-queue), then [assign, pause, resolve or reopen it](#assign-pause-resolve-or-reopen-a-ticket).
+- **Not sure who can see a ticket?** Check [ticket visibility](#who-can-see-a-ticket) before including private information.
+
 ## Raise A General IT Request
 
 1. Open **My Tickets** from **My Account** or the sidebar and select **Create Ticket**. You need an active login linked to your Staff record, not assigned equipment.

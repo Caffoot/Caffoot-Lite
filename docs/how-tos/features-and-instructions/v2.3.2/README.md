@@ -14,6 +14,13 @@ Start with the task you need to complete. Each feature guide explains its permis
 
 On a fresh installation, the first administrator can [choose the optional features or leave them all off](Optional-Features-and-Link-To-IPAM.md#first-run-onboarding).
 
+## Start With A Task
+
+- **Set up or upgrade:** [Install Caffoot Lite](Installation.md) or [back up, upgrade or recover an existing installation](Legacy-Import-and-Docker-Upgrade.md).
+- **Record equipment or a network:** [Add a Device](Devices.md#prepare-before-you-add-a-device), [add a subnet](IPAM.md#worked-example-add-one-subnet) or [find space in a Network Rack](Racks.md#find-a-rack-and-read-capacity).
+- **Ask for IT support:** [Raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request).
+- **Manage sign-in and access:** [Create an account, set permissions or manage MFA](Roles-Section-Permissions-and-MFA.md).
+
 ## Move Around The Application
 
 On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom. For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.

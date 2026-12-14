@@ -4,6 +4,14 @@
 
 [← All Feature Guides](README.md)
 
+## Start With A Task
+
+IP address management (IPAM) records your networks and address allocations. It does not scan the network or configure your equipment.
+
+- [Add one subnet](#worked-example-add-one-subnet) or [generate several subnets](#add-multiple-subnets).
+- [Reserve a spare address](#reserve-and-release-a-spare-address) or [assign an address to a Device](#give-an-address-to-a-device).
+- [Document DHCP and DNS servers](#document-dhcp-and-dns-servers). DHCP allocates network settings to connected equipment; DNS resolves names to addresses.
+
 ## Understand The Records
 
 A **Network Group** is an optional named collection, such as Head Office or Home Lab. It can contain networks with unrelated ranges and has no CIDR, gateway or VLAN. An **IP Address Block** is an optional containing range for IP networks. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an IPv4 address grid or a list of recorded IPv6 addresses. You can use a subnet on its own or explicitly put it inside a larger block.

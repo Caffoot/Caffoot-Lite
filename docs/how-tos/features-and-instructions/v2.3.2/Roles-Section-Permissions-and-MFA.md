@@ -6,6 +6,12 @@ Caffoot Lite links a person’s sign-in account to their Staff directory record.
 
 MFA means **multi-factor authentication**: signing in with a password and a changing six-digit code from an authenticator app. Wider Read access as well as Edit access requires MFA. An enabled additional role also requires MFA even when it grants no section access.
 
+## Start With A Task
+
+- **For your own account:** [Change your password](#change-your-password-safely) or [recover it from sign-in](#recover-your-password-from-sign-in).
+- **For someone else’s account:** [Create a sign-in account](#create-a-sign-in-account), [review it](#review-an-account) or [change a section permission](#set-an-individual-section-override).
+- **For a team:** [Set up reusable roles](#create-and-maintain-roles). Check [the access decisions](#understand-the-three-access-decisions) before granting wider access.
+
 ## Before You Start
 
 To manage an individual account, sign in as an active **Administrator** with MFA enrolled and open **Staff → Staff Members**. Use **Staff → Permissions → Manage Roles** for reusable roles. Staff Members Edit and Departments Edit alone do not grant account administration.

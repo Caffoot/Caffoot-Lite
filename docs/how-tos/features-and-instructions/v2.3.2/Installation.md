@@ -8,6 +8,8 @@
 
 Install a new copy of Caffoot Lite v2.3.2 with **Portainer**, **Docker Compose** or **Docker CLI**. Choose one method. All three use the same Docker image. Confirm v2.3.2 is listed on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and the image is available for your host before using the examples. Otherwise use the [published v2.3.1 installation guide](../v2.3.1/Installation.md). GitHub source archives are not needed. A container is the running application; an image is the packaged application it starts from. A Docker volume or bind mount holds persistent data outside that replaceable container. A new empty mount creates a new installation; it does not copy an existing one.
 
+Already running Caffoot Lite? Use the [upgrade and recovery guide](Legacy-Import-and-Docker-Upgrade.md) instead of a new-install example. For a new installation, check the prerequisites and persistent storage before choosing [Portainer](#portainer), [Docker Compose](#docker-compose) or [Docker CLI](#docker-cli). The examples use the same image and share the HTTPS, first-administrator and backup steps.
+
 ## Decide Which Procedure Applies
 
 | Your Situation | Start Here |

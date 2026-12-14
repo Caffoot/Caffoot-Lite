@@ -4,6 +4,13 @@
 
 [← All Feature Guides](README.md)
 
+## Start With A Task
+
+- [Add your first Device](#prepare-before-you-add-a-device) or [follow the switch example](#worked-example-add-a-switch).
+- [Find a Device](#find-equipment-and-understand-your-inventory) or [save a personal view](#save-personal-inventory-views).
+- [Choose how to record a network address](#choose-the-right-address-workflow). Start with one ordinary address; use [multiple interfaces](#record-multiple-interfaces-and-addresses) only when needed.
+- [Duplicate a Device](#duplicating-devices) or [review documentation gaps](#review-documentation-gaps).
+
 ## What A Device Record Represents
 
 A device can describe a physical server, switch, workstation, printer or another supported type, with its network address, status, location, optional rack position and type-specific hardware/software information. Supported virtual machines have their own host-related details. A Device is the permanent record for a managed piece of equipment. Keep the same record through assignment, return, preparation and reissue. A Device is not a stock balance, a login account, a subnet or a support ticket. **Not every Device type presents the same additional fields.**

@@ -16,11 +16,13 @@ Designed for everyday IT management, not large enterprises or data centres. Our 
 
 > **v2.3.2:** [Release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md) · [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). Confirm both the GitHub release and Docker image are available for your host architecture before installing or upgrading. Otherwise use the [published v2.3.1 installation guide](docs/how-tos/features-and-instructions/v2.3.1/Installation.md).
 
+**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.3.2](INSTALLATION.md)** · **[Explore The v2.3.2 Guides](docs/how-tos/features-and-instructions/v2.3.2/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.2.md)** · **[See The Roadmap](ROADMAP.md)**
+
+**Already installed?** [Back up, rehearse an upgrade or recover an installation](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md). Start with the version you already have.
+
 Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
 
 It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration.
-
-**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.3.2](INSTALLATION.md)** · **[Explore The v2.3.2 Guides](docs/how-tos/features-and-instructions/v2.3.2/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.2.md)** · **[See The Roadmap](ROADMAP.md)**
 
 For the changes in this version, see the [v2.3.2 release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md). The [published v2.3.1 release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md) describe the previous release.
 

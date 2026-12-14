@@ -1,6 +1,10 @@
 # Import Legacy Inventory Or Upgrade Docker
 
-Choose the procedure for the installation you already have.
+Start with the job you need to do:
+
+- **Back up:** [Back Up A Complete Installation](#back-up-a-complete-installation).
+- **Recover:** [Restore A Complete Installation](#restore-a-complete-installation) using its matching image.
+- **Upgrade or import:** find your starting version below. An old standalone inventory export is not a complete Docker backup.
 
 | Starting Point | Procedure |
 | --- | --- |
