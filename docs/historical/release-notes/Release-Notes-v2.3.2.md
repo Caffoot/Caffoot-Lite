@@ -6,9 +6,9 @@ See [Development Status](../../development-guide/Development-Status.md) for deve
 
 ## What's Changed
 
-See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for planned scope. [Portable JSON Export & Import (#346)](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment, without an assigned release version. Deferred network configuration import (#558) is not part of this release.
+Caffoot Lite makes it easier to record networks and equipment, organise your inventory and handle everyday IT requests. You can record multiple IP addresses and virtual drives, group networks, duplicate devices and save personal inventory views.
 
-The approved first [simplicity corrections (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) remove obsolete development wording from Dashboard reports, Departments, Network Racks and the Device form. Subnet creation now opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types and placement rules are retained. Equipment-linked tickets retain their existing access and association requirements.
+The [application simplicity improvements (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576) clarify everyday screens, including Dashboard reports, Departments, Network Racks and the Device form. Subnet creation opens directly for a network; IP Address Blocks have a dedicated creation action. Existing record types, placement rules and equipment-ticket access requirements are retained.
 
 On narrow screens, tabs wrap as needed in the Device editor, Device Details, the selected Network Rack view, My Account and Manage Permissions. Service Desk Ticket Details keeps its single row with evenly sized touch targets. Desktop layouts are unchanged.
 
@@ -33,6 +33,8 @@ Inventory Completeness adds a distinct **Needs Attention** count and contextual 
 Multiple Device Duplication adds an explicit 1–50-row review and atomic creation, with batch-only identity checks, fresh child records and safe retry receipts ([#289](https://github.com/Caffoot/Caffoot-Lite/issues/289)). VM rows require a deliberate power-status choice; physical copies begin Active. Single Device retains its existing editor. Current specialist firmware fields, NAS storage specifications and Tape Drive counts are retained. Explicit stale-source reload preserves compatible network drafts and identifies incompatible inputs for review before final confirmation. Shared additive schema **37** adds account-owned duplication receipts and the storage for personal inventory views, without rewriting earlier migrations.
 
 Personal Saved Inventory Views adds account-specific named filter/sort choices, explicit update/save-as-new and personal management ([#241](https://github.com/Caffoot/Caffoot-Lite/issues/241)). Current data and permissions are checked before restoration; unavailable dependencies retain their filters and return no matches. All Devices is reserved. Read-only Device users can save preferences without gaining edit access. Conflicted or uncertain selection and management changes require an authoritative reload before another explicit write, retaining current filters and safe name drafts.
+
+See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for future scope. [Portable JSON Export & Import (#346)](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment, without an assigned release version. Deferred network configuration import (#558) is not part of this release.
 
 ## Installation And Documentation
 
