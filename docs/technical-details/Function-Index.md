@@ -1,5 +1,13 @@
 # Caffoot Lite — Function Index
 
+## Saved View Type Catalogue Parity — v2.3.2
+
+The corrected option resolver is pinned to [`735b4321`](https://github.com/Caffoot/Caffoot-Lite/commit/735b4321c65c94bb4c45a71f62ea46a5871eff73). It recognises the same published built-in Device types as the ordinary selector even in an empty inventory, excludes renamed original defaults and retains exact recorded legacy keys. Earlier snapshots remain intact.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [backend/device_inventory_views.py](https://github.com/Caffoot/Caffoot-Lite/blob/735b4321c65c94bb4c45a71f62ea46a5871eff73/backend/device_inventory_views.py#L93) | `current_view_options` | 93 |
+
 ## Network Interface Grouping And Captions — v2.3.2
 
 These corrected definitions are pinned to [`2736ae88`](https://github.com/Caffoot/Caffoot-Lite/commit/2736ae883e95d6940b26962b78d1af911601074b). Interface and add-control pairs use wrapping action groups; ordinary network field captions follow the existing Device label reference. Submitted sort/purpose values and behaviour are unchanged. Earlier source snapshots remain preserved.
