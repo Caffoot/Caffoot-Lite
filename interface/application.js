@@ -3012,7 +3012,7 @@ function hierarchyValidateTypes(subnets) {
                 if(visible)shown++;
             });
             const count=document.getElementById('hardware-model-count');
-            if(count)count.textContent=shown+' models shown';
+            if(count)count.textContent=formatInventoryCount(shown, 'model') + ' shown';
             document.getElementById('model-empty')?.classList.toggle('hidden',shown!==0);
         }
         document.addEventListener('input',function(event){
@@ -3021,13 +3021,13 @@ function hierarchyValidateTypes(subnets) {
                 const rows=[...document.querySelectorAll('[data-service-row]')];
                 rows.forEach(row=>{row.hidden=!row.dataset.serviceRow.includes(query);row.classList.toggle('hidden',row.hidden);});
                 const count=document.getElementById('service-count');
-                if(count)count.textContent=rows.filter(row=>!row.classList.contains('hidden')).length+' services shown';
+                if(count)count.textContent=formatInventoryCount(rows.filter(row=>!row.classList.contains('hidden')).length, 'service') + ' shown';
             } else if(event.target?.id==='manufacturer-search'){
                 const query=event.target.value.trim().toLocaleLowerCase();
                 const rows=[...document.querySelectorAll('[data-manufacturer-row]')];
                 rows.forEach(row=>{row.hidden=!row.dataset.manufacturerRow.includes(query);row.classList.toggle('hidden',row.hidden);});
                 const count=document.getElementById('hardware-manufacturer-count');
-                if(count)count.textContent=rows.filter(row=>!row.hidden).length+' manufacturers shown';
+                if(count)count.textContent=formatInventoryCount(rows.filter(row=>!row.hidden).length, 'manufacturer') + ' shown';
             } else if(['model-search','hardware-model-manufacturer-filter','model-type','model-source','hardware-model-in-use'].includes(event.target?.id))filterHardwareModels();
         });
         document.addEventListener('change',function(event){
@@ -3203,7 +3203,7 @@ function hierarchyValidateTypes(subnets) {
                 name==='Not Recorded'?'Protected':'',`${count} device${count===1?'':'s'} in inventory`,
                 renderCatalogueButton('View Devices','open-catalogue-details',`data-kind="${field}" data-name="${escapeHtml(name)}"`))).join('');
             return renderInterfaceTemplate(isType?"device-management/source-types":"device-management/source-locations",[
-                values.length,appState.devices.length,counts.get('Not Recorded')||0,markup||'<p class="catalog-aside-note">No devices recorded yet. Add a device to populate this overview.</p>',`Showing ${rows.length} categories`]);
+                values.length,appState.devices.length,counts.get('Not Recorded')||0,markup||'<p class="catalog-aside-note">No devices recorded yet. Add a device to populate this overview.</p>','Showing ' + formatInventoryCount(rows.length, 'category', 'categories')]);
         }
         function renderHardwareManufacturersHtml() {
             const map=new Map();
@@ -3248,7 +3248,7 @@ function hierarchyValidateTypes(subnets) {
             }).join('');
             const hiddenRows=hiddenMakers.map(name=>renderCatalogueRecord('',name,'Archived','Hidden from new suggestions',renderCatalogueButton('Manage / Restore','built-in-manufacturer-edit',`data-name="${escapeHtml(name)}"`))).join('');
             const hidden=hiddenRows?renderInterfaceTemplate("device-management/source-hidden",['Hidden Built-In Manufacturers',hiddenRows]):'';
-            return renderInterfaceTemplate("device-management/source-manufacturers",[...summary.map(([,count])=>count),rows,`${items.length} manufacturers shown`,'','','',0,hidden]);
+            return renderInterfaceTemplate("device-management/source-manufacturers",[...summary.map(([,count])=>count),rows,formatInventoryCount(items.length, 'manufacturer') + ' shown','','','',0,hidden]);
         }
 
 
@@ -3410,7 +3410,7 @@ function hierarchyValidateTypes(subnets) {
             }).join('');
             const hiddenRows=hiddenBuiltins.map(item=>renderCatalogueRecord('',item.model,'Archived',`${item.maker} · ${publicDeviceTypeName(item.type)}`,renderCatalogueButton('Manage / Restore','built-in-model-edit',`data-name="${escapeHtml(item.key)}"`))).join('');
             const hidden=hiddenRows?renderInterfaceTemplate("device-management/source-hidden",['Hidden Built-In Models',hiddenRows]):'';
-            return renderInterfaceTemplate("device-management/source-models",[items.length,items.filter(item=>item.devices>0).length,items.filter(item=>item.sources.has('Custom')).length,rows,`${items.length} models shown`,options(makers),options(types,true),'',0,hidden]);
+            return renderInterfaceTemplate("device-management/source-models",[items.length,items.filter(item=>item.devices>0).length,items.filter(item=>item.sources.has('Custom')).length,rows,formatInventoryCount(items.length, 'model') + ' shown',options(makers),options(types,true),'',0,hidden]);
         }
         const builtInSoftwareSuggestions = installedSoftwareCatalogue.suggestions;
         function openSoftwareCatalogueEditor(key='') {
@@ -3511,7 +3511,7 @@ function hierarchyValidateTypes(subnets) {
             const archivedRows=archived.map(item=>renderCatalogueRecord('',item.label,'Archived','Preserved historical installations',
                 renderCatalogueButton('View Devices','device-intelligence-drilldown',`data-kind="service" data-value="${escapeHtml(item.key)}"`)+renderCatalogueButton('Restore','software-custom-restore',`data-name="${escapeHtml(item.key)}"`))).join('');
             const typeOptions=types.map(type=>`<option value="${escapeHtml(type)}">${escapeHtml(publicDeviceTypeName(type))}</option>`).join('');
-            return renderInterfaceTemplate("device-management/source-software",[items.length,items.filter(item=>item.count>0).length,archived.length,rows,`${items.length} software options shown`,'',typeOptions,archivedRows,archived.length]);
+            return renderInterfaceTemplate("device-management/source-software",[items.length,items.filter(item=>item.count>0).length,archived.length,rows,formatInventoryCount(items.length, 'software option') + ' shown','',typeOptions,archivedRows,archived.length]);
         }
         async function enableSuggestedSoftware(name){
             const suggestion=builtInSoftwareSuggestions.find(x=>x.name===name);
@@ -3536,7 +3536,7 @@ function hierarchyValidateTypes(subnets) {
                 if(visible)count++;
             });
             const output=document.getElementById('software-catalogue-count');
-            if(output)output.textContent=count+' software options shown';
+            if(output)output.textContent=formatInventoryCount(count, 'software option') + ' shown';
             document.getElementById('software-empty')?.classList.toggle('hidden',count!==0);
         }
         document.addEventListener('input',event=>{if(['software-search','software-source','software-type','software-used'].includes(event.target?.id))filterSoftwareCatalogue();});
@@ -3582,7 +3582,7 @@ function hierarchyValidateTypes(subnets) {
                     renderCatalogueButton('View Devices','device-intelligence-drilldown',`data-kind="service" data-value="${escapeHtml(item.key)}"`)+renderCatalogueButton('Manage','server-catalog-edit',`data-name="${escapeHtml(item.key)}"`)+renderCatalogueButton('Remove','server-catalog-remove',`data-name="${escapeHtml(item.key)}"`));
             }).join('');
             const archivedRows=archived.map(item=>renderCatalogueRecord('',item.label,'Archived','Preserved on existing device records',renderCatalogueButton('Restore','server-catalog-restore',`data-name="${escapeHtml(item.key)}"`))).join('');
-            return renderInterfaceTemplate("device-management/source-services",[active.length,active.filter(item=>appState.devices.some(device=>device.typeDetails?.[item.key]===true||device[item.key]===true)).length,archived.length,rows,`${active.length} services shown`,'','',archivedRows,archived.length]);
+            return renderInterfaceTemplate("device-management/source-services",[active.length,active.filter(item=>appState.devices.some(device=>device.typeDetails?.[item.key]===true||device[item.key]===true)).length,archived.length,rows,formatInventoryCount(active.length, 'service') + ' shown','','',archivedRows,archived.length]);
         }
         function renderDevicesHTML() {
             if(activeDeviceDetailsTab==='inventory'&&inventoryViews.loading)return '<p role="status">Loading your inventory views…</p>';
@@ -12222,7 +12222,7 @@ function openIpModal(ip) {
                 if (!row.hidden) visible++;
             });
             const count = document.querySelector('#main-content [data-catalogue-count="'+field+'"]');
-            if (count) count.textContent = 'Showing ' + visible + ' of ' + items.length + ' categories';
+            if (count) count.textContent = 'Showing ' + visible + ' of ' + formatInventoryCount(items.length, 'category', 'categories');
         });
 
         // centralised event delegation for dynamically-rendered controls.

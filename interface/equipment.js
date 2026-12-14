@@ -371,7 +371,7 @@
       if(control.checked)selectedDevices.set(control.dataset.equipmentDevice,{id:control.dataset.equipmentDevice,revision:Number(control.dataset.revision)});
       else selectedDevices.delete(control.dataset.equipmentDevice);
       control.form.querySelector('[data-equipment-selection]').value=JSON.stringify([...selectedDevices.keys()].sort());
-      document.getElementById('equipment-selection-count').textContent=selectedDevices.size+' Devices Selected';
+      document.getElementById('equipment-selection-count').textContent=selectedDevices.size + (selectedDevices.size === 1 ? ' Device Selected' : ' Devices Selected');
     }
     if(control.id==='equipment-recipient-kind')void searchRecipients().catch(error=>config.notify(error.message,'error'));
   });
