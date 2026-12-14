@@ -1,6 +1,8 @@
 """Exercise the actual source parsers without loading application data."""
+import tempfile
 import unittest
-from scripts.check_ui import Wording, rendered
+from pathlib import Path
+from scripts.check_ui import Wording, rendered, python_review, function_index_findings
 
 
 class WordingTests(unittest.TestCase):
@@ -105,3 +107,41 @@ class WordingTests(unittest.TestCase):
              ${ok ? 'Edit Ticket' : 'save ticket'}</button>`;""")
         self.assertEqual(len(audit.errors), 1)
         self.assertIn('Save Ticket', audit.errors[0])
+
+    def test_generated_labels_and_source_review(self):
+        audit = Wording('example')
+        audit.javascript("const tempFix = () => 'value'; // TODO phase 2\n"
+                         "const item = {statusLabel:'not ready', tabLabel:'Contact details'};",
+                         standards=True)
+        audit.feed('<button id="bad_name" data-action="badAction">Save</button>')
+        self.assertEqual(len(audit.definitions), 1)
+        self.assertEqual(len(audit.errors), 2)
+        self.assertTrue(any('tempFix' in item for item in audit.standards_review))
+        self.assertTrue(any('bad_name' in item for item in audit.standards_review))
+        self.assertTrue(any('badAction' in item for item in audit.standards_review))
+        self.assertTrue(any('comment' in item for item in audit.standards_review))
+        findings = python_review('example.py', '# TODO phase 2\ndef phase2_handler():\n    return "stage 3"\n')
+        self.assertEqual(len(findings), 2)
+
+    def test_complete_index_detects_missing_and_moved_definitions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for directory in ('backend', 'interface', 'docs/technical-details'):
+                (root / directory).mkdir(parents=True)
+            (root / 'backend/example.py').write_text('def save_device():\n    return True\n', encoding='utf-8')
+            (root / 'interface/example.js').write_text('function saveDevice() {}\n', encoding='utf-8')
+            sha = 'a' * 40
+            base = 'https://github.com/Caffoot/Caffoot-Lite'
+            index = root / 'docs/technical-details/Function-Index.md'
+            index.write_text(f'## Scope And How To Read This Reference\n[{sha}]({base}/tree/{sha})\n'
+                             f'## Runtime Modules\n## backend/example.py\n'
+                             f'- [save_device · 1:1]({base}/blob/{sha}/backend/example.py#L1)\n'
+                             f'## interface/example.js\n'
+                             f'- [saveDevice · 1:1]({base}/blob/{sha}/interface/example.js#L1)\n'
+                             '## HTML Action Attributes\n', encoding='utf-8')
+            definitions = {'interface/example.js': [(1, 'saveDevice')]}
+            self.assertEqual(function_index_findings(root, definitions), [])
+            self.assertTrue(function_index_findings(root, {'interface/example.js': []}))
+            self.assertTrue(function_index_findings(root, {'interface/example.js': [(1, 'renamedDevice')]}))
+            (root / 'backend/example.py').write_text('\ndef save_device():\n    return True\n', encoding='utf-8')
+            self.assertTrue(function_index_findings(root, definitions))

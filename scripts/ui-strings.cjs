@@ -1,9 +1,12 @@
 // Use the Acorn bundled with the workflow's Node 24. Fail closed if unavailable.
 // Parse source as data. Never import or evaluate an application module.
 const {parse} = require('internal/deps/acorn/acorn/dist/acorn');
-const {source,slots} = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-const tree = parse(source, {ecmaVersion:'latest', sourceType:'module', locations:true});
+const {source,slots,standards} = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+const comments = [];
+const tree = parse(source, {ecmaVersion:'latest', sourceType:'module', locations:true, onComment:comments});
 const strings = [];
+if (standards) for (const comment of comments)
+  strings.push({kind:'comment',line:comment.loc.start.line,text:comment.value});
 const builders = new Set(['chartBox','card','field','button','badge','stockCard','stockField',
   'stockSelect','stockButton','staffField','sharedStaffField','departmentCard','dashboardCard',
   'renderCatalogueButton','deviceStorageField','serviceField','editorButton','openCatalogueModal','option']);
@@ -27,6 +30,15 @@ function label(node) {
 }
 function visit(node, parent, owner, parameters = new Map(), uiTargets = new Set()) {
   if (!node?.type) return;
+  if (standards) {
+    if (['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(node.type))
+      record(node,'definition',node.type==='FunctionDeclaration' ? node.id?.name || '' : '');
+    if (['FunctionDeclaration','FunctionExpression','ClassDeclaration','ClassExpression','VariableDeclarator'].includes(node.type) && node.id?.type==='Identifier')
+      record(node,'identifier',node.id.name);
+    if (node.type==='CallExpression' && node.callee.property?.name==='setAttribute' &&
+        ['aria-label','title'].includes(node.arguments[0]?.value))
+      record(node,'review','accessible label or tooltip '+source.slice(node.start,node.end).slice(0,120));
+  }
   if (node.type==='FunctionDeclaration') owner=node.id?.name;
   // Helpers named field/button use different argument orders in the preview
   // and settings closures. Resolve the visible parameter in the local scope.
@@ -68,7 +80,7 @@ function visit(node, parent, owner, parameters = new Map(), uiTargets = new Set(
       for (const index of slots[key.value] || []) label(values.elements[index]);
     } else record(node,'review','computed template arguments');
   }
-  if (node.type === 'Property' && ['label','buttonText','confirmLabel','cancelLabel','submitLabel'].includes(node.key.name ?? node.key.value)) {
+  if (node.type === 'Property' && ['label','buttonText','confirmLabel','cancelLabel','submitLabel','statusLabel','tabLabel','headingText','actionLabel'].includes(node.key.name ?? node.key.value)) {
     if (owner==='auditChanges' && node.key.name==='label' && parent.properties.some(p=>p.key?.name==='fields'))
       record(node,'review','historical audit metadata');
     else label(node.value);
