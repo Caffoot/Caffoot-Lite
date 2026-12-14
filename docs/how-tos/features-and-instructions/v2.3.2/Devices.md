@@ -341,6 +341,8 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 3. Record its virtual resources as appropriate: vCPUs, allocated RAM, the virtual network adapter count and optional virtual drives under **Allocated Virtual Hardware** on **General**. Use **General → Network Interfaces** for individual interfaces and their addresses. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
 4. Select **Save Device**. Reopen the VM and check the host, resources and status. Open the host's **Virtual Machines** tab to confirm the guest is listed.
 
+**Virtual Network Adapters** records the total you know about the VM. This number does not create or limit named interfaces, and does not assign an IP address. Leave it blank if unknown. Keep the simple address workflow unless you need to record the individual interfaces.
+
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. The previous single capacity remains a historical value; it is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
 ![Virtual Machine General tab showing the vCPU, Allocated RAM and Virtual Drives fields.](screenshots/virtual-machine-resources-desktop-light.png)

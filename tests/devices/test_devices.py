@@ -68,6 +68,26 @@ class DeviceTests(unittest.TestCase):
                  model=model, sharedSpecifications={}), quantity=quantity, readyQuantity=quantity,
                  receivedOn=date.today().isoformat(), checks=dict(itemsChecked=True, conditionChecked=True)))
 
+    def test_vm_recorded_adapter_count_does_not_create_or_limit_interfaces(self):
+        self.device('host', type='Server - Physical',
+                    typeDetails={'serverService_Hypervisor': True, 'hypervisorProduct': 'KVM'})
+        vm = self.device('vm', type='Server - Virtual', isVirtual=True, status='Powered Off',
+                         mountType='Not Applicable', virtualHostId='host', virtualPlatform='KVM',
+                         typeDetails={'vmVcpu': '2', 'vmRamGb': '4', 'vmNicCount': '2'})
+        self.assertNotIn('vm', active_records(reconstruct_inventory(self.database), 'devices'))
+        interface = {'id': 'new-' + uuid4().hex, 'name': 'Management', 'addresses': []}
+        revision = self.reserve('vm')
+        save_reserved_device(self.database, self.owner, 'vm', revision, vm,
+                             networking={'details': {'networkInterfaces': [interface]}, 'reviews': {}})
+        saved = reconstruct_inventory(self.database)
+        vm = next(device for device in saved['devices'] if device['id'] == 'vm')
+        self.assertEqual(vm['typeDetails']['vmNicCount'], '2')
+        self.assertEqual(vm['virtualHostId'], 'host')
+        self.assertEqual(vm.get('primaryIp') or '', '')
+        self.assertEqual(saved['ipAllocations'], {})
+        interfaces = active_records(saved, 'devices')['vm']['networkInterfaces']
+        self.assertEqual([(row['name'], row['addresses']) for row in interfaces], [('Management', [])])
+
     def test_quick_add_catalogues_keep_devices_edit_and_name_limits(self):
         from backend.settings_saves import save_inventory_setting
         for field in ('installedSoftware','serverFunctions'):
