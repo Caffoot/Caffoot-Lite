@@ -1,5 +1,6 @@
 """Focused checks for the safe, reusable release preflight."""
 
+import re
 import shutil
 import sys
 import tempfile
@@ -17,6 +18,7 @@ from verify_release import (  # noqa: E402
     LEGACY_GUIDE_ANCHORS,
     normalise_version,
     _check_publication_links,
+    _heading_version,
 )
 
 
@@ -737,6 +739,32 @@ class PreparedDevelopmentTests(unittest.TestCase):
                 (self.root / name).write_text(original)
 
 
+def _screenshot_naming_errors(paths, version):
+    """Find nonconforming image paths in the current version's screenshot folder."""
+    release = version.removeprefix("v")
+    separated = r"[.-]".join(map(re.escape, release.split(".")))
+    release_number = re.compile(
+        rf"(?<![a-z0-9])(?:v?{separated}|v{release.replace('.', '')}|"
+        r"v[0-9]+(?:[.-][0-9]+){1,2}|v[0-9]{3,})(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+    development_label = re.compile(
+        r"(?:^|-)(?:batch|phase|stage|milestone)-?[0-9]+[a-z]?(?:-|$)",
+        re.IGNORECASE,
+    )
+    descriptive_name = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+    errors = []
+    for path in sorted(paths):
+        parts = (*path.parts[:-1], path.stem)
+        if any(not descriptive_name.fullmatch(part) for part in parts) or path.suffix != path.suffix.lower():
+            errors.append(f"{path}: use lowercase hyphen-separated names")
+        if any(release_number.search(part) for part in parts):
+            errors.append(f"{path}: omit redundant release numbers")
+        if any(development_label.search(part) for part in parts):
+            errors.append(f"{path}: use feature names rather than development batch or stage labels")
+    return errors
+
+
 class RepositoryStandardsTests(unittest.TestCase):
     """Check objective parts of the existing standards, not writing quality."""
 
@@ -750,6 +778,34 @@ class RepositoryStandardsTests(unittest.TestCase):
                 text = document.read_text(encoding='utf-8')
                 self.assertTrue(text.startswith('# '), 'Document needs a clear title')
                 _check_publication_links(root, str(document.relative_to(root)), text)
+
+        # Check the current release's screenshot tree, including unreferenced
+        # images. Published older guide trees and historical evidence retain
+        # their original names and links.
+        version = _heading_version((root / "INSTALLATION.md").read_text(encoding="utf-8"),
+                                   "INSTALLATION.md")
+        screenshots = root / "docs/how-tos/features-and-instructions" / version / "screenshots"
+        image_suffixes = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif", ".bmp", ".tif", ".tiff"}
+        paths = [path.relative_to(screenshots) for path in screenshots.rglob("*")
+                 if path.is_file() and path.suffix.lower() in image_suffixes]
+
+        # Exercise both accepted and rejected names so the rule cannot silently
+        # stop detecting the original defects.
+        for name in ("device-editor/network-interfaces-desktop-light.png",
+                     "ipv6-honeypot.png", "10-gbit-ports.png", "snmp-v3.png"):
+            with self.subTest(accepted=name):
+                self.assertEqual(_screenshot_naming_errors([Path(name)], "v2.3.2"), [])
+        for name in ("batch-1/network-interfaces.png", "phase-2a/device.png",
+                     "milestone-01/device.png", "stage3/device.png",
+                     "role-impact-v232-desktop-light.png", "recovery-v2.3.2.png",
+                     "recovery-v2-3-2.png", "recovery-2-3-2.png",
+                     "device-v2.3.1.png", "device-v231.png",
+                     "Device Editor.png", "device_editor.png", "device.PNG"):
+            with self.subTest(rejected=name):
+                self.assertTrue(_screenshot_naming_errors([Path(name)], "v2.3.2"), name)
+        self.assertTrue(_screenshot_naming_errors([Path("device-v241.png")], "v2.4.1"))
+        errors = _screenshot_naming_errors(paths, version)
+        self.assertFalse(errors, "Screenshot naming violations:\n" + "\n".join(errors))
 
     def test_coding_standards(self):
         root = Path(__file__).resolve().parents[2]
