@@ -9984,6 +9984,14 @@ function openIpModal(ip) {
             });
             function handleNetworkChange(event) {
                 const control = event.target;
+                if (control.dataset.field === 'name') {
+                    const interfaceId = control.closest('[data-network-interface]')?.dataset.networkInterface;
+                    // Keep the visible WAN choices in step without moving focus or changing their values.
+                    for (const option of panel.querySelectorAll('[data-network-wan] [data-field="interfaceId"] option')) {
+                        if (option.value === interfaceId) option.textContent = control.value.trim();
+                    }
+                    return;
+                }
                 if (['mode','family','interfaceId','assignment'].includes(control.dataset.field) || control.type === 'checkbox') {
                     const row = control.closest('[data-network-address],[data-network-interface],[data-network-wan]');
                     if (!row) return;

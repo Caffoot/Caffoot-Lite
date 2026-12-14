@@ -444,6 +444,13 @@ run(async session => {
   await direct.getByRole('button',{name:'Add WAN Connection',exact:true}).click();
   assert.equal(await page.locator('#device-form-tab-general').getAttribute('aria-selected'),'true');
   assert.equal(await form.locator('[data-network-wan]').count(),2);
+  await editor.getByRole('button',{name:'Add Interface',exact:true}).click();
+  const newInterface = editor.locator('[data-network-interface] [data-field="name"]').last();
+  await newInterface.fill('Training Secondary Uplink');
+  await newInterface.press('Tab');
+  const shortcutWan = form.locator('[data-network-wan]').last().locator('[data-field="interfaceId"]');
+  await shortcutWan.selectOption({label:'Training Secondary Uplink'});
+  assert.equal(await shortcutWan.locator('option:checked').textContent(),'Training Secondary Uplink');
   await page.evaluate(() => closeModal(true));
   layout.finish();
 }).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
