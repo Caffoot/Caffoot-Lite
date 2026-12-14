@@ -9925,7 +9925,7 @@ function openIpModal(ip) {
                         if ((model.wanConnections ||= []).length >= 100) return;
                         model.wanConnections.push({id:newInventoryChildId(),interfaceId:''});
                         panel.closest('details').open = true;
-                        if (form.matches('[data-device-form="true"]')) form.querySelector('#device-form-tab-general')?.click();
+                        if (form.matches('[data-device-form="true"]')) form.closest('.device-editor-dialog')?.querySelector('#device-form-tab-general')?.click();
                         break;
                     case 'add-wan-address': {
                         const wan = model.wanConnections.find(item => item.id === button.closest('[data-network-wan]').dataset.networkWan);
