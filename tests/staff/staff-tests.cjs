@@ -60,6 +60,29 @@ async function checkStaff({page, context, address, python, tmp}) {
   const form = page.locator('#staff-record-form');
   await form.waitFor();
   await layout.measure(page,'staff-add');
+  // Inspect the visible slider, not the transparent focused checkbox.
+  async function checkLoginFocus(checked) {
+    const viewport = page.viewportSize();
+    const previousTheme = await page.evaluate(() => document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    const toggle = page.locator('#staff-create-login');
+    for (const [width,height] of [[1440,950],[390,844],[320,844]]) for (const theme of ['light','dark']) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(theme => caffootSetTheme(theme),theme);
+      await page.keyboard.press('Tab');
+      await toggle.focus();
+      const cue = await toggle.evaluate(input => {
+        const style = getComputedStyle(input.nextElementSibling);
+        return {active: document.activeElement === input && input.matches(':focus-visible'),
+          checked: input.checked, color: style.outlineColor, width: style.outlineWidth,
+          offset: style.outlineOffset, style: style.outlineStyle};
+      });
+      assert.deepEqual(cue, {active:true, checked, color:theme === 'dark' ? 'rgb(157, 201, 255)' : 'rgb(20, 43, 67)',
+        width:'3px', offset:'3px', style:'solid'}, `Staff login keyboard focus ${width}px ${theme}`);
+    }
+    await page.setViewportSize(viewport);
+    await page.evaluate(theme => caffootSetTheme(theme),previousTheme);
+  }
+  await checkLoginFocus(false);
   await page.locator('#staff-form-first-name').fill('Morgan');
   await page.getByRole('button', {name: 'Back To Staff Members', exact: true}).click();
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
@@ -70,6 +93,7 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#staff-login-fields').isHidden());
   await page.locator('#staff-create-login').check();
   await layout.measure(page,'staff-add-login');
+  await checkLoginFocus(true);
   await page.locator('#staff-form-username').fill('morgan');
   await page.locator('#staff-form-initial-password').fill('Fictional staff password');
   await page.locator('#staff-form-confirm-initial-password').fill('Mismatch');

@@ -780,6 +780,29 @@ async function checkRackLayout(session) {
       assert.equal(result.headerWrap, width <= 360 ? 'wrap' : 'nowrap', 'Rack header wrapping breakpoint');
       if (width <= 360) assert.ok(result.contained, 'Add Rack must fit inside the Rack header');
       if (result.scrollWidth > result.width) overflowing.push({width, theme, face, scrollWidth: result.scrollWidth});
+      // The rack is dark in both themes; action buttons themselves have light fills.
+      // Require real focus on each fixture; painted contrast is checked independently.
+      const focusTargets = [
+        ['.rack-empty-state', 'rgb(255, 255, 255)', '3px', '-3px'],
+        ['.rack-side-rail[data-side="left"] .rail-add', 'rgb(255, 255, 255)', '3px', '-3px'],
+        ['.rack-side-rail[data-side="right"] .rail-add', 'rgb(255, 255, 255)', '3px', '-3px'],
+        ['.rack-vertical-accessory-placed:not(.cable)', 'rgb(255, 255, 255)', '3px', '-3px'],
+        ['.rack-vertical-accessory-placed.cable', 'rgb(255, 255, 255)', '3px', '-3px'],
+        ['[data-rack-accessory="horizontal-' + face + '"] .rack-actions button[data-action="edit-rack-accessory"]', 'rgb(20, 43, 67)', '2px', '-2px'],
+        ['[data-rack-accessory="horizontal-' + face + '"] .rack-actions button[data-action="delete-rack-accessory"]', 'rgb(20, 43, 67)', '2px', '-2px']
+      ];
+      for (const [selector, color, outlineWidth, offset] of focusTargets) {
+        const target = page.locator(selector).first();
+        await page.keyboard.press('Tab');
+        await target.focus();
+        const cue = await target.evaluate(element => {
+          const style = getComputedStyle(element);
+          return {active: document.activeElement === element && element.matches(':focus-visible'),
+            color: style.outlineColor, width: style.outlineWidth, offset: style.outlineOffset, style: style.outlineStyle};
+        });
+        assert.deepEqual(cue, {active: true, color, width: outlineWidth, offset, style: 'solid'},
+          `Rack keyboard focus ${selector}, ${width}px ${theme} ${face}`);
+      }
     }
   }
   const header = page.locator('.section-page-header > .header').filter({has: page.locator('.racks-header-actions')});

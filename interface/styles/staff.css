@@ -111,6 +111,7 @@ html.dark #app .staff-live .btn[data-staff-action="staff-status"]:not(.primary){
 .switch-control input:checked+.switch-slider{background:var(--orange)}
 .switch-control input:checked+.switch-slider:before{transform:translateX(17px)}
 .switch-control input:focus-visible+.switch-slider{outline:3px solid #ed853277;outline-offset:3px}
+html.dark #staff-create-login:focus-visible+.switch-slider{outline-color:var(--theme-focus)}
 .staff-account-fields{display:grid;gap:15px;padding-top:2px}
 .staff-account-fields .divider{margin:8px 0 0}
 .staff-role-note{border:1px solid var(--line);background:var(--theme-control,#f2f6fa);border-radius:10px;padding:13px 14px;line-height:1.6}

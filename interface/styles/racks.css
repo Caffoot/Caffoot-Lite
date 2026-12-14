@@ -276,3 +276,7 @@ html.dark #remove-confirm .btn.rack-secondary:hover{background:var(--theme-hover
 html.dark #remove-confirm .btn.rack-danger{background:var(--theme-danger-bg);color:var(--theme-danger-text);border-color:#9f1239}
 html:not(.dark) #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{outline:2px solid var(--light-focus);outline-offset:2px}
 html.dark #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{outline:2px solid var(--theme-focus);outline-offset:2px}
+
+/* Keep keyboard focus visible inside the clipped elevation controls in both themes. */
+.rack-elevation :is(.rack-empty,.rail-add,.rack-vertical-accessory-placed):focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.rack-elevation .rack-actions button:focus-visible{outline:2px solid #142b43;outline-offset:-2px}
