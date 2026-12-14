@@ -4228,7 +4228,7 @@ function hierarchyValidateTypes(subnets) {
 }
 
         function confirmIpamBulkAssignment(plan,status,notes,sample){
-    openIpamModal(renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-2",[status==='Reserved'?'Reservation':'Release',plan.changes.length,plan.blocked.length,plan.blocked.length?renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-1",[escapeHtml(plan.blocked.slice(0,6).join(', '))]):'',escapeHtml(sample||'none'),status==='Reserved'&&notes?'<p class="ipam-modal-note">Entered IPAM notes replace existing notes on eligible addresses.</p>':'',!plan.changes.length?'disabled':'',plan.changes.length]));
+    openIpamModal(renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-2",[status==='Reserved'?'Reservation':'Release',plan.changes.length,plan.blocked.length,plan.blocked.length?renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-1",[escapeHtml(plan.blocked.slice(0,6).join(', '))]):'',escapeHtml(sample||'none'),status==='Reserved'&&notes?'<p class="ipam-modal-note">Entered IPAM notes replace existing notes on eligible addresses.</p>':'',!plan.changes.length?'disabled':'',plan.changes.length+' '+(plan.changes.length===1?'Change':'Changes')]));
 }
 
         function handleBulkIpSubmit(e,subnetId) {
@@ -4429,9 +4429,9 @@ function installSubnetServiceEditor(form, subnet) {
                         [['external','External'],...(visible?[['device','Device Address']]:[])]) +
                         (row.type === 'device' ? serviceField('Device Address','reference',selected,options) :
                             serviceField('Name','label',row.label)+serviceField('IP Address','address',row.address)+
-                            serviceField('Notes','notes',row.notes))) + '</div>' +
+                            serviceField('Notes','notes',row.notes))) + '</div><div class="ipam-service-actions">' +
                     (index>0?button('Move Up','up'):'')+ (index<entries.length-1?button('Move Down','down'):'') +
-                    button('Remove Server','remove')+'</fieldset>';
+                    button('Remove Server','remove')+'</div></fieldset>';
             }).join('') + button('Add '+(key==='dnsServers'?'DNS':'DHCP')+' Server','add') + '</div>').join('');
     }
     section.addEventListener('click',event => {

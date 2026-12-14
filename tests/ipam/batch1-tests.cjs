@@ -20,7 +20,8 @@ function layouts() {
     '#device-interface-editor [data-field="mac"]':two});
   const vm=key=>device(key?invalid(key):'#virtual-drive-editor',{
     '[data-virtual-drive]':key?one:two,'#dev-vmRamGb':one,'#dev-vmVcpu':one,
-    '#device-form-tab-hardware':{count:0,present:1},'#virtual-drive-editor':{css:{marginTop:'20px'}}
+    '#device-form-tab-hardware':{count:0,present:1},'#virtual-drive-editor':{css:{marginTop:'20px'}},
+    '#virtual-drive-editor .device-review-field > span':{css:{fontSize:'12px',fontWeight:'750'},readable:true}
   });
   const ipam=(required,rules,subnet=false)=>({
     root:'#modal-content.ipam-modal',required,role:'IPAM editor',cap:580,
