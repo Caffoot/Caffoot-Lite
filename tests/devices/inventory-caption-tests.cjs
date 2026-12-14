@@ -16,7 +16,7 @@ async function checkInventoryCaptions({page,context,address}){
   const compact=required=>fixture('.inventory-view-dialog',required,580);
   const suite=layoutSuite({quality:fixture('#insight-quality','[data-value="needs-attention"]'),
     details:fixture('.device-details-dialog','.device-documentation-reasons',1320),
-    chooser:large('[data-duplicate-mode="multiple"]'),number:large('#duplicate-count-count'),
+    chooser:fixture('.device-details-dialog','.device-menu[open] [data-action="duplicate-device-multiple"]',1320),number:large('#duplicate-count-count'),
     physical:large('#duplicate-0-name'),network:large('[data-network-interface]'),vm:large('#duplicate-0-status'),
     vertical:large('#duplicate-0-rackSide'),shelf:large('#duplicate-0-rackShelfAccessoryId'),
     toolbar:fixture('.device-toolbar','#inventory-view-selector'),save:compact('#inventory-view-name'),
@@ -33,14 +33,14 @@ async function checkInventoryCaptions({page,context,address}){
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>{switchTab('devices');activeDeviceDetailsTab='overview';deviceIntelligenceTab='quality';renderContent();});
   await suite.measure(page,'quality');await page.evaluate(()=>openDeviceDetailView('caption-switch'));await suite.measure(page,'details');await page.evaluate(()=>closeModal(true));
-  await page.evaluate(()=>openDeviceDuplicationChooser('caption-switch'));await suite.measure(page,'chooser');
+  await page.evaluate(()=>openDeviceDetailView('caption-switch'));await page.locator('summary[data-action="duplicate-device-from-details"]').click();await suite.measure(page,'chooser');
   await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();await suite.measure(page,'number');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await suite.measure(page,'physical');
   await page.locator('[data-duplicate-details="0"] > summary').click();await page.locator('[data-network-interface]').waitFor();await suite.measure(page,'network');await page.evaluate(()=>closeModal(true));
-  await page.evaluate(()=>openDeviceDuplicationChooser('caption-vm'));await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.evaluate(()=>openDeviceDetailView('caption-vm'));await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   await page.locator('[data-duplicate-details="0"] > summary').click();await suite.measure(page,'vm');await page.evaluate(()=>closeModal(true));
   for(const [source,mount,fixture] of [['caption-pdu','Rack Mounted','vertical'],['caption-printer','Shelf Mounted','shelf']]){
-    await page.evaluate(id=>openDeviceDuplicationChooser(id),source);await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    await page.evaluate(id=>openDeviceDetailView(id),source);await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
     await page.locator('[data-duplicate-details="0"] > summary').click();await page.locator('#duplicate-0-mountType').selectOption(mount);
     await suite.measure(page,fixture);await page.evaluate(()=>closeModal(true));
   }

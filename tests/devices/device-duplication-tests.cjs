@@ -15,12 +15,18 @@ async function checkDuplication({page,context,address}){
     error:{root:'.device-duplication-dialog',required:'#duplicate-0-name-error',role:'Devices editor',source:'interface/application.js',cap:1320},
     confirmation:{root:'.device-duplication-dialog',required:'button[type="submit"]',role:'Devices editor',source:'interface/application.js',cap:1320}
   });
-  const open=async(id='duplicate-source')=>{await page.evaluate(id=>openDeviceDuplicationChooser(id),id);await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();};
+  const open=async(id='duplicate-source')=>{await page.evaluate(id=>openDeviceDetailView(id),id);await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();};
   await page.evaluate(()=>duplicateDevice('duplicate-source'));
   const singleStatus=await page.locator('#dev-status').inputValue();
   await page.evaluate(()=>closeModal(true));
-  await page.evaluate(()=>openDeviceDuplicationChooser('duplicate-source'));
-  await page.getByRole('button',{name:'Single Device',exact:true}).click();
+  await page.evaluate(()=>openDeviceDetailView('duplicate-source'));
+  const duplicate=page.locator('summary[data-action="duplicate-device-from-details"]');
+  await duplicate.focus();await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#device-duplication-form').count(),0);
+  await page.keyboard.press('Escape');
+  assert.equal(await duplicate.evaluate(element=>element===document.activeElement && !element.parentElement.open),true);
+  assert.equal(await page.locator('.device-details-dialog').isVisible(),true);
+  await duplicate.click();await page.getByRole('button',{name:'Single Device',exact:true}).click();
   assert.equal(await page.locator('#dev-name').inputValue(),'');assert.equal(await page.locator('#dev-serial').inputValue(),'');
   assert.equal(await page.locator('#dev-status').inputValue(),singleStatus);
   await page.evaluate(()=>closeModal(true));
@@ -65,8 +71,8 @@ async function checkVmAndRetry({page,context,address}){
   await create({id:'batch-host',name:'Fictional Batch Host',type:'Server - Physical',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{serverService_Hypervisor:true,hypervisorProduct:'KVM'}});
   await create({id:'batch-vm',name:'Fictional Source VM',type:'Server - Virtual',isVirtual:true,status:'Powered Off',location:'Office',mountType:'Not Applicable',primaryIp:'',virtualHostId:'batch-host',virtualPlatform:'KVM',typeDetails:{vmVcpu:'2',vmRamGb:'4'}},
     {virtualDrives:[{id:'new-'+crypto.randomUUID(),name:'Data',capacity:2,unit:'TB'}]});
-  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDuplicationChooser('batch-vm');});
-  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('batch-vm');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   for(const index of [0,1]){await page.locator('#duplicate-'+index+'-name').fill('Fictional Explicit VM '+index);assert.equal(await page.locator('#duplicate-'+index+'-status').inputValue(),'');}
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
@@ -86,7 +92,7 @@ async function checkVmAndRetry({page,context,address}){
   assert.equal(copies.length,2);assert.deepEqual(copies.map(row=>row.status),['Powered On','Powered Off']);
   const drives=copies.map(row=>saved.batch1.devices[row.id].typeDetails.virtualDrives[0]);assert.equal(drives[0].capacity,2);assert.equal(drives[0].unit,'TB');assert.notEqual(drives[0].id,drives[1].id);
   // A source change cannot silently rebase a reviewed operation.
-  await page.evaluate(()=>openDeviceDuplicationChooser('batch-host'));await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.evaluate(()=>openDeviceDetailView('batch-host'));await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.locator('#duplicate-0-name').fill('Fictional Reloaded Copy');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host'}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
@@ -107,8 +113,8 @@ async function checkSharedInterfaces({page,context,address}){
   const details={networkInterfaces:[{id:'new-'+crypto.randomUUID(),name:'Shared LAN',portType:'RJ45',maxSpeed:'1 Gbps',dhcpAssigned:true,mac:'00:11:22:33:44:55',addresses:[]}]};
   const response=await context.request.post(address+'/api/devices/create',{headers,data:{record:{id:'batch-network',name:'Fictional Network Source',type:'Switch',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{}},networking:{details,reviews:{}}}});
   assert.equal(response.status(),200,await response.text());
-  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDuplicationChooser('batch-network');});
-  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('batch-network');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   await page.locator('#duplicate-0-name').fill('Fictional New Network Device');await page.locator('[data-duplicate-details="0"] > summary').click();
   const row=page.locator('#device-interface-editor [data-network-interface]');
   assert.equal(await row.locator('[data-field="name"]').inputValue(),'Shared LAN');assert.ok(await row.locator('[data-field="name"]').isDisabled());
@@ -129,8 +135,8 @@ async function checkStaleNetworkDrafts({page,context,address}){
   const sourceId='stale-network-source',record={id:sourceId,name:'Fictional Stale Network Source',type:'Router',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{}};
   const details={networkInterfaces:[0,1].map(index=>({id:'new-'+crypto.randomUUID(),name:'LAN '+index,portType:'RJ45',maxSpeed:'1 Gbps',addresses:[]}))};
   let response=await context.request.post(address+'/api/devices/create',{headers,data:{record,networking:{details,reviews:{}}}});assert.equal(response.status(),200,await response.text());
-  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(id=>{switchTab('devices');openDeviceDuplicationChooser(id);},sourceId);
-  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},sourceId);
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   const expand=async index=>{await page.locator('[data-duplicate-details="'+index+'"] > summary').click();await page.locator('[data-duplicate-network-row="'+index+'"]').waitFor();};
   for(const index of [0,1]){
     await page.locator('#duplicate-'+index+'-name').fill('Fictional Retained Network Copy '+index);await expand(index);
@@ -205,7 +211,8 @@ async function checkIndependentDuplicationAddresses({page,context,address}) {
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   const before=await state(page);
   const open=async(sourceKind,mode)=>{
-    await page.evaluate(id=>{switchTab('devices');openDeviceDuplicationChooser(id);},'independent-'+sourceKind);
+    await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},'independent-'+sourceKind);
+    await page.locator('summary[data-action="duplicate-device-from-details"]').click();
     await page.getByRole('button',{name:mode,exact:true}).click();
   };
   for(const [index,sourceKind] of ['none','direct','named','both','hardware'].entries()){

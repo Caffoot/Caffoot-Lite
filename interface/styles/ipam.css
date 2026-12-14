@@ -257,7 +257,7 @@
 @media(max-width:420px){.ipam-range{gap:5px}.ipam-range button{font-size:11px;padding:7px 8px}.ipam-address-card{padding:10px}.ipam-address-card .address{font-size:11px}.ipam-modal-actions .btn{flex:1}}
 @media(prefers-reduced-motion:reduce){.ipam-address-card:hover{transform:none}}
 
-.ipam-dhcp-fields{border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}.ipam-dhcp-fields legend{font-size:12px;font-weight:730;padding:0 5px}.ipam-dhcp-fields #sub-dhcp-controls:not([hidden]){display:grid;gap:10px;margin-top:10px}.ipam-dhcp-fields #sub-dhcp-range[hidden]{display:none}
+.ipam-dhcp-fields{margin:0 0 14px;min-width:0}.ipam-dhcp-fields #sub-dhcp-controls:not([hidden]){display:grid;gap:10px;margin-top:10px}.ipam-dhcp-fields #sub-dhcp-range[hidden]{display:none}
 @media(max-width:480px){.ipam-util-numbers:has(.ipam-pool-count){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Steve-approved #572 status palette. Text accompanies every colour. */

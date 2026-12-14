@@ -126,6 +126,7 @@ async function checkIpam(session) {
   await page.locator('#sub-gateway-state').selectOption('configured');
   await page.locator('#sub-gw').fill('10.80.0.1');
   await page.locator('#sub-optional-details > summary').click();
+  await page.locator('#sub-network-services > summary').click();
   await page.locator('#sub-dhcp-enabled').check();
   await page.locator('input[name="sub-dhcp-mode"][value="custom"]').check();
   await page.locator('#sub-dhcp-from').fill('10.80.0.100');

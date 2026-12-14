@@ -17,7 +17,7 @@ function layouts() {
   });
   const invalid=key=>'[data-field="'+key+'"][aria-invalid="true"]:focus';
   const network=key=>device(invalid(key),{'[data-network-interface]':two,
-    '#device-interface-editor [data-field="mac"]':two});
+    '#device-interface-hardware [data-field="mac"]':two});
   const vm=key=>device(key?invalid(key):'#virtual-drive-editor',{
     '[data-virtual-drive]':key?one:two,'#dev-vmRamGb':one,'#dev-vmVcpu':one,
     '#device-form-tab-hardware':{count:0,present:1},'#virtual-drive-editor':{css:{marginTop:'20px'}},
@@ -143,14 +143,21 @@ async function checkDhcpOnlyConversion(page,layout) {
 
   await page.evaluate(id => openDeviceModal(id), device.id);
   const editor = page.locator('#device-interface-editor');
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  const hardwareInterfaces=page.locator('#device-interface-hardware');
+  await hardwareInterfaces.getByRole('button',{name:'Add Network Interface'}).click();
+  await hardwareInterfaces.getByLabel('Interface Name').fill('Office LAN');
+  await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  await page.locator('#device-address-editor [data-network-interface]').getByLabel('DHCP Assigned').uncheck();
   await editor.locator('..').locator('summary').click();
-  await editor.getByRole('button', {name:'Move Networking To Interfaces'}).click();
-  await editor.getByLabel('Interface Name').fill('Office LAN');
+  const lanEditor=editor.locator('[data-network-interface]').filter({hasText:'Office LAN'});
+  await lanEditor.getByLabel('DHCP Assigned').check();
+  await lanEditor.getByLabel('DHCP Subnet').selectOption('net-1');
   await layout.measure(page,'converted');
-  await saveDevice(page, s => s.batch1.devices[device.id]?.networkInterfaces?.[0]?.dhcpSubnetId === 'net-1',
+  await saveDevice(page, s => s.batch1.devices[device.id]?.networkInterfaces?.some(item=>item.dhcpSubnetId === 'net-1'),
     'Converted DHCP-only Device');
   const after = await state(page);
-  const [lan] = after.batch1.devices[device.id].networkInterfaces;
+  const lan = after.batch1.devices[device.id].networkInterfaces.find(item=>item.name==='Office LAN');
   assert.equal(lan.dhcpAssigned, true);
   assert.deepEqual(lan.addresses, []);
   assert.deepEqual(after.ipAllocations, before.ipAllocations);
@@ -206,21 +213,25 @@ run(async session => {
   const layout=layouts();
   await page.evaluate(() => openDeviceModal('visual-device-2'));
   await page.getByRole('tab',{name:'General',exact:true}).waitFor();
-  const interfaces = page.locator('#device-interface-editor');
-  await interfaces.locator('..').locator('summary').click();
-  await interfaces.getByRole('button',{name:'Move Networking To Interfaces'}).click();
-  await interfaces.getByLabel('Interface Name').fill('Management');
-  await interfaces.getByLabel('MAC Address').fill('00-11-22-AA-BB-CC');
-  await interfaces.getByRole('button',{name:'Add Interface',exact:true}).click();
-  const second = interfaces.locator('[data-network-interface]').nth(1);
+  const interfaces = page.locator('#device-interface-editor'), interfaceHardware=page.locator('#device-interface-hardware');
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await interfaceHardware.getByRole('button',{name:'Add Network Interface'}).click();
+  await interfaceHardware.getByLabel('Interface Name').fill('Management');
+  await interfaceHardware.getByLabel('MAC Address').fill('00-11-22-AA-BB-CC');
+  await interfaceHardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
+  const second = interfaceHardware.locator('[data-network-interface]').nth(1);
   await second.getByLabel('Interface Name').fill('Guest access');
-  await second.getByLabel('DHCP Assigned').check();
   const mac = second.locator('[data-field="mac"]');
   await mac.fill('incorrect');
   await rejectField(page, mac, 'Enter a six-octet MAC address.');
   await layout.measure(page,'mac');
   assert.equal(await second.getByLabel('Interface Name').inputValue(), 'Guest access');
   await mac.fill('');
+  await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  await page.locator('#device-address-editor [data-field="assignedInterface"]').selectOption({label:'Management'});
+  const disclosure=interfaces.locator('..');
+  if(!await disclosure.evaluate(node=>node.open)) await disclosure.locator('summary').click();
+  await interfaces.getByRole('group',{name:'Guest access',exact:true}).getByLabel('DHCP Assigned').check();
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
   const hardware = page.locator('#device-port-groups');
   await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();
@@ -230,13 +241,14 @@ run(async session => {
   await rejectField(page, count, 'Port group count must be a positive whole number.');
   await layout.measure(page,'ports');
   await count.fill('4');
-  await saveDevice(page, s => s.batch1.devices['visual-device-2']?.networkInterfaces?.length===2, 'Network interfaces');
+  await saveDevice(page, s => s.batch1.devices['visual-device-2']?.networkInterfaces?.filter(row=>row.name!==null).length===2, 'Network interfaces');
 
   const networked = await state(page);
   const active = networked.batch1.devices['visual-device-2'];
-  assert.equal(active.networkInterfaces[0].addresses[0].address,'10.0.10.2');
-  assert.equal(active.networkInterfaces[0].mac,'00:11:22:aa:bb:cc');
-  assert.equal(active.networkInterfaces[1].dhcpAssigned,true);
+  const management=active.networkInterfaces.find(row=>row.name==='Management');
+  assert.equal(management.addresses[0].address,'10.0.10.2');
+  assert.equal(management.mac,'00:11:22:aa:bb:cc');
+  assert.equal(active.networkInterfaces.find(row=>row.name==='Guest access').dhcpAssigned,true);
   assert.equal(networked.ipAllocations['10.0.10.2'].status,'Assigned');
   assert.equal(active.portGroups[0].count,4);
   await page.evaluate(() => openDeviceModal('visual-device-5'));
@@ -281,6 +293,32 @@ run(async session => {
   assert.equal(await resources.locator('[data-virtual-drive]').first().getByLabel('Name').inputValue(),'System');
   await layout.measure(page,'saved');
   assert.match(await resources.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
+  const adapterCount=resources.locator('#dev-vmNicCount');
+  await adapterCount.fill('0');await adapterCount.press('Tab');
+  await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  const vmAddresses=page.locator('#device-address-editor');
+  await vmAddresses.getByRole('button',{name:'Add IP Address',exact:true}).click();
+  const choices=()=>vmAddresses.locator('[data-field="assignedInterface"] option[value^="adapter:"]').evaluateAll(options=>options.map(option=>option.textContent));
+  assert.deepEqual(await choices(),[]);
+  for(const count of [1,2,6]){
+    await page.getByRole('tab',{name:'General',exact:true}).click();
+    await adapterCount.fill(String(count));await adapterCount.press('Tab');
+    await page.getByRole('tab',{name:'Networking',exact:true}).click();
+    assert.deepEqual((await choices()).slice(0,count),Array.from({length:count},(_,index)=>'Virtual Adapter '+(index+1)));
+  }
+  const newAddress=vmAddresses.locator('[data-network-address]').last();
+  await newAddress.getByLabel('Managed Subnet').selectOption('net-0');
+  const available=newAddress.locator('[data-available-address]');
+  const next=await available.locator('option').nth(1).getAttribute('value');
+  await available.selectOption(next);
+  await newAddress.locator('[data-field="assignedInterface"]').selectOption('adapter:6');
+  await saveDevice(page,s=>s.batch1.devices['visual-device-1']?.networkInterfaces?.some(row=>
+    row.adapterNumber===6 && row.addresses[0]?.address===next),'Explicit Virtual Adapter assignment');
+  await page.evaluate(() => openDeviceModal('visual-device-1'));
+  await adapterCount.fill('2');await adapterCount.press('Tab');
+  await rejectField(page,adapterCount,'Virtual Network Adapters cannot be fewer than the highest assigned Virtual Adapter number');
+  const stillSaved=(await state(page)).batch1.devices['visual-device-1'].networkInterfaces;
+  assert.equal(stillSaved.find(row=>row.adapterNumber===6).addresses[0].address,next);
   await page.evaluate(() => closeModal(true));
   await page.evaluate(() => openDeviceDetailView('visual-device-1'));
   const details = page.locator('#device-details-panel-overview');
@@ -298,7 +336,7 @@ run(async session => {
   }
   const serviceDisclosure = page.locator('#sub-network-services > summary');
   assert.equal(await serviceDisclosure.innerText(), 'DHCP And DNS Servers');
-  assert.ok(await serviceDisclosure.evaluate(el => el.classList.contains('btn') && el.classList.contains('btn-outline')));
+  assert.ok(await serviceDisclosure.evaluate(el => el.parentElement.classList.contains('ipam-optional-planning') && !el.classList.contains('btn')));
   await serviceDisclosure.click();
   assert.equal(await page.locator('#sub-network-services').evaluate(el => el.open), true);
   await page.getByRole('button',{name:'Add DNS server'}).click();
@@ -375,9 +413,11 @@ run(async session => {
   await form.locator('#dev-name').fill('Example edge router');
   await form.locator('#dev-location').selectOption('Office');
   const editor = form.locator('#device-interface-editor');
-  await editor.locator('..').locator('summary').click();
-  await editor.getByRole('button',{name:'Add Network Interface'}).click();
-  await editor.getByLabel('Interface Name').fill('Internet');
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await interfaceHardware.getByRole('button',{name:'Add Network Interface'}).click();
+  await interfaceHardware.getByLabel('Interface Name').fill('Internet');
+  await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  if(!await editor.locator('..').evaluate(node=>node.open)) await editor.locator('..').locator('summary').click();
   await editor.getByRole('button',{name:'Add WAN Connection'}).click();
   await editor.getByLabel('Provider').fill('Example ISP');
   const link = editor.locator('[data-field="interfaceId"]');
@@ -444,12 +484,14 @@ run(async session => {
   await page.evaluate(id => openDeviceModal(id),router.id);
   await page.locator('#device-form-tab-networking').click();
   await direct.getByRole('button',{name:'Add WAN Connection',exact:true}).click();
-  assert.equal(await page.locator('#device-form-tab-general').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#device-form-tab-networking').getAttribute('aria-selected'),'true');
   assert.equal(await form.locator('[data-network-wan]').count(),2);
-  await editor.getByRole('button',{name:'Add Interface',exact:true}).click();
-  const newInterface = editor.locator('[data-network-interface] [data-field="name"]').last();
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await interfaceHardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
+  const newInterface = interfaceHardware.locator('[data-network-interface] [data-field="name"]').last();
   await newInterface.fill('Training Secondary Uplink');
   await newInterface.press('Tab');
+  await page.getByRole('tab',{name:'Networking',exact:true}).click();
   const shortcutWan = form.locator('[data-network-wan]').last().locator('[data-field="interfaceId"]');
   await shortcutWan.selectOption({label:'Training Secondary Uplink'});
   assert.equal(await shortcutWan.locator('option:checked').textContent(),'Training Secondary Uplink');

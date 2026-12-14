@@ -149,7 +149,7 @@ def shared_specifications(source, state):
 
 
 def empty_network(active):
-    named_interfaces = [row for row in active.get('networkInterfaces', []) if row.get('name') is not None]
+    named_interfaces = [row for row in active.get('networkInterfaces', []) if row.get('name') is not None and 'adapterNumber' not in row]
     if not named_interfaces and not active.get('portGroups'):
         return None
     groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
@@ -177,7 +177,7 @@ def network_specifications(network):
     return {
         'portGroups':[{key:row[key] for key in ('portType','maxSpeed','count') if key in row} for row in network.get('portGroups',[])],
         'networkInterfaces':[dict({key:row[key] for key in ('name','portType','maxSpeed') if key in row},
-            **({'portGroup':groups.get(row['portGroupId'])} if row.get('portGroupId') else {})) for row in network.get('networkInterfaces',[]) if row.get('name') is not None]}
+            **({'portGroup':groups.get(row['portGroupId'])} if row.get('portGroupId') else {})) for row in network.get('networkInterfaces',[]) if row.get('name') is not None and 'adapterNumber' not in row]}
 
 
 def preview_duplication(connection, actor, token, payload):

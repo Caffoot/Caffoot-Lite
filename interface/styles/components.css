@@ -752,8 +752,7 @@ fieldset.form-section-card {
 fieldset.form-section-card legend {padding:0 6px;font-weight:700}
 fieldset.form-section-card > .btn, fieldset.form-section-card > label {margin:12px 6px 0 0}
 fieldset.form-section-card > label {display:inline-block}
-#sub-network-services > summary.btn {cursor:pointer;min-height:40px;max-width:100%;white-space:normal}
-#sub-network-services > summary.btn:focus-visible {outline:3px solid var(--theme-focus);outline-offset:2px}
+#sub-network-services > [data-service-lists] {margin-top:14px}
 #sub-network-services .ipam-service-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
 
 /* Leave the existing narrow layout in place until the standard-width editor fits. */
@@ -825,3 +824,7 @@ form.aligned-record-form .record-form-field > label {
 .inventory-view-manage-row>span{flex:1 1 170px;min-width:0;overflow-wrap:anywhere}
 .inventory-view-manage-row>div{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:700px){.inventory-view-dialog .btn,.inventory-view-actions .btn{min-height:44px;white-space:normal}}
+
+/* Keep the copy choices next to Duplicate, without opening another dialog. */
+.device-duplicate-options {display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;}
+.device-menu > summary.btn {cursor:pointer;}

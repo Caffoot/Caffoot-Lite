@@ -219,7 +219,14 @@
                     {{slot:23}}
                 </div>
                 <footer class="device-details-action-footer device-review-footer">
-                    <button type="button" data-action="duplicate-device-from-details" data-id="{{slot:19}}" class="btn btn-outline device-details-secondary-action"><i class="fa-solid fa-copy" aria-hidden="true"></i>Duplicate</button>
+                    <details class="device-menu device-details-secondary-action">
+                        <summary class="btn btn-outline" tabindex="0" data-action="duplicate-device-from-details"><i class="fa-solid fa-copy" aria-hidden="true"></i>Duplicate</summary>
+                        <div class="device-duplicate-options">
+                            <button type="button" class="btn btn-outline" data-action="duplicate-device-single" data-id="{{slot:19}}">Single Device</button>
+                            <button type="button" class="btn btn-outline" data-action="duplicate-device-multiple" data-id="{{slot:19}}">Multiple Devices</button>
+                        </div>
+                        <p class="device-editor-feedback" data-duplicate-entry-error role="alert" hidden></p>
+                    </details>
                     {{slot:20}}
                     <button type="button" data-action="edit-device-from-details" data-id="{{slot:21}}" class="btn btn-primary device-details-edit-action"><i class="fa-solid fa-pen" aria-hidden="true"></i>Edit Device</button>
                     <button type="button" data-action="delete-device-from-details" data-id="{{slot:22}}" class="btn device-review-danger"><i class="fa-solid fa-trash mr-1" aria-hidden="true"></i>Delete Device</button>

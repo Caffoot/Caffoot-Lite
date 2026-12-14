@@ -115,6 +115,64 @@ class Batch1NetworkingTests(unittest.TestCase):
         self.assertEqual(saved['ipAllocations']['192.0.2.20']['notes'], 'Retain')
         self.assertEqual(saved['ipAllocations']['192.0.2.21']['deviceId'], 'router')
 
+    def test_explicit_vm_adapter_preserves_historical_identity_and_recovers(self):
+        create_device(self.db, self.actor, dict(id='host', type='Server - Physical', name='Fixture Host',
+                      mountType='On A Desk', location='Unknown', typeDetails={
+                          'serverService_Hypervisor':True, 'hypervisorProduct':'KVM'}))
+        vm = dict(id='guest', name='Fixture Guest', type='Server - Virtual', isVirtual=True,
+                  virtualHostId='host', virtualPlatform='KVM', status='Powered Off',
+                  mountType='Not Applicable', location='Unknown', typeDetails={'vmNicCount':'2'})
+        historical, first, second = new_id(), new_id(), new_id()
+        details = {'primaryAddressId':first, 'networkInterfaces':[
+            dict(id=historical, name='Virtual Adapter 2', mac='02:00:00:00:00:22', addresses=[
+                dict(id=first, address='192.0.2.65', family=4, mode='managed', subnetId='v4')]),
+            dict(id=new_id(), name=None, addresses=[
+                dict(id=second, address='192.0.2.66', family=4, mode='managed', subnetId='v4')]),
+        ]}
+        create_device(self.db, self.actor, vm, networking={'details':details, 'reviews':{}})
+        before = reconstruct_inventory(self.db)
+        backup_before = sqlite3.connect(':memory:')
+        self.addCleanup(backup_before.close)
+        self.db.backup(backup_before)
+        previous = active_records(before, 'devices')['guest']
+        legacy, ordinary = previous['networkInterfaces']
+        self.assertNotIn('adapterNumber', legacy)
+
+        updated = copy.deepcopy(previous)
+        moved_address = updated['networkInterfaces'][1]['addresses'].pop()
+        updated['networkInterfaces'].append(dict(id=new_id(), name='Virtual Adapter 2',
+                                                adapterNumber=2, addresses=[moved_address]))
+        vm = next(row for row in before['devices'] if row['id']=='guest')
+        save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), vm,
+                             networking={'details':updated, 'reviews':{}})
+        after = reconstruct_inventory(self.db)
+        current = active_records(after, 'devices')['guest']
+        self.assertEqual(current['networkInterfaces'][0], legacy)
+        self.assertEqual(current['networkInterfaces'][1]['id'], ordinary['id'])
+        self.assertEqual(current['networkInterfaces'][2]['adapterNumber'], 2)
+        self.assertEqual(current['networkInterfaces'][2]['addresses'][0], moved_address)
+        self.assertEqual(before['ipAllocations'], after['ipAllocations'])
+        self.assertEqual(current['primaryAddressId'], previous['primaryAddressId'])
+
+        invalid = dict(vm, typeDetails={'vmNicCount':'1'})
+        with self.assertRaisesRegex(ValueError, 'cannot be fewer'):
+            save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), invalid)
+        forged = copy.deepcopy(current)
+        forged['networkInterfaces'][0]['adapterNumber'] = 2
+        with self.assertRaisesRegex(ValueError, 'cannot be renumbered'):
+            save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), vm,
+                                 networking={'details':forged, 'reviews':{}})
+        self.assertEqual(reconstruct_inventory(self.db), after)
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.db.backup(restored)
+        self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+        self.assertEqual(reconstruct_inventory(restored), after)
+        backup_before.backup(restored)
+        self.assertEqual(reconstruct_inventory(restored), before)
+        self.assertEqual(restored.execute('PRAGMA user_version').fetchone()[0],
+                         self.db.execute('PRAGMA user_version').fetchone()[0])
+
     def test_direct_addresses_without_named_interfaces(self):
         primary, secondary = new_id(), new_id()
         details = {'primaryAddressId': primary, 'networkInterfaces': [

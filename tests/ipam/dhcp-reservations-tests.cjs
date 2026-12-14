@@ -28,6 +28,9 @@ async function checkDhcpReservations({page,context,address}) {
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>{switchTab('ipam');openSubnetModal('net-0');});
   await page.locator('#sub-purpose').selectOption('LAN');
+  for (const selector of ['#sub-optional-details','#sub-network-services']) {
+    if (!await page.locator(selector).evaluate(details => details.open)) await page.locator(selector+' > summary').click();
+  }
   await page.locator('#sub-dhcp-enabled').check();await page.locator('[name="sub-dhcp-mode"][value="custom"]').check();
   await page.locator('#sub-dhcp-from').fill('10.0.10.100');await page.locator('#sub-dhcp-to').fill('10.0.10.110');
   const save=page.locator('form[data-form-action="subnet"] button[type="submit"]');

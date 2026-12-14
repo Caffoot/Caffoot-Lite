@@ -405,8 +405,10 @@
                         <input type="number" id="sub-vlan" min="1" max="4094" step="1" value="{{slot:7}}">
                     </label>
                     <label class="ipam-field wide" for="sub-network-group" data-network-only>Network Group (Optional)<select id="sub-network-group"><option value="">No Network Group</option></select><small>Groups organise networks independently of IP Address Blocks.</small></label>
-                    <fieldset class="wide ipam-dhcp-fields" data-network-only>
-                        <legend>DHCP Configuration</legend>
+                    <details class="wide ipam-optional-planning" id="sub-network-services" data-network-only>
+                        <summary>DHCP And DNS Servers</summary>
+                        <div data-service-lists>
+                            <div><h4>DHCP Servers</h4><div class="ipam-dhcp-fields">
                         <label class="device-review-checkbox"><input id="sub-dhcp-enabled" type="checkbox" {{slot:13}}><span>DHCP Enabled<small>Document the DHCP pool; this does not configure a DHCP server.</small></span></label>
                         <div id="sub-dhcp-controls">
                             <label class="device-review-checkbox"><input type="radio" name="sub-dhcp-mode" value="all" {{slot:14}}><span>All Eligible Host Addresses</span></label>
@@ -417,8 +419,10 @@
                             </div>
                             <small id="sub-dhcp-hint" class="ipam-hint" aria-live="polite"></small>
                         </div>
-                    </fieldset>
-                    <details class="wide" id="sub-network-services" data-network-only><summary class="btn btn-outline">DHCP And DNS Servers</summary><div data-service-lists></div></details>
+                            </div><div data-service-kind="dhcpServers"></div></div>
+                            <div><h4>DNS Servers</h4><div data-service-kind="dnsServers"></div></div>
+                        </div>
+                    </details>
                     <label class="ipam-field wide" for="sub-parent">Parent IP Address Block (Optional)
                         <select id="sub-parent">
                             <option value="">No IP Address Block</option>

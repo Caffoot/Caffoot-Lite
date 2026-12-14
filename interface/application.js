@@ -2474,13 +2474,16 @@ function hierarchyValidateTypes(subnets) {
             });
             return {occupied:used.size, available:Math.max(0,height-used.size), capacity:height, percent:height?Math.round(used.size/height*100):0};
         }
-        function findAvailableRackUnitRanges(rack, face, requiredHeight = 1) {
+        function findAvailableRackUnitRanges(rack, face, requiredHeight = 1, {deviceId=null, vertical=false, side} = {}) {
             const height = Number(rack.heightU) || 0;
             const needed = Number(requiredHeight);
             if (!Number.isInteger(needed) || needed < 1 || needed > height) return [];
             const result = [];
             for (let start = 1; start + needed - 1 <= height; start++) {
-                if (!validateRackPlacement(null, rack.id, face, start, start + needed - 1)) result.push(start);
+                const error = vertical
+                    ? validateVerticalPduPlacement(deviceId,rack.id,face,side,start,needed)
+                    : validateRackPlacement(deviceId,rack.id,face,start,start+needed-1);
+                if (!error) result.push(start);
             }
             return result;
         }
@@ -4381,7 +4384,7 @@ function updateSubnetDhcpForm() {
     const enabled=document.getElementById('sub-dhcp-enabled');
     if(!enabled)return;
     const network=document.getElementById('sub-kind').value==='network'&&!document.getElementById('sub-cidr').value.includes(':');
-    const detailsOpen=document.getElementById('sub-optional-details')?.open!==false;
+    const detailsOpen=document.getElementById('sub-optional-details').open && document.getElementById('sub-network-services').open;
     enabled.disabled=!network||!detailsOpen;
     const visible=network&&enabled.checked;
     document.getElementById('sub-dhcp-controls').hidden=!visible;
@@ -4464,9 +4467,8 @@ function installSubnetServiceEditor(form, subnet) {
         return '<button type="button" class="btn btn-outline" data-service-action="'+action+'">'+label+'</button>';
     }
     function render() {
-        section.querySelector('[data-service-lists]').innerHTML = Object.entries(rows).map(([key, entries]) =>
-            '<div data-service-kind="'+key+'"><h4>'+networkServiceLabels[key]+'</h4>' +
-            entries.map((row,index) => {
+        for (const [key, entries] of Object.entries(rows)) {
+            section.querySelector('[data-service-kind="'+key+'"]').innerHTML = entries.map((row,index) => {
                 const protectedLink = row.type === 'device' && !visible;
                 const selected = row.deviceId && JSON.stringify([row.deviceId,row.addressId || null,row.address]);
                 return '<fieldset class="form-section-card" data-service-row="'+escapeHtml(row.id)+'"><legend>Server '+
@@ -4478,7 +4480,8 @@ function installSubnetServiceEditor(form, subnet) {
                             serviceField('Notes','notes',row.notes))) + '</div><div class="ipam-service-actions">' +
                     (index>0?button('Move Up','up'):'')+ (index<entries.length-1?button('Move Down','down'):'') +
                     button('Remove Server','remove')+'</div></fieldset>';
-            }).join('') + button('Add '+(key==='dnsServers'?'DNS':'DHCP')+' Server','add') + '</div>').join('');
+            }).join('') + button('Add '+(key==='dnsServers'?'DNS':'DHCP')+' Server','add');
+        }
     }
     section.addEventListener('click',event => {
         const button = event.target.closest('[data-service-action]');
@@ -4528,7 +4531,8 @@ function installSubnetServiceEditor(form, subnet) {
         if (Object.keys(rows).every(key => JSON.stringify(withoutRevisions(rows[key]))===JSON.stringify(saved[key] || []))) return null;
         return {expected:saved,...rows};
     };
-    section.open = Object.values(saved).some(list => list.length);
+    section.open = !!subnet?.dhcpPool || Object.values(saved).some(list => list.length);
+    section.addEventListener('toggle', updateSubnetDhcpForm);
     render();
 }
 
@@ -4895,8 +4899,13 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const mapped=fieldId||(inferField&&(/changed|permission|unavailable|revoked|refresh|review again/i.test(text)?null:/purpose/i.test(text)?'sub-purpose':/Network Group/i.test(text)?'sub-network-group':/gateway state|Gateway Configured|No Gateway|Not Yet Known/i.test(text)?'sub-gateway-state':/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':/CIDR|range|subnet boundary/i.test(text)?'sub-cidr':null));
             const field=mapped?document.getElementById(mapped):null;
             clearSubnetFormErrors(form);
-            const optional=field?.closest('details');
-            if(optional&&!optional.open){optional.open=true;optional.dispatchEvent(new Event('toggle'));}
+            for (let section=field?.closest('details'); section; section=section.parentElement.closest('details')) {
+                if (!section.open) {
+                    section.open = true;
+                    section.dispatchEvent(new Event('toggle'));
+                }
+            }
+            if (field?.closest('#sub-optional-details')) updateSubnetDhcpForm();
             if(field&&form.contains(field)&&!field.disabled){
                 const details=field.closest('details');if(details)details.open=true;
                 const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.textContent=text;field.after(hint);
@@ -5810,6 +5819,12 @@ function openIpModal(ip) {
             if ((!container || container.classList.contains('hidden')) && !(removeConfirm && event.key === 'Tab')) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
+                const menu=container.querySelector('.device-menu[open]');
+                if (menu) {
+                    menu.open=false;
+                    menu.querySelector('summary').focus();
+                    return;
+                }
                 if(document.getElementById('delete-dialog')){cancelDeviceCatalogueEntryDeletion();return;}
                 if(document.getElementById('hypervisor-selection-dialog')){document.querySelector('#hypervisor-selection-dialog [data-action="cancel"]')?.click();return;}
                 if(document.getElementById('rack-correction-dialog')){resolveRackPlacementCorrection(false);return;}
@@ -6374,19 +6389,35 @@ function openIpModal(ip) {
             const currentIp = ipInput.value.trim();
             const editingId = document.querySelector('[data-device-form="true"]')?.dataset.deviceId || '';
             const editingDevice=editingId?appState.devices.find(d=>d.id===editingId):null;
+            const {available,count,includedOwnReservation}=availableDeviceIpv4(subnet,range,{editingDevice,currentIp,fixed});
+            select.innerHTML = '<option value="">Select Next Available IP...</option>' +
+                available.map(ip => `<option value="${escapeHtml(ip)}" ${ip === currentIp ? 'selected' : ''}>${escapeHtml(ip)}${ip === currentIp ? ' (current)' : ''}</option>`).join('');
+            select.disabled = available.length === 0;
+            ipInput.disabled = false;
+            ipInput.placeholder = 'Enter an IP or choose above';
+            if (hint) hint.textContent = `${subnet.name || subnet.cidr} · ${count} available · showing ${includedOwnReservation?available.length+' including current reservation':'first '+available.length} ${subnet.gateway?' · gateway excluded':''}${effectiveGatewayState(subnet)==='unknown'?' · '+unknownGatewayGuidance:''}${fixed?' · DHCP Reservation pool addresses only':subnet.dhcpPool?' · DHCP pool excluded from static suggestions; deliberately type an in-pool static IP to confirm it':''}`;
+        }
+
+        function availableDeviceIpv4(subnet,range,{editingDevice=null,currentIp='',fixed=false,draftAddresses=new Set(),excludeGateway=false}={}) {
+            const editingId=editingDevice?.id || '';
             const ownReservation=fixed&&editingDevice?.dhcpReservation===true?editingDevice.primaryIp:'';
-            const used = new Set(Object.keys(appState.ipAllocations || {}));
-            appState.devices.forEach(d => { if (d.primaryIp && d.id !== editingId) used.add(d.primaryIp); });
+            const used = new Set([...Object.keys(appState.ipAllocations || {}),...draftAddresses]);
+            const otherDevices = new Set(appState.devices.filter(device=>device.id!==editingId)
+                .flatMap(device=>deviceAddressRows(device)
+                    .filter(row=>['managed','basic'].includes(row.mode) && !row.address.includes(':'))
+                    .map(row=>row.address)));
+            for (const ip of otherDevices) used.add(ip);
             const available = [];
             let count = 0;
             let includedOwnReservation=false;
             for (let n = range.first; n <= range.lastHost; n++) {
                 const ip = formatIpv4Address(n);
-                if(ip===subnet.gateway&&ip!==currentIp)continue;
+                if(ip===subnet.gateway && (excludeGateway || ip!==currentIp))continue;
+                if (draftAddresses.has(ip)) continue;
                 if(fixed){
                     if(!isDhcpPoolAddress(subnet,ip))continue;
                     const allocation=appState.ipAllocations[ip];
-                    if(appState.devices.some(d=>d.id!==editingId&&parseIpv4AddressToNumber(d.primaryIp)===n))continue;
+                    if(otherDevices.has(ip))continue;
                     const ownsFixed=!!editingId&&ip===ownReservation&&allocation?.deviceId===editingId&&allocation.status==='DHCP Reservation';
                     const unownedEligible=allocation&&!allocation.deviceId&&['Available','DHCP Reservation'].includes(allocation.status)&&(!allocation.reservedForDeviceId||allocation.reservedForDeviceId===editingId);
                     if(allocation&&!(ownsFixed||unownedEligible))continue;
@@ -6400,17 +6431,12 @@ function openIpModal(ip) {
                     continue;
                 }
                 if(isDhcpPoolAddress(subnet,ip))continue;
-                if (!used.has(ip) || (ip === currentIp && appState.devices.some(d => d.id === editingId && d.primaryIp === ip))) {
+                if (!used.has(ip) || (ip === currentIp && editingDevice?.primaryIp === ip && !otherDevices.has(ip))) {
                     count++;
                     if (available.length < 50) available.push(ip);
                 }
             }
-            select.innerHTML = '<option value="">Select Next Available IP...</option>' +
-                available.map(ip => `<option value="${escapeHtml(ip)}" ${ip === currentIp ? 'selected' : ''}>${escapeHtml(ip)}${ip === currentIp ? ' (current)' : ''}</option>`).join('');
-            select.disabled = available.length === 0;
-            ipInput.disabled = false;
-            ipInput.placeholder = 'Enter an IP or choose above';
-            if (hint) hint.textContent = `${subnet.name || subnet.cidr} · ${count} available · showing ${includedOwnReservation?available.length+' including current reservation':'first '+available.length} ${subnet.gateway?' · gateway excluded':''}${effectiveGatewayState(subnet)==='unknown'?' · '+unknownGatewayGuidance:''}${fixed?' · DHCP Reservation pool addresses only':subnet.dhcpPool?' · DHCP pool excluded from static suggestions; deliberately type an in-pool static IP to confirm it':''}`;
+            return {available,count,includedOwnReservation};
         }
 
         function handleDeviceIpSelection() {
@@ -6490,15 +6516,12 @@ function openIpModal(ip) {
             height.max = String(capacity);
             const units = Number(height.value);
             const validHeight = Number.isInteger(units) && units > 0 && units <= capacity;
-            const maxStart = validHeight ? capacity - units + 1 : 0;
             const deviceId = form?.dataset.deviceId || null;
             const vertical=document.getElementById('dev-pdu-orientation')?.value==='Vertical (0U)'&&document.getElementById('dev-type')?.value==='PDU';
             const currentFace = vertical ? face?.value : face?.value || 'front';
-            const available = [];
-            for (let u = 1; u <= maxStart; u++) {
-                const end = u + units - 1;
-                if (!(vertical?validateVerticalPduPlacement(deviceId,rack.id,currentFace,document.getElementById('dev-rack-side')?.value,u,units):validateRackPlacement(deviceId,rack.id,currentFace,u,end)))available.push(u);
-            }
+            const available = findAvailableRackUnitRanges(rack,currentFace,units,{
+                deviceId,vertical,side:document.getElementById('dev-rack-side')?.value
+            });
             start.innerHTML = '<option value="">Select Start U...</option>' + available.map(u =>
                 `<option value="${u}">U${u}–U${u + units - 1}</option>`).join('');
             if (available.includes(Number(previous))) {
@@ -6793,26 +6816,28 @@ function openIpModal(ip) {
                 ...(virtual?{status:'',virtualHostId:source.virtualHostId||''}:{}),
                 ...(source.rackUHeight?{rackUHeight:source.rackUHeight}:{}),_network:preview.networking?structuredClone(preview.networking):null};
         }
-        function openDeviceDuplicationChooser(deviceId) {
-            const source=getDeviceById(deviceId);
-            if(!source)return showToast('Device not found.','error');
-            deviceDuplicationDraft=null;
-            openDeviceReviewModal(duplicationShell('Duplicate Device','<p>'+escapeHtml(source.name)+'</p>',
-                '<button type="button" class="btn btn-outline" data-duplicate-mode="single">Single Device</button>'+
-                '<button type="button" class="btn btn-primary" data-duplicate-mode="multiple">Multiple Devices</button>'));
-            const form=document.getElementById('device-duplication-form');
-            form.querySelector('[data-duplicate-mode="single"]').onclick=()=>{closeModal(true);duplicateDevice(deviceId);};
-            form.querySelector('[data-duplicate-mode="multiple"]').onclick=async event=>{
-                event.target.disabled=true;
-                try{
-                    await deviceDuplicationBridge.refresh(false);
-                    const preview=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:deviceId});
-                    if(!form.isConnected)return;
-                    deviceDuplicationDraft={preview,count:1,rows:[],step:'number',operationId:crypto.randomUUID(),uncertain:false,payload:null};
-                    renderDeviceDuplication();
-                }catch(error){if(form.isConnected)duplicationError(error.message);}
-                finally{event.target.disabled=false;}
-            };
+        async function startMultipleDeviceDuplication(deviceId, button) {
+            const menu=button.closest('.device-menu');
+            const feedback=menu.querySelector('[data-duplicate-entry-error]');
+            feedback.hidden=true;
+            button.disabled=true;
+            try {
+                await deviceDuplicationBridge.refresh(false);
+                if (!menu.isConnected || !menu.open) return;
+                const preview=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:deviceId});
+                if (!menu.isConnected || !menu.open || !menu.getClientRects().length || !button.getClientRects().length) return;
+                deviceDuplicationDraft={preview,count:1,rows:[],step:'number',operationId:crypto.randomUUID(),uncertain:false,payload:null};
+                renderDeviceDuplication();
+            } catch(error) {
+                if (menu.isConnected && menu.open) {
+                    feedback.textContent=error.message;
+                    feedback.hidden=false;
+                    button.disabled=false;
+                    button.focus();
+                }
+            } finally {
+                button.disabled=false;
+            }
         }
         function captureDuplicationNetwork() {
             const panel=document.querySelector('[data-duplicate-network-row]');
@@ -6833,6 +6858,7 @@ function openIpModal(ip) {
             const select=(id,items,value='')=>'<select id="'+id+'">'+items.map(([key,label])=>'<option value="'+escapeHtml(key)+'" '+(key===value?'selected':'')+'>'+escapeHtml(label)+'</option>').join('')+'</select>';
             const panel=document.createElement('div');panel.dataset.duplicateNetworkRow=String(index);
             panel.innerHTML='<input type="hidden" id="dev-type" value="'+escapeHtml(source.type)+'"><input type="hidden" id="dev-deployment" value="'+(isRecordedVirtualMachine(source)?'virtual':'physical')+'">'+
+                (isRecordedVirtualMachine(source)?'<input type="hidden" id="dev-vmNicCount" value="'+escapeHtml(source.typeDetails?.vmNicCount??'')+'">':'')+
                 '<div id="device-simple-networking" class="device-review-form-grid">'+
                 '<label class="device-review-field">Primary IP<input id="dev-ip" value="'+escapeHtml(row.primaryIp||'')+'"></label>'+
                 '<label class="device-review-field">Subnet'+select('dev-subnet',networkSubnetOptions(4,row.dhcpSubnetId),row.dhcpSubnetId)+'</label>'+
@@ -6851,6 +6877,49 @@ function openIpModal(ip) {
                 lock();const observer=new MutationObserver(lock);observer.observe(panel.querySelector('#device-interface-editor'),{childList:true,subtree:true});
             }
         }
+        function duplicationRackPositions(row) {
+            const draft=deviceDuplicationDraft;
+            const rack=appState.racks.find(item=>item.id===row.rackId);
+            const vertical=draft.preview.specifications.pduMountingOrientation==='Vertical (0U)';
+            if (!rack || !row.face || (vertical && !row.rackSide)) return [];
+            const height=Number(row.rackUHeight);
+            return findAvailableRackUnitRanges(rack,row.face,height,{vertical,side:row.rackSide}).filter(start=>
+                !draft.rows.slice(0,draft.count).some(other=>{
+                    if (other===row || other.mountType!=='Rack Mounted' || other.rackId!==row.rackId ||
+                            other.face!==row.face || (vertical && other.rackSide!==row.rackSide)) return false;
+                    const otherStart=Number(other.rackUStart), otherHeight=Number(other.rackUHeight);
+                    return otherStart>0 && otherHeight>0 && start<otherStart+otherHeight && otherStart<start+height;
+                }));
+        }
+
+        function updateDuplicationRackPositions(form, changedRow = null) {
+            const draft=deviceDuplicationDraft;
+            const rows=[...form.querySelectorAll('[data-duplicate-row]')];
+            if (changedRow) rows.sort((a,b)=>Number(b===changedRow)-Number(a===changedRow));
+            for (const root of rows) {
+                const row=draft.rows[Number(root.dataset.duplicateRow)];
+                const select=root.querySelector('[data-duplicate-field="rackUStart"]');
+                if (!select) continue;
+                const previous=Number(row.rackUStart), positions=duplicationRackPositions(row);
+                if (previous && !positions.includes(previous)) {
+                    row.rackUStart='';
+                    row._rackPositionNeedsReview=true;
+                }
+                if (row.rackUStart) delete row._rackPositionNeedsReview;
+                select.replaceChildren(new Option('Select Start U...',''), ...positions.map(start=>
+                    new Option('U'+start+'–U'+(start+Number(row.rackUHeight)-1),String(start))));
+                select.value=String(row.rackUStart||'');
+                const guidance=root.querySelector('[data-duplicate-rack-guidance]');
+                guidance.textContent=row._rackPositionNeedsReview
+                    ? 'The selected U position is unavailable. Choose another Start U before saving.'
+                    : positions.length ? formatInventoryCount(positions.length,'available starting position')+'. Occupied positions are excluded.'
+                    : row.rackId && row.face && Number(row.rackUHeight)>0 &&
+                        (draft.preview.specifications.pduMountingOrientation!=='Vertical (0U)' || row.rackSide)
+                        ? 'No available positions for the selected placement.'
+                        : 'Choose a rack, face and valid height (and side rail if applicable) to see available positions.';
+            }
+        }
+
         function duplicationRowInputs(row,index) {
             const source=deviceDuplicationDraft.preview.specifications,virtual=isRecordedVirtualMachine(source);
             const mounts=virtual?['Not Applicable']:getSuggestedMountTypes(source.type);
@@ -6860,9 +6929,10 @@ function openIpModal(ip) {
             if(!virtual&&row.mountType==='Rack Mounted'){
                 fields+=duplicationField(index,'rackId','Network Rack',row.rackId,[['','Select A Network Rack'],...appState.racks.map(rack=>[rack.id,rack.name])],true)+
                     duplicationField(index,'face','Face',row.face,[['','Select A Face'],['front','Front'],['rear','Rear']],true)+
-                    duplicationField(index,'rackUStart','Start U',row.rackUStart||'',null,true,'number')+
+                    duplicationField(index,'rackUStart','Start U',row.rackUStart||'',[['','Select Start U...']],true)+
                     duplicationField(index,'rackUHeight',source.pduMountingOrientation==='Vertical (0U)'?'Vertical Span (U)':'U Height',row.rackUHeight||'',null,true,'number');
                 if(source.pduMountingOrientation==='Vertical (0U)')fields+=duplicationField(index,'rackSide','Side Rail',row.rackSide,[['','Select A Side'],['left','Left'],['right','Right']],true);
+                fields+='<p id="duplicate-'+index+'-rack-guidance" data-duplicate-rack-guidance aria-live="polite"></p>';
             }
             if(!virtual&&row.mountType==='Shelf Mounted')fields+=duplicationField(index,'rackShelfAccessoryId','Rack Shelf',row.rackShelfAccessoryId,[['','Select A Rack Shelf'],...appState.rackAccessories.filter(item=>item.type==='shelf').map(item=>[item.id,(appState.racks.find(rack=>rack.id===item.rackId)?.name||'Rack')+' · '+(item.name||'Shelf')])],true);
             return fields;
@@ -6888,11 +6958,14 @@ function openIpModal(ip) {
                 row.portGroupId?(network.portGroups||[]).filter(group=>group.id===row.portGroupId).map(group=>[group.portType||'',group.maxSpeed||'',group.count]):null]);
             for(const row of draft.rows){
                 const previous=row._network;
-                if(!fresh.networking&&!draft.preview.networking)continue;
+                if(!fresh.networking&&!draft.preview.networking&&!previous?.networkInterfaces?.some(item=>item.adapterNumber))continue;
                 let next=fresh.networking?structuredClone(fresh.networking):null;
                 const retained=new Map();
                 const direct=previous?.networkInterfaces?.find(item=>item.name===null);
-                const oldRows=(previous?.networkInterfaces||[]).filter(item=>item.name!==null),newRows=next?.networkInterfaces||[];
+                const oldRows=(previous?.networkInterfaces||[]).filter(item=>item.name!==null&&!item.adapterNumber),newRows=next?.networkInterfaces||[];
+                const adapters=(previous?.networkInterfaces||[]).filter(item=>item.adapterNumber);
+                const capacity=Number(fresh.specifications.typeDetails?.vmNicCount||0);
+                const compatibleAdapters=adapters.filter(item=>item.adapterNumber<=capacity);
                 if(direct)retained.set(direct.id,direct.id);
                 const unchanged=JSON.stringify(oldRows.map(item=>signature(previous,item)))===JSON.stringify(newRows.map(item=>signature(next,item)));
                 for(const [index,target] of newRows.entries()){
@@ -6905,8 +6978,12 @@ function openIpModal(ip) {
                 if(next?.networkInterfaces)next.wanConnections=wans.filter(item=>retained.has(item.interfaceId)).map(item=>({...structuredClone(item),interfaceId:retained.get(item.interfaceId)}));
                 const changedWans=wans.filter(item=>!retained.has(item.interfaceId));
                 if(changedWans.length)row._wanReview=[...(row._wanReview||[]),...structuredClone(changedWans)];
-                const needsReview=oldRows.filter(item=>!retained.has(item.id)&&
-                    (item.mac||item.dhcpAssigned||item.dhcpSubnetId||item.addresses.length));
+                const needsReview=[...oldRows.filter(item=>!retained.has(item.id)&&
+                    (item.mac||item.dhcpAssigned||item.dhcpSubnetId||item.addresses.length)),
+                    ...adapters.filter(item=>item.adapterNumber>capacity)];
+                if(compatibleAdapters.length){
+                    next??={};(next.networkInterfaces??=[]).push(...structuredClone(compatibleAdapters));
+                }
                 if(needsReview.length)row._networkReview=[...(row._networkReview||[]),...needsReview.map(item=>({
                     ...structuredClone(item),primaryAddressId:previous.primaryAddressId}))];
                 if(direct){
@@ -6956,6 +7033,7 @@ function openIpModal(ip) {
             }
             openDeviceReviewModal(duplicationShell('Duplicate Multiple Devices',body,actions));
             const form=document.getElementById('device-duplication-form');
+            if(draft.step==='rows') updateDuplicationRackPositions(form);
             if(draft.step==='number'){const count=form.querySelector('[data-duplicate-field="count"]');count.min='1';count.max='50';count.step='1';count.oninput=()=>draft.count=count.value;}
             form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Reload the source before reviewing again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
             form.addEventListener('input',event=>{
@@ -6965,7 +7043,11 @@ function openIpModal(ip) {
             form.addEventListener('change',event=>{
                 const key=event.target.dataset.duplicateField,index=event.target.closest('[data-duplicate-row]')?.dataset.duplicateRow;
                 if(key&&index!==undefined){draft.rows[Number(index)][key]=['rackUStart','rackUHeight'].includes(key)?Number(event.target.value):event.target.value;
-                    if(key==='mountType'){captureDuplicationNetwork();renderDeviceDuplication();const details=document.querySelector('[data-duplicate-details="'+index+'"]');details.open=true;}}
+                    if(key==='mountType'){captureDuplicationNetwork();renderDeviceDuplication();const details=document.querySelector('[data-duplicate-details="'+index+'"]');details.open=true;}
+                    else if(['rackId','face','rackUHeight','rackSide','rackUStart'].includes(key)) {
+                        updateDuplicationRackPositions(form,event.target.closest('[data-duplicate-row]'));
+                    }
+                }
             });
             form.querySelectorAll('[data-duplicate-details]').forEach(details=>details.addEventListener('toggle',()=>{
                 if(!details.open)return;
@@ -7317,8 +7399,7 @@ function openIpModal(ip) {
                 if(virtual && document.querySelector('[data-device-form="true"]')?.dataset.activeDeviceTab==='hardware')
                     document.getElementById('device-form-tab-general')?.click();
             }
-            const physicalHardware=document.querySelector('#device-form-panel-hardware [data-physical-hardware]');
-            if (physicalHardware) physicalHardware.hidden=virtual;
+            for (const section of document.querySelectorAll('#device-form-panel-hardware [data-physical-hardware]')) section.hidden=virtual;
             const virtualDrives=document.getElementById('virtual-drive-editor');
             if (virtualDrives) virtualDrives.hidden=!virtual;
             const typeSelect=document.getElementById('dev-type');
@@ -9280,8 +9361,14 @@ function openIpModal(ip) {
             if (advancedNetwork) {
                 const card = document.createElement('section');
                 card.className = 'device-review-panel full';
+                advancedNetwork.querySelector('summary').textContent='Network Configuration';
                 card.appendChild(advancedNetwork);
-                generalGrid.appendChild(card);
+                networkingGrid.appendChild(card);
+                const interfaceCard=document.createElement('section');
+                interfaceCard.className='device-review-panel full';
+                interfaceCard.dataset.physicalHardware='';
+                interfaceCard.innerHTML='<h3>Network Interfaces</h3><div id="device-interface-hardware"></div>';
+                hardwareGrid.appendChild(interfaceCard);
             }
             // Notes is a full-width card in the same source grid as the other tabs.
             // Move, rather than copy, the editor so Markdown preview and save handlers survive.
@@ -9792,16 +9879,24 @@ function openIpModal(ip) {
             return options;
         }
 
-        function networkAddressMarkup(row, primary, fixedMode = false) {
+        function networkAddressMarkup(row, primary, fixedMode = false, interfaceOptions = null, interfaceId = '', adapterCount = null) {
             const modes = [['managed','Managed'],['basic','Basic'],['upstream','WAN Upstream'],['interface-local','IPv6 Link-Local']];
             const family = Number(row.family);
             return '<fieldset class="form-section-card" data-network-address="' + escapeHtml(row.id) + '">' +
                 '<legend>IP Address</legend><div class="device-review-form-grid">' +
+                (interfaceOptions ? fieldMarkup(adapterCount!==null?'Virtual Adapter':'Network Interface','assignedInterface',interfaceId,interfaceOptions) : '') +
+                (adapterCount>100 && interfaceOptions ?
+                    '<label class="device-review-field"><span>Virtual Adapter Number</span><input type="number" step="1" min="1" max="'+
+                    adapterCount+'" data-adapter-number></label>' : '') +
                 fieldMarkup('Address Family','family',family,[[4,'IPv4'],[6,'IPv6']]) +
                 fieldMarkup('IP Address','address',row.address) + (fixedMode ? '' : fieldMarkup('Address Mode','mode',row.mode,modes)) +
                 (row.mode === 'managed' ? fieldMarkup('Managed Subnet','subnetId',row.subnetId,networkSubnetOptions(family,row.subnetId)) : '') +
                 (row.mode === 'managed' && family === 4 ? fieldMarkup('Reservation','reservation',row.reservation,
-                    [['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']]) : '') +
+                    [['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']])+
+                    (window.nextDeviceAddressPolicy?.ipamEnabled && window.nextDeviceAddressPolicy.canEditManaged
+                        ? '<label class="device-review-field"><span>Choose An Available IP Address</span>'+
+                          '<select data-available-address disabled><option value="">Select Next Available IP...</option></select></label>'
+                        : '') : '') +
                 '</div><label><input type="radio" name="interface-primary-ip" value="' + escapeHtml(row.id) + '"' +
                 (row.id === primary ? ' checked' : '') + '> Primary IP</label> ' +
                 editorButton('Remove Address','remove-address') + '</fieldset>';
@@ -9812,6 +9907,7 @@ function openIpModal(ip) {
             const simple = form.querySelector('#device-simple-networking');
             const initial = recordedNetwork(device?.id);
             const hardware = form.querySelector('#device-port-groups');
+            const interfaceHardware = form.querySelector('#device-interface-hardware');
             const direct = document.createElement('div');
             direct.id = 'device-address-editor';
             simple.after(direct);
@@ -9823,7 +9919,7 @@ function openIpModal(ip) {
             if (!draft?.networkingDraft && duplicateSource) {
                 const source = recordedNetwork(duplicateSource);
                 const groups = new Map((source.portGroups || []).map(row => [row.id, newInventoryChildId()]));
-                const namedInterfaces = (source.networkInterfaces || []).filter(row => row.name !== null);
+                const namedInterfaces = (source.networkInterfaces || []).filter(row => row.name !== null && !row.adapterNumber);
                 if (namedInterfaces.length) model = {networkInterfaces: namedInterfaces.map(row => ({
                     ...Object.fromEntries(['name','portType','maxSpeed'].filter(key => key in row).map(key => [key,row[key]])),
                     id:newInventoryChildId(), addresses:[],
@@ -9834,10 +9930,32 @@ function openIpModal(ip) {
             function readFields(root, output, numeric = []) {
                 root.querySelectorAll(':scope > .device-review-form-grid > label > [data-field]').forEach(field => {
                     const key = field.dataset.field;
+                    if (key==='assignedInterface') return;
                     const value = field.value.trim();
                     if (value) output[key] = numeric.includes(key) ? Number(value) : value;
                     else delete output[key];
                 });
+            }
+            function virtualAdapterCount() {
+                if (!isVirtualDeviceForm()) return null;
+                const count=Number(form.querySelector('#dev-vmNicCount')?.value);
+                return Number.isSafeInteger(count) && count>=0 ? count : 0;
+            }
+            function interfaceChoices(address) {
+                if (address.mode==='upstream' || (address.mode==='managed' && !window.nextDeviceAddressPolicy?.canEditManaged)) return null;
+                const virtual=isVirtualDeviceForm();
+                const count=virtualAdapterCount();
+                const rows=(model?.networkInterfaces||[]).filter(row=>row.name!==null);
+                if (!count && !rows.length) return null;
+                const devices=address.mode==='interface-local'?[]:[['','Device-Level Address']];
+                const recorded=rows.filter(row=>!row.adapterNumber).map(row=>
+                    [row.id,virtual?'Recorded Interface: '+row.name:row.name||'Unnamed Interface']);
+                const stored=rows.filter(row=>row.adapterNumber).map(row=>row.adapterNumber);
+                const numbered=count!==null && count<=100
+                    ? [...new Set([...Array.from({length:count},(_,index)=>index+1),...stored])]
+                    : stored;
+                return [...devices,...numbered.map(number=>['adapter:'+number,'Virtual Adapter '+number+
+                    (number>count?' (Review Count)':'')]),...recorded];
             }
             function capture() {
                 hardware?.querySelectorAll('[data-network-port-group]').forEach(root => {
@@ -9847,11 +9965,12 @@ function openIpModal(ip) {
                 if (!model) return groups.length || initial.portGroups?.length ? {portGroups:groups} : null;
                 const target = form.querySelector('input[name="interface-primary-ip"]:checked');
                 if (target) model.primaryAddressId = target.value;
-                form.querySelectorAll('#device-interface-editor [data-network-interface], #device-address-editor [data-network-interface]').forEach(root => {
+                form.querySelectorAll('[data-network-interface]').forEach(root => {
                     const row = model.networkInterfaces.find(value => value.id === root.dataset.networkInterface);
                     readFields(root,row);
-                    if (root.querySelector(':scope > label input[type="checkbox"]').checked) row.dhcpAssigned = true;
-                    else { delete row.dhcpAssigned; delete row.dhcpSubnetId; }
+                    const dhcp=root.querySelector(':scope > label input[type="checkbox"]');
+                    if (dhcp?.checked) row.dhcpAssigned = true;
+                    else if (dhcp) { delete row.dhcpAssigned; delete row.dhcpSubnetId; }
                 });
                 form.querySelectorAll('#device-interface-editor [data-network-address], #device-address-editor [data-network-address]').forEach(address => {
                     const value = model.networkInterfaces.flatMap(row => row.addresses).find(item => item.id === address.dataset.networkAddress);
@@ -9893,28 +10012,39 @@ function openIpModal(ip) {
                         '<legend>IP Addresses</legend><div class="device-review-form-grid">' +
                         (ordinary.dhcpAssigned ? fieldMarkup('DHCP Subnet','dhcpSubnetId',ordinary.dhcpSubnetId,networkSubnetOptions(4,ordinary.dhcpSubnetId)) : '') +
                         '</div><label><input type="checkbox"' + (ordinary.dhcpAssigned ? ' checked' : '') + '> DHCP Assigned</label>' +
-                        ordinary.addresses.map(value => networkAddressMarkup(value,model.primaryAddressId,true)).join('') + '</fieldset>' : '') +
+                        ordinary.addresses.map(value => networkAddressMarkup(value,model.primaryAddressId,true,interfaceHardware || virtual ? interfaceChoices(value) : null,'',virtualAdapterCount())).join('') + '</fieldset>' : '') +
                     '<div class="device-network-actions">' +
                     editorButton('Add IP Address','add-direct-address') +
                     (router ? editorButton('Add WAN Connection','open-wan') : '') + '</div>';
+                const separateHardware=interfaceHardware && !virtual;
+                const named=model?.networkInterfaces.filter(row=>row.name!==null)||[];
+                const groupOptions = [['','None'], ...portGroups.map((row,index) =>
+                    [row.id,[row.portType,row.maxSpeed].filter(Boolean).join(' · ') || 'Port Group ' + (index + 1)])];
+                const specifications=row=>fieldMarkup('Interface Name','name',row.name)+fieldMarkup('MAC Address','mac',row.mac)+
+                    (!virtual ? fieldMarkup('Port Type','portType',row.portType)+fieldMarkup('Maximum Port Speed','maxSpeed',row.maxSpeed)+
+                        (groupOptions.length>1?fieldMarkup('Port Group','portGroupId',row.portGroupId,groupOptions):''):'');
+                if (interfaceHardware) {
+                    interfaceHardware.innerHTML=separateHardware ? named.map(row=>
+                        '<fieldset class="form-section-card" data-network-interface="'+escapeHtml(row.id)+'">'+
+                        '<legend>Interface</legend><div class="device-review-form-grid">'+specifications(row)+'</div>'+
+                        editorButton('Remove Interface','remove-interface')+'</fieldset>').join('')+
+                        editorButton('Add Network Interface','add-interface') : '';
+                }
                 if (!model) {
-                    panel.innerHTML = editorButton(device?.primaryIp || device?.dhcpAssigned
+                    panel.innerHTML = separateHardware || virtual ? '' : editorButton(device?.primaryIp || device?.dhcpAssigned
                         ? 'Move Networking To Interfaces' : 'Add Network Interface','enable');
                     return;
                 }
-                const groupOptions = [['','None'], ...portGroups.map((row,index) =>
-                    [row.id,[row.portType,row.maxSpeed].filter(Boolean).join(' · ') || 'Port Group ' + (index + 1)])];
                 const primary = model.primaryAddressId;
-                const interfaceRows = model.networkInterfaces.filter(row => row.name !== null).map(row =>
+                const interfaceRows = named.map(row =>
                     '<fieldset class="form-section-card" data-network-interface="' + escapeHtml(row.id) + '">' +
-                    '<legend>Interface</legend><div class="device-review-form-grid">' +
-                    fieldMarkup('Interface Name','name',row.name) + fieldMarkup('MAC Address','mac',row.mac) +
-                    (!virtual ? fieldMarkup('Port Type','portType',row.portType) + fieldMarkup('Maximum Port Speed','maxSpeed',row.maxSpeed) +
-                        (groupOptions.length > 1 ? fieldMarkup('Port Group','portGroupId',row.portGroupId,groupOptions) : '') : '') +
+                    '<legend data-network-interface-caption>'+escapeHtml(separateHardware || virtual ? row.name || 'Unnamed Interface' : 'Interface')+'</legend><div class="device-review-form-grid">' +
+                    (separateHardware||row.adapterNumber?'':specifications(row))+
                     (row.dhcpAssigned ? fieldMarkup('DHCP Subnet','dhcpSubnetId',row.dhcpSubnetId,networkSubnetOptions(4,row.dhcpSubnetId)) : '') +
                     '</div><label><input type="checkbox"' + (row.dhcpAssigned ? ' checked' : '') + '> DHCP Assigned</label>' +
-                    row.addresses.filter(value => value.mode !== 'upstream' || !model.wanConnections?.some(wan => wan.interfaceId === row.id)).map(value => networkAddressMarkup(value,primary)).join('') +
-                    '<div class="device-network-actions">'+editorButton('Add IP Address','add-address') + editorButton('Remove Interface','remove-interface')+'</div>' + '</fieldset>').join('');
+                    row.addresses.filter(value => value.mode !== 'upstream' || !model.wanConnections?.some(wan => wan.interfaceId === row.id)).map(value => networkAddressMarkup(value,primary,false,separateHardware||virtual?interfaceChoices(value):null,row.adapterNumber?'adapter:'+row.adapterNumber:row.id,virtualAdapterCount())).join('') +
+                    '<div class="device-network-actions">'+editorButton('Add IP Address','add-address') +
+                    (separateHardware?'':editorButton('Remove Interface','remove-interface'))+'</div></fieldset>').join('');
                 const wanRows = (model.wanConnections || []).map(row => {
                     const linked = model.networkInterfaces.find(item => item.id === row.interfaceId);
                     const first = model.wanConnections.find(item => item.interfaceId === row.interfaceId) === row;
@@ -9931,9 +10061,34 @@ function openIpModal(ip) {
                     editorButton('Remove WAN Connection','remove-wan') + '</fieldset>';
                 }).join('');
                 panel.innerHTML = interfaceRows + '<div class="device-network-actions device-network-add-actions">'+
-                    editorButton('Add Interface','add-interface') + '</div>' +
+                    (separateHardware||virtual?'':editorButton('Add Interface','add-interface')) + '</div>' +
                     (router || wanRows ? wanRows + (router ? editorButton('Add WAN Connection','add-wan') : '') : '');
+                refreshRepeatableAddressOptions();
             }
+            function refreshRepeatableAddressOptions() {
+                const fields=[...form.querySelectorAll('[data-network-address] [data-field="address"]')];
+                const siblingDraftAddresses=new Set(form.dataset.duplicateNetworkRow===undefined ? [] : deviceDuplicationDraft?.rows
+                    .slice(0,deviceDuplicationDraft.count)
+                    .filter((_,index)=>index!==Number(form.dataset.duplicateNetworkRow))
+                    .flatMap(row=>[row.primaryIp,...(row._network?.networkInterfaces||[]).flatMap(item=>item.addresses.map(address=>address.address))]) || []);
+                for (const select of form.querySelectorAll('[data-available-address]')) {
+                    const address=select.closest('[data-network-address]');
+                    const input=address.querySelector('[data-field="address"]');
+                    const chosenSubnet=address.querySelector('[data-field="subnetId"]')?.value;
+                    const subnet=appState.subnets.find(item=>item.id===chosenSubnet);
+                    const range=subnet && parseSupportedIpv4Subnet(subnet.cidr);
+                    const draftAddresses=new Set([...siblingDraftAddresses,...fields.filter(field=>field!==input).map(field=>field.value.trim()),
+                        form.querySelector('#dev-ip')?.value.trim()]);
+                    // Existing addresses, including secondary addresses on this Device,
+                    // are not offered as available to another row while editing.
+                    const choices=range && !input.value.trim()
+                        ? availableDeviceIpv4(subnet,range,{fixed:address.querySelector('[data-field="reservation"]')?.value==='dhcp',
+                            draftAddresses,excludeGateway:true}).available : [];
+                    select.replaceChildren(new Option('Select Next Available IP...',''), ...choices.map(ip=>new Option(ip,ip)));
+                    select.disabled=!choices.length;
+                }
+            }
+
             function currentSimpleNetwork(name) {
                 const row = {id:newInventoryChildId(),name,addresses:[]};
                 const ip = form.querySelector('#dev-ip').value.trim();
@@ -9988,7 +10143,7 @@ function openIpModal(ip) {
                         if ((model.wanConnections ||= []).length >= 100) return;
                         model.wanConnections.push({id:newInventoryChildId(),interfaceId:''});
                         panel.closest('details').open = true;
-                        if (form.matches('[data-device-form="true"]')) form.closest('.device-editor-dialog')?.querySelector('#device-form-tab-general')?.click();
+                        if (form.matches('[data-device-form="true"]')) form.closest('.device-editor-dialog')?.querySelector('#device-form-tab-networking')?.click();
                         break;
                     case 'add-wan-address': {
                         const wan = model.wanConnections.find(item => item.id === button.closest('[data-network-wan]').dataset.networkWan);
@@ -9999,8 +10154,18 @@ function openIpModal(ip) {
                         if (!model.primaryAddressId) model.primaryAddressId = address.id;
                         break;
                     }
-                    case 'add-interface': if (model.networkInterfaces.length < 100) model.networkInterfaces.push({id:newInventoryChildId(),name:'',addresses:[]}); break;
-                    case 'remove-interface': model.networkInterfaces = model.networkInterfaces.filter(item => item !== row); break;
+                    case 'add-interface':
+                        if (!model) model=currentSimpleNetwork(null);
+                        if (model.networkInterfaces.length<100) model.networkInterfaces.push({id:newInventoryChildId(),name:'',addresses:[]});
+                        break;
+                    case 'remove-interface':
+                        if ((interfaceHardware || row.adapterNumber) && (row.addresses.length || row.dhcpAssigned ||
+                                model.wanConnections?.some(wan=>wan.interfaceId===row.id))) {
+                            showDeviceEditorFeedback('Remove or reassign this interface’s network settings in Networking before removing it.');
+                            return;
+                        }
+                        model.networkInterfaces = model.networkInterfaces.filter(item => item !== row);
+                        break;
                     case 'add-address': {
                         if (row.addresses.length >= 100) break;
                         const address = {id:newInventoryChildId(),address:'',family:4,mode:window.nextDeviceAddressPolicy?.ipamEnabled?'managed':'basic'};
@@ -10025,6 +10190,7 @@ function openIpModal(ip) {
                     ? [...targetPanel.querySelectorAll('[data-network-address] [data-field="address"]')].at(-1) : null;
                 (addressInput || (action === 'open-wan' ? [...panel.querySelectorAll('[data-network-wan] [data-field="interfaceId"]')].at(-1) : null) || available.at(-1) || buttons[0])?.focus();
             }
+            interfaceHardware?.addEventListener('click',handleNetworkClick);
             panel.addEventListener('click',handleNetworkClick);
             direct.addEventListener('click',handleNetworkClick);
             hardware?.addEventListener('click',event => {
@@ -10047,11 +10213,53 @@ function openIpModal(ip) {
             });
             function handleNetworkChange(event) {
                 const control = event.target;
+                if (control.matches('[data-available-address]')) {
+                    const address=control.closest('[data-network-address]').querySelector('[data-field="address"]');
+                    if (control.value && !address.value.trim()) {
+                        address.value=control.value;
+                        address.dispatchEvent(new Event('input',{bubbles:true}));
+                        address.focus();
+                    }
+                    return;
+                }
+                if (['subnetId','reservation'].includes(control.dataset.field)) refreshRepeatableAddressOptions();
+                if (control.dataset.field==='assignedInterface' || control.matches('[data-adapter-number]')) {
+                    const id=control.closest('[data-network-address]').dataset.networkAddress;
+                    capture();
+                    const owner=model.networkInterfaces.find(row=>row.addresses.some(address=>address.id===id));
+                    const address=owner.addresses.find(item=>item.id===id);
+                    if (control.matches('[data-adapter-number]') && !control.reportValidity()) return;
+                    if (control.matches('[data-adapter-number]') && !control.value) return;
+                    const selection=control.matches('[data-adapter-number]')?'adapter:'+control.value:control.value;
+                    const adapter=selection.startsWith('adapter:')?Number(selection.slice(8)):0;
+                    if (adapter && (!isVirtualDeviceForm() || !Number.isSafeInteger(adapter) || adapter<1 || adapter>virtualAdapterCount())) return;
+                    let destination=adapter ? model.networkInterfaces.find(row=>row.adapterNumber===adapter) :
+                        selection ? model.networkInterfaces.find(row=>row.id===selection && row.name!==null) :
+                            model.networkInterfaces.find(row=>row.name===null);
+                    if (!destination && adapter && model.networkInterfaces.length<100) {
+                        destination={id:newInventoryChildId(),name:'Virtual Adapter '+adapter,adapterNumber:adapter,addresses:[]};
+                        model.networkInterfaces.push(destination);
+                    }
+                    if (!destination && !selection && model.networkInterfaces.length<100) {
+                        destination={id:newInventoryChildId(),name:null,addresses:[]};
+                        model.networkInterfaces.push(destination);
+                    }
+                    if (destination && destination!==owner && destination.addresses.length<100) {
+                        owner.addresses=owner.addresses.filter(item=>item!==address);
+                        destination.addresses.push(address);
+                    }
+                    render();
+                    form.querySelector('[data-network-address="'+CSS.escape(id)+'"] [data-field="assignedInterface"]')?.focus();
+                    return;
+                }
                 if (control.dataset.field === 'name') {
                     const interfaceId = control.closest('[data-network-interface]')?.dataset.networkInterface;
-                    // Keep the visible WAN choices in step without moving focus or changing their values.
-                    for (const option of panel.querySelectorAll('[data-network-wan] [data-field="interfaceId"] option')) {
-                        if (option.value === interfaceId) option.textContent = control.value.trim();
+                    const name=control.value.trim() || 'Unnamed Interface';
+                    const caption=panel.querySelector('[data-network-interface="'+CSS.escape(interfaceId)+'"] [data-network-interface-caption]');
+                    if (caption && interfaceHardware) caption.textContent=name;
+                    // Update choices without replacing the control the user is moving to.
+                    for (const option of form.querySelectorAll('[data-field="interfaceId"] option,[data-field="assignedInterface"] option')) {
+                        if (option.value === interfaceId) option.textContent=name;
                     }
                     return;
                 }
@@ -10067,9 +10275,13 @@ function openIpModal(ip) {
                     replacement?.querySelector(key ? '[data-field="' + key + '"]' : 'input[type="checkbox"]')?.focus();
                 }
             }
+            interfaceHardware?.addEventListener('change',handleNetworkChange);
             panel.addEventListener('change',handleNetworkChange);
             direct.addEventListener('change',handleNetworkChange);
-            ['dev-type','dev-deployment','dev-vm-purpose'].forEach(id => form.querySelector('#'+id)?.addEventListener('change',() => {capture();queueMicrotask(render);}));
+            form.addEventListener('input',event=>{
+                if (event.target.matches('#dev-ip,[data-field="address"]')) refreshRepeatableAddressOptions();
+            });
+            ['dev-type','dev-deployment','dev-vm-purpose','dev-vmNicCount'].forEach(id => form.querySelector('#'+id)?.addEventListener('change',() => {capture();queueMicrotask(render);}));
             const disclosure = panel.closest('details');
             if (model?.networkInterfaces.some(row => row.name !== null) || model?.wanConnections?.length) disclosure.open = true;
             render();
@@ -10571,9 +10783,16 @@ function openIpModal(ip) {
             if (isVirtualServer) {
                 for (const [key, label] of [['vmVcpu','vCPU Count'],['vmRamGb','Allocated RAM'],['vmNicCount','Virtual Network Adapters']]) {
                     const raw = String(typeDetails[key] ?? '').trim();
-                    if (raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) < 1)) {
-                        return showDeviceEditorFeedback(label + ' must be a positive whole number, or left blank.','dev-'+key);
+                    if (raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) < (key==='vmNicCount'?0:1))) {
+                        return showDeviceEditorFeedback(label + (key==='vmNicCount'
+                            ? ' must be a whole number of zero or more, or left blank.'
+                            : ' must be a positive whole number, or left blank.'),'dev-'+key);
                     }
+                }
+                const adapterCount=Number(typeDetails.vmNicCount||0);
+                const interfaces=e.target.networkingDraft?.()?.networkInterfaces||[];
+                if (interfaces.some(row=>row.adapterNumber>adapterCount)) {
+                    return showDeviceEditorFeedback('Virtual Network Adapters cannot be fewer than the highest assigned Virtual Adapter number','dev-vmNicCount');
                 }
             }
             if (type === 'Server - Physical' && typeDetails.serverService_Hypervisor === true &&
@@ -12243,7 +12462,7 @@ function openIpModal(ip) {
             const action = target.dataset.action;
             const id = target.dataset.id;
             const name = target.dataset.name;
-            if (target.matches('input[type="file"]')) return;
+            if (target.matches('input[type="file"], summary[data-action="duplicate-device-from-details"]')) return;
             event.preventDefault();
 
             switch (action) {
@@ -12328,10 +12547,10 @@ function openIpModal(ip) {
                 case 'archived-software-confirm-uninstall': recordUninstallOfArchivedSoftware(id,name); break;
                 case 'view-hosted-virtual-machine': openDeviceDetailView(id); break;
                 case 'edit-device-from-details': openDeviceModal(id); break;
-                case 'duplicate-device-from-details': closeModal(); openDeviceDuplicationChooser(id); break;
+                case 'duplicate-device-single': deviceDuplicationDraft=null;closeModal(true);duplicateDevice(id);break;
+                case 'duplicate-device-multiple': startMultipleDeviceDuplication(id,target);break;
                 case 'delete-device-from-details': deleteDevice(id,target); break;
                 case 'navigate-to-device-rack': navigateToDeviceRack(id); break;
-                case 'duplicate-device': openDeviceDuplicationChooser(id); break;
                 case 'delete-device': deleteDevice(id); break;
                 case 'hardware-catalog-manage': openHardwareCatalogueManager(); break;
                 case 'hardware-catalog-add': updateHardwareCatalogue('add'); break;
@@ -12865,7 +13084,7 @@ void (async () => {
   const actionCanEditDevice = new Set([
     'open-device-modal','edit-device','edit-device-from-details',
     'delete-device','delete-device-from-details',
-    'duplicate-device','duplicate-device-from-details',
+    'duplicate-device-single','duplicate-device-multiple','duplicate-device-from-details',
     'archived-software-remove','archived-software-confirm-uninstall'
   ]);
   const readOnlyActions = new Set([
@@ -12884,7 +13103,7 @@ void (async () => {
     }
     if (readOnlyActions.has(action)) return false;
     if (action === 'reset-smtp-settings') return !sessionIsAdmin;
-    if (['open-device-modal','duplicate-device','duplicate-device-from-details'].includes(action))
+    if (['open-device-modal','duplicate-device-single','duplicate-device-multiple','duplicate-device-from-details'].includes(action))
       return !editPermissions.Devices;
     if (['create-ipam-block','create-network-group','edit-network-group','open-subnet-modal','open-multiple-subnets'].includes(action)) return !editPermissions.IPAM;
     if (actionCanEditRack.has(action)) return !editPermissions.Racks;
@@ -13628,7 +13847,8 @@ void (async () => {
         : {record:outboundRecord};
       const form=document.querySelector('[data-device-form="true"]');
       function rejectDeviceField(field, message) {
-        const tab = field.closest('#device-port-groups') ? 'hardware' : field.closest('#device-address-editor') ? 'networking' : 'general';
+        const tab = field.closest('#device-port-groups,#device-interface-hardware') ? 'hardware' :
+          field.closest('#device-address-editor,#device-interface-editor') ? 'networking' : 'general';
         document.getElementById('device-form-tab-' + tab)?.click();
         for (let parent = field.parentElement; parent; parent = parent.parentElement) {
           if (parent.matches('details')) parent.open = true;
@@ -13639,7 +13859,7 @@ void (async () => {
       }
       const networking = form?.networkingDraft?.();
       if (networking) {
-        for (const field of form.querySelectorAll('#device-interface-editor [data-field], #device-address-editor [data-field], #device-port-groups [data-field]')) {
+        for (const field of form.querySelectorAll(':is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups) [data-field]')) {
           const value = field.value.trim();
           const addressRow = field.closest('[data-network-address]');
           if (field.dataset.field === 'address' && addressRow) {

@@ -79,6 +79,13 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
                                          and bool({new.get('primaryAddressId'), old.get('primaryAddressId')} & unmanaged_ids))
             if unmanaged(new) != unmanaged(old) or changes_unmanaged_primary:
                 raise PermissionError('Devices edit permission required for non-managed addresses')
+        old_managed = {address['id']: row['id'] for row in old.get('networkInterfaces', [])
+                       for address in row['addresses'] if address['mode'] == 'managed'}
+        moved_managed = any(old_managed[address['id']] != row['id']
+                            for row in new['networkInterfaces'] for address in row['addresses']
+                            if address['id'] in old_managed)
+        if moved_managed and not can_access(connection, actor, 'IPAM', edit=True):
+            raise PermissionError('IPAM edit permission required to reassign a managed address')
         if new.get('networkInterfaces') == [] and not new.get('portGroups') and not new.get('wanConnections'):
             new.pop('networkInterfaces')
     if new:

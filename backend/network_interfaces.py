@@ -101,7 +101,7 @@ def text(value, label, *, limit=100):
 
 
 def child_id(row, previous, replacements):
-    """Existing IDs belong to their original parent; temporary IDs are request-local."""
+    """Keep IDs in their allowed existing records; temporary IDs are request-local."""
     supplied = text(row['id'], 'record identifier', limit=80)
     if supplied in replacements:
         raise ValueError('Duplicate child record identifier')
@@ -158,15 +158,23 @@ def _address(row, old, refs):
     return result
 
 
-def _interface(row, old, interface_refs, address_refs, group_refs, virtual):
+def _interface(row, old, old_addresses, interface_refs, address_refs, group_refs, virtual):
     fields(row, {'id', 'name', 'addresses'},
-           {'mac', 'portType', 'maxSpeed', 'portGroupId', 'dhcpAssigned', 'dhcpSubnetId'}, 'interface')
+           {'mac', 'portType', 'maxSpeed', 'portGroupId', 'dhcpAssigned', 'dhcpSubnetId', 'adapterNumber'}, 'interface')
     result = {
         'id': child_id(row, old, interface_refs),
         'name': None if row['name'] is None else text(row['name'], 'interface name'),
-        'addresses': [_address(address, {a['id']: a for a in old.get(row['id'], {}).get('addresses', [])}, address_refs)
+        'addresses': [_address(address, old_addresses, address_refs)
                       for address in bounded_rows(row['addresses'], 'Interface addresses')],
     }
+    number = row.get('adapterNumber')
+    if row['id'] in old and old[row['id']].get('adapterNumber') != number:
+        raise ValueError('Existing interfaces cannot be renumbered or inferred from their names')
+    if 'adapterNumber' in row:
+        if (not virtual or type(number) is not int or number < 1
+                or result['name'] != f'Virtual Adapter {number}'):
+            raise ValueError('Choose a numbered Virtual Adapter for this Virtual Machine')
+        result['adapterNumber'] = number
     # A null name records Device addresses without inventing a network interface.
     if result['name'] is None:
         if row.keys() & {'mac', 'portType', 'maxSpeed', 'portGroupId'}:
@@ -229,11 +237,31 @@ def validate_interface_input(record, previous, submitted):
     if virtual and groups:
         raise ValueError('Port groups require a physical Device')
     old_interfaces = {row['id']: row for row in previous.get('networkInterfaces', [])}
-    interfaces = [_interface(row, old_interfaces, interface_refs, address_refs, port_refs, virtual)
+    # An address can move between this Device's interfaces without changing identity.
+    old_addresses = {address['id']: address for interface in old_interfaces.values()
+                     for address in interface['addresses']}
+    interfaces = [_interface(row, old_interfaces, old_addresses, interface_refs, address_refs, port_refs, virtual)
                   for row in bounded_rows(submitted.get('networkInterfaces', []), 'Network interfaces')]
-    names = [row['name'].casefold() if row['name'] is not None else None for row in interfaces]
-    if len(set(names)) != len(interfaces):
+    names = [row['name'].casefold() if row['name'] is not None else None
+             for row in interfaces if 'adapterNumber' not in row]
+    if len(set(names)) != len(names):
         raise ValueError('Interface names must be unique within this Device')
+    numbers = [row['adapterNumber'] for row in interfaces if 'adapterNumber' in row]
+    if len(set(numbers)) != len(numbers):
+        raise ValueError('Choose each Virtual Adapter number only once')
+    specifications = record.get('typeDetails')
+    raw_count = str(specifications.get('vmNicCount', '')).strip() if isinstance(specifications, dict) else ''
+    digits = raw_count.lstrip('0')
+    count = int(digits) if re.fullmatch(r'[0-9]{1,16}', digits) else 0
+    if numbers and max(numbers) > count:
+        raise ValueError('Virtual Network Adapters cannot be fewer than the highest assigned Virtual Adapter number')
+    current_ids = {row['id'] for row in interfaces}
+    for old_interface in old_interfaces.values():
+        if 'adapterNumber' in old_interface and old_interface['id'] not in current_ids:
+            if (old_interface.get('dhcpAssigned') or
+                    any(address['id'] not in address_refs for address in old_interface['addresses'])):
+                raise ValueError('Reassign existing network settings before removing the Virtual Adapter')
+
     primary = submitted.get('primaryAddressId')
     if address_refs and (not isinstance(primary, str) or primary not in address_refs):
         raise ValueError('Choose one Primary IP from the recorded interface addresses')
