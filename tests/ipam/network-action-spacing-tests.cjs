@@ -18,7 +18,14 @@ async function checkNetworkActionSpacing({page}){
       '#device-interface-editor .device-network-actions > button':{size:{height:40},reachable:true},
       '.device-review-footer [type="submit"]':{min:{height:width<=700?44:38},reachable:true}
     })});
-  const layout=layoutSuite({empty:state('[data-network-interface]',1),repeated:state('[data-network-interface]',2),
+  const layout=layoutSuite({
+    direct:{root:'.device-editor-dialog',required:'#device-address-editor .device-network-actions',
+      role:'Devices editor direct address and WAN actions',source:'interface/styles/components.css',cap:1320,
+      rules:()=>({'#device-address-editor .device-network-actions':{
+        count:1,css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
+        siblings:{selector:':scope > button',count:2,column:10,row:12}
+      }})},
+    empty:state('[data-network-interface]',1),repeated:state('[data-network-interface]',2),
     populated:state('[data-network-address]',2),removed:state('[data-network-interface]',2),remaining:state('[data-network-interface]',1),
     ...Object.fromEntries(['port-group','wan'].map(kind=>[kind,{
       root:'.device-editor-dialog',required:'[data-network-'+kind+']',role:'Devices editor '+kind+' rows',
@@ -51,6 +58,9 @@ async function checkNetworkActionSpacing({page}){
   await verifyGroups(2);await layout.measure(page,'removed');
   await second.locator('[data-network-edit="remove-interface"]').click();await verifyGroups(1);await layout.measure(page,'remaining');await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Router');
+  await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  await layout.measure(page,'direct');
+  await page.getByRole('tab',{name:'General',exact:true}).click();
   const router=page.locator('#device-interface-editor');await router.locator('..').locator('summary').click();
   await router.getByRole('button',{name:'Add Network Interface',exact:true}).click();
   await router.locator('[data-field="name"]').fill('Fictional Uplink');
