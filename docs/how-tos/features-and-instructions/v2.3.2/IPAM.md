@@ -175,7 +175,7 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
 
 IPAM Notes belong to the address, not the Device. Never try to bypass Device ownership by changing a status.
 
-![Configure IP 192.0.2.42 with Reserved selected, hostname training-spare-42 and address-specific IPAM Notes.](../v2.2/screenshots/batch-7a/ipam-configure-address.png)
+![Configure IP 10.0.10.42 with Reserved selected, hostname workshop-spare-42 and IPAM Notes.](screenshots/ipam-configure-reserved-address-desktop-light.png)
 
 *An ordinary reservation outside a DHCP pool can include a hostname and address notes.*
 
@@ -217,9 +217,9 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 
 **Basic IPs Outside Subnets** on **IPAM → Overview** is visible only with both Devices Read and IPAM Read. It counts non-empty basic addresses outside all managed network ranges. A basic address inside a network is excluded; an Address Block alone is not a managed network. Zero does not mean all addresses are linked. Network/broadcast boundaries count as inside for this statistic even though they are unusable for managed linking. Inspect the exact association instead of treating the count as a conversion tool.
 
-![IPAM Overview showing two networks, 316 usable addresses and Basic IPs Outside Subnets count 1.](../v2.2/screenshots/batch-7a/ipam-overview-basic-count.png)
+![IPAM Overview showing Add Subnet, Organise Networks and one basic IP outside three managed networks.](screenshots/ipam-overview-basic-address-count-desktop-light.png)
 
-*Basic IPs Outside Subnets is 1: the offsite printer is basic and outside the two managed networks. A count does not prove linking.*
+*Basic IPs Outside Subnets is 1: the fictional offsite printer has a basic address outside all three managed networks. A count does not prove linking.*
 
 *This [saved managed-address example](../v2.2/screenshots/batch-7a/devices-details-network.png) shows the result after linking.*
 
@@ -259,11 +259,11 @@ This works inside one subnet; it does not create networks or assign Device ident
 
 For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *training-spare* adds the subnet host offsets (such as *training-spare-40*). Read the preview rather than assuming every address is free. The server rechecks current permissions, conflicts and validity and rolls back the submitted set on rejection. Refresh and preview again after a conflict; the old preview is not a permanent reservation.
 
-![Bulk reservation preview for 192.0.2.1–192.0.2.12 showing eligible changes, protected skipped addresses and Apply or Back to editing actions.](../v2.2/screenshots/batch-7a/ipam-bulk-reservation-preview.png)
+![Bulk reservation preview with ten eligible changes, two protected addresses, Back To Editing and Apply 10 Changes.](screenshots/ipam-bulk-reservation-preview-desktop-light.png)
 
-*The reservation preview skips the gateway and Device-owned .10. No changes have been applied.*
+*The reservation preview skips the gateway (10.0.10.1) and a Device-owned address (10.0.10.2). No changes have been applied.*
 
-![Bulk release preview showing eligible changes and protected/skipped addresses before Apply.](../v2.2/screenshots/batch-7a/ipam-bulk-release-preview.png)
+![Bulk release preview with ten eligible unowned reservations and two protected addresses.](screenshots/ipam-bulk-release-preview-desktop-light.png)
 
 *The release preview affects eligible unowned reservations, while Device primary IPs and the gateway remain protected.*
 

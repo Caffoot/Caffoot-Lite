@@ -52,7 +52,7 @@ Choose company-wide scope **or** one or more locations; neither and conflicting 
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
-![Add Supplier with a fictional company name, optional address and categories, and the Add Contact action.](screenshots/supplier-entry/after.png)
+![Add Supplier with a fictional company name, optional company details, Add Contact, Cancel and Add Supplier.](screenshots/add-supplier-details-and-actions-desktop-light.png)
 
 *A company name is enough to save a Supplier. Choose Add Contact to enter any contacts you already have.*
 

@@ -50,9 +50,9 @@ If the form reports a problem, correct the highlighted or named field and submit
 
 Keep the reference shown after you submit. A new personal or Department request can alert the configured IT mailbox. The confirmation means the request was saved. You can look it up in Caffoot Lite whether or not an email arrived.
 
-![Create Ticket showing a Laptop and Microsoft Teams selected under Affected Software.](../../../development-handovers/evidence/employee-service-desk/create-ticket-desktop-light.png)
+![Create Ticket with Equipment-Linked Ticket, Workshop Laptop and Other / Not Listed under Affected Software.](screenshots/employee-equipment-ticket-with-software-desktop-light.png)
 
-*The optional software picker uses the selected computer’s recorded applications.*
+*Choose a recorded application, or choose Other / Not Listed and describe the application in the request.*
 
 ![Create Ticket form with AST-LAP-014, category, subject and fictional description.](../v2.2/screenshots/batch-7e/personal-ticket-draft.png)
 
@@ -62,9 +62,11 @@ Keep the reference shown after you submit. A new personal or Department request 
 
 *The saved request has one ticket reference and starts Open, Medium and Unassigned. My Tickets follows Alex’s eligible current equipment access.*
 
-![Create Ticket draft with equipment-access rejection after Accounts was removed from the shared printer.](../v2.2/screenshots/batch-7e/changed-equipment-ticket-rejected.png)
+![Create Ticket warns that the original equipment is no longer available and asks for another Device or IT Asset. Create Ticket is unavailable while no replacement is selected.](screenshots/employee-stale-equipment-ticket-replacement-desktop-light.png)
 
-*Removing Accounts while Alex’s form is open makes this equipment ineligible. The application rejects Create Ticket and saves no request; the draft cannot retain stale access.*
+*If **Report A Problem** points to equipment you can no longer access, no ticket is created for it. If another eligible item is available, select it only if it is the item you actually need help with. If the assignment changed after you opened a draft, submission rechecks access and rejects an ineligible item.*
+
+[Full historical capture: equipment assignment changed after the ticket form opened.](../v2.2/screenshots/batch-7e/changed-equipment-ticket-rejected.png)
 
 ## Shared Device Ticket Confidentiality
 
@@ -302,7 +304,7 @@ You need **Service Desk Edit** and access to the Device or IT Asset you want to 
 
 If the equipment disappears or the category is unavailable, reopen the form and select a current option. Ask IT to correct an equipment assignment rather than choosing a different item. If the server rejects a file, change the selection and submit again. The form saves the ticket and its files together.
 
-![Create Ticket with the required Device or Asset, category, subject and description fields and the optional attachment picker.](../../../development-handovers/evidence/it-service-desk/create-desktop-light.png)
+![Create Ticket with Equipment-Linked Ticket, Workshop Laptop, no selected category, and the subject, description and attachments fields.](screenshots/it-create-equipment-linked-ticket-desktop-light.png)
 
 *The integrated Create Ticket form starts with no category selected.*
 
