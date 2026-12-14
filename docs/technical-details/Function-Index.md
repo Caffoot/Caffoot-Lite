@@ -1,5 +1,21 @@
 # Caffoot Lite — Function Index
 
+## Saved View Reconciliation — v2.3.2
+
+These corrected definitions are pinned to [`28cf81e5`](https://github.com/Caffoot/Caffoot-Lite/commit/28cf81e59fe5700c1c7eb370607980146cf35c32). Conflicted or uncertain changes require a successful authoritative reload before another explicit mutation. Current filters and safe name drafts remain. Earlier source snapshots are preserved.
+
+| Source | Definition | Line |
+| --- | --- | --- |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2810) | `loadInventoryViews` | 2810 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2821) | `enterInventoryViews` | 2821 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2836) | `refreshInventoryViewAvailability` | 2836 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2841) | `changeInventoryView` | 2841 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2854) | `focusInventoryViewSelector` | 2854 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2882) | `inventoryViewFormError` | 2882 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2896) | `openInventoryViewNameForm` | 2896 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2921) | `openManageInventoryViews` | 2921 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/28cf81e59fe5700c1c7eb370607980146cf35c32/interface/application.js#L2940) | `mountInventoryViewControls` | 2940 |
+
 ## Personal Saved Inventory Views — v2.3.2
 
 These affected definitions are pinned to [`de0f5644`](https://github.com/Caffoot/Caffoot-Lite/commit/de0f56442c8f6db5257aa7a1ff667b217f6376b1). They cover account-owned preference validation, current option/permission resolution, explicit writes, restoration and unavailable-result guards. The existing inventory predicate and account/session lifecycle are retained. Earlier source snapshots remain valid for their own revisions.
