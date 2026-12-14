@@ -8,7 +8,14 @@ async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
   '#device-ipam-link-subnet':one,'footer [type="submit"]':{...action,...(width<=700?{min:{height:44}}:{})},'footer [data-action="cancel-device-ipam-link"]':action,
   ...(blocked?{'footer [type="submit"]:disabled':one}:{})
  })});
- const services=rules=>({root:'#modal-content.ipam-modal',required:'#sub-network-services[open]',role:'IPAM editor with Devices read',source:'interface/application.js:installSubnetServiceEditor',rules:()=>rules});
+ const services=rules=>({root:'#modal-content.ipam-modal',required:'#sub-network-services[open]',role:'IPAM editor with Devices read',source:'interface/application.js:installSubnetServiceEditor',rules:width=>({
+  ':scope':{count:1,size:{width:width===1440?1030:width-36}},
+  '#sub-network-services > [data-service-lists]':{
+   count:1,bounded:true,
+   ...(width===1440?{columns:2,css:{display:'grid',columnGap:'14px'}}:{css:{display:'block'}})
+  },
+  ...rules
+ })});
  const serviceGeometry=(count,redacted=false)=>({...services({
   '[data-service-kind="dhcpServers"] [data-service-row],[data-service-kind="dnsServers"] [data-service-row]':{count,css:{padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'}},
   '[data-service-row]:last-of-type':{optional:count===0,next:':scope > [data-service-action="add"]',gap:14},

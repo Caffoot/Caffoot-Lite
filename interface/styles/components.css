@@ -756,6 +756,21 @@ fieldset.form-section-card > label {display:inline-block}
 #sub-network-services > summary.btn:focus-visible {outline:3px solid var(--theme-focus);outline-offset:2px}
 #sub-network-services .ipam-service-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
 
+/* Leave the existing narrow layout in place until the standard-width editor fits. */
+@media (min-width:1066px) {
+    #modal-content.ipam-record-modal:has(form[data-form-action="subnet"] #sub-kind option[value="network"]:checked) {
+        width:min(1030px,100%);
+        max-width:1030px;
+    }
+
+    #sub-network-services > [data-service-lists] {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:14px;
+        align-items:start;
+    }
+}
+
 /* Keep related network actions together while allowing narrow rows to wrap. */
 :is(#device-interface-editor,#device-address-editor) .device-network-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
 :is(#device-interface-editor,#device-address-editor,#device-port-groups) .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
