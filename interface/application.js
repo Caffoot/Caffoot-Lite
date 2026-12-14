@@ -9735,9 +9735,7 @@ function openIpModal(ip) {
             return '<fieldset class="form-section-card" data-network-address="' + escapeHtml(row.id) + '">' +
                 '<legend>IP Address</legend><div class="device-review-form-grid">' +
                 fieldMarkup('Address Family','family',family,[[4,'IPv4'],[6,'IPv6']]) +
-                fieldMarkup('IP Address','address',row.address) + (fixedMode
-                    ? '<label hidden><input type="hidden" data-field="mode" value="' + escapeHtml(row.mode) + '"></label>'
-                    : fieldMarkup('Address Mode','mode',row.mode,modes)) +
+                fieldMarkup('IP Address','address',row.address) + (fixedMode ? '' : fieldMarkup('Address Mode','mode',row.mode,modes)) +
                 (row.mode === 'managed' ? fieldMarkup('Managed Subnet','subnetId',row.subnetId,networkSubnetOptions(family,row.subnetId)) : '') +
                 (row.mode === 'managed' && family === 4 ? fieldMarkup('Reservation','reservation',row.reservation,
                     [['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']]) : '') +
@@ -9833,8 +9831,9 @@ function openIpModal(ip) {
                         (ordinary.dhcpAssigned ? fieldMarkup('DHCP Subnet','dhcpSubnetId',ordinary.dhcpSubnetId,networkSubnetOptions(4,ordinary.dhcpSubnetId)) : '') +
                         '</div><label><input type="checkbox"' + (ordinary.dhcpAssigned ? ' checked' : '') + '> DHCP Assigned</label>' +
                         ordinary.addresses.map(value => networkAddressMarkup(value,model.primaryAddressId,true)).join('') + '</fieldset>' : '') +
+                    '<div class="device-network-actions">' +
                     (canAddDirect ? editorButton('Add IP Address','add-direct-address') : '') +
-                    (router ? editorButton('Add WAN Connection','open-wan') : '');
+                    (router ? editorButton('Add WAN Connection','open-wan') : '') + '</div>';
                 if (!model) {
                     panel.innerHTML = editorButton(device?.primaryIp || device?.dhcpAssigned
                         ? 'Move Networking To Interfaces' : 'Add Network Interface','enable');

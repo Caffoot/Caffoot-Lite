@@ -416,6 +416,35 @@ run(async session => {
   await page.locator('#device-form-tab-networking').click();
   assert.deepEqual(await direct.locator('[data-field="address"]').evaluateAll(fields => fields.map(field => field.value)),['10.0.20.201','10.0.20.202']);
   await page.evaluate(() => closeModal(true));
+  // Editing an existing simple address and adding another must keep the current draft.
+  const reception = recorded.devices.find(d => d.name === 'Reception-PC');
+  await page.evaluate(id => openDeviceModal(id),reception.id);
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('#dev-ip').fill('10.0.20.203');
+  await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+  assert.equal(await direct.locator('[data-field="address"]').first().inputValue(),'10.0.20.203');
+  const extra = direct.locator('[data-network-address]').nth(1);
+  await extra.getByLabel('IP Address',{exact:true}).fill('10.0.20.204');
+  await extra.getByLabel('Managed Subnet').selectOption('net-1');
+  const confirmed = [];
+  const reviewRelease = async dialog => {confirmed.push(dialog.message());await dialog.accept();};
+  page.on('dialog',reviewRelease);
+  try {
+    await saveDevice(page,s => s.devices.find(d => d.id === reception.id)?.primaryIp === '10.0.20.203','Edited simple Device addresses');
+  } finally {
+    page.off('dialog',reviewRelease);
+  }
+  assert.ok(confirmed.some(message => message.includes('Release 10.0.20.55')));
+  const edited = await state(page);
+  assert.equal(edited.ipAllocations['10.0.20.55'].status,'Available');
+  assert.equal(edited.ipAllocations['10.0.20.204'].deviceId,reception.id);
+  const router = edited.devices.find(d => d.name === 'Example edge router');
+  await page.evaluate(id => openDeviceModal(id),router.id);
+  await page.locator('#device-form-tab-networking').click();
+  await direct.getByRole('button',{name:'Add WAN Connection',exact:true}).click();
+  assert.equal(await page.locator('#device-form-tab-general').getAttribute('aria-selected'),'true');
+  assert.equal(await form.locator('[data-network-wan]').count(),2);
+  await page.evaluate(() => closeModal(true));
   layout.finish();
 }).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
   console.error(error);
