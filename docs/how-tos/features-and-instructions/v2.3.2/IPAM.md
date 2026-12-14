@@ -241,7 +241,7 @@ These entries document existing services. They do not deploy or change DHCP or D
 
 Open a recorded address and select **Designate As Honeypot**. A purple shield and the text **Honeypot** identify the designation; the existing address status stays the same. Use **Clear Honeypot Designation** to remove the label. For an address recorded only on a Device, use that Device's address designation control. A designation documents an existing decision; Caffoot Lite does not create, monitor or configure honeypots.
 
-![Recorded IPv6 list showing a named honeypot designation beside a recorded address](screenshots/batch-1/ipv6-honeypot-desktop-light.png)
+![Recorded IPv6 list showing a named honeypot designation beside a recorded address](screenshots/ipv6-honeypot-designation.png)
 
 *An IPv6 list contains only addresses you record. The shield marks a designation, not a new address status.*
 

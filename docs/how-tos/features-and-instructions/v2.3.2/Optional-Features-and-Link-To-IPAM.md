@@ -173,7 +173,7 @@ The Device association and IPAM allocation save together. **Cancel** changes nei
 
 After successful linking, the existing managed-IP permissions apply. Disabling IPAM later preserves the managed relationship and makes its address read-only; it does not unlink it or turn it back into basic mode.
 
-![Link To IPAM dialog with a saved basic address, the existing Office LAN subnet selected, and Cancel and Link To IPAM buttons.](screenshots/batch-1/link-to-ipam-desktop-light.png)
+![Link To IPAM dialog with a saved basic address, the existing Office LAN subnet selected, and Cancel and Link To IPAM buttons.](screenshots/link-basic-address-to-ipam.png)
 
 *The existing subnet is selected, but the basic address has not been linked.*
 

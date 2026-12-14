@@ -244,7 +244,7 @@ Open **General → Network Interfaces** only when you want to document individua
 
 To document groups of physical ports, use [Record Port Groups](#record-port-groups). Network Interfaces are not required for Port Groups.
 
-![General tab in Edit Device showing a named interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/batch-1/network-interfaces-current-desktop-light.png)
+![General tab in Edit Device showing a named interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/device-named-network-interface.png)
 
 *Use Network Interfaces when you want to document individual named interfaces.*
 
