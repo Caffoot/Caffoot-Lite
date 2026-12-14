@@ -89,6 +89,11 @@ async function checkSuppliers({page, context, address}) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('suppliers'));
   await page.locator('#supplier-directory-rows').getByText('Fictional <img src=x> Supplier', {exact: true}).waitFor();
+  assert.equal(await page.locator('#supplier-result-count').innerText(),'Showing 1 of 1 supplier');
+  const search = page.locator('#supplier-search');
+  await search.fill('No matching fictional name');
+  assert.equal(await page.locator('#supplier-result-count').innerText(),'Showing 0 of 1 supplier');
+  await search.clear();
   const name = 'Fictional <img src=x> Supplier';
   await page.locator('#supplier-directory-rows tr').filter({hasText: name}).getByRole('button', {name: 'View', exact: true}).click();
   const heading = page.locator("#main-content .section-heading:has(h2:text-is('Supplier Overview'))");

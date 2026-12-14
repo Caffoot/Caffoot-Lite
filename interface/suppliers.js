@@ -95,10 +95,11 @@
     const rows = matches.map(item => `<tr><td>${nameButton(item.name, 'open', item.id)}${item.city ? `<div class="sub">${safe(item.city)}</div>` : ''}</td>
       <td>${categoryTags(item.categoryIds, directory.categories)}</td><td>${item.locationCount}</td><td>${item.contactCount}</td>
       <td>${badge(item.status)}</td><td class="supplier-table-actions">${button('View', 'open', item.id)}</td></tr>`).join('');
-    return {rows, count: matches.length};
+    const total = directory.suppliers.length;
+    return {rows, summary: `Showing ${matches.length} of ${total} ${total === 1 ? 'supplier' : 'suppliers'}`};
   }
   function renderDirectory() {
-    const {rows, count} = directoryResults();
+    const {rows, summary} = directoryResults();
     const activeCategories = directory.categories.filter(item => !item.archived);
     return header('Suppliers', 'Manage supplier companies, locations and contacts.',
       editable() ? button('Manage Categories', 'categories') + button('Add Supplier', 'supplier-form', '', 'primary') : '') +
@@ -108,7 +109,7 @@
       ${toolSearch('Search Suppliers', 'supplier-search', search,
         select('Filter By Category', 'category-filter', [['', 'All Categories'], ...activeCategories.map(item => [item.id, item.name])], categoryFilter),
         'Search by supplier name or description')}
-      <div class="device-results-head"><div><h2>Supplier Directory</h2><p id="supplier-result-count" aria-live="polite">Showing ${count} of ${directory.suppliers.length} suppliers</p></div></div>
+      <div class="device-results-head"><div><h2>Supplier Directory</h2><p id="supplier-result-count" aria-live="polite">${summary}</p></div></div>
       ${table(['Supplier Name', 'Categories', 'Locations', 'Contacts', 'Status', 'Actions'], rows, 'No Suppliers Match These Filters', 'supplier-directory-rows')}</section>`;
   }
   function contactScope(contact) {
@@ -1023,9 +1024,9 @@
   function refreshRows() {
     const directoryRows = document.getElementById('supplier-directory-rows');
     if (directoryRows && directory) {
-      const {rows, count} = directoryResults();
+      const {rows, summary} = directoryResults();
       directoryRows.innerHTML = rows || emptyRow(6, 'No Suppliers Match These Filters');
-      document.getElementById('supplier-result-count').textContent = `Showing ${count} of ${directory.suppliers.length} suppliers`;
+      document.getElementById('supplier-result-count').textContent = summary;
     }
     const issueList = document.getElementById('supplier-issue-rows');
     if (issueList) issueList.innerHTML = issueRows(supplier || purchasing, !supplier)
