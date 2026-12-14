@@ -7,6 +7,8 @@ from uuid import uuid4
 
 import test_devices
 from backend.device_inventory_views import (read_inventory_views,save_inventory_view,InventoryViewConflict,unique_view_fields)
+from backend.collection_saves import change_inventory_record
+from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
 from backend.mfa import code_at
 from backend.permissions import create_user
@@ -117,6 +119,51 @@ class InventoryViewTests(unittest.TestCase):
         self.assertEqual(view['filters']['hardware']['value'],'Fictional Manufacturer')
         empty=self.save('create',name='Known Empty Location',filters=filters(location='Mobile Working'))
         self.assertEqual(empty['views'][-1]['unavailable'],[])
+
+    def test_inherited_location_and_attention_permission_transitions(self):
+        actor,token=self.reader()
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Racks','read')",(actor,));self.database.commit()
+        rack=dict(id='view-rack',name='Fictional Rack',heightU=12,widthMm=600,depthMm=800,location='Office',type='Free Standing')
+        change_inventory_record(self.database,self.owner,'racks',rack['id'],rack)
+        self.device('host',type='Server - Physical',location='Unknown',mountType='Rack Mounted',
+                    rackId=rack['id'],rackUStart=1,rackUEnd=1,rackUHeight=1,face='front',
+                    typeDetails={'serverService_Hypervisor':True})
+        self.device('guest',isVirtual=True,status='Powered Off',location='Unknown',virtualHostId='host')
+        for missing in ('location','needs-attention'):
+            self.save('create',actor=actor,token=token,name=missing,filters=filters(missing=missing))
+        before=self.read(actor,token)
+        self.assertTrue(all(not view['unavailable'] for view in before['views']))
+        for feature_off in (False,True):
+            if feature_off:
+                self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+            else:self.database.execute("DELETE FROM account_permission_overrides WHERE account_id=? AND section='Racks'",(actor,))
+            self.database.commit()
+            hidden=self.read(actor,token)
+            self.assertTrue(all(view['unavailable']==['missing'] for view in hidden['views']))
+            self.assertEqual([view['filters'] for view in hidden['views']],[view['filters'] for view in before['views']])
+            self.assertEqual(hidden['revision'],before['revision'])
+            self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='racks'")
+            if not feature_off:self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Racks','read')",(actor,))
+            self.database.commit()
+            self.assertEqual(self.read(actor,token),before)
+
+    def test_current_catalogue_and_legacy_option_parity(self):
+        save_inventory_setting(self.database,self.owner,'installedSoftware',[
+            dict(key='customSoftware_fictional',label='Fictional Tool'),
+            dict(key='customSoftware_archived',label='Archived Tool',archived=True)])
+        save_inventory_setting(self.database,self.owner,'serverFunctions',[
+            dict(key='customService_fictional',label='Fictional Service')])
+        self.device('legacy',type='Desktop',location='Office',mountType='Desktop',
+                    typeDetails={'softwarePlatform':'Windows','softwareVersion':'11','Swan':True})
+        for key,value in [('type','Desktop'),('status','Active'),('location','Mobile Working'),
+                          ('os','Windows'),('hardware',{'field':'mountType','value':'Free Standing'}),
+                          ('service','customSoftware_fictional'),('service','customService_fictional'),
+                          ('service','DNS'),('service','Swan')]:
+            with self.subTest(key=key,value=value):
+                document=self.save('create',name=str(value),filters=filters(**{key:value}))
+                self.assertEqual(document['views'][-1]['unavailable'],[])
+        for key,value in [('service','customSoftware_archived'),('type','No Such Type'),('os','No Such Platform')]:
+            with self.assertRaises(ValueError):self.save('create',name='Unavailable',filters=filters(**{key:value}))
 
     def test_malformed_stored_document_is_not_silently_reset(self):
         self.save('create',name='Original',filters=filters())

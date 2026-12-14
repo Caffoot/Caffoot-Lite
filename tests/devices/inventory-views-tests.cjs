@@ -56,7 +56,7 @@ async function checkInventoryViews({page,context,address,browser,credentials,mfa
   assert.deepEqual((await state(page)).devices,before);layout.finish();
   console.log('Personal save/update/save-as-new/rename/delete, temporary/restored/context/Clear All semantics, independent-context restoration and Compact Light/Dark 1440/390/320 checks passed.');
 }
-if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});
+if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});
 module.exports={checkInventoryViews};
 
 async function checkUnavailableAndConflicts({page,context,address}){
@@ -157,3 +157,62 @@ async function checkRestorationRace({page,context,address}){
   console.log('A late ordinary-restoration response cannot overwrite a newer explicit drill-down; the next ordinary visit restores the saved selection.');
 }
 module.exports.checkRestorationRace=checkRestorationRace;
+
+
+async function checkSelectionAndDeletionReconciliation({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();
+  const save=async name=>{await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill(name);await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});return page.locator('#inventory-view-selector').inputValue();};
+  const first=await save('First Reconciliation View'),second=await save('Second Reconciliation View');
+  for(const operation of ['select','delete'])for(const failure of ['conflict','lost']){
+    // Each failure begins with a saved selection and an intentional temporary search.
+    await page.locator('#inventory-view-selector').selectOption(second);await page.waitForFunction(()=>!inventoryViews.busy);
+    await page.locator('#device-search').fill('Retained temporary search');
+    const filters=await page.evaluate(()=>currentInventoryFilters());
+    const before=await(await context.request.get(address+'/api/devices/views')).json();
+    if(failure==='conflict'){
+      const response=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'rename',expectedRevision:before.revision,viewId:first,name:'Changed In Another Context'}});assert.equal(response.status(),200,await response.text());
+    }
+    let posts=0,gets=0;
+    await page.route('**/api/devices/views',async route=>{
+      if(route.request().method()==='POST'){
+        posts++;const response=await route.fetch();assert.equal(response.status(),failure==='lost'?200:409);
+        if(failure==='lost')await route.abort('failed');else await route.fulfill({response});
+      }else{gets++;await route.continue();}
+    });
+    if(operation==='select'){
+      await page.locator('#inventory-view-selector').selectOption(first);await page.getByRole('button',{name:'Reload Views',exact:true}).waitFor();
+      assert.equal(await page.locator('#inventory-view-selector').isDisabled(),true);
+      // The shared mutation boundary also rejects programmatic retries, including Clear All.
+      await page.evaluate(()=>selectInventoryView(''));
+    }else{
+      await page.getByRole('button',{name:'Manage Views',exact:true}).click();
+      page.once('dialog',dialog=>dialog.accept());await page.locator('[data-view-delete="'+first+'"]').click();
+      await page.locator('#inventory-view-form [data-view-reload]').waitFor();
+      assert.equal(await page.locator('[data-view-delete="'+first+'"]').isDisabled(),true);
+      assert.equal(await page.locator('[data-view-rename="'+second+'"]').isDisabled(),true);
+    }
+    assert.equal(posts,1);assert.deepEqual(await page.evaluate(()=>currentInventoryFilters()),filters);
+    // A failed GET cannot unlock mutations or discard the user's current filters.
+    await page.unroute('**/api/devices/views');
+    await page.route('**/api/devices/views',route=>route.request().method()==='GET'?route.fulfill({status:503,contentType:'application/json',body:'{"error":"Reload unavailable."}'}):route.continue());
+    const reload=operation==='delete'?page.locator('#inventory-view-form [data-view-reload]'):page.locator('[data-personal-inventory-views] [data-view-reload]');
+    await reload.click();await page.getByText('Reload unavailable.',{exact:false}).waitFor();
+    assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
+    await page.unroute('**/api/devices/views');
+    await page.route('**/api/devices/views',async route=>{if(route.request().method()==='GET')gets++;else posts++;await route.continue();});
+    await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload);
+    assert.ok(gets>=1);assert.equal(posts,1);assert.deepEqual(await page.evaluate(()=>currentInventoryFilters()),filters);
+    const authoritative=await(await context.request.get(address+'/api/devices/views')).json();
+    assert.equal(await page.evaluate(()=>inventoryViews.document.revision),authoritative.revision);
+    if(operation==='delete'){
+      assert.equal(await page.locator('[data-view-delete="'+first+'"]').count(),failure==='lost'?0:1);
+      await page.getByRole('button',{name:'Done',exact:true}).click();
+    }else{
+      await page.locator('#inventory-view-selector').selectOption(second);await page.waitForFunction(()=>!inventoryViews.busy);assert.equal(posts,2);
+    }
+    await page.unroute('**/api/devices/views');
+  }
+  console.log('Conflicted/lost selection and deletion require successful authoritative reload; no automatic repeat, safe filters retained.');
+}
+module.exports.checkSelectionAndDeletionReconciliation=checkSelectionAndDeletionReconciliation;

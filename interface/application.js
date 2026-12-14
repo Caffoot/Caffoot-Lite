@@ -2776,7 +2776,7 @@ function hierarchyValidateTypes(subnets) {
             }
         },true);
         let inventoryViewBridge=null;
-        const inventoryViews={document:null,visit:false,loading:false,error:'',context:false,contextPending:false,busy:false,savedApplied:false,activeId:undefined,entryRequest:0,allSort:'name-asc',unavailable:[]};
+        const inventoryViews={document:null,visit:false,loading:false,error:'',context:false,contextPending:false,busy:false,requiresReload:false,savedApplied:false,activeId:undefined,entryRequest:0,allSort:'name-asc',unavailable:[]};
         function currentInventoryFilters() {
             return {version:1,search:deviceSearchTerm.trim(),type:deviceTypeFilter,status:deviceStatusFilter,location:deviceLocationFilter,
                 assignment:deviceAssignmentFilter,mounting:deviceMountFilter,os:deviceOsFilter,service:deviceServiceFilter,
@@ -2807,11 +2807,16 @@ function hierarchyValidateTypes(subnets) {
                 if(['assigned','unassigned'].includes(filters.assignment)&&!inventoryViewBridge.canRead('IPAM')&&!inventoryViews.unavailable.includes('assignment'))inventoryViews.unavailable.push('assignment');
             }
         }
-        async function loadInventoryViews(request=null) {
+        async function loadInventoryViews(request=null,reconcile=false) {
             const response=await fetch('/api/devices/views',{cache:'no-store'}),result=await response.json();
             if(!response.ok){const error=new Error(result.error||'Could not load your saved views.');error.status=response.status;throw error;}
             if(request!==null&&request!==inventoryViews.entryRequest)return null;
-            inventoryViews.document=result;resolveInventoryViewAvailability();return result;
+            inventoryViews.document=result;
+            if(reconcile){
+                if(inventoryViews.requiresReload){inventoryViews.activeId=result.selectedViewId;inventoryViews.savedApplied=!!result.selectedViewId;}
+                inventoryViews.requiresReload=false;
+            }
+            resolveInventoryViewAvailability();return result;
         }
         async function enterInventoryViews() {
             const request=++inventoryViews.entryRequest;
@@ -2820,7 +2825,7 @@ function hierarchyValidateTypes(subnets) {
             try{
                 await inventoryViewBridge.refresh(false);
                 if(request!==inventoryViews.entryRequest)return;
-                await loadInventoryViews(request);
+                await loadInventoryViews(request,true);
                 if(request!==inventoryViews.entryRequest)return;
                 inventoryViews.activeId=inventoryViews.document.selectedViewId;
                 if(!context){const selected=selectedInventoryView();inventoryViews.savedApplied=!!selected;applyInventoryFilters(selected?selected.filters:emptyInventoryFilters());if(!selected)inventoryViews.allSort=deviceSort;}
@@ -2829,24 +2834,28 @@ function hierarchyValidateTypes(subnets) {
             finally{if(request===inventoryViews.entryRequest){inventoryViews.loading=false;if(currentTab==='devices'&&activeDeviceDetailsTab==='inventory')renderContent();}}
         }
         async function refreshInventoryViewAvailability() {
-            if(!inventoryViews.visit||inventoryViews.loading||inventoryViews.busy||!inventoryViews.document)return;
+            if(!inventoryViews.visit||inventoryViews.loading||inventoryViews.busy||inventoryViews.requiresReload||!inventoryViews.document)return;
             try{await loadInventoryViews();inventoryViews.error='';}
             catch(error){inventoryViews.error=error.message;if(selectedInventoryView())inventoryViews.unavailable=['preferences'];}
         }
         async function changeInventoryView(operation,values) {
             if(inventoryViews.busy)throw new Error('Wait for the current view change to finish.');
+            if(inventoryViews.requiresReload){const error=new Error('Reload Views and check the current list before applying another change.');error.status=409;throw error;}
             inventoryViews.busy=true;
             try{
                 await inventoryViewBridge.refresh(false);
                 const result=await inventoryViewBridge.post('/api/devices/views',{operation,expectedRevision:inventoryViews.document.revision,...values});
                 inventoryViews.document=result;inventoryViews.error='';return result;
+            }catch(error){
+                if(error.status===409||!error.status)inventoryViews.requiresReload=true;
+                inventoryViews.error=error.message;throw error;
             }finally{inventoryViews.busy=false;}
         }
         function focusInventoryViewSelector(clear=false) {
             requestAnimationFrame(()=>{
                 if(currentTab!=='devices'||activeDeviceDetailsTab!=='inventory'||!document.getElementById('modal-container').classList.contains('hidden'))return;
                 const select=document.getElementById('inventory-view-selector');
-                const target=clear?document.querySelector('.device-toolbar-head [data-action="clear-device-filters"]'):
+                const target=inventoryViews.requiresReload?document.querySelector('[data-personal-inventory-views] [data-view-reload]'):clear?document.querySelector('.device-toolbar-head [data-action="clear-device-filters"]'):
                     select?.nextElementSibling?.querySelector('.caffoot-search-trigger')||select;
                 target?.focus({preventScroll:true});
             });
@@ -2877,10 +2886,10 @@ function hierarchyValidateTypes(subnets) {
             if(name&&input){input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',feedback.id);input.focus();}
             else{feedback.tabIndex=-1;feedback.focus();}
             if(reload){
-                form.querySelector('button[type="submit"]')?.setAttribute('disabled','');
+                form.querySelectorAll('button[type="submit"],[data-view-delete],[data-view-rename]').forEach(control=>control.disabled=true);
                 if(form.querySelector('[data-view-reload]'))return;
                 const button=document.createElement('button');button.type='button';button.className='btn btn-outline';button.textContent='Reload Views';button.dataset.viewReload='';
-                button.onclick=async()=>{try{await loadInventoryViews();form.querySelector('button[type="submit"]')?.removeAttribute('disabled');button.remove();feedback.textContent='The current list is reloaded. Check whether your change is already saved before applying it again.';mountInventoryViewControls();}catch(error){feedback.textContent=error.message;}};
+                button.onclick=async()=>{try{await loadInventoryViews(null,true);inventoryViews.error='';if(form.dataset.viewManagement){renderContent();openManageInventoryViews();return;}form.querySelector('button[type="submit"]')?.removeAttribute('disabled');button.remove();feedback.textContent='The current list is reloaded. Check whether your change is already saved before applying it again.';mountInventoryViewControls();}catch(error){feedback.textContent=error.message;}};
                 form.querySelector('.catalog-modal-actions').append(button);
             }
         }
@@ -2907,6 +2916,7 @@ function hierarchyValidateTypes(subnets) {
                     inventoryViewFormError(form,error.message,error.field==='name',error.status===409||!error.status);}
             };
             rememberModalForm();form.querySelector('input,button[type="submit"]')?.focus();
+            if(inventoryViews.requiresReload)inventoryViewFormError(form,inventoryViews.error||'Reload Views before applying another change.',false,true);
         }
         function openManageInventoryViews() {
             const rows=inventoryViews.document.views.map(view=>'<div class="inventory-view-manage-row"><span>'+escapeHtml(view.name)+(view.unavailable.length?' <small>Unavailable</small>':'')+'</span><div>'+
@@ -2915,6 +2925,7 @@ function hierarchyValidateTypes(subnets) {
             openCatalogueModal('Manage Views','These views belong to your account.',rows+'<p id="inventory-view-form-error" class="device-editor-feedback" role="alert" hidden></p>',
                 '<button type="button" class="btn btn-outline" data-action="close-modal">Done</button>','Deleting a view does not delete Devices.','id="inventory-view-form"');
             const form=document.getElementById('inventory-view-form');form.closest('.catalog-modal').classList.add('inventory-view-dialog');form.closest('.catalog-modal').querySelector('.eyebrow').textContent='Personal Views';
+            form.dataset.viewManagement='true';
             form.querySelectorAll('[data-view-rename]').forEach(button=>button.onclick=()=>openInventoryViewNameForm('rename',button.dataset.viewRename));
             form.querySelectorAll('[data-view-delete]').forEach(button=>button.onclick=async()=>{
                 const view=inventoryViews.document.views.find(item=>item.id===button.dataset.viewDelete);
@@ -2924,7 +2935,7 @@ function hierarchyValidateTypes(subnets) {
                     if(selected===view.id){inventoryViews.context=false;inventoryViews.activeId=null;inventoryViews.savedApplied=false;inventoryViews.allSort=deviceSort;applyInventoryFilters(emptyInventoryFilters());inventoryViews.unavailable=[];}
                     delete form.dataset.saving;renderContent();openManageInventoryViews();
                 }catch(error){delete form.dataset.saving;button.disabled=false;inventoryViewFormError(form,error.message,false,error.status===409||!error.status);}
-            });rememberModalForm();
+            });if(inventoryViews.requiresReload)inventoryViewFormError(form,inventoryViews.error||'Reload Views before applying another change.',false,true);rememberModalForm();
         }
         function mountInventoryViewControls() {
             const toolbar=document.querySelector('[data-device-panel="inventory"] .device-toolbar');
@@ -2943,6 +2954,7 @@ function hierarchyValidateTypes(subnets) {
                 (inventoryViews.unavailable.length?'<p role="status" class="inventory-view-warning">Unavailable: '+inventoryViews.unavailable.map(key=>escapeHtml(({type:'Device Type',status:'Device Status',location:'Location',os:'Operating System',service:'Software / Service',assignment:'Network Assignment',mounting:'Mounting',missing:'Data Quality',hardware:'Hardware',preferences:'Saved Views'})[key]||key)).join(', ')+'. No matching devices are shown. Correct the filter or select All Devices.</p>':'')+
                 (inventoryViews.error?'<p role="alert">'+escapeHtml(inventoryViews.error)+' <button type="button" class="btn btn-outline" data-view-reload>Reload Views</button></p>':'');
             toolbar.prepend(root);
+            if(inventoryViews.requiresReload)root.querySelectorAll('select,[data-view-save],[data-view-update],[data-view-new]').forEach(control=>control.disabled=true);
             for(const [id,key] of [['device-type-filter','type'],['device-status-filter','status'],['device-location-filter','location']]){
                 const select=document.getElementById(id),value=filters[key];
                 if(select&&value&&![...select.options].some(option=>option.value===value))select.add(new Option(value+(inventoryViews.unavailable.includes(key)?' — Unavailable':''),value));
@@ -2953,7 +2965,7 @@ function hierarchyValidateTypes(subnets) {
             root.querySelector('[data-view-new]')?.addEventListener('click',()=>openInventoryViewNameForm('create'));
             root.querySelector('[data-view-update]')?.addEventListener('click',()=>openInventoryViewNameForm('update',selected.id));
             root.querySelector('[data-view-manage]').onclick=openManageInventoryViews;
-            root.querySelector('[data-view-reload]')?.addEventListener('click',async()=>{try{await loadInventoryViews();inventoryViews.error='';resolveInventoryViewAvailability();renderContent();}catch(error){inventoryViews.error=error.message;mountInventoryViewControls();}});
+            root.querySelector('[data-view-reload]')?.addEventListener('click',async()=>{try{await loadInventoryViews(null,true);inventoryViews.error='';resolveInventoryViewAvailability();renderContent();}catch(error){inventoryViews.error=error.message;mountInventoryViewControls();}});
         }
 
         function getVisibleDevices() {
