@@ -1057,6 +1057,20 @@ window.caffootServiceDesk = (() => {
               <button type="button" class="btn btn-outline" data-ticket-dismiss>Cancel</button>
               <button type="submit" class="btn btn-primary" form="service-desk-create-form" ${linkedEquipment && selected === -1 ? 'disabled' : ''}>Create Ticket</button>`;
             const form = body.querySelector('form');
+            const staleWarning = linkedEquipment && selected === -1 ? (choices.length
+                ? 'This equipment is no longer available for a new ticket. Select another Device or IT Asset to continue.'
+                : 'This equipment is no longer available for a new ticket.') : '';
+            const updateCreateAvailability = () => {
+                const general = form.elements.ticketKind.value === 'general';
+                const waitingForReplacement = !!staleWarning && form.elements.equipment.value === '';
+                dialog.root.querySelector('button[form="service-desk-create-form"]').disabled = !general
+                    && (!choices.length || waitingForReplacement);
+                if (staleWarning) {
+                    const alert = dialog.root.querySelector('[data-ticket-error]');
+                    if (!alert.textContent || alert.textContent === staleWarning)
+                        showTicketError(dialog, !general && waitingForReplacement ? staleWarning : '');
+                }
+            };
             const updateKind = () => {
                 const general = form.elements.ticketKind.value === 'general';
                 form.querySelector('[data-ticket-equipment-fields]').hidden = general;
@@ -1068,16 +1082,12 @@ window.caffootServiceDesk = (() => {
                     form.querySelector('[data-ticket-confidentiality]').hidden = true;
                     void updateTicketSoftware(dialog, form, softwareCategoryId);
                 }
-                dialog.root.querySelector('button[form="service-desk-create-form"]').disabled = !general
-                    && (!choices.length || linkedEquipment && selected === -1 && form.elements.equipment.value === '');
+                updateCreateAvailability();
             };
             form.elements.ticketKind.addEventListener('change', updateKind);
-            form.elements.equipment.addEventListener('change', updateKind);
+            form.elements.equipment.addEventListener('change', updateCreateAvailability);
             updateKind();
             config.remember(form);
-            if (linkedEquipment && selected === -1) showTicketError(dialog, choices.length
-                ? 'This equipment is no longer available for a new ticket. Select another Device or IT Asset to continue.'
-                : 'This equipment is no longer available for a new ticket.');
             if (employee) {
                 const form = body.querySelector('form');
                 const updateConfidentiality = () => {
