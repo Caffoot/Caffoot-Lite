@@ -11,7 +11,7 @@ const builders = new Set(['chartBox','card','field','button','badge','stockCard'
   'stockSelect','stockButton','staffField','sharedStaffField','departmentCard','dashboardCard',
   'renderCatalogueButton','deviceStorageField','serviceField','editorButton','openCatalogueModal','option']);
 function record(node, kind, text) {
-  strings.push({kind, line:node.loc.start.line, text});
+  strings.push({kind, line:node.loc.start.line, column:node.loc.start.column+1, text});
 }
 function template(node) {
   return node.quasis.map(part => part.value.cooked ?? part.value.raw).join('{{expression}}');

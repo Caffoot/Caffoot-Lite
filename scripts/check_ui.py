@@ -41,7 +41,12 @@ def python_review(path, source):
             name = node.id
         elif isinstance(node, ast.arg):
             name = node.arg
-        if name:
+        # '_' discards a value; the HTTP server's do_METHOD hooks are
+        # prescribed by Python's BaseHTTPRequestHandler interface.
+        protocol_hook = (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                         and str(path) == "backend/server.py"
+                         and name in {"do_GET", "do_POST", "do_HEAD", "do_OPTIONS"})
+        if name and name != "_" and not protocol_hook:
             pattern = (r"[A-Z][A-Za-z0-9]*" if isinstance(node, ast.ClassDef)
                        else r"_*(?:[a-z][a-z0-9_]*|[A-Z][A-Z0-9_]*)_*")
             if DEVELOPMENT_NAME.search(name) or not re.fullmatch(pattern, name):
@@ -99,9 +104,13 @@ def function_index_findings(root, javascript_definitions):
             definitions = javascript_definitions.get(name)
             if definitions is None or len(entries) != len(definitions):
                 failures.append(f"Function Index: JavaScript definition count differs in {name}")
-            elif any(label and not any(line == location and label == entry for location, _, entry in entries)
-                     for line, label in definitions):
-                failures.append(f"Function Index: named JavaScript declarations differ in {name}")
+            else:
+                actual_positions = Counter((line, column) for line, column, _ in definitions)
+                if Counter(positions) != actual_positions:
+                    failures.append(f"Function Index: JavaScript definition positions differ in {name}")
+                if any(label and not any(line == location and label == entry for location, _, entry in entries)
+                       for line, _, label in definitions):
+                    failures.append(f"Function Index: named JavaScript declarations differ in {name}")
     return failures
 
 
@@ -118,6 +127,7 @@ class Wording(HTMLParser):
         self.template = None
         self.definitions = []
         self.standards_review = []
+        self.naming_errors = []
 
     def check(self, line, text):
         text = ' '.join(text.split())
@@ -145,11 +155,11 @@ class Wording(HTMLParser):
         for attribute in ('id', 'data-action'):
             value = attrs.get(attribute) or ''
             if value and '{{' not in value and not KEBAB_NAME.fullmatch(value):
-                self.standards_review.append(f'{self.path}:{self.line_base + self.getpos()[0]} {attribute} {value!r}; review semantic hook naming')
+                self.naming_errors.append(f'{self.path}:{self.line_base + self.getpos()[0]} {attribute} {value!r}; use lowercase hyphen-separated hooks')
         for value in classes:
             # Utility classes have syntax of their own; inspect ordinary names.
             if re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_-]*', value) and not KEBAB_NAME.fullmatch(value):
-                self.standards_review.append(f'{self.path}:{self.line_base + self.getpos()[0]} CSS class {value!r}; review semantic naming')
+                self.naming_errors.append(f'{self.path}:{self.line_base + self.getpos()[0]} CSS class {value!r}; use lowercase hyphen-separated component names')
         active = (tag in 'h1 h2 h3 h4 h5 h6 th button label legend summary option'.split()
                   or attrs.get('role') in ('tab', 'button', 'columnheader')
                   or bool(set(classes) & {'field-label','status-badge','nav-label','section-tab-control','form-section-heading','form-label'}))
@@ -207,10 +217,10 @@ class Wording(HTMLParser):
             elif item['kind'] == 'label':
                 self.check(line, unescape(text))
             elif item['kind'] == 'definition':
-                self.definitions.append((line, text))
+                self.definitions.append((line, item['column'], text))
             elif item['kind'] == 'identifier':
                 if DEVELOPMENT_NAME.search(text) or not re.fullmatch(r"(?:[a-z_$][A-Za-z0-9$]*|[A-Z][A-Z0-9_]*|[A-Z][A-Za-z0-9]*)", text):
-                    self.standards_review.append(f'{self.path}:{line} identifier {text!r}; check naming and compatibility')
+                    self.naming_errors.append(f'{self.path}:{line} identifier {text!r}; use descriptive language-specific names')
             elif item['kind'] == 'comment':
                 if DEVELOPMENT_WORDS.search(text):
                     self.standards_review.append(f'{self.path}:{line} comment; check development wording')
@@ -248,6 +258,7 @@ def scan():
             audit.templates(path.read_text())
             slots.update({key: sorted(indices) for key, indices in audit.slots.items()})
         failures.extend(audit.errors)
+        failures.extend(audit.naming_errors)
         standards_review.extend(audit.standards_review)
         total += audit.checked
         counts.update(map(classification, audit.review))
@@ -255,7 +266,11 @@ def scan():
             for entry in audit.review:
                 print(f'[{classification(entry)}] {entry}')
     for path in sorted((ROOT/'backend').glob('*.py')):
-        standards_review.extend(python_review(path.relative_to(ROOT), path.read_text(encoding='utf-8')))
+        for finding in python_review(path.relative_to(ROOT), path.read_text(encoding='utf-8')):
+            if ' identifier ' in finding:
+                failures.append(finding)
+            else:
+                standards_review.append(finding)
     for path in sorted((ROOT/'interface/styles').glob('*.css')):
         source = path.read_text(encoding='utf-8')
         for comment in re.finditer(r'/\*[\s\S]*?\*/', source):

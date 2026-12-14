@@ -116,12 +116,13 @@ class WordingTests(unittest.TestCase):
         audit.feed('<button id="bad_name" data-action="badAction">Save</button>')
         self.assertEqual(len(audit.definitions), 1)
         self.assertEqual(len(audit.errors), 2)
-        self.assertTrue(any('tempFix' in item for item in audit.standards_review))
-        self.assertTrue(any('bad_name' in item for item in audit.standards_review))
-        self.assertTrue(any('badAction' in item for item in audit.standards_review))
+        self.assertTrue(any('tempFix' in item for item in audit.naming_errors))
+        self.assertTrue(any('bad_name' in item for item in audit.naming_errors))
+        self.assertTrue(any('badAction' in item for item in audit.naming_errors))
         self.assertTrue(any('comment' in item for item in audit.standards_review))
         findings = python_review('example.py', '# TODO phase 2\ndef phase2_handler():\n    return "stage 3"\n')
         self.assertEqual(len(findings), 2)
+        self.assertEqual(python_review('backend/server.py', 'def do_GET():\n    _ = None\n'), [])
 
     def test_complete_index_detects_missing_and_moved_definitions(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -139,9 +140,10 @@ class WordingTests(unittest.TestCase):
                              f'## interface/example.js\n'
                              f'- [saveDevice · 1:1]({base}/blob/{sha}/interface/example.js#L1)\n'
                              '## HTML Action Attributes\n', encoding='utf-8')
-            definitions = {'interface/example.js': [(1, 'saveDevice')]}
+            definitions = {'interface/example.js': [(1, 1, 'saveDevice')]}
             self.assertEqual(function_index_findings(root, definitions), [])
             self.assertTrue(function_index_findings(root, {'interface/example.js': []}))
-            self.assertTrue(function_index_findings(root, {'interface/example.js': [(1, 'renamedDevice')]}))
+            self.assertTrue(function_index_findings(root, {'interface/example.js': [(1, 1, 'renamedDevice')]}))
+            self.assertTrue(function_index_findings(root, {'interface/example.js': [(1, 2, 'saveDevice')]}))
             (root / 'backend/example.py').write_text('\ndef save_device():\n    return True\n', encoding='utf-8')
             self.assertTrue(function_index_findings(root, definitions))

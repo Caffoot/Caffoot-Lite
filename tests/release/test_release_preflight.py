@@ -805,14 +805,13 @@ def _repository_path_findings(paths, version):
             continue
         if parts[:2] == (".github", "ISSUE_TEMPLATE"):
             continue  # Established GitHub issue template paths.
-        suffix = path.suffix
+        suffix = path.suffix.lower()
+        if suffix in (".py", ".html", ".css", ".js", ".cjs", ".yml", ".yaml") and path.suffix != suffix:
+            errors.append(f"{path}: source extension must be lowercase")
         if suffix == ".py" and not re.fullmatch(r"[a-z][a-z0-9_]*", path.stem):
             errors.append(f"{path}: Python filenames must use snake_case")
-        if suffix in (".html", ".css", ".js", ".cjs", ".yml", ".yaml"):
-            if parts[0] == "website" and path.name.startswith("test_") and suffix == ".cjs":
-                review.append(f"{path}: established website test filename; check references before renaming")
-            elif not kebab.fullmatch(path.stem):
-                errors.append(f"{path}: source filename must be lowercase and hyphen-separated")
+        if suffix in (".html", ".css", ".js", ".cjs", ".yml", ".yaml") and not kebab.fullmatch(path.stem):
+            errors.append(f"{path}: source filename must be lowercase and hyphen-separated")
         if temporary.search(path.stem):
             review.append(f"{path}: development-labelled source name; check compatibility before renaming")
     return errors, review
@@ -938,7 +937,8 @@ class RepositoryStandardsTests(unittest.TestCase):
         self.assertEqual(_repository_path_findings(list(map(Path, good)), "v2.3.2"), ([], []))
         bad = ["interface/Bad Folder/editor.js", "interface/screens/device_editor.html",
                "interface/styles/Device.css", "scripts/Bad.py",
-               ".github/workflows/temp-2/check.yml", "website/editor.bak"]
+               ".github/workflows/temp-2/check.yml", "website/editor.bak",
+               "website/test_example.cjs", "interface/editor.JS"]
         for name in bad:
             with self.subTest(path=name):
                 self.assertTrue(_repository_path_findings([Path(name)], "v2.3.2")[0])
