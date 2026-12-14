@@ -88,7 +88,8 @@ async function checkSavedDesignationRefresh({page,context,address,tmp,python}) {
   assert.equal(auditCount(),beforeAudit+2);
   assert.deepEqual((await state(page)).ipAllocations[ip],original);
   await page.unroute('**/api/ipam/allocation/save');
-  await page.evaluate(()=>closeModal(true));
+  // Clear the deliberately persistent rejection notification through a fresh page load.
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
 }
 
 async function rejectField(page, field, message, save = 'Save Device') {

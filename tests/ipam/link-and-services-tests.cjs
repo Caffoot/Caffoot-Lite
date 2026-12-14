@@ -1,15 +1,26 @@
 // Cover the remaining Device-to-IPAM alias and documented service variants.
 const assert=require('node:assert/strict');
-const {run,state}=require('../fixtures/browser-session.cjs');
+const {run,state,persisted}=require('../fixtures/browser-session.cjs');
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
-async function checkLinkAndServices({page}){
+async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
  const one={count:1},action={count:1,reachable:true,title:true};
  const link=(blocked=false)=>({root:'.device-review-dialog:has(#device-ipam-link-form)',required:'#device-ipam-link-subnet'+(blocked?':disabled':''),role:'Devices and IPAM editor',source:'interface/screens/device-details.html:link-ipam-dialog',rules:width=>({
   '#device-ipam-link-subnet':one,'footer [type="submit"]':{...action,...(width<=700?{min:{height:44}}:{})},'footer [data-action="cancel-device-ipam-link"]':action,
   ...(blocked?{'footer [type="submit"]:disabled':one}:{})
  })});
  const services=rules=>({root:'#modal-content.ipam-modal',required:'#sub-network-services[open]',role:'IPAM editor with Devices read',source:'interface/application.js:installSubnetServiceEditor',rules:()=>rules});
- const layout=layoutSuite({link:link(),blocked:link(true),
+ const serviceGeometry=(count,redacted=false)=>({...services({
+  '[data-service-kind="dhcpServers"] [data-service-row],[data-service-kind="dnsServers"] [data-service-row]':{count,css:{padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'}},
+  '[data-service-row]:last-of-type':{optional:count===0,next:':scope > [data-service-action="add"]',gap:14},
+  '[data-service-row] legend':{optional:count===0,css:{fontSize:'14px',fontWeight:'700',paddingLeft:'6px'}},
+  '[data-service-row] > .ipam-form-grid':{optional:count===0,next:'.ipam-service-actions',gap:12,siblings:{selector:':scope > label',column:13,row:13}},
+  '[data-service-row] .ipam-field':{optional:count===0,fieldGap:6,css:{fontSize:'12px',fontWeight:'730'}},
+  '[data-service-row] input,[data-service-row] select':{optional:count===0,size:{height:42}},
+  '.ipam-service-actions':{optional:count===0,css:{columnGap:'10px',rowGap:'12px'},siblings:{selector:':scope > button',column:10,row:12}},
+  '[data-service-action]':{size:{height:40},reachable:true,title:true}
+ }),role:redacted?'IPAM editor without Devices access':'IPAM editor with Devices read'});
+ const layout=layoutSuite({
+  zero:serviceGeometry(0),one:serviceGeometry(2),three:serviceGeometry(6),selected:serviceGeometry(6),redacted:serviceGeometry(6,true),link:link(),blocked:link(true),
   'link-invalid':{...link(),required:'#device-ipam-link-subnet[aria-invalid="true"]:focus'},
   dhcp:services({'[data-service-kind="dhcpServers"] [data-service-row]':{count:2},'[data-service-action="up"]':action,'[data-service-action="down"]':action}),
   internal:services({'[data-service-kind="dnsServers"] [data-field="reference"]':one}),
@@ -44,7 +55,49 @@ async function checkLinkAndServices({page}){
  await dns.getByRole('button',{name:'Remove Server',exact:true}).click();
  await dhcp.getByRole('button',{name:'Remove Server',exact:true}).first().click();await dhcp.getByRole('button',{name:'Remove Server',exact:true}).click();
  await layout.measure(page,'services-removed');await page.evaluate(()=>closeModal(true));assert.deepEqual(await state(page),before);
- layout.finish();console.log('IPAM links and services: all six states passed.');
+ // Named populated fixtures exercise both service types and the middle row's three actions.
+ await page.evaluate(()=>openSubnetModal('lan'));await page.locator('#sub-optional-details > summary').click();await page.locator('#sub-network-services > summary').click();
+ await layout.measure(page,'zero');
+ for(let index=0;index<3;index++){
+  for(const kind of ['dhcpServers','dnsServers']){
+   const group=page.locator('[data-service-kind="'+kind+'"]');await group.locator('[data-service-action="add"]').click();
+   const row=group.locator('[data-service-row]').nth(index);await row.locator('[data-field="label"]').fill('Fictional '+kind+' '+index);
+   await row.locator('[data-field="address"]').fill('192.0.2.'+(50+index));
+  }
+  if(index===0)await layout.measure(page,'one');
+ }
+ await layout.measure(page,'three');
+ for(const kind of ['dhcpServers','dnsServers']){
+  const linked=page.locator('[data-service-kind="'+kind+'"] [data-service-row]').nth(1);
+  await linked.locator('[data-field="type"]').selectOption('device');
+  await linked.locator('[data-field="reference"]').selectOption({index:1});
+  assert.notEqual(await linked.locator('[data-field="reference"]').inputValue(),'');
+ }
+ await layout.measure(page,'selected');
+ await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+ const saved=await persisted(page,s=>s.batch1.subnets.lan?.dnsServers?.length===3,'Populated service records');
+ const serviceLink=saved.batch1.subnets.lan.dnsServers[1];assert.equal(serviceLink.type,'device');
+ await page.locator('#modal-container').waitFor({state:'hidden'});
+ // Reuse the fixture's real IPAM-only session; grant edit before its first browser read.
+ python("import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute(\"UPDATE account_permission_overrides SET level='edit' WHERE account_id=(SELECT id FROM accounts WHERE username='ipam') AND section='IPAM'\"); db.commit()",[tmp+'/inventory.sqlite3']);
+ const identity=JSON.parse(require('node:fs').readFileSync(tmp+'/placement-sessions.json'));
+ const restricted=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:950}});
+ try{
+  await restricted.addCookies([{name:identity.cookie,value:identity.ipam,url:address}]);
+  await restricted.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//,route=>route.abort());
+  const redacted=await restricted.newPage();redacted.on('pageerror',error=>errors.push(error.message));
+  await redacted.goto(address+'/inventory');await redacted.locator('#app[aria-busy="false"]').waitFor();
+  await redacted.evaluate(()=>{switchTab('ipam');openSubnetModal('lan');});
+  for(const selector of ['#sub-optional-details','#sub-network-services'])if(!await redacted.locator(selector).evaluate(node=>node.open))await redacted.locator(selector+' > summary').click();
+  for(const kind of ['dhcpServers','dnsServers']){
+   const row=redacted.locator('[data-service-kind="'+kind+'"] [data-service-row]').nth(1);
+   assert.equal(await row.locator('[data-field="reference"]').count(),0);assert.equal(await row.locator('p').innerText(),'Linked Device');
+   const hidden=saved.batch1.subnets.lan[kind][1];assert.equal(hidden.type,'device');
+   assert.ok(!(await row.innerText()).includes(hidden.address));
+  }
+  await layout.measure(redacted,'redacted');
+ }finally{await restricted.close();}
+ layout.finish();console.log('IPAM links and services: 11 states passed at 1440/390/320 Light/Dark, including zero/one/three rows, selected and redacted links.');
 }
 if(require.main===module)run(checkLinkAndServices,{profile:'placement'}).catch(error=>{console.error(error);process.exitCode=1});
 module.exports={checkLinkAndServices};

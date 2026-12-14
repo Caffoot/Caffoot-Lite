@@ -44,8 +44,14 @@ async function checkSuppliers({page, context, address}) {
       '#supplier-name':{count:1},'#supplier-field-error':{count:1}
     }),
     'supplier-add-contacts':supplierFixture('Add Supplier','Add Supplier',{
-      '#supplier-name':{count:1},'[data-supplier-contact-entry]':{count:3},
-      '[data-supplier-contact-entry] input[name$="-name"]':{count:3}
+      '#supplier-name':{count:1},
+      '[data-supplier-contact-entry] input[name$="-name"]':{count:3},
+      '#supplier-contact-entries':{siblings:{selector:':scope > [data-supplier-contact-entry]',count:3,column:17,row:17}},
+      '[data-supplier-contact-entry]':{count:3,siblings:{selector:':scope > .supplier-row,:scope > .staff-fields',column:0,row:0}},
+      '[data-supplier-contact-entry] .staff-fields':{siblings:{selector:':scope > div',column:16,row:17}},
+      '[data-supplier-contact-entry] input':{size:{height:42}},
+      '[data-supplier-contact-entry] .record-form-field':{fieldGap:7},
+      '[data-supplier-contact-entry] [data-supplier-action="remove-entry"]':{count:3,size:{height:40},reachable:true}
     }),
     'supplier-contact-error':supplierFixture('Add Supplier','Add Supplier',{
       '[data-supplier-contact-entry]':{count:3},'#supplier-field-error':{count:1}
