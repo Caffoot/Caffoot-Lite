@@ -383,7 +383,7 @@ For an eligible physical server, **General** shows **This physical server hosts 
 
 For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical mounting and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
 
-**Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Validation messages appear above the footer and reveal the relevant tab or field. Duplicate uses its subtitle to explain the new record; it requires a unique name and a unique address if one is supplied, and preserves the original. The editor subtitle mentions a unique IP, but the address is optional.
+**Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Validation messages appear above the footer and reveal the relevant tab or field. A duplicate needs a unique Device name. An IP address is optional, but it must be unique if you enter one. The original Device is unchanged.
 
 ## Server Software And Firmware
 

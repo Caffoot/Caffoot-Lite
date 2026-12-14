@@ -1390,6 +1390,7 @@ async function checkPersistedTabletHardware({page,context,address,python,tmp}) {
   assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Corrected graphics');
   assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
   await page.locator('#device-form-tab-notes').click();
+  assert.ok(await page.getByText('Record useful details and format your notes.',{exact:true}).isVisible());
   await page.locator('#dev-notes').fill('Unrelated Tablet edit');
   await save();
   const source=await read();

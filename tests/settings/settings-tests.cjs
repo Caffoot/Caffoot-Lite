@@ -346,6 +346,7 @@ async function checkSettings(session) {
   const personal = page.locator('#personal-details-form [name="displayName"]');
   await personal.waitFor({state:'visible'});
   assert.ok(await page.locator('#profile-photo-preview').isVisible());
+  assert.ok(await page.getByRole('img',{name:'Profile Photo Preview',exact:true}).isVisible());
   assert.ok(await page.locator('#profile-photo-preview .profile-placeholder').isVisible());
   assert.equal(await page.locator('.account-hero, .account-avatar, .hero-right, .hero-small, .hero-strong, .avatar, .topavatar, .account-link, .identity-text').count(), 0);
   assert.equal(await page.locator('.hero-tags, .hero-tag, .future-grid, .future-card, .future-label, .future-icon').count(), 0);

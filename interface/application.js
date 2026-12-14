@@ -9103,8 +9103,7 @@ function openIpModal(ip) {
                     heading.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Virtual Machine Configuration';
                     vmTitle.replaceWith(heading);
                 }
-                // The pinned source separates the host assignment, inherited
-                // platform guidance, and allocated VM resources in this single card.
+                // Keep host assignment, platform guidance and VM resources together.
                 const vmDescription = virtualFields.querySelector(':scope > p');
                 if (vmDescription) vmDescription.textContent =
                     'Virtual machines are attached to a physical hypervisor. Physical manufacturer and model do not apply.';
@@ -9368,7 +9367,7 @@ function openIpModal(ip) {
                 const title = document.createElement('h3');
                 title.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Notes / Details';
                 const subtitle = document.createElement('p');
-                subtitle.textContent = 'The real application retains the existing notes editor and formatting controls.';
+                subtitle.textContent = 'Record useful details and format your notes.';
                 sections[4].querySelector(':scope > .device-review-sub')?.remove();
                 notesHeading.replaceWith(title, subtitle);
             }
