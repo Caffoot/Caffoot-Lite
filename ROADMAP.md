@@ -1,38 +1,60 @@
-# Caffoot Lite — Public Roadmap
+# Caffoot Lite Roadmap
 
-**v2.3.1 — IT Infrastructure Consolidation & General Improvements:** improved DHCP pool review, Device hardware records, Rack accessories, equipment identification and Audit Trail presentation. See the [v2.3.1 release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md) and verify the public release and Docker image before installing.
+<a id="caffoot-lite--public-roadmap"></a>
 
-**v2.3.0 — Infrastructure and technical improvements:** clearer Device and VM records, shared Locations, Device mounting and storage, Rack placement and DHCP documentation. See the [release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
-
-**v2.2.2 maintenance release (published 4 December 2026):** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
+> **Review draft.** Proposed presentation only. No change to release scope, milestones, issue assignments or approval gates.
 
 Caffoot Lite aims to be the best free, open-source, self-hosted IT management platform for small businesses with up to 50 employees and home lab enthusiasts. It connects infrastructure, equipment, stock, suppliers and IT support without requiring a hosted service. **Powerful when needed, simple by default. Simplicity in everything. Your infrastructure. Your users. Your data.** Apply the [product direction](CONTRIBUTING.md#who-is-caffoot-lite-for) to future proposals. Optional integrations must not become prerequisites for everyday IT work.
 
-This page helps visitors see what is available, what is being developed and which ideas are being considered. **An idea is not a promised feature or release date.** The product owner decides priorities and approves changes before development.
+[Available Now](#available-now) · [In Development](#in-development) · [Coming Next](#coming-next) · [Future Ideas](#future-ideas) · [Release History](#release-history)
 
-## v2.2 — Everyday IT Management
+## Available Now
 
-<a id="in-development--v22-not-published"></a>
+**v2.3.1 — IT Infrastructure Consolidation & General Improvements:** improved DHCP pool review, Device hardware records, Rack accessories, equipment identification and Audit Trail presentation. See the [v2.3.1 release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md) and verify the public release and Docker image before installing.
 
-**[Milestone 01 — Everyday IT Management](https://github.com/Caffoot/Caffoot-Lite/milestone/20)** is complete and delivered v2.2. Its features include:
+Use the [published v2.3.1 installation guide](docs/how-tos/features-and-instructions/v2.3.1/Installation.md) for Portainer, Docker Compose or Docker CLI. Use [Release History](#release-history) for earlier versions.
 
-- Device inventory with improved physical-server and virtual-machine forms.
-- Subnet-first IP address management (IPAM), optional VLANs and guided bulk subnet planning.
-- Network rack documentation, front/rear views and equipment placement.
-- Multi-user access, administrator-managed permissions, MFA, account/email workflows and Audit Trail.
-- A modern, responsive light/dark interface and Docker/SQLite deployment with persistent data.
-- Shared roles, individual permissions, MFA and optional-feature controls.
-- Staff Members, Departments, equipment assignments and My Equipment.
-- Optional IT Assets for receipt, preparation, issue, return, Device registration/reissue, associated accessories, handover, quantity corrections and stock reporting.
-- Suppliers, Supplier Issues, Purchasing, equipment-supplier associations and Equipment Lifecycle.
-- Employee and technician Service Desk workflows, shared-equipment privacy, unread replies, working-time reporting, notification templates and company branding.
-- Protected legacy inventory import, unified Staff/login administration and more readable Audit Trail details.
+## In Development
 
-See the release notes for accepted verification and recovery limits. Verify the release image and your own installation before deployment.
+<a id="provisional-milestone-02-release-plan"></a>
 
-Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) organise longer-term proposals; proposals require their own agreed scope before development.
+### v2.3.2 — Advanced Networking & Inventory
 
-## What Comes Next
+This release aims to simplify everyday work and improve network and equipment records. Follow [draft PR #581](https://github.com/Caffoot/Caffoot-Lite/pull/581) and [Development Status](docs/development-guide/Development-Status.md) for actual progress and remaining checks. This is not the published release.
+
+The approved [website and documentation improvement package (#584)](https://github.com/Caffoot/Caffoot-Lite/issues/584) follows completion of the application verification and test-integrity prerequisites. It is a separate work package; website work, publication and deployment remain subject to the existing approval gates. The separate #575 maintenance schedule is unchanged.
+
+- [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) (complete the simplicity improvements; First-Run Onboarding and General IT Requests)
+- [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231) (multiple interfaces and addresses)
+- [#574](https://github.com/Caffoot/Caffoot-Lite/issues/574) (multiple VM drives)
+- [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (DNS, DHCP server and honeypot documentation)
+- [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291) (Inventory Completeness)
+- [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289) (multiple-device duplication)
+- [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) (Personal Saved Inventory Views)
+- [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) (Portable JSON Export & Import; provisional)
+
+**Earlier planning decisions:** Steve required the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242) as the first substantive application activity, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval. The review and proposed changes were to go to Steve before new features were designed or implemented. First-Run Onboarding and internal General IT Requests were included in the release plan but were outside the original A–D implementation approval; separately approved #576 work followed its own sequence. The original networking and inventory entries recorded product direction, not implementation specifications. The interface and addressing model was to be established before finalising related DHCP/DNS references or the portable data format. See the [corrective implementation checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690648141) and [Alan’s verification record](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690896218) for current progress. These milestones and checkpoints do not replace final approval or release safeguards.
+
+**Provisional for v2.3.2, pending technical scope review:** versioned Portable JSON Export & Import ([#346](https://github.com/Caffoot/Caffoot-Lite/issues/346)), building on the existing import workflow and preserving the legacy v1.3.3 path. The agreed direction covers inventory and its relationships, Service Desk tickets, conversations, attachments and history, but excludes authentication secrets. Keep #346's Milestone 05 assignment. CSV work ([#288](https://github.com/Caffoot/Caffoot-Lite/issues/288)) stays in its existing Milestone 05 plan. A portable export is not a complete installation backup.
+
+<a id="what-comes-next"></a>
+
+## Coming Next
+
+### v2.3.3 — Connected Infrastructure
+
+Provisional. Coordinate the shared connectivity, VLAN and dependency models before detailed design.
+
+- [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235): port-to-port connectivity and network topology.
+- [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315): VLAN membership.
+- [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314): equipment relationships and dependencies.
+- [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313): UPS and PDU power connections and dependencies.
+
+Website maintenance [#575](https://github.com/Caffoot/Caffoot-Lite/issues/575) is separate, after v2.3.2 publication and before v2.3.3. This is scheduling only, not implementation or deployment approval. Deployment and private acceptance research [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) is separate and does not authorise implementation or changes to infrastructure.
+
+The version numbers and groupings are provisional, not delivery commitments. Scheduling does not approve detailed design or implementation. Bug fixes, security updates or changes in customer priorities may change which version includes a piece of work and shift subsequent version numbers. We’ll keep the existing three-part version numbering.
+
+## Future Ideas
 
 Finish Connected Infrastructure as agreed. Then improve everyday equipment work before expanding optional IT support and integrations. Each milestone can span several small, useful releases. Use the current milestone assignments below; historical issue discussions retain earlier planning decisions.
 
@@ -45,25 +67,6 @@ Finish Connected Infrastructure as agreed. Then improve everyday equipment work 
 - [08 — Advanced IT Operations](https://github.com/Caffoot/Caffoot-Lite/milestone/27)
 
 The former [Milestone 09](https://github.com/Caffoot/Caffoot-Lite/milestone/28) and [Milestone 10](https://github.com/Caffoot/Caffoot-Lite/milestone/29) are superseded. Both are closed on GitHub with no issues assigned. Their records remain available.
-
-### Provisional Milestone 02 Release Plan
-
-| Version | Release focus | GitHub issues |
-| --- | --- | --- |
-| v2.3.0 | Infrastructure & Technical Improvements | [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537), [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521), [#312](https://github.com/Caffoot/Caffoot-Lite/issues/312), [#554](https://github.com/Caffoot/Caffoot-Lite/issues/554), [#557](https://github.com/Caffoot/Caffoot-Lite/issues/557), [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535) (record DHCP-assigned devices), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (document subnet DHCP pools only) |
-| v2.3.1 | IT Infrastructure Consolidation & General Improvements | [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307), [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339), [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566) (public website reconciliation and verification), [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487), [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562), [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) (Device storage form spacing), [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) (Device Software & Firmware layout and software/service entry), [#571](https://github.com/Caffoot/Caffoot-Lite/issues/571) (physical Switch, Layer 3 Switch, Router and Firewall PoE output capability), [#572](https://github.com/Caffoot/Caffoot-Lite/issues/572) (DHCP reservations and clearer address statuses), [#573](https://github.com/Caffoot/Caffoot-Lite/issues/573) (hardware specifications and vertical PDU placement); [#502](https://github.com/Caffoot/Caffoot-Lite/issues/502), [#473](https://github.com/Caffoot/Caffoot-Lite/issues/473), [#474](https://github.com/Caffoot/Caffoot-Lite/issues/474) (IT Asset identification, profile photographs and Audit Trail history layout) |
-| v2.3.2 | Advanced Networking & Inventory | [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) (complete the simplicity improvements; First-Run Onboarding and General IT Requests), [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231) (multiple interfaces and addresses), [#574](https://github.com/Caffoot/Caffoot-Lite/issues/574) (multiple VM drives), [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (DNS, DHCP server and honeypot documentation), [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291) (Inventory Completeness), [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289) (multiple-device duplication), [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) (Personal Saved Inventory Views), [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) (Portable JSON Export & Import; provisional) |
-| v2.3.3 | Connected Infrastructure | [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235), [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315), [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314), [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313) |
-
-[Steve approved the three-release regrouping](https://github.com/Caffoot/Caffoot-Lite/pull/568#issuecomment-7550053052); the former v2.3.4 and v2.3.5 groupings are superseded. Treat the inventory completeness findings as research for review, not new release requirements. Steve accepted the v2.3.1 application, documentation and offline website within the [recorded evidence and limits](docs/historical/development-handovers/v2.3.1.md). Publication and live website verification are separate; the wider inventory research is not implementation scope. Coordinate the shared connectivity, VLAN and dependency models before detailed design for v2.3.3.
-
-The version numbers and groupings are provisional, not delivery commitments. Scheduling does not approve detailed design or implementation. Bug fixes, security updates or changes in customer priorities may change which version includes a piece of work and shift subsequent version numbers. We’ll keep the existing three-part version numbering.
-
-For **v2.3.0**, Device mounting improvements ([#554](https://github.com/Caffoot/Caffoot-Lite/issues/554)) and Device storage simplification ([#557](https://github.com/Caffoot/Caffoot-Lite/issues/557)) are separate items. The v2.3.0 work records boot and additional storage details, including an existing ZFS pool where applicable; it does not configure physical storage. For **v2.3.2**, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval, the first substantive application activity is the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242). Complete the review and present its findings and proposed changes to Steve for approval before designing or implementing new features. This does not authorise application changes or alter the planned scope or release gates. Complete the separately approved #576 work in its agreed sequence. First-Run Onboarding and internal General IT Requests are included in the release plan, but are outside the existing A–D implementation approval. The networking and inventory entries record agreed product direction, not implementation specifications. Establish the interface and addressing model before finalising related DHCP/DNS references or the portable data format.
-
-**Provisional for v2.3.2, pending technical scope review:** versioned Portable JSON Export & Import ([#346](https://github.com/Caffoot/Caffoot-Lite/issues/346)), building on the existing import workflow and preserving the legacy v1.3.3 path. The agreed direction covers inventory and its relationships, Service Desk tickets, conversations, attachments and history, but excludes authentication secrets. Keep #346's Milestone 05 assignment. CSV work ([#288](https://github.com/Caffoot/Caffoot-Lite/issues/288)) stays in its existing Milestone 05 plan. A portable export is not a complete installation backup.
-
-Website maintenance [#575](https://github.com/Caffoot/Caffoot-Lite/issues/575) is separate, after v2.3.2 publication and before v2.3.3. This is scheduling only, not implementation or deployment approval. Deployment and private acceptance research [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) is separate and does not authorise implementation or changes to infrastructure.
 
 <a id="customer-and-departmental-work"></a>
 
@@ -151,6 +154,70 @@ Production ERP ([#433](https://github.com/Caffoot/Caffoot-Lite/issues/433)), gen
 Explore [future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) for other ideas. Placement in a milestone is not approval to build a feature or a promise to deliver it.
 
 Earlier release chronology and instructions remain in [version history](https://github.com/Caffoot/Caffoot-Lite/releases) and the [documentation archive](docs/historical/README.md).
+
+## Release History
+
+**v2.3.0 — Infrastructure and technical improvements:** clearer Device and VM records, shared Locations, Device mounting and storage, Rack placement and DHCP documentation. See the [release notes](docs/historical/release-notes/Release-Notes-v2.3.0.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
+
+**v2.2.2 maintenance release (published 4 December 2026):** Unsaved work protection, Rack controls, physical-host deletion and attachment downloads. See the [release notes](docs/historical/release-notes/Release-Notes-v2.2.2.md) and [Development Status](docs/development-guide/Development-Status.md) for the scope and verification. New work requires separate approval.
+
+[Steve approved the three-release regrouping](https://github.com/Caffoot/Caffoot-Lite/pull/568#issuecomment-7550053052); the former v2.3.4 and v2.3.5 groupings are superseded. Treat the inventory completeness findings as research for review, not new release requirements. Steve accepted the v2.3.1 application, documentation and offline website within the [recorded evidence and limits](docs/historical/development-handovers/v2.3.1.md). Publication and live website verification are separate; the wider inventory research is not implementation scope. Coordinate the shared connectivity, VLAN and dependency models before detailed design for v2.3.3.
+
+### Original Published Milestone 02 Groupings
+
+These are historical records, not work awaiting implementation.
+
+#### v2.3.0 — Infrastructure & Technical Improvements
+
+- [#537](https://github.com/Caffoot/Caffoot-Lite/issues/537)
+- [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521)
+- [#312](https://github.com/Caffoot/Caffoot-Lite/issues/312)
+- [#554](https://github.com/Caffoot/Caffoot-Lite/issues/554)
+- [#557](https://github.com/Caffoot/Caffoot-Lite/issues/557)
+- [#535](https://github.com/Caffoot/Caffoot-Lite/issues/535) (record DHCP-assigned devices)
+- [#319](https://github.com/Caffoot/Caffoot-Lite/issues/319) (document subnet DHCP pools only)
+
+For **v2.3.0**, Device mounting improvements ([#554](https://github.com/Caffoot/Caffoot-Lite/issues/554)) and Device storage simplification ([#557](https://github.com/Caffoot/Caffoot-Lite/issues/557)) are separate items. The v2.3.0 work records boot and additional storage details, including an existing ZFS pool where applicable; it does not configure physical storage.
+
+#### v2.3.1 — IT Infrastructure Consolidation & General Improvements
+
+- [#307](https://github.com/Caffoot/Caffoot-Lite/issues/307)
+- [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339)
+- [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566) (public website reconciliation and verification)
+- [#487](https://github.com/Caffoot/Caffoot-Lite/issues/487)
+- [#562](https://github.com/Caffoot/Caffoot-Lite/issues/562)
+- [#569](https://github.com/Caffoot/Caffoot-Lite/issues/569) (Device storage form spacing)
+- [#570](https://github.com/Caffoot/Caffoot-Lite/issues/570) (Device Software & Firmware layout and software/service entry)
+- [#571](https://github.com/Caffoot/Caffoot-Lite/issues/571) (physical Switch, Layer 3 Switch, Router and Firewall PoE output capability)
+- [#572](https://github.com/Caffoot/Caffoot-Lite/issues/572) (DHCP reservations and clearer address statuses)
+- [#573](https://github.com/Caffoot/Caffoot-Lite/issues/573) (hardware specifications and vertical PDU placement)
+- [#502](https://github.com/Caffoot/Caffoot-Lite/issues/502)
+- [#473](https://github.com/Caffoot/Caffoot-Lite/issues/473)
+- [#474](https://github.com/Caffoot/Caffoot-Lite/issues/474) (IT Asset identification, profile photographs and Audit Trail history layout)
+
+<a id="v22--everyday-it-management"></a>
+
+### v2.2 — Everyday IT Management
+
+<a id="in-development--v22-not-published"></a>
+
+**[Milestone 01 — Everyday IT Management](https://github.com/Caffoot/Caffoot-Lite/milestone/20)** is complete and delivered v2.2. Its features include:
+
+- Device inventory with improved physical-server and virtual-machine forms.
+- Subnet-first IP address management (IPAM), optional VLANs and guided bulk subnet planning.
+- Network rack documentation, front/rear views and equipment placement.
+- Multi-user access, administrator-managed permissions, MFA, account/email workflows and Audit Trail.
+- A modern, responsive light/dark interface and Docker/SQLite deployment with persistent data.
+- Shared roles, individual permissions, MFA and optional-feature controls.
+- Staff Members, Departments, equipment assignments and My Equipment.
+- Optional IT Assets for receipt, preparation, issue, return, Device registration/reissue, associated accessories, handover, quantity corrections and stock reporting.
+- Suppliers, Supplier Issues, Purchasing, equipment-supplier associations and Equipment Lifecycle.
+- Employee and technician Service Desk workflows, shared-equipment privacy, unread replies, working-time reporting, notification templates and company branding.
+- Protected legacy inventory import, unified Staff/login administration and more readable Audit Trail details.
+
+See the release notes for accepted verification and recovery limits. Verify the release image and your own installation before deployment.
+
+Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.2.md). The [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) organise longer-term proposals; proposals require their own agreed scope before development.
 
 ## Help Shape Caffoot Lite
 
