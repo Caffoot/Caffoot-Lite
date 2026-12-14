@@ -45,9 +45,9 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
-![AST-LAP-014 Hardware lifecycle editor with dates, original first service and administrator replacement override draft.](../v2.2/screenshots/batch-7d/lifecycle-date-editor.png)
+![Workshop Laptop Hardware editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
 
-*Purchase and evidenced Warranty Expiry are proposed alongside the retained first-service date. A manual replacement override is shown as an unsaved example, then cleared before saving the calculated-date journey.*
+*This fictional draft shows the example dates and a manual replacement override. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example.*
 
 ## Record First Service From Stock
 

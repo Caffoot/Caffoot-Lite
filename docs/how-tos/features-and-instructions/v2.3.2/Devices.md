@@ -284,7 +284,7 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 *General keeps identity, location and status together. Hosting and mounting controls appear where they apply.*
 
-![Edit Device Hardware tab for Hypervisor-01, with Manufacturer, Model and Serial Number above the Memory fields and optional Boot Storage.](screenshots/device-hardware-boot-storage-desktop-light.png)
+![Edit Device Hardware for Hypervisor-01. Manage Hardware Catalogue and its help sit above the specifications, with Boot Storage below the Memory fields.](screenshots/device-hardware-catalogue-and-boot-storage-desktop-light.png)
 
 *Hardware puts routine specifications and storage before the optional Equipment Lifecycle dates.*
 
@@ -482,7 +482,7 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 All four supported physical types use the same port-total entry, PoE rules and derived Hardware Details. Record **Network Card** and **Network Connection Method** if known. Router retains its WAN connection field; physical Firewall shows the port total alongside its other network fields. A physical Layer 3 Switch also offers network card and connection fields. Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewall does not gain the new physical port field; unrelated virtual detail fields remain recorded and existing virtual Router port behaviour is unchanged. When changing a new draft’s type or deployment, physical PoE fields are kept in the unsaved draft if you switch back, but are not added to an unsupported saved Device. Existing Devices retain their protected type and physical/virtual identity. The Audit Trail retains its existing Device update event; this feature does not add PoE field-level differences or per-port history. For missing controls, check physical/virtual deployment, Device type, feature availability and effective permission before creating another record. For example, a fictional physical branch Router can record 24 total ports and 8 PoE output ports (16 non-PoE); a physical Firewall with 8 ports and All Ports Support PoE shows 8 PoE and 0 non-PoE. A virtual version of either Device has no physical PoE editor.
 
-![Switch Hardware form showing Number of Ports set to 10, Some Ports Support PoE and three PoE ports.](../v2.3.1/screenshots/0c8d85d-wording/573-switch-hardware-light-1440.png)
+![Switch Hardware showing Manage Hardware Catalogue above the specifications, with 10 ports, Some Ports Support PoE and three PoE ports.](screenshots/switch-hardware-poe-ports-desktop-light.png)
 
 *Record the actual Ethernet port total and, when known, the number capable of supplying PoE.*
 
