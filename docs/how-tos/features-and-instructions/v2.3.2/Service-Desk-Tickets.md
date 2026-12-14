@@ -78,17 +78,9 @@ The Device’s current Departments can read new associated accessory tickets rai
 
 A physical return, reassignment, write-off or reissue ends the previous employee audience. Fully returning an accessory issue also ends employee access to its tickets. Authorised IT can still review the previous ticket. Internal IT notes and their attachments remain in the technician workspace. [Assignment and ticket privacy](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
 
-![Create Ticket for shared AST-PRN-01 with Department confidentiality warning before the writing fields.](../v2.2/screenshots/batch-7e/department-confidentiality-warning.png)
+![Fictional shared Device selected in Create Ticket, with the Department Ticket confidentiality warning above Subject and Description.](screenshots/department-ticket-confidentiality-warning.png)
 
-*The Department confidentiality warning appears before Subject and Description. Current eligible members of the displayed Department share this request; never enter or attach confidential, personal or sensitive information.*
-
-![Shared AST-PRN-01 Create Ticket warning naming Accounts and Sales before Subject and Description.](../v2.2/screenshots/batch-7e/equal-department-audience-warning.png)
-
-*The same physical printer is now shared equally with Accounts and Sales. Sarah sees both current Department audiences before any sensitive writing; adding a Department does not create another issue.*
-
-![Create Ticket for the printer’s associated Office Mouse with shared-Device Department confidentiality warning.](../v2.2/screenshots/batch-7e/associated-accessory-confidentiality.png)
-
-*The associated mouse follows the printer’s current shared custody. Its Department confidentiality warning appears before the form’s writing fields; it is not a private personal ticket.*
+*Read the warning before writing. It applies to all authorised Departments assigned to the Device during its current custody, not just the Department named beside the equipment.*
 
 ## Find And Review Your Tickets
 
