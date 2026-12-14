@@ -545,8 +545,9 @@ async function checkAccessories(page, rackId) {
 
 async function checkVerticalPduDrag(session) {
   const layout=layoutSuite({
-    existing:{role:'Racks editor',root:'#modal-content',source:'interface/application.js',
+    existing:{role:'Racks editor',root:'#modal-content',source:'interface/application.js',cap:580,
       required:'#vertical-pdu-placement',rules:width=>({
+        '.device-review-field:has(#rail-pdu-device)':{css:{gridColumnStart:'1',gridColumnEnd:'-1'}},
         '#rail-pdu-device,#rail-pdu-side,#rail-pdu-start,#rail-pdu-span,#rail-pdu-face':{count:5},
         '[type="submit"]':{count:1,text:'Save Placement',...(width<=700?{min:{height:44}}:{})},
         '[data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},

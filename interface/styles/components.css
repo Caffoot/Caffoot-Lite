@@ -682,6 +682,8 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 #rack-accessory-form .rack-form-actions,
 #rack-shelf-removal-form .rack-form-actions,
 #vertical-pdu-placement > .flex {flex-wrap:wrap}
+#modal-content:has(#vertical-pdu-placement){max-width:580px}
+#vertical-pdu-placement .device-review-field:has(#rail-pdu-device){grid-column:1/-1}
 
 /* Long IPv6 addresses and the designation action share the IP editor width. */
 #modal-content.ipam-record-modal .ipam-modal-head > div {min-width:0;overflow-wrap:anywhere}
