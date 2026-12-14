@@ -727,8 +727,8 @@ window.caffootServiceDesk = (() => {
                 const first = data.tickets.length ? offset + 1 : 0;
                 const total = Object.values(data.workloadCounts).reduce((sum, value) => sum + value, 0);
                 lastCount = employee && data.filteredTotal <= pageSize
-                    ? `Showing ${data.tickets.length} of ${total} Tickets`
-                    : `Showing ${first}–${offset + data.tickets.length} of ${data.filteredTotal} Tickets`;
+                    ? `Showing ${data.tickets.length} of ${total} ${total === 1 ? 'ticket' : 'tickets'}`
+                    : `Showing ${first}–${offset + data.tickets.length} of ${data.filteredTotal} ${data.filteredTotal === 1 ? 'ticket' : 'tickets'}`;
                 if (count.textContent !== lastCount) count.textContent = lastCount;
                 pagination.hidden = data.filteredTotal <= pageSize;
                 pagination.querySelector('[data-ticket-page="-1"]').disabled = offset === 0;

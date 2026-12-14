@@ -63,6 +63,7 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     const ticket = await response.json();
     const row = personal.locator('[data-ticket-rows] tr').filter({has:personal.locator('[data-ticket-open="'+ticket.id+'"]')});
     await row.getByText('General IT Request',{exact:true}).waitFor();
+    assert.ok(await personal.getByText('Showing 1 of 1 ticket',{exact:true}).isVisible());
     await personal.reload();
     await personal.locator('[data-ticket-open="'+ticket.id+'"]').first().click();
     await personal.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
