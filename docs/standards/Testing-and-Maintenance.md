@@ -4,6 +4,10 @@
 
 Before changing Caffoot Lite, identify the existing behaviour that must remain intact, then verify the affected path. Reuse existing tests and evidence. Green automation is useful, but **the product owner must still approve release**. For the practical owner-facing decision points, see [Security Fixes and Releases](Security-Fixes-and-Releases.md).
 
+## One Test Document Per Release
+
+Maintain one version-specific test document in `docs/development-handovers/`, starting with [v2.3.2 Tests](../development-handovers/v2.3.2-Tests.md). Create it when preparing each new release. Record completed and required tests in concise tables, with the tested revision, outcome, evidence and limitations. Update it as tests complete; do not reconstruct progress from multiple issue comments or handovers. Before running any test, check whether valid evidence already exists. Repeat only for a relevant code change, specific defect or an agreed release requirement not already satisfied; record the reason. Do not name each browser separately in the summary. Link the original results for detail. Existing acceptance requirements may change only with Steve's approval; never mark an unperformed test as passed.
+
 ## Existing Test Evidence
 
 | Source | Purpose |
