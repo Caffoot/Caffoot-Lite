@@ -375,7 +375,7 @@ Select **Back To Sign In** from either step to clear recovery and restore the pr
 
 If no email arrives, check the junk folder and ask your administrator to check your verification and outgoing mail privately. The request message confirms neither eligibility nor delivery. If confirmation is rejected, the highlighted error panel distinguishes the message from neutral instructions. Check that the recovery code is current and that you used the correct authenticator. For a sole administrator who cannot use email recovery, see the [last-resort host recovery procedure](#recover-administrator-access).
 
-![Request a Recovery Code on desktop, with empty Username and Request Recovery Code. ](../v2.2/screenshots/milestone-01-authentication-corrections/recovery-request-desktop.png)
+![Request A Recovery Code in the desktop light theme, with Username blank and the Request Recovery Code and Back To Sign In buttons visible.](screenshots/recovery-request-desktop-light.png)
 
 *Request step, with recovery prerequisites and administrator fallback.*
 
