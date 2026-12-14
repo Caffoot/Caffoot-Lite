@@ -601,6 +601,9 @@ async function checkServerSoftwareQuickAdd(session) {
       '#device-form-tab-hardware':{count:0},
       '.device-form-tabs [role="tab"]':{count:4,...(width<=700?{min:{height:44}}:{})}
     })),
+    'device-vm-networking':fixture('networking',()=>({
+      '#dev-ip':field,[select('#dev-subnet')]:field,'#dev-dhcp-assigned':{count:1}
+    })),
     'device-host-software':fixture('software',width=>({
       '.device-server-software-grid':{count:1,columns:width<=700?1:2,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
       '#software-platform':{count:0},
@@ -633,6 +636,8 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.locator('#dev-deployment').selectOption('virtual');
   await page.locator('#dev-vm-purpose').selectOption('Server - Virtual');
   await layout.measure(page,'device-vm-general');
+  await page.locator('#device-form-tab-networking').click();
+  await layout.measure(page,'device-vm-networking');
   await page.locator('#device-form-tab-software').click();
   await checkServerSoftwareLayout(page);
   await page.locator('#device-form-tab-general').click();
@@ -1505,6 +1510,15 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await page.locator('#dev-rack-id').inputValue(), '');
 }
 async function checkRequiredDeviceName({page}) {
+  const errorState=()=>({root:'.device-editor-dialog',required:'#device-editor-field-error',
+    role:'Device editor validation',source:'interface/application.js',cap:1320,
+    rules:()=>({
+      '#dev-name':{count:1,fieldError:{selector:'#device-editor-field-error',group:'.device-review-field',
+        duplicates:'[role="alert"],#toast-message,[data-device-editor-feedback]'}},
+      '#device-editor-field-error':{count:1,contrast:true},
+      '[data-device-editor-feedback]':{count:0}
+    })});
+  const layout=layoutSuite({missing:errorState(),duplicate:errorState()});
   const before=await state(page);
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
   const form=page.locator('#device-editor-form');
@@ -1517,6 +1531,7 @@ async function checkRequiredDeviceName({page}) {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
   assert.equal(await page.locator('[data-device-editor-feedback]').isHidden(),true);
   assert.equal(await page.locator('#toast-message').textContent(),toast);
+  await layout.measure(page,'missing');
   await form.locator('#dev-location').selectOption('Unknown');
   assert.equal(await fieldError.innerText(),'Enter a device name.');
   await name.fill('Hypervisor-01');
@@ -1525,6 +1540,8 @@ async function checkRequiredDeviceName({page}) {
   await form.locator('#dev-mount-type').selectOption('On A Desk');
   await form.evaluate(element=>element.requestSubmit());
   assert.equal(await fieldError.innerText(),'A device with this name already exists. Choose a different name.');
+  await layout.measure(page,'duplicate');
+  layout.finish();
   assert.equal(await form.locator('#dev-location').inputValue(),'Unknown');
   assert.deepEqual((await state(page)).devices,before.devices);
   await page.evaluate(()=>closeModal(true));

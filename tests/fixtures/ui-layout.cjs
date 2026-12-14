@@ -384,6 +384,25 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
           if(Math.abs(gap-rule.fieldGap)>.5||Math.abs(c.left-l.left)>.5)fail(name,{gap,labelLeft:l.left,controlLeft:c.left},'aligned label with gap '+rule.fieldGap);
         }
       }
+      if (rule.fieldError) {
+        const spec=rule.fieldError;
+        const errors=[...shell.querySelectorAll(spec.selector)].filter(visible);
+        if (errors.length!==1) {
+          fail(name,errors.length,'one visible field error');
+        } else {
+          const error=errors[0], message=error.innerText.trim(), errorBox=rect(error);
+          const group=node.closest(spec.group);
+          if (!message || !error.id || node.getAttribute('aria-invalid')!=='true' ||
+              !(node.getAttribute('aria-describedby')||'').split(/\s+/).includes(error.id))
+            fail(name,error.id,'one associated actionable field error');
+          if (!group || !group.contains(error) || errorBox.top<r.bottom-.5)
+            fail(name,spec.selector,'field error beside its control group');
+          const duplicates=[...document.querySelectorAll(spec.duplicates || '[role="alert"],#toast-message')]
+            .filter(other=>other!==error && !other.contains(error) && !error.contains(other) &&
+              visible(other) && message && other.innerText.trim()===message);
+          if (duplicates.length) fail(name,duplicates.length,'no duplicated visible field error');
+        }
+      }
       if (rule.next) {
         const next = node.parentElement.querySelector(rule.next);
         const gap = next && visible(next) ? rect(next).top-r.bottom : null;

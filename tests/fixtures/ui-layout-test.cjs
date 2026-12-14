@@ -38,6 +38,21 @@ const {inspect,coverage,layoutSuite} = require('./ui-layout.cjs');
     assert.deepEqual((await page.evaluate(inspect,fieldSpacing)).failures,[]);
     await page.locator('input').evaluate(node=>node.style.transform='translateX(3px)');
     assert.ok((await page.evaluate(inspect,fieldSpacing)).failures.some(f=>f.expected==='aligned label with gap 6'));
+    // The existing validation standard requires one associated field message,
+    // beside the control, without repeating the same text in a summary or toast.
+    await page.setContent('<style>body{margin:0}label{display:flex;flex-direction:column;width:200px}</style><form><label>Name<input aria-invalid="true" aria-describedby="name-error"><small id="name-error" role="alert">Enter a name.</small></label><p id="summary" role="alert" hidden>Enter a name.</p></form>');
+    const validation={id:'field-error',role:'editor',root:'form',required:'input',width:390,theme:'light',
+      rules:{input:{fieldError:{selector:'#name-error',group:'label'}}}};
+    const readValidation=async()=> (await page.evaluate(inspect,validation)).failures;
+    assert.deepEqual(await readValidation(),[]);
+    await page.locator('#summary').evaluate(node=>node.hidden=false);
+    assert.ok((await readValidation()).some(f=>f.expected==='no duplicated visible field error'));
+    await page.locator('#summary').evaluate(node=>node.hidden=true);
+    await page.locator('input').evaluate(node=>node.removeAttribute('aria-describedby'));
+    assert.ok((await readValidation()).some(f=>f.expected==='one associated actionable field error'));
+    await page.locator('input').evaluate(node=>node.setAttribute('aria-describedby','name-error'));
+    await page.locator('#name-error').evaluate(node=>node.closest('label').after(node));
+    assert.ok((await readValidation()).some(f=>f.expected==='field error beside its control group'));
     // Model the actual searchable select structure and visually hidden native
     // source used by enhanceLongSelects. The visible control must still measure
     // 42px, and neither a missing nor a duplicate representation is acceptable.
