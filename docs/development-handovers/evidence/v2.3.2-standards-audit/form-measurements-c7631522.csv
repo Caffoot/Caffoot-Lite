@@ -1,0 +1,367 @@
+Runtime SHA,State,Viewport width (CSS px),Theme,Observed root width (CSS px; inner for in-page forms),Page horizontal overflow (CSS px),Visible native controls (sampled),Visible buttons (sampled),Root padding,Root border width,Sample headings,Main or specialist buttons and height (CSS px)
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,About,320,dark,223,0,0,1,16px 0px 0px,0px,Caffoot Lite; Official Resources,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,About,320,light,223,0,0,1,16px 0px 0px,0px,Caffoot Lite; Official Resources,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,About,390,dark,293,0,0,1,16px 0px 0px,0px,Caffoot Lite; Official Resources,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,About,390,light,293,0,0,1,16px 0px 0px,0px,Caffoot Lite; Official Resources,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,About,1440,dark,1138.62,0,0,1,16px 0px 0px,0px,Caffoot Lite; Official Resources,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,About,1440,light,1138.62,0,0,1,16px 0px 0px,0px,Caffoot Lite; Official Resources,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Account Password Change,320,dark,189,0,3,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Account Password Change,320,light,189,0,3,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Account Password Change,390,dark,259,0,3,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Account Password Change,390,light,259,0,3,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Account Password Change,1440,dark,659.09,0,3,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Account Password Change,1440,light,659.09,0,3,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Department,320,dark,262,0,1,2,0px,0px,,Cancel 44; Save Department 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Department,320,light,262,0,1,2,0px,0px,,Cancel 44; Save Department 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Department,390,dark,332,0,1,2,0px,0px,,Cancel 44; Save Department 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Department,390,light,332,0,1,2,0px,0px,,Cancel 44; Save Department 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Department,1440,dark,528,0,1,2,0px,0px,,Cancel 40; Save Department 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Department,1440,light,528,0,1,2,0px,0px,,Cancel 40; Save Department 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Network Group,320,dark,284,0,2,3,0px,1px,Create Network Group,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Network Group,320,light,284,0,2,3,0px,1px,Create Network Group,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Network Group,390,dark,354,0,2,3,0px,1px,Create Network Group,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Network Group,390,light,354,0,2,3,0px,1px,Create Network Group,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Network Group,1440,dark,575,0,2,3,0px,1px,Create Network Group,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Network Group,1440,light,575,0,2,3,0px,1px,Create Network Group,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff,320,dark,223,0,8,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff,320,light,223,0,8,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff,390,dark,293,0,8,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff,390,light,293,0,8,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff,1440,dark,1138.62,0,8,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff,1440,light,1138.62,0,8,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff With Login,320,dark,223,0,11,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff With Login,320,light,223,0,11,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff With Login,390,dark,293,0,11,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff With Login,390,light,293,0,11,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff With Login,1440,dark,1138.62,0,11,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Staff With Login,1440,light,1138.62,0,11,2,0px,0px,Personal Details; Caffoot Login; Equipment And Ticket Access,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Subnet,320,dark,284,0,9,5,0px,1px,Add Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Subnet,320,light,284,0,9,5,0px,1px,Add Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Subnet,390,dark,354,0,9,5,0px,1px,Add Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Subnet,390,light,354,0,9,5,0px,1px,Add Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Subnet,1440,dark,575,0,9,5,0px,1px,Add Subnet,Cancel 40; Save Subnet 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Subnet,1440,light,575,0,9,5,0px,1px,Add Subnet,Cancel 40; Save Subnet 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk Address,320,dark,284,0,5,3,0px,1px,Bulk Edit IP Range,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk Address,320,light,284,0,5,3,0px,1px,Bulk Edit IP Range,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk Address,390,dark,354,0,5,3,0px,1px,Bulk Edit IP Range,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk Address,390,light,354,0,5,3,0px,1px,Bulk Edit IP Range,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk Address,1440,dark,575,0,5,3,0px,1px,Bulk Edit IP Range,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk Address,1440,light,575,0,5,3,0px,1px,Bulk Edit IP Range,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Confirmed VM General,320,dark,320,0,8,10,0px,1px,Edit Device; ▣ Device Identity; ▣ Virtual Machine Configuration,Back To Details 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Confirmed VM General,320,light,320,0,8,10,0px,1px,Edit Device; ▣ Device Identity; ▣ Virtual Machine Configuration,Back To Details 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Confirmed VM General,390,dark,390,0,8,10,0px,1px,Edit Device; ▣ Device Identity; ▣ Virtual Machine Configuration,Back To Details 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Confirmed VM General,390,light,390,0,8,10,0px,1px,Edit Device; ▣ Device Identity; ▣ Virtual Machine Configuration,Back To Details 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Confirmed VM General,1440,dark,1320,0,8,10,0px,1px,Edit Device; ▣ Device Identity; ▣ Virtual Machine Configuration,Back To Details 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Confirmed VM General,1440,light,1320,0,8,10,0px,1px,Edit Device; ▣ Device Identity; ▣ Virtual Machine Configuration,Back To Details 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Data Settings,320,dark,255,0,0,10,0px,0px,Settings & Data; Back Up Your Docker Data; Import Standalone Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Data Settings,320,light,255,0,0,10,0px,0px,Settings & Data; Back Up Your Docker Data; Import Standalone Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Data Settings,390,dark,325,0,0,10,0px,0px,Settings & Data; Back Up Your Docker Data; Import Standalone Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Data Settings,390,light,325,0,0,10,0px,0px,Settings & Data; Back Up Your Docker Data; Import Standalone Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Data Settings,1440,dark,1225,0,0,10,0px,0px,Settings & Data; Back Up Your Docker Data; Import Standalone Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Data Settings,1440,light,1225,0,0,10,0px,0px,Settings & Data; Back Up Your Docker Data; Import Standalone Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Basic Networking,320,dark,320,0,8,10,0px,1px,Add New Device; ▣ Network Identity; ▣ Subnet Guidance,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Basic Networking,320,light,320,0,8,10,0px,1px,Add New Device; ▣ Network Identity; ▣ Subnet Guidance,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Basic Networking,390,dark,390,0,8,10,0px,1px,Add New Device; ▣ Network Identity; ▣ Subnet Guidance,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Basic Networking,390,light,390,0,8,10,0px,1px,Add New Device; ▣ Network Identity; ▣ Subnet Guidance,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Basic Networking,1440,dark,1320,0,8,10,0px,1px,Add New Device; ▣ Network Identity; ▣ Subnet Guidance,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Basic Networking,1440,light,1320,0,8,10,0px,1px,Add New Device; ▣ Network Identity; ▣ Subnet Guidance,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Details Overview,320,dark,288,0,0,0,0px,0px,Device Overview; At a Glance; Notes,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Details Overview,320,light,288,0,0,0,0px,0px,Device Overview; At a Glance; Notes,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Details Overview,390,dark,358,0,0,0,0px,0px,Device Overview; At a Glance; Notes,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Details Overview,390,light,358,0,0,0,0px,0px,Device Overview; At a Glance; Notes,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Details Overview,1440,dark,978,0,0,0,0px,0px,Device Overview; At a Glance; Notes,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Details Overview,1440,light,978,0,0,0,0px,0px,Device Overview; At a Glance; Notes,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device General,320,dark,320,0,4,11,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device General,320,light,320,0,4,11,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device General,390,dark,390,0,4,11,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device General,390,light,390,0,4,11,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device General,1440,dark,1320,0,4,11,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device General,1440,light,1320,0,4,11,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Invalid Required Name,320,dark,320,0,5,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Invalid Required Name,320,light,320,0,5,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Invalid Required Name,390,dark,390,0,5,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Invalid Required Name,390,light,390,0,5,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Invalid Required Name,1440,dark,1320,0,5,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Invalid Required Name,1440,light,1320,0,5,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Notes,320,dark,320,0,1,16,0px,1px,Add New Device; ▣ Notes / Details,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Notes,320,light,320,0,1,16,0px,1px,Add New Device; ▣ Notes / Details,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Notes,390,dark,390,0,1,16,0px,1px,Add New Device; ▣ Notes / Details,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Notes,390,light,390,0,1,16,0px,1px,Add New Device; ▣ Notes / Details,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Notes,1440,dark,1320,0,1,16,0px,1px,Add New Device; ▣ Notes / Details,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device Notes,1440,light,1320,0,1,16,0px,1px,Add New Device; ▣ Notes / Details,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device On A Shelf,320,dark,320,0,6,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device On A Shelf,320,light,320,0,6,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device On A Shelf,390,dark,390,0,6,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device On A Shelf,390,light,390,0,6,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device On A Shelf,1440,dark,1320,0,6,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Device On A Shelf,1440,light,1320,0,6,13,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication confirmation,320,dark,320,0,21,5,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication confirmation,320,light,320,0,21,5,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication confirmation,390,dark,390,0,21,5,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication confirmation,390,light,390,0,21,5,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication confirmation,1440,dark,1320,0,21,5,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication confirmation,1440,light,1320,0,21,5,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication count,320,dark,320,0,1,3,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication count,320,light,320,0,1,3,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication count,390,dark,390,0,1,3,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication count,390,light,390,0,1,3,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication count,1440,dark,1320,0,1,3,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication count,1440,light,1320,0,1,3,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication invalid row,320,dark,320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication invalid row,320,light,320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication invalid row,390,dark,390,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication invalid row,390,light,390,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication invalid row,1440,dark,1320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication invalid row,1440,light,1320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication review rows,320,dark,320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication review rows,320,light,320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication review rows,390,dark,390,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication review rows,390,light,390,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 44; Review Devices 52
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication review rows,1440,dark,1320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Duplication review rows,1440,light,1320,0,16,4,0px,1px,Duplicate Multiple Devices; Shared Specifications,Cancel 38; Review Devices 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Edit Subnet,320,dark,284,0,10,6,0px,1px,Edit Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Edit Subnet,320,light,284,0,10,6,0px,1px,Edit Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Edit Subnet,390,dark,354,0,10,6,0px,1px,Edit Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Edit Subnet,390,light,354,0,10,6,0px,1px,Edit Subnet,Cancel 44; Save Subnet 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Edit Subnet,1440,dark,575,0,10,6,0px,1px,Edit Subnet,Cancel 40; Save Subnet 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Edit Subnet,1440,light,575,0,10,6,0px,1px,Edit Subnet,Cancel 40; Save Subnet 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email Draft,320,dark,223,0,3,31,22px 0px 0px,0px,Email Templates; Notification Templates; Ticket Closed,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email Draft,320,light,223,0,3,31,22px 0px 0px,0px,Email Templates; Notification Templates; Ticket Closed,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email Draft,390,dark,293,0,3,31,22px 0px 0px,0px,Email Templates; Notification Templates; Ticket Closed,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email Draft,390,light,293,0,3,31,22px 0px 0px,0px,Email Templates; Notification Templates; Ticket Closed,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email Draft,1440,dark,1138.62,0,3,31,22px 0px 0px,0px,Email Templates; Notification Templates; Ticket Closed,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email Draft,1440,light,1138.62,0,3,31,22px 0px 0px,0px,Email Templates; Notification Templates; Ticket Closed,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Employee General IT Request,320,dark,306,0,5,3,0px,1px,Create Ticket; New Support Request,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Employee General IT Request,320,light,306,0,5,3,0px,1px,Create Ticket; New Support Request,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Employee General IT Request,390,dark,376,0,5,3,0px,1px,Create Ticket; New Support Request,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Employee General IT Request,390,light,376,0,5,3,0px,1px,Create Ticket; New Support Request,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Employee General IT Request,1440,dark,1030,0,5,3,0px,1px,Create Ticket; New Support Request,Cancel 38; Create Ticket 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Employee General IT Request,1440,light,1030,0,5,3,0px,1px,Create Ticket; New Support Request,Cancel 38; Create Ticket 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Equipment IT Ticket Create,320,dark,320,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Equipment IT Ticket Create,320,light,320,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Equipment IT Ticket Create,390,dark,390,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Equipment IT Ticket Create,390,light,390,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Equipment IT Ticket Create,1440,dark,1030,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 38; Create Ticket 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Equipment IT Ticket Create,1440,light,1030,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 38; Create Ticket 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,General IT Ticket Create,320,dark,320,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,General IT Ticket Create,320,light,320,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,General IT Ticket Create,390,dark,390,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,General IT Ticket Create,390,light,390,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 44; Create Ticket 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,General IT Ticket Create,1440,dark,1030,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 38; Create Ticket 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,General IT Ticket Create,1440,light,1030,0,6,3,0px,1px,Create Ticket; New Support Ticket,Cancel 38; Create Ticket 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Help & Guides opened,320,dark,223,0,0,11,16px 0px 0px,0px,Quick Help; Full User Documentation,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Help & Guides opened,320,light,223,0,0,11,16px 0px 0px,0px,Quick Help; Full User Documentation,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Help & Guides opened,390,dark,293,0,0,11,16px 0px 0px,0px,Quick Help; Full User Documentation,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Help & Guides opened,390,light,293,0,0,11,16px 0px 0px,0px,Quick Help; Full User Documentation,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Help & Guides opened,1440,dark,1138.62,0,0,11,16px 0px 0px,0px,Quick Help; Full User Documentation,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Help & Guides opened,1440,light,1138.62,0,0,11,16px 0px 0px,0px,Quick Help; Full User Documentation,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM plain address editor,320,dark,284,0,3,3,0px,1px,Configure IP: 10.0.10.100,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM plain address editor,320,light,284,0,3,3,0px,1px,Configure IP: 10.0.10.100,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM plain address editor,390,dark,354,0,3,3,0px,1px,Configure IP: 10.0.10.100,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM plain address editor,390,light,354,0,3,3,0px,1px,Configure IP: 10.0.10.100,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM plain address editor,1440,dark,575,0,3,3,0px,1px,Configure IP: 10.0.10.100,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM plain address editor,1440,light,575,0,3,3,0px,1px,Configure IP: 10.0.10.100,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Inventory View Toolbar,320,dark,223,0,6,4,17px,1px,Search & Filter Devices,Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Inventory View Toolbar,320,light,223,0,6,4,17px,1px,Search & Filter Devices,Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Inventory View Toolbar,390,dark,293,0,6,4,17px,1px,Search & Filter Devices,Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Inventory View Toolbar,390,light,293,0,6,4,17px,1px,Search & Filter Devices,Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Inventory View Toolbar,1440,dark,1138.62,0,6,4,21px 22px,1px,Search & Filter Devices,Save View 40.0
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Inventory View Toolbar,1440,light,1138.62,0,6,4,21px 22px,1px,Search & Filter Devices,Save View 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Hardware,320,dark,320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Hardware,320,light,320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Hardware,390,dark,390,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Hardware,390,light,390,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Hardware,1440,dark,1320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Hardware,1440,light,1320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Software,320,dark,320,0,2,11,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Software,320,light,320,0,2,11,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Software,390,dark,390,0,2,11,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Software,390,light,390,0,2,11,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Software,1440,dark,1320,0,2,11,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Laptop Software,1440,light,1320,0,2,11,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account controls,320,dark,300,0,0,11,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account controls,320,light,300,0,0,11,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account controls,390,dark,370,0,0,11,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account controls,390,light,370,0,0,11,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account controls,1440,dark,980,0,0,11,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account controls,1440,light,980,0,0,11,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account permissions,320,dark,300,0,8,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account permissions,320,light,300,0,8,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account permissions,390,dark,370,0,8,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account permissions,390,light,370,0,8,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account permissions,1440,dark,980,0,8,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account permissions,1440,light,980,0,8,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account personal,320,dark,300,0,5,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account personal,320,light,300,0,5,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account personal,390,dark,370,0,5,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account personal,390,light,370,0,5,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account personal,1440,dark,980,0,5,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account personal,1440,light,980,0,5,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account roles,320,dark,300,0,2,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account roles,320,light,300,0,2,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account roles,390,dark,370,0,2,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account roles,390,light,370,0,2,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account roles,1440,dark,980,0,2,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Account roles,1440,light,980,0,2,6,0px,0px,Manage fictional.reader,Close Window 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Device Types,320,dark,284,0,2,27,0px,0px,Manage Device Types,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Device Types,320,light,284,0,2,27,0px,0px,Manage Device Types,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Device Types,390,dark,354,0,2,27,0px,0px,Manage Device Types,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Device Types,390,light,354,0,2,27,0px,0px,Manage Device Types,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Device Types,1440,dark,525,0,2,27,0px,0px,Manage Device Types,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Device Types,1440,light,525,0,2,27,0px,0px,Manage Device Types,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Locations,320,dark,284,0,2,11,0px,0px,Manage Locations,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Locations,320,light,284,0,2,11,0px,0px,Manage Locations,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Locations,390,dark,354,0,2,11,0px,0px,Manage Locations,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Locations,390,light,354,0,2,11,0px,0px,Manage Locations,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Locations,1440,dark,525,0,2,11,0px,0px,Manage Locations,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Manage Locations,1440,light,525,0,2,11,0px,0px,Manage Locations,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Multiple Subnet Generator,320,dark,284,0,8,3,0px,1px,Add Multiple Subnets; Create Your Subnets,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Multiple Subnet Generator,320,light,284,0,8,3,0px,1px,Add Multiple Subnets; Create Your Subnets,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Multiple Subnet Generator,390,dark,354,0,8,3,0px,1px,Add Multiple Subnets; Create Your Subnets,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Multiple Subnet Generator,390,light,354,0,8,3,0px,1px,Add Multiple Subnets; Create Your Subnets,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Multiple Subnet Generator,1440,dark,575,0,8,3,0px,1px,Add Multiple Subnets; Create Your Subnets,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Multiple Subnet Generator,1440,light,575,0,8,3,0px,1px,Add Multiple Subnets; Create Your Subnets,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Address Pair,320,dark,320,0,32,20,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Address Pair,320,light,320,0,32,20,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Address Pair,390,dark,390,0,32,20,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Address Pair,390,light,390,0,32,20,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Address Pair,1440,dark,1320,0,32,20,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 38; Remove Interface 40; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Address Pair,1440,light,1320,0,32,20,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 38; Remove Interface 40; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Empty Pair,320,dark,320,0,26,19,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Empty Pair,320,light,320,0,26,19,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Empty Pair,390,dark,390,0,26,19,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Empty Pair,390,light,390,0,26,19,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 44; Remove Interface 40; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Empty Pair,1440,dark,1320,0,26,19,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 38; Remove Interface 40; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Network Interface Empty Pair,1440,light,1320,0,26,19,0px,1px,Edit Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Add IP Address 40; Add Interface 40; Add Port Group 40; Back To Details 38; Remove Interface 40; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Optional Features card,320,dark,223,0,6,1,0px,0px,Infrastructure; Additional Features,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Optional Features card,320,light,223,0,6,1,0px,0px,Infrastructure; Additional Features,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Optional Features card,390,dark,293,0,6,1,0px,0px,Infrastructure; Additional Features,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Optional Features card,390,light,293,0,6,1,0px,0px,Infrastructure; Additional Features,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Optional Features card,1440,dark,1138.62,0,6,1,0px,0px,Infrastructure; Additional Features,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Optional Features card,1440,light,1138.62,0,6,1,0px,0px,Infrastructure; Additional Features,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Personal Details Verified,320,dark,191,0,6,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Personal Details Verified,320,light,191,0,6,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Personal Details Verified,390,dark,261,0,6,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Personal Details Verified,390,light,261,0,6,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Personal Details Verified,1440,dark,663.09,0,6,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Personal Details Verified,1440,light,663.09,0,6,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Physical Server Software,320,dark,320,0,14,13,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Physical Server Software,320,light,320,0,14,13,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Physical Server Software,390,dark,390,0,14,13,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Physical Server Software,390,light,390,0,14,13,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Physical Server Software,1440,dark,1320,0,14,13,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Physical Server Software,1440,light,1320,0,14,13,0px,1px,Add New Device; ▣ Operating System / Platform; ▣ Installed Software,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Invalid Required Name,320,dark,268,0,6,2,0px,0px,,Cancel 44; Save Rack 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Invalid Required Name,320,light,268,0,6,2,0px,0px,,Cancel 44; Save Rack 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Invalid Required Name,390,dark,338,0,6,2,0px,0px,,Cancel 44; Save Rack 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Invalid Required Name,390,light,338,0,6,2,0px,0px,,Cancel 44; Save Rack 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Invalid Required Name,1440,dark,532,0,6,2,0px,0px,,Cancel 40; Save Rack 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Invalid Required Name,1440,light,532,0,6,2,0px,0px,,Cancel 40; Save Rack 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Inventory,320,dark,255,0,1,7,24px 14px 38px,0px,Network Racks; Rack Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Inventory,320,light,255,0,1,7,24px 14px 38px,0px,Network Racks; Rack Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Inventory,390,dark,325,0,1,7,24px 14px 38px,0px,Network Racks; Rack Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Inventory,390,light,325,0,1,7,24px 14px 38px,0px,Network Racks; Rack Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Inventory,1440,dark,1225,0,1,7,30px 43.2px 48px,0px,Network Racks; Rack Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack Inventory,1440,light,1225,0,1,7,30px 43.2px 48px,0px,Network Racks; Rack Inventory,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack-mounted Switch General,320,dark,320,0,8,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack-mounted Switch General,320,light,320,0,8,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack-mounted Switch General,390,dark,390,0,8,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack-mounted Switch General,390,light,390,0,8,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack-mounted Switch General,1440,dark,1320,0,8,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Rack-mounted Switch General,1440,light,1320,0,8,12,0px,1px,Add New Device; ▣ Device Identity; ▣ Mounting & Rack Configuration,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Recovery Request,320,dark,278,0,1,1,0px,0px,,Request Recovery Code 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Recovery Request,320,light,278,0,1,1,0px,0px,,Request Recovery Code 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Recovery Request,390,dark,348,0,1,1,0px,0px,,Request Recovery Code 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Recovery Request,390,light,348,0,1,1,0px,0px,,Request Recovery Code 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Recovery Request,1440,dark,424,0,1,1,0px,0px,,Request Recovery Code 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Recovery Request,1440,light,424,0,1,1,0px,0px,,Request Recovery Code 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP Invalid,320,dark,187,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP Invalid,320,light,187,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP Invalid,390,dark,257,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP Invalid,390,light,257,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP Invalid,1440,dark,657.84,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP Invalid,1440,light,657.84,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP fields,320,dark,187,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP fields,320,light,187,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP fields,390,dark,257,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP fields,390,light,257,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP fields,1440,dark,657.84,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP fields,1440,light,657.84,0,8,2,0px,0px,,Save Email Settings 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP test,320,dark,187,0,1,1,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP test,320,light,187,0,1,1,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP test,390,dark,257,0,1,1,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP test,390,light,257,0,1,1,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP test,1440,dark,371.77,0,1,1,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,SMTP test,1440,light,371.77,0,1,1,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View,320,dark,284,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View,320,light,284,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View,390,dark,354,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View,390,light,354,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View,1440,dark,525,0,1,3,0px,0px,Save View,Cancel 40; Save View 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View,1440,light,525,0,1,3,0px,0px,Save View,Cancel 40; Save View 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View Invalid,320,dark,284,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View Invalid,320,light,284,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View Invalid,390,dark,354,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View Invalid,390,light,354,0,1,3,0px,0px,Save View,Cancel 44; Save View 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View Invalid,1440,dark,525,0,1,3,0px,0px,Save View,Cancel 40; Save View 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Save Inventory View Invalid,1440,light,525,0,1,3,0px,0px,Save View,Cancel 40; Save View 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Service Desk Hours,320,dark,223,0,21,2,17px,1px,Weekly Support Schedule,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Service Desk Hours,320,light,223,0,21,2,17px,1px,Weekly Support Schedule,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Service Desk Hours,390,dark,293,0,21,2,17px,1px,Weekly Support Schedule,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Service Desk Hours,390,light,293,0,21,2,17px,1px,Weekly Support Schedule,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Service Desk Hours,1440,dark,728.72,0,21,2,22px,1px,Weekly Support Schedule,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Service Desk Hours,1440,light,728.72,0,21,2,22px,1px,Weekly Support Schedule,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Sign-in,320,dark,278,0,2,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Sign-in,320,light,278,0,2,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Sign-in,390,dark,348,0,2,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Sign-in,390,light,348,0,2,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Sign-in,1440,dark,424,0,2,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Sign-in,1440,light,424,0,2,2,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Single IP Address,320,dark,284,0,3,4,0px,1px,Configure IP: 10.0.10.20,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Single IP Address,320,light,284,0,3,4,0px,1px,Configure IP: 10.0.10.20,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Single IP Address,390,dark,354,0,3,4,0px,1px,Configure IP: 10.0.10.20,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Single IP Address,390,light,354,0,3,4,0px,1px,Configure IP: 10.0.10.20,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Single IP Address,1440,dark,575,0,3,4,0px,1px,Configure IP: 10.0.10.20,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Single IP Address,1440,light,575,0,3,4,0px,1px,Configure IP: 10.0.10.20,Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt existing,320,dark,223,0,8,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt existing,320,light,223,0,8,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt existing,390,dark,293,0,8,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt existing,390,light,293,0,8,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt existing,1440,dark,1138.62,0,8,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt existing,1440,light,1138.62,0,8,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt individual,320,dark,223,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt individual,320,light,223,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt individual,390,dark,293,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt individual,390,light,293,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt individual,1440,dark,1138.62,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt individual,1440,light,1138.62,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt new,320,dark,223,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt new,320,light,223,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt new,390,dark,293,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt new,390,light,293,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt new,1440,dark,1138.62,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Stock receipt new,1440,light,1138.62,0,17,6,0px,0px,Record Equipment Received; Receipt Details; Receipt & Condition Checks,Cancel 42
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Add,320,dark,242,0,15,3,0px,0px,,Add Supplier 44; Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Add,320,light,242,0,15,3,0px,0px,,Add Supplier 44; Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Add,390,dark,312,0,15,3,0px,0px,,Add Supplier 44; Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Add,390,light,312,0,15,3,0px,0px,,Add Supplier 44; Cancel 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Add,1440,dark,978,0,15,3,0px,0px,,Add Supplier 40; Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Add,1440,light,978,0,15,3,0px,0px,,Add Supplier 40; Cancel 40
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,System Maintenance,320,dark,255,0,0,9,0px,0px,Settings & Data; Inventory Safety Check; Maintenance Safeguards,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,System Maintenance,320,light,255,0,0,9,0px,0px,Settings & Data; Inventory Safety Check; Maintenance Safeguards,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,System Maintenance,390,dark,325,0,0,9,0px,0px,Settings & Data; Inventory Safety Check; Maintenance Safeguards,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,System Maintenance,390,light,325,0,0,9,0px,0px,Settings & Data; Inventory Safety Check; Maintenance Safeguards,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,System Maintenance,1440,dark,1225,0,0,9,0px,0px,Settings & Data; Inventory Safety Check; Maintenance Safeguards,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,System Maintenance,1440,light,1225,0,0,9,0px,0px,Settings & Data; Inventory Safety Check; Maintenance Safeguards,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Tablet Hardware,320,dark,320,0,8,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Tablet Hardware,320,light,320,0,8,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Tablet Hardware,390,dark,390,0,8,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Tablet Hardware,390,light,390,0,8,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle,Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Tablet Hardware,1440,dark,1320,0,8,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Tablet Hardware,1440,light,1320,0,8,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle,Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Workstation Hardware,320,dark,320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Workstation Hardware,320,light,320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Workstation Hardware,390,dark,390,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Workstation Hardware,390,light,390,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 44; Save Device 44
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Workstation Hardware,1440,dark,1320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 38; Save Device 38
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Workstation Hardware,1440,light,1320,0,11,12,0px,1px,Add New Device; ▣ Hardware & Lifecycle; Storage (Optional),Cancel 38; Save Device 38
