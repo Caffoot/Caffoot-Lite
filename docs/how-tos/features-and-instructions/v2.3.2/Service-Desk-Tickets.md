@@ -54,11 +54,11 @@ Keep the reference shown after you submit. A new personal or Department request 
 
 *Choose a recorded application, or choose Other / Not Listed and describe the application in the request.*
 
-![Create Ticket form with AST-LAP-014, category, subject and fictional description.](../v2.2/screenshots/batch-7e/personal-ticket-draft.png)
+![Create Ticket opened from My Equipment with Equipment-Linked Ticket and the fictional Reception PC already selected.](screenshots/employee-equipment-ticket-from-my-equipment-desktop-light.png)
 
-*Report A Problem preselects Alex’s laptop. The support request remains unsaved until Create Ticket; Cancel abandons this draft.*
+*Report A Problem preselects the equipment. Nothing is saved until you select Create Ticket.*
 
-![My Tickets showing Alex’s saved AST-LAP-014 request and ticket reference.](../v2.2/screenshots/batch-7e/personal-ticket-saved.png)
+![My Tickets showing reference SD-0001 linked to the fictional Reception PC, marked Open, Medium and Unassigned.](screenshots/employee-saved-equipment-ticket-desktop-light.png)
 
 *The saved request has one ticket reference and starts Open, Medium and Unassigned. My Tickets follows Alex’s eligible current equipment access.*
 
