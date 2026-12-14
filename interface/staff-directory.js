@@ -582,9 +582,10 @@ function renderDepartments() {
     if(!parent)return;
     // Keep keyboard focus and caret in place while filtering.
     const rendered=renderStaffDirectory();
-    const temporary=document.createElement('div');temporary.innerHTML=rendered;
-    parent.querySelector('#staff-directory-rows').innerHTML=temporary.querySelector('#staff-directory-rows').innerHTML;
-    parent.querySelector('.list-footer').textContent=temporary.querySelector('.list-footer').textContent;
+    const renderedDirectory=document.createElement('div');
+    renderedDirectory.innerHTML=rendered;
+    parent.querySelector('#staff-directory-rows').innerHTML=renderedDirectory.querySelector('#staff-directory-rows').innerHTML;
+    parent.querySelector('.list-footer').textContent=renderedDirectory.querySelector('.list-footer').textContent;
     if(selection!==null)input.setSelectionRange(selection,selection);
   });
   document.addEventListener('change',event=>{
