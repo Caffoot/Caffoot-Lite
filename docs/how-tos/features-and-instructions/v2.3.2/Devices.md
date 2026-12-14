@@ -222,13 +222,13 @@ For the basic-IP example, record a fictional offline printer without an address,
 
 ### Record Multiple Interfaces And Addresses
 
-Keep using **Networking → Network Identity** for a device with one ordinary address. Open **General → Network Interfaces** only when you need to document multiple ports or addresses. For an existing single-address device, select **Move Networking To Interfaces** to start with the recorded address or DHCP assignment, rather than entering it again.
+Keep using **Networking → Network Identity** for a device with one ordinary address. Open **General → Network Interfaces** only when you need to document individual interfaces or multiple addresses. For an existing single-address device, select **Move Networking To Interfaces** to start with the recorded address or DHCP assignment, rather than entering it again.
 
 1. Name the first interface, for example **Management LAN**. Select **Add Interface** to enter others. A MAC address is optional.
 2. Use **Add IP Address** for each known address or **DHCP Assigned** if the interface takes its address dynamically. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet. **WAN Upstream** records the address seen upstream, not an IPAM assignment.
 3. If you record individual addresses, choose one as **Primary IP**. DHCP-only equipment remains identified as **DHCP Assigned** without inventing a static Primary IP. Save, then review the records in **Device Details → Network**.
 
-For physical equipment, open **General → Network Interfaces**. If the device has a single saved address, select **Move Networking To Interfaces** first. If no interface is recorded and there is no simple address to move, use **Add Network Interface**. Select **Add Port Group** to record port type, maximum speed and count. Review the interface draft before saving. Port Groups are optional; you do not need to create a row for every switch port.
+To document groups of physical ports, use [Record Port Groups](#record-port-groups). Network Interfaces are not required for Port Groups.
 
 For a **Router** or **Firewall**, **Add WAN Connection** lets you select an interface and document its provider, connection method, role, assignment and whether upstream addressing is public or private. These fields do not configure a router, switch, firewall or DHCP service.
 
@@ -458,6 +458,18 @@ The catalogue describes choices offered during Device recording. It does not ins
 Check the saved Device after a permitted catalogue change. Cancel a change you do not intend; if rejected, investigate the affected records rather than forcing a deletion. The following procedures explain the catalogue and storage controls in more detail.
 
 <a id="record-switch-ports-and-poe"></a>
+
+## Record Port Groups
+
+Use Port Groups for physical equipment with ports of different types or speeds. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
+
+1. Open the Device editor and select **Hardware → Port Groups → Add Port Group**.
+2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
+3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
+
+This does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
+
+![Hardware tab showing separate groups of eight 1 Gbit/s RJ45 ports and two 10 Gbit/s SFP+ ports.](screenshots/batch-1/device-hardware-port-groups-desktop-light.png)
 
 ## Record Physical Network Ports And PoE
 

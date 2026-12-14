@@ -149,12 +149,14 @@ def shared_specifications(source, state):
 
 
 def empty_network(active):
-    if 'networkInterfaces' not in active:
+    if 'networkInterfaces' not in active and not active.get('portGroups'):
         return None
     groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
     result = {'networkInterfaces':[], 'portGroups':[], 'wanConnections':[]}
     for row in active.get('portGroups', []):
         result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count') if key in row}))
+    if 'networkInterfaces' not in active:
+        return {'portGroups':result['portGroups']}
     for row in active['networkInterfaces']:
         result['networkInterfaces'].append(dict(id='new-'+str(uuid.uuid4()), addresses=[],
             **{key:row[key] for key in ('name','portType','maxSpeed') if key in row},
@@ -288,9 +290,9 @@ def duplicate_devices(connection, actor, token, payload):
             networking = copy.deepcopy(row.get('networking'))
             if networking is not None and (not isinstance(networking,dict) or set(networking) != {'details','reviews'}):
                 raise DuplicationRowError(index,'networking','Review the network address inputs.')
-            if networking is None and 'networkInterfaces' in active:
+            if networking is None and ('networkInterfaces' in active or active.get('portGroups')):
                 networking = {'details':empty_network(active), 'reviews':{}}
-            if 'networkInterfaces' in active and network_specifications(networking['details']) != network_specifications(empty_network(active)):
+            if ('networkInterfaces' in active or active.get('portGroups')) and network_specifications(networking['details']) != network_specifications(empty_network(active)):
                 raise DuplicationRowError(index,'networking','Shared interface specifications must match the source. Edit the source separately.')
             drives = [dict(id='new-'+str(uuid.uuid4()), **{key:entry[key] for key in ('name','purpose','capacity','unit') if key in entry})
                       for entry in active.get('typeDetails',{}).get('virtualDrives',[])] if _is_vm(source) else None

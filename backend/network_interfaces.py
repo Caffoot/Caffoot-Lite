@@ -241,7 +241,7 @@ def validate_interface_input(record, previous, submitted):
     if sum(row.get('role') == 'primary' for row in wans) > 1:
         raise ValueError('Record only one primary WAN connection')
     result = {}
-    if 'networkInterfaces' in submitted or groups or wans:
+    if 'networkInterfaces' in submitted or wans:
         result['networkInterfaces'] = interfaces
     if address_refs:
         result['primaryAddressId'] = address_refs[primary]

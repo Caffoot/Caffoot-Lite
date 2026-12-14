@@ -750,8 +750,8 @@ fieldset.form-section-card > label {display:inline-block}
 
 /* Keep related network actions together while allowing narrow rows to wrap. */
 #device-interface-editor .device-network-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
-#device-interface-editor .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
-html.dark #device-interface-editor .device-review-field > span {color:var(--muted)}
+:is(#device-interface-editor,#device-port-groups) .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
+html.dark :is(#device-interface-editor,#device-port-groups) .device-review-field > span {color:var(--muted)}
 
 /* Keep record labels consistent without changing optional markers or help. */
 form.aligned-record-form .record-form-field > label {

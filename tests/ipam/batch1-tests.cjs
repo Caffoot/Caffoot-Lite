@@ -39,7 +39,7 @@ function layouts() {
     '[data-service-row] > .ipam-service-actions > button':{count:1,size:{height:40},reachable:true}
   },true);
   return layoutSuite({
-    mac:network('mac'),ports:network('count'),wan:device(invalid('interfaceId'),{'[data-network-interface]':one},false),
+    mac:network('mac'),ports:device(invalid('count'),{'#device-port-groups [data-network-port-group]':one,'#device-form-tab-hardware[aria-selected="true"]':one}),wan:device(invalid('interfaceId'),{'[data-network-interface]':one},false),
     dhcp:device('#dev-dhcp-assigned:checked',{'#device-form-tab-networking[aria-selected="true"]':one},false),
     converted:device('[data-network-interface]',{'#device-interface-editor':one}),
     capacity:vm('capacity'),unit:vm('unit'),drives:vm(),saved:vm(),
@@ -214,8 +214,11 @@ run(async session => {
   await layout.measure(page,'mac');
   assert.equal(await second.getByLabel('Interface Name').inputValue(), 'Guest access');
   await mac.fill('');
-  await interfaces.getByRole('button',{name:'Add Port Group'}).click();
-  const count = interfaces.locator('[data-field="count"]');
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  const hardware = page.locator('#device-port-groups');
+  await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();
+  assert.equal(await interfaces.getByRole('button',{name:'Add Port Group',exact:true}).count(),0);
+  const count = hardware.locator('[data-field="count"]');
   await count.fill('-1');
   await rejectField(page, count, 'Port group count must be a positive whole number.');
   await layout.measure(page,'ports');
@@ -228,6 +231,20 @@ run(async session => {
   assert.equal(active.networkInterfaces[0].mac,'00:11:22:aa:bb:cc');
   assert.equal(active.networkInterfaces[1].dhcpAssigned,true);
   assert.equal(networked.ipAllocations['10.0.10.2'].status,'Assigned');
+  assert.equal(active.portGroups[0].count,4);
+  await page.evaluate(() => openDeviceModal('visual-device-5'));
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();
+  await hardware.locator('[data-field="count"]').fill('8');
+  await saveDevice(page,s=>s.batch1.devices['visual-device-5']?.portGroups?.[0]?.count===8,'Port Groups without an IP');
+  const withoutAddress=await state(page);
+  assert.equal(withoutAddress.devices.find(device=>device.id==='visual-device-5').primaryIp || '', '');
+  assert.equal(Object.hasOwn(withoutAddress.batch1.devices['visual-device-5'],'networkInterfaces'),false);
+  assert.deepEqual(withoutAddress.ipAllocations,networked.ipAllocations);
+  await page.evaluate(() => openDeviceDetailView('visual-device-5'));
+  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await page.getByRole('heading',{name:'Port Groups',exact:true}).waitFor();
+  await page.evaluate(() => closeModal(true));
   await checkDhcpOnlyConversion(page,layout);
 
   await page.evaluate(() => openDeviceModal('visual-device-1'));

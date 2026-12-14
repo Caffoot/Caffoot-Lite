@@ -10,6 +10,31 @@ from .network_interfaces import (NETWORK_FIELDS, ROUTING_TYPES, SUMMARY_FIELDS, 
 from .permissions import can_access, feature_enabled
 
 
+def stage_independent_port_groups(connection, actor, state, record, request, section):
+    """Stage hardware-only changes without changing the Device's IP addressing."""
+    if not isinstance(request, dict) or set(request) != {'details', 'reviews'}:
+        return None
+    details = request['details']
+    if not isinstance(details, dict) or set(details) != {'portGroups'}:
+        return None
+    if section != 'Devices' or not can_access(connection, actor, 'Devices', edit=True):
+        raise PermissionError('Devices edit permission required for Port Groups')
+    if request['reviews'] != {}:
+        raise ValueError('Port Groups do not accept address reviews')
+    devices = active_records(state, 'devices')
+    previous = devices.get(record['id'], {})
+    if 'networkInterfaces' in previous:
+        raise ValueError('Keep the recorded Network Interfaces when updating Port Groups')
+    updated = dict(previous)
+    updated.pop('portGroups', None)
+    updated.update(validate_interface_input(record, previous, details))
+    if updated:
+        devices[record['id']] = updated
+    else:
+        devices.pop(record['id'], None)
+    return previous, updated
+
+
 def prepare_interface_save(connection, actor, state, previous, record, request, section):
     """Stage trusted Device data and allocation changes in the existing transaction."""
     devices = active_records(state, 'devices')

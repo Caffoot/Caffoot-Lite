@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from .batch1_storage import active_records, preserve_device_collisions, write_batch1
-from .interface_address_saves import (change_address_ownership, prepare_interface_save,
+from .interface_address_saves import (change_address_ownership, prepare_interface_save, stage_independent_port_groups,
                                       persist_interface_allocations)
 from .virtual_drives import preserve_virtual_disk_history, stage_virtual_drives, persist_virtual_drives
 from .honeypots import require_honeypot_release, stage_device_designations
@@ -306,7 +306,9 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             record = preserve_virtual_disk_history(record, previous)
         record = prepare_device_rack_fields(connection, record, previous)
         validate_new_device_placement(record, previous)
-        advanced = prepare_interface_save(connection, account_id, candidate, previous, record, networking, section)
+        port_group_change = stage_independent_port_groups(connection, account_id, candidate, record, networking, section)
+        advanced = prepare_interface_save(connection, account_id, candidate, previous, record,
+                                          None if port_group_change is not None else networking, section)
         if advanced is None:
             record = prepare_device_address(connection, account_id, record, previous)
             record = prepare_device_dhcp(connection, account_id, record, previous, candidate)
@@ -440,6 +442,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                         "ON CONFLICT(ip) DO UPDATE SET record_json=excluded.record_json",
                         (ip, json.dumps(allocations[ip], ensure_ascii=False, allow_nan=False)),
                     )
+        if port_group_change is not None:
+            changes.extend(persist_advanced_network(connection, candidate, record, *port_group_change, {}))
         if drives is not None:
             changes.append(persist_virtual_drives(connection, record, drives))
         if designations is not None:
@@ -509,6 +513,10 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     record = preserve_device_collisions(record, {})
     record = prepare_device_rack_fields(connection, record)
     validate_new_device_placement(record)
+    candidate = reconstruct_inventory(connection)
+    port_group_change = stage_independent_port_groups(connection, account_id, candidate, record, networking, "Devices")
+    if port_group_change is not None:
+        networking = None
     if networking is None:
         record = prepare_device_address(connection, account_id, record)
     validate_device_hardware(record)
@@ -519,7 +527,6 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if (record.get("rackId") or record.get("mountType") == "Rack Mounted") and not can_access(
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
-    candidate = reconstruct_inventory(connection)
     validate_device_location(record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")
@@ -578,6 +585,8 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if advanced is not None:
         _, old_network, new_network, address_changes = advanced
         changes.extend(persist_advanced_network(connection, candidate, record, old_network, new_network, address_changes))
+    if port_group_change is not None:
+        changes.extend(persist_advanced_network(connection, candidate, record, *port_group_change, {}))
     if drives is not None:
         changes.append(persist_virtual_drives(connection, record, drives))
     append_network_events(connection, account_id, changes)

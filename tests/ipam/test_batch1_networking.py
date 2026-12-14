@@ -72,6 +72,27 @@ class Batch1NetworkingTests(unittest.TestCase):
                              networking={'details':details, 'reviews':{}})
         return reconstruct_inventory(self.db)
 
+    def test_port_groups_do_not_convert_simple_networking(self):
+        original = reconstruct_inventory(self.db)
+        request = {'details':{'portGroups':[dict(id=new_id(), portType='RJ45', count=8)]}, 'reviews':{}}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple, networking=request)
+        saved = reconstruct_inventory(self.db)
+        hardware = active_records(saved, 'devices')['router']
+        self.assertEqual(hardware['portGroups'][0]['count'], 8)
+        self.assertNotIn('networkInterfaces', hardware)
+        self.assertEqual(saved['devices'][0]['primaryIp'], self.simple['primaryIp'])
+        self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+        cleared = {'details':{'portGroups':[]}, 'reviews':{}}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple, networking=cleared)
+        saved = reconstruct_inventory(self.db)
+        self.assertNotIn('router', active_records(saved, 'devices'))
+        self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+        record = {**self.simple, 'id':'no-address', 'name':'No address', 'primaryIp':''}
+        create_device(self.db, self.actor, record, networking=request)
+        saved = reconstruct_inventory(self.db)
+        self.assertEqual(active_records(saved, 'devices')['no-address']['portGroups'][0]['count'], 8)
+        self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+
     def test_upgrade_coexistence_rollback_and_recovery(self):
         before = reconstruct_inventory(self.db)
         self.assertEqual(active_records(before, 'devices'), {})
