@@ -4,7 +4,7 @@ const {run} = require('../fixtures/browser-session.cjs');
 
 const {layoutSuite,ticketState,createState,absent}=require('../fixtures/ticket-layout.cjs');
 
-async function checkEmptyCreation({page, context, browser, address, errors}) {
+async function checkEmptyCreation({page, context, browser, address, errors, tmp, python}) {
   const fixtures={stale:ticketState('employee','button[form="service-desk-create-form"]:disabled')};
   for (const scope of ['personal','it']) {
     const role=scope==='personal'?'employee':'IT editor';
@@ -107,6 +107,7 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
       if (scope === 'it') await view.unroute(equipmentRoute);
       assert.equal(posts, 0, 'An untouched general request, loading and failed states must not submit a ticket');
     }
+    const staffId=(await staff.json()).staffMember.id;
     // A stale equipment link retains its specific error and existing form handling.
     await personal.evaluate(() => {
       const button = document.createElement('button');
@@ -122,9 +123,51 @@ async function checkEmptyCreation({page, context, browser, address, errors}) {
     await layout.measure(personal,'stale');
     layout.finish();
     await personal.getByRole('button', {name: 'Cancel', exact: true}).click();
+    // Keep the real Report A Problem control open across a committed handover.
+    const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+    const assigned=await context.request.post(address+'/api/equipment/assignments',{headers,data:{
+      recipientKind:'staff',recipientId:staffId,devices:[{id:'visual-device-4',revision:0},{id:'replacement-desktop',revision:0}]}});
+    assert.equal(assigned.status(),200,await assigned.text());
+    await personal.evaluate(()=>switchTab('equipment'));
+    const report=personal.locator('[data-ticket-report-equipment="visual-device-4"]');
+    await report.waitFor();
+    const other=await context.request.post(address+'/api/staff-members',{headers,data:{firstName:'Other',lastName:'Recipient'}});
+    assert.equal(other.status(),200,await other.text());
+    const source=JSON.parse(python("import sqlite3,json,sys; from backend.device_handovers import device_handover_context; db=sqlite3.connect(sys.argv[1]); actor=db.execute(\"SELECT id FROM accounts WHERE username='owner'\").fetchone()[0]; print(json.dumps(device_handover_context(db,actor,'visual-device-4')))",[tmp+'/inventory.sqlite3']));
+    const handover=await context.request.post(address+'/api/equipment/reassign',{headers,data:{
+      operationId:'stale-ticket-handover',deviceId:'visual-device-4',version:source.version,
+      recipientKind:'staff',recipientId:(await other.json()).staffMember.id,
+      handedOverOn:new Date().toISOString().slice(0,10),checks:{cleanedWorking:true,dataPreparationConfirmed:true},readyConfirmed:true,note:'Fictional handover'}});
+    assert.equal(handover.status(),200,await handover.text());
+    let writes=0;
+    personal.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/service-desk/personal/tickets'))writes++;});
+    await report.click();
+    const form=personal.locator('#service-desk-create-form');await form.waitFor();
+    await personal.getByText('This equipment is no longer available for a new ticket. Select another Device or IT Asset to continue.',{exact:true}).waitFor();
+    const equipment=form.locator('[name="equipment"]'),submit=personal.locator('button[form="service-desk-create-form"]');
+    assert.equal(await equipment.inputValue(),'');
+    assert.equal(await equipment.locator('option').count(),2);
+    assert.ok(await submit.isDisabled());
+    await form.locator('[name="categoryId"]').selectOption({index:1});
+    await form.locator('[name="subject"]').fill('Explicit replacement ticket');
+    await form.locator('[name="description"]').fill('Fictional replacement request');
+    await form.evaluate(node=>node.requestSubmit());
+    assert.equal(writes,0);
+    const tickets=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT device_id,device_assignment_id FROM service_desk_tickets').fetchall()))",[tmp+'/inventory.sqlite3']));
+    assert.deepEqual(tickets(),[]);
+    await form.locator('[name="ticketKind"]').selectOption('general');assert.ok(await submit.isEnabled());
+    await form.locator('[name="ticketKind"]').selectOption('equipment');assert.ok(await submit.isDisabled());
+    await equipment.selectOption('0');assert.ok(await submit.isEnabled());
+    const created=personal.waitForResponse(response=>response.url().endsWith('/api/service-desk/personal/tickets')&&response.request().method()==='POST');
+    await submit.click();assert.equal((await created).status(),201);
+    const assignment=Number(python("import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); print(db.execute(\"SELECT id FROM device_assignments WHERE device_id='replacement-desktop' AND ended_at IS NULL\").fetchone()[0])",[tmp+'/inventory.sqlite3']));
+    assert.deepEqual(tickets(),[['replacement-desktop',assignment]]);
+    assert.equal(writes,1);
   } finally {
     await employee.close();
   }
   console.log('Create Ticket general default, loading, failure, stale-link and focus checks passed in both themes at 1440 and 390 px');
 }
-run(checkEmptyCreation).catch(error => { console.error(error); process.exitCode = 1; });
+run(checkEmptyCreation,{prepare:async({tmp,python})=>{
+  python("import sqlite3,sys; from backend.inventory import reconstruct_inventory,stage_inventory; db=sqlite3.connect(sys.argv[1]); state=reconstruct_inventory(db); state['devices'].append(dict(id='replacement-desktop',name='Replacement Desktop',type='Desktop',location='Office',mountType='On A Desk',primaryIp='',status='Active',typeDetails={})); stage_inventory(db,state)",[tmp+'/inventory.sqlite3']);
+}}).catch(error => { console.error(error); process.exitCode = 1; });

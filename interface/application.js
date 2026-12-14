@@ -5397,12 +5397,13 @@ function openIpModal(ip) {
             button.type = 'button';
             button.className = 'btn btn-outline';
             button.textContent = designated ? 'Clear Honeypot Designation' : 'Designate As Honeypot';
+            button.disabled = !ipamPersistenceBridge.canDesignate(ip);
             button.addEventListener('click',async () => {
                 button.disabled = true;
                 if (await ipamPersistenceBridge.designate(ip,actualAllocation,designated)) {
                     renderContent();
                     openIpModal(ip);
-                } else button.disabled = false;
+                } else button.disabled = !ipamPersistenceBridge.canDesignate(ip);
             });
             notice.append(' ',button);
         }
@@ -12512,6 +12513,7 @@ void (async () => {
   let activeEdit = null;
   let closingDeviceEdit = null;
   let pendingSave = false;
+  const staleHoneypotAddresses = new Set();
   let activeDelete = null;
   let sessionIsAdmin = false;
   let sessionCanEnterInventory = false;
@@ -12607,6 +12609,7 @@ void (async () => {
     window.nextBasicIpsOutsideSubnets=typeof state.basicIpsOutsideSubnets==='number'?state.basicIpsOutsideSubnets:null;
     canImportLegacyInventory = ['Devices','IPAM','Racks'].every(key => editPermissions[key]);
     batch1Inventory = state.batch1 || {};
+    staleHoneypotAddresses.clear();
     deviceRevisions = state.deviceRevisions || {};
     deviceSuppliers = state.deviceSuppliers || {};
     deviceDocumentationReasons = state.deviceDocumentationReasons || {};
@@ -13566,13 +13569,19 @@ void (async () => {
         return false;
       } finally { pendingSave=false; }
     },
+    canDesignate: ip => !staleHoneypotAddresses.has(ip),
     async designate(ip, allocation, expected) {
-      if (!editPermissions.IPAM || pendingSave) return false;
+      if (!editPermissions.IPAM || pendingSave || staleHoneypotAddresses.has(ip)) return false;
       pendingSave = true;
       try {
         await postInventory('/api/ipam/allocation/save', {ip,record:allocation,expected:allocation,
           honeypot:{expected,enabled:!expected}});
-        await refreshCentralInventory(false);
+        staleHoneypotAddresses.add(ip);
+        try { await refreshCentralInventory(false); }
+        catch(error) {
+          showToast('Honeypot designation saved. Unable to refresh the latest inventory. Reload the page to see the saved change.', 'error');
+          return false;
+        }
         showToast('Honeypot designation saved.');
         return true;
       } catch(error) {

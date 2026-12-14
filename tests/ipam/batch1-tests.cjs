@@ -51,6 +51,46 @@ function layouts() {
   });
 }
 
+async function checkSavedDesignationRefresh({page,context,address,tmp,python}) {
+  const ip='10.0.10.2';
+  const original=(await state(page)).ipAllocations[ip];
+  const auditCount=()=>Number(python("import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); print(db.execute(\"SELECT count(*) FROM inventory_change_history WHERE record_json LIKE '%honeypot%'\").fetchone()[0])",[tmp+'/inventory.sqlite3']));
+  const beforeAudit=auditCount();
+  let posts=0;
+  page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/ipam/allocation/save'))posts++;});
+  for(const enabled of [true,false]) {
+    const caption=enabled?'Designate As Honeypot':'Clear Honeypot Designation';
+    await page.evaluate(ip=>{closeModal(true);openIpModal(ip);},ip);
+    const action=page.getByRole('button',{name:caption,exact:true});
+    // Reject only the read after the real committed write.
+    await page.route('**/api/inventory/state',route=>route.fulfill({status:503,json:{error:'Fictional refresh failure'}}));
+    const write=page.waitForResponse(response=>response.url().endsWith('/api/ipam/allocation/save')&&response.request().method()==='POST');
+    await action.click();assert.equal((await write).status(),200);
+    await page.locator('#modal-content').getByText('Honeypot designation saved. Unable to refresh the latest inventory. Reload the page to see the saved change.',{exact:true}).waitFor();
+    assert.ok(await action.isDisabled());
+    await page.evaluate(ip=>{closeModal(true);openIpModal(ip);},ip);
+    assert.ok(await page.getByRole('button',{name:caption,exact:true}).isDisabled());
+    const snapshot=await(await context.request.get(address+'/api/inventory/state')).json();
+    assert.equal(snapshot.batch1.ipAllocations[ip]?.honeypot===true,enabled);
+    assert.deepEqual(snapshot.ipAllocations[ip],original);
+    assert.equal(posts,enabled?1:2,'No automatic repeat write');
+    assert.equal(auditCount(),beforeAudit+(enabled?1:2));
+    await page.unroute('**/api/inventory/state');
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(ip=>openIpModal(ip),ip);
+    assert.ok(await page.getByRole('button',{name:enabled?'Clear Honeypot Designation':'Designate As Honeypot',exact:true}).isEnabled());
+  }
+  // A genuinely rejected write retains its own feedback and allows another attempt.
+  await page.route('**/api/ipam/allocation/save',route=>route.fulfill({status:409,json:{error:'Fictional designation rejection'}}));
+  await page.getByRole('button',{name:'Designate As Honeypot',exact:true}).click();
+  await page.locator('#modal-content').getByText('Fictional designation rejection',{exact:true}).waitFor();
+  assert.ok(await page.getByRole('button',{name:'Designate As Honeypot',exact:true}).isEnabled());
+  assert.equal(auditCount(),beforeAudit+2);
+  assert.deepEqual((await state(page)).ipAllocations[ip],original);
+  await page.unroute('**/api/ipam/allocation/save');
+  await page.evaluate(()=>closeModal(true));
+}
+
 async function rejectField(page, field, message, save = 'Save Device') {
   const draft = await field.inputValue();
   await page.getByRole('button', {name:save, exact:true}).click();
@@ -152,7 +192,9 @@ async function checkDhcpOnlyConversion(page,layout) {
   await page.evaluate(() => closeModal(true));
 }
 
-run(async ({page}) => {
+run(async session => {
+  const {page}=session;
+  await checkSavedDesignationRefresh(session);
   const layout=layouts();
   await page.evaluate(() => openDeviceModal('visual-device-2'));
   await page.getByRole('tab',{name:'General',exact:true}).waitFor();

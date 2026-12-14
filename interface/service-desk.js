@@ -1068,12 +1068,16 @@ window.caffootServiceDesk = (() => {
                     form.querySelector('[data-ticket-confidentiality]').hidden = true;
                     void updateTicketSoftware(dialog, form, softwareCategoryId);
                 }
-                dialog.root.querySelector('button[form="service-desk-create-form"]').disabled = !general && !choices.length;
+                dialog.root.querySelector('button[form="service-desk-create-form"]').disabled = !general
+                    && (!choices.length || linkedEquipment && selected === -1 && form.elements.equipment.value === '');
             };
             form.elements.ticketKind.addEventListener('change', updateKind);
+            form.elements.equipment.addEventListener('change', updateKind);
             updateKind();
             config.remember(form);
-            if (linkedEquipment && selected === -1) showTicketError(dialog, 'This equipment is no longer available for a new ticket.');
+            if (linkedEquipment && selected === -1) showTicketError(dialog, choices.length
+                ? 'This equipment is no longer available for a new ticket. Select another Device or IT Asset to continue.'
+                : 'This equipment is no longer available for a new ticket.');
             if (employee) {
                 const form = body.querySelector('form');
                 const updateConfidentiality = () => {
