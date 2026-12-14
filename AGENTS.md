@@ -16,12 +16,26 @@ The product owner decides what is built, how it behaves and when it is released.
 - If the owner or assistant says work is too complicated, stop the repeated procedure and choose the simplest safe supported route. Obtain approval before materially changing the agreed scope, verification method or security boundary. Cloud desktop/computer use and resource-intensive deviations require explicit prior approval.
 - Never invent results or claim completion without verification. Use clear British English. Report blockers immediately.
 
+### Development increment completion
+
+Before recording an approved development increment as complete, verify and record the following in the existing release pull request:
+
+- The implementation matches the approved specification and scope.
+- Affected functional tests pass without weakened assertions, and affected forms meet the agreed UI standards, including applicable conditional and repeatable-row states.
+- All affected current-version user and administrator guides are up to date. Identify affected guides and illustrations with each application change; reconcile instructions, terminology and active screenshots against the exact tested application revision as part of that increment.
+- Active screenshots match the tested application, new or newly replaced guide assets follow the naming rules below, and historical evidence and references remain intact.
+- Technical review and any explicitly required independent verification are recorded, with exact revisions, actual results and limitations.
+
+If any applicable criterion remains outstanding, record the increment as incomplete, identifying the outstanding work. Distinguish implementation, verification and acceptance. Reuse valid evidence and check only affected paths; do not repeat unrelated tests or captures, weaken checks, or introduce a separate register. Final acceptance confirms maintained documentation and application compliance; it does not replace keeping them synchronised during development.
+
 ## Documentation
 
 - Write approachable, thorough British English for first-time users; explain terminology and purpose.
 - Maintain **version-specific truth**: guidance for future versions stays clearly identified until release finalisation; archived guidance describes its own version. Do not claim unverified installation, upgrade, backup, recovery or release results.
 
 Write complete, practical user and administrator instructions alongside feature changes: prerequisites, permissions, navigation, fields, actions, expected outcomes, cancellation, examples, troubleshooting and relevant safety/privacy limits. Use genuine approved correct-version desktop light-theme screenshots with accessible alt text and captions. Preserve originals and provenance through stable references; do not invent screenshots or claim unverified results. All user-facing content, including administrative and audit details, must be human-readable rather than raw JSON or internal structures.
+
+Give new or newly replaced guide screenshots descriptive, lower-case, hyphen-separated filenames. Include the state, viewport or theme only where useful. Omit the release number where the containing guide directory already identifies it. Preserve approved historical filenames, links and capture provenance.
 
 Before documentation acceptance, review every affected current-version guide in full against the exact tested application revision. Verify navigation, terminology, fields, permissions, prerequisites, instructions, validation, warnings, expected behaviour, examples, troubleshooting, screenshots and captions, including related guides and website content. Correct conflicting or obsolete content throughout the affected guides, not only within newly edited sections. Reuse accepted source, screenshot and functional test evidence; use targeted browser checks where that evidence cannot establish the actual behaviour. Record the reviewed guides, application revision, evidence and limitations in the existing release pull request. Obtain technical review and product-owner documentation acceptance before generating the website from the accepted guides.
 
