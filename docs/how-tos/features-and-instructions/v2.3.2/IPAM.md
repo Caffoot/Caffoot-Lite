@@ -229,11 +229,11 @@ Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Ad
 
 ## Document DHCP And DNS Servers
 
-Edit a subnet and expand **Optional Details → Network Service Documentation**. Select **Add DHCP Server** or **Add DNS Server**. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. Select **Add DHCP Server** or **Add DNS Server**. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
-![Network Service Documentation showing one fictional External DHCP Server and one External DNS Server.](screenshots/subnet-dhcp-and-dns-servers-desktop-light.png)
+![Subnet editor showing one fictional External DHCP Server and one External DNS Server.](screenshots/subnet-dhcp-and-dns-servers-desktop-light.png)
 
 *Record existing DHCP and DNS servers without changing how the network operates.*
 
