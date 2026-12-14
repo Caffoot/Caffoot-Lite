@@ -40,7 +40,7 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 ## Register One Brand-New Device
 
-![Add New Device form showing the stock registration button and a Ready Unregistered Computer Stock selection](../../../development-handovers/evidence/device-stock-registration/stock/get-from-stock-desktop-light.png)
+![Add New Device with Ready Unregistered Computer Stock selected, Workstation PC prefilled and Location still to choose.](screenshots/register-ready-stock-device-desktop-light.png)
 
 *Selecting a stock source does not save a Device or move stock. Before saving this example, confirm that the physical Device Type is Workstation PC.*
 
@@ -66,9 +66,7 @@ If the source is stale or no longer available, read the inline message beside th
 
 If a connection interruption leaves the outcome uncertain, look for the Device and its movement before opening a new registration. Do not create another permanent Device to bypass a stale selection or unknown save result.
 
-![Add Device General form for AST-LAP-014, DEMO-AST-014 and the selected Ready stock source.](../v2.2/screenshots/batch-7c/register-ast-lap-014.png)
-
-*The Device draft selects one Ready laptop from the two-unit receipt. Registration will retain one permanent AST-LAP-014 identity and will not assign it.*
+In the worked laptop example below, the draft selects one Ready laptop from the two-unit receipt. Saving keeps one permanent AST-LAP-014 identity without assigning it. [Original worked-example illustration](../v2.2/screenshots/batch-7c/register-ast-lap-014.png).
 
 ![Stock Inventory with two-laptop total and separate registered AST-LAP-014 row.](../v2.2/screenshots/batch-7c/registered-stock-accounting.png)
 

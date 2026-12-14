@@ -134,13 +134,13 @@ Role editor validation identifies the affected name, status or grants when the e
 
 See [Personal Details](Personal-Details.md) for field limits, examples, cancellation, error handling and screenshots.
 
-![Morgan Reed Roles tab with protected Staff Member selected, IT Staff unchecked, Close and Done.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-roles-1440-light.png)
+![Manage Permissions showing Staff Member selected, IT Staff unchecked and Close Window.](screenshots/manage-permissions-roles-desktop-light.png)
 
 *Morgan’s saved membership: protected Staff Member selected, IT Staff unchecked. This is not a subsequent membership change.*
 
-![Morgan Reed Permissions tab with eight Inherit selectors, inherited and effective No Access, and Suppliers Feature Disabled.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-permissions-1440-light.png)
+![The Permissions tab showing inherited and effective permissions for a fictional Staff Member, with Close Window.](screenshots/manage-permissions-section-permissions-desktop-light.png)
 
-*Morgan’s inherited and effective No Access example, including Suppliers Feature Disabled. This is not a later access-change result.*
+*Morgan’s inherited and effective No Access example, including the separate Suppliers and Service Desk grants. This is not a later access-change result.*
 
 ## Assign Or Remove An Additional Role
 
@@ -153,7 +153,7 @@ See [Personal Details](Personal-Details.md) for field limits, examples, cancella
 
 Staff Member cannot be removed. An additional role may be assigned before MFA enrolment, but cannot be used to bypass enrolment. Removing a role does not automatically remove an enrolled authenticator or erase individual overrides.
 
-![Review Access Change showing one affected fictional account and before-and-after role and section access.](screenshots/role-impact-v232-desktop-light.png)
+![Review Access Change showing one affected fictional account and before-and-after role and section access.](screenshots/role-membership-impact-desktop-light.png)
 
 *This preview shows the effect of proposing the IT Staff role for Morgan’s account. Scroll to review the full effects and reach Cancel or Confirm Change. This example was cancelled.*
 
@@ -222,7 +222,7 @@ Account controls are separate from role previews. Check the account identity bef
 
 You cannot disable, demote or delete your own signed-in administrator account, and the last active administrator is protected. Deleting a login does not delete its Staff directory identity or return its equipment; review those separately in the [Staff lifecycle](Staff-Members.md). These controls do not provide an administrator bypass for a forgotten password or authenticator.
 
-![Morgan Reed Account Controls with Active employment, Disable Login and unavailable Make admin, plus Reset Password and Delete User.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-controls-1440-light.png)
+![Account Controls for a fictional Staff Member, showing Disable Login, Make Administrator requirements, Reset Password, Delete User and Close Window.](screenshots/manage-permissions-account-controls-desktop-light.png)
 
 *Morgan’s initial Active employment/login controls; promotion unavailable. This is not Alex’s later eligibility or offboarding result.*
 
@@ -390,11 +390,11 @@ If no email arrives, check the junk folder and ask your administrator to check y
 
 *Request step, with recovery prerequisites and administrator fallback.*
 
-![Reset Your Password on desktop, with empty recovery fields and Reset Password.](screenshots/recovery-confirm-v232-desktop-light.png)
+![Reset Your Password on desktop, with empty recovery fields and Reset Password.](screenshots/password-recovery-confirmation-desktop-light.png)
 
 *Reset step, showing the neutral request response and Reset Password.*
 
-![Reset Your Password showing Invalid or expired confirmation, with the recovery code and password fields blank for the illustration.](screenshots/recovery-rejected-v232-desktop-light.png)
+![Reset Your Password showing Invalid or expired confirmation, with the recovery code and password fields blank for the illustration.](screenshots/password-recovery-invalid-or-expired-desktop-light.png)
 
 *The message does not reveal account eligibility. Check your username and current code without sharing them.*
 

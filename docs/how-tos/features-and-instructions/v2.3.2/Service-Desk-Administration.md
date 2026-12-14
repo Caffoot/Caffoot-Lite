@@ -37,7 +37,7 @@ Sign in as an administrator using your authenticator. Check that the prospective
 
 Ordinary Staff use their active Staff account link for eligible personal requests and equipment-scoped tickets. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 
-![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](../../../development-handovers/evidence/native-acceptance-corrections/screenshots/permissions-permissions-1440-light.png)
+![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](screenshots/manage-permissions-section-permissions-desktop-light.png)
 
 *Use the Permissions tab to review the inherited, override and effective Service Desk level alongside equipment access.*
 

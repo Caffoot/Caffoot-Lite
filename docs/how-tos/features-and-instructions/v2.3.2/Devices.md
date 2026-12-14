@@ -341,7 +341,7 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. The previous single capacity remains a historical value; it is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
-![Virtual Machine General tab showing allocated vCPU, RAM and virtual drives](screenshots/batch-1/vm-general-desktop-light.png)
+![Virtual Machine General tab showing the vCPU, Allocated RAM and Virtual Drives fields.](screenshots/virtual-machine-resources-desktop-light.png)
 
 *Record virtual drives alongside allocated CPU and RAM on General.*
 

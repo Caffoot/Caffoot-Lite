@@ -62,9 +62,9 @@ Equipment Lifecycle can be enabled independently, but it does not make hidden De
 
 An available card shows **Enabled** or **Disabled**. A disabled card has an **Enable Feature** switch; an enabled card's switch is labelled **Enabled**. The switch's accessible name identifies the feature being enabled or disabled.
 
-**Staff Members** and **Departments** are core areas, subject to their permissions. They have no Optional Features switch and do not have to be populated. **Settings & Data**, account administration and **My Account** remain available under their respective authorisation rules even if every optional area is off. This does not give ordinary users administrator access. **Service Desk has no separate Optional Features switch.** Technician access requires the relevant Service Desk permission and access to Devices or IT Assets. My Tickets and My Equipment have separate eligibility: a linked active Staff Member and at least one of Devices or IT Assets enabled; they do not confer IT inventory access. See [Service Desk Tickets](Service-Desk-Tickets.md) and [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md).
+**Staff Members** and **Departments** are core areas, subject to their permissions. They have no Optional Features switch and do not have to be populated. **Settings & Data**, account administration and **My Account** remain available under their respective authorisation rules even if every optional area is off. This does not give ordinary users administrator access. **Service Desk has no separate Optional Features switch.** Technicians need the relevant **Service Desk** permission. Equipment-linked tickets also require access to the relevant enabled equipment area. General IT Requests do not require Devices or IT Assets. **My Tickets** is available to an account linked to an active Staff Member, even with both features off. **My Equipment** also needs Devices or IT Assets enabled. Neither personal view grants inventory access. See [Service Desk Tickets](Service-Desk-Tickets.md) and [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md).
 
-If none of Devices, IPAM or Network Racks is readable, the Dashboard and Audit Trail navigation are unavailable, including when all optional features are disabled. The authorised administrator's account, role and security history summaries remain available to the underlying history API; this is not a promise that an all-off Audit Trail screen is available. See [Read The Audit Trail](Audit-Trail.md) for the normal authorised screen workflow.
+An administrator can still open **Dashboard** with every optional feature off. **Your Workspace** shows the core areas without inventory summaries. Other users only see the Dashboard when their existing workspace access allows it. **Audit Trail** navigation still requires readable inventory access; it is not shown in the all-off workspace. The authorised administrator's account, role and security history summaries remain available to the underlying history API; this is not a promise that an all-off Audit Trail screen is available. See [Read The Audit Trail](Audit-Trail.md) for the normal authorised screen workflow.
 
 ### Enable A Feature
 
@@ -90,7 +90,7 @@ Disabling does not delete inventory, stock, placements, address relationships or
 
 ### Defaults And Independent Use
 
-A genuinely new installation starts with all optional areas disabled. The existing-installation migration preserves prior Devices, IPAM and Network Racks availability by initially enabling those three, even when the existing inventory is empty. IT Assets, Suppliers and Equipment Lifecycle are initially disabled. Later restarts and upgrades retain saved choices. For an existing installation, use the isolated [upgrade guidance](Legacy-Import-and-Docker-Upgrade.md); verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery.
+A new installation starts with all six switches off until the first administrator makes a choice. When feature settings were introduced in schema 13, that migration enabled Devices, IPAM and Network Racks for existing installations, even if the inventory was empty. Current upgrades preserve the choices already saved, including features you turned off; they do not repeat those old defaults or ask you to go through first-run onboarding again. For an existing installation, use the isolated [upgrade guidance](Legacy-Import-and-Docker-Upgrade.md); verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery.
 
 | Intended Use | Feature Choices And Practical Effect |
 | --- | --- |
@@ -187,7 +187,7 @@ For a fictional switch already mounted in **Training Rack**, an authorised Devic
 
 1. Open the Device's **Details**, then **Edit Device**.
 2. Change the intended ordinary field, such as **Notes**.
-3. Leave the protected mounting and location information alone. Existing Rack-mounted or shelf-associated equipment has its placement controls hidden and its saved **Location Area** protected while Racks is disabled.
+3. Leave the protected mounting and location information alone. Existing Rack-mounted or shelf-associated equipment has its placement controls hidden and its saved **Location** protected while Racks is disabled.
 4. Select **Save Device** and confirm the intended ordinary change.
 5. When the administrator re-enables Network Racks, reopen the Device and rack to verify the retained placement.
 
@@ -195,9 +195,9 @@ The saved mount type, Rack reference, U position/span, face, shelf association a
 
 When Rack information is unavailable, related views may show **Rack information is not available with your current access.** Do not recreate a rack or shelf merely because its details are hidden. To deliberately move or unmount equipment, re-enable Network Racks and use the existing placement workflow with the required permissions.
 
-![Edit Device General form for training-printer-01 with protected Training Equipment Room Location Area and Rack placement controls hidden while Network Racks is off.](../v2.2/screenshots/batch-7a/optional-racks-off-location.png)
+![Edit Device for Core-Switch-01 with its protected Server Room Location visible and Rack placement controls hidden.](screenshots/device-location-with-racks-disabled-desktop-light.png)
 
-*With Network Racks off, the saved shelf relationship protects Location Area during unrelated Device editing. Hidden controls do not mean a detached Device.*
+*With Network Racks off, the saved Rack relationship protects Location during unrelated Device editing. Hidden controls do not mean the Device has been detached.*
 
 *Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show the relationship retained while Racks is disabled. A Device linked to a rack shelf displays **On A Shelf**.*
 

@@ -25,7 +25,7 @@ Manufacturer and Model remain on the Hardware tab.
 
 If an existing company is unavailable for new selections, the saved Device can still show its linked name. Leave the field alone to retain it. To correct it, select another available company, enter the correct text or clear the field, then save. When Suppliers is switched off, the field and associated display are hidden. Saving an unrelated Device edit retains the existing Supplier data, which becomes visible again when the feature is re-enabled.
 
-![Add Device Supplier chooser offering Northlight to an equipment editor without Supplier directory access.](../v2.2/screenshots/batch-7c/minimal-supplier-chooser.png)
+![Add Device showing Location and the minimal Northlight Supplier suggestion for a Device editor without Supplier directory access.](screenshots/device-supplier-chooser-without-directory-access-desktop-light.png)
 
 *This Devices/IT Assets editor has no Suppliers Read. It can choose the minimal company identity; typing alone is not a link to the Supplier record. The Device draft is discarded.*
 

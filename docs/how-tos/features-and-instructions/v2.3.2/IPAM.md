@@ -229,11 +229,11 @@ Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Ad
 
 ## Document DHCP And DNS Servers
 
-Edit a subnet and expand **Optional Details → Network Service Documentation**. Select **Add DHCP Server** or **Add DNS Server**. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order DNS entries. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+Edit a subnet and expand **Optional Details → Network Service Documentation**. Select **Add DHCP Server** or **Add DNS Server**. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
-![Subnet editor showing DHCP and DNS server documentation](screenshots/batch-1/subnet-services-desktop-light.png)
+![Network Service Documentation showing one fictional External DHCP Server and one External DNS Server.](screenshots/subnet-dhcp-and-dns-servers-desktop-light.png)
 
 *Record existing DHCP and DNS servers without changing how the network operates.*
 
@@ -245,6 +245,8 @@ Open a recorded address and select **Designate As Honeypot**. A purple shield an
 
 *An IPv6 list contains only addresses you record. The shield marks a designation, not a new address status.*
 
+If the message says the designation was saved but inventory could not refresh, reload the page and check the address. Do not repeat the change before reloading. A rejected save shows its own error instead.
+
 ## Bulk Reserve Or Release Addresses
 
 This works inside one subnet; it does not create networks or assign Device identities.
@@ -253,7 +255,7 @@ This works inside one subnet; it does not create networks or assign Device ident
 2. Enter **From IP Address** and **To IP Address** as usable addresses in ascending order within that network. The maximum is 512 addresses per operation.
 3. Choose **Allocation Status → Reserve unassigned addresses** or **Release unowned allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
 4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device primary addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
-5. Use **Back To Editing** to correct the range, or **Apply [number] changes** to save the eligible set together. Reopen the network and check the results. Cancel/close without applying saves nothing.
+5. Use **Back To Editing** to correct the range, or **Apply 1 Change** or **Apply [number] Changes** to save the eligible set together. Reopen the network and check the results. Cancel/close without applying saves nothing.
 
 For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *training-spare* adds the subnet host offsets (such as *training-spare-40*). Read the preview rather than assuming every address is free. The server rechecks current permissions, conflicts and validity and rolls back the submitted set on rejection. Refresh and preview again after a conflict; the old preview is not a permanent reservation.
 

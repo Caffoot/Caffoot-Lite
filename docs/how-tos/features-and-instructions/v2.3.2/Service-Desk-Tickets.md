@@ -31,7 +31,9 @@ A service ticket records a problem or a piece of support work on an existing Dev
 
 For examples of directly assigned and shared equipment, see [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) and [Departments And Shared Equipment](Departments-and-Shared-Equipment.md).
 
-If no equipment is available, the form defaults to **General IT Request**. Ask IT to check your assignment if you need to link the ticket to a specific item. A failed load is reported separately.
+If you open **Create Ticket** without an equipment link and no equipment is available, the form defaults to **General IT Request**. Ask IT to check your assignment if you need a ticket linked to a specific item. A failed load is reported separately.
+
+If you open **Report A Problem** for equipment that is no longer available, the form does not choose a replacement. Select another authorised **Device / Asset** before using **Create Ticket**, change **Ticket Type** to **General IT Request** if the request does not need equipment, or select **Cancel**.
 
 <a id="raise-a-support-request"></a>
 
@@ -232,7 +234,7 @@ If a temporary refresh failure occurs, the last successful results remain visibl
 
 ## Recognise New Requests In IT Service Desk
 
-Authorised technicians use **IT → Service Desk**, with effective Read access to **Service Desk** and the affected equipment section. The corresponding Devices or IT Assets feature must be enabled. An active account and any required MFA are still necessary; receiving a badge does not grant access to a ticket.
+Authorised technicians use **IT → Service Desk** with effective **Service Desk Read**. Equipment-linked tickets also require Read access to the corresponding enabled Devices or IT Assets area. General IT Requests do not require either equipment feature. An active account and any required MFA are still necessary; receiving a badge does not grant access to a ticket.
 
 1. Look beside **Service Desk** in the sidebar. Its number is the total of distinct accessible tickets with unread items, across all statuses, pages and filters. Each original submission counts once for another authorised IT account. Your own submission does not create an unread item for you, and original attachments do not add extra items.
 2. In **Ticket Queue**, find the ticket number. Its number counts the unread original request plus eligible replies by other accounts. The accessible label says **unread item** or **unread items**. For example, a new ticket with two original files still starts at **1**. A subsequent eligible reply makes it **2** for a technician who has read neither.
