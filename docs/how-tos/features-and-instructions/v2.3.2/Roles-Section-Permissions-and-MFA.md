@@ -270,17 +270,17 @@ On a fresh installation, the first administrator can finish setup before outgoin
 
 Use an assisted reset when a non-administrator needs a temporary password. You need a signed-in administrator account with confirmed MFA. Staff directory editing access alone cannot reset passwords. You can reset Staff Members, IT Staff and users with custom roles, including a disabled user. An administrator changes their own password in **My Account** or uses [account recovery](#recover-your-password-from-sign-in).
 
-1. Open **Staff → Staff Members**. Find the person by name or sign-in username, for example **Jamie Taylor** (`jamie.taylor`). Choose **View Details → Manage Permissions** and check the **Sign-in Username**.
+1. Open **Staff → Staff Members**. Find the person by name or sign-in username, for example **Alex Morgan** (`alex.morgan`). Choose **View Details → Manage Permissions** and check the **Sign-in Username**.
 2. Under **Account Controls**, select **Reset Password**. Enter a long, unique **Temporary Password** and repeat it exactly in **Confirm Temporary Password**. Use a password manager or another approved secure method to generate it.
 3. Review the warning, then select **Reset Password** in the dialogue to confirm. **Cancel**, **Close** and Escape discard the temporary entries. If the passwords differ, correct the confirmation before submitting. If the reset reports a failure, refresh the account and verify its current state before trying again.
 4. Wait for the confirmation beneath the reset control. The target’s existing sessions and recovery codes have ended. Their roles, Staff link, authenticator and verified email stay in place. A disabled account stays disabled and must be enabled separately before the person can sign in.
-5. Give Jamie the temporary password using a secure channel outside Caffoot Lite. The person must still complete their own authenticator checks and choose a new password. Confirm that they can complete a fresh sign-in without asking them to disclose their new password.
+5. Give Alex the temporary password using a secure channel outside Caffoot Lite. The person must still complete their own authenticator checks and choose a new password. Confirm that they can complete a fresh sign-in without asking them to disclose their new password.
 
 Caffoot Lite records the administrator, affected account and change in the audit trail. Passwords and authenticator values stay out of the audit record.
 
-![Reset Password dialogue for jamie.taylor with empty Temporary Password and Confirm Temporary Password, session warning, Cancel and Reset Password.](../v2.2/screenshots/batch-7b/account-reset-password.png)
+![Reset Password dialogue showing empty password fields, a session and recovery warning, and both actions.](screenshots/staff-reset-password-desktop-light.png)
 
-*Reset Password for Jamie Taylor, before entry or confirmation. Both temporary password fields are empty.*
+*Reset Password for Alex Morgan, before entering a temporary password.*
 
 ## Set Up And Use MFA
 
