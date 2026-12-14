@@ -31,11 +31,8 @@ The approved [website and documentation improvement package (#584)](https://gith
 - [#291](https://github.com/Caffoot/Caffoot-Lite/issues/291) (Inventory Completeness)
 - [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289) (multiple-device duplication)
 - [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) (Personal Saved Inventory Views)
-- [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) (Portable JSON Export & Import; provisional)
 
 **Earlier planning decisions:** Steve required the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242) as the first substantive application activity, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval. The review and proposed changes were to go to Steve before new features were designed or implemented. First-Run Onboarding and internal General IT Requests were included in the release plan but were outside the original A–D implementation approval; separately approved #576 work followed its own sequence. The original networking and inventory entries recorded product direction, not implementation specifications. The interface and addressing model was to be established before finalising related DHCP/DNS references or the portable data format. See the [corrective implementation checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690648141) and [Alan’s verification record](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690896218) for current progress. These milestones and checkpoints do not replace final approval or release safeguards.
-
-**Provisional for v2.3.2, pending technical scope review:** versioned Portable JSON Export & Import ([#346](https://github.com/Caffoot/Caffoot-Lite/issues/346)), building on the existing import workflow and preserving the legacy v1.3.3 path. The agreed direction covers inventory and its relationships, Service Desk tickets, conversations, attachments and history, but excludes authentication secrets. Keep #346's Milestone 05 assignment. CSV work ([#288](https://github.com/Caffoot/Caffoot-Lite/issues/288)) stays in its existing Milestone 05 plan. A portable export is not a complete installation backup.
 
 <a id="what-comes-next"></a>
 
@@ -118,7 +115,13 @@ Reuse the existing Supplier catalogue and Receive Stock workflow rather than dup
 | v2.6.3 | On-demand reports of Audit Trail events actually recorded | [#340](https://github.com/Caffoot/Caffoot-Lite/issues/340), [#339](https://github.com/Caffoot/Caffoot-Lite/issues/339) |
 | Later, separately reviewed | Scheduled audit report delivery; release-specific SBOM research | [#340](https://github.com/Caffoot/Caffoot-Lite/issues/340), [#545](https://github.com/Caffoot/Caffoot-Lite/issues/545) |
 
-Reports must respect access permissions. Inventory reports do not include the Caffoot Lite version; a generation timestamp remains a design decision. [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) retains its Milestone 05 assignment and existing provisional v2.3.2 placement. Consider a later increment only if not delivered earlier and separately approved. Inventory exports are not full backups.
+Reports must respect access permissions. Inventory reports do not include the Caffoot Lite version; a generation timestamp remains a design decision. Inventory exports are not full backups.
+
+##### Portable JSON Export & Import
+
+Steve moved [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) out of the provisional v2.3.2 scope into a dedicated future development increment in Milestone 05. No release number or date is assigned, and the detailed technical contract still needs approval. See [Steve’s decision](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7691383330).
+
+Preserve the legacy v1.3.3 import path. The agreed direction covers inventory and its relationships, Service Desk tickets, conversations, attachments and history, but excludes authentication secrets. A portable export is not a complete installation backup. Manual backup and restore, scheduled backups and retention, and administrator-initiated updates remain separate decisions. The CSV work above stays in its existing plan.
 
 <a id="06--advanced-infrastructure--larger-organisations-v27x"></a>
 
