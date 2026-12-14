@@ -404,6 +404,12 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
  #modal-content .device-editor-dialog #device-form-panel-hardware .device-review-catalogue-actions + #details-section{margin-top:12px}
 }
 
+/* Separate Port Groups from the hardware specifications above. */
+#modal-content .device-editor-dialog #device-form-panel-hardware #device-port-groups:not([hidden]){margin-top:16px}
+@media(max-width:700px){
+ #modal-content .device-editor-dialog #device-form-panel-hardware #device-port-groups:not([hidden]){margin-top:12px}
+}
+
 /* Separate the physical Hardware grid from the following storage section. */
 #modal-content .device-editor-dialog #device-form-panel-hardware .device-review-form-grid + #device-storage-controls{margin-top:16px}
 @media(max-width:700px){

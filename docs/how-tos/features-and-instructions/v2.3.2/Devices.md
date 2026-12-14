@@ -494,7 +494,7 @@ Use Port Groups for physical equipment with ports of different types or speeds. 
 
 This does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
 
-![Hardware tab showing separate groups of eight 1 Gbit/s RJ45 ports and two 10 Gbit/s SFP+ ports.](screenshots/batch-1/device-hardware-port-groups-desktop-light.png)
+![Hardware tab showing separate groups of eight 1 Gbit/s RJ45 ports and two 10 Gbit/s SFP+ ports.](screenshots/switch-hardware-port-groups.png)
 
 ## Record Physical Network Ports And PoE
 

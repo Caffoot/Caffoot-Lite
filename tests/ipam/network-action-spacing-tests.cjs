@@ -42,6 +42,10 @@ async function checkNetworkActionSpacing({page}){
       source:'interface/application.js',cap:1320,rules:width=>{
         const row='[data-network-'+kind+']';
         return {
+          ...(kind==='port-group'?{
+            '#device-port-groups':{css:{marginTop:width<=700?'12px':'16px'}},
+            '#device-form-panel-hardware :has(+ #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
+          }:{}),
           [row]:{count:2,css:{padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'}},
           [row+' > .device-review-form-grid']:{next:':scope > button',gap:12,siblings:{selector:':scope > label',column:width<=1100?12:16,row:width<=1100?12:16}},
           [row+' .device-review-field']:{fieldGap:6},
