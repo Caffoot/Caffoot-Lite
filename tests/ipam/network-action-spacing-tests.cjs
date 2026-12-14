@@ -25,6 +25,16 @@ async function checkNetworkActionSpacing({page}){
         count:1,css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
         siblings:{selector:':scope > button',count:2,column:10,row:12}
       }})},
+    'direct-populated':{root:'.device-editor-dialog',required:'#device-address-editor [data-network-address]',
+      role:'Devices editor direct address fields',source:'interface/styles/components.css',cap:1320,
+      rules:()=>({
+        '#device-address-editor [data-network-address]':{count:1},
+        '#device-address-editor [data-network-address] .device-review-field':{fieldGap:6},
+        '#device-address-editor [data-network-address] .device-review-field > span':{
+          css:{fontSize:'12px',fontWeight:'750'},readable:true
+        },
+        '#device-address-editor [data-network-address] :is(input:not([type="radio"]),select)':{size:{height:42}}
+      })},
     empty:state('[data-network-interface]',1),repeated:state('[data-network-interface]',2),
     populated:state('[data-network-address]',2),removed:state('[data-network-interface]',2),remaining:state('[data-network-interface]',1),
     ...Object.fromEntries(['port-group','wan'].map(kind=>[kind,{
@@ -60,6 +70,10 @@ async function checkNetworkActionSpacing({page}){
   await page.locator('#dev-type').selectOption('Router');
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   await layout.measure(page,'direct');
+  await page.locator('#device-address-editor').getByRole('button',{name:'Add IP Address',exact:true}).click();
+  await layout.measure(page,'direct-populated');
+  await page.evaluate(()=>{closeModal(true);openDeviceModal();});
+  await page.locator('#dev-type').selectOption('Router');
   await page.getByRole('tab',{name:'General',exact:true}).click();
   const router=page.locator('#device-interface-editor');await router.locator('..').locator('summary').click();
   await router.getByRole('button',{name:'Add Network Interface',exact:true}).click();
@@ -89,7 +103,7 @@ async function checkNetworkActionSpacing({page}){
   const unmappedPurpose=page.locator('#sub-purpose');
   assert.equal(await unmappedPurpose.inputValue(),'');
   assert.equal(await unmappedPurpose.locator('option[value=""]').innerText(),'Not Assigned (Previously Recorded)');
-  console.log('Network action grouping, actual sibling/field gaps, alignment, padding and reachability passed in seven states, including populated Port/WAN rows, at 1440/390/320 Light/Dark.');
+  console.log('Network action grouping, actual sibling/field gaps, alignment, padding and reachability passed in eight states, including populated Port/WAN rows, at 1440/390/320 Light/Dark.');
 }
 if(require.main===module)run(checkNetworkActionSpacing).catch(error=>{console.error(error);process.exitCode=1;});
 module.exports={checkNetworkActionSpacing};
