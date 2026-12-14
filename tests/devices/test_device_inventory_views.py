@@ -8,6 +8,8 @@ from uuid import uuid4
 import test_devices
 from backend.device_inventory_views import (read_inventory_views,save_inventory_view,InventoryViewConflict,unique_view_fields)
 from backend.collection_saves import change_inventory_record
+from backend.device_catalogue import change_device_catalogue
+from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
 from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
 from backend.mfa import code_at
@@ -146,6 +148,22 @@ class InventoryViewTests(unittest.TestCase):
             if not feature_off:self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Racks','read')",(actor,))
             self.database.commit()
             self.assertEqual(self.read(actor,token),before)
+
+    def test_fresh_builtin_and_renamed_type_options_match_inventory(self):
+        # An empty inventory still offers built-in types in its normal selector.
+        for kind in PUBLISHED_DEFAULTS['deviceTypes']:
+            document=self.save('create',name='Empty '+kind,filters=filters(type=kind))
+            self.assertEqual(document['views'][-1]['unavailable'],[])
+        saved=next(view for view in self.read()['views'] if view['filters']['type']=='Switch')
+        change_device_catalogue(self.database,self.owner,'type','rename','Switch','Fictional Edge Switch',[])
+        current=next(view for view in self.read()['views'] if view['id']==saved['id'])
+        self.assertEqual(current['filters']['type'],'Switch');self.assertEqual(current['unavailable'],['type'])
+        with self.assertRaises(ValueError):self.save('create',name='Old Type',filters=filters(type='Switch'))
+        current=self.save('create',name='Renamed Type',filters=filters(type='Fictional Edge Switch'))
+        self.assertEqual(current['views'][-1]['unavailable'],[])
+        self.device('legacy-server',type='Server',mountType='Desktop')
+        current=self.save('create',name='Recorded Legacy Server',filters=filters(type='Server'))
+        self.assertEqual(current['views'][-1]['unavailable'],[])
 
     def test_current_catalogue_and_legacy_option_parity(self):
         save_inventory_setting(self.database,self.owner,'installedSoftware',[

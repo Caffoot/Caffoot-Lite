@@ -56,7 +56,7 @@ async function checkInventoryViews({page,context,address,browser,credentials,mfa
   assert.deepEqual((await state(page)).devices,before);layout.finish();
   console.log('Personal save/update/save-as-new/rename/delete, temporary/restored/context/Clear All semantics, independent-context restoration and Compact Light/Dark 1440/390/320 checks passed.');
 }
-if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});
+if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkSelectedDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});
 module.exports={checkInventoryViews};
 
 async function checkUnavailableAndConflicts({page,context,address}){
@@ -216,3 +216,22 @@ async function checkSelectionAndDeletionReconciliation({page,context,address}){
   console.log('Conflicted/lost selection and deletion require successful authoritative reload; no automatic repeat, safe filters retained.');
 }
 module.exports.checkSelectionAndDeletionReconciliation=checkSelectionAndDeletionReconciliation;
+
+async function checkSelectedDeletionReconciliation({page,context,address}){
+  await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();
+  await page.locator('#device-type-filter').selectOption('Desktop');await page.getByRole('button',{name:'Save View',exact:true}).click();
+  await page.locator('#inventory-view-name').fill('Fictional Selected Delete');await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const identity=await page.locator('#inventory-view-selector').inputValue();await page.locator('#device-search').fill('Retained temporary draft');
+  const filters=await page.evaluate(()=>currentInventoryFilters());let posts=0;
+  await page.route('**/api/devices/views',async route=>{if(route.request().method()==='POST'){posts++;const response=await route.fetch();assert.equal(response.status(),200);await route.abort('failed');}else await route.continue();});
+  await page.getByRole('button',{name:'Manage Views',exact:true}).click();page.once('dialog',dialog=>dialog.accept());await page.locator('[data-view-delete="'+identity+'"]').click();await page.locator('#inventory-view-form [data-view-reload]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>currentInventoryFilters()),filters);assert.equal(await page.locator('[data-view-delete="'+identity+'"]').isDisabled(),true);
+  await page.locator('#inventory-view-form [data-view-reload]').click();await page.waitForFunction(()=>!inventoryViews.requiresReload);
+  assert.equal(posts,1);assert.equal(await page.locator('[data-view-delete]').count(),0);assert.equal(await page.locator('#inventory-view-selector').inputValue(),'');
+  assert.deepEqual(await page.evaluate(()=>currentInventoryFilters()),filters);
+  const document=await(await context.request.get(address+'/api/devices/views')).json();assert.equal(document.selectedViewId,null);assert.deepEqual(document.views,[]);
+  await page.getByRole('button',{name:'Done',exact:true}).click();assert.match(await page.locator('.inventory-view-readout').innerText(),/Temporary Filters/);
+  await page.unroute('**/api/devices/views');await page.getByRole('button',{name:'Clear All',exact:true}).click();await page.waitForFunction(()=>deviceSearchTerm==='');
+  console.log('A committed-but-lost selected-view deletion reconciles to All Devices while preserving temporary filters until explicit Clear All.');
+}
+module.exports.checkSelectedDeletionReconciliation=checkSelectedDeletionReconciliation;
