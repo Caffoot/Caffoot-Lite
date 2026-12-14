@@ -6,7 +6,11 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 
 ## One Test Document Per Release
 
-Maintain one version-specific test document in `docs/development-handovers/`, starting with [v2.3.2 Tests](../development-handovers/v2.3.2-Tests.md). Create it when preparing each new release. Record completed and required tests in concise tables, with the tested revision, outcome, evidence and limitations. Update it as tests complete; do not reconstruct progress from multiple issue comments or handovers. Before running any test, check whether valid evidence already exists. Repeat only for a relevant code change, specific defect or an agreed release requirement not already satisfied; record the reason. Do not name each browser separately in the summary. Link the original results for detail. Existing acceptance requirements may change only with Steve's approval; never mark an unperformed test as passed.
+Maintain only one active test document for the release in development, in `docs/development-handovers/`. At preparation of each new release, create its version-specific document with empty completed and required test tables. Replace the previous active record and update links, keeping the previous release's record in its released Git history. The current document is [v2.3.2 Tests](../development-handovers/v2.3.2-Tests.md).
+
+As each approved development change starts, add its required tests. Alan, Dave and Colin must record their own changes, affected tests and all actual results before moving on. Use concise tables with tested revision, outcome, evidence and limitations. At each handover, reconcile the record with the approved changes and actual evidence so work and test requirements cannot be omitted. A missing entry does not mean a check is unnecessary or complete.
+
+Before running a test, check whether valid evidence already exists. Repeat only for a relevant code change, specific defect or agreed release requirement not already satisfied; record the reason. Do not list each browser separately. Link original results for detail, including failures, skips and blockers. Existing acceptance requirements may change only with Steve's approval; never mark an unperformed test as passed.
 
 ## Existing Test Evidence
 
