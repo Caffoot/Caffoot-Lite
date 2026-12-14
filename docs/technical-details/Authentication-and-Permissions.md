@@ -92,7 +92,7 @@ administration require an active, MFA-confirmed administrator. My Account holds
 the signed-in person's profile, photo, security, appearance and Help/About
 controls. Sign-in, live sessions and MFA operations reuse the shared policy.
 See the [route contract](Role-Permissions.md#existing-account-mfa-operations) and
-[user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md).
+[v2.3.2 account, permissions and MFA procedures](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md).
 
 ### Browser Sign-In And Temporary Passwords
 
@@ -143,7 +143,7 @@ the original archive during a test rehearsal. Verify normal password and require
 MFA sign-in after starting the restored copy. The accepted ARM64 rehearsal covered
 a restored v2.2.1 copy upgraded to v2.3.0; additional manual revocation on the older
 restored database and off-host verification were not completed. Follow the
-[recovery limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
+[recovery limits for your installation](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits). See the [v2.3.0 evidence and limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the earlier rehearsal.
 
 ### Email Proofs And Optional Delivery
 
@@ -194,7 +194,7 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover Your Password From Sign-In](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
 
 ### Related Reading
 

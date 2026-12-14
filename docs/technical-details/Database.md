@@ -221,8 +221,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [v2.3.0 installation instructions](../how-tos/features-and-instructions/v2.3.0/Installation.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.2 installation instructions](../how-tos/features-and-instructions/v2.3.2/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks
