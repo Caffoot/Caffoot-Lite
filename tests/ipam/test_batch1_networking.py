@@ -93,6 +93,57 @@ class Batch1NetworkingTests(unittest.TestCase):
         self.assertEqual(active_records(saved, 'devices')['no-address']['portGroups'][0]['count'], 8)
         self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
 
+    def test_direct_addresses_require_review_to_release_legacy_address(self):
+        primary = new_id()
+        details = {'primaryAddressId': primary, 'networkInterfaces': [
+            dict(id=new_id(), name=None, addresses=[
+                dict(id=primary, family=4, address='192.0.2.21', mode='managed', subnetId='v4'),
+            ]),
+        ]}
+        original = reconstruct_inventory(self.db)
+        with self.assertRaisesRegex(ValueError, 'Review and confirm release'):
+            save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+                                 networking={'details':details, 'reviews':{}})
+        self.assertEqual(reconstruct_inventory(self.db), original)
+        review = {'oldIp':'192.0.2.20', 'newIp':'', 'expectedOld':original['ipAllocations']['192.0.2.20'],
+                  'expectedNew':None, 'confirmed':True}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+                             networking={'details':details, 'reviews':{'192.0.2.20':review}})
+        saved = reconstruct_inventory(self.db)
+        self.assertEqual(saved['devices'][0]['primaryIp'], '192.0.2.21')
+        self.assertEqual(saved['ipAllocations']['192.0.2.20']['status'], 'Available')
+        self.assertEqual(saved['ipAllocations']['192.0.2.20']['notes'], 'Retain')
+        self.assertEqual(saved['ipAllocations']['192.0.2.21']['deviceId'], 'router')
+
+    def test_direct_addresses_without_named_interfaces(self):
+        primary, secondary = new_id(), new_id()
+        details = {'primaryAddressId': primary, 'networkInterfaces': [
+            dict(id=new_id(), name=None, addresses=[
+                dict(id=primary, family=4, address='192.0.2.20', mode='managed', subnetId='v4'),
+                dict(id=secondary, family=4, address='192.0.2.21', mode='managed', subnetId='v4'),
+            ]),
+        ]}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+                             networking={'details':details, 'reviews':{}})
+        saved = reconstruct_inventory(self.db)
+        active = active_records(saved, 'devices')['router']
+        self.assertIsNone(active['networkInterfaces'][0]['name'])
+        self.assertEqual(saved['devices'][0]['primaryIp'], '192.0.2.20')
+        self.assertEqual(saved['ipAllocations']['192.0.2.20']['notes'], 'Retain')
+        self.assertEqual(saved['ipAllocations']['192.0.2.21']['deviceId'], 'router')
+        self.assertEqual(active_records(saved, 'ipAllocations')['192.0.2.21']['addressId'],
+                         active['networkInterfaces'][0]['addresses'][1]['id'])
+        for invalid in ('hardware', 'wan'):
+            proposed = copy.deepcopy(active)
+            if invalid == 'hardware':
+                proposed['networkInterfaces'][0]['mac'] = '00:11:22:33:44:55'
+            else:
+                proposed['wanConnections'] = [dict(id=new_id(), interfaceId=proposed['networkInterfaces'][0]['id'])]
+            with self.assertRaises(ValueError):
+                save_reserved_device(self.db, self.actor, 'router', self.reserve(), saved['devices'][0],
+                                     networking={'details':proposed, 'reviews':{}})
+            self.assertEqual(reconstruct_inventory(self.db).batch1, saved.batch1)
+
     def test_upgrade_coexistence_rollback_and_recovery(self):
         before = reconstruct_inventory(self.db)
         self.assertEqual(active_records(before, 'devices'), {})

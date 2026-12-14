@@ -8,7 +8,7 @@
 
 - [Add your first Device](#prepare-before-you-add-a-device) or [follow the switch example](#worked-example-add-a-switch).
 - [Find a Device](#find-equipment-and-understand-your-inventory) or [save a personal view](#save-personal-inventory-views).
-- [Choose how to record a network address](#choose-the-right-address-workflow). Start with one ordinary address; use [multiple interfaces](#record-multiple-interfaces-and-addresses) only when needed.
+- [Choose how to record a network address](#choose-the-right-address-workflow). Start with one ordinary address; add [more addresses or optional named interfaces](#record-multiple-interfaces-and-addresses) when needed.
 - [Duplicate a Device](#duplicating-devices) or [review documentation gaps](#review-documentation-gaps).
 
 ## What A Device Record Represents
@@ -222,7 +222,9 @@ For the basic-IP example, record a fictional offline printer without an address,
 
 ### Record Multiple Interfaces And Addresses
 
-Keep using **Networking → Network Identity** for a device with one ordinary address. Open **General → Network Interfaces** only when you need to document individual interfaces or multiple addresses. For an existing single-address device, select **Move Networking To Interfaces** to start with the recorded address or DHCP assignment, rather than entering it again.
+For an ordinary device, including a server, desktop or virtual machine, use **Networking → Network Identity**. Select **Add IP Address** to record another address. The address already entered remains in the form. Choose IPv4 or IPv6, enter the address and select its matching subnet if IPAM manages it. Choose one **Primary IP** for the inventory summary. With IPAM disabled, basic addresses remain documentation without an allocation. Select **Save Device** and review any applicable address change or DHCP reservation before confirming. No interface name is required.
+
+Open **General → Network Interfaces** only when you want to document individual named physical or virtual interfaces. For an existing simple device, **Move Networking To Interfaces** transfers the recorded address or DHCP association to a named interface. Save any intended changes to the simple address first if you are using this named-interface action.
 
 1. Name the first interface, for example **Management LAN**. Select **Add Interface** to enter others. A MAC address is optional.
 2. Use **Add IP Address** for each known address or **DHCP Assigned** if the interface takes its address dynamically. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet. **WAN Upstream** records the address seen upstream, not an IPAM assignment.
@@ -230,11 +232,11 @@ Keep using **Networking → Network Identity** for a device with one ordinary ad
 
 To document groups of physical ports, use [Record Port Groups](#record-port-groups). Network Interfaces are not required for Port Groups.
 
-For a **Router** or **Firewall**, **Add WAN Connection** lets you select an interface and document its provider, connection method, role, assignment and whether upstream addressing is public or private. These fields do not configure a router, switch, firewall or DHCP service.
+For a **Router** or **Firewall**, select **Add WAN Connection** directly in **Networking** to open the WAN entry under **General → Network Interfaces**. Select a named interface (use **Add Interface** if it is not recorded yet), then enter the provider, connection method, role, static or dynamic assignment and whether upstream addressing is public or private, as known. For a static connection, select **Add WAN IP Address** to enter the upstream address directly in that connection. No internal IPAM subnet is needed for an upstream address. These fields document the connection; they do not configure a router, switch, firewall or DHCP service.
 
 ![General tab in Edit Device showing an interface, its managed IPv4 address and the Add IP Address and Remove Interface actions.](screenshots/batch-1/network-interfaces-current-desktop-light.png)
 
-*On General, use Network Interfaces when a single Primary IP is not enough to describe the device.*
+*On General, use Network Interfaces when you want to document individual named interfaces.*
 
 ## View An Existing Device
 

@@ -42,6 +42,11 @@ function layouts() {
     mac:network('mac'),ports:device(invalid('count'),{'#device-port-groups [data-network-port-group]':one,'#device-form-tab-hardware[aria-selected="true"]':one}),wan:device(invalid('interfaceId'),{'[data-network-interface]':one},false),
     dhcp:device('#dev-dhcp-assigned:checked',{'#device-form-tab-networking[aria-selected="true"]':one},false),
     converted:device('[data-network-interface]',{'#device-interface-editor':one}),
+    direct:device('#device-address-editor [data-network-address]',{
+      '#device-address-editor [data-network-address]':two,
+      '#device-address-editor [data-network-edit="add-direct-address"]':{count:1,reachable:true},
+      '#device-form-tab-networking[aria-selected="true"]':one
+    },false),
     capacity:vm('capacity'),unit:vm('unit'),drives:vm(),saved:vm(),
     dns:dns('[data-service-row] [data-field="address"]'),'dns-invalid':dns(invalid('address')),
     'marked-v4':marked,'marked-v6':marked,
@@ -378,8 +383,39 @@ run(async session => {
   await layout.measure(page,'wan');
   assert.equal(await editor.getByLabel('Provider').inputValue(), 'Example ISP');
   await link.selectOption({label:'Internet'});
+  await editor.getByLabel('Address Assignment').selectOption('static');
+  await editor.getByRole('button',{name:'Add WAN IP Address',exact:true}).click();
+  await editor.locator('[data-network-wan] [data-field="address"]').fill('203.0.113.15');
   await saveDevice(page, s => Object.values(s.batch1.devices).some(d =>
-    d.wanConnections?.[0]?.interfaceId && d.wanConnections[0].interfaceId === d.networkInterfaces[0].id), 'WAN interface');
+    d.wanConnections?.[0]?.interfaceId && d.wanConnections[0].interfaceId === d.networkInterfaces[0].id &&
+    d.networkInterfaces[0].addresses.some(address => address.address === '203.0.113.15' && address.mode === 'upstream')), 'WAN interface');
+  await page.evaluate(() => openDeviceModal());
+  await form.locator('#dev-type').selectOption('Desktop');
+  await form.locator('#dev-name').fill('Direct address workstation');
+  await form.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('#dev-subnet').selectOption('net-1');
+  await form.locator('#dev-ip').fill('10.0.20.201');
+  const direct = form.locator('#device-address-editor');
+  await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+  assert.equal(await direct.locator('[data-network-address]').count(),2);
+  assert.equal(await direct.locator('[data-field="address"]').first().inputValue(),'10.0.20.201');
+  assert.equal(await direct.locator('[data-field="name"]').count(),0);
+  const additional = direct.locator('[data-network-address]').nth(1);
+  await additional.getByLabel('IP Address',{exact:true}).fill('10.0.20.202');
+  await additional.getByLabel('Managed Subnet').selectOption('net-1');
+  await layout.measure(page,'direct');
+  await saveDevice(page,s => s.devices.some(d => d.name === 'Direct address workstation' &&
+    s.batch1.devices[d.id]?.networkInterfaces?.[0]?.addresses.length === 2),'Direct Device addresses');
+  const recorded = await state(page);
+  const workstation = recorded.devices.find(d => d.name === 'Direct address workstation');
+  assert.equal(workstation.primaryIp,'10.0.20.201');
+  assert.equal(recorded.batch1.devices[workstation.id].networkInterfaces[0].name,null);
+  assert.equal(recorded.ipAllocations['10.0.20.202'].deviceId,workstation.id);
+  await page.evaluate(id => openDeviceModal(id),workstation.id);
+  await page.locator('#device-form-tab-networking').click();
+  assert.deepEqual(await direct.locator('[data-field="address"]').evaluateAll(fields => fields.map(field => field.value)),['10.0.20.201','10.0.20.202']);
+  await page.evaluate(() => closeModal(true));
   layout.finish();
 }).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
   console.error(error);

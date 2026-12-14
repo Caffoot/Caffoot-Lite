@@ -163,10 +163,16 @@ def _interface(row, old, interface_refs, address_refs, group_refs, virtual):
            {'mac', 'portType', 'maxSpeed', 'portGroupId', 'dhcpAssigned', 'dhcpSubnetId'}, 'interface')
     result = {
         'id': child_id(row, old, interface_refs),
-        'name': text(row['name'], 'interface name'),
+        'name': None if row['name'] is None else text(row['name'], 'interface name'),
         'addresses': [_address(address, {a['id']: a for a in old.get(row['id'], {}).get('addresses', [])}, address_refs)
                       for address in bounded_rows(row['addresses'], 'Interface addresses')],
     }
+    # A null name records Device addresses without inventing a network interface.
+    if result['name'] is None:
+        if row.keys() & {'mac', 'portType', 'maxSpeed', 'portGroupId'}:
+            raise ValueError('Record a named interface for interface hardware')
+        if any(address['mode'] in ('interface-local', 'upstream') for address in result['addresses']):
+            raise ValueError('Record a named interface for interface-local or WAN addresses')
     if 'mac' in row:
         mac = text(row['mac'], 'MAC address')
         if not re.fullmatch(r'(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}', mac) or ':' in mac and '-' in mac:
@@ -225,8 +231,8 @@ def validate_interface_input(record, previous, submitted):
     old_interfaces = {row['id']: row for row in previous.get('networkInterfaces', [])}
     interfaces = [_interface(row, old_interfaces, interface_refs, address_refs, port_refs, virtual)
                   for row in bounded_rows(submitted.get('networkInterfaces', []), 'Network interfaces')]
-    names = {row['name'].casefold() for row in interfaces}
-    if len(names) != len(interfaces):
+    names = [row['name'].casefold() if row['name'] is not None else None for row in interfaces]
+    if len(set(names)) != len(interfaces):
         raise ValueError('Interface names must be unique within this Device')
     primary = submitted.get('primaryAddressId')
     if address_refs and (not isinstance(primary, str) or primary not in address_refs):
@@ -234,7 +240,9 @@ def validate_interface_input(record, previous, submitted):
     if not address_refs and 'primaryAddressId' in submitted:
         raise ValueError('A Primary IP requires a recorded address')
     old_wans = {row['id']: row for row in previous.get('wanConnections', [])}
-    wans = [_wan(row, old_wans, wan_refs, interface_refs)
+    named_ids = {interface['id'] for interface in interfaces if interface['name'] is not None}
+    named_refs = {key: value for key, value in interface_refs.items() if value in named_ids}
+    wans = [_wan(row, old_wans, wan_refs, named_refs)
             for row in bounded_rows(submitted.get('wanConnections', []), 'WAN connections')]
     if wans and record.get('type') not in ('Router', 'Firewall'):
         raise ValueError('WAN connections apply to a Router or Firewall')

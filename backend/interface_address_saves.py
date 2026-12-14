@@ -87,7 +87,10 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
         devices.pop(record['id'], None)
     record = derive_primary(record, new)
     new_addresses = effective_addresses(record, state)
-    if 'networkInterfaces' not in old and previous:
+    # A named-interface conversion must preserve the old record exactly.
+    # Direct Device address editing uses the same reviewed ownership changes below.
+    if ('networkInterfaces' not in old and previous
+            and not any(row['name'] is None for row in new.get('networkInterfaces', []))):
         require_legacy_conversion(previous, new, old_addresses, new_addresses)
     old_dhcp = [row.get('dhcpSubnetId') for row in old.get('networkInterfaces', []) if row.get('dhcpSubnetId')]
     new_dhcp = [row.get('dhcpSubnetId') for row in new.get('networkInterfaces', []) if row.get('dhcpSubnetId')]
