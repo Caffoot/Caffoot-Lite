@@ -117,7 +117,7 @@ A Supplier Note belongs to the company. A Contact Note belongs to one contact. E
 
 Only put work-related information in notes. Keep passwords, tokens, sensitive personal material and payment details in your approved systems. Supplier Read includes access to the contact details and notes stored in this section.
 
-![Add Note for Jo Patel containing a fictional delivery coordination note.](../v2.2/screenshots/batch-7c/contact-note.png)
+![Add Contact Note for Jo Patel, with a fictional delivery note and Cancel and Save Note buttons.](screenshots/supplier-contact-note.png)
 
 *This unsaved note belongs to Jo, rather than the company. Keep factual work information in the appropriate note owner.*
 

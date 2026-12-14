@@ -101,7 +101,7 @@ Only individual deliveries can be corrected here. A row in Stock Inventory can r
 
 *Removing this one current association retains the original Northlight receipt text and delivery facts. It is not deletion or a stock adjustment.*
 
-![Original Northlight two-laptop receipt with Link Supplier after the current association was removed.](../v2.2/screenshots/batch-7c/receipt-supplier-unlinked.png)
+![Receipt History showing two received laptops, the original Northlight name, No Supplier Association and Link Supplier.](screenshots/receipt-after-supplier-unlink.png)
 
 *The current link is removed while Northlight remains the original receipt Supplier text. The receipt quantity, checks and date are unchanged.*
 
