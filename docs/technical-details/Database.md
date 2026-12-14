@@ -37,6 +37,8 @@ Schema 36 adds `inventory_batch1_devices`, `inventory_batch1_subnets` and `inven
 
 Domain saves validate relationships and write active details within the inventory transaction. Hardware-only Port Groups reuse the existing Device side record without adding a Network Interfaces key or changing the simple Primary IP or DHCP path. Saving named interfaces continues to validate group references alongside addresses. A VM’s `typeDetails.vmNicCount` remains an independent recorded count; it is not used to create or limit active interface rows. Deletion safeguards protect linked records; storage integrity checks also detect orphaned rows. See [Inventory and Migration](Inventory-and-Migration.md) for the recovery boundary.
 
+A Device can record extra addresses without naming an interface. The existing Device side record stores these addresses in one row whose interface name is null; the row is not a physical or virtual adapter. It cannot store interface hardware, link-local or WAN upstream addresses. A WAN connection must refer to a named interface on a Router or Firewall. These rules do not migrate historical records or infer interfaces from a VM adapter count.
+
 ## First-Run Onboarding And General IT Requests — Schema 35
 
 Schema 34 adds the optional Mobile Working location once without rewriting existing equipment. Schema 35 adds the checked singleton `organisation_onboarding`. Freshness is decided before database creation: fresh installations start pending with six optional features off, while existing databases start complete and keep their choices. Completion and feature changes are saved in one transaction.

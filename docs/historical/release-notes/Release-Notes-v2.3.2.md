@@ -22,7 +22,7 @@ Staff can raise **General IT Requests** from **My Tickets** without recording eq
 
 Network Interface and DHCP/DNS row actions wrap with consistent spacing. Virtual Drive captions use the ordinary Device field style. Bulk IPAM review shows **Apply 1 Change** for one eligible change and keeps the zero-change action disabled. A saved honeypot designation is reported as saved even if inventory cannot refresh; reload before attempting another change. A stale equipment ticket link no longer allows submission until another authorised item is deliberately selected, while General IT Request remains available.
 
-- Devices retain the simple Primary IP workflow and add optional interfaces, multiple addresses, port groups and Router/Firewall WAN documentation ([#231](https://github.com/Caffoot/Caffoot-Lite/issues/231)).
+- Devices retain the simple Primary IP workflow. Add more addresses without naming an interface, or record named interfaces when useful. Routers and Firewalls open WAN entry directly from Networking ([#231](https://github.com/Caffoot/Caffoot-Lite/issues/231)).
 - Virtual Machines can record several drives alongside vCPU and RAM on General. Device Details shows those resources in Overview, and existing single-capacity records are preserved ([#574](https://github.com/Caffoot/Caffoot-Lite/issues/574)).
 - Record physical Port Groups under Hardware without entering or moving a Primary IP. Existing individual interface and WAN records stay under Network Interfaces.
 - IPAM lists recorded IPv6 addresses, documents existing DHCP and DNS services and can mark a recorded address as a honeypot without changing its address status ([#319](https://github.com/Caffoot/Caffoot-Lite/issues/319)).
