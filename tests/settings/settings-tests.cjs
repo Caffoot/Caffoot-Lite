@@ -270,6 +270,10 @@ async function checkSettings(session) {
   await devices.click();
   assert.equal((await rejected).status(), 503);
   await page.locator('[data-optional-feature="devices"]:checked:enabled').waitFor();
+  const featureFeedback=page.locator('#optional-feature-feedback');
+  await featureFeedback.filter({hasText:'Fictional storage failure'}).waitFor();
+  assert.equal(await featureFeedback.evaluate(node=>node===document.activeElement),true);
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
   await layout.measure(page,'features-rejected');
   assert.deepEqual(await state(page), before);
   await page.unroute('**/api/settings/features');

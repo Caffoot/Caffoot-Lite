@@ -72,11 +72,13 @@ async function checkAllocationColours(page, subnetId) {
 async function checkIpam(session) {
   const select=id=>id+', '+id+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
   const field={count:1,size:{height:42}};
-  const fixture=(required,title,action,cancel,extra,measured=false)=>({
+  const fixture=(required,title,action,cancel,extra,measured=false,ordinarySubnet=false)=>({
     root:'#modal-content.ipam-modal',required,role:'IPAM editor',
     source:'interface/screens/ipam.html:376-449,488-515; interface/styles/components.css:427-436,727-740',
-    ...(measured?{cap:580,gutter:18}:{}),
+    ...(measured?{cap:ordinarySubnet?1030:580,gutter:18}:{}),
+    ...(ordinarySubnet?{additionalWidths:[1066,1065]}:{}),
     rules:width=>({
+      ...(ordinarySubnet?{':scope':{count:1,size:{width:width>=1066?1030:Math.min(575,width-36)}}}:{}),
       '.ipam-modal-head h2':{count:1,text:title,...(measured?{css:{fontSize:'20px',fontWeight:'700'}}:{})},
       '.ipam-modal-actions button[type="submit"]':{count:1,text:action,...(width<=700?{min:{height:44}}:{})},
       ['.ipam-modal-actions button[data-action="'+cancel+'"]']:{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
@@ -89,7 +91,7 @@ async function checkIpam(session) {
       '#sub-name':field,'#sub-cidr':field,[select('#sub-purpose')]:field,
       [select('#sub-gateway-state')]:field,'#sub-kind':{count:0,present:1},
       '#sub-dhcp-from':{count:0,present:1},'#sub-dhcp-to':{count:0,present:1}
-    },true),
+    },true,true),
     'ipam-subnet-custom-dhcp':fixture(subnetForm,'Add Subnet','Save Subnet','cancel-subnet-modal',{
       '#sub-name':{count:1},'#sub-gw':{count:1},'#sub-dhcp-from':{count:1},'#sub-dhcp-to':{count:1}
     }),

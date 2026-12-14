@@ -15,6 +15,10 @@ NETWORK_TYPES = frozenset((
 CONDITIONAL_NETWORK_TYPES = frozenset(('printer', 'scanner', 'ups', 'pdu'))
 
 
+def is_retired_device(device):
+    return str(device.get('status', '')).strip().casefold() == 'retired'
+
+
 def meaningful_location(value):
     return bool(str(value or '').strip()) and str(value).strip().casefold() not in (
         'unknown', 'blank', 'racked')
@@ -55,7 +59,7 @@ def device_documentation_reasons(state, *, racks_visible):
     result = {}
     for identity, device in devices.items():
         reasons = []
-        if str(device.get('status', '')).strip().casefold() != 'retired':
+        if not is_retired_device(device):
             kind = str(device.get('type') or '').strip().casefold()
             if kind in ('', 'unknown'):
                 reasons.append('type')

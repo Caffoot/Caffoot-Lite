@@ -135,7 +135,15 @@ class DeviceDuplicationTests(unittest.TestCase):
         preview = self.preview()
         self.assertNotIn('networkInterfaces',preview['networking'])
         payload = self.request(preview,count=2,mountType='On A Desk')
+        for row in payload['rows']:
+            row['networking'] = {'details':copy.deepcopy(preview['networking']),'reviews':{}}
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
+        self.database.commit()
+        payload['rows'][1].update(primaryIp='192.0.2.77')
         result = self.save(payload)
+        self.assertEqual(self.save(payload),result)
+        self.assertEqual(next(row for row in reconstruct_inventory(self.database)['devices']
+                              if row['id']==result['deviceIds'][1])['primaryIp'],'192.0.2.77')
         state = reconstruct_inventory(self.database)
         active = active_records(state,'devices')
         self.assertEqual(active['source']['portGroups'],[original])
@@ -163,6 +171,44 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.assertEqual(active[result['deviceIds'][0]]['networkInterfaces'][0]['name'],
                          'New management interface')
         self.assertEqual(active['source'],{'portGroups':[original]})
+
+    def test_direct_addresses_are_independent_of_shared_named_interfaces(self):
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
+        self.database.commit()
+        for index,source_kind in enumerate(('none','direct','named','both')):
+            with self.subTest(source_kind=source_kind):
+                source_id='address-source-'+source_kind
+                self.device(source_id,type='Switch',mountType='On A Desk')
+                original=[]
+                if source_kind in ('named','both'):
+                    original.append({'id':'existing-named','name':'LAN','addresses':[]})
+                if source_kind in ('direct','both'):
+                    original.append({'id':'existing-direct','name':None,'addresses':[
+                        {'id':'existing-ip','family':4,'address':'192.0.2.'+str(10+index),'mode':'basic'}]})
+                if original:
+                    details={'networkInterfaces':original}
+                    if source_kind in ('direct','both'):
+                        details['primaryAddressId']='existing-ip'
+                    self.database.execute('BEGIN IMMEDIATE')
+                    write_advanced_inventory(self.database,'devices',source_id,details)
+                    self.database.commit()
+                preview=self.preview(source_id)
+                shared=copy.deepcopy(preview['networking'] or {'networkInterfaces':[]})
+                self.assertTrue(all(row['name'] is not None for row in shared['networkInterfaces']))
+                record_id='new-'+str(uuid4())
+                shared['networkInterfaces'].append({'id':'new-'+str(uuid4()),'name':None,'addresses':[
+                    {'id':record_id,'family':4,'address':'198.51.100.'+str(10+index),'mode':'basic'}]})
+                shared['primaryAddressId']=record_id
+                payload=self.request(preview,mountType='On A Desk',
+                                     networking={'details':shared,'reviews':{}})
+                payload['rows'][0]['name']='Copy '+source_kind
+                identity=self.save(payload)['deviceIds'][0]
+                saved=active_records(reconstruct_inventory(self.database),'devices')
+                copied=saved[identity]['networkInterfaces']
+                self.assertEqual([row['name'] for row in copied],['LAN',None] if source_kind in ('named','both') else [None])
+                self.assertEqual(copied[-1]['addresses'][0]['address'],'198.51.100.'+str(10+index))
+                self.assertNotEqual(copied[-1]['addresses'][0]['id'],'existing-ip')
+                self.assertEqual(saved.get(source_id,{}).get('networkInterfaces',[]),original)
 
     def test_last_row_failure_rolls_back_everything(self):
         self.device('source',type='Switch',mountType='On A Desk')

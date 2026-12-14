@@ -24,8 +24,10 @@ function layouts() {
     '#virtual-drive-editor .device-review-field > span':{css:{fontSize:'12px',fontWeight:'750'},readable:true}
   });
   const ipam=(required,rules,subnet=false)=>({
-    root:'#modal-content.ipam-modal',required,role:'IPAM editor',cap:580,
+    root:'#modal-content.ipam-modal',required,role:'IPAM editor',cap:subnet?1030:580,
+    ...(subnet?{additionalWidths:[1066,1065]}:{}),
     source:'interface/screens/ipam.html',rules:width=>({
+      ...(subnet?{':scope':{count:1,size:{width:width>=1066?1030:Math.min(575,width-36)}}}:{}),
       ...(!subnet?{'.modal-scroll-body':{count:1,bounded:true},'.ipam-modal-head .app-modal-close':{count:1,reachable:true}}:{}),
       '.ipam-modal-actions [type="submit"]':primary(width,subnet?'Save Subnet':'Save IP'),
       ['.ipam-modal-actions [data-action="'+(subnet?'cancel-subnet-modal':'close-modal')+'"]']:primary(width,'Cancel'),

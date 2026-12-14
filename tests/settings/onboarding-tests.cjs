@@ -36,7 +36,7 @@ async function checkOnboarding({page, address, context}) {
       'button[type="submit"]':{text:'Save & Continue'},'[data-onboarding-reload]':{text:'Reload Saved Choices'}
     })
   });
-  const layout=layoutSuite({off:choices(0),mixed:choices(1),all:choices(6),rejected:choices(0,true)});
+  const layout=layoutSuite({off:choices(0),mixed:choices(1),all:choices(6),rejected:choices(0,true),'draft-rejected':choices(2,true)});
   await layout.measure(page,'off');
   await form.locator('[name="devices"]').check();
   await layout.measure(page,'mixed');
@@ -51,6 +51,20 @@ async function checkOnboarding({page, address, context}) {
   await form.getByText('Fictional stale selection',{exact:true}).waitFor();
   await layout.measure(page,'rejected');
   await page.unroute(endpoint);
+  await form.locator('[name="devices"]').check();
+  await form.locator('[name="suppliers"]').check();
+  await page.route(endpoint,route=>route.request().method()==='POST'
+    ?route.fulfill({status:503,json:{error:'Fictional onboarding save failure'}}):route.continue());
+  await form.locator('[type="submit"]').click();
+  await form.getByText('Fictional onboarding save failure',{exact:true}).waitFor();
+  assert.deepEqual(await form.locator('input:checked').evaluateAll(inputs=>inputs.map(input=>input.name)),['devices','suppliers']);
+  const pending=await (await context.request.get(address+'/api/settings/onboarding')).json();
+  assert.equal(pending.onboarding.complete,false);
+  assert.ok(Object.values(pending.onboarding.features).every(value=>value===false));
+  await layout.measure(page,'draft-rejected');
+  await page.unroute(endpoint);
+  await form.locator('[data-onboarding-reload]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#onboarding-form input:not(:checked)').length===6);
   for (const theme of ['light','dark']) for (const width of [1440,390]) {
     await page.setViewportSize({width,height:900});
     await page.evaluate(theme=>document.documentElement.classList.toggle('dark',theme==='dark'),theme);

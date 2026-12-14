@@ -44,6 +44,13 @@ async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
    assert.match(await page.locator('#device-ipam-link-subnet').getAttribute('aria-describedby'),/validation-error/);
   }
   await page.locator('footer [data-action="cancel-device-ipam-link"]').click();await page.locator('#device-ipam-link-form').waitFor({state:'detached'});
+  const restored=page.locator('[data-action="open-device-ipam-link"][data-id="'+id+'"]');
+  assert.equal(await restored.evaluate(node=>node===document.activeElement),true);
+  await restored.press('Enter');
+  await page.locator('#device-ipam-link-form').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#device-ipam-link-form').waitFor({state:'detached'});
+  assert.equal(await restored.evaluate(node=>node===document.activeElement),true);
   await page.evaluate(()=>closeModal(true));assert.deepEqual(await state(page),before);
  }
  await page.evaluate(()=>{switchTab('ipam');openSubnetModal('lan');});await page.locator('#sub-optional-details > summary').click();await page.locator('#sub-network-services > summary').click();

@@ -477,7 +477,7 @@ function layoutSuite(fixtures) {
       }
     },value);
     try {
-      for (const width of widths) {
+      for (const width of [...widths,...(fixture.additionalWidths || [])]) {
         await page.setViewportSize({width,height:width === 1440 ? 950 : 844});
         for (const theme of themes) {
           await setTheme(theme === 'dark');
@@ -506,7 +506,10 @@ function layoutSuite(fixtures) {
       if (fixture.stable && Object.values(fixtures).filter(f=>f.stable===fixture.stable).length<2)
         errors.push('Missing comparison state for '+fixture.stable);
     }
-    const findings = [...errors,...coverage(Object.keys(fixtures),seen)];
+    const additional = Object.entries(fixtures).flatMap(([id,fixture]) =>
+      (fixture.additionalWidths || []).flatMap(width => themes.map(theme => [id,width,theme].join('/'))));
+    const findings = [...errors,...coverage(Object.keys(fixtures),seen),
+      ...additional.filter(key=>!seen.has(key)).map(key=>'Missing required fixture '+key)];
     if (labels.length) {
       const check=spawnSync('python3',[path.join(__dirname,'../../scripts/check_ui.py'),'--rendered'],
         {input:JSON.stringify(labels),encoding:'utf8'});

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .device_duplication import SERVICE_KEYS
 from .inventory import SETTINGS, reconstruct_inventory
-from .inventory_completeness import meaningful_location
+from .inventory_completeness import is_retired_device, meaningful_location
 from .inventory_projection import project_inventory_response
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import can_access
@@ -132,7 +132,8 @@ def unavailable_filters(filters,options,state,connection,actor):
     if filters['assignment'] in ('assigned','unassigned') and not can_access(connection,actor,'IPAM'):unavailable.append('assignment')
     if filters['mounting'] and not can_access(connection,actor,'Racks'):unavailable.append('mounting')
     if filters['missing'] in ('location','needs-attention') and not can_access(connection,actor,'Racks') and any(
-            not meaningful_location(device.get('location')) and (device.get('rackId') or device.get('rackShelfAccessoryId')) for device in state.get('devices',[])):
+            not is_retired_device(device) and not meaningful_location(device.get('location')) and
+            (device.get('rackId') or device.get('rackShelfAccessoryId')) for device in state.get('devices', [])):
         unavailable.append('missing')
     return unavailable
 

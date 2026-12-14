@@ -2638,7 +2638,7 @@ function hierarchyValidateTypes(subnets) {
                     body=renderInterfaceTemplate("racks/inventory-panel",[rackCards||'<p class="rack-note">No racks recorded yet. Add a rack to get started.</p>']);
                 }
             } else {
-                body=renderInterfaceTemplate("racks/accessories-panel",[racks.map(r=>{const items=linkedAccessories.filter(a=>a.rackId===r.id);return renderInterfaceTemplate("racks/accessory-directory-entry",[escapeHtml(r.id),escapeHtml(r.name),formatInventoryCount(items.length,'accessory','accessories'),formatInventoryCount(items.filter(a=>rackAccessoryTypeDefinitions[a.type]?.vertical).length,'vertical 0U accessory','vertical 0U accessories'),escapeHtml(r.location||'Not Recorded'),escapeHtml(String(r.heightU))]);}).join('')||'<p class="rack-note">No racks recorded yet.</p>']);
+                body=renderInterfaceTemplate("racks/accessories-panel",[racks.map(r=>{const items=linkedAccessories.filter(a=>a.rackId===r.id);return renderInterfaceTemplate("racks/accessory-directory-entry",[escapeHtml(r.id),escapeHtml(r.name),formatInventoryCount(items.length,'accessory','accessories'),formatInventoryCount(items.filter(a=>rackAccessoryTypeDefinitions[a.type]?.vertical).length,'vertical accessory','vertical accessories'),escapeHtml(r.location||'Not Recorded'),escapeHtml(String(r.heightU))]);}).join('')||'<p class="rack-note">No racks recorded yet.</p>']);
             }
             return renderInterfaceTemplate("racks/workspace-body",[body]);
         }
@@ -6889,8 +6889,11 @@ function openIpModal(ip) {
             for(const row of draft.rows){
                 const previous=row._network;
                 if(!fresh.networking&&!draft.preview.networking)continue;
-                const next=fresh.networking?structuredClone(fresh.networking):null,retained=new Map();
-                const oldRows=previous?.networkInterfaces||[],newRows=next?.networkInterfaces||[];
+                let next=fresh.networking?structuredClone(fresh.networking):null;
+                const retained=new Map();
+                const direct=previous?.networkInterfaces?.find(item=>item.name===null);
+                const oldRows=(previous?.networkInterfaces||[]).filter(item=>item.name!==null),newRows=next?.networkInterfaces||[];
+                if(direct)retained.set(direct.id,direct.id);
                 const unchanged=JSON.stringify(oldRows.map(item=>signature(previous,item)))===JSON.stringify(newRows.map(item=>signature(next,item)));
                 for(const [index,target] of newRows.entries()){
                     const key=signature(next,target),matches=oldRows.filter(item=>signature(previous,item)===key);
@@ -6906,7 +6909,11 @@ function openIpModal(ip) {
                     (item.mac||item.dhcpAssigned||item.dhcpSubnetId||item.addresses.length));
                 if(needsReview.length)row._networkReview=[...(row._networkReview||[]),...needsReview.map(item=>({
                     ...structuredClone(item),primaryAddressId:previous.primaryAddressId}))];
-                if(next&&newRows.some(item=>item.addresses.some(address=>address.id===previous?.primaryAddressId)))next.primaryAddressId=previous.primaryAddressId;
+                if(direct){
+                    next??={};
+                    (next.networkInterfaces??=[]).push(structuredClone(direct));
+                }
+                if(next?.networkInterfaces?.some(item=>item.addresses.some(address=>address.id===previous?.primaryAddressId)))next.primaryAddressId=previous.primaryAddressId;
                 if(next?.networkInterfaces&&!previous?.networkInterfaces&&(row.primaryIp||row.dhcpAssigned))row._basicNetworkReview={primaryIp:row.primaryIp,dhcpAssigned:row.dhcpAssigned,dhcpSubnetId:row.dhcpSubnetId};
                 row._network=next;
             }
@@ -6982,7 +6989,7 @@ function openIpModal(ip) {
                 if(!draft.uncertain){
                     const rows=duplicationRequestRows();
                     for(const row of rows){
-                        if(row.networking){const reviews=interfaceAddressReviews(appState,null,row.networking.details);if(reviews===null)return;row.networking.reviews=reviews;}
+                        if(row.networking?.details.networkInterfaces){const reviews=interfaceAddressReviews(appState,null,row.networking.details);if(reviews===null)return;row.networking.reviews=reviews;}
                         else{const review=fixedAddressReview(appState,{},row);if(review===null)return;if(review)row.addressReview=review;}
                     }
                     draft.payload={sourceId:preview.sourceId,sourceRevision:preview.sourceRevision,sourceFingerprint:preview.sourceFingerprint,operationId:draft.operationId,rows};
@@ -9445,7 +9452,7 @@ function openIpModal(ip) {
                 typeField.after(hostingFields);
                 const checkbox=hostingFields.querySelector('#device-hosting-enabled');
                 const label=checkbox.closest('label');label.className='device-review-checkbox';checkbox.className='';
-                const text=label.querySelector('span');text.replaceChildren(document.createTextNode('This physical server hosts virtual machines'));
+                const text=label.querySelector('span');text.replaceChildren(document.createTextNode('This Physical Server Hosts Virtual Machines'));
                 const help=document.createElement('small');help.textContent='Hosted VMs remain linked to their physical host.';text.append(help);
                 const config=hostingFields.querySelector('#device-hosting-details');
                 config.className='device-review-form-grid';
@@ -9816,7 +9823,8 @@ function openIpModal(ip) {
             if (!draft?.networkingDraft && duplicateSource) {
                 const source = recordedNetwork(duplicateSource);
                 const groups = new Map((source.portGroups || []).map(row => [row.id, newInventoryChildId()]));
-                if (source.networkInterfaces) model = {networkInterfaces: source.networkInterfaces.map(row => ({
+                const namedInterfaces = (source.networkInterfaces || []).filter(row => row.name !== null);
+                if (namedInterfaces.length) model = {networkInterfaces: namedInterfaces.map(row => ({
                     ...Object.fromEntries(['name','portType','maxSpeed'].filter(key => key in row).map(key => [key,row[key]])),
                     id:newInventoryChildId(), addresses:[],
                     ...(row.portGroupId ? {portGroupId:groups.get(row.portGroupId)} : {})
@@ -9880,7 +9888,6 @@ function openIpModal(ip) {
                 });
                 const router = ['Router','Firewall'].includes(form.querySelector('#dev-type').value);
                 const ordinary = model?.networkInterfaces.find(row => row.name === null);
-                const canAddDirect = !form.dataset.duplicateNetworkRow || !model || ordinary;
                 direct.innerHTML = (ordinary
                     ? '<fieldset class="form-section-card" data-network-interface="' + escapeHtml(ordinary.id) + '">' +
                         '<legend>IP Addresses</legend><div class="device-review-form-grid">' +
@@ -9888,7 +9895,7 @@ function openIpModal(ip) {
                         '</div><label><input type="checkbox"' + (ordinary.dhcpAssigned ? ' checked' : '') + '> DHCP Assigned</label>' +
                         ordinary.addresses.map(value => networkAddressMarkup(value,model.primaryAddressId,true)).join('') + '</fieldset>' : '') +
                     '<div class="device-network-actions">' +
-                    (canAddDirect ? editorButton('Add IP Address','add-direct-address') : '') +
+                    editorButton('Add IP Address','add-direct-address') +
                     (router ? editorButton('Add WAN Connection','open-wan') : '') + '</div>';
                 if (!model) {
                     panel.innerHTML = editorButton(device?.primaryIp || device?.dhcpAssigned
@@ -13872,6 +13879,7 @@ void (async () => {
   ];
   let onboardingPending=false;
   let onboardingChoices=null;
+  let onboardingDraft=null;
   let onboardingError='';
   let onboardingSaving=false;
   async function loadOnboardingChoices(){
@@ -13886,7 +13894,7 @@ void (async () => {
     if(onboardingPending){
       const choices=onboardingChoices?optionalFeatureDescriptions.map(([key,label,icon,description])=>
         '<label class="db-slimrow"><span><strong>'+label+'</strong><span class="db-muted">'+description+'</span></span>'+
-        '<input class="switch" role="switch" type="checkbox" name="'+key+'" '+(onboardingChoices[key]?'checked':'')+'></label>').join(''):'';
+        '<input class="switch" role="switch" type="checkbox" name="'+key+'" '+((onboardingDraft??onboardingChoices)[key]?'checked':'')+'></label>').join(''):'';
       return renderInterfaceTemplate('dashboard/onboarding',[choices,escapeHtml(onboardingError),onboardingChoices&&!onboardingSaving?'':'disabled']);
     }
     if(inventorySectionAccess())return '';
@@ -13898,24 +13906,31 @@ void (async () => {
     event.preventDefault();
     if(!sessionIsAdmin||!onboardingChoices||onboardingSaving)return;
     const features=Object.fromEntries(optionalFeatureDescriptions.map(([key])=>[key,form.elements[key].checked]));
+    const expectedFeatures=onboardingChoices;
     onboardingSaving=true;
     form.querySelector('button[type="submit"]').disabled=true;
     void(async()=>{
       try{
-        await postInventory('/api/settings/onboarding',{expectedFeatures:onboardingChoices,features});
+        await postInventory('/api/settings/onboarding',{expectedFeatures,features});
+        onboardingDraft=null;
         await loadOnboardingChoices();
         await refreshStockAccess();
         await refreshCentralInventory(false);
         onboardingError='';
       }catch(error){
         onboardingError=error.message;
-        try{await loadOnboardingChoices();}catch(reloadError){onboardingChoices=null;onboardingError=reloadError.message;}
+        onboardingDraft=null;
+        try{
+          await loadOnboardingChoices();
+          if(error.status && error.status !== 409 && onboardingPending &&
+             optionalFeatureDescriptions.every(([key])=>expectedFeatures[key]===onboardingChoices[key])) onboardingDraft=features;
+        }catch(reloadError){onboardingChoices=null;onboardingError=reloadError.message;}
       }finally{onboardingSaving=false;if(currentTab==='dashboard')renderContent();}
     })();
   });
   document.addEventListener('click',event=>{
     if(!event.target.closest('[data-onboarding-reload]')||!sessionIsAdmin)return;
-    void loadOnboardingChoices().then(()=>{onboardingError='';renderContent();})
+    void loadOnboardingChoices().then(()=>{onboardingDraft=null;onboardingError='';renderContent();})
       .catch(error=>{onboardingError=error.message;renderContent();});
   });
   let featureSettingsPending=false;
@@ -13958,8 +13973,17 @@ void (async () => {
         if(currentTab==='settings')renderContent();
         showToast('Optional feature setting saved.');
       }catch(error){
-        if(root.isConnected){input.checked=previous;root.querySelector('#optional-feature-feedback').textContent=error.message;await hydrateOptionalFeatureSettings(root);}
-        showToast(error.message,'error');
+        if(root.isConnected){
+          input.checked=previous;
+          input.setAttribute('aria-checked',String(previous));
+          await hydrateOptionalFeatureSettings(root);
+          if(root.isConnected){
+            const feedback=root.querySelector('#optional-feature-feedback');
+            feedback.textContent=error.message;
+            feedback.tabIndex=-1;
+            feedback.focus();
+          }
+        }
       }finally{featureSettingsPending=false;}
     })();
   });
@@ -13991,9 +14015,14 @@ void (async () => {
   }
   function cancelDeviceIpamLink(){
     if(pendingSave)return;
-    const id=deviceLinkDraft?.deviceId;deviceLinkDraft=null;
-    if(id){openDeviceDetailView(id);selectDeviceDetailsTab('network');}
-    else closeModal(true);
+    const draft=deviceLinkDraft;deviceLinkDraft=null;
+    if(!draft||!getDeviceById(draft.deviceId)){closeModal(true);return;}
+    openDeviceDetailView(draft.deviceId);
+    selectDeviceDetailsTab('network');
+    const dialog=document.querySelector('#modal-content .device-details-dialog');
+    const action=[...(dialog?.querySelectorAll('[data-action="open-device-ipam-link"]')||[])].find(button=>
+      button.dataset.id===String(draft.deviceId)&&(button.dataset.addressId||'')===(draft.addressId||'')&&!button.disabled);
+    (action||dialog?.querySelector('[role="tab"][aria-selected="true"]'))?.focus();
   }
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-action]');
@@ -14005,7 +14034,11 @@ void (async () => {
     }
   },true);
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&deviceLinkDraft&&pendingSave&&document.getElementById('device-ipam-link-form')){event.preventDefault();event.stopImmediatePropagation();}
+    if(event.key==='Escape'&&deviceLinkDraft&&document.querySelector('#modal-container:not(.hidden) #device-ipam-link-form')){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if(!pendingSave)cancelDeviceIpamLink();
+    }
   },true);
   document.addEventListener('submit',event=>{
     if(event.target.id!=='device-ipam-link-form')return;

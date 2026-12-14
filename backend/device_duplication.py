@@ -149,15 +149,16 @@ def shared_specifications(source, state):
 
 
 def empty_network(active):
-    if 'networkInterfaces' not in active and not active.get('portGroups'):
+    named_interfaces = [row for row in active.get('networkInterfaces', []) if row.get('name') is not None]
+    if not named_interfaces and not active.get('portGroups'):
         return None
     groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
     result = {'networkInterfaces':[], 'portGroups':[], 'wanConnections':[]}
     for row in active.get('portGroups', []):
         result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count') if key in row}))
-    if 'networkInterfaces' not in active:
+    if not named_interfaces:
         return {'portGroups':result['portGroups']}
-    for row in active['networkInterfaces']:
+    for row in named_interfaces:
         result['networkInterfaces'].append(dict(id='new-'+str(uuid.uuid4()), addresses=[],
             **{key:row[key] for key in ('name','portType','maxSpeed') if key in row},
             **({'portGroupId':groups[row['portGroupId']]} if row.get('portGroupId') in groups else {})))
@@ -176,7 +177,7 @@ def network_specifications(network):
     return {
         'portGroups':[{key:row[key] for key in ('portType','maxSpeed','count') if key in row} for row in network.get('portGroups',[])],
         'networkInterfaces':[dict({key:row[key] for key in ('name','portType','maxSpeed') if key in row},
-            **({'portGroup':groups.get(row['portGroupId'])} if row.get('portGroupId') else {})) for row in network.get('networkInterfaces',[])]}
+            **({'portGroup':groups.get(row['portGroupId'])} if row.get('portGroupId') else {})) for row in network.get('networkInterfaces',[]) if row.get('name') is not None]}
 
 
 def preview_duplication(connection, actor, token, payload):
@@ -209,7 +210,13 @@ def require_row_permissions(connection, actor, row, *, allow_new_basic=False):
     if network is not None:
         if not isinstance(network,dict) or set(network) != {'details','reviews'} or not isinstance(network['details'],dict):
             raise ValueError('Review the network address inputs.')
-        interfaces = network['details'].get('networkInterfaces')
+        details = network['details']
+        if set(details) == {'portGroups'}:
+            if not isinstance(details['portGroups'], list) or network['reviews'] != {}:
+                raise ValueError('Review the Port Groups before saving.')
+        elif 'networkInterfaces' not in details:
+            raise ValueError('Review the network interface and address inputs.')
+        interfaces = details.get('networkInterfaces', [])
         if not isinstance(interfaces,list) or any(not isinstance(item,dict) or not isinstance(item.get('addresses'),list) or any(not isinstance(address,dict) for address in item['addresses']) for item in interfaces):
             raise ValueError('Review the network interface and address inputs.')
     for interface in (network or {}).get('details', {}).get('networkInterfaces', []):
@@ -290,14 +297,14 @@ def duplicate_devices(connection, actor, token, payload):
             networking = copy.deepcopy(row.get('networking'))
             if networking is not None and (not isinstance(networking,dict) or set(networking) != {'details','reviews'}):
                 raise DuplicationRowError(index,'networking','Review the network address inputs.')
-            if 'networkInterfaces' in active or active.get('portGroups'):
-                shared_network = empty_network(active)
+            shared_network = empty_network(active)
+            if shared_network is not None:
                 if networking is None:
                     networking = {'details':shared_network, 'reviews':{}}
                 actual = network_specifications(networking['details'])
                 expected = network_specifications(shared_network)
                 if actual['portGroups'] != expected['portGroups'] or (
-                        'networkInterfaces' in active and actual['networkInterfaces'] != expected['networkInterfaces']):
+                        expected['networkInterfaces'] and actual['networkInterfaces'] != expected['networkInterfaces']):
                     raise DuplicationRowError(index,'networking','Shared network specifications must match the source. Edit the source separately.')
             drives = [dict(id='new-'+str(uuid.uuid4()), **{key:entry[key] for key in ('name','purpose','capacity','unit') if key in entry})
                       for entry in active.get('typeDetails',{}).get('virtualDrives',[])] if _is_vm(source) else None

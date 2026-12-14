@@ -674,7 +674,7 @@ async function checkRackNavigation(page, rackId) {
   const before = savedRecords(await state(page));
   await page.locator('[data-action="select-rack-section"][data-section-tab="accessories"]').click();
   const directory = page.locator(`[data-action="open-rack-equipment"][data-id="${rackId}"]`);
-  assert.match(await directory.innerText(), /2 accessories · 1 vertical 0U rails/);
+  assert.ok(await directory.getByText('2 accessories · 1 vertical accessory',{exact:true}).isVisible());
   await directory.click();
   await page.waitForFunction(() => activeRackTab === 'equipment');
   // The hidden rack elevation also contains this name; check the Equipment tab.

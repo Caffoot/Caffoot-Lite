@@ -149,6 +149,19 @@ class InventoryViewTests(unittest.TestCase):
             self.database.commit()
             self.assertEqual(self.read(actor,token),before)
 
+    def test_retired_rack_reference_does_not_block_missing_location(self):
+        rack=dict(id='archived-placement',name='Fictional Rack',heightU=12,widthMm=600,depthMm=800,location='Office',type='Free Standing')
+        change_inventory_record(self.database,self.owner,'racks',rack['id'],rack)
+        self.device('retired',type='Switch',status='Retired',location='Unknown',mountType='Rack Mounted',
+                    rackId=rack['id'],rackUStart=1,rackUEnd=1,rackUHeight=1,face='front')
+        self.device('missing',type='Desktop',status='Active',location='Unknown',mountType='On A Desk')
+        for key in ('location','needs-attention'):
+            self.save('create',name=key,filters=filters(missing=key))
+        saved=self.read()
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'");self.database.commit()
+        self.assertEqual(self.read(),saved)
+        self.assertTrue(all(view['unavailable']==[] for view in saved['views']))
+
     def test_fresh_builtin_and_renamed_type_options_match_inventory(self):
         # An empty inventory still offers built-in types in its normal selector.
         for kind in PUBLISHED_DEFAULTS['deviceTypes']:
