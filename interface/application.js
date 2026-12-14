@@ -1643,7 +1643,7 @@ function hierarchyValidateTypes(subnets) {
                     if(saved)row.querySelector('[data-shelf-device-choice]').value='shelf:'+saved.id;
                 }));rows.append(row);
             }
-            form.addEventListener('invalid',event=>{event.preventDefault();feedback.textContent='Choose an action for every linked device.';form.dataset.nativeValidationMessage=feedback.textContent;event.target.focus();},true);
+            // The rack form handles missing choices beside the affected device.
             form.addEventListener('submit',async event=>{
                 event.preventDefault();feedback.textContent='';
                 const choices=review.devices.map(d=>{const value=[...rows.querySelectorAll('[data-shelf-device-choice]')].find(s=>s.dataset.shelfDeviceChoice===d.id).value;
@@ -1754,7 +1754,7 @@ function hierarchyValidateTypes(subnets) {
             // These editors already handle native invalid events and associate
             // one persistent error with the first invalid field.
             if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
-            const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement');
+            const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement,#rack-shelf-removal-form');
             event.preventDefault();
             if(!rackForm)field.setAttribute('aria-invalid','true');
             if(form.dataset.notificationInvalid)return;
@@ -1765,8 +1765,8 @@ function hierarchyValidateTypes(subnets) {
                 if(!first)return;
                 const label=first.labels?.[0]?.textContent.replace('*','').trim()||first.getAttribute('aria-label')||'This field';
                 const rackPositionMessage=form.id==='rack-accessory-form'&&first.name==='startU' ? form.querySelector('#rack-position-hint')?.textContent : '';
-                const message=form.dataset.nativeValidationMessage||rackPositionMessage||label+': '+(first.validationMessage||'Please check this value.');
-                delete form.dataset.nativeValidationMessage;
+                const message=first.hasAttribute('data-shelf-device-choice') ? 'Choose what to do with this device.' :
+                    rackPositionMessage||label+': '+(first.validationMessage||'Please check this value.');
                 if (rackForm) {
                     const labels = {'rack-name':'Enter a rack name.','rack-new-location':'Enter a location name.',
                         'rack-height-custom':'Enter a whole rack height from 1 to 100 U.',
