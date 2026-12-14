@@ -103,6 +103,7 @@ async function checkAudit({page, context, address}) {
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Area', {exact: true}).selectOption('Devices');
   assert.equal(await rows.filter({visible: true}).count(), 1);
+  assert.equal(await page.locator('#result-count').innerText(),'1 matching event');
   const details = page.locator('#activity-results tr[data-area="Devices"] [data-action="audit-view-detail"]');
   await details.click();
   const dialog = page.getByRole('dialog', {name: 'Device Updated'});

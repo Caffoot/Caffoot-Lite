@@ -1105,7 +1105,7 @@ function hierarchyValidateTypes(subnets) {
           });
           const empty=root.querySelector('#audit-no-matches');
           if(empty)empty.hidden=matching!==0;
-          root.querySelector('#result-count').textContent=matching+' matching events';
+          root.querySelector('#result-count').textContent=matching+(matching===1?' matching event':' matching events');
         }
         document.addEventListener('input',event=>{
           if(!event.target.closest('#main-content .audit-screen .audit-toolbar'))return;
@@ -14579,7 +14579,7 @@ void (async () => {
   }
   function roleNotificationMessage(notice){
     if(!notice)return 'Change saved. Notification state is unavailable; email delivery is not confirmed.';
-    return 'Change saved. '+(!notice.smtpConfigured?'SMTP is not configured. ':notice.queued+' Notices Queued; '+notice.coalesced+' Coalesced; '+notice.notQueued+' Not Queued. ')+notice.eligibleAccountCount+' of '+notice.accountCount+' affected accounts have eligible verified email. Queue admission does not confirm delivery. '+notice.guidance;
+    return 'Change saved. '+(!notice.smtpConfigured?'SMTP is not configured. ':'Email notices: '+notice.queued+' queued, '+notice.coalesced+' combined and '+notice.notQueued+' not queued. ')+notice.eligibleAccountCount+' of '+notice.accountCount+' affected accounts have eligible verified email. Queue admission does not confirm delivery. '+notice.guidance;
   }
   async function previewRoleAction(action){
     const preview=await requestRoleChange('preview',{action});
