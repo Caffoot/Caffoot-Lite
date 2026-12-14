@@ -786,8 +786,8 @@ async function checkRackLayout(session) {
         ['.rack-empty-state', 'rgb(255, 255, 255)', '3px', '-3px'],
         ['.rack-side-rail[data-side="left"] .rail-add', 'rgb(255, 255, 255)', '3px', '-3px'],
         ['.rack-side-rail[data-side="right"] .rail-add', 'rgb(255, 255, 255)', '3px', '-3px'],
-        ['.rack-vertical-accessory-placed:not(.cable)', 'rgb(255, 255, 255)', '3px', '-3px'],
-        ['.rack-vertical-accessory-placed.cable', 'rgb(255, 255, 255)', '3px', '-3px'],
+        ['.rack-vertical-accessory-placed:not(.cable)', 'rgb(255, 255, 255)', '3px', '-4px'],
+        ['.rack-vertical-accessory-placed.cable', 'rgb(255, 255, 255)', '3px', '-4px'],
         ['[data-rack-accessory="horizontal-' + face + '"] .rack-actions button[data-action="edit-rack-accessory"]', 'rgb(20, 43, 67)', '2px', '-2px'],
         ['[data-rack-accessory="horizontal-' + face + '"] .rack-actions button[data-action="delete-rack-accessory"]', 'rgb(20, 43, 67)', '2px', '-2px']
       ];
