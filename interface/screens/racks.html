@@ -112,7 +112,7 @@
 
 <!-- interface-template:racks/render-racks-html-3 --><div class="rack-kv"><span>{{slot:0}}</span><b>{{slot:1}}</b></div><!-- /interface-template -->
 
-<!-- interface-template:racks/render-racks-html-4 -->{{slot:0}} possible position(s). Suggested: <b>U{{slot:1}}{{slot:2}}</b><!-- /interface-template -->
+<!-- interface-template:racks/render-racks-html-4 -->{{slot:0}}. Suggested: <b>U{{slot:1}}{{slot:2}}</b><!-- /interface-template -->
 
 <!-- interface-template:racks/render-racks-html-5 --><div class="rack-suggestion">{{slot:0}}</div><button type="button" class="btn btn-outline" style="margin-top:12px;width:100%" data-action="mount-rack-accessory" data-u="{{slot:1}}" {{slot:2}}>Mount At Suggested U</button><!-- /interface-template -->
 
@@ -123,7 +123,7 @@
 <!-- interface-template:racks/render-racks-html-8 --><tr><td><b>{{slot:0}}</b></td><td>{{slot:1}}</td><td>U{{slot:2}}{{slot:3}}</td><td>{{slot:4}}</td><td><button class="btn btn-outline" type="button" data-action="rack-face-device" data-face="{{slot:5}}" data-u="{{slot:6}}">Show In Rack</button></td></tr><!-- /interface-template -->
 
 <!-- interface-template:racks/render-racks-html-9 -->
-                        <article class="rack-card pad"><div class="rack-card-head"><div><h3>Mounted Equipment — {{slot:0}}</h3><p>{{slot:1}} device(s) on the selected face; {{slot:2}} across both faces. Mounting and movement remain in the rack view.</p></div><div class="rack-face-control" role="group" aria-label="Rack side"><button type="button" data-action="rack-face-front" aria-pressed="{{slot:3}}" class="front {{slot:4}}">Front</button><button type="button" data-action="rack-face-rear" aria-pressed="{{slot:5}}" class="rear {{slot:6}}">Rear</button></div></div>
+                        <article class="rack-card pad"><div class="rack-card-head"><div><h3>Mounted Equipment — {{slot:0}}</h3><p>{{slot:1}} on the selected face; {{slot:2}} across both faces. Mounting and movement remain in the rack view.</p></div><div class="rack-face-control" role="group" aria-label="Rack side"><button type="button" data-action="rack-face-front" aria-pressed="{{slot:3}}" class="front {{slot:4}}">Front</button><button type="button" data-action="rack-face-rear" aria-pressed="{{slot:5}}" class="rear {{slot:6}}">Rear</button></div></div>
                             <h3 style="font-size:14px;margin-bottom:12px">Rack Accessories ({{slot:7}})</h3>
                             <div class="rack-table-scroll"><table class="rack-table"><thead><tr><th>Accessory</th><th>Position</th><th>Type</th><th>Actions</th></tr></thead><tbody>
                             {{slot:8}}

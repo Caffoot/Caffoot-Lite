@@ -1691,6 +1691,10 @@ function hierarchyValidateTypes(subnets) {
         }
 
         let notificationTimeout;
+        function formatInventoryCount(amount, singular, plural = singular + 's') {
+            return amount + ' ' + (Number(amount) === 1 ? singular : plural);
+        }
+
         function showNotification(message, type = 'success') {
             const toast = document.getElementById('toast');
             const msg = document.getElementById('toast-message');
@@ -2102,7 +2106,7 @@ function hierarchyValidateTypes(subnets) {
         }
         function renderIntegrityRepairPreviewHtml() {
             const preview=inventoryIntegrityRepairPreview;
-            return renderInterfaceTemplate("shared/render-integrity-repair-preview-html-7",[preview?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-6",[preview.plan.fixes.length,preview.plan.blocked.length,preview.plan.fixes.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-2",[preview.plan.fixes.map(f=>renderInterfaceTemplate("shared/render-integrity-repair-preview-html-1",[escapeHtml(f.ip),escapeHtml(f.name),escapeHtml(f.reason)])).join('')]):'<p class="text-sm text-slate-700 dark:text-slate-200">No safe automatic repairs are needed.</p>',preview.plan.blocked.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-4",[preview.plan.blocked.map(x=>renderInterfaceTemplate("shared/render-integrity-repair-preview-html-3",[escapeHtml(x)])).join('')]):'',preview.plan.fixes.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-5",[]):'']):'']);
+            return renderInterfaceTemplate("shared/render-integrity-repair-preview-html-7",[preview?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-6",[formatInventoryCount(preview.plan.fixes.length, 'proposed safe repair'),formatInventoryCount(preview.plan.blocked.length, 'item'),preview.plan.fixes.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-2",[preview.plan.fixes.map(f=>renderInterfaceTemplate("shared/render-integrity-repair-preview-html-1",[escapeHtml(f.ip),escapeHtml(f.name),escapeHtml(f.reason)])).join('')]):'<p class="text-sm text-slate-700 dark:text-slate-200">No safe automatic repairs are needed.</p>',preview.plan.blocked.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-4",[preview.plan.blocked.map(x=>renderInterfaceTemplate("shared/render-integrity-repair-preview-html-3",[escapeHtml(x)])).join('')]):'',preview.plan.fixes.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-5",[]):'']):'']);
         }
 
         // read-only, generated from the current inventory.
@@ -2391,7 +2395,7 @@ function hierarchyValidateTypes(subnets) {
                                         const capacity = Number(rack.heightU)||0;
                                         const pct = capacity ? Math.round(used/capacity*100) : 0;
                                         return renderInterfaceTemplate("dashboard/render-dashboard-html-7",[escapeHtml(rack.name),used,capacity,escapeHtml(rack.name),pct,pct,pct>=85?'#ed8532':'#7799b5']);
-                                    }).join('') : '<p class="db-muted">No network racks configured yet.</p>',networkSnapshot,devices.length,subnets.length,racks.length,activeDashboardTab==='insights'?'':'hidden',networkInsights,rackCards,activeDashboardTab==='activity'?'':'hidden',filteredDashboardAuditEntries.length,alerts.length,window.nextSessionIsAdmin===true&&integrityErrors.length?renderInterfaceTemplate("dashboard/render-dashboard-html-8",[integrityErrors.length]):'',dashboardActivityFilterControlsHtml,dashboardActivityTimelineHtml,filteredDashboardAuditEntries.length?'hidden':'',dashboardAlertFilterControlsHtml,dashboardWarningRowsHtml,filteredDashboardAlerts.length?'hidden':'',alerts.length?'No saved warnings match this filter.':Object.values(readSections).every(Boolean)?'No saved warnings detected.':'No warnings detected in accessible sections.',alerts.length>filteredDashboardAlerts.length?renderInterfaceTemplate("dashboard/render-dashboard-html-9",[filteredDashboardAlerts.length,alerts.length]):'',lifecycleDashboard?.html||'']),readSections);
+                                    }).join('') : '<p class="db-muted">No network racks configured yet.</p>',networkSnapshot,devices.length,subnets.length,racks.length,activeDashboardTab==='insights'?'':'hidden',networkInsights,rackCards,activeDashboardTab==='activity'?'':'hidden',filteredDashboardAuditEntries.length,alerts.length,window.nextSessionIsAdmin===true&&integrityErrors.length?renderInterfaceTemplate("dashboard/render-dashboard-html-8",[formatInventoryCount(integrityErrors.length, 'inventory consistency issue')]):'',dashboardActivityFilterControlsHtml,dashboardActivityTimelineHtml,filteredDashboardAuditEntries.length?'hidden':'',dashboardAlertFilterControlsHtml,dashboardWarningRowsHtml,filteredDashboardAlerts.length?'hidden':'',alerts.length?'No saved warnings match this filter.':Object.values(readSections).every(Boolean)?'No saved warnings detected.':'No warnings detected in accessible sections.',alerts.length>filteredDashboardAlerts.length?renderInterfaceTemplate("dashboard/render-dashboard-html-9",[filteredDashboardAlerts.length,alerts.length]):'',lifecycleDashboard?.html||'']),readSections);
         }
 
         function filterDashboardReadAccess(html, readSections) {
@@ -2712,7 +2716,7 @@ function hierarchyValidateTypes(subnets) {
                 }
             }
 
-            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[positions.length,positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',ds.length,rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
+            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[formatInventoryCount(positions.length, 'possible position'),positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',formatInventoryCount(ds.length, 'device'),rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
         }
 
         function changeRack(id) {
@@ -3465,7 +3469,7 @@ function hierarchyValidateTypes(subnets) {
             const users=appState.devices.filter(d=>d.typeDetails?.[key]===true||d[key]===true);
             const count=users.length;
             const names=users.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ');
-            openModal(renderInterfaceTemplate("device-management/confirm-software-catalogue-removal-1",[])+escapeHtml(entry.label)+'</strong> from available software choices? '+count+' device(s) have this software recorded. '+(count?'This software is in use by '+names+(count>5?' and '+(count-5)+' more':'')+' and cannot be removed until those assignments are updated.':'This unused software can be removed from available choices; its catalogue record will be retained for recovery.')+renderInterfaceTemplate("device-management/confirm-software-catalogue-removal-2",[])+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white">Remove Software</button></div></div>');
+            openModal(renderInterfaceTemplate("device-management/confirm-software-catalogue-removal-1",[])+escapeHtml(entry.label)+'</strong> from available software choices? '+formatInventoryCount(count, 'device')+(count===1?' has':' have')+' this software recorded. '+(count?'This software is in use by '+names+(count>5?' and '+(count-5)+' more':'')+' and cannot be removed until those assignments are updated.':'This unused software can be removed from available choices; its catalogue record will be retained for recovery.')+renderInterfaceTemplate("device-management/confirm-software-catalogue-removal-2",[])+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white">Remove Software</button></div></div>');
         }
         async function archiveSoftwareCatalogueEntry(key){
             const previous=appState.installedSoftware;
@@ -4816,7 +4820,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     });
                     const dependentIps = Object.keys(appState.ipAllocations).filter(ip => ipBelongsToSubnet(ip, sub.cidr));
                     if (dependentDevices.length || dependentIps.length) {
-                        showSubnetFormError(`CIDR cannot be changed while ${dependentDevices.length} device(s) and ${dependentIps.length} IPAM allocation(s) depend on the subnet.`);
+                        showSubnetFormError(`CIDR cannot be changed while ${formatInventoryCount(dependentDevices.length, 'device')} and ${formatInventoryCount(dependentIps.length, 'IPAM allocation')} depend on the subnet.`);
                         return;
                     }
                 }
@@ -5204,7 +5208,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 }
 
         function confirmInventoryDeletion(subnet,isNetwork,block,deps,deviceRows,subId){
-    openSubnetDeletionReview(renderInterfaceTemplate("shared/confirm-inventory-deletion-3",[isNetwork?'Subnet':'IP Address Block',escapeHtml(subnet.name),escapeHtml(subnet.cidr),isNetwork?renderInterfaceTemplate("shared/confirm-inventory-deletion-1",[escapeHtml(String(subnet.vlan??'Not Assigned'))]):'',escapeHtml(block?.name||'Unassigned'),deps.devices.length?renderInterfaceTemplate("shared/confirm-inventory-deletion-2",[deps.devices.length,deviceRows]):'<p class="ipam-modal-note">No device assignments will be changed.</p>',escapeHtml(subId),deps.devices.length?'Move Devices & Delete Subnet':isNetwork?'Delete Subnet':'Delete IP Address Block']));
+    openSubnetDeletionReview(renderInterfaceTemplate("shared/confirm-inventory-deletion-3",[isNetwork?'Subnet':'IP Address Block',escapeHtml(subnet.name),escapeHtml(subnet.cidr),isNetwork?renderInterfaceTemplate("shared/confirm-inventory-deletion-1",[escapeHtml(String(subnet.vlan??'Not Assigned'))]):'',escapeHtml(block?.name||'Unassigned'),deps.devices.length?renderInterfaceTemplate("shared/confirm-inventory-deletion-2",[formatInventoryCount(deps.devices.length, 'Device'),deviceRows]):'<p class="ipam-modal-note">No device assignments will be changed.</p>',escapeHtml(subId),deps.devices.length?'Move Devices & Delete Subnet':isNetwork?'Delete Subnet':'Delete IP Address Block']));
 }
 
         function showSubnetDeletionBlocked(subnet, blockedIps) {
@@ -5226,7 +5230,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             }
             const children = appState.subnets.filter(x => String(x.parentId || '') === String(subId));
             if (children.length) {
-                showToast(`Cannot delete ${subnet.name}: ${children.length} child subnet(s) or block(s) must be moved or deleted first.`, 'error');
+                showToast(`Cannot delete ${subnet.name}: ${formatInventoryCount(children.length, 'child subnet or block', 'child subnets or blocks')} must be moved or deleted first.`, 'error');
                 return;
             }
             const deps = getDevicesAndIpAllocationsInSubnet(subnet);
@@ -6512,7 +6516,7 @@ function openIpModal(ip) {
                     ? `No available ${units}U positions on the ${currentFace} face of ${rack.name}.`
                     : !start.value && start.dataset.positionReviewRequired
                         ? 'The selected U position is unavailable. Choose another Start U before saving.'
-                        : `${rack.name} (${capacity}U): ${available.length} available starting position(s) for a ${units}U device. Occupied positions are excluded.`;
+                        : `${rack.name} (${capacity}U): ${formatInventoryCount(available.length, 'available starting position')} for a ${units}U device. Occupied positions are excluded.`;
             height.setCustomValidity(validHeight ? '' : `U Height must be between 1 and ${capacity}.`);
             start.required = true;
         }
@@ -7133,7 +7137,7 @@ function openIpModal(ip) {
             const users=appState.devices.filter(d=>d.typeDetails?.[key]===true||d[key]===true);
             const count=users.length;
             const names=users.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ');
-            openModal(renderInterfaceTemplate("device-management/confirm-server-service-archive-1",[])+escapeHtml(entry.label)+'</strong>? It will no longer be available for new assignments. '+count+' device(s) currently have this service recorded, and their historical records will be preserved. '+(count?'Removal is blocked while assigned to: '+names+(count>5?' and '+(count-5)+' more':'')+'.':'')+renderInterfaceTemplate("device-management/confirm-server-service-archive-2",[])+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold">Archive Service</button></div></div>');
+            openModal(renderInterfaceTemplate("device-management/confirm-server-service-archive-1",[])+escapeHtml(entry.label)+'</strong>? It will no longer be available for new assignments. '+formatInventoryCount(count, 'device')+(count===1?' currently has':' currently have')+' this service recorded. Historical records will be preserved. '+(count?'Removal is blocked while assigned to: '+names+(count>5?' and '+(count-5)+' more':'')+'.':'')+renderInterfaceTemplate("device-management/confirm-server-service-archive-2",[])+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold">Archive Service</button></div></div>');
         }
         async function archiveServerService(key){
             const entry=getAvailableServerServiceCatalogueEntries().find(x=>x.key===key);
@@ -8252,7 +8256,7 @@ function openIpModal(ip) {
             const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storageEditorValues(type,details);
             const capacity=entry=>[entry.capacity,entry.unit].filter(storageHasValue).join(' ');
             const configuration=entry=>[entry.method,entry.configuration||entry.raidLevel,entry.poolName,entry.description].filter(storageHasValue);
-            const driveSummary=(entry,perDrive=false)=>[capacity(entry)+(capacity(entry)&&perDrive?' per drive':''),storageHasValue(entry.driveCount)?entry.driveCount+' drive(s)':'',storageMediumLabel(entry.driveType),...configuration(entry)].filter(storageHasValue).join(' · ');
+            const driveSummary=(entry,perDrive=false)=>[capacity(entry)+(capacity(entry)&&perDrive?' per drive':''),storageHasValue(entry.driveCount)?formatInventoryCount(entry.driveCount, 'drive'):'',storageMediumLabel(entry.driveType),...configuration(entry)].filter(storageHasValue).join(' · ');
             let rows='';
             if(boot?.source==='pool')rows+=field('Boot Storage','Existing ZFS Pool: '+(pools.find(pool=>pool.id===boot.poolId)?.name||'Recorded Pool'));
             else if(boot)rows+=field('Boot Storage',driveSummary(boot,boot.capacityMeaning!=='recorded')||'Not Recorded');
@@ -11022,7 +11026,7 @@ function openIpModal(ip) {
                 output.append(list);
                 if (result.findings.length > 12) {
                     const more = document.createElement('p');
-                    more.textContent = '…and ' + (result.findings.length - 12) + ' more issue(s).';
+                    more.textContent = '…and ' + formatInventoryCount(result.findings.length - 12, 'more issue') + '.';
                     output.append(more);
                 }
             }
@@ -11078,7 +11082,7 @@ function openIpModal(ip) {
                     }
                 }
                 if (issues.length) {
-                    inventorySafetyResult = {status:'Action Required', message:issues.length + ' issue(s) found. Review the affected inventory records before making changes.', findings:issues};
+                    inventorySafetyResult = {status:'Action Required', message:formatInventoryCount(issues.length, 'issue') + ' found. Review the affected inventory records before making changes.', findings:issues};
                     return;
                 }
                 inventorySafetyResult = {status:'Passed', message:
@@ -11332,7 +11336,7 @@ function openIpModal(ip) {
                 appState = original;
             }
             issues.push(...findRackImportConflicts(candidate));
-            if (issues.length) throw new Error(`Inventory integrity check found ${issues.length} issue(s): ${issues.slice(0, 4).join('; ')}${issues.length > 4 ? '; and more' : ''}`);
+            if (issues.length) throw new Error(`Inventory integrity check found ${formatInventoryCount(issues.length, 'issue')}: ${issues.slice(0, 4).join('; ')}${issues.length > 4 ? '; and more' : ''}`);
             return candidate;
         }
         function parseBackupJsonWithHelpfulError(contents) {
@@ -14074,8 +14078,8 @@ void (async () => {
         return showToast('IPAM edit permission required or another save is in progress.','error');
       if (!preview.plan.fixes.length)
         return showToast('No safe repairs are pending.','error');
-      if (!confirm('Apply '+preview.plan.fixes.length+
-        ' proposed IPAM repair(s)? Conflicts are not changed.')) return;
+      if (!confirm('Apply '+formatInventoryCount(preview.plan.fixes.length, 'proposed IPAM repair')+
+        '? Conflicts are not changed.')) return;
       pendingSave=true;
       try {
         await refreshCentralInventory(false);
@@ -14087,7 +14091,7 @@ void (async () => {
         inventoryIntegrityRepairPreview=null;
         await refreshCentralInventory(false);
         renderContent();
-        showToast(result.count+' IPAM repair(s) saved.','success');
+        showToast(formatInventoryCount(result.count, 'IPAM repair')+' saved.','success');
         return true;
       } catch(error) {
         inventoryIntegrityRepairPreview=null;
@@ -14141,7 +14145,7 @@ void (async () => {
         });
         await refreshCentralInventory(false);
         showToast(operation==='delete'
-          ? (kind==='location'?'Location deleted.':result.affectedDevices+' device(s) set to Unknown; '+kind+' deleted.')
+          ? (kind==='location'?'Location deleted.':formatInventoryCount(result.affectedDevices, 'device')+' set to Unknown; '+kind+' deleted.')
           : (kind==='type'?'Type':'Location')+' '+({add:'added',rename:'renamed',archive:'archived',unarchive:'unarchived'}[operation])+' successfully.','success');
         if(showManager)openDeviceCatalogueManager(kind);
         if(operation==='archive'||operation==='unarchive'){
