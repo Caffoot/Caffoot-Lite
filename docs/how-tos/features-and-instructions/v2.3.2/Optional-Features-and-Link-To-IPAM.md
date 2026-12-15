@@ -128,7 +128,7 @@ An offline printer awaiting network configuration is a useful example. All names
 
 1. With **Devices** enabled and Devices Edit, open **Devices → Add Device**. To amend an existing address-free Device, open its details and choose **Edit Device**. Clearing an existing managed address is a managed-IP change and also requires enabled IPAM and IPAM Edit.
 2. Complete the required identity and hardware fields for that Device type.
-3. Open **Networking** and leave **Primary IP Address (Optional)** empty. No subnet is needed for an address-free Device.
+3. Open **Networking** and leave **IP Address** empty. No subnet is needed for an address-free Device.
 4. Select **Save Device** and reopen the Device to check its details. Saving an empty address creates no IPAM allocation.
 
 Leave the form without saving to discard your edits, confirming any unsaved-change prompt. Existing-Device editing uses **Back To Details**; the Add Device form provides **Cancel**. A validation rejection means you should correct the stated fields and save again, rather than assume part of the Device was recorded.
@@ -139,7 +139,7 @@ Use this workflow when your organisation deliberately records Device IPs without
 
 1. Ask an administrator to open **Settings & Data → Optional Features**, disable **IP Address Management** and confirm. This affects everyone using IPAM, so agree the change first.
 2. With Devices Edit, open **Devices → Add Device**, or edit a Device that has no address or is already basic.
-3. Open **Networking** and enter an unused valid address in **Primary IP Address (Optional)**, for example `192.0.2.10`. The form explains **Optional basic IPv4. No subnet or allocation is created.**
+3. Open **Networking** and enter an unused valid address in **IP Address**, for example `192.0.2.10`. The form explains **Optional basic IPv4. No subnet or allocation is created.**
 4. Complete the remaining required Device fields, then select **Save Device**.
 5. Reopen **Device Details → Network** and check the saved **Primary IP**. The subnet is **Not Linked**.
 6. If an administrator later re-enables IPAM, reopen the Device and confirm that the address remains recorded. It stays basic until an authorised user deliberately links it.
