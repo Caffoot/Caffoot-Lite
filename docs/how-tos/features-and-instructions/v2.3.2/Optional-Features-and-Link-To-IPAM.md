@@ -8,7 +8,7 @@ An **optional feature** is an organisation-wide choice. A **permission** decides
 
 ### First-Run Onboarding
 
-A new installation offers **Choose Your Features** after the administrator signs in with MFA. **Devices**, **IP Address Management**, **Network Racks**, **Suppliers**, **Equipment Lifecycle** and **IT Assets** all start off. Choose any combination, including none, and select **Save & Continue**. This saves the organisation's choices, not your personal preferences.
+A new installation offers **Welcome / Choose Your Features** after the administrator signs in with MFA. **Devices**, **IP Address Management**, **Network Racks**, **Suppliers**, **Equipment Lifecycle** and **IT Assets** all start off. Choose any combination, including none, and select **Save & Continue**. This saves the organisation's choices, not your personal preferences.
 
 With all six off, the administrator Dashboard shows **Your Workspace** without disabled inventory statistics. Staff Members, Departments, Service Desk and My Account remain available to eligible users. You can change individual choices later in **Settings & Data → Optional Features**. Upgraded installations do not show the one-time form and keep their saved choices.
 

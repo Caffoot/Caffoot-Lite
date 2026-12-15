@@ -146,7 +146,7 @@ Reactivation later leaves the login disabled. An administrator must first reacti
 
 ## Back Up A Complete Installation
 
-Use this example to back up an authorised isolated Portainer installation. Check the actual settings and mount before using the commands. It backs up the complete stopped `/data` mount, whether you chose a Docker-managed named volume or your own host directory. You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. Use the actual container name if you changed `caffoot-lite`. For rootless Docker, remapped users or custom data paths, use a suitable backup tool that preserves those mappings and all persistent locations.
+Use this example for a complete backup of a Docker installation, whether it was started with Portainer, Docker Compose or Docker CLI. Practise on an isolated installation first. Check the actual settings and mount before using the commands. It backs up the complete stopped `/data` mount, whether you chose a Docker-managed named volume or your own host directory. You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. Use the actual container name if you changed `caffoot-lite`. For rootless Docker, remapped users or custom data paths, use a suitable backup tool that preserves those mappings and all persistent locations.
 
 ### 1. Find Your Data And Save Your Settings
 

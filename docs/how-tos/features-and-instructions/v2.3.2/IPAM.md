@@ -209,7 +209,7 @@ A managed-IP change requires IPAM Edit even if started in Devices. The establish
 
 1. In the authorised Device editor's **Networking** tab, keep the intended managed primary IP and choose **Reserved** under **Reservation**.
 2. Select **Save Device** and reopen IPAM. The same address remains linked to the same Device, but displays **Reserved** instead of **Static Address**. This does not request a second IP address or make it available to somebody else.
-3. To return that same allocation to **Static Address**, untick the control in the authorised Device editor and save. To release/change the primary address, change or clear it there with IPAM Edit and enabled IPAM, then save and check both records. Cancel/discard leaves the existing allocation unchanged.
+3. To return that same allocation to **Static Address**, choose **None** under **Reservation** in the authorised Device editor and save. To release/change the primary address, change or clear it there with IPAM Edit and enabled IPAM, then save and check both records. Cancel/discard leaves the existing allocation unchanged.
 
 Changing or clearing a managed primary IP releases its previous Device ownership and clears the Device-derived hostname when saved; address-specific IPAM Notes are retained. A separately retained reservation/reference still needs investigation. This differs from changing an independent spare address's status in Configure IP, and is not available for a basic IPv4 record.
 

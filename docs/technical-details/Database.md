@@ -203,7 +203,7 @@ clears operational dependencies in order, restores catalogue defaults and
 retains accounts and central Change History. Linked Staff identities remain,
 with directory fields rebuilt from account profiles; unlinked Staff and
 Departments are cleared. Ticket dependants and read receipts cascade from ticket
-deletion. Service Desk calendars/report preferences, organisation feature choices
+deletion. Clean Start restores **General Question** at category ID 13 without changing the original default category IDs. Service Desk calendars/report preferences, organisation feature choices
 and account/email configuration are outside its operational deletion list.
 
 The operation temporarily removes only its explicitly named operational deletion

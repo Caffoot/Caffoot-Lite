@@ -37,7 +37,7 @@ Personal Saved Inventory Views adds account-specific named filter/sort choices, 
 
 See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for future scope. [Portable JSON Export & Import (#346)](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment, without an assigned release version. Deferred network configuration import (#558) is not part of this release.
 
-The Device editor keeps IP addresses together, with their own subnet and interface context. **Organise Networks** summarises recorded services, the rack drag preview shows one position label, and **Network Insights** shows height and a details action alongside each rack’s capacity. **Service Desk Settings** and **Email Templates** use the same outlined secondary tabs. **Device Type** filters are listed by their displayed names, and **Add IP Address** focuses **Subnet** when available or **IP Address** otherwise.
+The Device editor keeps IP addresses together, with their own subnet and interface context. **Organise Networks** summarises recorded services, the rack drag preview shows one position label, and **Network Insights** shows height and a details action alongside each rack’s capacity. **Service Desk Settings** and **Email Templates** use the same outlined secondary tabs. Long Device Address selections stay within their DHCP or DNS Server fields. Clean Start restores the default **General Question** category without changing the original default category identifiers. **Device Type** filters are listed by their displayed names, and **Add IP Address** focuses **Subnet** when available or **IP Address** otherwise.
 
 ## Installation And Documentation
 
@@ -47,4 +47,4 @@ Keep the existing `/data` mount, complete stopped backup, matching image and pri
 
 ## Verification And Known Limitations
 
-[Development Status](../../development-guide/Development-Status.md) records the available evidence and its limits. Earlier verification remains tied to its original release and does not establish v2.3.2 acceptance or publication.
+[Development Status](../../development-guide/Development-Status.md) and the [v2.3.2 test record](../../development-handovers/v2.3.2-Tests.md) distinguish private application acceptance, earlier scoped verification and remaining release checks. Earlier results remain tied to their tested revisions. Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified release and image availability.

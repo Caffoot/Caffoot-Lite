@@ -151,6 +151,7 @@ For direct HTTPS, verify and trust the application certificate before entering c
 
 - [v2.3.2 user and administrator guides](docs/how-tos/features-and-instructions/v2.3.2/README.md)
 - [v2.3.2 release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md)
+- [Published v2.3.1 guides](docs/how-tos/features-and-instructions/v2.3.1/README.md)
 - [Published v2.2.2 guides](docs/how-tos/features-and-instructions/v2.2.2/README.md)
 - [Releases and version history](https://github.com/Caffoot/Caffoot-Lite/releases)
 - [Archived guides, installation examples and release records](docs/historical/README.md)

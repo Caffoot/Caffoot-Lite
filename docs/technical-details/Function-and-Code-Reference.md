@@ -1,6 +1,6 @@
 # Function And Code Reference
 
-For current function locations behind DHCP/DNS row layout, IPAM save feedback and stale Service Desk ticket links, use the [corrective checkpoint in the Function Index](Function-Index.md#corrected-ipam-virtual-drives-and-service-desk--v232). Earlier pinned examples below retain their original scope.
+For current function locations, use the [pinned v2.3.2 Function Index](Function-Index.md#scope-and-how-to-read-this-reference). The [earlier IPAM and Service Desk checkpoint](Function-Index.md#corrected-ipam-virtual-drives-and-service-desk--v232) remains historical. The later [Server fieldset correction](https://github.com/Caffoot/Caffoot-Lite/commit/c5a22affe96f80ad45d743148ea99ae8426c56bf) constrains the searchable Device Address control within the DHCP and DNS rows without changing the editor functions or popup behaviour.
 
 > **Historical v2.3.0 source references.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
 
