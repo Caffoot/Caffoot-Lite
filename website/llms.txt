@@ -1,6 +1,6 @@
-# Caffoot Lite v2.3.1
+# Caffoot Lite v2.3.2
 
-[GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v2.3.1/docs/historical/release-notes/Release-Notes-v2.3.1.md).
+[GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v2.3.2/docs/historical/release-notes/Release-Notes-v2.3.2.md).
 
 Free, open-source, self-hosted IT management software for small businesses, IT teams and homelabs. Keep infrastructure, people, equipment and support work together.
 
@@ -12,9 +12,11 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 ## Pages And Guides
 
+- [Get Caffoot Lite](https://caffoot.co.uk/install/): Choose Portainer Stack, Docker Compose or Docker CLI for self-hosted Caffoot Lite. Find the installation guide and backup, upgrade and restore instructions.
+
 - [Free, Open-Source IT Management Software](https://caffoot.co.uk/): Manage infrastructure, IT assets, equipment assignments and IT support with free, open-source, self-hosted Caffoot Lite.
 - [User And Administrator Documentation](https://caffoot.co.uk/documentation/): Practical instructions for managing infrastructure, equipment, people, access and IT support with Caffoot Lite.
-- [v2.3.1 User And Administrator Guides](https://caffoot.co.uk/documentation/guides/): Choose a guide by audience or task.
+- [User And Administrator Guides](https://caffoot.co.uk/documentation/guides/): Find step-by-step guides for devices, networks, stock, support tickets and user access.
 - [Associated Equipment And Direct Handovers](https://caffoot.co.uk/documentation/associated-equipment/): Associate accessories and record checked handovers.
 - [Read The Audit Trail](https://caffoot.co.uk/documentation/audit-trail/): Search event history, inspect readable changes and export authorised records.
 - [Connected Equipment Journey](https://caffoot.co.uk/documentation/connected-equipment-journey/): Follow equipment from receipt through custody, return and reuse.
@@ -58,7 +60,7 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 ## Installation, Upgrade And Recovery Boundaries
 
-Verify the published v2.3.1 release and image availability for your server architecture before deployment. Follow the new-installation or upgrade guidance for your situation.
+Verify the v2.3.2 release and image availability for your server architecture before deployment. Follow the new-installation or upgrade guidance for your situation.
 
 Choose the correct server address, an unused host port and an appropriate IANA time zone.
 For a new installation, use a persistent data mount and establish HTTPS trust before creating the first administrator and enrolling MFA.
@@ -66,7 +68,7 @@ Back up the complete persistent data and verify recovery. A named volume is not 
 
 A configured host directory can provide the persistent /data mount if the container user has the necessary access. Keep the same mapping during future updates.
 
-Before upgrading, back up your complete stopped installation, including the database, TLS files and account-email key when present. Retain the existing data storage (/data), ports, HTTPS configuration, environment settings and secrets. Never replace an existing installation with a new-installation stack. Use the version-specific evidence rather than assuming that an earlier rehearsal verifies this release or guarantees recovery on every installation. Always verify your own backups and follow the [Upgrade, Backup and Recovery guide](https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/) before upgrading an existing installation.
+Before upgrading, back up your complete stopped installation, including the database, TLS files and account-email key when present. Retain the existing data storage (/data), ports, HTTPS configuration, environment settings and secrets. Never replace an existing installation with a new-installation stack. Use the version-specific evidence rather than assuming that an earlier rehearsal verifies this release or guarantees recovery on every installation. Always verify your own backups and follow the Import Legacy Inventory Or Upgrade Docker guide listed above before upgrading an existing installation.
 
 ## Earlier Editions
 

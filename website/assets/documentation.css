@@ -36,7 +36,9 @@
 .guide-body h4{font-size:19px;line-height:1.35}
 .guide-body img{display:block;max-width:100%;width:auto;height:auto;margin:24px auto 12px;border:1px solid #d7dfe6;border-radius:10px}
 .guide-body p:has(>em:only-child){font-size:14px;color:#586777}
-.guide-body table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:22px 0 30px;font-size:15px}
+.guide-table-scroll{max-width:100%;overflow-x:auto;margin:22px 0 30px}
+.guide-body table{border-collapse:collapse;font-size:15px}
+.guide-body :is(pre,.guide-table-scroll):focus-visible{outline:3px solid #9a4410;outline-offset:3px}
 .guide-body th,.guide-body td{border:1px solid #d7dfe6;padding:12px 14px;text-align:left;vertical-align:top;min-width:120px}
 .guide-body th{background:#edf1f5;color:#142232}.guide-body td{background:#fff}
 .guide-body pre{max-width:100%;overflow-x:auto;background:#142232;color:#f8f6f0;padding:20px;border-radius:10px;font-size:14px;line-height:1.65;overflow-wrap:normal}
@@ -72,3 +74,8 @@
 
 /* Match the Documentation and FAQs header button across pages. */
 header .navlinks a.navcta{line-height:1.75}
+
+/* Keep old fragment destinations reachable without crowding the current guide. */
+.historical-bookmark:not(:target) { display: none; }
+.historical-bookmark { scroll-margin-top: 110px; }
+.guide-body p, .guide-body li { max-width: 788px; }

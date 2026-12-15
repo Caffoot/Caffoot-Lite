@@ -43,6 +43,17 @@ Before documentation acceptance, review every affected current-version guide in 
 
 Maintain current installation/configuration, help links, README, release notes, architecture and contribution guidance. Keep published historical guides and compatibility URLs valid. Use Git history for completed internal development records, not duplicated active registers. Preserve dependencies of automated checks and release tooling. Do not make destructive changes without owner approval.
 
+### Documentation Writing Standard
+
+- Where useful, structure a task as **Before You Start**, **Instructions**, **Check The Result** and **Advanced Information**. Lead with the goal and the everyday steps. Explain unfamiliar terms when they affect a decision.
+- Put prerequisites and warnings before the step they govern. Use short steps and the exact control names. Explain how to recognise success, recover safely or know when to stop.
+- Put specialist detail after the ordinary path and link to the authoritative procedure rather than repeating it. Keep genuine approved illustrations with accurate captions and alternative text.
+- Use plain British English. Use Title Case for headings, navigation and controls, and sentence case for paragraphs, instructions and FAQ questions, subject to the [approved writing rules](docs/standards/Coding-and-Naming-Conventions.md#user-facing-ui-text). Do not rewrite exact product terms, quoted control names, commands or historical wording.
+
+For public website layout, navigation, accessibility, image delivery and SEO, follow the [Website Design Standard](website/README.md#website-design-standard). The Documentation Writing Standard and Application UI Standards remain authoritative in their respective scopes.
+
+
+
 ## Release
 
 - Work against the agreed target version; keep candidate status truthful and public releases unchanged until separately authorised. Complete required functional, security, Docker, browser, native/manual, migration/recovery and documentation checks or obtain explicit owner disposition of a genuine gap. Do not weaken release checks.

@@ -1,0 +1,60 @@
+/* Shared current-site navigation, following the existing Home header. */
+.site-header .wrap.nav {
+  display: flex;
+  min-height: 83px;
+  max-width: 1160px;
+  padding: 0 26px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+.site-header .brand { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.site-header .brand img { display: block; width: 51px; height: 51px; }
+.site-header .navlinks { display: flex; align-items: center; gap: 30px; }
+.site-header .navlinks a.navcta {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 11px 17px;
+  border-radius: 11px;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+.site-header .menu { display: none; min-height: 44px; }
+.site-header :is(a, button):focus-visible { outline: 3px solid #ffb779; outline-offset: 4px; }
+@media (max-width: 1100px) {
+  .site-header.has-menu .menu { display: inline-flex; align-items: center; gap: 6px; }
+  .site-header .navlinks { gap: 12px; flex-wrap: wrap; }
+  .site-header:not(.has-menu) .wrap.nav { flex-wrap: wrap; gap: 12px; padding-block: 10px; }
+  .site-header .navlinks:not(.open) { display: none; }
+  .site-header:not(.has-menu) .navlinks {
+    display: flex; position: static; flex-direction: row; padding: 0 0 8px;
+  }
+  .site-header.has-menu .navlinks {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 84px);
+    overflow-y: auto;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 6px;
+    padding: 12px 26px 20px;
+    background: #142232;
+  }
+  .site-header .navlinks.open { display: flex; }
+  .site-header.has-menu .navlinks a {
+    display: flex; align-items: center; min-height: 44px; padding-inline: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .site-header .wrap.nav, .site-header.has-menu .navlinks { padding-inline: 20px; }
+}
+@media (max-width: 380px) {
+  .site-header .wrap.nav, .site-header.has-menu .navlinks { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header .navcta { transition: none; }
+  .site-header .navlinks .navcta:hover { transform: none; }
+}
