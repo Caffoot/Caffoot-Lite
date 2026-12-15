@@ -140,9 +140,9 @@ Choose a containing block or set **Parent IP Address Block** to **No IP Address 
 
 ## Add Multiple Subnets
 
-1. Select **Add Multiple Subnets**. The first section, **Address Block & Private Range Planning (Optional)**, starts collapsed. Leave it alone for standalone subnets, or open it to select/create a block or deliberately use a private-range quick-fill. You can also choose one optional Network Group for the batch; it is independent of the block and has no default. It creates nothing until Save.
-2. Under **Create Your Subnets**, enter **Starting Network Address**, **Subnet Size (/Prefix)** (/23–/30), **Number of Subnets** (1–50) and, optionally, **Suggested Gateway** (First/Last usable IP or No Suggestion). Capacity guidance explains how many equal-sized ranges fit a chosen parent and suggests a suitable prefix. It never changes your prefix: address/device capacity remains your choice. Theoretical capacity does not mean those ranges are free.
-3. Leave **Consecutive** for adjacent ranges, choose **Every 10th Subnet** for ten subnet-sized steps (for /24: .10, .20, .30), or **Custom CIDRs** to edit each range in the preview. Guidance accounts for the Every 10th span; Custom ranges are checked individually. A broader /16 block is different from an addressable child prefix. Check the actual starting address, containment and existing inventory before saving.
+1. Select **Add Multiple Subnets**. Under **Create Your Subnets**, enter **Starting Network Address**, **Subnet Size (/Prefix)** (/23–/30) and **Number Of Subnets** (1–50). For **Suggested Gateway**, choose **First Usable IP**, **Last Usable IP** or **No Suggestion**.
+2. Under **Subnet Spacing**, leave **Consecutive** for adjacent ranges, choose **Every 10th Subnet** for ten subnet-sized steps (for /24: .10, .20, .30), or choose **Custom CIDRs** to edit each range in the preview. Guidance accounts for the Every 10th span. Custom ranges are checked individually.
+3. If needed, open **Address Block & Private Range Planning (Optional)** below the main fields. Choose an existing or a new block, use **Private Range Quick-Fill (Optional)**, or select one **Network Group (Optional)**. A group is independent of the block. The planner starts collapsed and nothing is created until Save. Capacity guidance shows how many equal-sized ranges fit a parent and can suggest a prefix without changing it. A broader /16 block is different from an addressable child prefix. Theoretical capacity does not mean those ranges are free: check the starting address, containment and existing inventory.
 4. Select **Preview Subnets**. Give every row a unique name, explicitly selected purpose and **Default Gateway** state. VLAN and Description are optional. Gateway IP is shown only for **Gateway Configured**; an optional convention suggests a value after that explicit choice. Check or override it for each row. **No Gateway** and **Not Yet Known** apply to every purpose. Custom CIDRs must be aligned /23–/30 ranges without overlaps.
 5. Correct the visible field/row errors. Back lets you revise generation settings; manual gateways remain and are rechecked. Custom CIDRs survive Back with the same start/prefix/mode; changing those generation settings explicitly recalculates ranges.
 6. Review the entire set and select **Save [number] Subnets** (or the singular equivalent). The optional new parent and all subnets save together, or none save. A failed row is never skipped silently. **Cancel** discards the unsaved batch. A rejected save restores the prior inventory and leaves the preview available for correction; wait for the result before retrying.
@@ -154,6 +154,10 @@ An Address Block can strictly contain an independent subnet without adopting it.
 The preview scrolls independently with Back/Cancel/Save visible, and rows stack on mobile. Fifty is the limit for **one operation**, not your installation: further batches into the same block are permitted when ranges and other rules are valid. Audit Trail reports the actual count while retaining the existing bounded detailed history.
 
 Names/descriptions can explain a real VPN range, for example *London ↔ Bristol VPN*. A tunnel which only routes existing LANs does not need a fictional extra subnet. Tunnel relationships, public-IP/WAN and customer-isolated overlapping ranges are outside this workflow.
+
+![Add Multiple Subnets with the main network fields above the open optional planning section.](screenshots/add-multiple-subnets-planning-desktop-light.png)
+
+*Enter the initial network details before opening the planner. Select Preview Subnets to review the proposed ranges before saving.*
 
 ![Review Subnets with two fictional /26 networks: Workshop 1 has Gateway Configured and Workshop 2 has No Gateway.](screenshots/ipam-organisation/multiple-subnets.png)
 
@@ -179,7 +183,7 @@ IPAM Notes belong to the address, not the Device. Never try to bypass Device own
 
 *An ordinary reservation outside a DHCP pool can include a hostname and address notes.*
 
-![Configure IP 10.0.10.77 showing Core-Switch-01 ownership, protected Status and Hostname, and editable IPAM Notes.](screenshots/ipam-protected-device-address-desktop-light.png)
+![Configure IP 10.0.10.20 showing Hypervisor-01 ownership, protected Status and Hostname, and editable IPAM Notes.](screenshots/ipam-protected-device-address-desktop-light.png)
 
 *Device ownership protects Status and Hostname here; IPAM Notes can be kept separately.*
 

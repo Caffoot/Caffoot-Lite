@@ -52,7 +52,7 @@ Choose company-wide scope **or** one or more locations; neither and conflicting 
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
-![Add Supplier with a fictional company name, optional company details, Add Contact, Cancel and Add Supplier.](screenshots/add-supplier-details-and-actions-desktop-light.png)
+![Add Supplier with a fictional company name, optional address fields and Add Contact. Town / City, Postcode and Country share a desktop row.](screenshots/add-supplier-details-and-actions-desktop-light.png)
 
 *A company name is enough to save a Supplier. Choose Add Contact to enter any contacts you already have.*
 
@@ -79,10 +79,12 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 ## Manage Locations And The Company Address
 
 1. Open **Locations** on Supplier Details. The location marked **Primary Address** supplies the address shown on Overview.
-2. Select **Add Location**, fill **Location Name** and any known address fields, then select **Add Location** to save. Use **Cancel** to abandon the entry. A branch such as Leeds Branch can have its own contact list.
+2. Select **Add Location**. Enter the **Location Name** and any known address details. **Address** is above **Town / City**, **Postcode** and **Country** in both the Supplier and Location forms. Select **Add Location** to save or **Cancel** to leave without saving. A branch can have its own contact list.
 3. Choose **Edit Location** and **Save Location** to correct a name or address. Updating the primary location's address immediately updates Company Information as well.
 4. If the company moves its main office to another recorded active location, choose **Make Main Office** on that location and confirm. The old location and its contact assignments remain. The new one supplies the company address.
 5. Review **Contacts At This Location**. The list includes company-wide people and people explicitly assigned to this location. Use a contact's name or **View** to open the same Contact Details record used elsewhere.
+
+![Add Location with Training Office and a fictional Leeds address in the shared address layout.](screenshots/supplier-add-location-desktop-light.png)
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
 

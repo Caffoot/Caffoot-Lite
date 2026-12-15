@@ -22,9 +22,9 @@ A personal request stays with the original Staff record and the account linked w
 
 Read or Edit access to the general queue depends on the **Service Desk** section, even without equipment features or grants. Creating requests on behalf of Staff requires **Edit**. Equipment-linked tickets still require the relevant feature, equipment permission and custody rules.
 
-![IT Service Desk Create Ticket showing the Requester selector for a General IT Request.](screenshots/general-it-requests/on-behalf-desktop-light.png)
+![IT Service Desk Create Ticket showing General IT Request and Ticket Category above the Requester selector.](screenshots/general-it-requests/on-behalf-desktop-light.png)
 
-*Select the Staff requester. The application records the signed-in IT user separately as the creator.*
+*Choose the Ticket Type and Ticket Category, then select the Staff requester. The application records the signed-in IT user separately as the creator.*
 
 ## Give A Technician Access
 

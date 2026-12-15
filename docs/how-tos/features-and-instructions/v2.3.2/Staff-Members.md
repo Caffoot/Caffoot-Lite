@@ -68,7 +68,7 @@ Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Loca
 
 For a fictional example, create **Alex Morgan**, select **Accounts**, enter `alex.morgan@example.org`, leave Create Caffoot Login off and save. Alex can now receive eligible equipment but has no credentials and cannot open My Equipment. Department membership has granted no application access.
 
-![Add Staff Member form with Jordan Rivers, Accounts Department, Service Coordinator job title, Create Caffoot Login off, Cancel and Save Staff Member.](../v2.2/screenshots/batch-7b/staff-add-form.png)
+![Add Staff Member with Jordan Rivers, Service Coordinator, Training Office and Create Caffoot Login off.](screenshots/staff-add-personal-details-desktop-light.png)
 
 *An unsaved Add Staff Member draft using fictional Jordan Rivers. Create Caffoot Login is off; no new Staff record has been saved from this draft.*
 
@@ -92,7 +92,7 @@ Users with an active linked Staff record can raise [General IT Requests](Service
 
 The Staff form offers no general merge or relink control for existing accounts. If an account is already linked to a different record, refer the discrepancy to an administrator; do not create a duplicate login or rewrite names to disguise the conflict.
 
-![Edit Staff Member for Jordan Rivers with Create Caffoot Login on, jordan.rivers username, empty Initial Password and Confirm Initial Password, and Staff Member default role.](../v2.2/screenshots/batch-7b/staff-create-login.png)
+![Edit Staff Member for Jordan Rivers with Create Caffoot Login on, jordan.rivers username and the two empty password fields side by side.](screenshots/staff-create-login-desktop-light.png)
 
 *The existing Jordan record has an unsaved optional login draft. The two initial password fields are empty and the default role is Staff Member.*
 
@@ -106,7 +106,7 @@ A Staff email with a blank account email still needs an administrator’s decisi
 
 A new Username must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names), including when creating a login for an existing Staff Member. If **This name is reserved. Please choose another.** appears beside Username, no part of that save is committed. Your Staff details remain in the form, focus returns to Username and both password fields are cleared. Choose an allowed name such as `morgan.support`, re-enter the password and confirmation, then save again. Use the existing cancellation controls to leave without saving. Existing linked reserved usernames and display names do not prevent ordinary Staff edits.
 
-![Staff login form showing the reserved username warning beneath Username and both initial password fields empty.](../v2.3.1/screenshots/staff-reserved-username.png)
+![Staff login form showing the reserved username warning beneath Username and both initial password fields empty.](screenshots/staff-reserved-username-desktop-light.png)
 
 *Choose another username and re-enter both password fields. The Staff details you entered remain in the form.*
 
@@ -119,9 +119,9 @@ A new Username must follow the [reserved account name rules](Roles-Section-Permi
 
 Changing Department, job title or location does not change account permissions or move equipment. **Left Company** disables a linked login and revokes sessions/proofs; **Reactivate** leaves it disabled, as explained below. Account owners can edit shared names and email in **My Account → Overview → Personal Details → Save Personal Details**. Account display name and photo belong to My Account. The sign-in username stays fixed.
 
-![Edit Staff Member for Jordan Rivers with Accounts, Service Coordinator, Training Office, Active status and Create Caffoot Login off.](../v2.2/screenshots/batch-7b/staff-edit-form.png)
+![Edit Staff Member for Jordan Rivers with Service Coordinator, Training Office and Active selected.](screenshots/staff-edit-personal-details-desktop-light.png)
 
-*Edit Staff Member displays Jordan’s existing Department, job title and location. This illustration does not claim an edit has been saved.*
+*Edit Staff Member displays Jordan’s existing job title and location. This illustration does not claim an edit has been saved.*
 
 ### Resolve A Difference Between Staff And Account Details
 
@@ -133,7 +133,7 @@ Changing Department, job title or location does not change account permissions o
 
 For example, the Staff record for fictional Taylor Cole might still show Taylor while the account shows Tay. After confirming the preferred name, choose **Keep Account Value** for First Name. Leave an unrelated email difference unresolved until Taylor confirms the address. If My Account asks the user to contact an administrator about a field, they can still save other personal details by leaving that field at its saved account value.
 
-![Edit Staff Member showing Staff Taylor versus Account Tay, different saved emails and separate Resolve Difference selectors set to Leave Both Values Unchanged.](../v2.2/screenshots/batch-7b/staff-resolve-differences.png)
+![Edit Staff Member showing Staff Taylor versus Account Tay, different saved emails and separate Resolve Difference selectors set to Leave Both Values Unchanged.](screenshots/staff-resolve-differences-desktop-light.png)
 
 *Taylor/Tay and the two fictional email addresses are saved differences. Both resolution selectors still say Leave Both Values Unchanged.*
 
@@ -178,11 +178,9 @@ From Alex’s Staff Details, the browser-native confirmation reads **“Mark As 
 
 In **Add Staff Member** or **Edit Staff Member**, the **Equipment And Ticket Access** guidance follows the selected Staff Status. For Active, it explains that equipment can be assigned to eligible Staff and that ticket access depends on the linked account and its permissions. For Left Company, it explains that existing assignments remain for tracking and return, and new assignments are unavailable. Changing the selection updates the guidance immediately; it does not change saved status, equipment custody or login access until the existing Save and confirmation workflow succeeds. Use **Return Equipment** to record actual physical returns. Cancel leaves the saved record unchanged.
 
-![Edit Staff Member for Alex Morgan with Active selected and equipment eligibility and ticket access guidance.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/staff-active-light.png)
+The [Edit Staff Member example](#edit-staff-and-shared-personal-details) shows the guidance for **Active**.
 
-*Active Staff guidance.*
-
-![Edit Staff Member for Alex Morgan with Left Company selected and guidance about retained equipment and unavailable new assignments.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/staff-left-company-light.png)
+![Edit Staff Member for Jordan Rivers with Left Company selected and guidance about retained equipment and unavailable new assignments.](screenshots/staff-left-company-guidance-desktop-light.png)
 
 ![Staff Details for a staff member who has left the company, showing retained equipment and the message that new assignments are unavailable.](../v2.2/screenshots/milestone-01-native-followups/staff-details-left-company.png)
 

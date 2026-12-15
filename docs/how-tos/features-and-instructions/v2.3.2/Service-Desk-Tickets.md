@@ -288,15 +288,15 @@ With authorised **Service Desk** and equipment access, open **IT → Service Des
 You need **Service Desk Edit** and access to the Device or IT Asset you want to select. For example, if the Reception printer leaves streaks, use the existing **Printer-015** record.
 
 1. Open **IT → Service Desk → Create Ticket**.
-2. Select the real **Device / Asset**. For an issued stock item with multiple current issues, select the entry for the correct recipient and issue. A Device registered from stock uses its Device record.
-3. Select one **Ticket Category**. The field starts empty. Use **Other / Not Listed** if none of the listed categories applies.
+2. Choose **Equipment-Linked Ticket** as the **Ticket Type** and select a **Ticket Category**. The category starts empty. Use **Other / Not Listed** if no listed category applies.
+3. Select the real **Device / Asset** below. For stock with several current issues, select the correct recipient and issue. For a Device registered from stock, use its Device record.
 4. Enter a **Subject** such as *Reception printer leaves streaks*. In **Description**, record what happened and how to reproduce it. The subject can contain up to 200 characters and the description up to 16,000.
 5. Optionally add supporting files using **Attachments (Optional)**. The original request and its files follow the equipment’s verified assignment. Check the files for information that the authorised employee audience should not see.
 6. Select **Create Ticket**. A successful ticket appears in the Open queue with **Medium** priority and an **Unassigned** technician. **Cancel**, the header close button or Escape leaves the form without creating a ticket. If the form changed, confirm whether to keep editing or discard it.
 
 If the equipment disappears or the category is unavailable, reopen the form and select a current option. Ask IT to correct an equipment assignment rather than choosing a different item. If the server rejects a file, change the selection and submit again. The form saves the ticket and its files together.
 
-![Create Ticket with Equipment-Linked Ticket, Workshop Laptop, no selected category, and the subject, description and attachments fields.](screenshots/it-create-equipment-linked-ticket-desktop-light.png)
+![Create Ticket with Equipment-Linked Ticket and the empty Ticket Category side by side, followed by Reception-PC, Subject, Description and Attachments.](screenshots/it-create-equipment-linked-ticket-desktop-light.png)
 
 *The integrated Create Ticket form starts with no category selected.*
 
