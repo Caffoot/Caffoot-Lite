@@ -37,7 +37,7 @@ Personal Saved Inventory Views adds account-specific named filter/sort choices, 
 
 See the [approved roadmap](../../../ROADMAP.md#provisional-milestone-02-release-plan) for future scope. [Portable JSON Export & Import (#346)](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment, without an assigned release version. Deferred network configuration import (#558) is not part of this release.
 
-The Device editor keeps IP addresses together, with their own subnet and interface context. **Organise Networks** summarises recorded services, the rack drag preview shows one position label, and **Network Insights** shows height and a details action alongside each rack’s capacity. **Service Desk Settings** has clearer tabs.
+The Device editor keeps IP addresses together, with their own subnet and interface context. **Organise Networks** summarises recorded services, the rack drag preview shows one position label, and **Network Insights** shows height and a details action alongside each rack’s capacity. **Service Desk Settings** and **Email Templates** use the same outlined secondary tabs. **Device Type** filters are listed by their displayed names, and **Add IP Address** focuses **Subnet** when available or **IP Address** otherwise.
 
 ## Installation And Documentation
 

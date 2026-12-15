@@ -18,7 +18,7 @@ A device can describe a physical server, switch, workstation, printer or another
 ## Find Equipment And Understand Your Inventory
 
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
-2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The disclosure shows how many of its filters are active, and you can remove each active value while it is collapsed. **Clear All** clears the search, visible filters and linked filters, remembers All Devices, and preserves the current sorting.
+2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. **Device Type** lists the displayed names alphabetically, with **All Types** first. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The disclosure shows how many of its filters are active, and you can remove each active value while it is collapsed. **Clear All** clears the search, visible filters and linked filters, remembers All Devices, and preserves the current sorting.
 3. Use **Sort By** to order the results. Read the **Name**, **Type**, **Location Area**, **Primary IP**, **Status** and **Hardware** columns to identify the record before selecting **Details**.
 4. Open **Overview** for the **Devices Dashboard**, including saved hardware, operating systems, software and data completeness. Under **Data Quality**, **Inventory Completeness** explains useful documentation gaps. Select a count to open the matching Device Inventory. See [Review Documentation Gaps](#review-documentation-gaps).
 
@@ -226,7 +226,7 @@ For the basic-IP example, record a fictional offline printer without an address,
 
 Use **Networking → Add IP Address** to record more than one IP address on a Device. You do not need to name a network interface.
 
-1. Select **Add IP Address**. The first address keeps its position, values and **Primary IP** selection.
+1. Select **Add IP Address**. The first address keeps its position, values and **Primary IP** selection. Focus moves to **Subnet** on the new managed address, or to **IP Address** when there is no editable subnet.
 2. For a managed address, choose **Address Family** and **Subnet** on that address’s card. Use **Filter By IP Address Block (Optional)** to narrow the list, or **Show All Networks** to clear the filter. The VLAN comes from the selected subnet and is read-only. For IPv4, choose an available address or enter an **IP Address**. Set **Reservation** only when needed. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
 3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
