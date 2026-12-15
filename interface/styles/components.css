@@ -752,6 +752,7 @@ fieldset.form-section-card {
 fieldset.form-section-card legend {padding:0 6px;font-weight:700}
 fieldset.form-section-card > .btn, fieldset.form-section-card > label {margin:12px 6px 0 0}
 fieldset.form-section-card > label {display:inline-block}
+.ipam-subnet-details-heading {margin:0;font-size:14px}
 #sub-network-services > [data-service-lists] {margin-top:14px}
 #sub-network-services .ipam-service-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
 
@@ -760,6 +761,22 @@ fieldset.form-section-card > label {display:inline-block}
     #modal-content.ipam-record-modal:has(form[data-form-action="subnet"] #sub-kind option[value="network"]:checked) {
         width:min(1030px,100%);
         max-width:1030px;
+    }
+
+    form[data-form-action="subnet"]:has(#sub-kind option[value="network"]:checked)
+      :is(.ipam-modal-body > .ipam-form-grid,#sub-optional-details > .ipam-form-grid) {
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        align-items:start;
+    }
+    form[data-form-action="subnet"]:has(#sub-kind option[value="network"]:checked)
+      label[for]:is([for="sub-name"],[for="sub-cidr"],[for="sub-purpose"],[for="sub-gateway-state"],[for="sub-network-group"],[for="sub-parent"]) {
+        grid-column:auto;
+    }
+    form[data-form-action="subnet"]:has(#sub-kind option[value="network"]:checked) label[for="sub-gw"] {
+        grid-column:span 2;
+        justify-self:start;
+        width:100%;
+        max-width:24rem;
     }
 
     #sub-network-services > [data-service-lists] {
@@ -836,6 +853,7 @@ form.aligned-record-form .record-form-field > label {
 .device-editor-dialog .device-network-subnet-guidance p,
 .device-duplication-dialog [data-duplicate-rack-guidance]{margin:0}
 .device-editor-dialog .device-network-identity-fields:has([data-action="create-subnet-from-device"][hidden]) .device-network-subnet-guidance,
+.device-editor-dialog .device-network-subnet-shortcut:not(:has(> button:not([hidden]))),
 .device-editor-dialog .device-network-identity-fields:not(:has(> .device-review-field:not([hidden]))),
 .device-network-primary-fields > .device-review-field:not(:has(> :is(input,select):not([hidden]))),
 .device-editor-dialog .device-editor-record-fields:empty,
@@ -854,7 +872,7 @@ form.aligned-record-form .record-form-field > label {
 
 @media(min-width:1200px){
  .device-editor-dialog .device-vm-identity-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
- .device-editor-dialog :is(.device-vm-resource-fields,.device-network-identity-fields),
+ .device-editor-dialog :is(.device-vm-resource-fields,.device-network-identity-fields,.device-network-subnet-shortcut),
  .device-review-form-grid.device-network-primary-fields,
  .device-review-form-grid.device-network-address-options,
  .device-duplication-dialog .device-duplicate-placement,

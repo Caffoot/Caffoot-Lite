@@ -115,6 +115,35 @@ async function checkIpam(session) {
   assert.equal(await overviewStatus.innerText(),'Showing '+count+' matching network '+(count===1?'card.':'cards.'));
   await checkNativeIpam(session);
   console.log('IPAM: Create subnet and review pool');
+  const measureSubnetOrder=async (edit=false)=>{
+    const groups=[
+      ['sub-name','sub-cidr','sub-purpose'],
+      ['sub-gateway-state','sub-gw'],
+      ['sub-vlan','sub-network-group','sub-parent']
+    ];
+    for(const width of [1440,390,320]) for(const theme of ['light','dark']){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      await page.evaluate(value=>caffootSetTheme(value),theme);
+      for(const group of groups){
+        const boxes=await Promise.all(group.map(id=>page.locator('label[for="'+id+'"]').boundingBox()));
+        assert.ok(boxes.every(Boolean),group.join(', '));
+        for(let index=1;index<boxes.length;index++){
+          if(width===1440){
+            assert.ok(Math.abs(boxes[index].y-boxes[0].y)<1,group.join(', ')+' share a desktop row');
+            assert.ok(boxes[index].x>=boxes[index-1].x+boxes[index-1].width,group.join(', ')+' do not overlap');
+          }else assert.ok(boxes[index].y>=boxes[index-1].y+boxes[index-1].height,group.join(', ')+' stack in reading order');
+        }
+      }
+      const description=await page.locator('label[for="sub-desc"]').boundingBox();
+      const services=await page.locator('#sub-network-services').boundingBox();
+      assert.ok(services.y>=description.y+description.height);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(edit) assert.ok(await page.getByRole('button',{name:'Delete Subnet',exact:true}).isVisible());
+      assert.ok(await page.getByRole('button',{name:'Save Subnet',exact:true}).isVisible());
+    }
+    await page.setViewportSize({width:1440,height:950});
+    await page.evaluate(()=>caffootSetTheme('light'));
+  };
   const before = await state(page);
   await page.evaluate(() => openSubnetModal());
   await page.locator('#sub-cidr').waitFor();
@@ -133,6 +162,7 @@ async function checkIpam(session) {
   await page.locator('#sub-dhcp-to').fill('10.80.0.200');
   assert.match(await page.locator('#sub-dhcp-hint').innerText(), /101/);
   await layout.measure(page,'ipam-subnet-custom-dhcp');
+  await measureSubnetOrder();
   await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
   const saved = await persisted(page, inventory => inventory.subnets.some(item => item.name === 'Fictional LAN'), 'Subnet creation');
   const subnet = saved.subnets.find(item => item.name === 'Fictional LAN');
@@ -190,6 +220,7 @@ async function checkIpam(session) {
   console.log('IPAM: Check saved allocations and palettes');
   await checkAllocationColours(page, subnet.id);
   await page.evaluate(id => {switchTab('ipam'); openSubnetModal(id);}, subnet.id);
+  await measureSubnetOrder(true);
   await page.locator('#sub-name').fill('Unsaved subnet name');
   await page.locator('[data-action="delete-subnet"]').click();
   assert.equal(await page.locator('[data-action="confirm-delete-subnet"]').count(), 0);

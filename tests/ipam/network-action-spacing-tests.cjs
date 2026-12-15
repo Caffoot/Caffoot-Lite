@@ -12,7 +12,7 @@ async function checkNetworkActionSpacing({page}){
   const interfaces='[data-network-interface]';
   const addresses='[data-network-address]';
   const action=(root,name)=>root.getByRole('button',{name,exact:true});
-  const tab=name=>page.getByRole('tab',{name,exact:true}).click();
+  const tab=name=>page.locator('#modal-content .device-editor-dialog').getByRole('tab',{name,exact:true}).click();
   const openConfiguration=async()=>{
     const details=panel.locator('..');
     if(!await details.evaluate(node=>node.open)) await details.locator('summary').click();
@@ -90,7 +90,10 @@ async function checkNetworkActionSpacing({page}){
     assert.equal(await action(identity,'Remove Interface').count(),count);
     assert.equal(await hardware.locator('[data-network-edit="add-address"],[data-network-edit="remove-address"],[data-network-edit="add-direct-address"],[data-network-edit="open-wan"],[data-network-edit="add-wan"],'+addresses).count(),0);
   };
+  const createSubnet=action(networking,'Create Subnet In IPAM');
   const networkingActions=async count=>{
+    assert.equal(await createSubnet.count(),1);
+    assert.ok(await createSubnet.isEnabled());
     assert.equal(await panel.locator(interfaces).count(),count);
     assert.equal(await action(panel,'Add IP Address').count(),count);
     assert.equal(await action(direct,'Add IP Address').count(),1);
@@ -118,6 +121,14 @@ async function checkNetworkActionSpacing({page}){
   const repeatable=secondNetwork.locator(addresses);
   assert.equal(await repeatable.count(),2);
   await layout.measure(page,'populated');
+  assert.ok(await createSubnet.isVisible());
+  const draftRows=await networking.locator(addresses).evaluateAll(rows=>rows.map(row=>[row.dataset.networkAddress,row.querySelector('[data-field=address]').value]));
+  await createSubnet.click();
+  await page.getByRole('heading',{name:'Add Subnet',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await networking.waitFor();
+  assert.ok(await createSubnet.isVisible());
+  assert.deepEqual(await networking.locator(addresses).evaluateAll(rows=>rows.map(row=>[row.dataset.networkAddress,row.querySelector('[data-field=address]').value])),draftRows);
   const moved=repeatable.first();
   await moved.locator('[data-field="mode"]').selectOption('managed');
   await moved.locator('[data-field="subnetId"]').selectOption('net-0');
@@ -150,6 +161,7 @@ async function checkNetworkActionSpacing({page}){
   await action(direct,'Add IP Address').click();
   await focused(direct.locator(addresses).getByLabel('IP Address',{exact:true}));
   await layout.measure(page,'direct-populated');
+  assert.ok(await createSubnet.isVisible());
 
   await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Router');

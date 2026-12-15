@@ -383,6 +383,7 @@
             <div class="ipam-modal-body">
                 <div class="ipam-form-grid">
                     <select id="sub-kind" hidden aria-hidden="true" tabindex="-1" {{slot:2}}><option value="network" {{slot:3}}>Network</option><option value="container" {{slot:4}}>IP Address Block</option></select>
+                    <h3 class="wide ipam-subnet-details-heading" data-network-only>Subnet Details</h3>
                     <label class="ipam-field wide" for="sub-name"><span><span id="sub-name-label">Subnet Name</span> *</span>
                         <input type="text" id="sub-name" required value="{{slot:6}}" placeholder="Guest Network">
                     </label>
@@ -405,6 +406,16 @@
                         <input type="number" id="sub-vlan" min="1" max="4094" step="1" value="{{slot:7}}">
                     </label>
                     <label class="ipam-field wide" for="sub-network-group" data-network-only>Network Group (Optional)<select id="sub-network-group"><option value="">No Network Group</option></select><small>Groups organise networks independently of IP Address Blocks.</small></label>
+                    <label class="ipam-field wide" for="sub-parent">Parent IP Address Block (Optional)
+                        <select id="sub-parent">
+                            <option value="">No IP Address Block</option>
+                            {{slot:9}}
+                        </select><small>Choose a block that contains the whole range, or leave it unassigned. Creating a block never adopts existing networks.</small>
+                    </label>
+                    <label class="ipam-field wide" for="sub-desc">Description
+                        <input type="text" id="sub-desc" value="{{slot:10}}" placeholder="Purpose or department">
+                        <small>Describe this subnet or IP Address Block, not individual devices.</small>
+                    </label>
                     <details class="wide ipam-optional-planning" id="sub-network-services" data-network-only>
                         <summary>DHCP And DNS Servers</summary>
                         <div data-service-lists>
@@ -423,16 +434,6 @@
                             <div><h4>DNS Servers</h4><div data-service-kind="dnsServers"></div></div>
                         </div>
                     </details>
-                    <label class="ipam-field wide" for="sub-parent">Parent IP Address Block (Optional)
-                        <select id="sub-parent">
-                            <option value="">No IP Address Block</option>
-                            {{slot:9}}
-                        </select><small>Choose a block that contains the whole range, or leave it unassigned. Creating a block never adopts existing networks.</small>
-                    </label>
-                    <label class="ipam-field wide" for="sub-desc">Description
-                        <input type="text" id="sub-desc" value="{{slot:10}}" placeholder="Purpose or department">
-                        <small>Describe this subnet or IP Address Block, not individual devices.</small>
-                    </label>
                     </div></details>
                 </div>
                 <div class="form-error" data-form-error role="alert"></div>
