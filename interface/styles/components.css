@@ -759,6 +759,8 @@ fieldset.form-section-card > label {display:inline-block}
     display:grid; grid-template-rows:subgrid; grid-row:span 3; align-items:start;
 }
 #sub-network-services .ipam-form-grid > label > span {align-self:end}
+/* Keep a long selected Device Address within its Server field. */
+#sub-network-services [data-service-row] .caffoot-select-host {min-width:0;width:100%}
 .ipam-network-services {display:grid;gap:8px;margin-block:12px}
 .ipam-network-services :is(h4,ol) {margin-block:0}
 .ipam-network-services ol {padding-inline-start:22px}

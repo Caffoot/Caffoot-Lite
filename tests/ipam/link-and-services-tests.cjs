@@ -113,5 +113,89 @@ async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
  }finally{await restricted.close();}
  layout.finish();console.log('IPAM links and services: 11 states passed at 1440/390/320 Light/Dark, including zero/one/three rows, selected and redacted links.');
 }
-if(require.main===module)run(checkLinkAndServices,{profile:'placement'}).catch(error=>{console.error(error);process.exitCode=1});
-module.exports={checkLinkAndServices};
+const longServiceDeviceName='Maplebrook Training Office Infrastructure Services Server For DHCP And DNS';
+const serviceDeviceAddress='10.0.0.60';
+
+function prepareSearchableServiceAddresses({python,tmp}){
+ python(`import sqlite3, sys
+from pathlib import Path
+from backend.inventory import reconstruct_inventory, stage_inventory
+with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
+ state = reconstruct_inventory(db)
+ for number in range(60, 69):
+  name = sys.argv[2] if number == 60 else f'Fictional Device {number}'
+  state['devices'].append(dict(id=f'service-fit-{number}',name=name,type='Server - Physical',
+   location='Office',primaryIp=f'10.0.0.{number}',primaryIpMode='basic'))
+ stage_inventory(db,state)`,[tmp,longServiceDeviceName]);
+}
+
+async function checkServiceAddressContainment({page}){
+ const before=await state(page);
+ await page.evaluate(()=>{switchTab('ipam');openSubnetModal('lan');});
+ await page.locator('#sub-optional-details > summary').click();
+ await page.locator('#sub-network-services > summary').click();
+ const expectedLabel=longServiceDeviceName+' · '+serviceDeviceAddress;
+ const links=[];
+ for(const [kind,label] of [['dhcpServers','DHCP'],['dnsServers','DNS']]){
+  const group=page.locator('[data-service-kind="'+kind+'"]');
+  await group.getByRole('button',{name:'Add '+label+' Server',exact:true}).click();
+  await group.locator('[data-field="type"]').selectOption('device');
+  const select=group.locator('[data-field="reference"]');
+  const trigger=group.locator('.caffoot-search-trigger');
+  await trigger.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await trigger.press('Enter');
+  const popup=page.locator('.caffoot-search-popup:not([hidden])');
+  const search=popup.getByRole('searchbox');
+  await search.fill(longServiceDeviceName);
+  assert.equal(await popup.getByRole('option').textContent(),expectedLabel);
+  await search.press('Enter');
+  await popup.waitFor({state:'hidden'});
+  const key=await select.inputValue();
+  assert.notEqual(key,'');
+  assert.equal(await trigger.textContent(),expectedLabel);
+  links.push({select,key});
+ }
+ const close=(first,second)=>Math.abs(first-second)<=1;
+ for(const theme of ['light','dark']){
+  await page.evaluate(value=>caffootSetTheme(value),theme);
+  for(const width of [1440,390,320]){
+   await page.setViewportSize({width,height:width===1440?950:844});
+   const modalWidth=width===1440?1030:width-36;
+   await page.waitForFunction(expected=>Math.abs(document.querySelector('#modal-content').getBoundingClientRect().width-expected)<=1,modalWidth);
+   const geometry=await page.locator('[data-service-row]').evaluateAll(rows=>rows.map(row=>{
+    const position=element=>{
+     const {left,right,top,bottom,width,height}=element.getBoundingClientRect();
+     return {left,right,top,bottom,width,height};
+    };
+    const style=getComputedStyle(row);
+    const host=row.querySelector('.caffoot-select-host');
+    const trigger=host.querySelector('.caffoot-search-trigger');
+    return {
+     kind:row.closest('[data-service-kind]').dataset.serviceKind,row:position(row),
+     source:position(row.querySelector('[data-field="type"]')),host:position(host),trigger:position(trigger),
+     leftInset:parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth),
+     rightInset:parseFloat(style.paddingRight)+parseFloat(style.borderRightWidth)
+    };
+   }));
+   assert.equal(geometry.length,2);
+   for(const {row,source,host,trigger,leftInset,rightInset,kind} of geometry){
+    const diagnostic=JSON.stringify({theme,width,kind,row,source,host,trigger,leftInset,rightInset});
+    assert.ok(close(source.left,row.left+leftInset)&&close(trigger.right,row.right-rightInset),diagnostic);
+    assert.ok(close(trigger.left,host.left)&&close(trigger.right,host.right),diagnostic);
+    assert.ok(close(source.height,42)&&close(trigger.height,42)&&close(source.width,trigger.width),diagnostic);
+    if(width===1440) assert.ok(close(source.top,trigger.top)&&close(trigger.left-source.right,13),diagnostic);
+    else assert.ok(trigger.top>=source.bottom&&close(source.left,trigger.left),diagnostic);
+   }
+   for(const {select,key} of links)assert.equal(await select.inputValue(),key);
+  }
+ }
+ await page.evaluate(()=>closeModal(true));
+ assert.deepEqual(await state(page),before);
+ console.log('Long searchable DHCP and DNS Device Address: 12 rendered states contained, keyboard selection retained and no data changes.');
+}
+
+if(require.main===module)run(checkServiceAddressContainment,{profile:'placement',prepare:prepareSearchableServiceAddresses})
+ .then(()=>run(checkLinkAndServices,{profile:'placement'}))
+ .catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkLinkAndServices,checkServiceAddressContainment,prepareSearchableServiceAddresses};
