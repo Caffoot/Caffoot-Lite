@@ -21,13 +21,15 @@ For example, a Staff Member named Casey Reed may later be renamed Casey Morgan. 
 
 ## Understand The Affected Record
 
+Some illustrations below show retained evidence captured before the label wording was standardised. The steps use the current control names.
+
 Select **View Details** beside an event. The dialogue retains the original actor, UTC time, result, reason and available field changes, and shows:
 
-- **Displayed record:** the name or original reference used in the list.
+- **Displayed Record:** the name or original reference used in the list. Sign-in events use **Target Account** when the event records a target lookup.
 Only values captured in this event and available to your account are shown.
 
 - **Recorded field changes:** understandable field labels and genuinely different recorded values. A missing value is **Not Recorded**; an explicit null or empty value is identified separately, unless the event's known meaning establishes **Not Assigned**. If a before-and-after pair is not available, the saved field names describe the event without claiming an exact difference. **No paired before-and-after values are available for this event** means the values are not available in your view; they may not have been recorded or may be withheld by your permissions.
-- **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original recorded label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
+- **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original Recorded Label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
 
 ![Device Activity Details showing previous and new Primary IP Address and Asset Tag values.](../../../development-handovers/evidence/milestone-01-audit-details/audit-device-changes.png)
 
@@ -61,7 +63,7 @@ Unavailable values are not disclosed by expanding **Technical Details**.
 
 ## Read Role, Individual Permission And Department Changes
 
-In **All Activity**, find the account or role and select **View Details**. The existing **Field**, **Previous value** and **New value** columns show the recorded differences:
+In **All Activity**, find the account or role and select **View Details**. The existing **Field**, **Previous Value** and **New Value** columns show the recorded differences:
 
 - **Role Membership** means a role was assigned to or removed from the account. **Role Grant** describes a change to the role's configured Read or Edit permission; it does not mean that every account's effective access necessarily changed.
 - **Individual Override** describes the account's own choice for that section. **Inherit From Roles** removes the individual choice; **Denied** explicitly blocks access. **Effective Access** is the resulting recorded access. An Edit override can change effective Read access to Edit; an override can also change while effective access stays the same. Only differing recorded values are shown.
@@ -102,7 +104,7 @@ Each event shows its heading, actor, time in UTC and recorded label. Use **View 
 
 For optional-feature setting changes, the affected record displays **IT Assets**, **Equipment Lifecycle** or **Suppliers** for the saved identifiers `it_assets`, `equipment_lifecycle` and `suppliers`. A friendly name recorded with the event takes precedence. When a name is supplied only by this display mapping, **Record Name Source** in Technical Details explains that it is a friendly name for the recorded identifier.
 
-Open **View Details**, then expand **Technical Details** to inspect **Original recorded label**, any recorded Internal Record ID and the original before/after values. Searching still matches the original identifier. Unknown identifiers and unrelated events retain their existing presentation. The display does not rewrite historical records or change JSON export.
+Open **View Details**, then expand **Technical Details** to inspect **Original Recorded Label**, any recorded Internal Record ID and the original before/after values. Searching still matches the original identifier. Unknown identifiers and unrelated events retain their existing presentation. The display does not rewrite historical records or change JSON export.
 
 ## Check Recording Coverage
 
@@ -127,11 +129,11 @@ Open **View Details**, then expand **Technical Details** to inspect **Original r
 
 Rejected public credential proofs are recorded as **Failed** and throttled attempts as **Blocked**, with fixed descriptions. They share a limit of **100 individual observations per fixed UTC 15-minute period**, plus at most one suppression notice. The periods start at 00, 15, 30 and 45 minutes past each hour in UTC. Once the limit is reached, further public failures in that period are not individually retained; the marker does not say how many were omitted. The limit survives a restart and does not restrict completed sign-ins or successful security changes. Existing sign-in throttling and email-code attempt limits still operate independently.
 
-Public failures show **Unauthenticated**, without claiming an actor account. For a failed normal sign-in, **Target account** in Activity Details shows the saved username at the time of the lookup if an account matched, including attempts rejected for an incorrect password, a disabled account or an incorrect MFA code after a correct password. This identifies the targeted account, not the person supplying credentials, and does not count the target as someone who performed an action. **Unknown account** means that lookup recorded no matching account. Older generic events retain their original display; a missing lookup result is not retrospectively labelled Unknown account. Only authorised administrator history views and exports disclose these targets. Blocked attempts and other credential observations do not use this target field. Other events identify an affected account only where it was independently established. Raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
+Public failures show **Unauthenticated**, without claiming an actor account. For a failed normal sign-in, **Target Account** in Activity Details shows the saved username at the time of the lookup if an account matched, including attempts rejected for an incorrect password, a disabled account or an incorrect MFA code after a correct password. This identifies the targeted account, not the person supplying credentials, and does not count the target as someone who performed an action. **Unknown account** means that lookup recorded no matching account. Older generic events retain their original display; a missing lookup result is not retrospectively labelled Unknown account. Only authorised administrator history views and exports disclose these targets. Blocked attempts and other credential observations do not use this target field. Other events identify an affected account only where it was independently established. Raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
 
-To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed By**, **Result** and, for rejected normal sign-ins with a lookup result, **Target account**.
+To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed By**, **Result** and, for rejected normal sign-ins with a lookup result, **Target Account**.
 
-![Failed sign-in Activity Details showing Unauthenticated, Result Failed and Target account Morgan.Reed.](../../../development-handovers/evidence/audit-account-security/rejected-sign-in-details-light-1440.png)
+![Failed sign-in Activity Details showing Unauthenticated, Result Failed and the target account Morgan.Reed.](../../../development-handovers/evidence/audit-account-security/rejected-sign-in-details-light-1440.png)
 
 *The fictional account Morgan.Reed was targeted. The record does not identify who supplied the credentials.*
 

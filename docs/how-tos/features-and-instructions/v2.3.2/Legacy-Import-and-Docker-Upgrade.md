@@ -28,7 +28,7 @@ The [8 December ARM64 acceptance record](https://github.com/Caffoot/Caffoot-Lite
 
 For any source version, retain the exact image, settings and actual `/data` mapping. [Back up the complete stopped installation](#back-up-a-complete-installation) and [restore it onto separate empty test storage](#restore-a-complete-installation) with its original image. Confirm the restored source works before rehearsing the change to the verified v2.3.2 image. Keep the original backup and image available for recovery. Never use a new-install example over an existing mount or run an older image against data written by a newer release.
 
-The [schema 37 Compose lifecycle check](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7688547793) verified persistent state after a restart and recreation. It did not verify restoration from a stopped-volume backup. That separate matching-image rehearsal remains outstanding. In an isolated restoration, check representative active and historical interface, DNS/DHCP, virtual-drive and honeypot details, alongside completed onboarding and General IT Requests with requester access and attachments. The maintained schema 37 rehearsal also checks that personal saved inventory views still belong to the right accounts and that replaying a completed duplication does not create more Devices or audit entries. Retain the exact image and complete stopped backup together.
+The [schema 37 Compose lifecycle check](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7688547793) verified persistent state after a restart and recreation. It did not verify restoration from a stopped-volume backup. The separate matching-image stopped-volume restore and rollback rehearsal was not performed for v2.3.2 and [Steve did not require it for this release](https://github.com/Caffoot/Caffoot-Lite/issues/585#issuecomment-7712277985). This does not change the ordinary backup and recovery procedure. In an isolated restoration, check representative active and historical interface, DNS/DHCP, virtual-drive and honeypot details, alongside completed onboarding and General IT Requests with requester access and attachments. The maintained schema 37 rehearsal also checks that personal saved inventory views still belong to the right accounts and that replaying a completed duplication does not create more Devices or audit entries. Retain the exact image and complete stopped backup together.
 
 ### Earlier Release Evidence
 
@@ -180,7 +180,7 @@ Confirm that the directory is the one shown in step 1 and contains `caffoot.sqli
 
 ```sh
 sudo install -d -m 0700 -o root -g root /var/backups/caffoot
-BACKUP=/var/backups/caffoot/caffoot-$(date +%Y%m%d-%H%M%S).tar
+BACKUP=$(sudo mktemp "/var/backups/caffoot/caffoot-$(date +%Y%m%d-%H%M%S)-XXXXXX.tar")
 sudo tar --numeric-owner -cpf "$BACKUP" -C "$DATA" .
 sudo chmod 600 "$BACKUP"
 sudo tar -tf "$BACKUP"
@@ -265,6 +265,8 @@ sudo ls -la "$DATA"
 ```
 
 Stop if extraction or comparison fails. The database must be directly inside the destination, not inside an additional `data` directory. Preserve the saved ownership and modes; the application runs as `10001:10001` inside the container. Rootless or user-namespace installations require their own ownership mapping.
+
+If this restore is a rollback, [revoke sessions on the stopped restored copy before starting it](../../../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate). Use the matching image’s runtime and leave the original archive unchanged.
 
 Deploy the saved stack with the exact matching image, restored mount, correct `TZ` and saved settings. For an isolated rehearsal, use a separate host or non-conflicting container/stack name, ports and endpoint, and prevent unintended outgoing email. Never reuse a live endpoint or data mount. Keep HTTPS identity and trust consistent with the intended endpoint; check the certificate fingerprint against your trusted record before signing in. If safe isolation and trusted HTTPS cannot both be established, stop.
 

@@ -170,7 +170,7 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
    | Inside the pool | **Available (release to DHCP Pool)**, **Static Address** or **DHCP Reservation**. |
 
 3. For an independent address, add or amend the optional **Hostname** and **IPAM Notes**, then select **Save IP**. Review the confirmation for an in-pool change. Only keep a **Static Address** inside the pool if the real DHCP server excludes it from dynamic assignment. Use **DHCP Reservation** only for a genuine fixed reservation on the real DHCP server. Caffoot Lite records the decision; it does not contact the server.
-4. For a Device-owned address, **Status** and **Hostname** are protected here. Edit **IPAM Notes** here, or use the Device editor to change or release its managed primary address. The gateway is also protected from ordinary editing.
+4. For a Device-owned address, **Status** and **Hostname** are protected here. Edit **IPAM Notes** here, or use the Device editor to change or release a managed address assigned to the Device. The gateway is also protected from ordinary editing.
 5. Reopen the card to check the saved result. Releasing an in-pool claim returns it to **DHCP Pool**, not to the static **Available** list. **Cancel** leaves the address unchanged. If a save is rejected, read the reason and reopen the card if the saved record changed.
 
 IPAM Notes belong to the address, not the Device. Never try to bypass Device ownership by changing a status.
@@ -179,7 +179,7 @@ IPAM Notes belong to the address, not the Device. Never try to bypass Device own
 
 *An ordinary reservation outside a DHCP pool can include a hostname and address notes.*
 
-![Configure IP 192.0.2.10 showing training-switch-01 ownership, protected Status and Hostname, and editable IPAM Notes.](../v2.2/screenshots/batch-7a/ipam-protected-device-address.png)
+![Configure IP 10.0.10.77 showing Core-Switch-01 ownership, protected Status and Hostname, and editable IPAM Notes.](screenshots/ipam-protected-device-address-desktop-light.png)
 
 *Device ownership protects Status and Hostname here; IPAM Notes can be kept separately.*
 
@@ -187,7 +187,7 @@ IPAM Notes belong to the address, not the Device. Never try to bypass Device own
 
 For an independent address outside the DHCP pool, select **Reserved**, optionally note why and choose **Save IP**. To free it later, reopen it, select **Available** and save when permitted. For a fixed reservation inside the pool, follow **Configure IP** above instead.
 
-An orphaned reservation is a reference to a Device that is no longer present. Ordinary Hostname or Notes edits keep that reference. Use **Release historical reservation when saving** only after investigating it, then select **Save IP**. A live Device reservation is not an orphan and cannot be claimed for another Device.
+An orphaned reservation is a reference to a Device that is no longer present. Ordinary Hostname or Notes edits keep that reference. Use **Release Historical Reservation When Saving** only after investigating it, then select **Save IP**. A live Device reservation is not an orphan and cannot be claimed for another Device.
 
 ## Give An Address To A Device
 
@@ -253,8 +253,8 @@ This works inside one subnet; it does not create networks or assign Device ident
 
 1. In **Organise Networks**, select the intended network context and **Bulk Edit Range**. Check the dialog's IP Address Block, network and VLAN.
 2. Enter **From IP Address** and **To IP Address** as usable addresses in ascending order within that network. The maximum is 512 addresses per operation.
-3. Choose **Allocation Status → Reserve unassigned addresses** or **Release unowned allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
-4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device primary addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
+3. Choose **Allocation Status → Reserve Unassigned Addresses** or **Release Unowned Allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
+4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device-owned addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
 5. Use **Back To Editing** to correct the range, or **Apply 1 Change** or **Apply [number] Changes** to save the eligible set together. Reopen the network and check the results. Cancel/close without applying saves nothing.
 
 For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *training-spare* adds the subnet host offsets (such as *training-spare-40*). Read the preview rather than assuming every address is free. The server rechecks current permissions, conflicts and validity and rolls back the submitted set on rejection. Refresh and preview again after a conflict; the old preview is not a permanent reservation.

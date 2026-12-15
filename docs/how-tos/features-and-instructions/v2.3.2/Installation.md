@@ -213,7 +213,7 @@ Keep a protected copy of your backup and deployment settings outside the Docker 
 | Symptom | Checks And Safe Response |
 | --- | --- |
 | Image missing, pull denied or wrong architecture | Confirm the selected Docker host, publication, image access, exact revision and architecture. Stop rather than substitute an unverified image. |
-| Build cannot verify package-server TLS | Check the approved trusted CA/BuildKit-secret configuration with the environment administrator. Keep TLS verification enabled; no build was performed here. |
+| Build cannot verify package-server TLS | Check the approved trusted CA/BuildKit-secret configuration with the environment administrator. Keep TLS verification enabled, then retry the build once the trust configuration is correct. |
 | Container does not start | Read the targeted logs and validate actual web origin, numeric host port, server identity, mount permissions and database compatibility. Startup initialises/migrates the database before serving HTTPS; a later configuration failure does not prove no migration occurred. Preserve that copy and use matching-image recovery if needed. |
 | Address unreachable or host port occupied | Check reachable host/DNS, matching URL and left port mapping, firewall and another container using that port. Keep internal 8080; do not stop unrelated services or change an existing mount to fix networking. |
 | Browser certificate warning/mismatch | Compare independent trusted fingerprint, SAN, date/expiry and actual host/mount. Establish trust deliberately. Do not bypass an unexplained warning or delete persistent identity. |

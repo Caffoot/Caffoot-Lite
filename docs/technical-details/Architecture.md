@@ -12,11 +12,11 @@ The Docker version of Caffoot Lite is a small web application, not a collection 
 
 ## IPAM Organisation — v2.3.2
 
-The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) keep the existing HTML/CSS/JavaScript, Python and SQLite architecture. [Network Groups](../../backend/network_groups.py) provides bounded transactional organisational metadata; CIDR parentage and VLAN ownership remain in the existing subnet writers. The two Organise Networks views show the same saved subnet records. [Database](Database.md#network-organisation-and-gateway-compatibility--v232) describes schema 33, gateway compatibility, permissions, import and recovery boundaries. That schema 33 change preceded Device interfaces, IPv6, WAN connections and DNS documentation. The candidate does not add a parser or portable JSON support.
+The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) keep the existing HTML/CSS/JavaScript, Python and SQLite architecture. [Network Groups](../../backend/network_groups.py) provides bounded transactional organisational metadata; CIDR parentage and VLAN ownership remain in the existing subnet writers. The two Organise Networks views show the same saved subnet records. [Database](Database.md#network-organisation-and-gateway-compatibility--v232) describes schema 33, gateway compatibility, permissions, import and recovery boundaries. That schema 33 change preceded Device interfaces, IPv6, WAN connections and DNS documentation. v2.3.2 does not import network configuration files or provide portable JSON export and import.
 
 ## The Implemented Pieces
 
-The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). That earlier production guidance applied to v2.2.2. For the current candidate, follow the version-specific installation and recovery guides.
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). That earlier production guidance applied to v2.2.2. For v2.3.2, follow the [installation](../how-tos/features-and-instructions/v2.3.2/Installation.md) and [recovery](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md) guides.
 
 | Part | Source | Responsibility |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ The browser still maintains temporary display/form state and personal appearance
 - `CAFFOOT_PORT` defaults to 8080 for the host-published port; the container remains on port 8080.
 - A first-start self-signed certificate is generated and persisted; installers must verify its identity/fingerprint and establish trust. A reverse proxy must also connect to the backend over HTTPS, with upstream certificate trust handled explicitly.
 
-For the published baseline see the [v2.3.1 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.1/Installation.md).
+See the [v2.3.2 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.2/Installation.md); for v2.3.1 use the [published v2.3.1 guide](../how-tos/features-and-instructions/v2.3.1/Installation.md).
 
 ## Boundaries Worth Preserving
 

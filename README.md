@@ -78,7 +78,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ## Service Desk, Email And Reporting
 
-- **Employee support:** raise a problem against eligible equipment, follow **My Tickets** or **Department Tickets**, reply, attach permitted files and reopen a returning problem. Shared-ticket confidentiality warnings explain the current Department audience before you write.
+- **Employee support:** raise a **General IT Request** in **My Tickets**, even without equipment. Only the requester and authorised IT staff can see it. For equipment support, follow **My Tickets** or permitted **Department Tickets**; shared-ticket warnings explain who can see a reply before you write. Attach permitted files or reopen a returning problem.
 - **IT Service Desk:** use the separately permissioned queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Per-account unread indicators track other accounts’ original requests and eligible replies; reading Updates clears only the successfully displayed items for that account.
 - **Privacy and history:** equipment custody and current Department membership govern employee access. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
 - **Activity reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
@@ -98,7 +98,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 [Audit Trail](docs/how-tos/features-and-instructions/v2.3.2/Audit-Trail.md) · [Navigation and dates](docs/how-tos/features-and-instructions/v2.3.2/README.md) · [Connected equipment example](docs/how-tos/features-and-instructions/v2.3.2/Connected-Equipment-Journey.md) · [Connected support example](docs/how-tos/features-and-instructions/v2.3.2/Connected-Service-Desk-Journey.md)
 
-*Illustrations show the v2.2 application in desktop light theme, using fictional records. Available navigation and actions depend on enabled features and permissions.*
+*Illustrations use fictional records in Light Mode. Earlier releases are identified where their illustrations are reused. Available navigation and actions depend on enabled features and permissions.*
 
 <a id="install-caffoot-lite-v22"></a>
 
