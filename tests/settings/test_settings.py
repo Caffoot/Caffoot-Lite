@@ -23,6 +23,7 @@ from backend.ipam_linking import unique_link_fields
 from backend.mfa import code_at
 from backend.reset_inventory import reset_inventory
 from backend.schema import initialise_database
+from backend.service_desk_schema import OTHER_TICKET_CATEGORY_ID, SOFTWARE_TICKET_CATEGORY_ID
 from backend.service_desk_settings import read_service_desk_settings, save_service_desk_settings
 from backend.sessions import login_session, session_account
 from backend.settings_saves import save_inventory_setting
@@ -95,6 +96,17 @@ class SettingsTests(unittest.TestCase):
         create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation',
                       type='Desktop', mountType='Desktop', primaryIp='', dhcpAssigned=True,
                       dhcpSubnetId=subnet['id']))
+        categories_query = 'SELECT id,name,hidden FROM service_desk_categories ORDER BY id'
+        default_categories = self.database.execute(categories_query).fetchall()
+        self.assertEqual(len(default_categories), 13)
+        self.assertIn((10, 'Software / Applications', 0), default_categories)
+        self.assertIn((12, 'Other / Not Listed', 0), default_categories)
+        self.assertEqual((SOFTWARE_TICKET_CATEGORY_ID, OTHER_TICKET_CATEGORY_ID), (10, 12))
+        self.assertEqual([row for row in default_categories if row[1] == 'General Question'],
+                         [(13, 'General Question', 0)])
+        with self.database:
+            self.database.execute("UPDATE service_desk_categories SET hidden=1 WHERE id=13")
+            self.database.execute("INSERT INTO service_desk_categories(name) VALUES('Fictional custom category')")
         accounts = self.database.execute('SELECT * FROM accounts').fetchall()
         history = self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()
         guards = self.database.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger' ORDER BY name").fetchall()
@@ -105,6 +117,7 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(reconstruct_inventory(self.database)['subnets'], [])
         self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
         self.assertEqual(reconstruct_inventory(self.database)['deviceLocations'], ['Unknown', 'Mobile Working'])
+        self.assertEqual(self.database.execute(categories_query).fetchall(), default_categories)
         self.assertEqual(self.database.execute('SELECT * FROM accounts').fetchall(), accounts)
         self.assertEqual(session_account(self.database, self.token), self.owner)
         self.assertEqual(self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id').fetchall()[:len(history)], history)

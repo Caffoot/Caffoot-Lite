@@ -322,6 +322,92 @@ async function checkAudit({page, context, address}) {
   layout.finish();
 }
 
-if (require.main === module) run(checkAudit).catch(error => {console.error(error); process.exitCode = 1;});
+async function checkRestrictedShelfRemoval({page, context, browser, address, tmp, python}) {
+  const path = require('node:path');
+  // Use the existing disposable server and genuine Rack-only session. The
+  // current event comes from the writer; the other rows represent saved history.
+  python([
+    'import json, sqlite3, sys',
+    'from backend.collection_saves import remove_linked_rack_shelf',
+    'with sqlite3.connect(sys.argv[1]) as db:',
+    '    shelf, = db.execute("SELECT record_json FROM inventory_rack_accessories WHERE id=?", ("shelf-a",)).fetchone()',
+    '    revision, = db.execute("SELECT revision FROM inventory_devices WHERE id=?", ("shelf",)).fetchone()',
+    '    remove_linked_rack_shelf(db, 1, "shelf-a", json.loads(shelf),',
+    '                            [dict(deviceId="shelf", revision=revision, action="retire")])',
+    '    for identity, label, subject, position, face, rack, reason in [',
+    '        ("historical-shelf", "Former Workshop · Shelf U5 (Rear)", "Former Workshop · Shelf U5 (Rear)", 5, "rear", "workshop-reference", "Inventory saved"),',
+    '        ("unnamed-shelf", "opaque-rack-reference · Shelf U6 (Front)", "opaque-rack-reference · Shelf U6 (Front)", 6, "front", "opaque-rack-reference", "Inventory saved"),',
+    '        ("invalid-shelf", "Unproved Rack · Shelf U0 (Front)", "Unverified Shelf", None, None, "unverified-reference", "Inventory saved"),',
+    '        ("other-writer", "Unproved Rack · Shelf U7 (Front)", "Other Shelf", None, None, "unverified-reference", "Different event"),',
+    '    ]:',
+    '        change = dict(kind="Rack", action="Deleted", label=label,',
+    '                      fields=["rackShelfAccessoryId", "rackId", "startU", "face"],',
+    '                      recordSubject=dict(kind="Rack Accessory", id=identity, name=subject),',
+    '                      before=dict(startU=position, face=face, rackId=rack))',
+    '        event = dict(at="2026-12-15T10:00:00Z", reason=reason, actor="owner", outcome="Succeeded", changes=[change])',
+    '        db.execute("INSERT INTO inventory_change_history(record_json) VALUES(?)", (json.dumps(event),))'
+  ].join('\n'), [path.join(tmp, 'inventory.sqlite3')]);
+  const identities = JSON.parse(await fs.readFile(path.join(tmp, 'placement-sessions.json'), 'utf8'));
+  const restrictedContext = await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await restrictedContext.addCookies([{name:identities.cookie,value:identities.racks,url:address}]);
+    await restrictedContext.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//, route=>route.abort());
+    const restrictedPage = await restrictedContext.newPage();
+    const authorisedHistory = async sessionContext => {
+      const response=await sessionContext.request.get(address+'/api/inventory/history');
+      assert.equal(response.status(),200);
+      return (await response.json()).changeHistory;
+    };
+    const restrictedHistory = await authorisedHistory(restrictedContext);
+    const adminHistory = await authorisedHistory(context);
+    const cases = [
+      ['shelf-a','Network Rack · Shelf U4 (Front)','Printer Shelf · U4 (Front)','Printer Shelf · Network Rack · U4 (Front)'],
+      ['historical-shelf','Former Workshop · Shelf U5 (Rear)','Rack Shelf · U5 (Rear)','Rack Shelf · Former Workshop · U5 (Rear)'],
+      ['unnamed-shelf','opaque-rack-reference · Shelf U6 (Front)','Rack Shelf · U6 (Front)','Rack Shelf · U6 (Front)'],
+      ['invalid-shelf','Unproved Rack · Shelf U0 (Front)','Unverified Shelf','Unverified Shelf'],
+      ['other-writer','Unproved Rack · Shelf U7 (Front)','Other Shelf','Other Shelf']
+    ];
+    for (const [readerPage,history,restricted] of [[restrictedPage,restrictedHistory,true],[page,adminHistory,false]]) {
+      await readerPage.goto(address+'/inventory');
+      await readerPage.locator('#app[aria-busy="false"]').waitFor();
+      await readerPage.evaluate(()=>switchTab('audit'));
+      await readerPage.locator('#tab-activity').click();
+      await readerPage.getByLabel('Area',{exact:true}).selectOption('Racks');
+      await readerPage.getByLabel('Action',{exact:true}).selectOption('Deleted');
+      for (const [id,original,limitedLabel,adminLabel] of cases) {
+        const recorded=history.flatMap(event=>event.changes).find(change=>change.recordSubject?.id===id&&change.action==='Deleted');
+        assert.equal(recorded?.label,original);
+        assert.equal(Object.hasOwn(recorded,'before'),!restricted);
+        if(restricted)assert.equal(Object.hasOwn(recorded,'after'),false);
+        await readerPage.getByLabel('Search actor, record or event').fill(id);
+        const row = readerPage.locator('#activity-results tr[data-audit-index]').filter({visible:true});
+        assert.equal(await row.count(),1);
+        const expected = restricted?limitedLabel:adminLabel;
+        assert.equal(await row.locator('.subject').innerText(),expected);
+        await row.getByRole('button',{name:'View Details'}).click();
+        const dialog = readerPage.getByRole('dialog',{name:'Rack Accessory Deleted'});
+        assert.equal(await dialog.getByText(expected,{exact:true}).count(),1);
+        await dialog.getByText('Technical Details',{exact:true}).click();
+        assert.ok(await dialog.getByText(original,{exact:true}).isVisible());
+        if(restricted)assert.equal(await dialog.getByRole('heading',{name:'Recorded Values',exact:true}).count(),0);
+        await readerPage.keyboard.press('Escape');
+      }
+      await readerPage.locator('#tab-assets').click();
+      await readerPage.getByLabel('Find A Record').fill('historical-shelf');
+      assert.ok((await readerPage.locator('#asset-timeline').innerText()).includes(restricted?'Rack Shelf · U5 (Rear)':'Rack Shelf · Former Workshop · U5 (Rear)'));
+      const download = readerPage.waitForEvent('download');
+      await readerPage.locator('[data-action="export-audit"]').click();
+      const exported = JSON.parse(await fs.readFile(await (await download).path(),'utf8'));
+      assert.deepEqual(exported.events,history);
+    }
+  } finally {
+    await restrictedContext.close();
+  }
+}
 
-module.exports={checkAudit};
+if (require.main === module) {
+  run(checkAudit).then(()=>run(checkRestrictedShelfRemoval,{profile:'placement'}))
+    .catch(error=>{console.error(error);process.exitCode=1;});
+}
+
+module.exports={checkAudit,checkRestrictedShelfRemoval};

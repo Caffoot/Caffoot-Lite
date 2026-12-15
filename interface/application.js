@@ -1007,6 +1007,12 @@ function hierarchyValidateTypes(subnets) {
               const formerRack=formerLabel.split(' · Shelf U')[0];
               const rackReference=auditOwnValue(recorded,'rackId');
               name=[name,typeof rackReference==='string'&&formerRack!==rackReference&&formerLabel.includes(' · Shelf U')?formerRack:'',placement].filter(Boolean).join(' · ');
+            }else if(shelfRemoval&&reason==='Inventory saved'&&change.before===undefined&&change.after===undefined&&
+              change.fields.join(',')==='rackShelfAccessoryId,rackId,startU,face'){
+              // The restricted response retains the writer's label but not the underlying snapshots.
+              const formerPlacement=/^.+ · Shelf (U[1-9][0-9]{0,8} \((?:Front|Rear)\))$/.exec(originalLabel);
+              if(formerPlacement){name+=' · '+formerPlacement[1];}
+              if(legacyLocation)source='Recorded shelf placement';
             }else if(legacyLocation){
               name='Rack Shelf';source='Recorded shelf placement';
             }else if(placement){

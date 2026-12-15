@@ -41,7 +41,8 @@ def _restore_operational_defaults(connection, tables):
     if 'service_desk_categories' in tables:
         connection.executemany(
             'INSERT INTO service_desk_categories(id,name) VALUES(?,?)',
-            enumerate(DEFAULT_TICKET_CATEGORIES, start=1),
+            # Append the current General Requests default without shifting the original IDs.
+            enumerate((*DEFAULT_TICKET_CATEGORIES, 'General Question'), start=1),
         )
     for table, names in (('supplier_categories', INITIAL_CATEGORIES),
                          ('supplier_issue_categories', INITIAL_ISSUE_CATEGORIES)):
