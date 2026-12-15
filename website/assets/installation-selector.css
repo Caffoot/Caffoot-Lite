@@ -30,3 +30,17 @@
 .maintenance-code pre.install-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
 .maintenance-code pre.install-code:focus-visible { outline: 3px solid #9a4410; outline-offset: 3px; }
 .maintenance-code button[data-copy-target] { min-height: 44px; }
+
+/* Keep the command as plain text, with enough contrast to read comments. */
+.installation-code-comment { color: #bdcfdf; }
+:is(.install-methods, .maintenance-code, .guide-body) pre[data-installation-code] {
+  font-size: 14px; line-height: 1.65; white-space: pre; overflow-wrap: normal;
+  overflow-x: auto; scrollbar-color: #8299af #142232;
+}
+.installation-scroll-hint {
+  padding: 8px 12px; color: #142232; background: #edf1f5;
+  font-size: 14px; line-height: 1.5;
+}
+p.installation-scroll-hint,
+.prose p.installation-scroll-hint { margin: 0; }
+.installation-scroll-hint:not([hidden]) + pre { margin-block-start: 0; border-radius: 0 0 8px 8px; }

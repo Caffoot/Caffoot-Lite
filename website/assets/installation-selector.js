@@ -1,4 +1,23 @@
 (() => {
+  function describeScrolling(pre, id, name) {
+    pre.setAttribute('role', 'region');
+    pre.setAttribute('aria-label', name);
+    const hint = document.createElement('p');
+    hint.className = 'installation-scroll-hint';
+    hint.id = id + '-scroll-hint';
+    hint.textContent = 'Scroll for the rest of a line. With focus on the example, use the Left and Right Arrow keys.';
+    hint.hidden = true;
+    pre.before(hint);
+    function update() {
+      const scrolls = pre.clientWidth > 0 && pre.scrollWidth > pre.clientWidth;
+      hint.hidden = !scrolls;
+      if (scrolls) pre.setAttribute('aria-describedby', hint.id);
+      else pre.removeAttribute('aria-describedby');
+    }
+    new ResizeObserver(update).observe(pre);
+    update();
+  }
+
   function bindCopy(button, code, status) {
     const original = button.textContent;
     button.addEventListener('click', async () => {
@@ -45,12 +64,16 @@
     bar.append(button, status);
     code.parentElement.before(bar);
     bindCopy(button, code, status);
+    describeScrolling(code.parentElement, id, label.replace(/^Copy /, ''));
   }
 
   document.querySelectorAll('[data-copy-target]').forEach(button => {
     const code = document.getElementById(button.dataset.copyTarget);
     const status = document.getElementById(button.getAttribute('aria-describedby'));
-    if (code && status) bindCopy(button, code, status);
+    if (code && status) {
+      bindCopy(button, code, status);
+      describeScrolling(code.parentElement, code.id, button.getAttribute('aria-label').replace(/^Copy /, ''));
+    }
   });
   document.querySelectorAll('[data-recovery-code] > code').forEach((code, i) => {
     copyBar(code, 'Copy Backup Or Restore Example ' + (i + 1), 'recovery-copy-status-' + i);

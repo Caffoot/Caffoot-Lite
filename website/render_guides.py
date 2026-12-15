@@ -90,7 +90,7 @@ def installation_panels(body):
 
 
 def installation_assets(page):
-    return (page.replace('</head>', '<link rel="stylesheet" href="/assets/installation-selector.css"/></head>', 1)
+    return (style_installation_code(page).replace('</head>', '<link rel="stylesheet" href="/assets/installation-selector.css"/></head>', 1)
             .replace('</body>', '<script src="/assets/installation-selector.js"></script></body>', 1))
 
 
@@ -99,7 +99,8 @@ DOCUMENTATION_SEARCH = """<section class="documentation-search" aria-label="Docu
 <label for="documentation-search-query">Search Guides And FAQs</label>
 <div class="search-controls"><input id="documentation-search-query" type="search" maxlength="120" autocomplete="off"/>
 <button type="submit">Search</button></div></form>
-<p role="status"></p><ol aria-label="Search Results"></ol>
+<p role="status"></p><ol aria-label="Search Results" id="documentation-search-results"></ol>
+<button type="button" data-show-more-results aria-controls="documentation-search-results" hidden>Show More Results</button>
 <noscript><p>For search, enable JavaScript or <a href="/documentation/guides/">browse the Guide Index</a>.</p></noscript>
 </section>"""
 
@@ -121,11 +122,35 @@ class SearchText(HTMLParser):
 
 
 def search_sections(body, page, title):
-    matches = list(re.finditer(r'<h[2-4] id="([^"]+)">(.*?)</h[2-4]>', body, re.S))
+    """Index visitor guidance, not editorial evidence or old bookmark text."""
+    body = re.sub(r'<p(?: class="historical-bookmark")? id="[^"]+"><a [^>]+>Read [^<]+</a></p>', '', body)
+    body = re.sub(r'<p>(?:&lt;!-- )?(?:(?:Historical capture|Screenshot) provenance:|Screenshot: fictional installation,).*?</p>',
+                  '', body, flags=re.S)
+    body = re.sub(r' Captured at <a [^>]+>application revision <code>[^<]+</code></a> in Chromium,[^<]+</p>',
+                  '</p>', body)
+    matches = list(re.finditer(r'<h([2-6]) id="([^"]+)">(.*?)</h\1>', body, re.S))
     yield page, title, title, SearchText.plain(body[:matches[0].start()] if matches else body)
+    omitted_level = None
     for i, section in enumerate(matches):
+        level, ident, heading = section.groups()
+        level = int(level)
+        if omitted_level is not None and level > omitted_level:
+            continue
+        omitted_level = None
+        if re.search(r'(?:provenance|screenshot-sources?|release-evidence|editorial)', ident):
+            omitted_level = level
+            continue
         end = matches[i+1].start() if i+1 < len(matches) else len(body)
-        yield page + '#' + section[1], title, SearchText.plain(section[2]), SearchText.plain(body[section.end():end])
+        yield page + '#' + ident, title, SearchText.plain(heading), SearchText.plain(body[section.end():end])
+
+
+def style_installation_code(page):
+    """Style comment-only lines while preserving command and YAML text."""
+    def code_block(block):
+        comments = re.sub(r'^([ \t]*)(#[^\n]*)', r'\1<span class="installation-code-comment">\2</span>',
+                          block[2], flags=re.M)
+        return block[1].replace('<pre ', '<pre data-installation-code ', 1) + comments + '</code></pre>'
+    return re.sub(r'(<pre\b[^>]*><code\b[^>]*>)(.*?)</code></pre>', code_block, page, flags=re.S)
 
 
 def search_assets(page):
@@ -316,6 +341,15 @@ def render(repo, output, *, private_preview=False):
 
     home_installation = None
     search_entries = []
+    # Move reader instructions in the old index to the guides where they are used.
+    # Keep the accepted Markdown and its historical GitHub destinations untouched.
+    moved_index_sections = {
+        'move-around-the-application': ('devices', 'find-equipment-and-understand-your-inventory'),
+        'help--guides-and-about': ('installation', 'confirm-startup-and-persistence'),
+        'uk-date-entry-and-calendar-controls': ('equipment-lifecycle', 'uk-date-format'),
+        'a-sensible-infrastructure-setup-order': ('devices', 'find-equipment-and-understand-your-inventory'),
+    }
+    moved_index_text = {}
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
         if v != CURRENT:
@@ -462,6 +496,45 @@ def render(repo, output, *, private_preview=False):
             if alias not in anchors[source]:
                 archived = archived_guide('2.3.0', BASE + 'v2.3.0/' + filename) + '#' + alias
                 body = f'<p id="{alias}"><a href="{escape(archived)}">{escape(label)}</a></p>' + body
+        if not selected:
+            sections = list(re.finditer(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body, re.S))
+            index_source = GITHUB + 'blob/' + guide_revision + '/' + source
+            for i, heading in enumerate(sections):
+                level, ident, label = heading.groups()
+                if ident in moved_index_sections or ident == 'stock-and-technician-workflows':
+                    end = sections[i+1].start() if i+1 < len(sections) else len(body)
+                    passage = body[heading.end():end]
+                    destination = moved_index_sections.get(ident, ('it-assets-stock-intake', 'before-you-start'))
+                    if ident == 'stock-and-technician-workflows':
+                        # The guide cards already replace its table; keep its explanatory instructions.
+                        passage = passage.split('</div>', 1)[1]
+                    moved_index_text.setdefault(destination, []).append(
+                        f'<h3 id="{ident}">{label}</h3>' + passage)
+            # Bookmark-only links remain available without reintroducing a second index.
+            body = ''.join(
+                f'<p class="historical-bookmark" id="{escape(ident)}">'
+                + link(route(v, moved_index_sections[ident][0]) + '#' + ident, 'Read ' + SearchText.plain(label))
+                + '</p>' if ident in moved_index_sections else
+                f'<p class="historical-bookmark" id="{escape(ident)}">'
+                + link(index_source + '#' + ident, 'Read ' + SearchText.plain(label)) + '</p>'
+                for _, ident, label in (section.groups() for section in sections)
+                if ident not in {'start-with-a-task', 'infrastructure', 'accounts-and-access',
+                                 'people-and-equipment', 'stock-and-technician-workflows',
+                                 'suppliers', 'equipment-lifecycle', 'service-desk', 'audit-trail'}
+            ) + ''.join(re.findall(r'<a id="[^"]+"></a>', body)) + ''.join(
+                re.findall(r'<p id="(?:what-changed-in-v230|v230-screenshot-provenance)">.*?</p>', body))
+            body = body.replace('<p id="what-changed', '<p class="historical-bookmark" id="what-changed')
+            body = body.replace('<p id="v230-screenshot', '<p class="historical-bookmark" id="v230-screenshot')
+        else:
+            for (guide_slug, before), passages in moved_index_text.items():
+                if guide_slug == selected['slug']:
+                    marker = f'<h2 id="{before}">'
+                    if body.count(marker) != 1:
+                        raise ValueError(f'Missing guide destination for index guidance: {before}')
+                    start = body.index(marker) + len(marker)
+                    end = body.find('<h2 ', start)
+                    end = len(body) if end == -1 else end
+                    body = body[:end] + ''.join(passages) + body[end:]
         if page == "/documentation/installation/":
             body, home_installation = installation_panels(body)
         body = body.replace('<pre>', '<pre tabindex="0">')
@@ -485,17 +558,32 @@ def render(repo, output, *, private_preview=False):
             ('Manage Access And MFA', '/documentation/roles-section-permissions-and-mfa/'),
         )
         content = '<!-- documentation-search -->' + (previous_versions if selected else (
-            '<section class="prose"><h2>Popular Tasks</h2><ul>'
+            '<section class="prose" id="start-with-a-task"><h2>Popular Tasks</h2><ul>'
             + ''.join('<li>' + a(dest, label) + '</li>' for label, dest in start) + '</ul></section>'
         ))
         if not selected:
-            for audience in data['landing']['audiences']:
-                content += (f'<p id="{escape(audience["anchor"])}">'
-                            + a('#browse-guides-by-task', 'Browse ' + audience['indexHeading']) + '</p>')
-            content += '<section id="documentation-categories"><h2 id="browse-guides-by-task">Browse Guides By Task</h2><div class="documentation-categories">'
-            for c in data['categories']:
-                content += '<section class="documentation-category"><h3>'+escape(c['title'])+'</h3><p>'+escape(c['description'])+'</p>'+(previous_versions if c['id']=='previous-versions' else '<p>'+a(root, f'Read The Guide Index')+'</p>' if c['id']=='getting-started' else listing(c['guideIds']))+'</section>'
-            content += '</div></section>'
+            audiences = data['landing']['audiences']
+            content += '<div class="guide-audience-actions prose">' + ''.join(
+                f'<a class="install-primary" href="#{escape(audience["anchor"])}">'
+                f'Browse {escape(audience["indexHeading"])}</a>' for audience in audiences
+            ) + '</div>'
+            content += '<section id="documentation-categories"><h2 id="browse-guides-by-task">Browse Guides By Task</h2>'
+            admin = {'installation', 'security', 'email', 'audit', 'recovery', 'previous-versions'}
+            category_anchors = {'security': 'accounts-and-access', 'people': 'people-and-equipment',
+                                'stock': 'stock-and-technician-workflows', 'lifecycle': 'equipment-lifecycle',
+                                'audit': 'audit-trail'}
+            for audience, administrator in zip(audiences, (False, True)):
+                content += f'<section id="{escape(audience["anchor"])}" class="audience-guides"><h3>{escape(audience["indexHeading"])}</h3><div class="documentation-categories">'
+                for c in data['categories']:
+                    key = c['id']
+                    if (key in admin) != administrator:
+                        continue
+                    anchor = category_anchors.get(key, key)
+                    content += (f'<section class="documentation-category" id="{escape(anchor)}">'
+                                + '<h4>' + escape(c['title']) + '</h4><p>' + escape(c['description']) + '</p>'
+                                + (previous_versions if key == 'previous-versions' else listing(c['guideIds']) if c['guideIds'] else '') + '</section>')
+                content += '</div></section>'
+            content += '</section>'
         content += '<article class="guide-body prose">'+body+'</article>'
         if selected:
             related = list(dict.fromkeys(selected.get('relatedGuideIds', []) + next(c['guideIds'] for c in data['categories'] if c['id']==selected['categoryId']) + [i for i in ordered if route(v, guides[i]['slug']) in linked]))
@@ -504,25 +592,32 @@ def render(repo, output, *, private_preview=False):
                 content += '<section class="related-guides" aria-label="Explore More Guides"><h2>Explore More Guides</h2>'+listing(related)+'</section>'
         order = [None] + ordered
         position = order.index(selected['id'] if selected else None)
-        content += '<nav class="guide-pagination" aria-label="Previous And Next Guides">'
-        for offset, label in ((-1,'Previous'), (1,'Next')):
-            if 0 <= position+offset < len(order):
-                i = order[position+offset]
-                content += a(route(v, guides[i]['slug']) if i else root, label+': '+(guides[i]['title'] if i else 'Guide Index'))
-        content += '</nav>'
-        toc_items = [(tag, ident, label) for tag, ident, label in headings[source]
-                     if tag in ('h2', 'h3') and (selected or tag == 'h2')]
-        toc = '<ul>' + ('' if selected else '<li>'+a('#browse-guides-by-task', 'Browse Guides By Task')+'</li>') + ''.join(
-            '<li'+(' class="toc-sub"' if tag=='h3' else '')+'>'+a('#'+ident, label)+'</li>'
+        if selected:
+            content += '<nav class="guide-pagination" aria-label="Previous And Next Guides">'
+            for offset, label in ((-1, 'Previous'), (1, 'Next')):
+                if 0 <= position + offset < len(order):
+                    i = order[position + offset]
+                    content += a(route(v, guides[i]['slug']) if i else root,
+                                 label + ': ' + (guides[i]['title'] if i else 'Guide Index'))
+            content += '</nav>'
+        toc_items = ([(tag, ident, label) for tag, ident, label in headings[source]
+                      if tag in ('h2', 'h3')] if selected else [
+                          ('h2', 'start-with-a-task', 'Popular Tasks'),
+                          ('h2', 'user-guides', 'User Guides'),
+                          ('h2', 'administrator-guides', 'Administrator Guides'),
+                      ])
+        toc = '<ul>' + ''.join(
+            '<li' + (' class="toc-sub"' if tag == 'h3' else '') + '>' + a('#' + ident, label) + '</li>'
             for tag, ident, label in toc_items) + '</ul>'
         sidebar = ('<aside class="feature-sidebar" aria-label="Documentation Navigation">'
                    '<nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>'
                    + toc + '</details><p>' + a('/documentation/', 'Visit The Documentation Centre')
-                   + '</p><p>' + a(root, 'Guide Index', not selected) + '</p></nav></aside>')
+                   + '</p>' + ('<p>' + a(root, 'Guide Index') + '</p>' if selected else '') + '</nav></aside>')
         hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),*([a(root,'Guide Index'), '<span>'+escape(selected['title'])+'</span>'] if selected else ['<span>Guide Index</span>'])])+'</nav>'+top_anchors+h1[0]+'<p>'+escape(visible_intro)+'</p>'
         seo = selected.get('seo') if selected else None
         page_title = current_guide_title(selected)
-        search_entries.extend(search_sections(body, page, selected['title'] if selected else 'Guide Index'))
+        if selected:
+            search_entries.extend(search_sections(body, page, selected['title']))
         # Use stable, task-focused descriptions for the permanent guide routes.
         page_description = (
             'Install Caffoot Lite on AMD64 or ARM64 using Portainer, Docker Compose or Docker CLI. Follow the HTTPS and persistent storage setup.'

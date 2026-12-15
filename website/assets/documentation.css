@@ -48,7 +48,7 @@
 .documentation-gate p{margin:0;color:inherit}.documentation-gate p+p{margin-top:10px}
 .documentation-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:28px 0 40px}
 .documentation-category{background:#fff;border:1px solid #dfe3e8;border-radius:14px;padding:22px;min-width:0}
-.documentation-category h3{font-size:20px;margin:0 0 10px;line-height:1.3}
+.documentation-category :is(h3,h4){font-size:20px;margin:0 0 10px;line-height:1.3}
 .documentation-category p{color:#475767;margin:0 0 12px}.documentation-category ul{padding-left:20px;margin-bottom:0}
 .documentation-category li{margin:8px 0}.documentation-category a{overflow-wrap:anywhere}
 .related-guides,.guide-pagination{border-top:1px solid #dfe3e8;padding-top:24px;margin-top:36px}
@@ -59,7 +59,6 @@
 .faq-group h2{font-size:28px;line-height:1.25;margin:0 0 20px}
 .faq-group details{border:1px solid #dfe3e8;border-radius:12px;background:#fff;padding:18px 20px;margin-bottom:12px}
 .faq-group summary{cursor:pointer;font-weight:750;line-height:1.5}.faq-group details p{color:#475767;margin:14px 0 0}
-.faq-guide-links{display:flex;flex-wrap:wrap;gap:8px 20px;padding-left:20px;font-size:14px}
 /* The extra approved navigation item needs the existing menu at intermediate widths. */
 @media(min-width:761px) and (max-width:1100px){
  header .menu{display:block;flex:none}header .navlinks{display:none;position:absolute;top:82px;left:0;right:0;padding:18px 26px 24px;background:#142232;flex-direction:column;align-items:stretch;gap:19px}
@@ -80,10 +79,6 @@ header .navlinks a.navcta{line-height:1.75}
 .historical-bookmark { scroll-margin-top: 110px; }
 .guide-body p, .guide-body li { max-width: 788px; }
 
-.installation-quick-links {
-  display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0; list-style: none;
-}
-.installation-quick-links a,
 .installation-chooser .documentation-category h3 a {
   display: inline-flex; align-items: center; min-height: 44px;
 }
@@ -108,7 +103,11 @@ header .navlinks a.navcta{line-height:1.75}
 }
 .documentation-search :is(input, button, a):focus-visible { outline: 3px solid #9a4410; outline-offset: 3px; }
 .documentation-search :is(p, ol):empty { display: none; }
-.documentation-search li p { margin: 0 0 10px; }
+.documentation-search li { margin-block-end: 14px; }
+.documentation-search li p { margin: 0; }
+.documentation-search .search-result-guide { color: #475767; font-size: 14px; }
+.documentation-search [data-show-more-results] { margin-block-start: 8px; }
+.guide-audience-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 28px 0; }
 .documentation-search li a { font-weight: 650; }
 .faq-group details[id] { scroll-margin-top: 110px; }
 .maintenance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -116,20 +115,24 @@ header .navlinks a.navcta{line-height:1.75}
 .about-page .caffoot-team-card {
   min-width: 0; padding: 18px; background: white; border: 1px solid #e5e7e7; border-radius: 17px;
 }
-.about-page .caffoot-team > .caffoot-team-card { max-width: 360px; margin: 0 auto 24px; }
-.about-page .caffoot-team-card h4 { margin: 16px 0 5px; font-size: 23px; }
+.about-page .caffoot-team-card :is(h3,h4) { margin: 16px 0 5px; font-size: 23px; }
 .about-page .caffoot-team-card p { margin: 6px 0 0; }
 .about-page .caffoot-team-role { color: #92420b; font-weight: 750; }
-.about-page .caffoot-team-portrait img {
-  display: block; width: 100%; height: auto; max-height: 400px; object-fit: contain;
-  aspect-ratio: 4 / 5; border-radius: 12px; background: #f8f6f0;
+.about-page .caffoot-team-portrait {
+  display: grid; place-items: center; aspect-ratio: 4 / 5;
+  border-radius: 12px; background: #f8f6f0;
 }
-.about-page .caffoot-team-portrait img.steve { aspect-ratio: auto; }
-.about-page .caffoot-ai-team { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.about-page .caffoot-team-portrait img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.about-page .caffoot-team-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 18px; }
+.about-page .caffoot-team-card { grid-column: span 2; }
+.about-page .caffoot-intro-team .caffoot-team-card:first-child { grid-column: 2 / span 2; }
+.about-page .caffoot-team > h3 { margin: 30px 0 16px; }
 @media (max-width: 760px) {
   .maintenance-cards { grid-template-columns: 1fr; }
-  .about-page .caffoot-ai-team { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .about-page .caffoot-team-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .about-page .caffoot-team-card,
+  .about-page .caffoot-intro-team .caffoot-team-card:first-child { grid-column: auto; }
 }
 @media (max-width: 520px) {
-  .about-page .caffoot-ai-team { grid-template-columns: 1fr; }
+  .about-page .caffoot-team-grid { grid-template-columns: minmax(0,1fr); }
 }
