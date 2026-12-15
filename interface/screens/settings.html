@@ -150,9 +150,9 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
  <button id="email-template-retry" class="btn btn-outline" type="button" hidden>Try Again</button>
  <div id="email-template-workspace" hidden>
   <div class="intro-note" role="note"><span class="info-icon" aria-hidden="true">ⓘ</span><div>Manage account and Service Desk email wording and shared branding. Service Desk templates are available for editing and sample tests.</div></div>
- <nav class="email-tabs" role="tablist" aria-label="Email template settings sections">
-  <button type="button" class="email-tab" role="tab" aria-selected="true" data-email-tab="templates" id="email-editor-tab" aria-controls="email-template-pane" tabindex="0"><span aria-hidden="true">✉</span> Email Templates</button>
-  <button type="button" class="email-tab" role="tab" aria-selected="false" data-email-tab="branding" id="email-branding-tab" aria-controls="email-branding-pane" tabindex="-1"><span aria-hidden="true">▣</span> Company Branding</button>
+ <nav class="subnav outlined-subnav" role="tablist" aria-label="Email template settings sections">
+  <button type="button" role="tab" aria-selected="true" data-email-tab="templates" id="email-editor-tab" aria-controls="email-template-pane" tabindex="0"><span aria-hidden="true">✉</span> Email Templates</button>
+  <button type="button" role="tab" aria-selected="false" data-email-tab="branding" id="email-branding-tab" aria-controls="email-branding-pane" tabindex="-1"><span aria-hidden="true">▣</span> Company Branding</button>
  </nav>
  <section id="email-template-pane" class="email-pane" role="tabpanel" aria-labelledby="email-editor-tab">
   <div class="sub-head"><div><h2>Email Templates</h2><p>Select a notification to edit its subject and message. Saving a draft does not change the currently published email.</p></div><span class="small-meta">Administrator Only</span></div>

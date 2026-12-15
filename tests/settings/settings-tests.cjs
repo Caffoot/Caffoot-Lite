@@ -10,6 +10,57 @@ function panel(root,required,rules={}) {
   return {root,required,role:'administrator',source:'interface/screens/settings.html',rules:()=>rules};
 }
 
+async function checkEmailSettingsTabs({page}) {
+  await page.evaluate(()=>switchTab('settings'));
+  const go=tab=>page.locator('[data-action="select-settings-tab"][data-tab="'+tab+'"]').click();
+  const support=page.getByRole('tablist',{name:'Service Desk Settings'});
+  const email=page.getByRole('tablist',{name:'Email template settings sections'});
+  const look=tab=>tab.evaluate(button=>{
+    const style=getComputedStyle(button);
+    const {height,left,right}=button.getBoundingClientRect();
+    return {height,left,right,selected:button.getAttribute('aria-selected'),
+      paint:[style.borderTopColor,style.borderTopWidth,style.borderRadius,style.backgroundColor,style.fontSize,style.fontWeight]};
+  });
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:950});
+      await go('service-desk');
+      await support.getByRole('tab').first().waitFor();
+      const reference=await look(support.getByRole('tab',{selected:true}));
+      await go('email-templates');
+      const tabs=email.getByRole('tab');
+      await tabs.first().waitFor();
+      assert.deepEqual(await tabs.evaluateAll(items=>items.map(item=>item.id)),['email-editor-tab','email-branding-tab']);
+      const templates=email.getByRole('tab',{name:'Email Templates',exact:true});
+      const branding=email.getByRole('tab',{name:'Company Branding',exact:true});
+      await templates.click();
+      const selected=await look(templates);
+      const inactive=await look(branding);
+      const diagnostic=JSON.stringify({theme,width,selected,inactive,reference});
+      assert.deepEqual(selected.paint,reference.paint,diagnostic);
+      assert.notDeepEqual(selected.paint,inactive.paint,diagnostic);
+      assert.ok([selected,inactive].every(tab=>tab.height>=44&&tab.left>=0&&tab.right<=width),diagnostic);
+      assert.equal(await email.evaluate(strip=>strip.scrollWidth<=strip.clientWidth),true,diagnostic);
+      await templates.press('End');
+      assert.equal(await branding.getAttribute('aria-selected'),'true');
+      assert.equal(await templates.getAttribute('tabindex'),'-1');
+      assert.ok(await branding.evaluate(button=>button===document.activeElement&&button.matches(':focus-visible')&&
+        getComputedStyle(button).outlineStyle!=='none'));
+      assert.ok(await page.locator('#email-branding-pane').isVisible());
+      assert.ok(await page.locator('#email-template-pane').isHidden());
+      await branding.press('ArrowLeft');
+      assert.equal(await templates.getAttribute('aria-selected'),'true');
+      await templates.press('ArrowRight');
+      assert.equal(await branding.getAttribute('aria-selected'),'true');
+      await branding.press('Home');
+      assert.equal(await templates.getAttribute('aria-selected'),'true');
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 async function checkNativeSettings({page},layout) {
   await page.evaluate(() => switchTab('settings'));
   await page.locator('[data-action="select-settings-tab"][data-tab="email"]').click();
@@ -517,7 +568,8 @@ async function checkLifecycleSettings({page,context,address}) {
   assert.deepEqual(saved.types.find(type=>type.name==='Desktop'),{name:'Desktop',label:'Workstation PC',years:4,archived:false});
 }
 
-module.exports.runNative = () => run(checkNativeSettings);
+module.exports.runNative = () => run(checkNativeSettings).then(()=>run(checkEmailSettingsTabs));
+module.exports.checkEmailSettingsTabs=checkEmailSettingsTabs;
 module.exports.checkLifecycleSettings = checkLifecycleSettings;
-if (require.main === module) run(checkSettings).then(()=>run(checkLifecycleSettings))
+if (require.main === module) run(checkEmailSettingsTabs).then(()=>run(checkSettings)).then(()=>run(checkLifecycleSettings))
   .catch(error => {console.error(error); process.exitCode = 1;});

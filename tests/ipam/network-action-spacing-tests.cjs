@@ -160,7 +160,7 @@ async function checkNetworkActionSpacing({page}){
   assert.deepEqual(await direct.getByRole('button').allTextContents(),['Add IP Address','Add WAN Connection']);
   await layout.measure(page,'direct');
   await action(direct,'Add IP Address').click();
-  await focused(direct.locator(addresses).getByLabel('IP Address',{exact:true}));
+  await focused(direct.locator(addresses).locator('[data-field="subnetId"]'));
   await layout.measure(page,'direct-populated');
   assert.ok(await createSubnet.isVisible());
 
@@ -254,6 +254,7 @@ async function checkAddressPresentationParity({page}){
     const rows=direct.locator('[data-network-address]');
     assert.equal(await rows.count(),2);
     const first=rows.first(), second=rows.last();
+    assert.ok(await second.locator('[data-field="subnetId"]:focus').count());
     assert.deepEqual(await inputs(first),labels);
     assert.deepEqual(await choices(first.locator('[data-field="reservation"]')),reservations);
     assert.equal(await first.locator('[data-field="blockFilter"]').inputValue(),'__unassigned__');
@@ -293,5 +294,51 @@ async function checkAddressPresentationParity({page}){
   }
   console.log('Address parity: original field order, reservation, primary indication and draft retained; one shortcut targets the later address on Cancel and Save');
 }
-if(require.main===module)run(checkAddressPresentationParity).then(()=>run(checkNetworkActionSpacing)).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={checkNetworkActionSpacing,checkAddressPresentationParity};
+async function checkAddressEntryFocus({page,context,address}){
+  const editor=page.locator('#device-address-editor');
+  const add=editor.getByRole('button',{name:'Add IP Address',exact:true});
+  const open=async()=>{
+    await page.evaluate(()=>{switchTab('devices');openDeviceModal('visual-device-2');});
+    await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  };
+  await open();
+  await add.click();
+  const row=editor.locator('[data-network-address]').last();
+  const trigger=row.locator('[data-field="subnetId"] + .caffoot-select-host .caffoot-search-trigger');
+  assert.ok(await trigger.evaluate(button=>button===document.activeElement));
+  assert.equal(await row.locator('[data-field="subnetId"]').inputValue(),'');
+  assert.equal(await row.locator('[data-field="address"]').inputValue(),'');
+  assert.equal(await editor.locator('[data-network-address]').first().locator('[data-field="address"]').inputValue(),'10.0.10.2');
+  await page.evaluate(()=>closeModal(true));
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+
+  // With IPAM off, the ordinary editor still accepts basic IP records.
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const result=await context.request.post(address+'/api/settings/features',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},
+    data:{feature:'ipam',enabled:false,confirmDisable:true}
+  });
+  assert.equal(result.status(),200,await result.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await open();
+  await add.click();
+  assert.equal(await row.locator('[data-field="subnetId"]').count(),0);
+  assert.ok(await row.locator('[data-field="address"]').evaluate(input=>input===document.activeElement));
+  assert.equal(await row.locator('[data-field="address"]').inputValue(),'');
+}
+
+async function prepareSearchableSubnets({python,tmp}){
+  python(`import sqlite3, sys
+from pathlib import Path
+from backend.inventory import reconstruct_inventory, stage_inventory
+with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
+ state = reconstruct_inventory(db)
+ for number in range(20,28):
+  state['subnets'].append(dict(id=f'focus-net-{number}',name=f'Fictional Network {number}',
+   cidr=f'198.51.{number}.0/24',kind='network',purpose='LAN'))
+ stage_inventory(db,state)`,[tmp]);
+}
+
+if(require.main===module)run(checkAddressPresentationParity).then(()=>run(checkAddressEntryFocus,{prepare:prepareSearchableSubnets})).then(()=>run(checkNetworkActionSpacing)).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={checkNetworkActionSpacing,checkAddressPresentationParity,checkAddressEntryFocus,prepareSearchableSubnets};

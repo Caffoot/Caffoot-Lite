@@ -241,6 +241,57 @@ async function checkMountingDefaults({page}) {
 }
 
 // Check inventory figures, filtering and duplication using the existing six-Device fixture.
+// Include historical saved aliases and a custom name in the actual inventory filter.
+async function checkDeviceTypeFilterOrdering({page}) {
+  await page.evaluate(()=>{
+    activeDeviceDetailsTab='inventory';
+    switchTab('devices');
+  });
+  const inventory=page.locator('[data-device-panel="inventory"]');
+  const filter=inventory.locator('#device-type-filter');
+  await page.locator('#inventory-view-selector').waitFor();
+  await filter.locator('option').first().waitFor({state:'attached'});
+  const names=inventory.locator('button.device-name');
+  const options=await filter.locator('option').evaluateAll(items=>items.map(option=>[option.value,option.text]));
+  assert.deepEqual(options[0],['','All Types']);
+  const displayed=options.slice(1).map(([,name])=>name);
+  assert.deepEqual(displayed,[...displayed].sort((a,b)=>a.localeCompare(b,'en-GB',{sensitivity:'base'})));
+  for(const [key,label,matching] of [
+    ['Desktop','Workstation PC',['Reception-PC']],
+    ['Server - Virtual','Virtual Machine',['App-VM-01']],
+    ['Server','Server (Custom)',['Fictional Historical Server']],
+    ['Zebra Device','Zebra Device',['Fictional Zebra']]
+  ]){
+    assert.deepEqual(options.find(([value])=>value===key),[key,label]);
+    const trigger=inventory.locator('#device-type-filter + .caffoot-select-host .caffoot-search-trigger');
+    await trigger.click();
+    const popup=page.locator('.caffoot-search-popup:not([hidden])');
+    const search=popup.getByRole('searchbox');
+    await search.fill(label);
+    assert.equal(await popup.getByRole('option').first().textContent(),label);
+    await search.press('Enter');
+    await page.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('[data-device-panel="inventory"] button.device-name')].map(button=>button.textContent))===JSON.stringify(expected),matching);
+    assert.deepEqual(await names.allTextContents(),matching);
+    assert.equal(await filter.inputValue(),key);
+  }
+  await filter.selectOption('');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-device-panel="inventory"] button.device-name').length===8);
+  assert.equal(await names.count(),8);
+}
+
+async function prepareDeviceTypeFilter({python,tmp}) {
+  python(`import sqlite3, sys
+from pathlib import Path
+from backend.inventory import reconstruct_inventory, stage_inventory
+with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
+ state = reconstruct_inventory(db)
+ for record_id, name, type_name in [('type-legacy','Fictional Historical Server','Server'),
+                                    ('type-custom','Fictional Zebra','Zebra Device')]:
+  state['deviceTypes'].append(type_name)
+  state['devices'].append(dict(id=record_id,name=name,type=type_name,location='Office'))
+ stage_inventory(db,state)`,[tmp]);
+}
+
 async function checkInventoryAndDuplication({page,context,address}) {
   // Exercise the real optional supplier controls with their required feature enabled.
   const session=await (await context.request.get(address+'/api/session')).json();
@@ -1832,7 +1883,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices);
-if (require.main === module) run(checkDevices).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
@@ -1852,3 +1903,6 @@ module.exports.checkMountingDefaults=checkMountingDefaults;
 module.exports.checkStorageControls=checkStorageControls;
 module.exports.checkTabletHardware=checkTabletHardware;
 module.exports.checkInventoryAndDuplication=checkInventoryAndDuplication;
+
+module.exports.checkDeviceTypeFilterOrdering=checkDeviceTypeFilterOrdering;
+module.exports.prepareDeviceTypeFilter=prepareDeviceTypeFilter;

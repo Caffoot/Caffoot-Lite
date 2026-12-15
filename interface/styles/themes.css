@@ -128,7 +128,7 @@ html:not(.dark) :is(#app,#modal-container,.caffoot-search-popup) :is(.tabs,.subn
  outline-offset:-2px;
 }
 html:not(.dark) .switch-control input:focus-visible + .switch-slider {outline-color:var(--light-focus);}
-html:not(.dark) :is(#app,#modal-container) :is(.subnav button.active,.tab.active,.audit-tab.active,.ipam-tab,.racks-tab,.device-review-tab,.employee-ticket-tab,.email-tab):is(.active,[aria-selected=true],[aria-current=page]) {
+html:not(.dark) :is(#app,#modal-container) :is(.subnav button.active,.tab.active,.audit-tab.active,.ipam-tab,.racks-tab,.device-review-tab,.employee-ticket-tab):is(.active,[aria-selected=true],[aria-current=page]) {
  border-bottom-color:var(--light-selected);
 }
 html:not(.dark) :is(#app,#modal-container) :is(.service-desk-workload-card,[data-lifecycle-category])[aria-pressed=true] {
