@@ -199,13 +199,13 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 
 The application refuses invalid addresses, incompatible rack positions and other relationship errors; follow the message rather than attempting to force the save. A rejected save is not a successful partial creation. Check the saved record before retrying after an unclear connection failure.
 
-The subnet control comes before the optional block filter in reading and keyboard order. Its label includes the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is read-only. If the selected subnet has no recorded VLAN, the field shows **Not Assigned**.
+The Network Identity row groups the optional block filter, Subnet and read-only VLAN. You can choose a subnet without first selecting a block. The subnet choice shows the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is read-only. If the selected subnet has no recorded VLAN, the field shows **Not Assigned**. If you have permission and the subnet is missing, use **Create Subnet In IPAM** below VLAN. Enter or choose the address under **IP Addresses**.
 
 When the subnet says **Not Yet Known** for its gateway, available addresses reflect recorded inventory only. You may document a known static address, fixed DHCP reservation or DHCP association, but must independently verify the real gateway and DHCP configuration before using an address. Choosing a subnet never invents a gateway or assigns an individual IP to a DHCP Assigned Device.
 
-![Device Networking form with Isolated Bench selected first, optional IP Address Block filter and Show All Networks beside it, and a read-only unassigned VLAN.](screenshots/ipam-organisation/device-subnet.png)
+![Device Networking with the optional block filter, the fictional Management subnet, read-only VLAN and Create Subnet In IPAM below VLAN.](screenshots/ipam-organisation/device-subnet.png)
 
-*Select the subnet first. The block filter is optional and VLAN follows the selected network.*
+*Choose the subnet directly or narrow the list with the optional block filter. VLAN follows the selected subnet.*
 
 ### Choose The Right Address Workflow
 
@@ -224,7 +224,7 @@ For the basic-IP example, record a fictional offline printer without an address,
 
 ### Add Multiple IP Addresses
 
-Use **Networking → Network Identity** to record more than one IP address on a Device. You do not need to name a network interface.
+Use **Networking → Add IP Address** to record more than one IP address on a Device. You do not need to name a network interface.
 
 1. Select **Add IP Address**. Any address you have already entered stays in the form.
 2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. For IPv4, either enter an address or use **Choose An Available IP Address** before typing one. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
@@ -239,7 +239,7 @@ Use **Networking → Network Identity** to record more than one IP address on a 
 On a physical Device, open **Hardware → Network Interfaces** to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
 
 1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. You can record more than one address on the same interface, or leave an interface without addresses.
-2. To document dynamic addressing, select **DHCP Assigned** on the relevant interface under **Network Configuration**. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
+2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
 3. Select **Primary IP** for the address the inventory should show. To mark an eligible saved address as a **Honeypot**, use **Honeypot Designation** in **Networking**. Save and check the record in **Device Details → Network**.
 
 ![Hardware tab showing the name, MAC address, port type and maximum speed of a fictional physical interface.](screenshots/physical-device-network-interfaces-hardware-desktop-light.png)
@@ -323,14 +323,14 @@ Choose **Single Device** to use the established full Device editor. Supply a uni
 
 1. Choose **Multiple Devices**. Read the source name and **Shared Specifications**. These are read-only: type, applicable hardware/software, storage, interfaces and active VM drives come from the source. Correct shared specifications in the source's ordinary editor before starting again if needed.
 2. Enter **Number Of Duplicated Devices Required**, a whole number from 1 to 50. It starts at 1. Choose **Review Devices** to open that many rows. No records have been created.
-3. Enter each required **Device Name**, optional **Serial Number** and **Location**. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to multiple-copy batches and do not change ordinary editing or Single Device duplication.
+3. Enter each required **Device Name**, optional **Serial Number** and **Location**. The fields share one row on a wide screen and stack on a narrow one. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to multiple-copy batches and do not change ordinary editing or Single Device duplication.
 4. Open each row's **Device Details** disclosure for its conditional fields. Choose an allowed **Mounting Method**. For rack-mounted rows, choose the rack, face and **U Height** first, then select an available **Start U**. For a vertical PDU, also choose its side rail and vertical span. If the selected position becomes unavailable, choose another before reviewing. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
 5. Each VM row requires an explicit **Device Status** of **Powered On** or **Powered Off**, initially unselected. Review its eligible **Physical Hypervisor Host**. Power is not inferred from the host or copied from the source. Physical copies start **Active**. VM rows cannot receive physical rack placement.
-6. Use **Add IP Address** in the row's details for a new ordinary address, even when the source has named interfaces. For a managed IPv4 address, choose **Managed Subnet**, then pick an available address or enter one manually. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for otherwise valid copies.
+6. For one managed IPv4 address, select **Subnet** in the row’s details. Use **Choose An Available IP Address** or enter **Primary IP** yourself. Suggestions exclude addresses already saved or entered for another copy. Selecting a suggestion fills the draft only; it does not reserve an address. Use **Add IP Address** for additional addresses or to record an ordinary address when the source has named interfaces. For an additional managed address, select **Managed Subnet**. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for otherwise valid copies.
 7. Choose **Review Devices** again. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
 8. Choose **Create Devices**. Every Device, child, allocation, audit event and retry receipt commits together. If any row fails, none of the batch is saved. Read the associated error, correct it and review again. A historical shared specification that is invalid for a new record must be corrected in the source's normal editor; copying cannot grant a historical exception.
 
-![The Start U selector shows a valid two-unit position for a fictional Switch copy.](screenshots/multiple-device-duplicate-rack-position-desktop-light.png)
+![Expanded details for a fictional Switch copy, with a selected rack position and the available IP selector beside Subnet and Primary IP.](screenshots/multiple-device-duplicate-rack-position-desktop-light.png)
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing. Safe names, serials and other drafts remain available after a rejected save. A changed/deleted source blocks creation. Use **Reload Source** explicitly, review the fresh shared specifications and retained row inputs, then confirm again; no silent rebase occurs. Back cannot bypass this reload. Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, its previous inputs remain visible under **Network Inputs Need Review** but are not applied to the changed interface. Review and re-enter applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 
@@ -370,7 +370,7 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. The previous single capacity remains a historical value; it is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
-![Virtual Machine General tab showing the vCPU, Allocated RAM and Virtual Drives fields.](screenshots/virtual-machine-resources-desktop-light.png)
+![Virtual Machine General tab showing three allocated resource fields and two compact Virtual Drive rows.](screenshots/virtual-machine-resources-desktop-light.png)
 
 *Record virtual drives alongside allocated CPU and RAM on General.*
 
