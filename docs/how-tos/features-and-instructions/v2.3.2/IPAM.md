@@ -241,6 +241,10 @@ These entries document existing services. They do not deploy or change DHCP or D
 
 *On desktop, the two lists appear side by side. On smaller screens, DNS Servers appears below DHCP Servers.*
 
+![DHCP and DNS Server 1 cards showing Device Address as the source and a fictional address selected in each card.](screenshots/subnet-linked-server-addresses-desktop-light.png)
+
+*Choose **Device Address** as the source, then select the recorded address. If a long name is shortened in the field, open the list to see the complete option.*
+
 ![Organise Networks showing a collapsed service count for the Management subnet and the Browse IP Addresses and Edit Subnet actions alongside it.](screenshots/organise-networks-services-desktop-light.png)
 
 ## Mark A Recorded Address As A Honeypot
