@@ -803,8 +803,8 @@ fieldset.form-section-card > label {display:inline-block}
 
 /* Keep related network actions together while allowing narrow rows to wrap. */
 :is(#device-interface-editor,#device-address-editor) .device-network-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
-:is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups) .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
-html.dark :is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups) .device-review-field > span {color:var(--muted)}
+:is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#device-simple-networking) .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
+html.dark :is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#device-simple-networking) .device-review-field > span {color:var(--muted)}
 
 /* Keep record labels consistent without changing optional markers or help. */
 form.aligned-record-form .record-form-field > label {
@@ -938,7 +938,7 @@ form.aligned-record-form .record-form-field > label {
 
 /* Keep each address's controls and subnet context together. */
 #device-address-editor :is(.device-address-identity,.device-address-context,.device-address-entry) + div {margin-top:12px}
-#device-address-editor .device-address-context > .btn {align-self:end;justify-self:start}
+.device-editor-dialog .device-address-context > .btn {align-self:end;justify-self:start}
 #device-address-editor [data-network-address] + .device-network-actions {margin-block:12px}
 .device-editor-dialog .device-address-identity {margin-bottom:12px}
 .device-editor-dialog #device-simple-networking .device-network-primary-fields {margin-top:12px}

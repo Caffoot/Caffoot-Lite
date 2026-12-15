@@ -6470,6 +6470,7 @@ function openIpModal(ip) {
             const select = document.getElementById('dev-ip-available');
             const hint = document.getElementById('dev-ip-hint');
             if (!subnetSelect || !ipInput || !select) return;
+            syncSimpleAddressPresentation(ipInput.form);
             const addressMode=document.querySelector('[data-device-form="true"]')?.dataset;
             const reserved=document.getElementById('dev-ip-reserved');
             const dhcp=document.getElementById('dev-dhcp-assigned')?.checked===true;
@@ -6499,6 +6500,7 @@ function openIpModal(ip) {
                 ipInput.disabled = true;
                 select.disabled = true;
                 ipInput.value = '';
+                syncSimpleAddressPresentation(ipInput.form);
                 if (hint) hint.textContent = 'Select an existing subnet before entering an IP address.';
                 return;
             }
@@ -9507,11 +9509,11 @@ function openIpModal(ip) {
             const oldNetworkGrid=networkIdentity.querySelector('.network-grid');
             if(oldNetworkGrid){
                 const identity=document.createElement('div');
-                identity.className='device-review-form-grid device-network-identity-fields';
+                identity.className='device-review-form-grid device-network-identity-fields device-address-context';
                 const primary=document.createElement('div');
-                primary.className='device-review-form-grid device-network-primary-fields';
-                const options=document.createElement('div');
-                options.className='device-review-form-grid device-network-address-options';
+                primary.className='device-review-form-grid device-network-primary-fields device-address-entry';
+                const backing=document.createElement('div');
+                backing.hidden=true;
                 const addressCard=document.createElement('fieldset');
                 addressCard.className='form-section-card';
                 addressCard.innerHTML='<legend>IP Address</legend>';
@@ -9530,9 +9532,10 @@ function openIpModal(ip) {
                     return field;
                 };
                 const block=makeField('dev-block');
-                block.append(oldNetworkGrid.querySelector('[data-action="device-show-all-networks"]'));
+                const resetBlock=oldNetworkGrid.querySelector('[data-action="device-show-all-networks"]');
                 const subnet=makeField('dev-subnet');
                 const vlan=makeField('dev-vlan');
+                vlan.querySelector('label').textContent='VLAN (Read Only)';
                 const vlanHint=document.createElement('small');
                 vlanHint.id='dev-vlan-hint';
                 vlanHint.textContent='Read-only. VLAN is managed on the selected subnet in IPAM.';
@@ -9544,28 +9547,31 @@ function openIpModal(ip) {
                 guidance.className='device-network-subnet-guidance';
                 if(originalGuidance)guidance.append(originalGuidance);
                 addressIdentity.append(subnet);
-                identity.append(block,vlan,guidance,createSubnet);
+                identity.append(block,vlan,resetBlock,guidance,createSubnet);
                 const available=makeField('dev-ip-available');
                 available.querySelector('label').textContent='Choose An Available IP Address';
                 const address=makeField('dev-ip');
-                address.querySelector('label').textContent='Or Enter A Primary IP Address *';
+                address.querySelector('label').textContent='IP Address';
+                addressCard.insertAdjacentHTML('beforeend','<label><input type="radio" data-simple-primary-ip disabled> Primary IP</label>');
                 primary.append(available,address);
+                primary.insertAdjacentHTML('beforeend',fieldMarkup('Reservation','simpleReservation','',deviceAddressReservationOptions));
+                const reservation=primary.querySelector('[data-field="simpleReservation"]');
+                reservation.id='dev-reservation';
+                reservation.addEventListener('change',()=>{
+                    const fixed=form.querySelector('#dev-dhcp-reservation');
+                    form.querySelector('#dev-ip-reserved').checked=reservation.value==='reserved';
+                    fixed.checked=reservation.value==='dhcp';
+                    // Use the existing mutual exclusion and available-address refresh.
+                    fixed.dispatchEvent(new Event('change',{bubbles:true}));
+                });
                 const addressTitle=document.createElement('h3');
                 addressTitle.textContent='IP Addresses';
                 dhcp.append(oldNetworkGrid.querySelector('#dev-dhcp-label'));
                 const fixedDhcp=oldNetworkGrid.querySelector('#device-fixed-dhcp-control');
-                if(fixedDhcp)options.append(fixedDhcp);
-                const reserved=networkIdentity.querySelector('#dev-ip-reserved').closest('label');
-                reserved.className='device-review-checkbox';
-                reserved.querySelector('input').className='';
-                const copy=reserved.querySelector('span');
-                copy.className='';
-                copy.replaceChildren(document.createTextNode('Reserve this IP address for this device'));
-                const help=document.createElement('small');
-                help.textContent='The same IP is linked to the device and shown as Reserved in IPAM; no second address is needed.';
-                copy.append(help);
-                options.append(reserved);
-                addressCard.append(addressIdentity,identity,primary,options,oldNetworkGrid.querySelector('#dev-ip-hint'));
+                if(fixedDhcp)backing.append(fixedDhcp);
+                backing.append(networkIdentity.querySelector('#dev-ip-reserved').closest('label'));
+                addressCard.prepend(addressIdentity,identity,primary);
+                addressCard.append(oldNetworkGrid.querySelector('#dev-ip-hint'),backing);
                 simpleNetwork.replaceChildren(addressTitle,addressCard,dhcp);
                 const shortcut = document.createElement('div');
                 shortcut.className = 'device-review-form-grid device-network-subnet-shortcut';
@@ -10126,6 +10132,23 @@ function openIpModal(ip) {
                 editorButton('Remove Address','remove-address') + '</fieldset>';
         }
 
+        const deviceAddressReservationOptions=[['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']];
+
+        function syncSimpleAddressPresentation(form) {
+            const reservation=form?.querySelector('#dev-reservation');
+            if (!reservation) return;
+            const address=form.querySelector('#dev-ip');
+            const dynamic=form.querySelector('#dev-dhcp-assigned').checked;
+            const reserved=form.querySelector('#dev-ip-reserved');
+            const fixed=form.querySelector('#dev-dhcp-reservation');
+            const unavailable=form.dataset.basicIp==='true' || form.dataset.dhcpCanLink==='false';
+            reservation.closest('label').hidden=unavailable;
+            reservation.disabled=unavailable || !!fixed?.disabled;
+            reservation.value=fixed?.checked?'dhcp':reserved.checked?'reserved':'';
+            reservation.querySelector('option[value="reserved"]').disabled=dynamic;
+            form.querySelector('[data-simple-primary-ip]').checked=!!address.value.trim()&&!dynamic;
+        }
+
         function renderDeviceAddressRow(row, primary, owner, options, adapterCount, filter, protectedAddress) {
             const family=Number(row.family), managed=row.mode==='managed';
             const modes=[['managed','Managed'],['basic','Basic'],['upstream','WAN Upstream'],['interface-local','IPv6 Link-Local']];
@@ -10135,18 +10158,17 @@ function openIpModal(ip) {
                 return subnet && (getDeviceSubnetTopLevelBlock(subnet)?.id || '__unassigned__')===filter;
             }) : [];
             const selected=managed && appState.subnets.find(item=>item.id===row.subnetId);
-            const blocks=[['','All Networks'],['__unassigned__','Unassigned'],...appState.subnets.filter(item=>item.kind==='container').map(item=>[item.id,item.name||item.cidr])];
+            const blocks=[['','All Address Blocks / Standalone Subnets'],['__unassigned__','Networks Without An IP Address Block'],...appState.subnets.filter(item=>item.kind==='container').map(item=>[item.id,item.name||item.cidr])];
             const metadata=managed && !protectedAddress ?
                 '<div class="device-review-form-grid device-address-context">' +
-                fieldMarkup('IP Address Block','blockFilter',filter,blocks) +
+                fieldMarkup('Filter By IP Address Block (Optional)','blockFilter',filter,blocks) +
                 '<label class="device-review-field"><span>VLAN (Read Only)</span><input value="'+escapeHtml(selected?.vlan ?? 'Not Assigned')+'" readonly></label>' +
                 editorButton('Show All Networks','clear-address-filter')+'</div>' : '';
             const available=managed && family===4 && !protectedAddress &&
                 window.nextDeviceAddressPolicy?.ipamEnabled && window.nextDeviceAddressPolicy.canEditManaged ?
                 '<label class="device-review-field"><span>Choose An Available IP Address</span>'+
                 '<select data-available-address disabled><option value="">Select Next Available IP...</option></select></label>' : '';
-            const reservation=managed && family===4 ? fieldMarkup('Reservation','reservation',row.reservation,
-                [['','None'],['reserved','Reserved'],['dhcp','DHCP Reservation']]) : '';
+            const reservation=managed && family===4 ? fieldMarkup('Reservation','reservation',row.reservation,deviceAddressReservationOptions) : '';
             const ownership=owner.adapterNumber?'adapter:'+owner.adapterNumber:owner.name===null?'':owner.id;
             const fields='<div class="device-review-form-grid device-address-identity">' +
                 fieldMarkup('Address Family','family',family,[[4,'IPv4'],[6,'IPv6']]) +
@@ -10187,8 +10209,20 @@ function openIpModal(ip) {
             const unified = form.matches('[data-device-form="true"]');
             const order = [...(draft?.networkAddressOrder || [])];
             const filters = new Map(draft?.networkAddressFilters || []);
+            let shortcutAddress = draft?.networkShortcutAddress || '';
             if (unified) form.networkAddressPresentation = () => ({
-                networkAddressOrder:[...order],networkAddressFilters:[...filters]
+                networkAddressOrder:[...order],networkAddressFilters:[...filters],networkShortcutAddress:shortcutAddress
+            });
+            // Follow the address the user is editing, keeping a single authorised shortcut.
+            function placeSubnetShortcut(row) {
+                const subnetContext=row?.querySelector(':scope > .device-address-context');
+                if (!subnetContext || !shortcut || !createSubnet || !guidance) return;
+                if (shortcut.previousElementSibling!==subnetContext) subnetContext.after(shortcut);
+                shortcutAddress=row.dataset.networkAddress;
+            }
+            if (unified) direct.addEventListener('focusin',event=>{
+                if (event.target.closest('.device-network-subnet-shortcut')) return;
+                placeSubnetShortcut(event.target.closest('[data-network-address]'));
             });
             const saved = draft?.networkingDraft ?? initial;
             let model = saved.networkInterfaces
@@ -10269,6 +10303,7 @@ function openIpModal(ip) {
                     (!window.nextDeviceAddressPolicy?.ipamEnabled && !device?.primaryIp);
             }
             function updateSimpleAdapterAccess() {
+                if (!model && unified) syncSimpleAddressPresentation(form);
                 const ip=form.querySelector('#dev-ip');
                 const disabled=!ip || ip.disabled || !ip.value.trim() || form.querySelector('#dev-dhcp-assigned')?.checked;
                 simpleAdapter.querySelectorAll('select,input').forEach(control=>{control.disabled=!!disabled;});
@@ -10304,7 +10339,8 @@ function openIpModal(ip) {
                         (allowNew ? editorButton('Add Port Group','add-port-group') : '');
                 }
                 // Use the same authorised action in either layout without exposing ordinary IP inputs.
-                // Temporarily keep the existing action outside rows that are about to be rendered.
+                // Park the existing action outside rows that are about to be rendered.
+                if (shortcut && direct.contains(shortcut)) simple.after(shortcut);
                 const subnetActionRow = model ? shortcut : identity;
                 if (createSubnet && guidance && subnetActionRow && createSubnet.parentElement !== subnetActionRow) {
                     subnetActionRow.append(guidance,createSubnet);
@@ -10343,14 +10379,10 @@ function openIpModal(ip) {
                     '<div class="device-network-actions">' +
                     editorButton('Add IP Address','add-direct-address') +
                     (router ? editorButton('Add WAN Connection','open-wan') : '') + '</div>';
-                if (unified && model && createSubnet && guidance) {
-                    const context=direct.querySelector('.device-address-context');
-                    if (context) {
-                        const actionRow=document.createElement('div');
-                        actionRow.className='device-review-form-grid device-network-subnet-shortcut';
-                        actionRow.append(guidance,createSubnet);
-                        context.after(actionRow);
-                    }
+                if (unified && model) {
+                    const active=shortcutAddress ? direct.querySelector('[data-network-address="'+CSS.escape(shortcutAddress)+'"]') : null;
+                    const first=direct.querySelector('.device-address-context')?.closest('[data-network-address]');
+                    placeSubnetShortcut(active?.querySelector('.device-address-context')?active:first);
                 }
                 const separateHardware=interfaceHardware && !virtual;
                 const named=model?.networkInterfaces.filter(row=>row.name!==null)||[];
@@ -10440,6 +10472,8 @@ function openIpModal(ip) {
                     else if (form.querySelector('#dev-ip-reserved').checked) address.reservation = 'reserved';
                     result.primaryAddressId = address.id;
                     row.addresses.push(address);
+                    const block=form.querySelector('#dev-block')?.value;
+                    if (unified && block && !basic) filters.set(address.id,block);
                 }
                 if (form.querySelector('#dev-dhcp-assigned').checked) {
                     row.dhcpAssigned = true;
@@ -10593,8 +10627,6 @@ function openIpModal(ip) {
                         id=selected.primaryAddressId;
                         if (!id) return;
                         model=selected;
-                        if (identity && form.querySelector('#dev-block').value)
-                            filters.set(id,form.querySelector('#dev-block').value);
                     }
                     const owner=model.networkInterfaces.find(row=>row.addresses.some(address=>address.id===id));
                     const address=owner.addresses.find(item=>item.id===id);
@@ -13986,7 +14018,7 @@ void (async () => {
     const subnet=document.getElementById('dev-subnet');
     address.required=false;
     subnet.required=false;
-    form.querySelector('label[for="dev-ip"]').textContent='IP Address (Optional)';
+    form.querySelector('label[for="dev-ip"]').textContent='IP Address';
     form.querySelector('label[for="dev-subnet"] .required-mark')?.setAttribute('hidden','');
     address.disabled=readOnly||(!basic&&!editPermissions.IPAM);
     address.placeholder=basic?'IPv4 Address (Optional)':'Optional; select a subnet when assigning an IP';

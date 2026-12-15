@@ -302,7 +302,7 @@ async function checkStock({page, context, address}) {
   await editor.locator('#dev-location').selectOption('Office');
   await page.locator('#device-form-tab-networking').click();
   await editor.locator('#dev-subnet').selectOption('net-0');
-  await editor.locator('#dev-dhcp-reservation').check();await editor.locator('#dev-ip').fill('10.0.10.105');
+  await editor.locator('#dev-reservation').selectOption('dhcp');await editor.locator('#dev-ip').fill('10.0.10.105');
   page.once('dialog',dialog=>dialog.accept());
   const registration=page.waitForResponse(r=>r.url()===address+'/api/it-assets/register-device'&&r.request().method()==='POST');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();

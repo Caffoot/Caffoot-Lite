@@ -259,7 +259,7 @@ async function checkDeviceAddressModes({page,context,address}){
   assert.equal(ordinary.status(),200,await ordinary.text());
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});await page.locator('#dev-name').fill('Fictional DHCP Device');await page.locator('#dev-type').selectOption('Printer');await page.locator('#dev-location').selectOption('Office');
-  await page.locator('#device-form-tab-networking').click();await page.locator('#dev-subnet').selectOption('net-0');await page.locator('#dev-dhcp-reservation').check();await page.locator('#dev-ip').fill('10.0.10.165');
+  await page.locator('#device-form-tab-networking').click();await page.locator('#dev-subnet').selectOption('net-0');await page.locator('#dev-reservation').selectOption('dhcp');await page.locator('#dev-ip').fill('10.0.10.165');
   const submit=()=>page.locator('button[form="device-editor-form"][type="submit"]').click();
   page.once('dialog',d=>d.accept());await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   let d=(await state(page)).devices.find(d=>d.name==='Fictional DHCP Device');assert.equal(d.dhcpReservation,true);
@@ -274,11 +274,11 @@ async function checkDeviceAddressModes({page,context,address}){
   assert.equal(choices.length,50);assert.ok(choices.includes('10.0.10.165'));
   assert.equal(await page.locator('#dev-ip-available').inputValue(),'10.0.10.165');
   await page.evaluate(()=>closeModal(true));
-  await page.evaluate(id=>duplicateDevice(id),d.id);await page.locator('#device-form-tab-networking').click();assert.equal(await page.locator('#dev-ip').inputValue(),'');assert.equal(await page.locator('#dev-dhcp-reservation').isChecked(),false);await page.evaluate(()=>closeModal(true));
-  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-reservation').uncheck();
+  await page.evaluate(id=>duplicateDevice(id),d.id);await page.locator('#device-form-tab-networking').click();assert.equal(await page.locator('#dev-ip').inputValue(),'');assert.equal(await page.locator('#dev-reservation').inputValue(),'');await page.evaluate(()=>closeModal(true));
+  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-reservation').selectOption('');
   page.once('dialog',dialog=>{assert.match(dialog.message(),/real DHCP server/);return dialog.accept();});await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.equal((await state(page)).ipAllocations['10.0.10.165'].staticInDhcpPoolConfirmed,true);
-  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-dhcp-reservation').check();
+  await page.evaluate(id=>openDeviceModal(id),d.id);await page.locator('#device-form-tab-networking').click();await page.locator('#dev-reservation').selectOption('dhcp');
   assert.equal(await page.locator('#dev-ip-available option[value="10.0.10.165"]').count(),0);
   // Deliberately hold the old cancellation while immediately reopening the
   // same Device. A fresh reservation must not start ahead of cancellation.
@@ -319,7 +319,7 @@ async function checkDeviceAddressModes({page,context,address}){
   await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Deletion Device');
   await page.locator('#dev-type').selectOption('Printer');await page.locator('#dev-location').selectOption('Office');
   await page.locator('#device-form-tab-networking').click();await page.locator('#dev-subnet').selectOption('net-0');
-  await page.locator('#dev-dhcp-reservation').check();await page.locator('#dev-ip').fill('10.0.10.166');
+  await page.locator('#dev-reservation').selectOption('dhcp');await page.locator('#dev-ip').fill('10.0.10.166');
   page.once('dialog',dialog=>dialog.accept());await submit();await page.locator('#modal-container').waitFor({state:'hidden'});
   const deletionState=await state(page),deleting=deletionState.devices.find(x=>x.name==='Fictional Deletion Device');
   await page.evaluate(id=>openDeviceDetailView(id),deleting.id);

@@ -1215,6 +1215,9 @@ async function checkDhcpDevice({page}) {
   for (const selector of ['#dev-ip', '#dev-ip-available', '#dev-ip-reserved']) {
     assert.ok(await form.locator(selector).isDisabled());
   }
+  assert.equal(await form.locator('#dev-reservation').inputValue(),'');
+  assert.ok(await form.locator('#dev-reservation option[value="reserved"]').evaluate(option=>option.disabled));
+  assert.equal(await form.locator('[data-simple-primary-ip]').isChecked(),false);
   await form.evaluate(element => element.requestSubmit());
   const saved = await persisted(page, inventory => inventory.devices.some(item =>
     item.name === 'Fictional DHCP workstation' && item.dhcpAssigned === true), 'DHCP Device');

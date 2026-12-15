@@ -163,9 +163,13 @@ async function checkOrganisation({page, context, address}) {
   assert.equal(await page.locator('#dev-block').inputValue(),'');
   await page.locator('#dev-subnet').selectOption(ungrouped.subnets.find(n=>n.gatewayState==='unknown').id);
   assert.match(await page.locator('#dev-ip-hint').textContent(),/recorded inventory only/);
-  const fixed=await page.locator('#dev-dhcp-reservation').boundingBox();
-  assert.ok(fixed.width<30&&fixed.height<30,'Retain the shared checkbox presentation');
-  assert.equal(await page.locator('#device-fixed-dhcp-control').evaluate(label=>getComputedStyle(label).display),'flex');
+  const reservation=page.locator('#dev-reservation');
+  const dimensions=await reservation.boundingBox();
+  const addressDimensions=await page.locator('#dev-ip').boundingBox();
+  assert.equal(dimensions.height,addressDimensions.height);
+  assert.ok(await reservation.isVisible());
+  assert.equal(await reservation.locator('option[value="dhcp"]').textContent(),'DHCP Reservation');
+  assert.equal(await page.locator('#device-fixed-dhcp-control').isVisible(),false);
   await page.evaluate(()=>closeModal(true));
   console.log('Network Groups, gateway states, persistence, CSRF, field focus and four theme/viewport contrast checks passed.');
 }

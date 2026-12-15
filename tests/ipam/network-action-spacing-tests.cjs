@@ -1,6 +1,6 @@
 // Measure the Hardware and Networking actions in their approved panels.
 const assert=require('node:assert/strict');
-const {run}=require('../fixtures/browser-session.cjs');
+const {run,persisted,state}=require('../fixtures/browser-session.cjs');
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
 
 async function checkNetworkActionSpacing({page}){
@@ -207,5 +207,91 @@ async function checkNetworkActionSpacing({page}){
   assert.equal(await unmappedPurpose.locator('option[value=""]').innerText(),'Not Assigned (Previously Recorded)');
   console.log('Network action grouping, sibling and field gaps, alignment, padding and reachability passed at 1440/390/320 in Light and Dark.');
 }
-if(require.main===module)run(checkNetworkActionSpacing).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={checkNetworkActionSpacing};
+async function checkAddressPresentationParity({page}){
+  const id='visual-device-2';
+  const form=page.locator('#device-editor-form');
+  const tab=name=>page.getByRole('tab',{name,exact:true}).click();
+  const open=async()=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await tab('Networking');
+  };
+  const direct=page.locator('#device-address-editor');
+  const simple=page.locator('#device-simple-networking > fieldset');
+  const inputs=row=>row.locator('.device-address-entry').evaluate(el=>[...el.querySelectorAll('label')].map(label=>
+    label.querySelector(':scope > span')?.textContent||label.textContent.trim()));
+  const choices=field=>field.locator('option').allTextContents();
+  const button=page.getByRole('button',{name:'Create Subnet In IPAM',exact:true});
+
+  await open();
+  await tab('Notes');
+  await form.locator('#dev-notes').fill('Fictional unchanged simple address');
+  await page.getByRole('button',{name:'Save Device',exact:true}).click();
+  await persisted(page,s=>s.devices.some(device=>device.id===id&&device.notes==='Fictional unchanged simple address'),'Simple Device save');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const original=await state(page);
+  assert.ok(!original.batch1.devices[id]?.networkInterfaces,'An ordinary save must not convert simple storage');
+
+  for(const reservation of ['reserved','dhcp']){
+    await open();
+    await simple.locator('#dev-block').selectOption('__unassigned__');
+    await simple.locator('#dev-subnet').selectOption('net-0');
+    await simple.locator('#dev-reservation').selectOption(reservation);
+    await simple.locator('#dev-ip').fill('10.0.10.75');
+    const labels=await inputs(simple);
+    const reservations=await choices(simple.locator('#dev-reservation'));
+    assert.deepEqual(labels,['Choose An Available IP Address','IP Address','Reservation']);
+    assert.deepEqual(reservations,['None','Reserved','DHCP Reservation']);
+    const entry=[...await simple.locator('.device-address-entry :is(input,select:not(.caffoot-search-native),.caffoot-search-trigger)').evaluateAll(fields=>fields.map(field=>{
+      const {top,height}=field.getBoundingClientRect();
+      return {top,height};
+    }))];
+    assert.equal(entry.length,3);
+    assert.ok(entry.every(field=>Math.abs(field.top-entry[0].top)<=1 && field.height===entry[0].height),
+      'The simple address entry row keeps the same aligned control heights');
+    assert.ok(await simple.getByRole('radio',{name:'Primary IP',exact:true}).isChecked());
+    assert.ok(await simple.locator('#dev-dhcp-reservation').isHidden());
+    await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+    const rows=direct.locator('[data-network-address]');
+    assert.equal(await rows.count(),2);
+    const first=rows.first(), second=rows.last();
+    assert.deepEqual(await inputs(first),labels);
+    assert.deepEqual(await choices(first.locator('[data-field="reservation"]')),reservations);
+    assert.equal(await first.locator('[data-field="blockFilter"]').inputValue(),'__unassigned__');
+    assert.equal(await first.locator('[data-field="subnetId"]').inputValue(),'net-0');
+    assert.equal(await first.locator('[data-field="address"]').inputValue(),'10.0.10.75');
+    assert.equal(await first.locator('[data-field="reservation"]').inputValue(),reservation);
+    assert.ok(await first.getByRole('radio',{name:'Primary IP',exact:true}).isChecked());
+    assert.equal(await second.getByRole('radio',{name:'Primary IP',exact:true}).isChecked(),false);
+    const ids=await rows.evaluateAll(list=>list.map(row=>row.dataset.networkAddress));
+    assert.equal(await button.count(),1);
+    assert.equal(await second.getByRole('button',{name:'Create Subnet In IPAM',exact:true}).count(),1);
+    await button.click();
+    await page.getByRole('heading',{name:'Add Subnet',exact:true}).waitFor();
+    if(reservation==='reserved'){
+      await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    }else{
+      await page.locator('#sub-name').fill('Fictional later address context');
+      await page.locator('#sub-cidr').fill('192.0.2.0/24');
+      await page.locator('#sub-purpose').selectOption('LAN');
+      await page.locator('#sub-gateway-state').selectOption('none');
+      await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+      await persisted(page,s=>s.subnets.some(subnet=>subnet.name==='Fictional later address context'),'New subnet from later address');
+    }
+    await first.waitFor();
+    assert.deepEqual(await rows.evaluateAll(list=>list.map(row=>row.dataset.networkAddress)),ids);
+    assert.equal(await first.locator('[data-field="subnetId"]').inputValue(),'net-0');
+    assert.equal(await first.locator('[data-field="address"]').inputValue(),'10.0.10.75');
+    assert.equal(await first.locator('[data-field="reservation"]').inputValue(),reservation);
+    assert.ok(await first.getByRole('radio',{name:'Primary IP',exact:true}).isChecked());
+    const inventory=await state(page);
+    const created=inventory.subnets.find(subnet=>subnet.name==='Fictional later address context');
+    assert.equal(await second.locator('[data-field="subnetId"]').inputValue(),created?.id||'');
+    assert.ok(!inventory.batch1.devices[id]?.networkInterfaces);
+    assert.deepEqual(inventory.ipAllocations,original.ipAllocations);
+    await page.evaluate(()=>closeModal(true));
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  }
+  console.log('Address parity: original field order, reservation, primary indication and draft retained; one shortcut targets the later address on Cancel and Save');
+}
+if(require.main===module)run(checkAddressPresentationParity).then(()=>run(checkNetworkActionSpacing)).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={checkNetworkActionSpacing,checkAddressPresentationParity};
