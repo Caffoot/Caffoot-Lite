@@ -48,6 +48,25 @@ async function checkDashboard(session) {
   const {page, context, address} = session;
   const before = await state(page);
   await checkNativeDashboard(session,layout);
+  await page.getByRole('tab',{name:'Network Insights',exact:true}).click();
+  await page.getByRole('heading',{name:'Rack Capacity By Face',exact:true}).waitFor();
+  const rackCard=page.locator('#dashboard-panel-insights .db-card').filter({has:page.getByRole('heading',{name:'Rack Capacity By Face',exact:true})});
+  assert.equal(await rackCard.locator('[data-action="open-rack-details"]').count(),before.racks.length);
+  assert.equal(await rackCard.locator('.db-rack-capacity-group .db-bar').count(),before.racks.length*2);
+  assert.equal(await page.locator('.db-rack-details').count(),0);
+  const rackOnly=await rackCard.evaluate(card=>{
+    const root=document.createElement('div');
+    root.innerHTML=filterDashboardReadAccess(card.outerHTML,{Devices:false,IPAM:false,Racks:true});
+    return [root.querySelectorAll('[data-action="open-rack-details"]').length,root.querySelectorAll('.db-bar').length];
+  });
+  assert.deepEqual(rackOnly,[before.racks.length,0]);
+  const noRacks=await rackCard.evaluate(card=>filterDashboardReadAccess(card.outerHTML,{Devices:true,IPAM:false,Racks:false}));
+  assert.equal(noRacks,'');
+  await rackCard.locator('[data-action="open-rack-details"]').last().click();
+  await page.getByRole('tab',{name:'Rack View',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>selectedRackId),before.racks.at(-1).id);
+  await page.evaluate(()=>{activeDashboardTab='overview';switchTab('dashboard');});
+
   // Render fictional snapshots without saving them. Both dashboard summaries must
   // agree with IPAM, including historical addresses that require review.
   const addressSummaries = await page.evaluate(() => {

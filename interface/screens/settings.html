@@ -240,10 +240,10 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
   <p class="service-desk-report-notice" role="status" data-support-timezone hidden></p>
   <p data-support-feedback role="status">Loading Service Desk settings…</p>
   <div data-support-settings hidden>
-    <nav class="subnav" role="tablist" aria-label="Service Desk Settings">
-      <button type="button" role="tab" id="support-hours-tab" aria-controls="support-hours" aria-selected="true" class="active" data-support-tab>◷ Working Hours</button>
-      <button type="button" role="tab" id="support-dates-tab" aria-controls="support-dates" aria-selected="false" tabindex="-1" data-support-tab>▣ Excluded Dates</button>
-      <button type="button" role="tab" id="support-categories-tab" aria-controls="support-categories" aria-selected="false" tabindex="-1" data-support-tab>☷ Ticket Categories</button>
+    <nav class="subnav outlined-subnav" role="tablist" aria-label="Service Desk Settings">
+      <button type="button" role="tab" id="support-hours-tab" aria-controls="support-hours" aria-selected="true" class="active" data-support-tab><span aria-hidden="true">◷</span> Working Hours</button>
+      <button type="button" role="tab" id="support-dates-tab" aria-controls="support-dates" aria-selected="false" tabindex="-1" data-support-tab><span aria-hidden="true">▣</span> Excluded Dates</button>
+      <button type="button" role="tab" id="support-categories-tab" aria-controls="support-categories" aria-selected="false" tabindex="-1" data-support-tab><span aria-hidden="true">☷</span> Ticket Categories</button>
     </nav>
     <section id="support-hours" role="tabpanel" aria-labelledby="support-hours-tab">
       <div class="panel-heading"><div><h2>Working Hours</h2><p>Configure one continuous working period for each enabled day.</p></div></div>

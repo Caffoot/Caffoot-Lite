@@ -304,12 +304,16 @@ async function dragEquipment(page, sourceSelector, targetSelector, invalid = fal
       clientX: from.x + from.width / 2, clientY: from.bottom - 5}));
     target.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: transfer, ...point}));
     const preview = document.querySelector('.rack-drop-preview');
-    const result = {label: preview?.textContent, invalid: preview?.classList.contains('invalid')};
+    const labels = document.querySelectorAll('.rack-drag-hud');
+    const result = {label: labels[0]?.textContent, labelCount: labels.length,
+      previewText: preview?.textContent, invalid: preview?.classList.contains('invalid')};
     target.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: transfer, ...point}));
     source.dispatchEvent(new DragEvent('dragend', {bubbles: true, dataTransfer: transfer, ...point}));
     return result;
   }, {sourceSelector, targetSelector, vertical, railFraction});
   assert.equal(preview.invalid, invalid);
+  assert.equal(preview.labelCount, 1);
+  assert.equal(preview.previewText, '');
   assert.match(preview.label, invalid ? /Occupied \/ invalid/ : /Move to U/);
   return preview;
 }

@@ -251,16 +251,30 @@ if (require.main===module) run(async session => {
   assert.equal(active.networkInterfaces.find(row=>row.name==='Guest access').dhcpAssigned,true);
   assert.equal(networked.ipAllocations['10.0.10.2'].status,'Assigned');
   assert.equal(active.portGroups[0].count,4);
-  await page.evaluate(() => openDeviceModal('visual-device-5'));
+  const {context,address}=session;
+  const actor=await(await context.request.get(address+'/api/session')).json();
+  const fixtureId='legacy-group-without-ip';
+  const response=await context.request.post(address+'/api/devices/create',{
+    headers:{Origin:address,'X-CSRF-Token':actor.csrf_token},data:{
+      record:{id:fixtureId,name:'Fictional Server With Legacy Port Group',type:'Server - Physical',
+        mountType:'On A Desk',location:'Office',status:'Retired',primaryIp:''},
+      networking:{details:{portGroups:[{id:'new-'+crypto.randomUUID(),count:6}]},reviews:{}}
+    }
+  });
+  assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(id => openDeviceModal(id),fixtureId);
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
-  await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();
-  await hardware.locator('[data-field="count"]').fill('8');
-  await saveDevice(page,s=>s.batch1.devices['visual-device-5']?.portGroups?.[0]?.count===8,'Port Groups without an IP');
+  assert.equal(await hardware.getByRole('button',{name:'Add Port Group',exact:true}).count(),0);
+  const recordedCount=hardware.locator('[data-field="count"]');
+  assert.equal(await recordedCount.inputValue(),'6');
+  await recordedCount.fill('8');
+  await saveDevice(page,s=>s.batch1.devices[fixtureId]?.portGroups?.[0]?.count===8,'Correct a legacy Port Group without an IP');
   const withoutAddress=await state(page);
-  assert.equal(withoutAddress.devices.find(device=>device.id==='visual-device-5').primaryIp || '', '');
-  assert.equal(Object.hasOwn(withoutAddress.batch1.devices['visual-device-5'],'networkInterfaces'),false);
+  assert.equal(withoutAddress.devices.find(device=>device.id===fixtureId).primaryIp || '', '');
+  assert.equal(Object.hasOwn(withoutAddress.batch1.devices[fixtureId],'networkInterfaces'),false);
   assert.deepEqual(withoutAddress.ipAllocations,networked.ipAllocations);
-  await page.evaluate(() => openDeviceDetailView('visual-device-5'));
+  await page.evaluate(id => openDeviceDetailView(id),fixtureId);
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
   await page.getByRole('heading',{name:'Port Groups',exact:true}).waitFor();
   await page.evaluate(() => closeModal(true));
@@ -324,7 +338,7 @@ if (require.main===module) run(async session => {
     await verifyAdapterChoices(count);
   }
   const newAddress=vmAddresses.locator('[data-network-address]').last();
-  await newAddress.getByLabel('Managed Subnet').selectOption('net-0');
+  await newAddress.locator('[data-field="subnetId"]').selectOption('net-0');
   const available=newAddress.locator('[data-available-address]');
   const next=await available.locator('option').nth(1).getAttribute('value');
   await available.selectOption(next);
@@ -356,15 +370,22 @@ if (require.main===module) run(async session => {
   assert.ok(await serviceDisclosure.evaluate(el => el.parentElement.classList.contains('ipam-optional-planning') && !el.classList.contains('btn')));
   await serviceDisclosure.click();
   assert.equal(await page.locator('#sub-network-services').evaluate(el => el.open), true);
+  await page.getByRole('button',{name:'Add DHCP Server',exact:true}).click();
+  const dhcpRow=page.locator('[data-service-kind="dhcpServers"] [data-service-row]');
+  await rejectField(page,dhcpRow.locator('[data-field="address"]'),'Enter a name or IP address for the external DHCP Server.','Save Subnet');
+  await dhcpRow.locator('[data-field="address"]').fill('10.0.10,4');
+  await rejectField(page,dhcpRow.locator('[data-field="address"]'),'Enter a valid IP address for the external DHCP Server.','Save Subnet');
+  await dhcpRow.getByRole('button',{name:'Remove Server',exact:true}).click();
   await page.getByRole('button',{name:'Add DNS server'}).click();
   const service = page.locator('[data-service-row]');
-  await service.getByLabel('Name').fill('Documented resolver');
+  await rejectField(page, service.locator('[data-field="address"]'), 'Enter a name or IP address for the external DNS Server.', 'Save Subnet');
+  await service.getByLabel('Name',{exact:true}).fill('Documented resolver');
   await layout.measure(page,'dns');
   const resolver = service.locator('[data-field="address"]');
   await resolver.fill('invalid');
-  await rejectField(page, resolver, 'Enter a valid external service IP address.', 'Save Subnet');
+  await rejectField(page, resolver, 'Enter a valid IP address for the external DNS Server.', 'Save Subnet');
   await layout.measure(page,'dns-invalid');
-  assert.equal(await service.getByLabel('Name').inputValue(), 'Documented resolver');
+  assert.equal(await service.getByLabel('Name',{exact:true}).inputValue(), 'Documented resolver');
   await resolver.fill('2001:db8::53');
   await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
   await persisted(page,s => s.batch1.subnets['net-0']?.dnsServers?.[0]?.address==='2001:db8::53','DNS documentation');
@@ -462,7 +483,7 @@ if (require.main===module) run(async session => {
   assert.equal(await direct.locator('[data-field="name"]').count(),0);
   const additional = direct.locator('[data-network-address]').nth(1);
   await additional.getByLabel('IP Address',{exact:true}).fill('10.0.20.202');
-  await additional.getByLabel('Managed Subnet').selectOption('net-1');
+  await additional.locator('[data-field="subnetId"]').selectOption('net-1');
   await layout.measure(page,'direct');
   await saveDevice(page,s => s.devices.some(d => d.name === 'Direct address workstation' &&
     s.batch1.devices[d.id]?.networkInterfaces?.[0]?.addresses.length === 2),'Direct Device addresses');
@@ -502,7 +523,7 @@ if (require.main===module) run(async session => {
   assert.equal(await direct.locator('[data-field="address"]').first().inputValue(),'10.0.20.203');
   const extra = direct.locator('[data-network-address]').nth(1);
   await extra.getByLabel('IP Address',{exact:true}).fill('10.0.20.204');
-  await extra.getByLabel('Managed Subnet').selectOption('net-1');
+  await extra.locator('[data-field="subnetId"]').selectOption('net-1');
   const confirmed = [];
   const reviewRelease = async dialog => {confirmed.push(dialog.message());await dialog.accept();};
   page.on('dialog',reviewRelease);
@@ -543,10 +564,12 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   const count=page.locator('#dev-vmNicCount');
   const simple=page.locator('[data-primary-adapter] [data-field="assignedInterface"]');
   const editor=page.locator('#device-interface-editor');
-  const assertMovedFocus=async()=>{
-    assert.equal(await editor.locator('..').evaluate(details=>details.open),true);
-    const destination=editor.locator('[data-network-address] [data-field="assignedInterface"]');
+  const assertMovedFocus=async(numberEntry=false)=>{
+    const row=page.locator('#device-address-editor [data-network-address]');
+    assert.equal(await row.count(),1);
+    const destination=row.locator(numberEntry?'[data-adapter-number]':'[data-field="assignedInterface"]');
     assert.equal(await destination.evaluate(field=>field===document.activeElement && !!field.getClientRects().length),true);
+    assert.equal(await editor.locator('[data-network-address]').count(),0,'The address is not duplicated in Network Configuration');
   };
   const setCount=async value=>{
     await tab('general');await count.fill(String(value));await count.press('Tab');await tab('networking');
@@ -603,7 +626,7 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.locator('#dev-ip').fill('10.0.10.63');
   assert.equal(await numberEntry.getAttribute('max'),'1000000');
   await numberEntry.fill('1000000');await numberEntry.press('Tab');
-  await assertMovedFocus();
+  await assertMovedFocus(true);
   await saveDevice(page,s=>s.devices.some(row=>row.name==='Fictional Sole Primary VM' &&
     row.primaryIp==='10.0.10.63' && Number(row.typeDetails.vmNicCount)===1000000),'Sole new Primary IP');
   const saved=await state(page);
@@ -613,7 +636,7 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(id=>openDeviceModal(id),largeVm.id);
   assert.equal(await count.inputValue(),'1000000');
   await tab('networking');
-  assert.equal(await editor.locator('[data-field="assignedInterface"]').inputValue(),'adapter:1000000');
+  assert.equal(await page.locator('#device-address-editor [data-field="assignedInterface"]').inputValue(),'adapter:1000000');
   await page.evaluate(()=>closeModal(true));
 
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
@@ -647,7 +670,7 @@ db.commit()
   const direct=page.locator('#device-address-editor');
   await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
   const newAddress=direct.locator('[data-network-address]').last();
-  await newAddress.getByLabel('Managed Subnet').selectOption('net-0');
+  await newAddress.locator('[data-field="subnetId"]').selectOption('net-0');
   await newAddress.locator('[data-field="reservation"]').selectOption('dhcp');
   const options=newAddress.locator('[data-available-address] option');
   const values=await options.evaluateAll(rows=>rows.map(row=>row.value));

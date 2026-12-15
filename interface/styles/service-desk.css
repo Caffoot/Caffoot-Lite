@@ -197,7 +197,6 @@ html.dark .employee-ticket-dialog { border-color: var(--line); }
 }
 
 .service-desk-settings .panel-heading { margin-block: 1.1rem .8rem; }
-.service-desk-settings .subnav { margin-top: .8rem; }
 .service-desk-settings [data-support-feedback] { color: var(--ink); }
 .service-desk-settings [data-support-feedback][data-error="true"],
 .service-desk-settings [data-support-confirm-error] { color: #a23837; }
@@ -244,8 +243,6 @@ html.dark .service-desk-settings [data-support-confirm-error] { color: #ffb7b3; 
     .support-hours-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
-    .service-desk-settings .subnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
-    .service-desk-settings .subnav button { white-space: normal; justify-content: center; font-size: .7rem; padding-inline: .15rem; }
     .support-day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .support-day-heading { display: none; }
     .support-day .support-time-label { position: static; width: auto; height: auto; clip: auto; overflow: visible; white-space: normal; color: var(--muted); }

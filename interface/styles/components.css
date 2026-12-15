@@ -754,6 +754,20 @@ fieldset.form-section-card > .btn, fieldset.form-section-card > label {margin:12
 fieldset.form-section-card > label {display:inline-block}
 .ipam-subnet-details-heading {margin:0;font-size:14px}
 #sub-network-services > [data-service-lists] {margin-top:14px}
+#sub-network-services .ipam-form-grid {align-items:start;row-gap:8px}
+#sub-network-services .ipam-form-grid > label {
+    display:grid; grid-template-rows:subgrid; grid-row:span 3; align-items:start;
+}
+#sub-network-services .ipam-form-grid > label > span {align-self:end}
+.ipam-network-services {display:grid;gap:8px;margin-block:12px}
+.ipam-network-services :is(h4,ol) {margin-block:0}
+.ipam-network-services ol {padding-inline-start:22px}
+.ipam-network-services li + li {margin-block-start:6px}
+.ipam-service-summary {margin-block-start:8px}
+.ipam-service-summary > summary {cursor:pointer;font-weight:700;width:fit-content}
+.ipam-subnet-row:has(.ipam-service-summary) {align-items:start}
+.db-rack-capacity-group + .db-rack-capacity-group {border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.db-rack-capacity-group > .db-progress-title:first-child {flex-wrap:wrap;gap:8px}
 #sub-network-services .ipam-service-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
 
 /* Leave the existing narrow layout in place until the standard-width editor fits. */
@@ -906,4 +920,32 @@ form.aligned-record-form .record-form-field > label {
             align-items: start;
         }
     }
+}
+
+/* Keep hardware actions with their own row and preserve narrow stacking. */
+.device-vm-historical-capacity {margin-top:16px;max-width:28rem}
+.device-interface-port-fields {margin-top:12px}
+:is(.device-interface-port-fields,.device-port-group-fields) > .btn {align-self:end;justify-self:start}
+.device-storage-drive-fields {grid-column:1/-1;min-width:0}
+#device-detail-fields-panel > .device-review-form-grid + .device-review-panel {margin-block-start:14px}
+@media (min-width:1066px) {
+    .device-editor-dialog .device-storage-simple-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .device-editor-dialog :is(.device-storage-drive-fields,.device-port-group-fields,.device-interface-port-fields) {
+        grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;
+    }
+    .device-interface-port-fields > .btn {grid-column:4}
+}
+
+/* Keep each address's controls and subnet context together. */
+#device-address-editor :is(.device-address-identity,.device-address-context,.device-address-entry) + div {margin-top:12px}
+#device-address-editor .device-address-context > .btn {align-self:end;justify-self:start}
+#device-address-editor [data-network-address] + .device-network-actions {margin-block:12px}
+.device-editor-dialog .device-address-identity {margin-bottom:12px}
+.device-editor-dialog #device-simple-networking .device-network-primary-fields {margin-top:12px}
+@media(min-width:1200px) {
+    .device-editor-dialog .device-address-identity {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(min-width:1066px) {
+    .device-editor-dialog .device-physical-port-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
 }

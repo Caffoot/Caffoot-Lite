@@ -45,6 +45,28 @@ async function checkNativeSettings({page},layout) {
   const supportTabs = page.getByRole('tablist', {name: 'Service Desk Settings'});
   await page.setViewportSize({width: 390, height: 900});
   assert.equal(await supportTabs.evaluate(tabs => getComputedStyle(tabs).display), 'grid');
+  for (const theme of ['light','dark']) {
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for (const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:900});
+      await supportTabs.getByRole('tab').last().waitFor();
+      const bounds=await supportTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>{
+        const {height,left,right}=tab.getBoundingClientRect();
+        return {height,left,right,selected:tab.getAttribute('aria-selected')};
+      }));
+      assert.equal(bounds.length,3);
+      assert.equal(bounds.filter(tab=>tab.selected==='true').length,1);
+      assert.ok(bounds.every(tab=>tab.height>=44&&tab.left>=0&&tab.right<=width),
+        'Service Desk tabs at '+width+' px '+theme+': '+JSON.stringify(bounds));
+    }
+  }
+  await page.evaluate(()=>caffootSetTheme('light'));
+  await page.locator('#support-dates-tab').waitFor();
+  await page.locator('#support-dates-tab').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#support-categories-tab').getAttribute('aria-selected'),'true');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#support-dates-tab').getAttribute('aria-selected'),'true');
   await page.setViewportSize({width: 1440, height: 950});
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');

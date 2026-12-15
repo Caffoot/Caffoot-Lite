@@ -71,6 +71,11 @@
 
 <!-- interface-template:dashboard/network-insights-3 --><div class="db-progress-title"><span>{{slot:0}} — {{slot:1}}</span><strong>{{slot:2}} / {{slot:3}}U</strong></div><div class="db-bar"><span style="width:{{slot:4}}%;background:{{slot:5}}"></span></div><!-- /interface-template -->
 
+<!-- interface-template:dashboard/rack-capacity-group --><div class="db-rack-capacity-group">
+    <div class="db-progress-title"><span><strong>{{slot:1}}</strong> · {{slot:2}}U</span><button type="button" data-action="open-rack-details" data-id="{{slot:0}}" class="btn btn-outline" aria-label="Open Rack Details: {{slot:1}}">Open Rack Details</button></div>
+    <div data-dashboard-sections="Devices">{{slot:3}}</div>
+</div><!-- /interface-template -->
+
 <!-- interface-template:dashboard/network-insights-4 --><div class="db-insights-4">
               <div class="card db-card" data-dashboard-sections="IPAM">
                 <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-network"></use></svg></span><div><h3>IP Address Utilisation</h3><p class="sub">Allocated or reserved addresses across managed subnets.</p></div></div>
@@ -92,10 +97,11 @@
                 <div class="divider"></div>
                 {{slot:6}}
               </div>
-              <div class="card db-card" data-dashboard-sections="Devices Racks">
-                <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Capacity By Face</h3><p class="sub">Front and rear U occupancy, including accessories.</p></div></div>
+              <div class="card db-card" data-dashboard-sections="Racks">
+                <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Capacity By Face</h3><p class="sub" data-dashboard-sections="Devices">Front and rear U occupancy, including accessories.</p></div></div>
                 <div class="divider"></div>
                 {{slot:7}}
+                <div class="db-actionrow"><button type="button" data-action="tab-racks" class="btn btn-outline">Open Rack Details</button></div>
               </div>
             </div><!-- /interface-template -->
 
@@ -194,36 +200,30 @@
                     </div>
                     <div data-section="insights" id="dashboard-panel-insights" role="tabpanel" aria-labelledby="dashboard-tab-insights" class="account-panel active dashboard-tab-panel space-y-5" {{slot:13}}>
                     {{slot:14}}
-                    <section class="db-section card db-card db-rack-details" data-dashboard-sections="Racks">
-                        <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Details</h3><p class="sub">Open a rack to inspect its equipment and available space.</p></div></div>
-                        <div class="divider"></div>
-                        <div class="db-grid">{{slot:15}}</div>
-                        <div class="db-actionrow"><button type="button" data-action="tab-racks" class="btn btn-outline">Open Rack Details</button></div>
-                    </section>
                     </div>
-                    <div data-section="activity" id="dashboard-panel-activity" role="tabpanel" aria-labelledby="dashboard-tab-activity" class="account-panel active dashboard-tab-panel" {{slot:16}}>
+                    <div data-section="activity" id="dashboard-panel-activity" role="tabpanel" aria-labelledby="dashboard-tab-activity" class="account-panel active dashboard-tab-panel" {{slot:15}}>
                       <div class="db-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))">
                         <div class="card db-card">
                           <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-history"></use></svg></span>
                             <div><h3>Recent Save Events</h3><p class="sub">Saved inventory changes.</p></div></div>
-                          <div class="db-stat-number" style="margin-top:12px">{{slot:17}}</div>
+                          <div class="db-stat-number" style="margin-top:12px">{{slot:16}}</div>
                         </div>
                         <div class="card db-card">
                           <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-alert"></use></svg></span>
                             <div><h3>Network Warnings</h3><p class="sub">Check inventory consistency and network capacity.</p></div></div>
-                          <div class="db-stat-number" style="margin-top:12px">{{slot:18}}</div>
+                          <div class="db-stat-number" style="margin-top:12px">{{slot:17}}</div>
                         </div>
                       </div>
-                      {{slot:19}}
+                      {{slot:18}}
                       <div class="db-two">
                         <div class="db-stack">
                           <div class="card db-card">
                             <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-history"></use></svg></span>
                               <div><h3>Recent Activity</h3><p class="sub">Review and filter recorded inventory changes.</p></div></div>
                             <div class="divider"></div>
-                            {{slot:20}}
-                            <div id="activity-results">{{slot:21}}</div>
-                            <p class="db-empty-note" id="activity-empty" {{slot:22}}>No saved changes match this filter.</p>
+                            {{slot:19}}
+                            <div id="activity-results">{{slot:20}}</div>
+                            <p class="db-empty-note" id="activity-empty" {{slot:21}}>No saved changes match this filter.</p>
                             <div class="db-actionrow"><button type="button" class="btn btn-outline" data-action="tab-audit">Full Change History</button></div>
                           </div>
                         </div>
@@ -232,10 +232,10 @@
                             <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-alert"></use></svg></span>
                               <div><h3>Warnings &amp; Attention</h3><p class="sub">IPAM linkage, duplicate IP and rack capacity warnings.</p></div></div>
                             <div class="divider"></div>
-                            {{slot:23}}
-                            <div id="alert-results">{{slot:24}}</div>
-                            <p class="db-empty-note" id="alert-empty" {{slot:25}}>{{slot:26}}</p>
-                            {{slot:27}}
+                            {{slot:22}}
+                            <div id="alert-results">{{slot:23}}</div>
+                            <p class="db-empty-note" id="alert-empty" {{slot:24}}>{{slot:25}}</p>
+                            {{slot:26}}
                           </div>
                         </div>
                       </div>
@@ -253,7 +253,7 @@
 
                       </div>
                     </div>
-                {{slot:28}}
+                {{slot:27}}
                 <footer class="footer"><span>Caffoot Lite · Infrastructure, Simplified.</span><span>Dashboard</span></footer></div>
             <!-- /interface-template -->
 
