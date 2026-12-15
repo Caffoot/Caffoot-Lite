@@ -6,6 +6,7 @@ import posixpath
 import re
 import unicodedata
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -93,10 +94,54 @@ def installation_assets(page):
             .replace('</body>', '<script src="/assets/installation-selector.js"></script></body>', 1))
 
 
+DOCUMENTATION_SEARCH = """<section class="documentation-search" aria-label="Documentation Search">
+<form data-documentation-search hidden role="search">
+<label for="documentation-search-query">Search Guides And FAQs</label>
+<div class="search-controls"><input id="documentation-search-query" type="search" maxlength="120" autocomplete="off"/>
+<button type="submit">Search</button></div></form>
+<p role="status"></p><ol aria-label="Search Results"></ol>
+<noscript><p>For search, enable JavaScript or <a href="/documentation/guides/">browse the Guide Index</a>.</p></noscript>
+</section>"""
+
+
+class SearchText(HTMLParser):
+    """Extract the text of public guide sections and FAQ answers."""
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    @classmethod
+    def plain(cls, html):
+        parsed = cls()
+        parsed.feed(html)
+        return ' '.join(' '.join(parsed.parts).split())
+
+
+def search_sections(body, page, title):
+    matches = list(re.finditer(r'<h[2-4] id="([^"]+)">(.*?)</h[2-4]>', body, re.S))
+    yield page, title, title, SearchText.plain(body[:matches[0].start()] if matches else body)
+    for i, section in enumerate(matches):
+        end = matches[i+1].start() if i+1 < len(matches) else len(body)
+        yield page + '#' + section[1], title, SearchText.plain(section[2]), SearchText.plain(body[section.end():end])
+
+
+def search_assets(page):
+    return (page.replace('<!-- documentation-search -->', DOCUMENTATION_SEARCH, 1)
+            .replace('</body>', '<script src="/assets/documentation-search.js" defer></script></body>', 1))
+
 def current_guide_title(guide):
     """Keep title metadata stable for permanent documentation URLs."""
     if not guide:
         return 'User and Administrator Guides | Caffoot Lite'
+    revised_titles = {
+        'devices': 'Creating, Editing And Managing Devices | Caffoot Lite',
+        'optional-features-and-link-to-ipam': 'IPv4 And IP Address Management Setup | Caffoot Lite',
+    }
+    if guide['slug'] in revised_titles:
+        return revised_titles[guide['slug']]
     if seo := guide.get('seo'):
         return seo['title']
     # Use the existing topic title, preserving acronyms and product names.
@@ -270,6 +315,7 @@ def render(repo, output, *, private_preview=False):
         return page.replace(tagged_stack + '"', stack + '"')
 
     home_installation = None
+    search_entries = []
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
         if v != CURRENT:
@@ -398,6 +444,11 @@ def render(repo, output, *, private_preview=False):
             if alias not in anchors[source]:
                 top_anchors += f'<a id="{alias}"></a>'
         body = html[h1.end():]
+        if page == '/documentation/legacy-import-and-docker-upgrade/':
+            body = re.sub(r'(<h2 id="rehearse-an-upgrade-from-v[0-9]+">)Rehearse An Upgrade From (v[0-9.]+)(</h2>)',
+                          lambda match: match[1] + f'Upgrade From {match[2]} To The Latest Version (v{CURRENT})' + match[3],
+                          body, count=1)
+
         historical_bookmarks = {
             '/documentation/guides/': (
                 ('what-changed-in-v230', 'README.md', 'Read What Changed In v2.3.0'),
@@ -433,13 +484,14 @@ def render(repo, output, *, private_preview=False):
             ('Raise Or Manage A Support Request', '/documentation/service-desk-tickets/'),
             ('Manage Access And MFA', '/documentation/roles-section-permissions-and-mfa/'),
         )
-        content = previous_versions if selected else (
+        content = '<!-- documentation-search -->' + (previous_versions if selected else (
             '<section class="prose"><h2>Popular Tasks</h2><ul>'
             + ''.join('<li>' + a(dest, label) + '</li>' for label, dest in start) + '</ul></section>'
-        )
+        ))
         if not selected:
             for audience in data['landing']['audiences']:
-                content += f'<section class="audience-guides" id="{escape(audience["anchor"])}"><h2>{escape(audience["indexHeading"])}</h2><p class="documentation-shortcut">{escape(data["landing"]["shortcutLabel"])}</p>' + ''.join('<h3>'+escape(t['label'])+'</h3>'+listing(t['guideIds']) for t in audience['topics']) + '</section>'
+                content += (f'<p id="{escape(audience["anchor"])}">'
+                            + a('#browse-guides-by-task', 'Browse ' + audience['indexHeading']) + '</p>')
             content += '<section id="documentation-categories"><h2 id="browse-guides-by-task">Browse Guides By Task</h2><div class="documentation-categories">'
             for c in data['categories']:
                 content += '<section class="documentation-category"><h3>'+escape(c['title'])+'</h3><p>'+escape(c['description'])+'</p>'+(previous_versions if c['id']=='previous-versions' else '<p>'+a(root, f'Read The Guide Index')+'</p>' if c['id']=='getting-started' else listing(c['guideIds']))+'</section>'
@@ -458,12 +510,19 @@ def render(repo, output, *, private_preview=False):
                 i = order[position+offset]
                 content += a(route(v, guides[i]['slug']) if i else root, label+': '+(guides[i]['title'] if i else 'Guide Index'))
         content += '</nav>'
-        browse = '<p>'+a('/documentation/', 'Documentation Centre')+'</p><p>'+a(root, 'Guide Index', not selected)+'</p>' + ''.join('<h3>'+escape(c['title'])+'</h3>'+listing(c['guideIds']) for c in data['categories'] if c['guideIds']) + '<p>'+a('/faq/', 'Frequently Asked Questions')+'</p>'
-        toc = '<ul>' + ('' if selected else '<li>'+a('#browse-guides-by-task', 'Browse Guides By Task')+'</li>') + ''.join('<li'+(' class="toc-sub"' if tag=='h3' else '')+'>'+a('#'+ident, label)+'</li>' for tag, ident, label in headings[source] if tag in ('h2','h3')) + '</ul>'
-        sidebar = f'<aside class="feature-sidebar" aria-label="Documentation Navigation"><nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>{toc}</details><details open><summary>Browse Guides</summary>{browse}</details></nav></aside>'
+        toc_items = [(tag, ident, label) for tag, ident, label in headings[source]
+                     if tag in ('h2', 'h3') and (selected or tag == 'h2')]
+        toc = '<ul>' + ('' if selected else '<li>'+a('#browse-guides-by-task', 'Browse Guides By Task')+'</li>') + ''.join(
+            '<li'+(' class="toc-sub"' if tag=='h3' else '')+'>'+a('#'+ident, label)+'</li>'
+            for tag, ident, label in toc_items) + '</ul>'
+        sidebar = ('<aside class="feature-sidebar" aria-label="Documentation Navigation">'
+                   '<nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>'
+                   + toc + '</details><p>' + a('/documentation/', 'Visit The Documentation Centre')
+                   + '</p><p>' + a(root, 'Guide Index', not selected) + '</p></nav></aside>')
         hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),*([a(root,'Guide Index'), '<span>'+escape(selected['title'])+'</span>'] if selected else ['<span>Guide Index</span>'])])+'</nav>'+top_anchors+h1[0]+'<p>'+escape(visible_intro)+'</p>'
         seo = selected.get('seo') if selected else None
         page_title = current_guide_title(selected)
+        search_entries.extend(search_sections(body, page, selected['title'] if selected else 'Guide Index'))
         # Use stable, task-focused descriptions for the permanent guide routes.
         page_description = (
             'Install Caffoot Lite on AMD64 or ARM64 using Portainer, Docker Compose or Docker CLI. Follow the HTTPS and persistent storage setup.'
@@ -473,16 +532,18 @@ def render(repo, output, *, private_preview=False):
         )
         values = dict(title=escape(page_title), description=escape(page_description), route=page, root='/', robots='index,follow', hero=hero, content=content, sidebar=sidebar, version=v)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
-        if page == '/documentation/installation/':
+        if page == '/documentation/legacy-import-and-docker-upgrade/':
+            result = result.replace('<pre tabindex="0">', '<pre tabindex="0" data-recovery-code>')
+        if page in ('/documentation/installation/', '/documentation/legacy-import-and-docker-upgrade/'):
             result = installation_assets(result)
-        write(page+'index.html', preview_destinations(shared_header(result)).encode())
+        write(page+'index.html', preview_destinations(shared_header(search_assets(result))).encode())
     home = source_file('website/index.html').read_text(encoding='utf-8')
     marker = '<!-- installation-selector -->'
     if home_installation is None or home.count(marker) != 1:
         raise ValueError('Missing homepage installation selector')
     home = installation_assets(home.replace(marker, home_installation, 1).replace('<pre>', '<pre tabindex="0">'))
     write('index.html', preview_destinations(shared_header(home)).encode())
-    for name in ('documentation', 'faq', 'install', 'privacy', *(f'features/{path.name}'
+    for name in ('about', 'documentation', 'faq', 'install', 'privacy', *(f'features/{path.name}'
                  for path in sorted((repo / 'website/features').iterdir()) if path.is_dir())):
         path = output / name / 'index.html'
         if path.is_symlink() or not path.resolve().is_relative_to(output):
@@ -490,7 +551,13 @@ def render(repo, output, *, private_preview=False):
         original = source_file(f'website/{name}/index.html').read_text(encoding='utf-8')
         if not path.is_file() or path.read_text(encoding='utf-8') != original:
             raise ValueError(f'Missing or changed copied page: {name}')
+        if name == 'faq':
+            for answer in re.finditer(r'<details id="(faq-answer-[a-z0-9-]+)"><summary>(.*?)</summary>(.*?)</details>', original, re.S):
+                search_entries.append(('/faq/#' + answer[1], 'FAQs', SearchText.plain(answer[2]), SearchText.plain(answer[3])))
+        if name in ('documentation', 'faq'):
+            original = search_assets(original)
         path.write_text(preview_destinations(shared_header(original)), encoding='utf-8')
+    write('assets/documentation-search.json', json.dumps(search_entries, ensure_ascii=False, separators=(',', ':')).encode())
     # Publish the approved 404 document without the old review robots directive.
     # The hosting configuration still returns HTTP 404 for missing pages.
     not_found = output / '404.html'

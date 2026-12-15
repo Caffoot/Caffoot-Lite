@@ -94,3 +94,42 @@ header .navlinks a.navcta{line-height:1.75}
   .faq-page .feature-content-main { order: 0; }
   .faq-page .feature-sidebar { order: 1; }
 }
+
+.documentation-search { margin: 0 0 28px; max-width: 788px; }
+.documentation-search label { display: block; font-weight: 700; margin-bottom: 6px; }
+.documentation-search .search-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.documentation-search input {
+  flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 8px 12px;
+  border: 1px solid #526476; border-radius: 10px; background: white; color: #142232; font: inherit;
+}
+.documentation-search button {
+  min-height: 44px; border: 0; border-radius: 11px; padding: 8px 16px;
+  background: #f47b20; color: #172331; font: inherit; font-weight: 750; cursor: pointer;
+}
+.documentation-search :is(input, button, a):focus-visible { outline: 3px solid #9a4410; outline-offset: 3px; }
+.documentation-search :is(p, ol):empty { display: none; }
+.documentation-search li p { margin: 0 0 10px; }
+.documentation-search li a { font-weight: 650; }
+.faq-group details[id] { scroll-margin-top: 110px; }
+.maintenance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-page .caffoot-team { margin: 36px 0; }
+.about-page .caffoot-team-card {
+  min-width: 0; padding: 18px; background: white; border: 1px solid #e5e7e7; border-radius: 17px;
+}
+.about-page .caffoot-team > .caffoot-team-card { max-width: 360px; margin: 0 auto 24px; }
+.about-page .caffoot-team-card h4 { margin: 16px 0 5px; font-size: 23px; }
+.about-page .caffoot-team-card p { margin: 6px 0 0; }
+.about-page .caffoot-team-role { color: #92420b; font-weight: 750; }
+.about-page .caffoot-team-portrait img {
+  display: block; width: 100%; height: auto; max-height: 400px; object-fit: contain;
+  aspect-ratio: 4 / 5; border-radius: 12px; background: #f8f6f0;
+}
+.about-page .caffoot-team-portrait img.steve { aspect-ratio: auto; }
+.about-page .caffoot-ai-team { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+@media (max-width: 760px) {
+  .maintenance-cards { grid-template-columns: 1fr; }
+  .about-page .caffoot-ai-team { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 520px) {
+  .about-page .caffoot-ai-team { grid-template-columns: 1fr; }
+}

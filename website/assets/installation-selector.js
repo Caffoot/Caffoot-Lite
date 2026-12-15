@@ -1,4 +1,60 @@
 (() => {
+  function bindCopy(button, code, status) {
+    const original = button.textContent;
+    button.addEventListener('click', async () => {
+      const value = code.textContent;
+      status.textContent = '';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const field = document.createElement('textarea');
+          const previous = document.activeElement;
+          field.value = value;
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.append(field);
+          try {
+            field.select();
+            if (!document.execCommand('copy')) throw Error('Clipboard permission unavailable');
+          } finally {
+            field.remove();
+            previous?.focus();
+          }
+        }
+        status.textContent = 'Copied. Review the example before continuing.';
+        button.textContent = 'Copied!';
+      } catch {
+        status.textContent = 'Clipboard access is unavailable. Select and copy the text manually.';
+        button.textContent = original;
+      }
+    });
+  }
+
+  function copyBar(code, label, id) {
+    const bar = document.createElement('div');
+    bar.className = 'installation-copy-bar';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Copy';
+    button.setAttribute('aria-label', label);
+    const status = document.createElement('span');
+    status.id = id;
+    status.setAttribute('role', 'status');
+    button.setAttribute('aria-describedby', id);
+    bar.append(button, status);
+    code.parentElement.before(bar);
+    bindCopy(button, code, status);
+  }
+
+  document.querySelectorAll('[data-copy-target]').forEach(button => {
+    const code = document.getElementById(button.dataset.copyTarget);
+    const status = document.getElementById(button.getAttribute('aria-describedby'));
+    if (code && status) bindCopy(button, code, status);
+  });
+  document.querySelectorAll('[data-recovery-code] > code').forEach((code, i) => {
+    copyBar(code, 'Copy Backup Or Restore Example ' + (i + 1), 'recovery-copy-status-' + i);
+  });
   const names = ['Portainer Stack', 'Docker Compose', 'Docker CLI'];
   document.querySelectorAll('[data-install-methods]').forEach(root => {
     const panels = Array.from(root.querySelectorAll('[data-method]'));
@@ -20,29 +76,8 @@
       panel.tabIndex = 0;
       list.append(tab);
       panel.querySelectorAll('pre > code').forEach((code, n) => {
-        const pre = code.parentElement;
-        const bar = document.createElement('div');
-        bar.className = 'installation-copy-bar';
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = 'Copy';
         const kind = code.classList.contains('language-yaml') ? 'YAML' : 'commands';
-        button.setAttribute('aria-label', 'Copy ' + names[i] + ' ' + kind);
-        const status = document.createElement('span');
-        status.id = 'installation-copy-status-' + key + '-' + n;
-        status.setAttribute('role', 'status');
-        button.setAttribute('aria-describedby', status.id);
-        bar.append(button, status);
-        pre.before(bar);
-        button.addEventListener('click', async () => {
-          status.textContent = '';
-          try {
-            await navigator.clipboard.writeText(code.textContent);
-            status.textContent = 'Copied.';
-          } catch {
-            status.textContent = 'Clipboard access unavailable. Select and copy the text manually.';
-          }
-        });
+        copyBar(code, 'Copy ' + names[i] + ' ' + kind, 'installation-copy-status-' + key + '-' + n);
       });
       return tab;
     });

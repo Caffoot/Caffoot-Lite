@@ -7,9 +7,9 @@
 .install-methods [data-method]{min-width:0}
 .install-methods [data-method] :is(h3,a[id],code[id]){scroll-margin-top:110px}
 .install-methods [data-method] a[id]{display:block}
-.install-methods .installation-copy-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:8px 8px 0 0;background:#192838;color:#fff}
-.install-methods .installation-copy-bar button{padding:4px 11px}
-.install-methods .installation-copy-bar + pre{margin-top:0;border-radius:0 0 8px 8px}
+.installation-copy-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:8px 8px 0 0;background:#192838;color:#fff}
+.installation-copy-bar button{padding:4px 11px}
+.installation-copy-bar + pre{margin-top:0;border-radius:0 0 8px 8px}
 .install-methods [data-method] pre{box-sizing:border-box;padding:15px;margin-bottom:16px;max-width:100%;overflow:auto;white-space:pre;overflow-wrap:normal;background:#142232;color:#f8f6f0;font:13px/1.6 ui-monospace,monospace}
 .install-methods [data-method] pre code{font:inherit;color:inherit}
 .install-methods [data-method] pre[tabindex]:focus-visible{outline:3px solid #9a4410;outline-offset:3px}
@@ -20,3 +20,13 @@
 
 /* Keep the selected method and its tabs below the sticky site header. */
 .install-methods [role="tablist"] { scroll-margin-top: 106px; }
+
+.installation-copy-bar button {
+  min-height: 44px; border: 1px solid #67798b; border-radius: 8px;
+  background: white; color: #142232; font: inherit; font-weight: 700; cursor: pointer;
+}
+.installation-copy-bar button:focus-visible { outline: 3px solid #ffb779; outline-offset: 3px; }
+[data-recovery-code] { max-width: 100%; overflow-x: auto; white-space: pre; }
+.maintenance-code pre.install-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.maintenance-code pre.install-code:focus-visible { outline: 3px solid #9a4410; outline-offset: 3px; }
+.maintenance-code button[data-copy-target] { min-height: 44px; }

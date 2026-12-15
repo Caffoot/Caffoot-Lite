@@ -12,6 +12,8 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 ## Pages And Guides
 
+- [About Caffoot Lite](https://caffoot.co.uk/about/): The project’s origins, Steve and his AI teammates, and the Caffoot Lite community.
+
 - [Get Caffoot Lite](https://caffoot.co.uk/install/): Choose Portainer Stack, Docker Compose or Docker CLI for self-hosted Caffoot Lite. Find the installation guide and backup, upgrade and restore instructions.
 
 - [Free, Open-Source IT Management Software](https://caffoot.co.uk/): Manage infrastructure, IT assets, equipment assignments and IT support with free, open-source, self-hosted Caffoot Lite.

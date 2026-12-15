@@ -65,11 +65,15 @@ function preference(choice = 'allow', savedAt = Date.UTC(2026, 10, 30, 12), expi
   return JSON.stringify({version, choice, savedAt, expiresAt});
 }
 
-test('production analytics routes match the current sitemap exactly', () => {
+test('production analytics routes match the sitemap except the untracked About page', () => {
   const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
   const routes = [...sitemap.matchAll(/<loc>https:\/\/caffoot\.co\.uk([^<]+)<\/loc>/g)].map(match => match[1]);
   const allowed = JSON.parse(template.match(/const ROUTES = Object\.freeze\((\[[^\n]*\])\);/)[1]);
-  assert.deepEqual(allowed.slice().sort(), routes.slice().sort());
+  assert.equal(routes.filter(route => route === '/about/').length, 1);
+  assert.deepEqual(allowed.slice().sort(), routes.filter(route => route !== '/about/').sort());
+  const about = fixture({active: true, initial: preference(), url: 'https://caffoot.co.uk/about/'});
+  about.click();
+  assert.equal(about.requests.length, 0);
   assert.equal(new Set(allowed).size, allowed.length);
 });
 test('default and ignored invitation make no requests and do not steal focus', () => {
