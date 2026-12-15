@@ -298,13 +298,30 @@ if (require.main===module) run(async session => {
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   const vmAddresses=page.locator('#device-address-editor');
   await vmAddresses.getByRole('button',{name:'Add IP Address',exact:true}).click();
-  const choices=()=>vmAddresses.locator('[data-field="assignedInterface"] option[value^="adapter:"]').evaluateAll(options=>options.map(option=>option.textContent));
-  assert.deepEqual(await choices(),[]);
+  const addressRows=vmAddresses.locator('[data-network-address]');
+  async function verifyAdapterChoices(count) {
+    assert.equal(await addressRows.count(),2,'Existing Primary IP and newly added address');
+    assert.equal(await vmAddresses.locator('select[data-field="assignedInterface"]').count(),count===0?0:2);
+    const expected=[['','Device-Level Address'],...Array.from({length:count},(_,index)=>
+      ['adapter:'+(index+1),'Virtual Adapter '+(index+1)])];
+    for(const row of await addressRows.all()){
+      const selector=row.locator('select[data-field="assignedInterface"]');
+      assert.equal(await selector.count(),count===0?0:1);
+      assert.equal(await row.locator('[data-adapter-number]').count(),0);
+      if(count===0) {
+        assert.equal(await row.locator('option[value^="adapter:"]').count(),0);
+      } else {
+        assert.deepEqual(await selector.locator('option').evaluateAll(options=>
+          options.map(option=>[option.value,option.textContent])),expected);
+      }
+    }
+  }
+  await verifyAdapterChoices(0);
   for(const count of [1,2,6]){
     await page.getByRole('tab',{name:'General',exact:true}).click();
     await adapterCount.fill(String(count));await adapterCount.press('Tab');
     await page.getByRole('tab',{name:'Networking',exact:true}).click();
-    assert.deepEqual(await choices(),Array.from({length:count},(_,index)=>'Virtual Adapter '+(index+1)));
+    await verifyAdapterChoices(count);
   }
   const newAddress=vmAddresses.locator('[data-network-address]').last();
   await newAddress.getByLabel('Managed Subnet').selectOption('net-0');

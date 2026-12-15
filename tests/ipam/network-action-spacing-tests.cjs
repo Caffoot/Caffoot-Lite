@@ -1,102 +1,187 @@
-// Check actual sibling spacing through repeated Network Interfaces states.
+// Measure the Hardware and Networking actions in their approved panels.
 const assert=require('node:assert/strict');
 const {run}=require('../fixtures/browser-session.cjs');
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+
 async function checkNetworkActionSpacing({page}){
-  await page.evaluate(()=>openDeviceModal('visual-device-2'));
-  const panel=page.locator('#device-interface-editor');await panel.locator('..').locator('summary').click();
-  await panel.getByRole('button',{name:'Move Networking To Interfaces',exact:true}).click();
-  await panel.locator('[data-network-edit="remove-address"]').click();
-  const state=(required,count)=>({root:'.device-editor-dialog',required,role:'Devices editor network actions',source:'interface/application.js',cap:1320,
-    rules:width=>({
-      '[data-network-interface]':{count,css:{padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'}},
-      '[data-network-interface] > .device-network-actions':{count,siblings:{selector:':scope > button',count:2,column:10,row:12}},
-      '.device-network-add-actions > button':{count:1,size:{height:40},reachable:true},
-      '#device-interface-editor .device-review-form-grid':{siblings:{selector:':scope > label',column:width<=1100?12:16,row:width<=1100?12:16}},
-      '#device-interface-editor .device-review-field':{fieldGap:6},
-      '#device-interface-editor .device-review-field > span':{css:{fontSize:'12px',fontWeight:'750'},readable:true},
-      '#device-interface-editor .device-network-actions > button':{size:{height:40},reachable:true},
-      '.device-review-footer [type="submit"]':{min:{height:width<=700?44:38},reachable:true}
-    })});
+  const hardware=page.locator('#device-form-panel-hardware');
+  const networking=page.locator('#device-form-panel-networking');
+  const identity=hardware.locator('#device-interface-hardware');
+  const panel=networking.locator('#device-interface-editor');
+  const direct=networking.locator('#device-address-editor');
+  const interfaces='[data-network-interface]';
+  const addresses='[data-network-address]';
+  const action=(root,name)=>root.getByRole('button',{name,exact:true});
+  const tab=name=>page.getByRole('tab',{name,exact:true}).click();
+  const openConfiguration=async()=>{
+    const details=panel.locator('..');
+    if(!await details.evaluate(node=>node.open)) await details.locator('summary').click();
+  };
+  const rowStyle={padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'};
+  const fieldRules=selector=>({
+    [selector+' .device-review-field']:{fieldGap:6},
+    [selector+' .device-review-field > span']:{css:{fontSize:'12px',fontWeight:'750'},readable:true},
+    [selector+' .device-review-field :is(input,select)']:{size:{height:42}}
+  });
+  const footer=width=>({'.device-review-footer [type="submit"]':{min:{height:width<=700?44:38},reachable:true}});
+  const gridGap=width=>({selector:':scope > label',column:width<=1100?12:16,row:width<=1100?12:16});
+  const fixture=(required,role,rules)=>({
+    root:'.device-editor-dialog',required,role,source:'interface/application.js',cap:1320,rules
+  });
+  const hardwareRow='#device-interface-hardware '+interfaces;
+  const networkingRow='#device-interface-editor '+interfaces;
+  const directRow='#device-address-editor '+addresses;
+  const hardwareState=count=>fixture('#device-interface-hardware','Devices Hardware interface actions',width=>({
+    [hardwareRow]:{count,css:rowStyle},
+    [hardwareRow+' > .device-review-form-grid']:{count,siblings:gridGap(width),next:':scope > button',gap:12},
+    ...(count?fieldRules(hardwareRow):{}),
+    [hardwareRow+' > button']:{count,size:{height:40},reachable:true,text:'Remove Interface'},
+    '#device-interface-hardware > button':{count:1,size:{height:40},reachable:true,text:'Add Network Interface'},
+    ...footer(width)
+  }));
+  const addressState=count=>fixture('#device-interface-editor','Devices Networking address actions',width=>({
+    [networkingRow]:{count:2,css:rowStyle},
+    [networkingRow+' > .device-network-actions']:{count:2,
+      css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
+      siblings:{selector:':scope > button',count:1,column:10,row:12}},
+    [networkingRow+' > .device-network-actions > button']:{count:2,size:{height:40},reachable:true,text:'Add IP Address'},
+    [networkingRow+' '+addresses]:{count,css:rowStyle},
+    [networkingRow+' '+addresses+' > button']:{count,size:{height:40},reachable:true,text:'Remove Address'},
+    ...(count?{
+      [networkingRow+' '+addresses+' > .device-review-form-grid']:{count,siblings:gridGap(width)},
+      ...fieldRules(networkingRow+' '+addresses)
+    }:{}),
+    ...footer(width)
+  }));
   const layout=layoutSuite({
-    direct:{root:'.device-editor-dialog',required:'#device-address-editor .device-network-actions',
-      role:'Devices editor direct address and WAN actions',source:'interface/styles/components.css',cap:1320,
-      rules:()=>({'#device-address-editor .device-network-actions':{
+    'hardware-start':hardwareState(0),empty:hardwareState(1),repeated:hardwareState(2),remaining:hardwareState(1),
+    'addresses-start':addressState(0),populated:addressState(2),assigned:addressState(2),removed:addressState(0),
+    direct:fixture('#device-address-editor .device-network-actions','Devices Networking direct address and WAN actions',()=>({
+      '#device-address-editor .device-network-actions':{
         count:1,css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
         siblings:{selector:':scope > button',count:2,column:10,row:12}
-      }})},
-    'direct-populated':{root:'.device-editor-dialog',required:'#device-address-editor [data-network-address]',
-      role:'Devices editor direct address fields',source:'interface/styles/components.css',cap:1320,
-      rules:()=>({
-        '#device-address-editor [data-network-address]':{count:1},
-        '#device-address-editor [data-network-address] .device-review-field':{fieldGap:6},
-        '#device-address-editor [data-network-address] .device-review-field > span':{
-          css:{fontSize:'12px',fontWeight:'750'},readable:true
-        },
-        '#device-address-editor [data-network-address] :is(input:not([type="radio"]),select)':{size:{height:42}}
-      })},
-    empty:state('[data-network-interface]',1),repeated:state('[data-network-interface]',2),
-    populated:state('[data-network-address]',2),removed:state('[data-network-interface]',2),remaining:state('[data-network-interface]',1),
-    ...Object.fromEntries(['port-group','wan'].map(kind=>[kind,{
-      root:'.device-editor-dialog',required:'[data-network-'+kind+']',role:'Devices editor '+kind+' rows',
-      source:'interface/application.js',cap:1320,rules:width=>{
-        const row='[data-network-'+kind+']';
-        return {
-          ...(kind==='port-group'?{
-            '#device-port-groups':{css:{marginTop:width<=700?'12px':'16px'}},
-            '#device-form-panel-hardware :has(+ #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
-          }:{}),
-          [row]:{count:2,css:{padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'}},
-          [row+' > .device-review-form-grid']:{next:':scope > button',gap:12,siblings:{selector:':scope > label',column:width<=1100?12:16,row:width<=1100?12:16}},
-          [row+' .device-review-field']:{fieldGap:6},
-          [row+' .device-review-field > span']:{css:{fontSize:'12px',fontWeight:'750'},readable:true},
-          [row+' :is(input,select)']:{size:{height:42}},
-          [row+' > button']:{count:2,size:{height:40},reachable:true}
-        };
-      }
-    }]))});
-  const verifyGroups=async count=>{
-    assert.equal(await panel.locator('[data-network-interface] > .device-network-actions').count(),count);
-    for(const group of await panel.locator('[data-network-interface] > .device-network-actions').all()){
-      assert.equal(await group.locator(':scope > [data-network-edit="add-address"]').count(),1);
-      assert.equal(await group.locator(':scope > [data-network-edit="remove-interface"]').count(),1);
-      assert.equal(await group.locator('input').count(),0);
-    }
+      },
+      '#device-address-editor .device-network-actions > button':{count:2,size:{height:40},reachable:true}
+    })),
+    'direct-populated':fixture(directRow,'Devices Networking direct address fields',width=>({
+      [directRow]:{count:1,css:rowStyle},
+      [directRow+' > .device-review-form-grid']:{siblings:gridGap(width)},
+      ...fieldRules(directRow),
+      [directRow+' > button']:{count:1,size:{height:40},reachable:true,text:'Remove Address'}
+    })),
+    ...Object.fromEntries(['port-group','wan'].map(kind=>{
+      const row=(kind==='port-group'?'#device-port-groups':'#device-interface-editor')+' [data-network-'+kind+']';
+      return [kind,fixture(row,'Devices editor '+kind+' rows',width=>({
+        ...(kind==='port-group'?{
+          '#device-port-groups':{css:{marginTop:width<=700?'12px':'16px'}},
+          '#device-form-panel-hardware :has(+ #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
+        }:{}),
+        [row]:{count:2,css:rowStyle},
+        [row+' > .device-review-form-grid']:{next:':scope > button',gap:12,siblings:gridGap(width)},
+        ...fieldRules(row),
+        [row+' > button']:{count:2,size:{height:40},reachable:true}
+      }))];
+    }))
+  });
+  const focused=async control=>assert.equal(await control.evaluate(node=>document.activeElement===node),true);
+  const hardwareActions=async count=>{
+    assert.equal(await identity.locator(interfaces).count(),count);
+    assert.equal(await action(identity,'Add Network Interface').count(),1);
+    assert.equal(await action(identity,'Remove Interface').count(),count);
+    assert.equal(await hardware.locator('[data-network-edit="add-address"],[data-network-edit="remove-address"],[data-network-edit="add-direct-address"],[data-network-edit="open-wan"],[data-network-edit="add-wan"],'+addresses).count(),0);
   };
-  await verifyGroups(1);await layout.measure(page,'empty');
-  await panel.getByRole('button',{name:'Add Interface',exact:true}).click();await verifyGroups(2);await layout.measure(page,'repeated');
-  const second=panel.locator('[data-network-interface]').nth(1);await second.locator('[data-field="name"]').fill('Fictional Second Interface');
-  await second.locator('[data-network-edit="add-address"]').click();await second.locator('[data-network-edit="add-address"]').click();
+  const networkingActions=async count=>{
+    assert.equal(await panel.locator(interfaces).count(),count);
+    assert.equal(await action(panel,'Add IP Address').count(),count);
+    assert.equal(await action(direct,'Add IP Address').count(),1);
+    assert.equal(await networking.locator('[data-network-edit="enable"],[data-network-edit="add-interface"],[data-network-edit="remove-interface"],[data-network-edit="add-port-group"],[data-field="name"],[data-field="mac"]').count(),0);
+  };
+
+  await page.evaluate(()=>openDeviceModal('visual-device-2'));
+  await tab('Hardware');
+  await hardwareActions(0);await layout.measure(page,'hardware-start');
+  await action(identity,'Add Network Interface').click();
+  await focused(action(identity,'Add Network Interface'));
+  await hardwareActions(1);await layout.measure(page,'empty');
+  await identity.getByLabel('Interface Name',{exact:true}).fill('Fictional First Interface');
+  await action(identity,'Add Network Interface').click();
+  const second=identity.locator(interfaces).nth(1);
+  await second.getByLabel('Interface Name',{exact:true}).fill('Fictional Second Interface');
+  await hardwareActions(2);await layout.measure(page,'repeated');
+  const secondId=await second.getAttribute('data-network-interface');
+
+  await tab('Networking');await openConfiguration();
+  await networkingActions(2);await layout.measure(page,'addresses-start');
+  const secondNetwork=panel.getByRole('group',{name:'Fictional Second Interface',exact:true});
+  await action(secondNetwork,'Add IP Address').click();
+  await action(secondNetwork,'Add IP Address').click();
+  const repeatable=secondNetwork.locator(addresses);
+  assert.equal(await repeatable.count(),2);
   await layout.measure(page,'populated');
-  await second.locator('[data-network-edit="remove-address"]').first().click();await second.locator('[data-network-edit="remove-address"]').click();
-  await verifyGroups(2);await layout.measure(page,'removed');
-  await second.locator('[data-network-edit="remove-interface"]').click();await verifyGroups(1);await layout.measure(page,'remaining');await page.evaluate(()=>{closeModal(true);openDeviceModal();});
-  await page.locator('#dev-type').selectOption('Router');
-  await page.getByRole('tab',{name:'Networking',exact:true}).click();
-  await layout.measure(page,'direct');
-  await page.locator('#device-address-editor').getByRole('button',{name:'Add IP Address',exact:true}).click();
-  await layout.measure(page,'direct-populated');
+  const moved=repeatable.first();
+  await moved.locator('[data-field="mode"]').selectOption('managed');
+  await moved.locator('[data-field="subnetId"]').selectOption('net-0');
+  await moved.getByLabel('IP Address',{exact:true}).fill('10.0.10.77');
+  const movedId=await moved.getAttribute('data-network-address');
+  await moved.locator('[data-field="assignedInterface"]').selectOption({label:'Fictional First Interface'});
+  const firstNetwork=panel.getByRole('group',{name:'Fictional First Interface',exact:true});
+  const movedAddress=firstNetwork.locator('[data-network-address="'+movedId+'"]');
+  await focused(movedAddress.locator('[data-field="assignedInterface"]'));
+  assert.equal(await movedAddress.getByLabel('IP Address',{exact:true}).inputValue(),'10.0.10.77');
+  assert.equal(await secondNetwork.locator(addresses).count(),1);
+  await layout.measure(page,'assigned');
+  await action(firstNetwork,'Remove Address').click();
+  await action(secondNetwork,'Remove Address').click();
+  await networkingActions(2);await layout.measure(page,'removed');
+
+  await tab('Hardware');
+  await action(identity.locator('[data-network-interface="'+secondId+'"]'),'Remove Interface').click();
+  await hardwareActions(1);await layout.measure(page,'remaining');
+  await tab('Networking');await networkingActions(1);
+  assert.equal(await panel.getByRole('group',{name:'Fictional First Interface',exact:true}).count(),1);
+  assert.equal(await panel.getByRole('group',{name:'Fictional Second Interface',exact:true}).count(),0);
+
   await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Router');
-  await page.getByRole('tab',{name:'General',exact:true}).click();
-  const router=page.locator('#device-interface-editor');await router.locator('..').locator('summary').click();
-  await router.getByRole('button',{name:'Add Network Interface',exact:true}).click();
-  await router.locator('[data-field="name"]').fill('Fictional Uplink');
-  await page.getByRole('tab',{name:'Hardware',exact:true}).click();
-  const hardware=page.locator('#device-port-groups');
+  await tab('Networking');
+  await networkingActions(0);
+  assert.deepEqual(await direct.getByRole('button').allTextContents(),['Add IP Address','Add WAN Connection']);
+  await layout.measure(page,'direct');
+  await action(direct,'Add IP Address').click();
+  await focused(direct.locator(addresses).getByLabel('IP Address',{exact:true}));
+  await layout.measure(page,'direct-populated');
+
+  await page.evaluate(()=>{closeModal(true);openDeviceModal();});
+  await page.locator('#dev-type').selectOption('Router');
+  await tab('Hardware');
+  await action(identity,'Add Network Interface').click();
+  await identity.getByLabel('Interface Name',{exact:true}).fill('Fictional Uplink');
+  const groups=hardware.locator('#device-port-groups');
   for(let index=0;index<2;index++){
-    await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();
-    const port=hardware.locator('[data-network-port-group]').nth(index);
-    await port.locator('[data-field="portType"]').fill('RJ45');await port.locator('[data-field="count"]').fill('8');
+    await action(groups,'Add Port Group').click();
+    const port=groups.locator('[data-network-port-group]').nth(index);
+    await port.locator('[data-field="portType"]').fill('RJ45');
+    await port.locator('[data-field="count"]').fill('8');
   }
+  assert.equal(await action(groups,'Remove Port Group').count(),2);
   await layout.measure(page,'port-group');
-  await page.getByRole('tab',{name:'General',exact:true}).click();
+  await tab('Networking');
+  await action(direct,'Add WAN Connection').click();
+  const wans=panel.locator('[data-network-wan]');
+  await focused(wans.first().locator('[data-field="interfaceId"]'));
+  await action(panel,'Add WAN Connection').click();
   for(let index=0;index<2;index++){
-    await router.getByRole('button',{name:'Add WAN Connection',exact:true}).click();
-    const wan=router.locator('[data-network-wan]').nth(index);
-    await wan.locator('[data-field="provider"]').fill('Fictional ISP '+index);await wan.locator('[data-field="interfaceId"]').selectOption({index:1});
+    const wan=wans.nth(index);
+    await wan.locator('[data-field="provider"]').fill('Fictional ISP '+index);
+    await wan.locator('[data-field="interfaceId"]').selectOption({label:'Fictional Uplink'});
   }
-  await layout.measure(page,'wan');layout.finish();
+  assert.equal(await action(panel,'Remove WAN Connection').count(),2);
+  await layout.measure(page,'wan');
+  await action(wans.last(),'Remove WAN Connection').click();
+  assert.equal(await wans.count(),1);
+  assert.equal(await wans.first().locator('[data-field="provider"]').inputValue(),'Fictional ISP 0');
+  layout.finish();
+
   await page.evaluate(()=>{closeModal(true);activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();
   assert.equal(await page.locator('#device-sort option[value="ip-asc"]').innerText(),'IP Address ↑');
   assert.equal(await page.locator('#device-sort option[value="ip-desc"]').innerText(),'IP Address ↓');
@@ -107,7 +192,7 @@ async function checkNetworkActionSpacing({page}){
   const unmappedPurpose=page.locator('#sub-purpose');
   assert.equal(await unmappedPurpose.inputValue(),'');
   assert.equal(await unmappedPurpose.locator('option[value=""]').innerText(),'Not Assigned (Previously Recorded)');
-  console.log('Network action grouping, actual sibling/field gaps, alignment, padding and reachability passed in eight states, including populated Port/WAN rows, at 1440/390/320 Light/Dark.');
+  console.log('Network action grouping, sibling and field gaps, alignment, padding and reachability passed at 1440/390/320 in Light and Dark.');
 }
 if(require.main===module)run(checkNetworkActionSpacing).catch(error=>{console.error(error);process.exitCode=1;});
 module.exports={checkNetworkActionSpacing};

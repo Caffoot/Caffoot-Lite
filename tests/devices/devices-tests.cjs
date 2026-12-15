@@ -1775,8 +1775,13 @@ async function checkPhysicalPoeScope({page,context,address}) {
     assert.equal(await page.locator('#device-detail-poe-support').count(),0);
     // #574: VM resources share the existing General card, not physical Hardware.
     assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
-    assert.equal(await page.locator('#device-form-panel-hardware [data-physical-hardware]').count(),1);
-    assert.equal(await page.locator('#device-form-panel-hardware [data-physical-hardware]').isVisible(),false);
+    const physicalHardware=page.locator('#device-form-panel-hardware [data-physical-hardware]');
+    assert.deepEqual(await physicalHardware.evaluateAll(sections=>sections.map(section=>({
+      contents:section.querySelector('#device-interface-hardware')?'Network Interfaces':'Device Hardware',
+      hidden:section.hidden
+    }))),[{contents:'Device Hardware',hidden:true},{contents:'Network Interfaces',hidden:true}]);
+    assert.equal(await page.locator('#device-interface-hardware').getByRole('button').count(),0);
+    assert.equal(await page.getByRole('button',{name:/^(Add Network Interface|Add Interface|Remove Interface)$/}).count(),0);
     const resources=page.locator('#device-form-panel-general #virtual-fields');
     assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
     assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
