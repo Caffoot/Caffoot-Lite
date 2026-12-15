@@ -28,7 +28,7 @@ _INVENTORY_DIFFERENCE_FIELDS = {
     "networkGroups": frozenset(("name",)),
     "vlans": frozenset(("name", "vlanId", "parentId")),
     "racks": frozenset(("name", "heightU", "location")),
-    "rackAccessories": frozenset(("type", "rackId", "face", "startU", "heightU")),
+    "rackAccessories": frozenset(("name", "type", "rackId", "face", "startU", "heightU", "side")),
 }
 
 
@@ -84,9 +84,21 @@ def safe_inventory_differences(before, after, collection, *, network_groups=()):
     full administrators.
     """
     allowed = _INVENTORY_DIFFERENCE_FIELDS.get(collection)
-    if allowed is None or not isinstance(before, dict) or not isinstance(after, dict):
+    if allowed is None:
         return {}
     older, newer = {}, {}
+    if collection == "rackAccessories":
+        # Keep event-time placement even where only one side exists.
+        for key in sorted(allowed):
+            candidates = [(values, _safe_audit_value(side[key]))
+                          for side, values in ((before, older), (after, newer))
+                          if isinstance(side, dict) and key in side]
+            if all(value is not _UNSAFE for _, value in candidates):
+                for values, value in candidates:
+                    values[key] = value
+        return {key: values for key, values in (("before", older), ("after", newer)) if values}
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return {}
     for key in sorted(allowed):
         old_value, new_value = before.get(key), after.get(key)
         if old_value == new_value:

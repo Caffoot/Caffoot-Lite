@@ -627,7 +627,7 @@ def remove_linked_rack_shelf(connection, account_id, shelf_id, expected_shelf, d
         rack = next((r for r in state["racks"] if r["id"] == shelf.get("rackId")), {})
         former_location = f"{rack.get('name') or shelf.get('rackId')} · Shelf U{shelf.get('startU')} ({str(shelf.get('face')).title()})"
         changes.append({"action": "Deleted", "kind": "Rack", "label": former_location[:100],
-                        **audit_subject("Rack Accessory", shelf_id, former_location),
+                        **audit_subject("Rack Accessory", shelf_id, shelf.get("name")),
                         "fields": ["rackShelfAccessoryId", "rackId", "startU", "face"],
                         **safe_inventory_differences(shelf, {}, "rackAccessories")})
         # Keep every affected device in the existing bounded history representation.

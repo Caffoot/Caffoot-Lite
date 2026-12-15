@@ -169,8 +169,116 @@ async function checkAudit({page, context, address}) {
   const exported = JSON.parse(await fs.readFile(await download.path(), 'utf8'));
   assert.deepEqual(exported.events, events);
   assert.ok(Number.isFinite(Date.parse(exported.exportedAt)));
-  // Exercise real server events and the authorised download as well as legacy rendering.
   await page.unroute('**/api/inventory/state');
+  // Check the same authorised events through the list, timeline, details and export.
+  const presentationEvent = change => ({
+    at:'2026-12-05T10:00:00Z',actor:'Fictional technician',outcome:'Succeeded',reason:'Inventory saved',
+    changes:[{kind:'Rack',action:'Updated',label:'acc-archive',fields:['startU'],
+      recordSubject:{kind:'Rack Accessory',id:'acc-archive'},...change}]
+  });
+  const samples = [
+    presentationEvent({before:{startU:13},after:{startU:6}}),
+    presentationEvent({label:'Meeting Room Patch Panel',recordSubject:{kind:'Rack Accessory',id:'acc-named',name:'Meeting Room Patch Panel'},
+      before:{type:'patch',face:'front',startU:13},after:{type:'patch',face:'rear',startU:6}}),
+    presentationEvent({label:'acc-rail',recordSubject:{kind:'Rack Accessory',id:'acc-rail'},
+      fields:['side'],before:{type:'pdu_vertical',side:'left'},after:{type:'pdu_vertical',side:'right'}}),
+    presentationEvent({label:'Renamed Panel',recordSubject:{kind:'Rack Accessory',id:'acc-rename',name:'Renamed Panel'},
+      fields:['name'],before:{name:'Old Panel',startU:2},after:{name:'Renamed Panel',startU:2}}),
+    presentationEvent({action:'Deleted',label:'Fictional Rack · Shelf U4 (Front)',fields:['rackShelfAccessoryId'],
+      recordSubject:{kind:'Rack Accessory',id:'acc-shelf',name:'Office Shelf'},
+      before:{type:'shelf',rackId:'rack-archive',face:'front',startU:4}}),
+    presentationEvent({action:'Deleted',label:'rack-archive · Shelf U4 (Front)',fields:['rackShelfAccessoryId'],
+      recordSubject:{kind:'Rack Accessory',id:'acc-shelf',name:'rack-archive · Shelf U4 (Front)'},
+      before:{type:'shelf',rackId:'rack-archive',face:'front',startU:4}})
+  ];
+  const staff = presentationEvent({kind:'Staff Member',label:'fictional-staff-reference',recordSubject:undefined,
+    fields:['Active'],before:{Active:true},after:{Active:false}});
+  staff.reason='Staff directory updated';
+  const setting = presentationEvent({kind:'Settings',label:'installedSoftware',fields:[],recordSubject:undefined});
+  const feature = presentationEvent({kind:'Settings',label:'it_assets',fields:['Enabled'],recordSubject:undefined,
+    before:{enabled:false},after:{enabled:true}});
+  feature.reason='Optional feature setting changed';
+  const batch = presentationEvent({kind:'IPAM',action:'Created',label:'192.0.2.0/27',fields:[],
+    recordSubject:{kind:'Subnet',id:'192.0.2.0/27'}});
+  batch.reason='Created 1 subnet(s): 192.0.2.0/27 – 192.0.2.0/27 · No single Address Block';
+  const allocation = presentationEvent({kind:'Device',action:'Assigned',label:'dev-history',
+    recordSubject:{kind:'Device',id:'dev-history',name:'Workshop laptop'},fields:['Assignment'],
+    after:{staffId:'private-reference-for-test',assignedAt:'2026-12-05'}});
+  allocation.reason='Initial equipment allocation';
+  const movement = presentationEvent({kind:'IT Assets',action:'Issued',label:'Equipment',recordSubject:undefined,
+    fields:['Stock Movement'],after:{movementId:18}});
+  const presentationEvents=JSON.parse(JSON.stringify([...samples,staff,setting,feature,batch,allocation,movement]));
+  await page.route('**/api/inventory/state',async route=>{
+    const response=await route.fetch(), inventory=await response.json();
+    await route.fulfill({response,json:{...inventory,changeHistory:presentationEvents}});
+  });
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('audit'));
+  await page.locator('#tab-activity').click();
+  await page.getByLabel('Area',{exact:true}).selectOption('Racks');
+  await page.getByLabel('Action',{exact:true}).selectOption('Updated');
+  assert.equal(await rows.filter({visible:true}).count(),4);
+  await page.getByLabel('Search actor, record or event').fill('Rack Accessory Moved');
+  assert.equal(await rows.filter({visible:true}).count(),3);
+  await page.getByLabel('Search actor, record or event').fill('acc-archive');
+  const legacyMove=rows.filter({visible:true});
+  assert.equal(await legacyMove.count(),1);
+  assert.match(await legacyMove.innerText(),/Rack Accessory Moved[\s\S]*Historical name not recorded/);
+  assert.doesNotMatch(await legacyMove.innerText(),/acc-archive/);
+  await legacyMove.getByRole('button',{name:'View Details'}).click();
+  await page.getByRole('dialog',{name:'Rack Accessory Moved'}).waitFor();
+  assert.match(await page.getByRole('dialog').innerText(),/Start U[\s\S]*13[\s\S]*6/);
+  await page.getByRole('dialog').getByText('Technical Details',{exact:true}).click();
+  assert.ok(await page.getByRole('dialog').getByText('acc-archive',{exact:true}).first().isVisible());
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="audit-reset-filters"]').click();
+  assert.match(await rows.filter({hasText:'Renamed Panel'}).innerText(),/Rack Accessory Updated/);
+  assert.match(await rows.filter({hasText:'Vertical PDU'}).innerText(),/Rack Accessory Moved/);
+  assert.match(await rows.filter({hasText:'Office Shelf'}).innerText(),/Rack Accessory Deleted[\s\S]*Office Shelf · Fictional Rack · U4 \(Front\)/);
+  assert.doesNotMatch(await rows.filter({hasText:'Rack Shelf · U4'}).innerText(),/rack-archive/);
+  assert.match(await rows.filter({hasText:'Staff Member Updated'}).innerText(),/Historical name not recorded/);
+  assert.match(await rows.filter({hasText:'Installed Software'}).innerText(),/Installed Software/);
+  assert.match(await rows.filter({hasText:'192.0.2.0\/27'}).innerText(),/Created 1 subnet:/);
+  for(const [search,expected,forbidden] of [
+    ['Staff Member Updated',/Active[\s\S]*Left Company/,/fictional-staff-reference/],
+    ['IT Assets',/Disabled[\s\S]*Enabled/,null],
+    ['Workshop laptop',/Equipment allocated\./,/private-reference-for-test/],
+    ['Stock movement recorded',/Stock movement recorded\./,null]
+  ]){
+    const candidate=search==='Stock movement recorded'?rows.filter({hasText:'IT Assets Issued'}):
+      search==='IT Assets'?rows.filter({hasText:'Optional feature setting changed'}):rows.filter({hasText:search});
+    await candidate.getByRole('button',{name:'View Details'}).click();
+    const visible=await page.getByRole('dialog').innerText();
+    assert.match(visible,expected);
+    if(forbidden)assert.doesNotMatch(visible,forbidden);
+    await page.keyboard.press('Escape');
+  }
+  const values=await page.evaluate(()=>{
+    const staffRow={kind:'Staff Member'};
+    const source=(id,name)=>({roles:[{id,name}],sections:{Devices:{sources:[{roleId:id,level:'read'}]}}});
+    const ambiguous=source(2,'One');
+    ambiguous.roles.push({id:2,name:'Two'});
+    return {
+      status:[undefined,null,'',false,'unknown'].map(value=>auditReadableValue(value,['Active'],staffRow)),
+      role:auditAccessDifferences(source(2,'Recorded Technician'),source(3,'Recorded Operator')).join(''),
+      ambiguous:auditAccessDifferences(ambiguous,source(3,'Recorded Operator')).join(''),
+      plural:auditEventReason({kind:'IPAM',action:'Created',reason:'Created 2 subnet(s): 192.0.2.0/27 – 192.0.2.32/27 · No single Address Block'})
+    };
+  });
+  assert.deepEqual(values.status,['Not Recorded','Null (recorded)','Empty (recorded)','Left Company','unknown']);
+  assert.match(values.role,/Recorded Technician: Read[\s\S]*Recorded Operator: Read/);
+  assert.match(values.ambiguous,/Role Reference 2: Read/);
+  assert.match(values.plural,/Created 2 subnets:/);
+  await page.locator('#tab-assets').click();
+  await page.getByLabel('Find A Record').fill('acc-named');
+  assert.match(await page.locator('#asset-timeline').innerText(),/Rack Accessory Moved[\s\S]*Meeting Room Patch Panel/);
+  const presentationDownload=page.waitForEvent('download');
+  await page.locator('[data-action="export-audit"]').click();
+  const presentationExport=JSON.parse(await fs.readFile(await (await presentationDownload).path(),'utf8'));
+  assert.deepEqual(presentationExport.events,presentationEvents);
+  await page.unroute('**/api/inventory/state');
+  // Exercise real server events and the authorised download as well as legacy rendering.
   const current=await (await context.request.get(address+'/api/session')).json();
   const created=await context.request.post(address+'/api/users/create',{headers:{Origin:address,'X-CSRF-Token':current.csrf_token},
     data:{username:'Morgan.Reed',password:'Fictional target password'}});

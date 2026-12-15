@@ -11,6 +11,7 @@ from backend.device_catalogue import change_device_catalogue
 from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
 from backend.inventory_projection import project_inventory_response
+from backend.history_permissions import visible_change_history
 from backend.schema import initialise_database
 from enabled_inventory import enable_inventory_features
 
@@ -355,6 +356,32 @@ class RackTests(unittest.TestCase):
         self.remove('rackAccessories', 'panel')
         self.assertNotIn('panel', [item['id'] for item in self.inventory()['rackAccessories']])
 
+    def test_accessory_history_preserves_event_time_placement_and_permissions(self):
+        accessory = dict(self.accessory('acc-fictional', 'pdu_vertical', 2, side='left'),
+                         name='Fictional PDU')
+        self.save('rackAccessories', accessory)
+        self.save('rackAccessories', dict(accessory, side='right'))
+        self.save('rackAccessories', dict(accessory, side='right', name='Renamed PDU'))
+        self.remove('rackAccessories', accessory['id'])
+        original_rows = self.database.execute('SELECT record_json FROM inventory_change_history').fetchall()
+        history = visible_change_history(self.database, 1)[-4:]
+        added, moved, renamed, removed = [event['changes'][0] for event in history]
+        self.assertEqual(added['after']['startU'], 2)
+        self.assertNotIn('before', added)
+        self.assertEqual(moved['recordSubject']['name'], 'Fictional PDU')
+        self.assertEqual((moved['before']['side'], moved['after']['side']), ('left', 'right'))
+        self.assertEqual((renamed['before']['name'], renamed['after']['name']), ('Fictional PDU', 'Renamed PDU'))
+        self.assertEqual(removed['before']['name'], 'Renamed PDU')
+        self.assertNotIn('after', removed)
+        self.assertEqual(removed['kind'], 'Rack')
+        restricted = visible_change_history(self.database, 2)[-4:]
+        self.assertTrue(all(not {'before', 'after'}.intersection(event['changes'][0]) for event in restricted))
+        with self.database:
+            self.database.execute('DELETE FROM account_permission_overrides WHERE account_id=2')
+        self.assertEqual(visible_change_history(self.database, 2), [])
+        self.assertEqual(self.database.execute('SELECT record_json FROM inventory_change_history').fetchall(),
+                         original_rows)
+
     def test_shelves_and_linked_devices(self):
         self.save('racks', dict(self.rack, id='other-rack', name='Other Rack'))
         shelf = self.accessory('shelf', 'shelf', 4)
@@ -410,6 +437,10 @@ class RackTests(unittest.TestCase):
         self.assertNotIn('shelf', [item['id'] for item in self.inventory()['rackAccessories']])
         history = ' '.join(row[0] for row in self.database.execute('SELECT record_json FROM inventory_change_history'))
         self.assertNotIn('Private printer notes', history)
+        removal = visible_change_history(self.database, 1)[-1]['changes'][-1]
+        self.assertEqual(removal['label'], 'Network Rack · Shelf U6 (Front)')
+        self.assertEqual(removal['recordSubject']['name'], 'shelf')
+        self.assertEqual(removal['before']['startU'], 6)
 
     def test_shelf_removal_cannot_retire_a_host_with_guests(self):
         shelf = self.accessory('host-shelf', 'shelf', 4)

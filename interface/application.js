@@ -949,6 +949,7 @@ function hierarchyValidateTypes(subnets) {
           let recordKind=compatible?metadata.kind:kind;
           let id=compatible&&safe(metadata.id)?metadata.id:'';
           let name=compatible&&safe(metadata.name)?metadata.name:'';
+          const recordedName=name;
           let source=name?'Name recorded at event':'Original recorded label';
           if(!id&&['Staff Member','Department'].includes(kind)&&safe(originalLabel))id=originalLabel;
           if(!name&&kind==='Department'&&reason==='Department directory updated'){
@@ -981,14 +982,73 @@ function hierarchyValidateTypes(subnets) {
               name=featureNames[originalLabel];source='Friendly feature name for recorded identifier';
             }
           }
-          if(!name&&id===originalLabel&&['Staff Member','Department','Device','Stock Item','Stock Unit','Stock Movement'].includes(recordKind))source='Historical name not recorded';
+          if(!name&&kind==='Settings'&&reason==='Inventory saved'){
+            const settingsNames={deviceTypes:'Device Types',deviceTypeGraphics:'Device Type Graphics',
+              deviceLocations:'Locations',serverFunctions:'Server Services',installedSoftware:'Installed Software',
+              managedOptionsCleared:'Managed Options',stateVersion:'Inventory State Version',hardwareCatalogue:'Hardware Catalogue',
+              hardwareSeedPreferences:'Hardware Catalogue Preferences',softwareTypeExclusions:'Software Type Exclusions'};
+            if(Object.hasOwn(settingsNames,originalLabel)){
+              name=settingsNames[originalLabel];source='Friendly setting name for recorded identifier';
+            }
+          }
+          if(recordKind==='Rack Accessory'){
+            const recorded=change.action==='Deleted'?change.before:change.after;
+            const type=auditAccessoryType(auditOwnValue(recorded,'type'));
+            const face=auditOwnValue(recorded,'face'),position=auditOwnValue(recorded,'startU');
+            const placement=['front','rear'].includes(face)&&Number.isSafeInteger(position)&&position>0?
+              'U'+position+' ('+(face==='rear'?'Rear':'Front')+')':'';
+            // A legacy shelf description was written as the subject, not a name.
+            const shelfRemoval=change.action==='Deleted'&&Array.isArray(change.fields)&&change.fields.includes('rackShelfAccessoryId');
+            const legacyLocation=shelfRemoval&&name&&[...name].slice(0,100).join('')===originalLabel&&name.includes(' · Shelf U');
+            if(legacyLocation){name='';source='Recorded shelf placement';}
+            if(!name){name=type||(shelfRemoval?'Rack Shelf':'Rack Accessory');source=type?'Type recorded at event':'Historical name not recorded';}
+            if(shelfRemoval&&placement){
+              const formerLabel=legacyLocation?recordedName:originalLabel;
+              const formerRack=formerLabel.split(' · Shelf U')[0];
+              const rackReference=auditOwnValue(recorded,'rackId');
+              name=[name,typeof rackReference==='string'&&formerRack!==rackReference&&formerLabel.includes(' · Shelf U')?formerRack:'',placement].filter(Boolean).join(' · ');
+            }else if(legacyLocation){
+              name='Rack Shelf';source='Recorded shelf placement';
+            }else if(placement){
+              name+=' · '+placement;
+            }
+          }
+          const opaque=id&&id===originalLabel&&(compatible&&['Staff Member','Department','Device','Rack','Subnet','VLAN','Stock Item','Stock Unit','Stock Movement','Supplier'].includes(recordKind)||
+            kind==='Staff Member'&&reason==='Staff directory updated'||
+            kind==='Device'&&['Initial equipment allocation','Direct Device reassignment after confirmed preparation','Reissued equipment','Device Departments changed','Equipment Lifecycle dates changed','Original In Service Date recorded at first stock issue'].includes(reason));
+          if(!name&&opaque){
+            const legitimateReference=(recordKind==='VLAN'&&/^\d{1,4}$/.test(originalLabel))||
+              (['Device','Subnet','VLAN'].includes(recordKind)&&
+                (isValidIpv4(originalLabel)||parseIpv6Address(originalLabel)!==null||hierarchyParseCidr(originalLabel)||parseIpv6Cidr(originalLabel)));
+            if(!legitimateReference){name=recordKind;source='Historical name not recorded';}
+          }
           // Only server-generated directory IDs and non-reused account IDs
           // are grouped here. Reusable inventory IDs require lifetime proof.
           const stable=(['Staff Member','Department'].includes(recordKind)&&/^[0-9a-f]{32}$/.test(id))||
             (recordKind==='Account'&&/^[1-9][0-9]{0,18}$/.test(id));
-          return {label:name||originalLabel,originalLabel,canonicalId:id||'Not Recorded',
+          return {label:name||originalLabel,originalLabel,recordedName,recordKind,canonicalId:id||'Not Recorded',
             labelSource:source,verifiedIdentity:stable,
             recordKey:stable?JSON.stringify([recordKind,id]):'unlinked-'+index};
+        }
+        function auditAccessoryType(value){
+          return typeof value==='string'&&Object.hasOwn(rackAccessoryTypeDefinitions,value)?rackAccessoryTypeDefinitions[value].label:'';
+        }
+        function auditEventName(row){
+          if(row.recordKind!=='Rack Accessory'||row.action!=='Updated')return row.recordKind==='Rack Accessory'?
+            row.recordKind+' '+row.action:row.kind+' '+row.action;
+          const moved=['rackId','face','startU','side'].some(key=>{
+            const previous=auditOwnValue(row.before,key),current=auditOwnValue(row.after,key);
+            const valid=value=>key==='startU'?Number.isSafeInteger(value)&&value>0:
+              key==='face'?['front','rear'].includes(value):key==='side'?['left','right'].includes(value):
+                typeof value==='string'&&value.trim()&&value.length<=160;
+            return valid(previous)&&valid(current)&&previous!==current;
+          });
+          return moved?'Rack Accessory Moved':'Rack Accessory Updated';
+        }
+        function auditEventReason(row){
+          if(row.kind!=='IPAM'||!['Created','Updated'].includes(row.action))return row.reason;
+          return row.reason.replace(/^Created ([1-9]|[1-4][0-9]|50) subnet\(s\)(: [0-9a-f:.]+\/\d{1,3} – [0-9a-f:.]+\/\d{1,3} · .+)$/i,
+            (_,count,context)=>'Created '+count+(count==='1'?' subnet':' subnets')+context);
         }
         function auditSignInTarget(change, event){
           if(change.kind!=='Security'||change.action!=='Failed'||event.reason!=='Sign-in credentials rejected'||
@@ -1040,28 +1100,28 @@ function hierarchyValidateTypes(subnets) {
           }
           const query=auditAssetQuery.trim().toLowerCase();
           const assets=[...assetGroups.entries()].filter(([,history])=>!query||history.some(r=>
-            [r.label,r.originalLabel,r.canonicalId,r.area,r.actor,r.reason].join(' ').toLowerCase().includes(query)))
+            [r.label,r.originalLabel,r.recordedName,r.canonicalId,r.area,r.actor,r.reason,auditEventName(r)].join(' ').toLowerCase().includes(query)))
             .map(([key,history])=>[key,history[0]]);
           if(!assets.some(([key])=>key===selectedAuditAsset))selectedAuditAsset=assets[0]?.[0]||'';
           const list=assets.map(([key,asset])=>{
             const history=assetGroups.get(key);
-            const search=history.map(r=>[r.label,r.originalLabel,r.canonicalId,r.area,r.actor,r.reason].join(' ')).join(' ').toLowerCase();
+            const search=history.map(r=>[r.label,r.originalLabel,r.recordedName,r.canonicalId,r.area,r.actor,r.reason,auditEventName(r)].join(' ')).join(' ').toLowerCase();
             return '<button class="asset-item '+(key===selectedAuditAsset?'selected':'')+'" type="button" data-action="audit-select-asset" data-key="'+escapeHtml(key)+'" data-search="'+escapeHtml(search)+'"><span><b>'+escapeHtml(asset.label)+'</b><small>'+escapeHtml(asset.area)+(asset.verifiedIdentity?' · Saved history':' · Identity not verified')+'</small></span><span class="num">'+history.length+'</span></button>';
           }).join('')||'<p class="audit-empty">No authorised records to display.</p>';
           const chosen=assets.find(([key])=>key===selectedAuditAsset)?.[1];
           const timeline=chosen?assetGroups.get(selectedAuditAsset):[];
           const timelineHtml=timeline.length?'<h3>'+escapeHtml(chosen.label)+'</h3><p class="subtitle">'+timeline.length+(timeline.length===1?' saved change':' saved changes')+(chosen.verifiedIdentity?' · Latest recorded label':' · No verified link to other events')+'</p>' +
-            '<div class="timeline-list">'+timeline.map(r=>'<div class="timeline-entry"><div class="timeline-entry-text"><strong>'+escapeHtml(r.kind+' '+r.action)+'</strong><p>'+escapeHtml(r.actor)+' · '+escapeHtml(auditDate(r.at))+' UTC<br>'+escapeHtml(r.label)+' · '+escapeHtml(r.labelSource)+'</p></div><button type="button" class="audit-row-button" data-action="audit-view-detail" data-index="'+r.index+'">View Event Details</button></div>').join('')+'</div>':
+            '<div class="timeline-list">'+timeline.map(r=>'<div class="timeline-entry"><div class="timeline-entry-text"><strong>'+escapeHtml(auditEventName(r))+'</strong><p>'+escapeHtml(r.actor)+' · '+escapeHtml(auditDate(r.at))+' UTC<br>'+escapeHtml(r.label)+' · '+escapeHtml(r.labelSource)+'</p></div><button type="button" class="audit-row-button" data-action="audit-view-detail" data-index="'+r.index+'">View Event Details</button></div>').join('')+'</div>':
             '<p class="audit-empty">Select a record to view its history.</p>';
           return {list,timelineHtml};
         }
         function renderAuditHTML() {
           const rows=auditVisibleRows();
           const names=[...new Set(rows.filter(row=>row.actorRecorded).map(row=>row.actor))].sort();
-          const tr=rows.map(r=>'<tr data-audit-index="'+r.index+'" data-area="'+escapeHtml(r.area)+'" data-verb="'+escapeHtml(r.action)+'" data-actor="'+escapeHtml(r.actor)+'" data-actor-recorded="'+String(r.actorRecorded)+'" data-search="'+escapeHtml([r.actor,r.area,r.action,r.kind,r.label,r.originalLabel,r.canonicalId,r.labelSource,r.reason].join(' ').toLowerCase())+'">' +
+          const tr=rows.map(r=>'<tr data-audit-index="'+r.index+'" data-area="'+escapeHtml(r.area)+'" data-verb="'+escapeHtml(r.action)+'" data-actor="'+escapeHtml(r.actor)+'" data-actor-recorded="'+String(r.actorRecorded)+'" data-search="'+escapeHtml([r.actor,r.area,r.action,r.kind,r.label,r.originalLabel,r.recordedName,r.canonicalId,r.labelSource,r.reason,auditEventName(r),auditEventReason(r)].join(' ').toLowerCase())+'">' +
             '<td><div class="time">'+escapeHtml(auditDate(r.at))+'</div><div class="secondary">UTC</div></td>' +
             '<td><strong>'+escapeHtml(r.actor)+'</strong></td>' +
-            '<td><div class="event-name">'+escapeHtml(r.kind+' '+r.action)+'</div><div class="event-note">'+escapeHtml(r.reason)+'</div></td>' +
+            '<td><div class="event-name">'+escapeHtml(auditEventName(r))+'</div><div class="event-note">'+escapeHtml(auditEventReason(r))+'</div></td>' +
             '<td><span class="act-badge '+escapeHtml(r.action.toLowerCase())+'">'+escapeHtml(r.action)+'</span></td>' +
             '<td><div class="subject">'+escapeHtml(r.label)+'</div><div class="secondary">'+escapeHtml(r.area)+(r.labelSource==='Historical name not recorded'?' · Historical name not recorded':'')+'</div></td>' +
             '<td><button class="audit-row-button" type="button" data-action="audit-view-detail" data-index="'+r.index+'">View Details</button></td></tr>').join('')||
@@ -1160,7 +1220,8 @@ function hierarchyValidateTypes(subnets) {
           addedDepartments:'Added Departments',removedDepartments:'Removed Departments'
         });
         function auditFieldLabel(key,row){
-          if(key==='Department'&&row.kind==='Staff Member')return 'Department Reference';
+          if(row.kind==='Staff Member'&&key==='Department')return 'Department Reference';
+          if(row.recordKind==='Rack Accessory'&&key==='side')return 'Side Rail';
           if(Object.hasOwn(auditFieldLabels,key))return auditFieldLabels[key];
           const label=key.replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();
           return label?label[0].toUpperCase()+label.slice(1):'Unnamed Field';
@@ -1174,8 +1235,11 @@ function hierarchyValidateTypes(subnets) {
           return keys.length===Object.keys(right).length&&keys.every(key=>Object.hasOwn(right,key)&&auditValuesEqual(left[key],right[key]));
         }
         // Present projected, recorded values as readable rows, not serialised data.
-        function auditReadableValue(value,path){
-          if(path.at(-1)==='gatewayState'&&typeof value==='string')return {configured:'Gateway Configured',none:'No Gateway',unknown:'Not Yet Known'}[value]||'Unsupported Gateway State';
+        function auditReadableValue(value,path,row,technical=false){
+          if(path.at(-1)==='gatewayState'&&typeof value==='string'){
+            const gatewayStates={configured:'Gateway Configured',none:'No Gateway',unknown:'Not Yet Known'};
+            if(Object.hasOwn(gatewayStates,value))return gatewayStates[value];
+          }
           if(value===undefined)return 'Not Recorded';
           const key=path[path.length-1],access=path[0]==='Roles and permissions';
           if(access&&(['override','inherited','effective','level'].includes(key)||path[path.length-2]==='grants')){
@@ -1188,6 +1252,14 @@ function hierarchyValidateTypes(subnets) {
           if(value==='')return 'Empty (recorded)';
           if(Array.isArray(value))return value.length?'Recorded list':'Empty list (recorded)';
           if(auditValueObject(value))return Object.keys(value).length?'Recorded group':'Empty group (recorded)';
+          if(path.length===1&&!technical){
+            if(key==='type'&&row?.recordKind==='Rack Accessory')return auditAccessoryType(value)||String(value);
+            if(key==='face'&&['Rack','Device'].includes(row?.kind)&&['front','rear'].includes(value))return value==='rear'?'Rear':'Front';
+            if(key==='side'&&row?.recordKind==='Rack Accessory'&&['left','right'].includes(value))return value==='left'?'Left':'Right';
+            if(key==='kind'&&['IPAM','Subnet'].includes(row?.kind)&&['container','network'].includes(value))return value==='container'?'IP Address Block':'Network / VLAN';
+            if(typeof value==='boolean'&&row?.kind==='Staff Member'&&['active','Active'].includes(key))return value?'Active':'Left Company';
+            if(typeof value==='boolean'&&row?.kind==='Settings'&&row.reason==='Optional feature setting changed'&&['enabled','Enabled'].includes(key))return value?'Enabled':'Disabled';
+          }
           if(typeof value==='boolean')return access?(value?'Yes':'No'):(value?'True':'False');
           return String(value);
         }
@@ -1211,7 +1283,7 @@ function hierarchyValidateTypes(subnets) {
           if(!matching||kind==='value'||left===undefined||right===undefined||
             (kind!=='value'&&(!Object.keys(left||{}).length||!Object.keys(right||{}).length))){
             const readable=value=>row.kind==='IPAM'&&path.length===1&&path[0]==='status'&&value==='Assigned'
-              ?publicIpStatus(value):auditReadableValue(value,path);
+              ?publicIpStatus(value):auditReadableValue(value,path,row,includeUnchanged);
             rows.push(auditDiffRow(label,readable(left),readable(right)));
           }
           if(matching)return rows.concat(children(left,right,kind));
@@ -1269,6 +1341,17 @@ function hierarchyValidateTypes(subnets) {
               }
             }else add('Role Membership',before.roles,after.roles,v=>v===undefined?missing:invalid);
           }
+          const roleSources=(sources,recorded)=>{
+            if(sources===undefined)return missing;
+            if(!Array.isArray(sources)||!sources.every(source=>auditValueObject(source)&&
+              Number.isSafeInteger(source.roleId)&&['read','edit'].includes(source.level)))return invalid;
+            return sources.map(source=>{
+              const roles=Array.isArray(recorded.roles)?recorded.roles.filter(role=>role?.id===source.roleId):[];
+              const name=roles.length===1?roles[0].name:undefined;
+              const label=typeof name==='string'&&name.trim()&&name.length<=160?name:'Role Reference '+source.roleId;
+              return label+': '+level(source.level,'No Grant');
+            }).join('; ')||'None (recorded)';
+          };
           if(own(before,'sections')||own(after,'sections')){
             const left=before.sections,right=after.sections;
             if(auditValueObject(left)&&auditValueObject(right)){
@@ -1281,9 +1364,10 @@ function hierarchyValidateTypes(subnets) {
                   add(label+' — '+section,old[key],now[key],v=>level(v,empty));
                 }
                 for(const [key,label] of [['featureEnabled','Section Enabled'],['canRead','Can Read'],['canEdit','Can Edit']])add(label+' — '+section,old[key],now[key]);
-                add('Inherited Role Grants — '+section,old.sources,now.sources,v=>v===undefined?missing:
-                  Array.isArray(v)&&v.every(source=>auditValueObject(source)&&Number.isSafeInteger(source.roleId)&&['read','edit'].includes(source.level))?
-                    (v.map(source=>'Role Reference '+source.roleId+': '+level(source.level,'No Grant')).join('; ')||'None (recorded)'):invalid);
+                const previousSources=roleSources(old.sources,before),currentSources=roleSources(now.sources,after);
+                if(!auditValuesEqual(old.sources,now.sources)||previousSources!==currentSources){
+                  rows.push(auditDiffRow('Roles And Permissions — Inherited Role Grants — '+section,previousSources,currentSources));
+                }
               }
             }else add('Section Access',left,right,v=>v===undefined?missing:invalid);
           }
@@ -1314,8 +1398,8 @@ function hierarchyValidateTypes(subnets) {
           const row=auditVisibleRows()[index],layer=document.getElementById('audit-detail-layer');
           if(!row||!layer)return;
           auditLastFocus=document.activeElement;
-          document.getElementById('audit-detail-title').textContent=row.kind+' '+row.action;
-          document.getElementById('audit-detail-lead').textContent=row.label+' · '+row.area;
+          document.getElementById('audit-detail-title').textContent=auditEventName(row);
+          document.getElementById('audit-detail-lead').textContent=row.label+' · '+row.area+(row.labelSource==='Historical name not recorded'?' · Historical name not recorded':'');
           const before=auditValueObject(row.before)?row.before:{},after=auditValueObject(row.after)?row.after:{};
           const keys=[...new Set([...Object.keys(before),...Object.keys(after)])];
           const pair=auditValueObject(row.before)&&auditValueObject(row.after);
@@ -1337,6 +1421,12 @@ function hierarchyValidateTypes(subnets) {
           let fields=differences.length?renderInterfaceTemplate("audit-trail/fields-1",[])+differences.join(''):
             row.fields.length?'<h3 class="detail-section">Recorded Field Names</h3><p class="detail-description">'+escapeHtml(row.fields.map(key=>auditFieldLabel(key,row)).join(', '))+'</p><p class="detail-description">'+(pair?'No differing before-and-after values were captured for this event.':'No paired before-and-after values are available for this event.')+'</p>':
             '<p class="detail-description">No field-level differences were captured for this event.</p>';
+          if(!pair&&auditValueObject(row.after)&&row.outcome==='Succeeded'){
+            const allocation=row.kind==='Device'&&row.action==='Assigned'&&row.reason==='Initial equipment allocation'&&Object.hasOwn(after,'assignedAt');
+            const movement=row.kind==='IT Assets'&&['Issued','Returned','Written Off','Prepared'].includes(row.action)&&
+              row.fields.includes('Stock Movement')&&Number.isSafeInteger(after.movementId)&&after.movementId>0;
+            if(allocation||movement)fields='<p class="detail-description">'+(allocation?'Equipment allocated.':'Stock movement recorded.')+'</p>'+fields;
+          }
           if(supplierAssociation&&row.kind==='IT Assets')fields+='<p class="detail-description">This change concerns the linked Supplier, not the original receipt text.</p>';
           const identity='<h3 class="detail-section">Affected Record</h3><dl class="identity-grid">'+
             '<div><dt>'+(row.signInTarget===undefined?'Displayed Record':'Target Account')+'</dt><dd>'+escapeHtml(row.signInTarget===undefined?row.label:row.signInTarget?.username||'Unknown account')+'</dd></div></dl>';
@@ -1350,8 +1440,10 @@ function hierarchyValidateTypes(subnets) {
             contextRows.unshift(auditDiffRow('Recorded value',auditReadableValue(row.before,[]),auditReadableValue(row.after,[])));
           }
           const recordedValues=contextRows.length?'<h3 class="detail-section">Recorded Values</h3><p class="detail-description">These values include unchanged context.</p><div class="diff-head"><span>Field</span><span>Previous Value</span><span>New Value</span></div>'+contextRows.join(''):'';
-          const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalFields+recordedValues+'</details>';
-          document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed By</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(row.reason)+'</p><p class="detail-description">Only values captured in this event and available to your account are shown.</p>'+identity+fields+technical;
+          const reason=auditEventReason(row);
+          const originalReason=reason!==row.reason?'<p class="detail-description">Original recorded reason: '+escapeHtml(row.reason)+'</p>':'';
+          const technical='<details><summary class="detail-section">Technical Details</summary>'+technicalIdentity+originalReason+originalFields+recordedValues+'</details>';
+          document.getElementById('audit-detail-body').innerHTML='<div class="detail-meta"><div><small>Performed By</small><b>'+escapeHtml(row.actor)+'</b></div><div><small>When (UTC)</small><b>'+escapeHtml(auditDate(row.at))+'</b></div><div><small>Result</small><b>'+escapeHtml(row.outcome)+'</b></div></div><p class="detail-description">'+escapeHtml(reason)+'</p><p class="detail-description">Only values captured in this event and available to your account are shown.</p>'+identity+fields+technical;
           layer.hidden=false;
           layer.querySelector('[data-action="audit-close-detail"]').focus();
         }
