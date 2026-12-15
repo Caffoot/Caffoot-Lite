@@ -269,6 +269,26 @@ async function checkSettings(session) {
   await devices.click();
   assert.ok(await devices.isChecked());
   assert.deepEqual(await state(page), before);
+  // Let the earlier category validation notification expire before testing a separate save.
+  const visibleErrorToast=page.locator('#toast[data-notification-type="error"]:not(.opacity-0)');
+  await visibleErrorToast.waitFor({state:'detached'});
+  await page.locator('#toast').evaluate(toast=>{
+    const errors=[];
+    const collect=()=>{
+      if(toast.dataset.notificationType==='error'&&!toast.classList.contains('opacity-0')){
+        errors.push(toast.querySelector('#toast-message').textContent);
+      }
+    };
+    const observer=new MutationObserver(collect);
+    observer.observe(toast,{attributes:true,attributeFilter:['class','data-notification-type'],
+      childList:true,characterData:true,subtree:true});
+    window.readFeatureSaveErrorNotifications=()=>{
+      if(observer.takeRecords().length)collect();
+      observer.disconnect();
+      delete window.readFeatureSaveErrorNotifications;
+      return errors;
+    };
+  });
   // A rejected feature save restores the saved switch value and explains the failure.
   await page.route('**/api/settings/features', async route => {
     if (route.request().method() === 'POST') await route.fulfill({status: 503, json: {error: 'Fictional storage failure'}});
@@ -281,10 +301,13 @@ async function checkSettings(session) {
   await page.locator('[data-optional-feature="devices"]:checked:enabled').waitFor();
   const featureFeedback=page.locator('#optional-feature-feedback');
   await featureFeedback.filter({hasText:'Fictional storage failure'}).waitFor();
+  assert.equal(await featureFeedback.textContent(),'Fictional storage failure');
   assert.equal(await featureFeedback.evaluate(node=>node===document.activeElement),true);
-  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
+  assert.equal(await visibleErrorToast.count(),0);
   await layout.measure(page,'features-rejected');
   assert.deepEqual(await state(page), before);
+  assert.deepEqual(await page.evaluate(()=>window.readFeatureSaveErrorNotifications()),[],
+    'Rejected feature save must not also show a global error notification');
   await page.unroute('**/api/settings/features');
   await page.locator('[data-action="select-settings-tab"][data-tab="email-templates"]').click();
   await page.locator('#email-subject').waitFor();
