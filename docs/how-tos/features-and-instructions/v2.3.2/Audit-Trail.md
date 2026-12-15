@@ -25,8 +25,7 @@ Some illustrations below show retained evidence captured before the label wordin
 
 Select **View Details** beside an event. The dialogue retains the original actor, UTC time, result, reason and available field changes, and shows:
 
-- **Displayed Record:** the name or original reference used in the list. Sign-in events use **Target Account** when the event records a target lookup.
-Only values captured in this event and available to your account are shown.
+- **Displayed Record:** the recorded name, meaningful reference or record type shown in the list. Sign-in events use **Target Account** when the event records a target lookup. Only values captured in the event and available to your account are shown.
 
 - **Recorded field changes:** understandable field labels and genuinely different recorded values. A missing value is **Not Recorded**; an explicit null or empty value is identified separately, unless the event's known meaning establishes **Not Assigned**. If a before-and-after pair is not available, the saved field names describe the event without claiming an exact difference. **No paired before-and-after values are available for this event** means the values are not available in your view; they may not have been recorded or may be withheld by your permissions.
 - **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original Recorded Label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
@@ -35,6 +34,24 @@ Only values captured in this event and available to your account are shown.
 
 *Recorded field changes lists the saved differences for this event.*
 
+### Rack Accessory Changes
+
+To find an accessory move, choose **Racks** under **Area** and **Updated** under **Action**. The event is headed **Rack Accessory Moved** only when the saved placement shows a move. A rename without a recorded move appears as **Rack Accessory Updated**. Open **View Details** to compare the recorded positions or side rails.
+
+![Rack Accessory Moved details showing a fictional patch panel moving from U13 to U6.](screenshots/audit-rack-accessory-move-desktop-light.png)
+
+*The move keeps the patch panel’s recorded name and shows the change in Start U.*
+
+The record uses its saved name where available, otherwise its recorded type and position. **Historical name not recorded** means there was no usable name. You can still search by the original reference and see it in **Technical Details** where authorised. The Audit Trail does not look up today's accessory or rack name for an older event.
+
+Removing a rack shelf records the shelf and former placement where available. **Remove From Shelf** for a single Device is a separate Device event. An accessory rename, later move or deletion does not change earlier entries.
+
+### Other Recorded Changes
+
+Older Staff, stock and inventory events can show a record type and **Historical name not recorded** rather than an internal identifier. Long Staff names may end in an ellipsis in new events; the directory entry itself is unchanged. Older Department names can appear where the original event recorded them, including after deletion. IP addresses, network ranges, VLAN numbers and receipt numbers remain useful search references.
+
+Equipment allocation and stock movement can have a short summary without a before-and-after comparison. This does not imply that an earlier value was recorded. The saved field values remain in **Technical Details** where your access allows. Known Settings names and IPAM subnet counts are presented in plain English without changing the original export.
+
 ### Supplier Association Changes
 
 For equipment Supplier association events, the **Supplier** row combines the recorded reference and name where supported. A Device with no linked Supplier and an explicitly empty recorded Supplier name is **Not Assigned**. A recorded free-text name is shown as entered. A receipt's Supplier association concerns its linked Supplier, not the original receipt text.
@@ -42,8 +59,6 @@ For equipment Supplier association events, the **Supplier** row combines the rec
 New association events record the linked company's bounded name at the time of that change, if available. The previous company's name describes the company at the time of this change, not necessarily its name when first assigned. Subsequent renaming or disabling does not rewrite an earlier event. Older events with only a numeric reference show **Historical name not recorded (Supplier reference …)**, not today's company name. A name unavailable to your account is shown as **Historical name not available**. Technical Details retains the original references and permitted recorded values. No new Supplier name is disclosed to accounts without Suppliers access; other existing permission and redaction rules remain unchanged.
 
 For example, a Device is linked to fictional supplier Northlight Ltd. The new event records that name. If the company later becomes Northlight Services, the first event still displays Northlight Ltd; a subsequent association change may record Northlight Services as the previous company at that later event. Older ID-only events cannot be reconstructed from the current directory.
-
-Older Staff records may contain only an internal identifier. That is not a fault in the current Staff directory. The Audit Trail cannot reconstruct an unrecorded name using today's record, and does not guess. Older Department names can be shown from trustworthy saved event values, including a deleted Department's recorded name. Use **Close** or Escape to return to the event list without changing history.
 
 ![Activity Details showing the Supplier change from Not Assigned to Northlight Ltd.](screenshots/audit-supplier-change-desktop-light.png)
 
@@ -67,7 +82,7 @@ In **All Activity**, find the account or role and select **View Details**. The e
 
 - **Role Membership** means a role was assigned to or removed from the account. **Role Grant** describes a change to the role's configured Read or Edit permission; it does not mean that every account's effective access necessarily changed.
 - **Individual Override** describes the account's own choice for that section. **Inherit From Roles** removes the individual choice; **Denied** explicitly blocks access. **Effective Access** is the resulting recorded access. An Edit override can change effective Read access to Edit; an override can also change while effective access stays the same. Only differing recorded values are shown.
-- **Inherited Access**, **Inherited Role Grants**, section availability and effective read/edit flags appear when those recorded values differ. Unchanged role or account context is retained in **Technical Details**, rather than presented as a change.
+- **Inherited Access**, **Inherited Role Grants**, section availability and effective read/edit flags appear when those recorded values differ. The recorded role name is used only if that side of the saved event identifies exactly one matching role. Otherwise the role reference is shown. Unchanged role or account context and original role references remain in **Technical Details**.
 
 For example, fictional technician Morgan inherits Read access to Devices. An administrator confirms an individual Edit override. The event shows the override changing from **Inherit From Roles** to **Edit**, and effective access changing from **Read** to **Edit**. It does not list the unchanged role as newly assigned. The event describes the saved decision at that time, not a live permission check.
 
