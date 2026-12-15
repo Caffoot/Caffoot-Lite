@@ -59,6 +59,15 @@ Use these shared desktop editor widths. They are **maximums in CSS pixels**, not
 
 Brief confirmations may be narrower. In-page forms and cards keep widths appropriate to their workspace, rather than inheriting modal caps. Preserve existing approved widths, responsive gutters, control sizing and narrower/mobile behaviour until any change is agreed. Keep a tabbed editor's shell stable where approved. Group related fields in reading and keyboard order; use space horizontally only when labels and controls fit, then reduce columns as needed. Do not squeeze long content, hide actions behind horizontal scrolling or disturb surrounding cards.
 
+**Simplicity In Everything — Form Design.** Apply the following principles to all forms, including Add/Edit pairs and repeated entries:
+
+- Size fields for their contents, rather than automatically giving each field the entire form width. Group related fields in compact desktop rows where their labels, values and controls remain legible. Reduce columns and stack fields as space becomes constrained.
+- Put essential controls first; group optional or specialist controls in useful disclosures where appropriate. Keep concise guidance next to the relevant fields, and hide empty sections only when they contain no applicable information or action.
+- Arrange repeated entries in compact, consistently aligned rows with their applicable actions. Use consistent button sizes, spacing and alignment, and the same layout for equivalent Add and Edit tasks.
+- Reduce unnecessary scrolling, clicks and wasted space without sacrificing readability, access to applicable controls, functionality, validation, permissions, data protection or keyboard and responsive behaviour. Use existing shared styles and approved widths rather than inventing a new visual system.
+
+Review existing forms against these principles using current evidence and the existing form coverage register. Record specific departures and proposed layouts for the product owner's approval before implementation. This standard governs new and changed forms; it is not blanket approval to redesign existing forms or to change their behaviour. Verify approved corrections using the existing affected layout and functional checks, including relevant conditional and repeated states, without weakening assertions or repeating unrelated valid checks.
+
 Use consistent headings, label alignment, control heights and spacing, required/optional wording and Save/Cancel placement. Keep conditional fields near the choice that controls them. Use accurate labels for what an action actually saves or closes; avoid redundant headings and messages. Preserve readable contrast and visible focus in Light and Dark Mode, keyboard operation, logical tab order and sensible focus return. Check representative desktop and smaller viewports, the relevant roles and complete journeys, including empty, populated and error states. Reuse the [existing verification guidance](Testing-and-Maintenance.md#rendered-accessibility-checks).
 
 ### Validation And Feedback
