@@ -135,6 +135,15 @@ async function checkSettings(session) {
     }
   }
   await page.evaluate(()=>caffootSetTheme('light'));
+  await page.getByRole('tab',{name:'Data & Backups',exact:true}).click();
+  assert.ok(await page.getByText('Archive The Verified Data',{exact:true}).isVisible());
+  for (const id of ['cmd-list','cmd-backup']) {
+    const command=await page.locator('#'+id).textContent();
+    await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async value=>{window.copiedBackupCommand=value;}}));
+    await page.locator('[data-copy-id="'+id+'"]').click();
+    assert.equal(await page.evaluate(()=>window.copiedBackupCommand),command);
+  }
+  await page.evaluate(()=>delete navigator.clipboard.writeText);
   await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
   const maintenance=page.locator('.card').filter({has:page.getByRole('heading',{name:'Maintenance Safeguards',exact:true})});
   assert.equal((await maintenance.innerText()).replace(/\s+/g,' ').trim(),'Maintenance Safeguards Administrator permissions, confirmation steps and safety checks protect your saved data.');
@@ -389,6 +398,8 @@ async function checkSettings(session) {
   await topics.nth(2).press('Enter');
   assert.equal(await topics.nth(2).getAttribute('aria-expanded'),'false');
   await topics.nth(2).press('Enter');
+  await topics.nth(7).click();
+  assert.ok(await help.getByText(/Only the requester and authorised IT staff can see it/).isVisible());
   const links=await help.locator('a[href*="/blob/"]').evaluateAll(items=>items.map(link=>({href:link.href,target:link.target,rel:link.rel})));
   assert.ok(links.length>11);
   assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.2\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));

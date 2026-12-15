@@ -471,6 +471,24 @@ if (require.main===module) run(async session => {
   assert.equal(workstation.primaryIp,'10.0.20.201');
   assert.equal(recorded.batch1.devices[workstation.id].networkInterfaces[0].name,null);
   assert.equal(recorded.ipAllocations['10.0.20.202'].deviceId,workstation.id);
+  for(const ip of ['10.0.20.201','10.0.20.202']){
+    const before=await state(page);
+    await page.evaluate(ip=>{switchTab('ipam');openIpModal(ip);},ip);
+    assert.equal(await page.locator('#modal-content .ipam-modal-explain.warn').innerText(),
+      ip+' is assigned to Direct address workstation. Only IPAM notes may be edited here; change the address assignment on the Device form.');
+    assert.ok(await page.locator('#ip-status').isDisabled());
+    assert.ok(await page.locator('#ip-hostname').isDisabled());
+    assert.ok(await page.locator('#ip-notes').isEditable());
+    const notes='Fictional IPAM notes for '+ip;
+    await page.locator('#ip-notes').fill(notes);
+    await page.locator('form[data-form-action="ip"]').evaluate(form=>form.requestSubmit());
+    const after=await persisted(page,value=>value.ipAllocations[ip]?.notes===notes,'Protected address notes');
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    assert.deepEqual(after.devices,before.devices);
+    assert.deepEqual(after.batch1.devices[workstation.id],before.batch1.devices[workstation.id]);
+    assert.deepEqual(after.ipAllocations,{...before.ipAllocations,[ip]:{...before.ipAllocations[ip],notes}});
+  }
+  await page.evaluate(()=>switchTab('devices'));
   await page.evaluate(id => openDeviceModal(id),workstation.id);
   await page.locator('#device-form-tab-networking').click();
   assert.deepEqual(await direct.locator('[data-field="address"]').evaluateAll(fields => fields.map(field => field.value)),['10.0.20.201','10.0.20.202']);

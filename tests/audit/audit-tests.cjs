@@ -85,7 +85,7 @@ async function checkAudit({page, context, address}) {
   await page.locator('[data-action="audit-reset-filters"]').click();
   await page.getByLabel('Action',{exact:true}).selectOption('Failed');
   await rows.filter({visible:true}).getByRole('button',{name:'View Details'}).click();
-  assert.ok(!await page.getByRole('dialog').getByText('Target account',{exact:true}).count());
+  assert.ok(!await page.getByRole('dialog').getByText('Target Account',{exact:true}).count());
   assert.ok(!await page.getByRole('dialog').getByText('Unknown account',{exact:true}).count());
   await page.keyboard.press('Escape');
   await page.locator('[data-action="audit-reset-filters"]').click();
@@ -108,10 +108,14 @@ async function checkAudit({page, context, address}) {
   await details.click();
   const dialog = page.getByRole('dialog', {name: 'Device Updated'});
   assert.ok(await dialog.isVisible());
+  assert.ok(await dialog.getByText('Displayed Record',{exact:true}).isVisible());
   assert.match(await dialog.innerText(), /Old name[\s\S]*New name/);
   assert.equal(await dialog.getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
   assert.equal(await dialog.locator('details[open]').count(),0);
   assert.ok(await page.getByRole('button', {name: 'Close event details'}).evaluate(button => button === document.activeElement));
+  await dialog.getByText('Technical Details',{exact:true}).click();
+  assert.ok(await dialog.getByText('Original Recorded Label',{exact:true}).isVisible());
+  await dialog.getByText('Technical Details',{exact:true}).click();
   await page.keyboard.press('Escape');
   assert.ok(await details.evaluate(button => button === document.activeElement));
   await page.locator('[data-action="audit-reset-filters"]').click();
@@ -193,7 +197,7 @@ async function checkAudit({page, context, address}) {
     assert.match(await dialog.innerText(),/Sign-in credentials rejected/);
     assert.match(await dialog.innerText(),/Result[\s\S]*Failed/);
     assert.match(await dialog.innerText(),/Performed By[\s\S]*Unauthenticated/);
-    assert.ok(await dialog.getByText('Target account',{exact:true}).isVisible());
+    assert.ok(await dialog.getByText('Target Account',{exact:true}).isVisible());
     assert.ok(await dialog.getByText(target,{exact:true}).isVisible());
     await page.keyboard.press('Escape');
   }

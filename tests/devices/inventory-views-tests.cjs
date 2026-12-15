@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {run,state}=require('../fixtures/browser-session.cjs');
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
-async function checkInventoryViews({page,context,address,browser,credentials,mfaCode}){
+async function checkInventoryViews({page,context,address,browser,credentials,mfaCode,python,tmp}){
   const enter=async()=>{await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();};
   await enter();
   const before=(await state(page)).devices;
@@ -54,6 +54,34 @@ async function checkInventoryViews({page,context,address,browser,credentials,mfa
     assert.equal(await p.locator('#device-type-filter').inputValue(),'Switch');assert.match(await p.locator('.inventory-view-readout').innerText(),/Across Contexts/);
   }finally{await other.close();}
   assert.deepEqual((await state(page)).devices,before);layout.finish();
+
+  // An existing saved filter still uses its original key for a blank historical VM status.
+  const key='Not recorded (historical VM status)';
+  python(`import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute("UPDATE inventory_devices SET record_json=json_remove(record_json,'$.status') WHERE id='visual-device-1'")
+db.commit()
+`,[tmp+'/inventory.sqlite3']);
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const viewDocument=await(await context.request.get(address+'/api/devices/views')).json();
+  const filters={version:1,search:'',type:'',status:key,location:'',assignment:'',mounting:'',os:'',service:'',missing:'',hardware:null,sort:'name-asc'};
+  const saved=await context.request.post(address+'/api/devices/views',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},
+    data:{operation:'create',expectedRevision:viewDocument.revision,name:'Historical VM Status',filters}
+  });
+  assert.equal(saved.status(),200,await saved.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await enter();
+  const selected=page.locator('#device-status-filter option:checked');
+  assert.equal(await selected.getAttribute('value'),key);
+  assert.equal(await selected.textContent(),'Not Recorded');
+  assert.deepEqual(await page.evaluate(()=>getVisibleDevices().map(row=>row.id)),['visual-device-1']);
+  assert.equal(await page.getByText('Not Recorded',{exact:true}).filter({visible:true}).count(),1);
+  const savedAgain=await(await context.request.get(address+'/api/devices/views')).json();
+  assert.equal(savedAgain.views.find(view=>view.name==='Historical VM Status').filters.status,key);
+  assert.equal((await state(page)).devices.find(device=>device.id==='visual-device-1').status||'','');
+  await page.evaluate(()=>openDeviceModal('visual-device-1'));
+  assert.equal(await page.locator('#dev-status').inputValue(),'__keep_legacy_status__');
+  assert.equal(await page.locator('#dev-status option:checked').textContent(),'Not Recorded');
   console.log('Personal save/update/save-as-new/rename/delete, temporary/restored/context/Clear All semantics, independent-context restoration and Compact Light/Dark 1440/390/320 checks passed.');
 }
 if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkSelectedDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});

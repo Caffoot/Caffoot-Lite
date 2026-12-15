@@ -35,17 +35,29 @@
 <div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Back Up Your Docker Data</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
 <ol class="steps">
-<li><span class="step-index">01</span><div><strong>Locate Your Data Volume</strong><p>In Portainer, open the Caffoot Lite stack and check what is mounted at <code>/data</code>. A Compose volume may have a stack-name prefix. Do not assume the volume's name.</p></div></li>
-<li><span class="step-index">02</span><div><strong>Stop Caffoot Lite Safely</strong><p>Stop the application before copying SQLite database files so your backup is consistent.</p></div></li>
-<li><span class="step-index">03</span><div><strong>Archive the Verified Volume</strong><p>On your Docker host, find the volume name, then replace the example placeholder below with the name you actually found.</p>
-<div class="command"><code id="cmd-list">docker volume ls --format '{{.Name}}' | grep caffoot</code><button aria-label="Copy volume discovery command" data-action="settings-screen-copy" data-copy-id="cmd-list" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-copy"></use></svg> Copy</button></div>
-<div class="command"><code id="cmd-backup">docker run --rm \
-  -v ACTUAL_VOLUME_NAME:/source:ro \
-  -v "$PWD":/backup \
-  alpine sh -c 'cd /source &amp;&amp; tar -czf /backup/caffoot-data-backup.tar.gz .'</code><button aria-label="Copy example backup command" data-action="settings-screen-copy" data-copy-id="cmd-backup" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-copy"></use></svg> Copy</button></div></div></li>
-<li><span class="step-index">04</span><div><strong>Secure, Verify &amp; Restart</strong><p>Keep the archive somewhere safe, verify it exists, restart your stack and practise restoring to a separate test installation.</p></div></li>
+<li><span class="step-index">01</span><div><strong>Locate Your Data Mount</strong><p>On a rootful Linux Docker host, check the actual host path mounted at <code>/data</code> and the exact image. If your container has a different name, replace <code>caffoot-lite</code> in both examples. Confirm the mount is your intended installation. Save the image digest and architecture, stack and settings privately.</p>
+<div class="command"><code id="cmd-list">sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Source}}{{end}}{{end}}' caffoot-lite
+sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><button aria-label="Copy data mount and image inspection commands" data-action="settings-screen-copy" data-copy-id="cmd-list" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-copy"></use></svg> Copy</button></div></div></li>
+<li><span class="step-index">02</span><div><strong>Stop Caffoot Lite Safely</strong><p>Stop the application in Portainer or run <code>sudo docker stop caffoot-lite</code>. Check that no other process is writing to the data. Keep it stopped until the backup is checked.</p></div></li>
+<li><span class="step-index">03</span><div><strong>Archive The Verified Data</strong><p>Run on the Docker host with GNU tar. The example checks the stopped container and actual mount, creates a fresh protected archive, then compares it with the complete stopped source.</p>
+<div class="command"><code id="cmd-backup">(
+  set -eu
+  [ "$(sudo docker inspect --format '{{.State.Running}}' caffoot-lite)" = false ] ||
+    { echo 'Stop Caffoot Lite before backing up.' &gt;&amp;2; exit 1; }
+  DATA=$(sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' caffoot-lite)
+  [ -n "$DATA" ] &amp;&amp; sudo test -f "$DATA/caffoot.sqlite3" ||
+    { echo 'The verified /data mount must contain caffoot.sqlite3.' &gt;&amp;2; exit 1; }
+  sudo install -d -m 0700 -o root -g root /var/backups/caffoot
+  BACKUP=$(sudo mktemp "/var/backups/caffoot/caffoot-$(date +%Y%m%d-%H%M%S)-XXXXXX.tar")
+  sudo tar --numeric-owner -cpf "$BACKUP" -C "$DATA" .
+  sudo chmod 600 "$BACKUP"
+  sudo tar -tf "$BACKUP"
+  sudo tar --numeric-owner -df "$BACKUP" -C "$DATA"
+  printf 'Verified backup: %s\n' "$BACKUP"
+)</code><button aria-label="Copy offline backup and verification commands" data-action="settings-screen-copy" data-copy-id="cmd-backup" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-copy"></use></svg> Copy</button></div></div></li>
+<li><span class="step-index">04</span><div><strong>Secure, Verify &amp; Restart</strong><p>Stop if a command failed, tar reported differences or the archive does not contain <code>./caffoot.sqlite3</code> and the full data directory, including private files. After verification, start the same installation and check it is healthy. Keep the archive, matching image and settings in protected storage off this host. Verify isolated recovery before relying on the backup.</p></div></li>
 </ol>
-<div class="help-strip"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg><span><strong>Important:</strong> Use your verified volume name. If you use a bind mount, back up that directory instead. Never treat the example as a live database backup command.</span></div>
+<div class="help-strip"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg><span><strong>Important:</strong> Use the verified mount for either a named volume or a bind mount. For other Docker configurations, use tooling that preserves your ownership mapping. Never back up live SQLite files using this example or share the archive publicly.</span></div>
 </div>
 </div>
 <div class="settings-stack">

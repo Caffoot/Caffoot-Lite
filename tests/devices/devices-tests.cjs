@@ -481,16 +481,18 @@ async function checkStorageActionGaps(page, storage) {
   await page.evaluate(()=>caffootSetTheme('light'));
 }
 
-async function checkServerSoftwareLayout(page, hosting=false) {
+async function checkServerSoftwareLayout(page, {hosting = false, virtual = false} = {}) {
+  const expectedTabs = virtual ? ['General', 'Software & Firmware'] : ['General', 'Hardware', 'Software & Firmware'];
   for(const theme of ['light','dark']){
     await page.evaluate(value=>caffootSetTheme(value),theme);
     for(const width of [1440,1200,1199,1024,701,700,390]){
       await page.setViewportSize({width,height:950});
       const dialog = page.locator('.device-editor-dialog');
       const expectedWidth = width<=700?width:Math.min(width-40,width>=1200?1320:1030);
-      for(const name of ['General','Hardware','Software & Firmware']){
+      if (virtual) assert.ok(await dialog.locator('#device-form-tab-hardware').isHidden(), 'VM Hardware tab must be hidden');
+      for(const name of expectedTabs){
         const tab=dialog.getByRole('tab',{name,exact:true});
-        if(!await tab.isVisible())continue;
+        assert.ok(await tab.isVisible(), name+' must be visible in '+theme+' at '+width+' px');
         await tab.click();
         const dimensions=await dialog.evaluate(element=>{
           const body=element.querySelector('.device-review-body');
@@ -631,7 +633,7 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.locator('#device-form-tab-software').click();
   assert.ok(await page.locator('#software-platform').isHidden());
   await layout.measure(page,'device-host-software');
-  await checkServerSoftwareLayout(page,true);
+  await checkServerSoftwareLayout(page,{hosting:true});
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-deployment').selectOption('virtual');
   await page.locator('#dev-vm-purpose').selectOption('Server - Virtual');
@@ -639,7 +641,7 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.locator('#device-form-tab-networking').click();
   await layout.measure(page,'device-vm-networking');
   await page.locator('#device-form-tab-software').click();
-  await checkServerSoftwareLayout(page);
+  await checkServerSoftwareLayout(page,{virtual:true});
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-vm-purpose').selectOption('Desktop');
   await page.locator('#device-form-tab-software').click();
@@ -649,7 +651,7 @@ async function checkServerSoftwareQuickAdd(session) {
     await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
     await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
     await page.locator('#device-form-tab-software').click();
-    await checkServerSoftwareLayout(page,id==='visual-device-0');
+    await checkServerSoftwareLayout(page,{hosting:id==='visual-device-0',virtual:id==='visual-device-1'});
   }
   // Keep catalogue commits separate from Device saves, including retries and manager returns.
   await page.locator('#device-form-tab-general').click();
