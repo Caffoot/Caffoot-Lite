@@ -226,6 +226,34 @@ async function checkDashboard(session) {
     assert.equal(await page.locator('.dashboard-tabs [aria-selected="true"]').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
+  await page.getByRole('tab', {name: 'Activity & Alerts'}).click();
+  await waitForDashboardTab(page, 'activity');
+  const beforeWarning = await state(page);
+  // A missing Device allocation produces the ordinary linked-inventory warning.
+  await page.evaluate(() => { delete appState.ipAllocations['10.0.10.20']; renderContent(); });
+  const warning = page.locator('.db-alert-action[data-device-id="visual-device-0"]');
+  const priorWarningViewport=page.viewportSize();
+  for (const width of [1440,390,320]) for (const theme of ['light','dark']) {
+    await page.setViewportSize({width,height:width===1440?950:844});
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    await page.locator('#alert-filter').selectOption('warning');
+    assert.match(await warning.innerText(),/not linked correctly in IPAM\s+Open Related Inventory Section\s+Warning/);
+    assert.equal(await warning.getAttribute('data-destination'),'devices');
+    assert.match(await warning.getAttribute('aria-label'),/Warning: Hypervisor-01 is not linked correctly in IPAM/);
+    const row=await warning.evaluate(button=>{
+      const [title,hint,badge]=['strong','.db-muted','.db-badge'].map(selector=>button.querySelector(selector).getBoundingClientRect());
+      const bounds=button.getBoundingClientRect();
+      return {copyGap:hint.top-title.bottom,badgeGap:badge.left-Math.max(title.right,hint.right),
+        contained:badge.right<bounds.right&&hint.bottom<bounds.bottom,overflow:button.scrollWidth>button.clientWidth};
+    });
+    assert.ok(row.copyGap>=3 && row.badgeGap>=10 && row.contained && !row.overflow,JSON.stringify({width,theme,row}));
+  }
+  await page.setViewportSize(priorWarningViewport);
+  await page.evaluate(()=>caffootSetTheme('light'));
+  await warning.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('heading',{name:'Hypervisor-01',exact:true}).waitFor();
+  assert.deepEqual(await state(page),beforeWarning);
   layout.finish();
 }
 

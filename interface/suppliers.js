@@ -667,9 +667,10 @@
   const selectedIds = (data, key) => data.getAll(key).map(Number);
   function addressFields(location = {}, adding = false) {
     return field('Address', 'address', location.address, {attrs: 'maxlength="400" placeholder="Street And Building"', wide: true}) +
+      '<div class="staff-span-two aligned-field-row supplier-address-locality">' +
       field('Town / City', 'city', location.city, {attrs: 'maxlength="160"'}) +
       field('Postcode', 'postcode', location.postcode, {attrs: 'maxlength="40"'}) +
-      field('Country', 'country', location.country ?? (adding ? 'United Kingdom' : ''), {attrs: 'maxlength="160"', wide: true});
+      field('Country', 'country', location.country ?? (adding ? 'United Kingdom' : ''), {attrs: 'maxlength="160"'}) + '</div>';
   }
   function readAddress(data) {
     return Object.fromEntries(['address', 'city', 'postcode', 'country'].map(key => [key, valueOf(data, key)]));

@@ -35,6 +35,7 @@ async function checkDuplication({page,context,address}){
   assert.equal(await page.locator('#duplicate-count-count').getAttribute('aria-invalid'),'true');
   await page.locator('#duplicate-count-count').fill('2');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   await layout.measure(page,'rows');
+  assert.equal(await page.locator('#modal-content [data-action="create-subnet-from-device"]').count(),0);
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),'true');await layout.measure(page,'error');
   await page.locator('#duplicate-0-name').fill('Fictional Batch Copy A');await page.locator('#duplicate-1-name').fill('Fictional Batch Copy B');

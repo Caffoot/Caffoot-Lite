@@ -1,7 +1,7 @@
 // Check Supplier form cancellation, safe labels and saved directory navigation.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
-const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite,checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 
 async function checkSuppliers({page, context, address}) {
   const supplierFixture = (title, action, extra, measured = false) => ({
@@ -68,6 +68,12 @@ async function checkSuppliers({page, context, address}) {
   const initialForm=page.locator('[data-supplier-form]');
   await initialForm.waitFor();
   await layout.measure(page,'supplier-add');
+  const locality=[['#supplier-city','#supplier-postcode','#supplier-country']];
+  await checkAlignedFields(page,locality);
+  assert.ok(await page.locator('.supplier-address-locality').evaluate(row=>{
+    const [city,postcode,country]=[...row.querySelectorAll('input')].map(input=>input.getBoundingClientRect().width);
+    return city>country && country>postcode;
+  }));
   await initialForm.locator('button[type="submit"]').click();
   assert.match(await initialForm.locator('#supplier-field-error').innerText(),/Supplier Name/);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-name');
@@ -111,6 +117,7 @@ async function checkSuppliers({page, context, address}) {
     await page.getByRole('button',{name,exact:true}).click();
     await dialog.locator('form').waitFor();
     await layout.measure(page,id);
+    if(['edit','location'].includes(id)) await checkAlignedFields(page,locality);
     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
     await dialog.locator('form').waitFor({state:'detached'});
   }

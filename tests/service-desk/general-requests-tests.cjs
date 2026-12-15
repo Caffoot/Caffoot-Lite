@@ -1,4 +1,5 @@
 // General requests work with every optional feature off and keep their personal audience.
+const {checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 const {layoutSuite,ticketState,createState} = require('../fixtures/ticket-layout.cjs');
@@ -88,6 +89,7 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     await behalf.locator('[name="subject"]').fill('Fictional request on behalf');
     await behalf.locator('[name="description"]').fill('Raised by IT for the requester');
     await layout.measure(page,'on-behalf');
+    await checkAlignedFields(page,[['[name="ticketKind"]','[name="categoryId"]']]);
     const onBehalf = page.waitForResponse(response=>response.url().endsWith('/it/tickets')&&response.request().method()==='POST');
     await page.locator('button[form="service-desk-create-form"]').click();
     const behalfResponse = await onBehalf;

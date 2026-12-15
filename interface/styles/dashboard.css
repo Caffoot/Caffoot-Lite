@@ -207,6 +207,20 @@
 #onboarding-form .db-slimrow>.switch{flex:none}
 .db-badge{border-radius:999px;background:#f0f5f9;color:#7790a5;font-size:10px;font-weight:750;padding:5px 9px;white-space:nowrap}
 .db-good{background:#e8f5f0;color:#398569}.db-warning{background:#fff2df;color:#a76528}
+.db-alert-action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: start;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    text-align: start;
+}
+.db-alert-action > span:first-child { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.db-alert-action:focus-visible { outline: 3px solid var(--theme-focus); outline-offset: 2px; }
+
 .db-bar{width:100%;height:9px;border-radius:99px;overflow:hidden;background:#eaf0f4;margin:9px 0 5px}
 .db-bar>span{display:block;height:100%;border-radius:99px;background:#ed8532;max-width:100%}
 .db-progress-title{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;font-weight:700;color:#455e76}

@@ -301,3 +301,11 @@ html.dark .service-desk-unread, #sidebar .service-desk-unread { background: #ed8
 
 .service-desk-settings .account-form-feedback{color:#a23837;font-size:.78rem;line-height:1.5;margin:4px 0}
 html.dark .service-desk-settings .account-form-feedback{color:#ffb7b3}
+
+.ticket-create-classification {
+    --field-column-gap: .85rem;
+    --field-row-gap: 0px;
+}
+.ticket-create-classification label > .ticket-field-caption { color: inherit; }
+.ticket-create-classification .ticket-required { color: var(--theme-link, #ac4b1a); }
+.ticket-create-classification .service-desk-field-error { grid-column: 1 / -1; }

@@ -1,4 +1,5 @@
 // Check ticket form rendering, safe text and keyboard navigation in the real workspace.
+const {checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 const assert = require('node:assert/strict');
 const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
 
@@ -42,6 +43,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   assert.equal(await form.locator('.service-desk-field-error').count(), 1);
   assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
   await layout.measure(page,'missing-equipment');
+  await checkAlignedFields(page,[['[name="ticketKind"]','[name="categoryId"]']]);
   await page.getByRole('button', {name: 'Cancel', exact: true}).click();
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await form.locator('[name="subject"]').inputValue(), 'Unsaved ticket');

@@ -203,3 +203,44 @@ html.dark #staff-create-login:focus-visible+.switch-slider{outline-color:var(--t
 .staff-field-error{display:block;color:var(--theme-danger-text,#a52626);font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
 :is(#staff-department-form,#staff-record-form) .staff-field-error{color:var(--theme-danger-text,#a52626)}
 html.dark .staff-field-error{color:var(--theme-danger-text,#ffb4b4)}
+
+#staff-record-form .staff-aligned-fields {
+    --field-row-gap: 17px;
+}
+#staff-record-form .staff-aligned-fields > .record-form-field > .input {
+    height: 42px;
+    min-height: 42px;
+    width: 100%;
+}
+#staff-record-form .staff-status-guidance { margin-block-start: -10px; }
+#staff-record-form .staff-login-card { container-type: inline-size; }
+@supports (grid-template-rows: subgrid) {
+    @media (min-width: 721px) {
+        #staff-record-form .staff-aligned-fields { row-gap: 0; }
+        #staff-record-form .staff-aligned-fields > .record-form-field {
+            display: grid;
+            grid-template-rows: subgrid;
+            grid-row: span 4;
+            align-items: start;
+        }
+        /* A conflict includes both saved values before its decision control. */
+        #staff-record-form .staff-aligned-fields:has([id^="staff-saved-"]) {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 17px;
+        }
+        #staff-record-form .staff-aligned-fields:has([id^="staff-saved-"]) > .record-form-field {
+            display: flex;
+            grid-row: auto;
+        }
+        @container (max-width: 315px) {
+            #staff-record-form .staff-password-row {
+                grid-template-columns: minmax(0, 1fr);
+                row-gap: 17px;
+            }
+            #staff-record-form .staff-password-row > .record-form-field {
+                display: flex;
+                grid-row: auto;
+            }
+        }
+    }
+}

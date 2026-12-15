@@ -1,7 +1,7 @@
 // Check optional login fields, combined-save feedback and preserved Staff drafts.
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
-const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite,checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 
 async function checkStaff({page, context, address, python, tmp}) {
   const staffFixture = (required, rules) => ({
@@ -60,6 +60,13 @@ async function checkStaff({page, context, address, python, tmp}) {
   const form = page.locator('#staff-record-form');
   await form.waitFor();
   await layout.measure(page,'staff-add');
+  assert.equal(await page.locator('#staff-form-telephone').inputValue(),'');
+  await checkAlignedFields(page,[
+    ['#staff-form-first-name','#staff-form-surname'],
+    ['#staff-form-department','#staff-form-employment-status'],
+    ['#staff-form-job-title','#staff-form-location'],
+    ['#staff-form-email','#staff-form-telephone']
+  ]);
   // Inspect the visible slider, not the transparent focused checkbox.
   async function checkLoginFocus(checked) {
     const viewport = page.viewportSize();
@@ -104,6 +111,9 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.equal(await page.locator('#staff-form-feedback').innerText(),'');
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
   await layout.measure(page,'staff-add-password-error');
+  await checkAlignedFields(page,[['#staff-form-initial-password','#staff-form-confirm-initial-password']],{
+    wrapLabel:'label[for="staff-form-confirm-initial-password"]'
+  });
   await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
   await page.locator('#staff-form-username').fill('  AdMiN  ');
   await form.locator('button[type="submit"]').click();

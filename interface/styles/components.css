@@ -885,3 +885,25 @@ form.aligned-record-form .record-form-field > label {
 @media(max-width:700px){
  .device-duplication-dialog [data-duplicate-network-row]{margin-top:12px}
 }
+
+/* Share label tracks within a row so wrapped labels do not move one control. */
+.aligned-field-row {
+    display: grid;
+    gap: var(--field-row-gap, 13px) var(--field-column-gap, 16px);
+    grid-template-columns: minmax(0, 1fr);
+}
+.aligned-field-row > * { min-width: 0; }
+@supports (grid-template-rows: subgrid) {
+    @media (min-width: 721px) {
+        .aligned-field-row {
+            grid-template-columns: var(--field-columns, repeat(2, minmax(0, 1fr)));
+            row-gap: 0;
+        }
+        .aligned-field-row > :is(label, .record-form-field):not([hidden]) {
+            display: grid;
+            grid-template-rows: subgrid;
+            grid-row: span 4;
+            align-items: start;
+        }
+    }
+}

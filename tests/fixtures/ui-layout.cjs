@@ -1,5 +1,6 @@
 // Measure existing journeys in CSS pixels. Each fixture names the visible state
 // and the controls that must be exercised, including conditional controls.
+const assert = require('node:assert/strict');
 const {spawnSync} = require('node:child_process');
 const path = require('node:path');
 const widths = [1440, 390, 320];
@@ -519,4 +520,68 @@ function layoutSuite(fixtures) {
   }
   return {measure,finish};
 }
-module.exports = {layoutSuite,inspect,coverage};
+// Check the rendered controls, including the visible trigger of an enhanced select.
+async function checkAlignedFields(page, rows, {wrapLabel, boundary}={}) {
+  const oldViewport=page.viewportSize();
+  const dark=await page.evaluate(()=>document.documentElement.classList.contains('dark'));
+  try {
+    for(const width of [1440,390,320,...(boundary||[])]) {
+      await page.setViewportSize({width,height:width===1440?950:844});
+      for(const theme of ['light','dark']) {
+        const results=await page.evaluate(({rows,theme,wrapLabel,width})=>{
+          const previous=localStorage.getItem('caffoot_theme_preference');
+          localStorage.setItem('caffoot_theme_preference',theme);
+          caffootApplyTheme();
+          if (previous===null) localStorage.removeItem('caffoot_theme_preference');
+          else localStorage.setItem('caffoot_theme_preference',previous);
+          const box=element=>{
+            const native=element?.matches('.caffoot-search-native');
+            const visible=native?element.nextElementSibling?.querySelector('button.caffoot-search-trigger'):element;
+            const {left,right,top,bottom,height,width}=visible.getBoundingClientRect();
+            return {left,right,top,bottom,height,width};
+          };
+          const label=width===1440&&wrapLabel?document.querySelector(wrapLabel):null;
+          const original=label?.style.maxInlineSize;
+          const normalHeight=label?.getBoundingClientRect().height;
+          if(label) label.style.maxInlineSize='6em';
+          try {
+            return {
+              wrap:label?label.getBoundingClientRect().height>normalHeight:null,
+              overflow:document.documentElement.scrollWidth>innerWidth,
+              rows:rows.map(row=>row.map(selector=>box(document.querySelector(selector))))
+            };
+          } finally {
+            if(label) label.style.maxInlineSize=original;
+          }
+        },{rows,theme,wrapLabel,width});
+        if(wrapLabel&&width===1440) assert.equal(results.wrap,true,wrapLabel+' wraps in the alignment stress check');
+        assert.equal(results.overflow,false,theme+' '+width+' page overflow');
+        for(const [index,boxes] of results.rows.entries()) {
+          const [first,...rest]=boxes;
+          for(const [offset,field] of rest.entries()) {
+            const earlier=boxes[offset];
+            const name=[theme,width,rows[index][offset+1]].join(' ');
+            assert.ok(field.width>0 && field.height>0,name+' is visible');
+            assert.ok(Math.abs(field.height-first.height)<.75,name+' control height: '+field.height+' vs '+first.height);
+            if(width>720) {
+              assert.ok(Math.abs(field.top-first.top)<.75 && field.left>=earlier.right,name+' aligned control row: '+JSON.stringify(boxes));
+            } else {
+              assert.ok(field.top>=earlier.bottom && Math.abs(field.left-first.left)<.75,name+' controls stack: '+JSON.stringify(boxes));
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    await page.setViewportSize(oldViewport);
+    await page.evaluate(dark=>{
+      const previous=localStorage.getItem('caffoot_theme_preference');
+      localStorage.setItem('caffoot_theme_preference',dark?'dark':'light');
+      caffootApplyTheme();
+      if(previous===null) localStorage.removeItem('caffoot_theme_preference');
+      else localStorage.setItem('caffoot_theme_preference',previous);
+    },dark);
+  }
+}
+
+module.exports = {layoutSuite,inspect,coverage,checkAlignedFields};

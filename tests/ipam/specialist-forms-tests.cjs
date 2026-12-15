@@ -1,7 +1,7 @@
 // Measure specialist IPAM states without changing the approved network journeys.
 const assert=require('node:assert/strict');
 const {run,state,persisted}=require('../fixtures/browser-session.cjs');
-const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const {layoutSuite,checkAlignedFields}=require('../fixtures/ui-layout.cjs');
 const one={count:1},action={count:1,title:true,reachable:true};
 async function checkSpecialistForms({page}){
  const frame=(required,rules)=>({root:'#modal-content.ipam-modal',required,role:'IPAM editor',source:'interface/screens/ipam.html',rules:width=>({'.ipam-modal-head h2':{count:1,title:true},...rules,
@@ -43,8 +43,11 @@ async function checkSpecialistForms({page}){
  await page.evaluate(id=>openSubnetModal(id),block.id);await layout.measure(page,'block-edit');
  await page.locator('[data-action="delete-subnet"]').click();await layout.measure(page,'block-delete');
  await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.locator('#sub-name').inputValue(),block.name);await cancel();
- await page.evaluate(()=>{selectedSubnetId='net-0';openIpModal('10.0.10.40');});await layout.measure(page,'individual');await cancel();
- await page.evaluate(()=>openIpModal('10.0.10.20'));await layout.measure(page,'owned');await cancel();
+ const addressIdentity=[['#ip-status','#ip-hostname']];
+ await page.evaluate(()=>{selectedSubnetId='net-0';openIpModal('10.0.10.40');});
+ await layout.measure(page,'individual');await checkAlignedFields(page,addressIdentity,{boundary:[720,721]});await cancel();
+ await page.evaluate(()=>openIpModal('10.0.10.20'));
+ await layout.measure(page,'owned');await checkAlignedFields(page,addressIdentity,{boundary:[720,721]});await cancel();
  const before=await state(page);
  await page.evaluate(()=>openBulkIpModal('net-0'));await layout.measure(page,'bulk');
  await page.locator('#bulk-start').fill('10.0.10.40');await page.locator('#bulk-end').fill('10.0.10.41');
@@ -52,9 +55,17 @@ async function checkSpecialistForms({page}){
  await page.locator('.ipam-modal-actions [data-action="return-from-bulk-ip-assignment"]').click();
  assert.equal(await page.locator('#bulk-start').inputValue(),'10.0.10.40');await cancel();assert.deepEqual(await state(page),before);
  await page.evaluate(()=>openMultipleSubnets());await page.locator('.ipam-optional-planning > summary').click();
+ const essentials=[['#subnet-batch-start','#subnet-batch-prefix'],['#subnet-batch-count','#subnet-batch-convention']];
+ const optional=[['#subnet-batch-pool','#subnet-batch-group']];
+ assert.ok(await page.locator('#subnet-batch-spacing').evaluate(control=>Boolean(
+   control.compareDocumentPosition(document.querySelector('.ipam-optional-planning')) & Node.DOCUMENT_POSITION_FOLLOWING)));
  await page.locator('#subnet-batch-organisation').selectOption('new');await layout.measure(page,'planning');
+ await checkAlignedFields(page,[...essentials,['#subnet-batch-parent-name','#subnet-batch-parent-cidr'],...optional],{
+   wrapLabel:'label[for="subnet-batch-pool"] > span:first-child'
+ });
  await page.locator('#subnet-batch-organisation').selectOption('existing');await page.locator('#subnet-batch-existing').selectOption(block.id);
  await layout.measure(page,'planning-existing');
+ await checkAlignedFields(page,[['#subnet-batch-organisation','#subnet-batch-existing'],...optional]);
  await page.locator('#subnet-batch-start').fill('10.120.1.0');await page.locator('#subnet-batch-count').fill('2');
  await submit('#subnet-batch-generator');await layout.measure(page,'preview');
  await submit('#subnet-batch-preview');await layout.measure(page,'preview-invalid');

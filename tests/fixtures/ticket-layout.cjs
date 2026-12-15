@@ -28,7 +28,8 @@ function createState(role,general,error=false,reference=false) {
     '.service-desk-field-error':{count:Number(error),contrast:true},
     '[data-ticket-footer] [data-ticket-dismiss]':{count:1,text:'Cancel'},
     '[data-ticket-footer] button[form="service-desk-create-form"]':{count:1,text:'Create Ticket'},
-    '.service-desk-field':{title:true,direct:true}
+    '.service-desk-field:not(:has(> .ticket-field-caption))':{title:true,direct:true},
+    '.ticket-field-caption':role==='employee'?absent:{count:2,title:true,direct:true}
   });
   if (reference) {
     state.gutter=0;

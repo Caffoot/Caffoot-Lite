@@ -9960,8 +9960,8 @@ function openIpModal(ip) {
             const panel = form.querySelector('#device-interface-editor');
             const simple = form.querySelector('#device-simple-networking');
             const identity = simple.querySelector('.device-network-identity-fields');
-            const guidance = identity.querySelector('.device-network-subnet-guidance');
-            const createSubnet = identity.querySelector('[data-action="create-subnet-from-device"]');
+            const guidance = identity?.querySelector('.device-network-subnet-guidance');
+            const createSubnet = identity?.querySelector('[data-action="create-subnet-from-device"]');
             const shortcut = form.querySelector('.device-network-subnet-shortcut');
             const initial = recordedNetwork(device?.id);
             const hardware = form.querySelector('#device-port-groups');
@@ -9972,7 +9972,7 @@ function openIpModal(ip) {
             simpleAdapter.className='device-network-primary-adapter';
             simpleAdapter.dataset.primaryAdapter='';
             (simple.querySelector('.device-network-primary-fields')||simple).append(simpleAdapter);
-            shortcut.after(direct);
+            (shortcut || simple).after(direct);
             const networkFields = ['networkInterfaces', 'primaryAddressId', 'wanConnections'];
             const saved = draft?.networkingDraft ?? initial;
             let model = saved.networkInterfaces
@@ -10085,7 +10085,9 @@ function openIpModal(ip) {
                 }
                 // Use the same authorised action in either layout without exposing ordinary IP inputs.
                 const subnetActionRow = model ? shortcut : identity;
-                if (createSubnet.parentElement !== subnetActionRow) subnetActionRow.append(guidance,createSubnet);
+                if (createSubnet && guidance && subnetActionRow && createSubnet.parentElement !== subnetActionRow) {
+                    subnetActionRow.append(guidance,createSubnet);
+                }
                 simple.hidden = !!model;
                 const count=virtualAdapterCount();
                 simpleAdapter.innerHTML = !model && count

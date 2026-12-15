@@ -1023,23 +1023,24 @@ window.caffootServiceDesk = (() => {
                 && (linkedEquipment.asset ? 'stock-issue-' + item.stockIssueId : item.id) === linkedEquipment.id) : -1;
             const equipmentField = `<label class="service-desk-field">Device / Asset <span aria-hidden="true">*</span><select name="equipment" required>
                 ${ticketOptions([['','Select a Device / Asset…'], ...choices.map((entry,index) => [index,entry.label])], selected)}</select></label>`;
-            const categoryField = `<label class="service-desk-field">Ticket Category <span aria-hidden="true">*</span><select name="categoryId" required>
+            const categoryField = `<label class="service-desk-field">${employee ? 'Ticket Category <span aria-hidden="true">*</span>' : '<span class="ticket-field-caption">Ticket Category <span class="ticket-required" aria-hidden="true">*</span></span>'}<select name="categoryId" required>
                 ${ticketOptions([['','Select a Category…'], ...categories.map(entry => [entry.id, entry.name])])}</select></label>`;
             const equipmentHelp = choices.length ? '' : `<p>${employee
                 ? 'No equipment is available. Ask IT to check your personal or Department assignment.'
                 : 'No authorised equipment is available. Add or check the equipment record before creating a ticket.'}</p>`;
             const body = dialog.root.querySelector('[data-ticket-body]');
+            const ticketTypeField = `<label class="service-desk-field">${employee ? 'Ticket Type' : '<span class="ticket-field-caption">Ticket Type</span>'}<select name="ticketKind">
+                <option value="equipment" ${choices.length || linkedEquipment ? 'selected' : ''}>Equipment-Linked Ticket</option>
+                <option value="general" ${!choices.length && !linkedEquipment ? 'selected' : ''}>General IT Request</option></select></label>`;
             body.innerHTML = `<form id="service-desk-create-form" data-ticket-form="create">
               <div class="device-review-grid"><section class="device-review-panel full">
               <h3>${employee ? 'New Support Request' : 'New Support Ticket'}</h3>
-              <label class="service-desk-field">Ticket Type<select name="ticketKind">
-                <option value="equipment" ${choices.length || linkedEquipment ? 'selected' : ''}>Equipment-Linked Ticket</option>
-                <option value="general" ${!choices.length && !linkedEquipment ? 'selected' : ''}>General IT Request</option></select></label>
-              <p data-ticket-general-help hidden>General IT Requests are visible to the requester and authorised Service Desk users. They do not appear in Department Tickets.</p>
+              ${employee ? ticketTypeField : '<div class="aligned-field-row ticket-create-classification">' + ticketTypeField + categoryField + '</div>'}
               ${employee ? '' : `<label class="service-desk-field" data-ticket-requester hidden>Requester <span aria-hidden="true">*</span><select name="requesterStaffId" disabled required>
                 ${ticketOptions([['','Select a Staff Member…'], ...requesters.map(entry=>[entry.id,entry.name || 'Unnamed Staff Member'])])}</select></label>`}
+              <p data-ticket-general-help hidden>General IT Requests are visible to the requester and authorised Service Desk users. They do not appear in Department Tickets.</p>
               ${employee ? '<div class="employee-ticket-create-fields">' + '<div data-ticket-equipment-fields>' + equipmentField + equipmentHelp + '</div>' + categoryField + '</div>'
-                  : '<div data-ticket-equipment-fields>' + equipmentField + '<p>Employee access follows the equipment’s verified assignment.</p>' + equipmentHelp + '</div>' + categoryField}
+                  : '<div data-ticket-equipment-fields>' + equipmentField + '<p>Employee access follows the equipment’s verified assignment.</p>' + equipmentHelp + '</div>'}
               ${employee ? `<div class="device-review-warning service-desk-confidentiality" data-ticket-confidentiality role="status" hidden>
                   <strong>Department Ticket — Confidentiality Warning</strong>
                   <p data-ticket-confidentiality-audience></p>
@@ -1773,7 +1774,10 @@ window.caffootServiceDesk = (() => {
         queueMicrotask(() => {
             delete form.ticketValidationPending;
             if (!ticketDialogActive(dialog) || !form.isConnected) return;
-            const field = [...form.elements].find(control => control.willValidate && !control.validity.valid);
+            const invalid = [...form.elements].filter(control => control.willValidate && !control.validity.valid);
+            // Preserve the existing IT equipment/requester validation priority after regrouping the fields.
+            const itCreate = form.dataset.ticketForm === 'create' && !dialog.employee;
+            const field = (itCreate && invalid.find(control => ['equipment', 'requesterStaffId'].includes(control.name))) || invalid[0];
             if (!field) return;
             const missingCategory = form.elements.ticketKind?.value === 'general' &&
                 field.name === 'categoryId' && field.validity.valueMissing;
