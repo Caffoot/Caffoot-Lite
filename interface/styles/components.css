@@ -828,3 +828,42 @@ form.aligned-record-form .record-form-field > label {
 /* Keep the copy choices next to Duplicate, without opening another dialog. */
 .device-duplicate-options {display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;}
 .device-menu > summary.btn {cursor:pointer;}
+
+/* Use the existing form grid for the approved Device and duplication groupings. */
+.device-editor-dialog .device-vm-host-fields,
+.device-editor-dialog .device-network-subnet-guidance{align-items:center}
+.device-editor-dialog .device-vm-host-fields .device-review-hint{margin:0}
+.device-editor-dialog .device-network-subnet-guidance p,
+.device-duplication-dialog [data-duplicate-rack-guidance]{margin:0}
+.device-editor-dialog .device-network-identity-fields:has([data-action="create-subnet-from-device"][hidden]) .device-network-subnet-guidance,
+.device-editor-dialog .device-network-identity-fields:not(:has(> .device-review-field:not([hidden]))),
+.device-network-primary-fields > .device-review-field:not(:has(> :is(input,select):not([hidden]))),
+.device-editor-dialog .device-editor-record-fields:empty,
+.device-network-primary-adapter:empty{display:none}
+.device-editor-dialog .device-network-primary-adapter label > span{font-size:12px;font-weight:750}
+.device-editor-dialog .device-network-subnet-guidance{align-self:center}
+.device-editor-dialog #device-simple-networking > h3,
+.device-editor-dialog .device-network-address-options,
+.device-duplication-dialog .device-network-address-options,
+.device-duplication-dialog #device-address-editor{margin-top:16px}
+.device-network-primary-fields > *,
+.device-editor-dialog .device-vm-drive-fields > *,
+.device-duplication-dialog .device-duplicate-placement > *{min-width:0}
+.device-editor-dialog .device-vm-drive-fields > button{align-self:end}
+.device-editor-dialog .device-network-subnet-guidance + button{width:100%;min-height:42px;white-space:normal}
+
+@media(min-width:1200px){
+ .device-editor-dialog .device-vm-identity-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .device-editor-dialog :is(.device-vm-resource-fields,.device-network-identity-fields),
+ .device-review-form-grid.device-network-primary-fields,
+ .device-review-form-grid.device-network-address-options,
+ .device-duplication-dialog .device-duplicate-placement,
+ .device-editor-dialog [data-network-address] > .device-review-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .device-editor-dialog .device-network-subnet-guidance{grid-column:1/3}
+ .device-editor-dialog .device-vm-drive-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.7fr) minmax(0,.7fr) auto}
+}
+
+.device-duplication-dialog [data-duplicate-network-row]{margin-top:16px}
+@media(max-width:700px){
+ .device-duplication-dialog [data-duplicate-network-row]{margin-top:12px}
+}

@@ -149,7 +149,7 @@ async function checkDhcpOnlyConversion(page,layout) {
   await hardwareInterfaces.getByLabel('Interface Name').fill('Office LAN');
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   await page.locator('#device-address-editor [data-network-interface]').getByLabel('DHCP Assigned').uncheck();
-  await editor.locator('..').locator('summary').click();
+  assert.equal(await editor.locator('..').evaluate(node=>node.open),true,'Populated Network Configuration opens without an extra click');
   const lanEditor=editor.locator('[data-network-interface]').filter({hasText:'Office LAN'});
   await lanEditor.getByLabel('DHCP Assigned').check();
   await lanEditor.getByLabel('DHCP Subnet').selectOption('net-1');
@@ -581,6 +581,7 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(()=>caffootSetTheme('light'));
   await page.setViewportSize({width:1440,height:950});
   assert.equal(await editor.locator('..').evaluate(details=>details.open),false);
+  assert.equal(await editor.locator('..').locator('summary').isVisible(),false,'Empty Network Configuration does not offer a disclosure');
   await simple.selectOption('adapter:2');
   await assertMovedFocus();
   await saveDevice(page,s=>s.batch1.devices['visual-device-1']?.networkInterfaces.some(row=>
@@ -621,6 +622,8 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await hardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
   await hardware.getByLabel('Interface Name').fill('Fictional Management');
   await tab('networking');
+  assert.equal(await editor.locator('..').evaluate(details=>details.open),true);
+  await editor.locator('..').locator('summary').click();
   assert.equal(await editor.locator('..').evaluate(details=>details.open),false);
   await page.locator('#device-address-editor [data-field="assignedInterface"]').selectOption({label:'Fictional Management'});
   await assertMovedFocus();
