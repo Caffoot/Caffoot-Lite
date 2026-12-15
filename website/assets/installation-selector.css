@@ -17,3 +17,6 @@
   .install-methods [role=tab]{background:#142232;color:#fff;border-color:#67798b}
   .install-methods [role=tab][aria-selected=true]{background:#fff;color:#142232;border-color:#67798b}
 }
+
+/* Keep the selected method and its tabs below the sticky site header. */
+.install-methods [role="tablist"] { scroll-margin-top: 106px; }

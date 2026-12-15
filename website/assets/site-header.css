@@ -1,6 +1,7 @@
 /* Shared current-site navigation, following the existing Home header. */
 .site-header .wrap.nav {
   display: flex;
+  flex-direction: row;
   min-height: 83px;
   max-width: 1160px;
   padding: 0 26px;

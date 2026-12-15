@@ -61,7 +61,7 @@
       const disclosure = root.closest('details');
       if (disclosure) disclosure.open = true;
       select(n);
-      if (scroll) elem.scrollIntoView();
+      if (scroll) (elem.id === panels[n].dataset.method ? list : elem).scrollIntoView();
     }
     tabs.forEach((tab, i) => {
       tab.addEventListener('click', () => select(i));
