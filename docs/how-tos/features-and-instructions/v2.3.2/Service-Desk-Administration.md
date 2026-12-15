@@ -137,7 +137,7 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 3. Choose **Hide** and confirm **Hide Category** to withdraw a choice from ticket forms. To bring it back, choose **Restore** and confirm **Restore Category**. Cancelling leaves the category’s current visibility in place.
 4. Open **Create Ticket** to check the active choices. They are alphabetical with **Other / Not Listed** always available at the end. That fixed category cannot be renamed or hidden.
 
-![The Ticket Categories settings page with alphabetical entries and Rename and Hide actions.](../../../development-handovers/evidence/service-desk-reporting/ticket-categories-desktop-light.png)
+![The Ticket Categories settings page with alphabetical entries and Rename and Hide actions.](screenshots/service-desk-ticket-categories-desktop-light.png)
 
 *Category management affects the shared list used by employees and IT. Existing tickets retain the labels recorded for them.*
 

@@ -124,7 +124,7 @@ For new Racks or a change to an existing Rack’s height, enter a whole number f
 ## Move Or Remove A Device From A Rack
 
 1. In Rack View, use the mounted item's **Edit placement** action to choose another offered face/start position and save with **Mount Device**. Check the result before making another change. Cancel leaves the prior position.
-2. Alternatively drag a mounted Device to a new valid U position. Review the footprint/target preview before dropping. A drop is a save action; there is no later page-wide Save. Invalid or colliding targets are rejected with the original position retained.
+2. Alternatively drag a mounted Device to a new valid U position. Check the U position shown beside the pointer and the highlighted target before dropping. A drop is a save action; there is no later page-wide Save. Invalid or colliding targets are rejected with the original position retained.
 3. For an eligible Device, use **Device Details → Edit Device → General → Mounting & Rack Configuration** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not unmount as a shortcut: a historical placement may not be available again after removal.
 4. **Remove from rack** clears the current placement immediately when permitted. Check the named Device before selecting it; the ordinary action has no separate confirmation. It preserves the Device and its Location Area. It does not release its IP, end custody or physically move equipment.
 

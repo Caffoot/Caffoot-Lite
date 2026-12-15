@@ -233,13 +233,15 @@ Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Ad
 
 ## Document DHCP And DNS Servers
 
-Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and its pool settings are on the left and **DNS Servers** is on the right; on narrow screens they stack. Select **Add DHCP Server** or **Add DNS Server** in the relevant list. You can document a DHCP server without enabling a DHCP pool. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. Save the subnet and check the recorded services. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and its pool settings are on the left and **DNS Servers** is on the right; on narrow screens they stack. Select **Add DHCP Server** or **Add DNS Server** in the relevant list. You can document a DHCP server without enabling a DHCP pool. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. If an external entry has neither a name nor an IP address, fill in one of those fields or remove the unused row. Correct an invalid address before saving. In **Organise Networks**, expand the DHCP or DNS count on a subnet to see the recorded servers in order. **Browse IP Addresses** shows those same details without expanding a list. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
-![Expanded DHCP and DNS settings, with DHCP Enabled, a custom pool and a fictional server on the left and a fictional DNS resolver on the right.](screenshots/subnet-dhcp-dns-configuration-desktop-light.png)
+![Expanded DHCP and DNS settings with fictional external server entries on both sides.](screenshots/subnet-dhcp-dns-configuration-desktop-light.png)
 
 *On desktop, the two lists appear side by side. On smaller screens, DNS Servers appears below DHCP Servers.*
+
+![Organise Networks showing a collapsed service count for the Management subnet and the Browse IP Addresses and Edit Subnet actions alongside it.](screenshots/organise-networks-services-desktop-light.png)
 
 ## Mark A Recorded Address As A Honeypot
 

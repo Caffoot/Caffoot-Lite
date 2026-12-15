@@ -193,7 +193,7 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number (Optional)** if known. **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
 4. Complete any relevant **Additional details for this device type**, such as hardware properties, installed software or supported service flags. These vary by device type.
 5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Device Mounting** under **Mounting & Rack Configuration**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Use a free position for the entire height.
-6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **Primary IP Address (Optional)**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
+6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **IP Address (Optional)**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
 7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft.
 8. Reopen the saved record and check the name, hardware, network details and location. In IPAM and Racks, verify the related records where applicable.
 
@@ -211,7 +211,7 @@ When the subnet says **Not Yet Known** for its gateway, available addresses refl
 
 | Situation | What To Do |
 | --- | --- |
-| Offline equipment or no address yet | Leave **Primary IP Address (Optional)** blank. No subnet or allocation is required; Devices Edit is sufficient for ordinary non-Rack creation. |
+| Offline equipment or no address yet | Leave **IP Address (Optional)** blank. No subnet or allocation is required; Devices Edit is sufficient for ordinary non-Rack creation. |
 | New basic IPv4 | With IPAM disabled, enter a valid unused IPv4 address. No subnet/allocation is created. |
 | Existing basic IPv4 after enabling IPAM | Edit it as basic or clear it; ordinary Save never links it automatically. |
 | Managed IP | With IPAM enabled and IPAM Edit, select a matching managed subnet and an available address. Use **Reserve this IP address for this device** to keep this same managed primary address linked but show it as Reserved. See [managed primary-IP reservation](IPAM.md#reserve-the-same-managed-primary-ip). |
@@ -227,18 +227,18 @@ For the basic-IP example, record a fictional offline printer without an address,
 Use **Networking → Add IP Address** to record more than one IP address on a Device. You do not need to name a network interface.
 
 1. Select **Add IP Address**. Any address you have already entered stays in the form.
-2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. For IPv4, either enter an address or use **Choose An Available IP Address** before typing one. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
+2. For a managed address, choose **Address Family** and **Subnet** on that address’s card. Use **IP Address Block** to narrow the list, or **Show All Networks** to clear the filter. The VLAN comes from the selected subnet and is read-only. For IPv4, choose an available address or enter an **IP Address**. Set **Reservation** only when needed. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
 3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
-![Networking tab showing two managed IPv4 rows and the available-address selector. Neither address is assigned to an interface.](screenshots/device-networking-available-ip-desktop-light.png)
+![Networking tab showing a second managed IPv4 address with its own subnet, read-only VLAN and available-address selector.](screenshots/device-networking-available-ip-desktop-light.png)
 
 *Add a second IP address without naming an interface.*
 
 ### Record Named Network Interfaces
 
-On a physical Device, open **Hardware → Network Interfaces** to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
+On a physical Device, open **Hardware → Individual Network Cards & Ports (Optional)** to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
 
-1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. You can record more than one address on the same interface, or leave an interface without addresses.
+1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. The address stays in the same place in **IP Addresses** when you change its interface or adapter. An interface can have multiple addresses or none.
 2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
 3. Select **Primary IP** for the address the inventory should show. To mark an eligible saved address as a **Honeypot**, use **Honeypot Designation** in **Networking**. Save and check the record in **Device Details → Network**.
 
@@ -247,7 +247,7 @@ On a physical Device, open **Hardware → Network Interfaces** to describe indiv
 ### Record A WAN Connection
 
 1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens the WAN entry under **Network Configuration** in the same tab.
-2. Select a named **Interface**. If it is not listed, add and name it under **Hardware → Network Interfaces**, then return to **Networking**. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
+2. Select a named **Interface**. If it is not listed, add and name it under **Hardware → Individual Network Cards & Ports (Optional)**, then return to **Networking**. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
 3. Choose **Static** or **Dynamic** in **Address Assignment**. For a static connection, use **Add WAN IP Address** to record the upstream address. No internal IPAM subnet is required for that address.
 4. Select **Save Device**, then check the connection in **Device Details → Network**. These fields document the connection; they do not configure your equipment or DHCP service.
 
@@ -305,7 +305,7 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 *General keeps identity, location and status together. Hosting and mounting controls appear where they apply.*
 
-![Edit Device Hardware for Hypervisor-01. Manage Hardware Catalogue and its help sit above the specifications, with Boot Storage below the Memory fields.](screenshots/device-hardware-catalogue-and-boot-storage-desktop-light.png)
+![Physical Server Hardware with Boot Storage below the Memory fields and four drive specifications on one row.](screenshots/device-hardware-catalogue-and-boot-storage-desktop-light.png)
 
 *Hardware puts routine specifications and storage before the optional Equipment Lifecycle dates.*
 
@@ -361,14 +361,14 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 1. In **Devices**, select **Add Device**. Choose **Virtual Machine (VM)** as the deployment and select its purpose. The built-in **Workstation PC** purpose replaces the former **Desktop** label. The virtual deployment option requires at least one eligible host.
 2. On **General**, choose **Physical Hypervisor Host** and explicitly set **Device Status** to **Powered On** or **Powered Off**. There is no default power status for a new VM.
-3. Record its virtual resources as appropriate: vCPUs, allocated RAM, the virtual network adapter count and optional virtual drives under **Allocated Virtual Hardware** on **General**. Use **Networking → Network Configuration** to review recorded interfaces and their addresses. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
+3. Record its virtual resources as appropriate: vCPUs, allocated RAM, the virtual network adapter count and optional virtual drives under **Allocated Virtual Hardware** on **General**. Review addresses in **Networking → IP Addresses** and interface settings under **Network Configuration**. The VM inherits the host's recorded hypervisor platform but has its own guest operating system. A VM is not mounted in a rack independently, and its physical or virtual identity and VM purpose cannot be changed after saving.
 4. Select **Save Device**. Reopen the VM and check the host, resources and status. Open the host's **Virtual Machines** tab to confirm the guest is listed.
 
-**Virtual Network Adapters** controls the numbered choices in **Networking**. A count of 2 offers **Virtual Adapter 1** and **Virtual Adapter 2**; a count of 0 offers none. Counts from 1 to 100 use numbered choices. For a count above 100, enter a **Virtual Adapter Number** within the recorded count; the count itself is not changed. Enter the Primary IP or add another address in **Networking**. Leave it as **Device-Level Address** or choose a **Virtual Adapter**. You do not need to add a second IP to assign the first one. After you choose an adapter, **Network Configuration** opens on the moved address. You can assign more than one address to an adapter. Entering a count does not create interfaces or assign addresses. You cannot reduce the count below an assigned adapter. Reassign its addresses and clear its dependent networking settings before removing the unused adapter. Older named interfaces remain separate; Caffoot Lite never guesses their adapter numbers.
+**Virtual Network Adapters** controls the numbered choices in **Networking**. A count of 2 offers **Virtual Adapter 1** and **Virtual Adapter 2**; a count of 0 offers none. Counts from 1 to 100 use numbered choices. For a count above 100, enter a **Virtual Adapter Number** within the recorded count; the count itself is not changed. Enter the Primary IP or add another address in **Networking**. Leave it as **Device-Level Address** or choose a **Virtual Adapter**. You do not need to add a second IP to assign the first one. The address stays in **IP Addresses** in the same position after you choose an adapter. You can assign more than one address to an adapter. Entering a count does not create interfaces or assign addresses. You cannot reduce the count below an assigned adapter. Reassign its addresses and clear its dependent networking settings before removing the unused adapter. Older named interfaces remain separate; Caffoot Lite never guesses their adapter numbers.
 
-![Virtual Machine Networking shows a fictional address assigned to Virtual Adapter 2.](screenshots/virtual-machine-numbered-network-adapter-desktop-light.png)
+![Virtual Machine Networking shows a fictional address assigned to Virtual Adapter 1.](screenshots/virtual-machine-numbered-network-adapter-desktop-light.png)
 
-Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. The previous single capacity remains a historical value; it is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
+Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. If present, **Historical Virtual Disk Capacity** appears below the resource row. The recorded value may represent GB, a drive count or have an unknown meaning. It is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
 ![Virtual Machine General tab showing three allocated resource fields and two compact Virtual Drive rows.](screenshots/virtual-machine-resources-desktop-light.png)
 
@@ -488,7 +488,7 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 ## Record Port Groups
 
-Use Port Groups for physical equipment with ports of different types or speeds. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
+Add Port Groups on a physical Switch, Layer 3 Switch, Router or Firewall to record ports of different types or speeds. Groups already recorded on other Device types remain available to review or correct, but you cannot add another there. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
 
 1. Open the Device editor and select **Hardware → Port Groups → Add Port Group**.
 2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
