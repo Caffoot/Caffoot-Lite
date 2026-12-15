@@ -367,10 +367,40 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
       if (rule.siblings) {
         const spec=rule.siblings,children=[...node.querySelectorAll(spec.selector)].filter(visible);
         if(spec.count!=null&&children.length!==spec.count)fail(name,children.length,'sibling count '+spec.count);
+        const content = spec.fieldContent && children.map((field,index)=>{
+          const caption=field.querySelector(spec.fieldContent.caption);
+          const controls=[...field.querySelectorAll(spec.fieldContent.control)].filter(visible);
+          const errors=[...field.querySelectorAll(spec.fieldContent.error)];
+          const fieldName=name+' field '+(index+1);
+          if(!caption||!visible(caption)||controls.length!==1){
+            fail(fieldName,controls.length,'a visible caption and one visible control');
+            return rect(field);
+          }
+          const [control]=controls;
+          const [error]=errors;
+          const invalid=control.getAttribute('aria-invalid')==='true';
+          const descriptions=(control.getAttribute('aria-describedby')||'').split(/\s+/);
+          if((invalid||errors.length) && (!invalid||errors.length!==1||!visible(error)||!error.id||
+              document.getElementById(error.id)!==error||!descriptions.includes(error.id)||!error.textContent.trim())){
+            fail(fieldName,errors.length,'one visible associated error for this invalid control');
+          }
+          const bounds=[rect(caption),rect(control)];
+          if(error&&visible(error)){
+            const message=rect(error);
+            const input=bounds[1];
+            const gap=message.top-input.bottom;
+            if(Math.abs(gap-spec.fieldContent.errorGap)>.5||Math.abs(message.left-input.left)>.5)
+              fail(fieldName,gap,'adjacent error gap '+spec.fieldContent.errorGap+' and aligned left edge');
+            bounds.push(message);
+          }
+          return {top:Math.min(...bounds.map(item=>item.top)),bottom:Math.max(...bounds.map(item=>item.bottom)),
+            left:Math.min(...bounds.map(item=>item.left)),right:Math.max(...bounds.map(item=>item.right))};
+        });
         for(let index=1;index<children.length;index++){
           const previous=rect(children[index-1]),current=rect(children[index]);
           const sameRow=Math.abs(current.top-previous.top)<=.5;
-          const gap=sameRow?current.left-previous.right:current.top-previous.bottom;
+          const before=content?content[index-1]:previous,after=content?content[index]:current;
+          const gap=sameRow?after.left-before.right:after.top-before.bottom;
           const minimum=sameRow?spec.column:spec.row;
           if(gap<minimum-.5)fail(name,{gap,sameRow},'sibling gap >= '+minimum);
           if(!sameRow&&Math.abs(current.left-rect(children[0]).left)>.5)fail(name,current.left,'wrapped sibling aligned to first column');

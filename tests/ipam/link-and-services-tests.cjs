@@ -1,7 +1,48 @@
 // Cover the remaining Device-to-IPAM alias and documented service variants.
 const assert=require('node:assert/strict');
 const {run,state,persisted}=require('../fixtures/browser-session.cjs');
-const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const {layoutSuite,inspect}=require('../fixtures/ui-layout.cjs');
+const serviceFieldSpacing={selector:':scope > label',column:13,row:13,fieldContent:{
+ caption:':scope > span',control:':scope > input,:scope > select,:scope > .caffoot-select-host > .caffoot-search-trigger',
+ error:':scope > .ipam-field-error',errorGap:6
+}};
+const serviceGrid='[data-service-row] > .ipam-form-grid';
+
+async function checkSpacingRejectsInvalidGeometry(page,field){
+ await page.setViewportSize({width:320,height:844});
+ const theme=await page.evaluate(()=>document.documentElement.classList.contains('dark')?'dark':'light');
+ const read=()=>page.evaluate(inspect,{root:'#modal-content.ipam-modal',required:'#sub-network-services[open]',
+  id:'service-spacing-negative',role:'IPAM editor',source:'interface/styles/components.css',width:320,theme,
+  rules:{[serviceGrid]:{siblings:serviceFieldSpacing}}});
+ assert.deepEqual((await read()).failures,[]);
+ const row=field.locator('..');
+ const message=row.locator('.ipam-field-error');
+ const following=row.locator('+ label');
+ const original=await field.getAttribute('aria-describedby');
+ try{
+  await message.evaluate(error=>error.style.marginBlockEnd='0');
+  assert.ok((await read()).failures.some(f=>f.expected==='sibling gap >= 13'&&f.actual.gap===8),
+   'The original visible 8px error gap must fail');
+  await message.evaluate(error=>error.style.removeProperty('margin-block-end'));
+  await following.evaluate(label=>label.style.transform='translateY(-25px)');
+  assert.ok((await read()).failures.some(f=>f.expected==='sibling gap >= 13'&&f.actual.gap<0),
+   'Overlapping visible fields must fail');
+  await following.evaluate(label=>label.style.removeProperty('transform'));
+  await message.evaluate(error=>error.style.visibility='hidden');
+  assert.ok((await read()).failures.some(f=>f.expected==='one visible associated error for this invalid control'),
+   'An invisible error must fail even if it still reserves space');
+  await message.evaluate(error=>error.style.removeProperty('visibility'));
+  await field.evaluate(control=>control.setAttribute('aria-describedby','sub-cidr'));
+  assert.ok((await read()).failures.some(f=>f.expected==='one visible associated error for this invalid control'),
+   'An unrelated description must fail');
+ }finally{
+  await field.evaluate((control,id)=>control.setAttribute('aria-describedby',id),original);
+  await following.evaluate(label=>label.style.removeProperty('transform'));
+  await message.evaluate(error=>{error.style.removeProperty('visibility');error.style.removeProperty('margin-block-end');});
+  await page.setViewportSize({width:1440,height:950});
+ }
+}
+
 async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
  const one={count:1},action={count:1,reachable:true,title:true};
  const link=(blocked=false)=>({root:'.device-review-dialog:has(#device-ipam-link-form)',required:'#device-ipam-link-subnet'+(blocked?':disabled':''),role:'Devices and IPAM editor',source:'interface/screens/device-details.html:link-ipam-dialog',rules:width=>({
@@ -20,13 +61,20 @@ async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
   '[data-service-kind="dhcpServers"] [data-service-row],[data-service-kind="dnsServers"] [data-service-row]':{count,css:{padding:'14px',marginTop:'14px',marginBottom:'14px',borderTopWidth:'1px',borderRadius:'12px'}},
   '[data-service-row]:last-of-type':{optional:count===0,next:':scope > [data-service-action="add"]',gap:14},
   '[data-service-row] legend':{optional:count===0,css:{fontSize:'14px',fontWeight:'700',paddingLeft:'6px'}},
-  '[data-service-row] > .ipam-form-grid':{optional:count===0,next:'.ipam-service-actions',gap:12,siblings:{selector:':scope > label',column:13,row:13}},
+  [serviceGrid]:{optional:count===0,next:'.ipam-service-actions',gap:12,siblings:serviceFieldSpacing},
   '[data-service-row] .ipam-field':{optional:count===0,fieldGap:6,css:{fontSize:'12px',fontWeight:'730'}},
   '[data-service-row] input,[data-service-row] select':{optional:count===0,size:{height:42}},
   '.ipam-service-actions':{optional:count===0,css:{columnGap:'10px',rowGap:'12px'},siblings:{selector:':scope > button',column:10,row:12}},
   '[data-service-action]':{size:{height:40},reachable:true,title:true}
  }),role:redacted?'IPAM editor without Devices access':'IPAM editor with Devices read'});
+ const validation=kind=>services({
+  [serviceGrid]:{count:1,next:'.ipam-service-actions',gap:12,siblings:serviceFieldSpacing},
+  ['[data-service-kind="'+kind+'"] [data-field="address"][aria-invalid="true"]']:{...one,size:{height:42}},
+  ['[data-service-kind="'+kind+'"] [data-field="notes"]']:{...one,size:{height:42}},
+  '.ipam-field-error':{...one,contrast:true}
+ });
  const layout=layoutSuite({
+  'dhcp-invalid':validation('dhcpServers'),'dns-invalid':validation('dnsServers'),
   zero:serviceGeometry(0),one:serviceGeometry(2),three:serviceGeometry(6),selected:serviceGeometry(6),redacted:serviceGeometry(6,true),link:link(),blocked:link(true),
   'link-invalid':{...link(),required:'#device-ipam-link-subnet[aria-invalid="true"]:focus'},
   dhcp:services({'[data-service-kind="dhcpServers"] [data-service-row]':{count:2},'[data-service-action="up"]':action,'[data-service-action="down"]':action}),
@@ -69,6 +117,27 @@ async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
  await dns.getByRole('button',{name:'Remove Server',exact:true}).click();
  await dhcp.getByRole('button',{name:'Remove Server',exact:true}).first().click();await dhcp.getByRole('button',{name:'Remove Server',exact:true}).click();
  await layout.measure(page,'services-removed');await page.evaluate(()=>closeModal(true));assert.deepEqual(await state(page),before);
+ for(const [kind,label] of [['dhcp','DHCP'],['dns','DNS']]){
+  await page.evaluate(()=>openSubnetModal('lan'));
+  await page.locator('#sub-optional-details > summary').click();
+  await page.locator('#sub-network-services > summary').click();
+  const group=page.locator('[data-service-kind="'+kind+'Servers"]');
+  await group.getByRole('button',{name:'Add '+label+' Server',exact:true}).click();
+  const input=group.locator('[data-field="address"]');
+  const notes=group.locator('[data-field="notes"]');
+  await input.fill('Not an IP address');
+  await notes.fill('Fictional server details');
+  await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+  await group.locator('[data-field="address"][aria-invalid="true"]:focus').waitFor();
+  const message=group.locator('.ipam-field-error');
+  assert.match(await message.textContent(),/valid.*IP address/i);
+  assert.equal(await notes.inputValue(),'Fictional server details');
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
+  await layout.measure(page,kind+'-invalid');
+  if(kind==='dns')await checkSpacingRejectsInvalidGeometry(page,input);
+  await page.evaluate(()=>closeModal(true));
+  assert.deepEqual(await state(page),before);
+ }
  // Named populated fixtures exercise both service types and the middle row's three actions.
  await page.evaluate(()=>openSubnetModal('lan'));await page.locator('#sub-optional-details > summary').click();await page.locator('#sub-network-services > summary').click();
  await layout.measure(page,'zero');
@@ -111,7 +180,7 @@ async function checkLinkAndServices({page,browser,address,tmp,python,errors}){
   }
   await layout.measure(redacted,'redacted');
  }finally{await restricted.close();}
- layout.finish();console.log('IPAM links and services: 11 states passed at 1440/390/320 Light/Dark, including zero/one/three rows, selected and redacted links.');
+ layout.finish();console.log('IPAM links and services: 13 states passed at 1440/390/320 Light/Dark, including validation, zero/one/three rows, selected and redacted links. Negative spacing and association checks passed.');
 }
 const longServiceDeviceName='Maplebrook Training Office Infrastructure Services Server For DHCP And DNS';
 const serviceDeviceAddress='10.0.0.60';
