@@ -88,16 +88,16 @@ Document pools through individual subnet editing. An IP Address Block has no DHC
 Consider this fictional documentation example; substitute your approved real network plan: CIDR **192.0.2.0/24**, name **Lab Network**, purpose **LAN**, optional VLAN **50**, gateway **192.0.2.1**.
 
 1. Open **IT → IPAM** and select **Add Subnet** in the header. The form opens directly for a network.
-2. Enter **Subnet Name**, for example *Lab Network*, and **Network Range (CIDR)**, for example `192.0.2.0/24`. Addressable prefixes are /23–/30. Names must be unique ignoring case and outer spaces; historical duplicates remain usable until deliberately renamed.
+2. Under **Subnet Details**, enter **Subnet Name**, for example *Lab Network*, and **Network Range (CIDR)**, for example `192.0.2.0/24`. Addressable prefixes are /23–/30. Names must be unique ignoring case and outer spaces; historical duplicates remain usable until deliberately renamed.
 3. Explicitly select **LAN**, **Management** or **VPN** in **Subnet Purpose**.
 4. In **Default Gateway**, choose **Gateway Configured** for this example and enter `192.0.2.1` in **Gateway IP**. A suggestion is guidance, not a saved address: enter and check the actual usable host address. For an isolated network choose **No Gateway**; if you have not established its gateway, choose **Not Yet Known** and read the uncertainty guidance.
-5. Open **Optional Details** only when needed. Leave **VLAN ID** blank or enter 1–4094; 0 does not mean unassigned. Optionally select a **Network Group**, a containing **Parent IP Address Block**, document DHCP or enter a **Description**. **No Network Group** and **No IP Address Block** are valid independent choices.
+5. Open **Optional Details** only when needed. Leave **VLAN ID** blank or enter 1–4094; 0 does not mean unassigned. Optionally select a **Network Group**, a containing **Parent IP Address Block**, or enter a **Description**. Open **DHCP And DNS Servers** underneath to document services or a pool. **No Network Group** and **No IP Address Block** are valid independent choices.
 6. Select **Save Subnet**. In **Organise Networks**, find Lab Network under **Ungrouped Networks** in Network Groups or **Unassigned Networks** in IP Address Blocks. Use **Browse IP Addresses** to inspect its saved details. **Cancel** abandons the draft; if prompted, **Keep Editing** returns to it and **Discard Changes** leaves saved inventory unchanged.
 7. If validation fails, correct the field beside the message. Focus moves to the first reported field; entered values remain. A permission, conflict or save failure appears in the form without a duplicate toast. After a connection failure, check saved inventory before retrying rather than creating another network.
 
 ![Add Subnet for Lab Network with the fictional CIDR and gateway, LAN purpose, and Optional Details collapsed.](screenshots/ipam-add-subnet-desktop-light.png)
 
-*Enter the network basics first. Optional details stay together below them; this draft has not been saved.*
+*On desktop, name, CIDR and purpose share a row. Gateway choices are underneath, followed by Optional Details. Edit Subnet uses the same order; on narrower screens the fields stack.*
 
 ### Create An IP Address Block
 

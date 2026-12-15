@@ -199,7 +199,7 @@ Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 19
 
 The application refuses invalid addresses, incompatible rack positions and other relationship errors; follow the message rather than attempting to force the save. A rejected save is not a successful partial creation. Check the saved record before retrying after an unclear connection failure.
 
-The Network Identity row groups the optional block filter, Subnet and read-only VLAN. You can choose a subnet without first selecting a block. The subnet choice shows the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is read-only. If the selected subnet has no recorded VLAN, the field shows **Not Assigned**. If you have permission and the subnet is missing, use **Create Subnet In IPAM** below VLAN. Enter or choose the address under **IP Addresses**.
+The Network Identity row groups the optional block filter, Subnet and read-only VLAN. You can choose a subnet without first selecting a block. The subnet choice shows the network name and CIDR. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. A Network Group is organisational metadata and does not restrict this picker. VLAN is read-only. If the selected subnet has no recorded VLAN, the field shows **Not Assigned**. If you have permission and the subnet is missing, use **Create Subnet In IPAM** below VLAN. In populated networking, the same action sits in **Network Identity**, above the address controls. Cancel from **Add Subnet** to return to the Device draft. Creating a subnet does not itself assign an address to the Device. Enter or choose the address under **IP Addresses**.
 
 When the subnet says **Not Yet Known** for its gateway, available addresses reflect recorded inventory only. You may document a known static address, fixed DHCP reservation or DHCP association, but must independently verify the real gateway and DHCP configuration before using an address. Choosing a subnet never invents a gateway or assigns an individual IP to a DHCP Assigned Device.
 
@@ -230,7 +230,7 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 2. Choose **Address Family** and enter the **IP Address**. If IPAM manages the address, select its **Managed Subnet**. For IPv4, either enter an address or use **Choose An Available IP Address** before typing one. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
 3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
-![Networking tab showing two managed IPv4 addresses and the available-address selector. Neither address is assigned to an interface.](screenshots/device-networking-available-ip-desktop-light.png)
+![Networking tab showing two managed IPv4 rows and the available-address selector. Neither address is assigned to an interface.](screenshots/device-networking-available-ip-desktop-light.png)
 
 *Add a second IP address without naming an interface.*
 
