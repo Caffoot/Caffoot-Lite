@@ -79,3 +79,18 @@ header .navlinks a.navcta{line-height:1.75}
 .historical-bookmark:not(:target) { display: none; }
 .historical-bookmark { scroll-margin-top: 110px; }
 .guide-body p, .guide-body li { max-width: 788px; }
+
+.installation-quick-links {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0; list-style: none;
+}
+.installation-quick-links a,
+.installation-chooser .documentation-category h3 a {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+@media (min-width: 761px) {
+  .installation-chooser .documentation-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .faq-page .feature-content-main { order: 0; }
+  .faq-page .feature-sidebar { order: 1; }
+}
