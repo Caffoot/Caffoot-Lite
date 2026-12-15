@@ -30,8 +30,8 @@
       }
     }
   });
-  header.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true') return;
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true') return;
     event.preventDefault();
     setOpen(false);
     button.focus();
