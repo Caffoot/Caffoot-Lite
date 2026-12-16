@@ -1,5 +1,6 @@
 """Rehearse the normal publication command against an isolated website tree."""
 
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import importlib.util
@@ -97,7 +98,9 @@ if (live / "index.html").read_bytes() == b"unreadable":
 print(json.dumps({{"container": {"a" * 64!r},
                   "bind": str(live) if not Path({str(self.broken_mount)!r}).exists() else "/wrong",
                   "readable": sorted(path.relative_to(live).as_posix() for path in live.rglob("*")
-                                     if path.is_file() and path.stat().st_mode & 0o004)}}))
+                                     if path.is_file() and path.stat().st_mode & 0o004),
+                  "directories": sorted(path.relative_to(live).as_posix() for path in live.rglob("*")
+                                        if path.is_dir() and path.stat().st_mode & 0o005 == 0o005)}}))
 """)
         self.rsync_log = self.work / "rsync-calls"
         original = self.script.read_text()
@@ -110,7 +113,7 @@ def fixture_entry():
     return publisher_main(
         work, work / "intake", (work / "publication-target.json").read_bytes(),
         bundle_checksum({LAUNCHER.read_bytes()!r}, Path(__file__).read_bytes()),
-        lambda: read_object(run([{str(self.verifier)!r}]).stdout, {{"container", "bind", "readable"}}),
+        lambda: read_object(run([{str(self.verifier)!r}]).stdout, {{"container", "bind", "readable", "directories"}}),
     )
 
 sys.exit(fixture_entry())
@@ -403,12 +406,27 @@ os.execv({RSYNC!r}, [{RSYNC!r}, *args])
             self.assertEqual(report["container"], "a" * 64)
             self.assertEqual(report["bind"], str(self.live))
             self.assertCountEqual(report["readable"], BASELINE)
+            self.assertCountEqual(report["directories"], {"assets", "obsolete", "privacy"})
             self.assertEqual([args[0] for args in calls], ["inspect", "exec", "inspect"])
             for key in flags:
                 flags[key] = True
                 with self.assertRaisesRegex(PUBLISHER.Rejection, "read-only website bind"):
                     PUBLISHER.serving_report(profile)
                 flags[key] = False
+            empty = self.live / "privacy" / "nested" / "empty"
+            empty.mkdir(parents=True)
+            for mode in (0o111, 0o644):
+                with self.subTest(empty_directory_mode=oct(mode)):
+                    empty.chmod(mode)
+                    self.addCleanup(empty.chmod, 0o755)
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        PUBLISHER.serving_report(profile)
+                    empty.chmod(0o755)
+            report = PUBLISHER.serving_report(profile)
+            self.assertIn("privacy/nested/empty", report["directories"])
+            with self.assertRaisesRegex(PUBLISHER.Rejection, "list or search"):
+                PUBLISHER.verify_serving(lambda: report, profile, self.live, BASELINE)
+
     def test_post_copy_state_failure_preserves_durable_recovery_hold(self):
         # If the state replacement is visible but its sync fails, keep the hold.
         script = self.script.read_text()
@@ -562,80 +580,235 @@ class RestrictedSetupTests(unittest.TestCase):
                     SETUP.install(install, install / "missing-plan", install / "missing-manifest")
                 record.unlink()
 
+    @contextmanager
+    def provisioning_fixture(self):
+        with tempfile.TemporaryDirectory(dir=self.root) as temporary:
+            root = Path(temporary)
+            install, private = root / "trusted", root / "state"
+            install.mkdir()
+            key = INDEXNOW_VERIFICATION_FILENAME
+            fixture_files = {
+                **self.files, "404.html": b"missing", "assets/privacy.js": b"no collection",
+                key: key.removesuffix(".txt").encode(),
+            }
+            for name, contents in fixture_files.items():
+                entry = self.live / name
+                entry.parent.mkdir(mode=0o755, exist_ok=True)
+                entry.write_bytes(contents)
+                entry.chmod(0o644)
+            manifest_path = root / "previous.sha256"
+            manifest_path.write_bytes(manifest(fixture_files))
+            plan_path = root / "private-plan.json"
+            owner = SimpleNamespace(pw_uid=os.geteuid(), pw_gid=os.getegid())
+            plan = {"target": "local-fixture", "live": str(self.live), "operator_uid": os.geteuid(),
+                    "container": "a" * 64, "nginx_user": "101:101", "mount": mount_identity(self.live),
+                    "script_revision": "e" * 40, "launcher_sha256": digest(LAUNCHER.read_bytes()),
+                    "publisher_sha256": digest(SOURCE.read_bytes()),
+                    "setup_sha256": digest(Path(SETUP.__file__).read_bytes())}
+            plan_path.write_bytes(SETUP.json_bytes(plan))
+            plan_path.chmod(0o600)
+            manifest_path.chmod(0o600)
+            real_writer = SETUP.write_record
+            real_chown = os.fchown
+            account = []
+
+            def local_record(path, raw, uid=0, gid=0, mode=0o600):
+                real_writer(path, raw, os.geteuid(), os.getegid(), mode)
+
+            def local_directory(path, _uid, _gid, mode):
+                path.mkdir(mode=mode, exist_ok=True)
+
+            def trusted_entry(path, directory=False):
+                self.assertTrue(path.is_dir() if directory else path.is_file())
+                return path
+
+            def local_account():
+                if not account:
+                    account.append(owner)
+                return account[0]
+
+            folders = PUBLISHER.directories(fixture_files)
+
+            def fixed_serving(profile):
+                return {"container": profile["container"], "bind": str(self.live),
+                        "readable": sorted(fixture_files), "directories": sorted(folders)}
+
+            initial = SETUP.scan_ownership(self.fd, fixture_files, folders)
+            with (patch.object(SETUP, "INSTALL", install), patch.object(SETUP, "PRIVATE", private),
+                  patch.object(SETUP, "trusted_path", side_effect=trusted_entry),
+                  patch.object(SETUP, "ensure_directory", side_effect=local_directory),
+                  patch.object(SETUP, "optional_account", side_effect=lambda: account[0] if account else None),
+                  patch.object(SETUP, "optional_group", return_value=None),
+                  patch.object(SETUP, "ensure_account", side_effect=local_account),
+                  patch.object(SETUP, "reviewed_publisher",
+                               return_value=(PUBLISHER, LAUNCHER.read_bytes(), SOURCE.read_bytes())),
+                  patch.object(SETUP, "write_record", side_effect=local_record),
+                  patch.object(SETUP, "verify_unprivileged") as unprivileged,
+                  patch.object(PUBLISHER, "validate_profile"), patch.object(PUBLISHER, "RSYNC", "/usr/bin/true"),
+                  patch.object(PUBLISHER, "DOCKER", "/usr/bin/true"),
+                  patch.object(PUBLISHER, "serving_report", side_effect=fixed_serving),
+                  patch.object(SETUP.os, "fchown", wraps=real_chown)):
+                yield SimpleNamespace(install=install, private=private, manifest=manifest_path, plan=plan_path,
+                                      initial=initial, folders=folders, files=fixture_files,
+                                      unprivileged=unprivileged, operator=account)
+
     def test_complete_setup_and_recovery_with_only_system_boundary_simulated(self):
-        install = self.root / "trusted"
-        private = self.root / "state"
-        install.mkdir()
-        key = INDEXNOW_VERIFICATION_FILENAME
-        self.files.update({"404.html": b"missing", "assets/privacy.js": b"no collection",
-                           key: key.removesuffix(".txt").encode()})
-        for name, contents in self.files.items():
-            entry = self.live / name
-            entry.parent.mkdir(mode=0o755, exist_ok=True)
-            entry.write_bytes(contents)
-            entry.chmod(0o644)
-        manifest_path = self.root / "previous.sha256"
-        manifest_path.write_bytes(manifest(self.files))
-        plan_path = self.root / "private-plan.json"
-        owner = SimpleNamespace(pw_uid=os.geteuid(), pw_gid=os.getegid())
-        plan = {"target": "local-fixture", "live": str(self.live), "operator_uid": os.geteuid(),
-                "container": "a" * 64, "nginx_user": "101:101", "mount": mount_identity(self.live),
-                "script_revision": "e" * 40, "launcher_sha256": digest(LAUNCHER.read_bytes()),
-                "publisher_sha256": digest(SOURCE.read_bytes())}
-        plan_path.write_bytes(SETUP.json_bytes(plan))
-        plan_path.chmod(0o600)
-        manifest_path.chmod(0o600)
-        module = PUBLISHER
-        source = WEBSITE
         still_original = self.sibling.stat()
-        real_writer = SETUP.write_record
-        real_chown = os.fchown
-
-        def local_record(path, raw, uid=0, gid=0, mode=0o600):
-            real_writer(path, raw, os.geteuid(), os.getegid(), mode)
-
-        def local_directory(path, _uid, _gid, mode):
-            path.mkdir(mode=mode, exist_ok=True)
-
-        def trusted_entry(path, directory=False):
-            self.assertTrue(path.is_dir() if directory else path.is_file())
-            return path
-
-        def fixed_serving(profile):
-            return {"container": profile["container"], "bind": str(self.live), "readable": sorted(self.files)}
-
-        folders = PUBLISHER.directories(self.files)
-        initial = SETUP.scan_ownership(self.fd, self.files, folders)
-        with (patch.object(SETUP, "INSTALL", install), patch.object(SETUP, "PRIVATE", private),
-              patch.object(SETUP, "trusted_path", side_effect=trusted_entry),
-              patch.object(SETUP, "ensure_directory", side_effect=local_directory),
-              patch.object(SETUP, "ensure_account", return_value=owner),
-              patch.object(SETUP, "reviewed_publisher", return_value=(module, LAUNCHER.read_bytes(), SOURCE.read_bytes())),
-              patch.object(SETUP, "write_record", side_effect=local_record),
-              patch.object(SETUP, "verify_unprivileged") as unprivileged,
-              patch.object(PUBLISHER, "validate_profile"), patch.object(PUBLISHER, "RSYNC", "/usr/bin/true"),
-              patch.object(PUBLISHER, "DOCKER", "/usr/bin/true"),
-              patch.object(PUBLISHER, "serving_report", side_effect=fixed_serving),
-              patch.object(SETUP.os, "fchown", wraps=real_chown)):
-            SETUP.install(source, plan_path, manifest_path)
-            unprivileged.assert_called_once()
-            installed = json.loads((install / SETUP.JOURNAL).read_bytes())
+        with self.provisioning_fixture() as fixture:
+            SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            fixture.unprivileged.assert_called_once()
+            installed = json.loads((fixture.install / SETUP.JOURNAL).read_bytes())
             self.assertEqual(installed["phase"], "installed")
-            self.assertEqual(installed["ownership"], initial)
-            self.assertFalse((install / SETUP.SETUP_MARKER).exists())
+            self.assertEqual(installed["ownership"], fixture.initial)
+            self.assertFalse((fixture.install / SETUP.SETUP_MARKER).exists())
             with self.assertRaisesRegex(ValueError, "already started"):
-                SETUP.install(source, plan_path, manifest_path)
-            state_path = private / "work" / "publication-state.json"
+                SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            state_path = fixture.private / "work" / "publication-state.json"
             ready = state_path.read_bytes()
             state_path.write_bytes(SETUP.json_bytes({**json.loads(ready), "used": ["published"]}))
             with self.assertRaisesRegex(ValueError, "no longer the setup baseline"):
                 SETUP.recover()
             state_path.write_bytes(ready)
             SETUP.recover()
-            self.assertEqual(json.loads((install / SETUP.JOURNAL).read_bytes())["phase"], "rolled-back")
-        self.assertEqual(SETUP.scan_ownership(self.fd, self.files, folders), initial)
+            self.assertEqual(json.loads((fixture.install / SETUP.JOURNAL).read_bytes())["phase"], "rolled-back")
+        self.assertEqual(SETUP.scan_ownership(self.fd, fixture.files, fixture.folders), fixture.initial)
         self.assertEqual(self.sibling.stat(), still_original)
-        self.assertEqual({name: (self.live / name).read_bytes() for name in self.files}, self.files)
+        self.assertEqual({name: (self.live / name).read_bytes() for name in fixture.files}, fixture.files)
+
+    def test_exact_setup_resumes_after_each_pre_ownership_provisioning_boundary(self):
+        boundaries = ("before-account", "after-account", "state", "intake", "work",
+                      SETUP.LAUNCHER, SETUP.PROGRAM, SETUP.PROFILE, SETUP.JOURNAL)
+        for boundary in boundaries:
+            with self.subTest(boundary=boundary), self.provisioning_fixture() as fixture:
+                account, directory, record = SETUP.ensure_account, SETUP.ensure_directory, SETUP.write_record
+
+                def add_account():
+                    if boundary == "before-account":
+                        raise OSError("simulated stop before useradd")
+                    result = account()
+                    if boundary == "after-account":
+                        raise OSError("simulated stop after useradd")
+                    return result
+
+                def add_directory(path, *args):
+                    directory(path, *args)
+                    if path.name == boundary:
+                        raise OSError("simulated stop after mkdir")
+
+                def add_record(path, *args, **kwargs):
+                    if path.name != SETUP.JOURNAL:
+                        record(path, *args, **kwargs)
+                    if path.name == boundary:
+                        raise OSError("simulated stop at trusted record")
+                    if path.name == SETUP.JOURNAL:
+                        record(path, *args, **kwargs)
+
+                with (patch.object(SETUP, "ensure_account", side_effect=add_account),
+                      patch.object(SETUP, "ensure_directory", side_effect=add_directory),
+                      patch.object(SETUP, "write_record", side_effect=add_record)):
+                    with self.assertRaisesRegex(OSError, "simulated stop"):
+                        SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+                self.assertTrue((fixture.install / SETUP.PROVISION).is_file())
+                self.assertFalse((fixture.install / SETUP.JOURNAL).exists())
+                self.assertFalse((fixture.private / "work" / "publication-state.json").exists())
+                self.assertEqual(SETUP.scan_ownership(self.fd, fixture.files, fixture.folders), fixture.initial)
+                with self.assertRaisesRegex(ValueError, "Resume with the same reviewed setup inputs"):
+                    SETUP.recover()
+                SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+                self.assertEqual(json.loads((fixture.install / SETUP.JOURNAL).read_bytes())["phase"], "installed")
+                self.assertEqual(SETUP.scan_ownership(self.fd, fixture.files, fixture.folders), fixture.initial)
+
+    def test_setup_boundaries_after_journal_and_after_installed_block_repeat(self):
+        class Interrupted(BaseException):
+            pass
+
+        for boundary in ("journal", "installed"):
+            with self.subTest(boundary=boundary), self.provisioning_fixture() as fixture:
+                real_set_phase = SETUP.set_phase
+
+                def interrupted(journal, phase):
+                    real_set_phase(journal, phase)
+                    if phase == {"journal": "ownership-pending", "installed": "installed"}[boundary]:
+                        raise Interrupted()
+
+                with patch.object(SETUP, "set_phase", side_effect=interrupted):
+                    with self.assertRaises(Interrupted):
+                        SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+                stored = json.loads((fixture.install / SETUP.JOURNAL).read_bytes())
+                self.assertEqual(stored["phase"], {"journal": "ownership-pending", "installed": "installed"}[boundary])
+                self.assertEqual((fixture.install / SETUP.SETUP_MARKER).exists(), boundary == "installed")
+                with self.assertRaisesRegex(ValueError, "already started"):
+                    SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+                SETUP.recover()
+                self.assertEqual(json.loads((fixture.install / SETUP.JOURNAL).read_bytes())["phase"], "rolled-back")
+                self.assertEqual(SETUP.scan_ownership(self.fd, fixture.files, fixture.folders), fixture.initial)
+
+    def test_provisioning_refuses_changed_plan_setup_code_files_and_unrecorded_resources(self):
+        with self.provisioning_fixture() as fixture:
+            fixture.private.mkdir()
+            with self.assertRaisesRegex(ValueError, "Unrecorded publisher resources"):
+                SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            fixture.private.rmdir()
+            with patch.object(SETUP, "setup_digest", return_value="f" * 64):
+                with self.assertRaisesRegex(ValueError, "independently reviewed checksum"):
+                    SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            self.assertFalse((fixture.install / SETUP.PROVISION).exists())
+            with patch.object(SETUP, "ensure_account", side_effect=OSError("interrupted")):
+                with self.assertRaisesRegex(OSError, "interrupted"):
+                    SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            approved = fixture.plan.read_bytes()
+            fixture.plan.write_bytes(approved + b"\n")
+            with self.assertRaisesRegex(ValueError, "exact original reviewed setup"):
+                SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            fixture.plan.write_bytes(approved)
+            changed = fixture.install / SETUP.PROGRAM
+            changed.write_text("not the reviewed file")
+            changed.chmod(0o644)
+            with self.assertRaisesRegex(ValueError, "existing trusted file differs"):
+                SETUP.install(WEBSITE, fixture.plan, fixture.manifest)
+            self.assertEqual(changed.read_text(), "not the reviewed file")
+            self.assertFalse((fixture.install / SETUP.JOURNAL).exists())
+
+    def test_private_directory_can_finish_an_exact_empty_intermediate_state(self):
+        private = self.root / "interrupted-directory"
+        private.mkdir(mode=0o700)
+        SETUP.ensure_directory(private, os.geteuid(), os.getegid(), 0o750)
+        self.assertEqual(stat.S_IMODE(private.stat().st_mode), 0o750)
+        private.chmod(0o700)
+        (private / "unrelated").touch()
+        with self.assertRaisesRegex(ValueError, "not an exact partial setup"):
+            SETUP.ensure_directory(private, os.geteuid(), os.getegid(), 0o750)
+        self.assertEqual(stat.S_IMODE(private.stat().st_mode), 0o700)
+        self.assertTrue((private / "unrelated").exists())
+
+    def test_only_an_unused_reserved_partial_group_can_resume_account_creation(self):
+        group = SimpleNamespace(gr_gid=2345, gr_mem=[])
+        with (patch.object(SETUP, "optional_account", return_value=None),
+              patch.object(SETUP, "optional_group", return_value=group),
+              patch.object(SETUP.pwd, "getpwall", return_value=[]),
+              patch.object(SETUP.pwd, "getpwnam", return_value=SimpleNamespace(pw_uid=2345)),
+              patch.object(SETUP.subprocess, "run") as run):
+            SETUP.ensure_account()
+            args = run.call_args.args[0]
+            self.assertEqual(args[:4], ["/usr/sbin/useradd", "--system", "--gid", "2345"])
+            self.assertEqual(args[-1], SETUP.ACCOUNT)
+            run.reset_mock()
+            group.gr_mem.append("someone-else")
+            with self.assertRaisesRegex(ValueError, "partial publisher group is in use"):
+                SETUP.ensure_account()
+            run.assert_not_called()
+
+    def test_launcher_refuses_untrusted_paths_before_trying_sudo(self):
+        temporary_install = self.root / "untrusted-tools"
+        temporary_install.mkdir()
+        wrapper = temporary_install / LAUNCHER.name
+        wrapper.write_text(LAUNCHER.read_text().replace("/usr/local/libexec/caffoot-website", str(temporary_install)))
+        wrapper.chmod(0o755)
+        (temporary_install / SOURCE.name).write_text("raise AssertionError('untrusted code ran')")
+        check = subprocess.run([str(wrapper)], cwd=temporary_install, capture_output=True, text=True)
+        self.assertEqual(check.returncode, 2)
+        self.assertIn("not administrator-owned and protected", check.stderr)
+        self.assertNotIn("untrusted code ran", check.stderr)
 
     @unittest.skipUnless(Path("/proc/self/status").is_file(), "Linux privilege control is required.")
     def test_linux_kernel_applies_no_new_privileges_to_children(self):
@@ -651,7 +824,7 @@ assert line.split()[-1] == "1", line
 
     def test_broker_rejects_caller_commands_and_only_returns_reviewed_data(self):
         profile = {"fixed": True}
-        report = {"container": "a" * 64, "bind": "/example", "readable": ["index.html"]}
+        report = {"container": "a" * 64, "bind": "/example", "readable": ["index.html"], "directories": []}
         with patch.object(PUBLISHER, "serving_report", return_value=report) as serving:
             server, client = socket.socketpair()
             with server, client:

@@ -332,9 +332,15 @@ def verify_serving(inspect_serving, profile, live, expected):
     require(report["container"] == profile["container"] and report["bind"] == str(live),
             "The live website bind does not match the fixed target.")
     readable = report["readable"]
+    traversable = report["directories"]
     require(isinstance(readable, list) and len(readable) == len(expected)
             and all(valid_relative_path(name) for name in readable)
             and set(readable) == expected.keys(), "Nginx cannot read the verified public files.")
+    expected_directories = directories(expected)
+    require(isinstance(traversable, list) and len(traversable) == len(expected_directories)
+            and all(valid_relative_path(name) for name in traversable)
+            and set(traversable) == expected_directories,
+            "Nginx cannot list or search all verified public directories.")
 
 
 def check_writable(live, existing):
@@ -689,17 +695,28 @@ def serving_report(profile):
     verify_bind()
     readable = docker(
         "exec", "--user", profile["nginx_user"], container, "/bin/sh", "-c",
-        "PATH=/usr/bin:/bin; export PATH; cd /usr/share/nginx/html && find . -type f -exec /bin/sh -c "
-        "'for f do [ -r \"$f\" ] && printf \"%s\\000\" \"$f\" || exit 1; done' "
-        "verify-public-file {} +",
+        "PATH=/usr/bin:/bin; export PATH; cd /usr/share/nginx/html && "
+        "find . -exec /bin/sh -c "
+        "'for entry do [ ! -L \"$entry\" ] || exit 1; "
+        "if [ -d \"$entry\" ]; then "
+        "[ -r \"$entry\" ] && [ -x \"$entry\" ] && printf \"D%s\\000\" \"$entry\" || exit 1; "
+        "elif [ -f \"$entry\" ]; then "
+        "[ -r \"$entry\" ] && printf \"F%s\\000\" \"$entry\" || exit 1; "
+        "else exit 1; fi; done' verify-public-entry {} +",
     )
     require(len(readable) <= MAX_REPORT and readable.endswith(b"\0"),
-            "Invalid Nginx-readable file report.")
-    names = readable[:-1].decode("ascii").split("\0")
-    require(all(name.startswith("./") and valid_relative_path(name[2:]) for name in names),
-            "Invalid name in the Nginx-readable file report.")
+            "Invalid Nginx-readable entry report.")
+    entries = readable[:-1].decode("ascii").split("\0")
+    require(entries.count("D.") == 1, "Nginx cannot list and search the website root.")
+    files, folders = [], []
+    for entry in entries:
+        if entry == "D.":
+            continue
+        require(entry.startswith(("D./", "F./")) and valid_relative_path(entry[3:]),
+                "Invalid name in the Nginx-readable entry report.")
+        (folders if entry[0] == "D" else files).append(entry[3:])
     verify_bind()
-    return {"container": container, "bind": live, "readable": [name[2:] for name in names]}
+    return {"container": container, "bind": live, "readable": files, "directories": folders}
 
 
 def verify_requests(connection, profile, still_installed):
@@ -721,7 +738,7 @@ def request_report(connection, stream):
     connection.sendall(b"V")
     line = stream.readline(MAX_REPORT + 1)
     require(line.endswith(b"\n") and len(line) <= MAX_REPORT, "The host verifier did not respond.")
-    return read_object(line, {"container", "bind", "readable"})
+    return read_object(line, {"container", "bind", "readable", "directories"})
 
 
 def verify_intake(path, profile):
@@ -743,6 +760,8 @@ def root_main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         require(not os.path.lexists(INSTALL / SETUP_MARKER), "Setup is unresolved. Do not publish.")
         journal = json.loads(protected_record(INSTALL / JOURNAL))
+        require(journal["provisioning"] == sha256(protected_record(INSTALL / "provisioning.json")),
+                "The reviewed setup record does not match this installation.")
         require(journal["phase"] == "installed", "Setup is not complete. Do not publish.")
         profile_bytes = protected_record(INSTALL / PROFILE)
         profile = read_object(profile_bytes, PROFILE_FIELDS)
