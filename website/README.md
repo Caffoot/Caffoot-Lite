@@ -17,7 +17,7 @@ python -B website/render_guides.py --output ../caffoot-website-public
 cp ../caffoot-website-public/assets/favicon.ico ../caffoot-website-public/favicon.ico
 ```
 
-Keep the published v2.3.1 website and its existing immutable public guide pin in place during v2.3.2 development. Prepare the v2.3.2 localhost preview from the accepted v2.3.2 documentation revision. Use `--private-preview` only for localhost review, never for deployment, and follow the privacy safeguards below. The renderer targets v2.3.2 for offline review, using the accepted guide snapshot. It rejects a public build while the development boundary or the previous public guide pin is in place. Change the public guide pin and switch the website only after verifying v2.3.2 publication and obtaining Steve’s separate website switch approval. Review the public output, including links, images and privacy controls, and run `node --test website/test-privacy-runtime.cjs` if consent behaviour changes. Keep `sitemap.xml`, `llms.txt` and the separately approved analytics route/event list current when public addresses change. A new public URL does not authorise new analytics collection. Never serve the repository source, templates, build scripts or private configuration. The renderer inserts the one shared header into the copied current pages and generated guides; do not serve those unrendered source pages.
+Keep the currently published website and its immutable public guide pin in place while developing the next release. Prepare the localhost preview from the accepted documentation revision. Use `--private-preview` only for localhost review, never for deployment. The renderer rejects a public build while the development boundary or previous guide pin is in place. Switch the public pin only after verifying application publication and obtaining Steve’s separate website switch approval. Update `sitemap.xml`, `llms.txt` and the approved analytics route and event list only as authorised. A new public URL does not authorise new collection. Never serve repository source, templates, build scripts or private configuration. Use the renderer to insert the shared header into the copied pages and generated guides; do not serve the unrendered source.
 
 ## Safari Website Preview
 
@@ -71,27 +71,62 @@ Umami runs without published host ports. Keep its administration interface restr
 
 ## Publishing Updates
 
-Obtain separate approval before merging or deploying. Verify that the application release and public image are available before switching the site. Analytics activation still requires separate approval; do not disable and re-enable an already approved configuration simply to deploy.
+Use this procedure for every website release. Prepare and review offline where possible. Verify the published application release and public image before switching the site. Approval to merge, approval to deploy and approval to activate analytics are separate. Do not disable and re-enable an already approved analytics configuration just to deploy.
 
-### 1. Back Up The Live Website Privately
+Dave performs the technical checks, using his browser where it can provide the evidence. Reuse valid existing verification and involve Steve only for acceptance, execution on the hosting server or evidence that requires his access. Keep results and limitations in the existing release test record; do not create a parallel checklist or require a new staging server, repeat Safari acceptance or another handover for an unchanged, accepted build.
 
-Keep a private copy of the last known-good public files, including the approved live analytics settings and their matching Privacy Notice and preference-panel wording. Keep it outside the public directory, verify it is readable and record the rollback location and source revision. Do not begin the switch without a usable backup.
+### 1. Preparation
 
-### 2. Verify And Publish The Approved Package
+Dave generates the website from the accepted immutable documentation revision. Update the approved release references, sitemap, SEO metadata and crawl files. Preserve permanent URLs, approved historical redirects, screenshots and privacy safeguards. Keep active analytics settings out of source. Where analytics are already authorised in production, preserve the verified active settings and matching Privacy Notice and preference-panel wording for private packaging. Apply the settings to the current script, not an old copy of its route, event or consent logic. Stop if the verified settings and matching wording are unavailable.
 
-Check the package checksum and file manifest against the approved production build. Verify the existing Nginx public bind mount for `/usr/share/nginx/html`, review the dry run where needed and publish only the approved public files to that mount. Where safe, use one copy-and-paste command for private preparation, package checks, mount checks, backup, any dry run and promotion. Check the inputs and backup before any live copy, and stop if any check fails or an unexpected change appears. No separate staging server, repeated Safari acceptance or additional handover is needed for an unchanged, accepted build.
+### 2. Verification
 
-Check that public files use `0644` and public directories use `0755` before and after the copy, and that Nginx can read them. Do not apply public permissions to private settings or backups. Do not copy repository source, private settings backups or old hosted documentation into the public directory. Preserve the existing HTTPS/TLS settings, HTTPS-preserving directory redirects, approved historical redirects and `error_page 404 /404.html;` configuration. Do not replace the proxy configuration.
+Dave verifies the package against the accepted preview. Check links, installation destinations, screenshots, responsive presentation, crawl files and privacy behaviour. Verify the ZIP checksum and public file manifest, and check that only deployable site files will be copied to the public directory. Do not include source, private backups or old hosted documentation. Confirm that the approved IndexNow key has the exact filename and bytes in the build. Keep offline checks distinct from live results.
 
-Keep analytics disabled in source. When already authorised for production, carry forward the verified production-only settings and matching active Privacy Notice and preference-panel wording together. Apply the settings to the current script; do not replace its route, event or consent logic with an old script. Preserve worldwide explicit opt-in, valid Declines, renewal where a previous Allow is invalid, six-month choices, Do Not Track and cross-tab withdrawal. Retain the recognised-bot exclusion, local-only administration and the existing manual deletion procedure. If the verified settings or matching wording are unavailable, stop and report it. Never commit live settings.
+### 3. Technical Review
 
-### 3. Verify The Live Website And Analytics
+Alan independently reviews the exact package, verification evidence and any limitations. Resolve discrepancies before presenting the package for acceptance.
 
-Check from outside the hosting network:
+### 4. Acceptance
 
-- Compare live content and screenshots with the accepted production package. Check the homepage, Installation and other priority pages, release and package links, clean HTTPS URLs, canonical and indexing directives, sitemap and `llms.txt`. A production site must not carry private-preview banners or indexing blocks.
-- Check that the Service Desk ticket-update screenshot loads, both favicons return HTTP 200 and are identical, and an unknown URL returns HTTP 404 with Spiky’s custom page and a working homepage link.
-- Check that representative slashless current URLs stay on HTTPS. For each historical version, check trailing-slash, slashless and `index.html` variants against the approved direct HTTP 301 targets, and follow a bookmarked heading to GitHub. Recheck all 174 variants only if the proxy or historical routing changes.
-- For authorised analytics, verify the live Privacy Notice and preferences. Use an approved human test to confirm no collection before consent, after Decline or withdrawal, or with Do Not Track enabled. Confirm an opted-in page view and approved release-click event in the correct Umami site, then restore Decline. Verify recognised-bot exclusion, private administration and the 90-day deletion limit separately; distinguish settings or owner confirmation from actual behaviour. Offline tests do not prove live collection or retention.
+Steve reviews the website appearance and explicitly approves deployment of the reviewed package. A merge, an earlier approval or a passing check does not authorise deployment. Do not repeat an accepted visual check unless the affected output has changed.
 
-Record actual results and limitations before calling the release complete. If a required check fails, report it and use the agreed rollback: restore the previous public files and their matching approved settings and privacy wording together. If analytics verification fails or consent cannot be assured, use the existing approved inactive analytics script and matching inactive Privacy Notice and preference wording, and verify that no analytics requests are sent. Do not restore an active configuration that could compromise consent. No separate inactive fallback ZIP is needed. Do not change the proxy or collector during rollback.
+<a id="1-back-up-the-live-website-privately"></a>
+<a id="2-verify-and-publish-the-approved-package"></a>
+
+### 5. Deployment
+
+Dave prepares one complete copy-and-paste deployment command. Steve executes it on the existing hosting server. The command must:
+
+1. Verify the checksum, manifest and actual Nginx public bind mount for `/usr/share/nginx/html`. Before any live copy, verify that the identity running the command can write to the required destination directories, including existing directories that the sync must update. If permission or scope is uncertain, stop; do not apply broad permission changes or silently elevate privileges.
+2. Create and verify a readable last-known-good backup outside the public directory, including the approved live analytics settings and their matching Privacy Notice and preference-panel wording. Record the rollback location and source revision privately. Do not proceed without a usable backup or apply public permissions to that backup.
+3. Show the dry run and stop on unexpected changes. Publish only the approved public files after Steve confirms the dry run. Keep the existing TLS configuration, HTTPS-preserving directory redirects, historical redirects and `error_page 404 /404.html;` directive. Do not replace proxy or collector configuration.
+4. Check the deployed files against the approved manifest. Confirm `0644` for public files and `0755` for public directories as applicable before and after copying, and verify that Nginx can read them. Report any failure and retain the private backup for recovery.
+
+<a id="3-verify-the-live-website-and-analytics"></a>
+
+### 6. Live Verification
+
+Dave checks the website from outside the hosting network:
+
+- Compare the live pages and screenshots with the accepted package. Check clean HTTPS URLs, canonical and indexing directives, sitemap, `robots.txt` and `llms.txt`, including the homepage, Installation and other priority pages. Verify the installation, release and package links. Production must not have private-preview banners or indexing blocks.
+- Confirm that the Service Desk ticket-update screenshot loads, both favicon URLs return HTTP 200 with identical files, and an unknown URL returns actual HTTP 404 with Spiky’s approved page and a working homepage link.
+- Check that representative slashless current URLs stay on HTTPS. For each historical version covered by the proxy, check trailing-slash, slashless and `index.html` variants against the approved direct HTTP 301 targets and follow a bookmarked heading to GitHub. Reuse the full historical redirect evidence unless routing changes; then recheck the complete mapping.
+
+### 7. Analytics Verification
+
+Dave verifies the live Privacy Notice, preferences and authorised collection, using valid previous evidence for unchanged behaviour. Retain worldwide explicit opt-in, valid Declines, renewal where a previous Allow is invalid, six-month choices, Do Not Track and cross-tab withdrawal. Verify no collection before consent, after Decline or withdrawal, or with Do Not Track enabled even after Allow. Verify an opted-in page view and the approved release-click event in the correct Umami site. Record GMT timestamps and restore Decline after testing.
+
+Separately verify recognised-bot exclusion, restricted administration and the manual process for clearing individual records within 90 days. Distinguish observed live behaviour from settings, approved policy and Steve’s confirmation. An offline test or a successful navigation alone is not proof of live collection, suppression or retention. Keep production settings and private evidence out of public records.
+
+### 8. Search Engine Notification
+
+Dave verifies the deployed sitemap, and handles Google Search Console resubmission where appropriate as a separate process. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
+
+Verify the deployed website and the exact public HTTPS key as described in the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain explicit Product Owner approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not add an automated publishing or submission workflow as part of this procedure.
+
+### 9. Completion
+
+Dave consolidates actual results and any unresolved limitations in the existing release test record. Alan completes technical review and Steve gives final acceptance. Do not record a required check as passed without the evidence.
+
+If a required check fails, stop progression, record the failure and follow the approved recovery procedure. For a failed or unsafe live switch, restore the previous public files and their matching approved analytics settings and privacy wording together. If analytics verification fails or consent cannot be assured, use the existing approved inactive script and matching Privacy Notice and preference wording, then verify that no analytics requests are sent. Do not restore an active configuration that could compromise consent. No separate fallback ZIP is needed. Do not change the proxy or collector during rollback.
