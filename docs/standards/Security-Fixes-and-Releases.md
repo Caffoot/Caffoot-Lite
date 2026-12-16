@@ -89,6 +89,10 @@ After verified application publication and Steve’s separate deployment approva
 
 Reuse existing acceptance evidence for unchanged output. Do not add a staging server, repeat Safari acceptance or require a separate handover or inactive fallback ZIP.
 
+For IndexNow, compare the previous and new verified website versions. Identify new, updated, redirected and removed public URLs, and record the exact affected list in the current release test record. Use the original affected URL for a redirect or removal. Exclude unchanged URLs, preview URLs and the key file.
+
+Verify the deployed website and the exact public HTTPS key file against the [Website Design and SEO Standards](Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain explicit Product Owner approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the current release test record. An accepted submission is not confirmation of indexing. Google Search Console remains a separate process.
+
 ### 8. Release Completion
 
 - Complete and verify the production installation. Record actual release results, close completed issues and preserve historical release records.
