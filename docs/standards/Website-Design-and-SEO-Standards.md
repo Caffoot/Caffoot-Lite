@@ -58,6 +58,12 @@ One unique, non-empty title and description per indexable page. Aim for 50–60 
 
 
 
+### IndexNow Verification And Submission
+
+- Keep the approved public IndexNow verification file in `website/`. The renderer copies it to the generated website root. Before publication, check that the build contains the exact approved filename and bytes, with no extra whitespace or trailing newline. Do not add the verification file to the sitemap or to the URL submission list.
+- After successful, separately authorised publication and website deployment, fetch the file from its exact public HTTPS root URL. Confirm HTTP 200 and a byte-for-byte match with the approved source, then confirm key verification in the existing OpenSEO integration. If the file is missing, redirected or wrong, stop and resolve verification before submitting URLs.
+- Once the live website and key have been verified, use the existing OpenSEO integration to submit only the public URLs added, changed, redirected or removed by that release. Submit each affected URL once, using the address that changed for a redirect or removal. Do not submit unchanged URLs, the whole sitemap, preview URLs or the key URL. Use the existing no-credit process; no automated workflow is authorised. Record the submitted URLs and result in the release test record. Submission notifies participating search engines; it does not confirm indexing.
+
 ## Verification And Acceptance
 
 - **Technical verification (Colin, or Alan when Colin is unavailable):** reuse the renderer, privacy, documentation, security and release checks. Measure responsive components at 1440, 1024, 768, 390 and 320 CSS px and either side of 1100, 760, 700 and 380 CSS px. Check navigation name and expanded state, Escape and focus return, meaningful targets, page overflow, loaded assets, route and fragment integrity, the installation selector, shared commands, copy controls and documentation/FAQ search results. Verify matching canonical, sitemap and llms.txt routes, metadata parity, valid structured data, historical destinations and preview indexing. Confirm the exact approved analytics routes and no localhost requests, even with Allow Analytics on a test-only enabled configuration. New automated checks, dependencies or workflows require separate approval.

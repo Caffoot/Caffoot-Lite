@@ -20,6 +20,7 @@ PREVIEW_GUIDE_REVISION = '4550b2188b82b14049448c84ea326cc57d1825fb'
 PUBLISHED_GUIDE_REVISION = '8791dfbef4d9041783dc92fd233f5e5827862108'
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
+INDEXNOW_KEY_FILE = 'b0da34391b0a4f3b9c82e765c63ac988.txt'
 ARCHIVE_REVISIONS = {
     '2.2': '4197126a4cde4e48c0b9333087fd9bc585e3c3b1',
     '2.2.1': '0fa4335b368d6e0ffa6489380f7db8d101295294',
@@ -304,6 +305,10 @@ def render(repo, output, *, private_preview=False):
         if not path.is_file() or path.resolve() != path.absolute() or not path.resolve().is_relative_to(repo):
             raise ValueError(f'Invalid source file: {name}')
         return path
+
+    indexnow_key = source_file('website/' + INDEXNOW_KEY_FILE).read_bytes()
+    if indexnow_key != INDEXNOW_KEY_FILE.removesuffix('.txt').encode('ascii'):
+        raise ValueError('The IndexNow key must match its filename exactly, without a newline')
 
     template = (Path(__file__).parent / 'guide.html').read_text(encoding='utf-8')
     header = source_file('website/site-header.html').read_text(encoding='utf-8').strip()
@@ -728,6 +733,7 @@ def render(repo, output, *, private_preview=False):
             original = search_assets(original)
         path.write_text(preview_destinations(shared_header(original)), encoding='utf-8')
     write('assets/documentation-search.json', json.dumps(search_entries, ensure_ascii=False, separators=(',', ':')).encode())
+    write(INDEXNOW_KEY_FILE, indexnow_key)
     # Publish the approved 404 document without the old review robots directive.
     # The hosting configuration still returns HTTP 404 for missing pages.
     not_found = output / '404.html'
