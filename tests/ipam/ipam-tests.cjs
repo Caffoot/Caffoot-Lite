@@ -124,8 +124,26 @@ async function checkIpam(session) {
     for(const width of [1440,390,320]) for(const theme of ['light','dark']){
       await page.setViewportSize({width,height:width===1440?950:844});
       await page.evaluate(value=>caffootSetTheme(value),theme);
-      for(const group of groups){
-        const boxes=await Promise.all(group.map(id=>page.locator('label[for="'+id+'"]').boundingBox()));
+      const {labels,description,services}=await page.evaluate(async groups=>{
+        await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        await Promise.allSettled(document.getAnimations()
+          .filter(animation=>animation instanceof CSSTransition&&animation.playState==='running')
+          .map(animation=>animation.finished));
+        const box=selector=>{
+          const element=document.querySelector(selector);
+          if(!element?.getClientRects().length)return null;
+          const {x,y,width,height}=element.getBoundingClientRect();
+          return {x,y,width,height};
+        };
+        return {
+          labels:groups.map(group=>group.map(id=>box('label[for="'+id+'"]'))),
+          description:box('label[for="sub-desc"]'),
+          services:box('#sub-network-services')
+        };
+      },groups);
+      for(const [index,group] of groups.entries()){
+        const boxes=labels[index];
         assert.ok(boxes.every(Boolean),group.join(', '));
         for(let index=1;index<boxes.length;index++){
           if(width===1440){
@@ -134,9 +152,8 @@ async function checkIpam(session) {
           }else assert.ok(boxes[index].y>=boxes[index-1].y+boxes[index-1].height,group.join(', ')+' stack in reading order');
         }
       }
-      const description=await page.locator('label[for="sub-desc"]').boundingBox();
-      const services=await page.locator('#sub-network-services').boundingBox();
-      assert.ok(services.y>=description.y+description.height);
+      assert.ok(description&&services&&services.y>=description.y+description.height,
+        JSON.stringify({edit,width,theme,description,services}));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(edit) assert.ok(await page.getByRole('button',{name:'Delete Subnet',exact:true}).isVisible());
       assert.ok(await page.getByRole('button',{name:'Save Subnet',exact:true}).isVisible());

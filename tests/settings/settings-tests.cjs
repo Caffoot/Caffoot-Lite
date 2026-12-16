@@ -10,17 +10,36 @@ function panel(root,required,rules={}) {
   return {root,required,role:'administrator',source:'interface/screens/settings.html',rules:()=>rules};
 }
 
+async function measureTabBorderBoxes(tabs) {
+  return tabs.evaluateAll(async buttons=>{
+    if(!buttons.length)return [];
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const heights=await new Promise(resolve=>{
+      const sizes=new Map();
+      // Observe the border box in its own coordinate system, not a subtraction of viewport edges.
+      const observer=new ResizeObserver(entries=>{
+        for(const entry of entries)sizes.set(entry.target,entry.borderBoxSize[0].blockSize);
+        if(sizes.size===buttons.length){observer.disconnect();resolve(sizes);}
+      });
+      for(const button of buttons)observer.observe(button,{box:'border-box'});
+    });
+    return buttons.map(button=>{
+      const style=getComputedStyle(button);
+      const {height:viewportHeight,left,right}=button.getBoundingClientRect();
+      return {id:button.id,height:heights.get(button),viewportHeight,left,right,
+        selected:button.getAttribute('aria-selected'),
+        paint:[style.borderTopColor,style.borderTopWidth,style.borderRadius,style.backgroundColor,style.fontSize,style.fontWeight]};
+    });
+  });
+}
+
 async function checkEmailSettingsTabs({page}) {
   await page.evaluate(()=>switchTab('settings'));
   const go=tab=>page.locator('[data-action="select-settings-tab"][data-tab="'+tab+'"]').click();
   const support=page.getByRole('tablist',{name:'Service Desk Settings'});
   const email=page.getByRole('tablist',{name:'Email template settings sections'});
-  const look=tab=>tab.evaluate(button=>{
-    const style=getComputedStyle(button);
-    const {height,left,right}=button.getBoundingClientRect();
-    return {height,left,right,selected:button.getAttribute('aria-selected'),
-      paint:[style.borderTopColor,style.borderTopWidth,style.borderRadius,style.backgroundColor,style.fontSize,style.fontWeight]};
-  });
+  const look=async tab=>(await measureTabBorderBoxes(tab))[0];
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
     for(const width of [1440,390,320]){
@@ -101,10 +120,7 @@ async function checkNativeSettings({page},layout) {
     for (const width of [1440,390,320]) {
       await page.setViewportSize({width,height:900});
       await supportTabs.getByRole('tab').last().waitFor();
-      const bounds=await supportTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>{
-        const {height,left,right}=tab.getBoundingClientRect();
-        return {height,left,right,selected:tab.getAttribute('aria-selected')};
-      }));
+      const bounds=await measureTabBorderBoxes(supportTabs.getByRole('tab'));
       assert.equal(bounds.length,3);
       assert.equal(bounds.filter(tab=>tab.selected==='true').length,1);
       assert.ok(bounds.every(tab=>tab.height>=44&&tab.left>=0&&tab.right<=width),
