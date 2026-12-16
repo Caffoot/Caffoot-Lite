@@ -58,6 +58,8 @@ Choose names that explain what something is or does, not the development phase i
 
 Avoid names such as `phase3Handler` and `tempFix`. Improve unclear historical names only within approved work, updating affected references and tests.
 
+For applicable website work, follow the [Website Design and SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md).
+
 ## Source Comments Are Public-Facing Documentation
 
 Write comments and docstrings in plain British English for someone new to programming. Explain what code does, what it affects and why a safeguard matters. Define necessary technical terms. Avoid unexplained abbreviations, internal prompts, diary notes and development-stage references. Keep comments concise and update or remove them when they become inaccurate.

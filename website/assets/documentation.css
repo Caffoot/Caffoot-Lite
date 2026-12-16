@@ -136,3 +136,11 @@ header .navlinks a.navcta{line-height:1.75}
 @media (max-width: 520px) {
   .about-page .caffoot-team-grid { grid-template-columns: minmax(0,1fr); }
 }
+
+.documentation-landing .body-content { display: block; }
+.documentation-landing .feature-content-main { min-width: 0; }
+@media (min-width: 761px) {
+  .documentation-landing .documentation-feature-guides {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

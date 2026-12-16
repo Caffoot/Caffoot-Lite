@@ -33,7 +33,7 @@
         results.append(row);
       }
       const count = results.children.length;
-      status.textContent = !count ? 'No results. Try another word or browse the Guide Index.' :
+      status.textContent = !count ? 'No results. Try another word or browse the Documentation Centre.' :
         count < matches.length ? 'Showing ' + count + ' of ' + matches.length + ' results.' :
           count + (count === 1 ? ' result.' : ' results.');
       if (focusNew) results.children[start]?.querySelector('a').focus();
@@ -75,7 +75,7 @@
         showResults();
       } catch {
         index = undefined;
-        if (current === request) status.textContent = 'Search is unavailable. Use the Guide Index or FAQs.';
+        if (current === request) status.textContent = 'Search is unavailable. Use the Documentation Centre or FAQs.';
       }
     });
     form.hidden = false;

@@ -101,7 +101,7 @@ DOCUMENTATION_SEARCH = """<section class="documentation-search" aria-label="Docu
 <button type="submit">Search</button></div></form>
 <p role="status"></p><ol aria-label="Search Results" id="documentation-search-results"></ol>
 <button type="button" data-show-more-results aria-controls="documentation-search-results" hidden>Show More Results</button>
-<noscript><p>For search, enable JavaScript or <a href="/documentation/guides/">browse the Guide Index</a>.</p></noscript>
+<noscript><p>For search, enable JavaScript or <a href="/documentation/">browse the Documentation Centre</a>.</p></noscript>
 </section>"""
 
 
@@ -157,13 +157,114 @@ def search_assets(page):
     return (page.replace('<!-- documentation-search -->', DOCUMENTATION_SEARCH, 1)
             .replace('</body>', '<script src="/assets/documentation-search.js" defer></script></body>', 1))
 
+def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
+    """Keep old URLs and fragments usable while exposing only one guide entry point."""
+    category_guides = {row['id']: row['guideIds'] for row in data['categories']}
+    groups = (
+        ('infrastructure', 'Device Inventory', ('devices', 'optional-features-and-link-to-ipam')),
+        ('stock-and-technician-workflows', 'IT Assets & Stock', tuple(category_guides['stock'])),
+        ('network-addresses', 'IP Address Management', ('ipam',)),
+        ('rack-guides', 'Network Racks', ('network-racks',)),
+        ('people-and-equipment', 'Staff & Departments', tuple(category_guides['people'])),
+        ('service-desk', 'IT Service Desk', ('service-desk-tickets',)),
+        ('suppliers', 'Suppliers & Purchasing', tuple(category_guides['suppliers'])),
+        ('equipment-lifecycle', 'Equipment Lifecycle', tuple(category_guides['lifecycle'])),
+        ('accounts-and-access', 'Users & Permissions', ('roles-section-permissions-and-mfa', 'personal-details')),
+    )
+    recovery = '/documentation/legacy-import-and-docker-upgrade/'
+    getting_started = (
+        ('installation', 'Installation', '/install/', 'Choose Portainer Stack, Docker Compose or Docker CLI.'),
+        ('initial-configuration', 'Initial Configuration', '/documentation/installation/#create-the-initial-administrator-and-first-sign-in', 'Create the first administrator, protect sign-in and choose the features you need.'),
+        ('updating', 'Updating', recovery + '#rehearse-an-upgrade-from-v231', 'Use the matching image and make a verified backup first.'),
+        ('recovery', 'Backup And Restore', recovery + '#back-up-a-complete-installation', 'Back up the complete installation and restore into separate storage.'),
+    )
+    current = '/documentation/'
+    def link_to(url, label):
+        return f'<a href="{escape(url)}">{escape(label)}</a>'
+
+    start = ''.join(f'<section class="documentation-category" id="{ident}"><h3>{link_to(url, label)}</h3>'
+                    f'<p>{escape(description)}</p></section>' for ident, label, url, description in getting_started)
+    features = ''.join(f'<section class="documentation-category" id="{ident}"><h3>{escape(label)}</h3>'
+                       + listing(ids) + '</section>' for ident, label, ids in groups)
+    admin_ids = ('service-desk-administration', 'service-desk-time-zone', 'sign-in-throttling',
+                 'email-templates-and-company-branding', 'audit-trail')
+    covered = {i for _, _, ids in groups for i in ids} | set(admin_ids) | {
+        'installation', 'legacy-import-and-docker-upgrade', *category_guides['examples']}
+    if covered != set(guides):
+        raise ValueError('Incomplete Documentation Centre guide mapping')
+    tasks = (
+        ('Add A Device', '/documentation/devices/#worked-example-add-a-switch'),
+        ('Assign Equipment To A Member Of Staff', '/documentation/device-assignments-and-my-equipment/'),
+        ('Record An IP Address', '/documentation/ipam/#edit-an-individual-ip'),
+        ('Create A Support Ticket', '/documentation/service-desk-tickets/'),
+        ('Manage Stock Movements', '/documentation/it-assets-issue-return-and-write-off/'),
+    )
+    task_links = ''.join('<li>' + link_to(url, label) + '</li>' for label, url in tasks)
+    centre = (
+        '<section id="getting-started"><h2>Getting Started</h2><div class="documentation-categories">' + start + '</div>'
+        '<p>If you cannot sign in, follow the '
+        '<a href="/documentation/roles-section-permissions-and-mfa/#recover-administrator-access">Administrator Account Recovery</a>'
+        ' instructions instead of restoring the installation. For data recovery, follow '
+        f'{link_to(recovery + "#restore-a-complete-installation", "Restore A Complete Installation")}.</p></section>'
+        '<section id="documentation-categories"><h2>Feature Guides</h2><div class="documentation-categories documentation-feature-guides">' + features + '</div></section>'
+        '<section id="administrator-guides"><h2>Administration Guides</h2>'
+        '<ul><li><a href="/documentation/optional-features-and-link-to-ipam/">Application Settings And Optional Features</a></li>'
+        '<li><a href="/documentation/roles-section-permissions-and-mfa/#create-a-sign-in-account">Create A User Account</a></li>'
+        '<li><a href="/documentation/roles-section-permissions-and-mfa/">Roles And Permissions</a></li>'
+        '<li><a href="/documentation/roles-section-permissions-and-mfa/#set-up-and-use-mfa">Set Up Multi-Factor Authentication</a></li>'
+        '<li><a href="/documentation/legacy-import-and-docker-upgrade/#rehearse-an-upgrade-from-v231">System Maintenance And Upgrades</a></li></ul>'
+        + listing(admin_ids) + '</section>'
+        '<section id="start-with-a-task"><h2>Common Tasks</h2><ul>' + task_links + '</ul>'
+        '<div id="examples"><h3>Worked Examples</h3>' + listing(category_guides['examples']) + '</div></section>'
+        '<section id="choose-your-version"><h2>Previous Versions</h2>'
+        '<p>Use the version-specific guides on GitHub for older installations.</p>'
+        f'<p>{link_to(GITHUB + "tree/main/" + BASE.rstrip("/"), "Browse Previous Versions")}</p></section>'
+        f'<section><h2>Need Help?</h2><p>{link_to("/faq/", "Read The FAQs")} or '
+        f'{link_to(GITHUB + "discussions", "Ask A Question On GitHub")}.</p></section>'
+    )
+    aliases = {
+        'v232-user-and-administrator-guides': current, 'start-with-a-task': current + '#start-with-a-task',
+        'documentation-categories': current + '#documentation-categories', 'browse-guides-by-task': current + '#documentation-categories',
+        'user-guides': current + '#documentation-categories', 'administrator-guides': current + '#administrator-guides',
+        'email': '/documentation/email-templates-and-company-branding/', 'audit-trail': '/documentation/audit-trail/',
+        'previous-versions': current + '#choose-your-version', 'documentation-search-query': current + '#documentation-search-query',
+        'documentation-search-results': current + '#documentation-search-results',
+    }
+    for ident in ('getting-started', 'infrastructure', 'people-and-equipment', 'stock-and-technician-workflows',
+                  'suppliers', 'equipment-lifecycle', 'service-desk', 'examples', 'installation', 'accounts-and-access', 'recovery'):
+        aliases[ident] = current + '#' + ident
+    old_links = top_anchors + old_heading + body
+    for match in re.finditer(r'<p[^>]* id="([^"]+)"><a href="([^"]+)">([^<]+)</a></p>', old_links):
+        ident, url, label = match.groups()
+        aliases[ident] = (url, label)
+    for version in ('2.2', '2.2.1', '2.2.2', '2.3.0'):
+        ident = 'v' + version.replace('.', '') + '-user-and-administrator-guides'
+        aliases.setdefault(ident, (archived_guide(version), 'Read The Guides For v' + version))
+    for ident in re.findall(r' id="([^"]+)"', old_links):
+        aliases.setdefault(ident, current + '#choose-your-version')
+    def alias(ident, target):
+        if isinstance(target, tuple):
+            url, label = target
+            a = f'<a href="{url}">{label}</a>'
+        else:
+            a = link_to(target, 'Open This Guide Or Section')
+        return f'<p id="{escape(ident)}" class="historical-bookmark">{a}</p>'
+    centre_ids = set(re.findall(r' id="([^"]+)"', centre)) | {
+        'documentation-search-query', 'documentation-search-results'}
+    centre += ''.join(alias(ident, target) for ident, target in aliases.items() if ident not in centre_ids)
+    compatibility = ('<p>The Guide Index is now part of the Documentation Centre. '
+                     + link_to(current, 'Visit The Documentation Centre') + '.</p>'
+                     + ''.join(alias(ident, target) for ident, target in aliases.items()))
+    return centre, compatibility
+
+
 def current_guide_title(guide):
     """Keep title metadata stable for permanent documentation URLs."""
     if not guide:
-        return 'User and Administrator Guides | Caffoot Lite'
+        return 'Documentation Centre Link | Caffoot Lite'
     revised_titles = {
-        'devices': 'Creating, Editing And Managing Devices | Caffoot Lite',
-        'optional-features-and-link-to-ipam': 'IPv4 And IP Address Management Setup | Caffoot Lite',
+        'devices': 'Creating And Managing Devices | Caffoot Lite',
+        'optional-features-and-link-to-ipam': 'Optional Features, IPv4 And IPAM | Caffoot Lite',
     }
     if guide['slug'] in revised_titles:
         return revised_titles[guide['slug']]
@@ -350,6 +451,7 @@ def render(repo, output, *, private_preview=False):
         'a-sensible-infrastructure-setup-order': ('devices', 'find-equipment-and-understand-your-inventory'),
     }
     moved_index_text = {}
+    centre_content = None
     for source, page in routes.items():
         v = source[len(BASE):].split('/')[0][1:]
         if v != CURRENT:
@@ -357,7 +459,6 @@ def render(repo, output, *, private_preview=False):
         data = metadata[v]
         guides = {g['id']: g for g in data['guides']}
         selected = next((g for g in guides.values() if g['sourcePath'] == source), None)
-        root = route(v)
         tokens = parsed[source]
         linked = set()
         for t in walk(tokens):
@@ -397,6 +498,8 @@ def render(repo, output, *, private_preview=False):
                     continue
                 linked.add(routes[target])
                 destination = ('' if target == source and fragment else routes[target]) + ('#' + u.fragment if fragment else '')
+                if target == BASE + f'v{CURRENT}/README.md':
+                    destination = '/documentation/' + ('#' + u.fragment if fragment else '')
             elif target.endswith('.png'):
                 prefixes = tuple(BASE + f'v{x}/screenshots/' for x in VERSIONS)
                 if not target.startswith(prefixes + ('docs/development-handovers/evidence/',)) or fragment:
@@ -547,44 +650,10 @@ def render(repo, output, *, private_preview=False):
         ordered = [i for c in data['categories'] for i in c['guideIds']]
         if len(ordered) != len(guides) or set(ordered) != set(guides):
             raise ValueError('Incomplete guide navigation')
-        start = (
-            ('Install Caffoot Lite', '/install/'),
-            ('Back Up A Complete Installation', '/documentation/legacy-import-and-docker-upgrade/#back-up-a-complete-installation'),
-            ('Upgrade Caffoot Lite', '/documentation/legacy-import-and-docker-upgrade/#rehearse-an-upgrade-from-v231'),
-            ('Restore A Complete Installation', '/documentation/legacy-import-and-docker-upgrade/#restore-a-complete-installation'),
-            ('Record A Device', '/documentation/devices/'),
-            ('Document A Network', '/documentation/ipam/'),
-            ('Raise Or Manage A Support Request', '/documentation/service-desk-tickets/'),
-            ('Manage Access And MFA', '/documentation/roles-section-permissions-and-mfa/'),
-        )
-        content = '<!-- documentation-search -->' + (previous_versions if selected else (
-            '<section class="prose" id="start-with-a-task"><h2>Popular Tasks</h2><ul>'
-            + ''.join('<li>' + a(dest, label) + '</li>' for label, dest in start) + '</ul></section>'
-        ))
         if not selected:
-            audiences = data['landing']['audiences']
-            content += '<div class="guide-audience-actions prose">' + ''.join(
-                f'<a class="install-primary" href="#{escape(audience["anchor"])}">'
-                f'Browse {escape(audience["indexHeading"])}</a>' for audience in audiences
-            ) + '</div>'
-            content += '<section id="documentation-categories"><h2 id="browse-guides-by-task">Browse Guides By Task</h2>'
-            admin = {'installation', 'security', 'email', 'audit', 'recovery', 'previous-versions'}
-            category_anchors = {'security': 'accounts-and-access', 'people': 'people-and-equipment',
-                                'stock': 'stock-and-technician-workflows', 'lifecycle': 'equipment-lifecycle',
-                                'audit': 'audit-trail'}
-            for audience, administrator in zip(audiences, (False, True)):
-                content += f'<section id="{escape(audience["anchor"])}" class="audience-guides"><h3>{escape(audience["indexHeading"])}</h3><div class="documentation-categories">'
-                for c in data['categories']:
-                    key = c['id']
-                    if (key in admin) != administrator:
-                        continue
-                    anchor = category_anchors.get(key, key)
-                    content += (f'<section class="documentation-category" id="{escape(anchor)}">'
-                                + '<h4>' + escape(c['title']) + '</h4><p>' + escape(c['description']) + '</p>'
-                                + (previous_versions if key == 'previous-versions' else listing(c['guideIds']) if c['guideIds'] else '') + '</section>')
-                content += '</div></section>'
-            content += '</section>'
-        content += '<article class="guide-body prose">'+body+'</article>'
+            centre_content, content = documentation_centre(data, guides, listing, body, top_anchors, h1[0])
+        else:
+            content = '<!-- documentation-search -->' + previous_versions + '<article class="guide-body prose">' + body + '</article>'
         if selected:
             related = list(dict.fromkeys(selected.get('relatedGuideIds', []) + next(c['guideIds'] for c in data['categories'] if c['id']==selected['categoryId']) + [i for i in ordered if route(v, guides[i]['slug']) in linked]))
             related = [i for i in related if i != selected['id']]
@@ -597,23 +666,24 @@ def render(repo, output, *, private_preview=False):
             for offset, label in ((-1, 'Previous'), (1, 'Next')):
                 if 0 <= position + offset < len(order):
                     i = order[position + offset]
-                    content += a(route(v, guides[i]['slug']) if i else root,
-                                 label + ': ' + (guides[i]['title'] if i else 'Guide Index'))
+                    content += a(route(v, guides[i]['slug']) if i else '/documentation/',
+                                 label + ': ' + (guides[i]['title'] if i else 'Documentation Centre'))
             content += '</nav>'
-        toc_items = ([(tag, ident, label) for tag, ident, label in headings[source]
-                      if tag in ('h2', 'h3')] if selected else [
-                          ('h2', 'start-with-a-task', 'Popular Tasks'),
-                          ('h2', 'user-guides', 'User Guides'),
-                          ('h2', 'administrator-guides', 'Administrator Guides'),
-                      ])
-        toc = '<ul>' + ''.join(
-            '<li' + (' class="toc-sub"' if tag == 'h3' else '') + '>' + a('#' + ident, label) + '</li>'
-            for tag, ident, label in toc_items) + '</ul>'
-        sidebar = ('<aside class="feature-sidebar" aria-label="Documentation Navigation">'
-                   '<nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>'
-                   + toc + '</details><p>' + a('/documentation/', 'Visit The Documentation Centre')
-                   + '</p>' + ('<p>' + a(root, 'Guide Index') + '</p>' if selected else '') + '</nav></aside>')
-        hero = '<nav class="breadcrumbs" aria-label="Breadcrumb">'+'<span aria-hidden="true">/</span>'.join([a('/','Home'),a('/documentation/','Documentation'),*([a(root,'Guide Index'), '<span>'+escape(selected['title'])+'</span>'] if selected else ['<span>Guide Index</span>'])])+'</nav>'+top_anchors+h1[0]+'<p>'+escape(visible_intro)+'</p>'
+        sidebar = ''
+        if selected:
+            toc_items = [(tag, ident, label) for tag, ident, label in headings[source] if tag in ('h2', 'h3')]
+            toc = '<ul>' + ''.join(
+                '<li' + (' class="toc-sub"' if tag == 'h3' else '') + '>' + a('#' + ident, label) + '</li>'
+                for tag, ident, label in toc_items) + '</ul>'
+            sidebar = ('<aside class="feature-sidebar" aria-label="Documentation Navigation">'
+                       '<nav class="feature-sidebar-box doc-navigation"><details open><summary>On This Page</summary>'
+                       + toc + '</details><p>' + a('/documentation/', 'Visit The Documentation Centre')
+                       + '</p></nav></aside>')
+        hero = ('<nav class="breadcrumbs" aria-label="Breadcrumb">' + '<span aria-hidden="true">/</span>'.join([
+            a('/', 'Home'), a('/documentation/', 'Documentation Centre'),
+            '<span>' + (escape(selected['title']) if selected else 'Guide Index') + '</span>']) + '</nav>'
+            + (top_anchors + h1[0] + '<p>' + escape(visible_intro) + '</p>' if selected
+               else '<h1>Find Your Caffoot Lite Guide</h1>'))
         seo = selected.get('seo') if selected else None
         page_title = current_guide_title(selected)
         if selected:
@@ -623,9 +693,9 @@ def render(repo, output, *, private_preview=False):
             'Install Caffoot Lite on AMD64 or ARM64 using Portainer, Docker Compose or Docker CLI. Follow the HTTPS and persistent storage setup.'
             if page == '/documentation/installation/' else
             seo['description'] if seo else intro if selected else
-            'Find step-by-step Caffoot Lite guides for managing devices, networks, stock, support tickets and user access.'
+            'Find the Documentation Centre and follow saved links to Caffoot Lite guides.'
         )
-        values = dict(title=escape(page_title), description=escape(page_description), route=page, root='/', robots='index,follow', hero=hero, content=content, sidebar=sidebar, version=v)
+        values = dict(title=escape(page_title), description=escape(page_description), route=page if selected else '/documentation/', root='/', robots='index,follow', hero=hero, content=content, sidebar=sidebar, version=v)
         result = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], template)
         if page == '/documentation/legacy-import-and-docker-upgrade/':
             result = result.replace('<pre tabindex="0">', '<pre tabindex="0" data-recovery-code>')
@@ -649,6 +719,11 @@ def render(repo, output, *, private_preview=False):
         if name == 'faq':
             for answer in re.finditer(r'<details id="(faq-answer-[a-z0-9-]+)"><summary>(.*?)</summary>(.*?)</details>', original, re.S):
                 search_entries.append(('/faq/#' + answer[1], 'FAQs', SearchText.plain(answer[2]), SearchText.plain(answer[3])))
+        if name == 'documentation':
+            marker = '<!-- documentation-centre -->'
+            if centre_content is None or original.count(marker) != 1:
+                raise ValueError('Missing Documentation Centre content')
+            original = original.replace(marker, centre_content, 1)
         if name in ('documentation', 'faq'):
             original = search_assets(original)
         path.write_text(preview_destinations(shared_header(original)), encoding='utf-8')

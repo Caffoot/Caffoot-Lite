@@ -18,7 +18,6 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 - [Free, Open-Source IT Management Software](https://caffoot.co.uk/): Manage infrastructure, IT assets, equipment assignments and IT support with free, open-source, self-hosted Caffoot Lite.
 - [User And Administrator Documentation](https://caffoot.co.uk/documentation/): Practical instructions for managing infrastructure, equipment, people, access and IT support with Caffoot Lite.
-- [User And Administrator Guides](https://caffoot.co.uk/documentation/guides/): Find step-by-step guides for devices, networks, stock, support tickets and user access.
 - [Associated Equipment And Direct Handovers](https://caffoot.co.uk/documentation/associated-equipment/): Associate accessories and record checked handovers.
 - [Read The Audit Trail](https://caffoot.co.uk/documentation/audit-trail/): Search event history, inspect readable changes and export authorised records.
 - [Connected Equipment Journey](https://caffoot.co.uk/documentation/connected-equipment-journey/): Follow equipment from receipt through custody, return and reuse.

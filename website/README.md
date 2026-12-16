@@ -2,69 +2,9 @@
 
 This folder contains the source for [caffoot.co.uk](https://caffoot.co.uk). The homepage, feature pages, installation chooser, documentation landing page, FAQs and Privacy Notice use HTML source. The renderer inserts the published-image installation selector into the homepage and Installation guide from the same versioned Markdown. CSS and JavaScript are in `assets/`. Keep the existing layout, links and privacy choices working. The renderer builds a local JSON index from the current guides and FAQ answers; search reads only that index, never sends or stores queries, and has no external service.
 
-The [versioned Markdown guides](../docs/how-tos/features-and-instructions/) are authoritative. `render_guides.py` converts them into the existing reading layout in `guide.html`, retaining screenshots and the existing version-specific source. Current guides use permanent `/documentation/<guide>/` addresses and the guide index is `/documentation/guides/`. Current public page links use trailing slashes rather than `index.html`. Only the current guides are rendered. Previously published v2.2 and v2.2.1 addresses use the separately approved proxy redirect mapping to their pinned GitHub versions, including slashless and index.html forms. Preserve existing clean URLs and heading aliases. [Guide navigation metadata](../docs/website-content/README.md) supplies existing guide routes, labels and categories. Some feature images in `assets/v2.2/` and `assets/v2.3.1/` are symbolic links to approved original screenshots. The public-copy command follows those links so the deployed site has the images, not the repository links.
+The [versioned Markdown guides](../docs/how-tos/features-and-instructions/) are authoritative. `render_guides.py` converts them into the existing reading layout in `guide.html`, retaining screenshots and the existing version-specific source. Current guides use permanent `/documentation/<guide>/` addresses with the Documentation Centre at `/documentation/`. The former guide index at `/documentation/guides/` remains available for old links and bookmarks. Current public page links use trailing slashes rather than `index.html`. Only the current guides are rendered. Previously published v2.2 and v2.2.1 addresses use the separately approved proxy redirect mapping to their pinned GitHub versions, including slashless and index.html forms. Preserve existing clean URLs and heading aliases. [Guide navigation metadata](../docs/website-content/README.md) supplies existing guide routes, labels and categories. Some feature images in `assets/v2.2/` and `assets/v2.3.1/` are symbolic links to approved original screenshots. The public-copy command follows those links so the deployed site has the images, not the repository links.
 
-## Website Design Standard
-
-Reuse successful shared patterns for new or changed public components. These are CSS pixels; allow at most 1 px rounding for geometry, not for accessibility minimums or contrast. Do not retrofit historical pages.
-
-### Typography
-
-Inter with the existing system fallback; normal body 16/28 px at weight 400; optional lead 17–18 px at approximately 1.75 line height. H1 weight 700: Home 76/82 desktop, 36/39 phone; feature 66/73 and 38/42; guide/FAQ 52/59 and 32/36. Feature H2 36/43 and 25/30; FAQ H2 28/35. Retain heading families and responsive interpolation, with action labels at 650–750. Shorten labels before shrinking type; don’t fix exact line breaks.
-
-### Widths And Gutters
-
-Header/Home wrapper cap 1160 px (1108 px observed inner width); feature frame 1140 px (840 px content, 40 px gap, 260 px sidebar). Reading gutters: 26 px at tablet widths, 20 px at 381–760, 16 px at 380 and below. Long prose target 780 px; no need to shrink the existing readable 788 px guide. Figures, code and tables may use the wider article. Do not run tablet prose to screen edges.
-
-### Spacing, Cards And Buttons
-
-Section vertical spacing 50 px desktop/tablet, 36 px phone. Home feature cards: 24 px grid gap, 18 px radius, 1 px border, padding 22/24/25 top/horizontal/bottom; 19 px on phones. Narrow gaps 16–24 px by component. FAQ: 12 px radius, 1 px border, 18 × 20 px padding, 12 px row gaps. Sidebar: 16 px radius, 24 × 20 px padding. Desktop header CTA about 46.5 px high, 11 × 17 px padding, 11 px radius; hero CTA 50–52 px, 15 × 22 px padding. Primary touch actions and Menu: at least 44 px activation height. No forced card heights or clipped content.
-
-### Header, Breakpoints And Accessibility
-
-Reuse the single-row 84 px header, 51 × 51 px logo, 12 px brand gap and existing 26 px intermediate header inset. Menu at 1100 px and below. Home feature cards: two columns above 760, one at or below 760. Feature article/sidebar: single stream at 700 and below. Preserve focus visibility, reading order, anchor offset beneath sticky navigation, reduced-motion support and non-colour cues. Retain navy #142232, orange #F47B20, dark CTA ink #172331 and existing warm neutrals #F6F4EF, #F8F6F0 and white. Dark ink on orange measures 5.83:1; do not replace it with white (2.73:1). Apply WCAG 2.2 AA contrast where relevant: 4.5:1 normal text; 3:1 qualifying large text and applicable non-text cues. Keep applicable target-size and spacing requirements.
-
-### Website Copy And Capitalisation
-
-Follow the approved writing guide: the [AGENTS.md documentation writing requirements](../AGENTS.md#documentation) and [Coding and Naming Conventions: User-Facing UI Text](../docs/standards/Coding-and-Naming-Conventions.md#user-facing-ui-text). Apply plain British English and consistent product terminology across Home, all Features, FAQs, About, Installation and Documentation, including shared navigation, buttons, headings and metadata. Use Title Case for headings, navigation and controls, and sentence case for paragraphs, instructions, explanatory text and FAQ questions even when they act as disclosure labels. Apply the same distinction to titles and meta descriptions where appropriate. Keep exact control names, brand names, acronyms, approved wording/metadata and documented exceptions; leave commands and historical wording intact. This applies the existing rules, not a separate house style.
-
-### Image Delivery
-
-Keep all approved original artwork, image and screenshot provenance, filenames, existing bookmarks and social-image defaults. Optimise delivery copies from verified originals. Start with the header logo and lazy-loaded portraits. Use 52/104/156 px logo candidates, ~480/960 px portraits without upscaling, and ~480/840/1440 px screenshots only where layout and DPR need them. Reserve dimensions, use responsive sizes and useful alt text, load the first meaningful hero image eagerly and below-fold images lazily. Keep transparency and small UI text legible.
-
-### Image Targets And Evidence
-
-Diagnostic goals: approximately 80 kB logo, 180 kB per portrait at common sizes, 300 kB for a typical feature screenshot. These are optimisation targets, not mandatory limits. Compare bytes and same-view sharpness, colour, transparency and crop; accept a larger copy where required for legibility or fidelity. Preserve the supplied Colin image as the source; if optimised, use a faithful delivery copy. No new dependency without separate approval.
-
-### Documentation Writing
-
-Follow the [Documentation Writing Standard in AGENTS.md](../AGENTS.md#documentation-writing-standard). It applies to public instructions and does not override release-accurate behaviour or the existing safeguards.
-
-### How The Four Standards Fit Together
-
-Application UI Standards govern the application and remain unchanged. Website Design Standards govern public layout, interactions and assets. Documentation Writing Standards govern instructions. SEO Standards govern public metadata and discoverability, within the Website Design Standard. None overrides safeguards, historical records, existing URLs, approved indexing policies or release automation.
-
-### Content And Search Intent
-
-Write for people in plain British English for an international audience. Research the words people actually use, but prioritise their intent, practical outcomes, relevance and release accuracy ahead of search volume. Use terms naturally and avoid stuffing, misleading claims or adding copy merely to meet a target. Follow the agreed capitalisation and preserve exact control names and approved exceptions.
-
-Use these editorial guides, not quotas: Home 600–1,000 words; each feature 400–700; Get Caffoot Lite 200–400; About 400–600; FAQs 800–1,500. Technical documentation takes the space needed to explain the task and its safeguards. Prefer short, direct answers to repetition. Place detailed commands in their authoritative guides rather than duplicating them elsewhere.
-
-Record keyword evidence alongside editorial decisions; distinguish local estimates from measured visits or global demand. Review available Search Console and OpenSEO findings without overstating coverage or spending credits without approval. Aim for no avoidable findings. Retain important terms and accurate claims if a character-count warning is only editorial.
-
-### SEO Standards
-
-One unique, non-empty title and description per indexable page. Aim for 50–60 title characters and 70–160 description characters, where that serves readability and accuracy. Match HTML, Open Graph and Twitter/X title and description text; align the main heading with the page’s purpose. Keep latest-guide titles permanent and versions in release/historical contexts where they matter. Preserve canonicals, redirects, structured data and approved index controls. Treat character counts as editorial prompts only: see Google’s guidance on [title links](https://developers.google.com/search/docs/appearance/title-link) and [snippets](https://developers.google.com/search/docs/appearance/snippet).
-
-
-
-### Verification And Acceptance
-
-- **Technical verification (Colin, or Alan when Colin is unavailable):** reuse the renderer, privacy, documentation, security and release checks. Measure responsive components at 1440, 1024, 768, 390 and 320 CSS px and either side of 1100, 760, 700 and 380 CSS px. Check navigation name and expanded state, Escape and focus return, meaningful targets, page overflow, loaded assets, route and fragment integrity, the installation selector, shared commands, copy controls and documentation/FAQ search results. Verify matching canonical, sitemap and llms.txt routes, metadata parity, valid structured data, historical destinations and preview indexing. Confirm the exact approved analytics routes and no localhost requests, even with Allow Analytics on a test-only enabled configuration. New automated checks, dependencies or workflows require separate approval.
-- **Independent documentation and visual review (Dave):** check how first-time visitors find their way to installation, backup, upgrade, recovery and priority guide tasks. Review visual hierarchy, screenshot fidelity, copy, British English, terminology and capitalisation across visible content and metadata. Check native Safari, keyboard navigation, actual zoom and reflow, and assistive interaction. Record browser, viewport or zoom, assistive method, results and limitations. Chromium, automated contrast and accessibility tooling do not stand in for those checks.
-- **Alan** provides technical oversight and release assurance. **Steve** gives visual acceptance and final approval. Keep outstanding mandatory checks open, regardless of which contributor is available. Keep verification of a prepared package separate from live HTTPS, redirect, indexing and analytics checks after separately authorised deployment.
-
-The website should inspire users to try Caffoot Lite. The application should convince them to stay.
+Follow the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md) for all public website work.
 
 ## Prepare The Public Website
 
