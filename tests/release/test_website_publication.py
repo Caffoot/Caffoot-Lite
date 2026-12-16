@@ -2,6 +2,7 @@
 
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import pty
 import select
 import shutil
 import signal
+import socket
 import stat
 import subprocess
 from types import SimpleNamespace
@@ -18,7 +20,20 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-SOURCE = Path(__file__).resolve().parents[2] / "website" / "publish-website.sh"
+WEBSITE = Path(__file__).resolve().parents[2] / "website"
+SOURCE = WEBSITE / "website_publication.py"
+LAUNCHER = WEBSITE / "publish-website.sh"
+
+
+def load_module(path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+PUBLISHER = load_module(SOURCE)
+SETUP = load_module(WEBSITE / "setup-website-publication.py")
 RSYNC = shutil.which("rsync")
 INDEXNOW_VERIFICATION_FILENAME = "b0da34391b0a4f3b9c82e765c63ac988.txt"
 BASELINE = {
@@ -84,15 +99,32 @@ print(json.dumps({{"container": {"a" * 64!r},
                   "readable": sorted(path.relative_to(live).as_posix() for path in live.rglob("*")
                                      if path.is_file() and path.stat().st_mode & 0o004)}}))
 """)
-        # Only a fixture may use an operator-owned verifier in a temporary directory.
+        self.rsync_log = self.work / "rsync-calls"
         original = self.script.read_text()
-        guard = "info.st_uid == 0 and not info.st_mode & 0o022"
-        self.assertEqual(original.count(guard), 1)
-        self.script.write_text(original.replace(guard, "info.st_uid in (0, os.geteuid())"))
+        harness = f"""
+def fixture_entry():
+    global RSYNC
+    RSYNC = {str(self.rsync)!r}
+    disable_privilege_gain()
+    work = Path({str(self.work)!r})
+    return publisher_main(
+        work, work / "intake", (work / "publication-target.json").read_bytes(),
+        bundle_checksum({LAUNCHER.read_bytes()!r}, Path(__file__).read_bytes()),
+        lambda: read_object(run([{str(self.verifier)!r}]).stdout, {{"container", "bind", "readable"}}),
+    )
+
+sys.exit(fixture_entry())
+"""
+        self.script.write_text(original.split('if __name__ == "__main__":', 1)[0] + harness)
         self.rsync.write_text(f"""#!/usr/bin/python3
-import os, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
+assert os.geteuid() == {os.geteuid()}
+assert any(line.split()[-1] == "1" for line in Path("/proc/self/status").read_text().splitlines()
+           if line.startswith("NoNewPrivs:"))
 args = sys.argv[1:]
+with Path({str(self.rsync_log)!r}).open("a") as log:
+    log.write(json.dumps(args) + "\\n")
 fault = Path({str(self.copy_fault)!r})
 if "--dry-run" not in args and fault.exists() and "stage-" in args[-2]:
     kind = fault.read_text()
@@ -115,8 +147,7 @@ os.execv({RSYNC!r}, [{RSYNC!r}, *args])
         self.profile = {
             "target": "isolated", "live": str(self.live), "container": "a" * 64,
             "mount": mount_identity(self.live), "operator_uid": os.geteuid(),
-            "verifier": str(self.verifier), "verifier_sha256": digest(self.verifier.read_bytes()),
-            "rsync": str(self.rsync), "copy_identity": "operator",
+            "publisher_uid": os.geteuid(), "publisher_gid": os.getegid(), "nginx_user": "101:101",
             "script_revision": "b" * 40,
         }
         self.write_private_json(self.profile_path, self.profile)
@@ -146,6 +177,7 @@ os.execv({RSYNC!r}, [{RSYNC!r}, *args])
                 archive.writestr("site/" + name, data)
             if extra is not None:
                 archive.writestr(*extra)
+        self.archive.chmod(0o640)
         plan = {
             "add": sorted(new.keys() - old.keys()),
             "remove": sorted(old.keys() - new.keys()),
@@ -154,7 +186,7 @@ os.execv({RSYNC!r}, [{RSYNC!r}, *args])
         return {
             "format": 1, "approval": identifier, "expires": int(time.time()) + 300,
             "version": "v9.9.9", "source": source, "guides": "d" * 40,
-            "script_revision": self.profile["script_revision"], "script_sha256": digest(self.script.read_bytes()),
+            "script_revision": self.profile["script_revision"], "script_sha256": PUBLISHER.bundle_checksum(LAUNCHER.read_bytes(), self.script.read_bytes()),
             "target": self.profile["target"], "target_sha256": digest(self.profile_path.read_bytes()),
             "zip_sha256": digest(self.archive.read_bytes()), "site_sha256": digest(manifest(new)),
             "previous_sha256": digest(manifest(old)), "privacy": "mixed-reviewed", "privacy_evidence": "e" * 64,
@@ -165,7 +197,7 @@ os.execv({RSYNC!r}, [{RSYNC!r}, *args])
         pid, terminal = pty.fork()
         if pid == 0:
             os.chdir(self.work)
-            os.execv("./publish-website.sh", ["./publish-website.sh"])
+            os.execv("/usr/bin/python3", ["/usr/bin/python3", "-I", str(self.script)])
         output = b""
         sent_approval = sent_confirm = False
         deadline = time.monotonic() + 15
@@ -310,117 +342,73 @@ os.execv({RSYNC!r}, [{RSYNC!r}, *args])
         self.assert_tree(self.live, BASELINE)
         self.assertEqual(json.loads(self.state_path.read_text())["baseline"], digest(manifest(BASELINE)))
 
-    def publisher_module(self):
-        body = SOURCE.read_text().split("<<'PY'\n", 1)[1].rsplit("sys.exit(main())", 1)[0]
-        module = {}
-        exec(compile(body, str(SOURCE), "exec"), module)
-        return module
-
-    def test_permission_probe_uses_only_fixed_read_only_tests(self):
-        module = self.publisher_module()
-        check_writable = module["check_writable"]
+    def test_no_privilege_fallback_and_only_ordinary_fixed_rsync(self):
         with patch("os.access", return_value=False):
-            self.assertFalse(check_writable(self.live, {"assets"}))
-        with patch.dict(module, {"run": lambda argv: SimpleNamespace(returncode=int(argv[-2] == "-w"))}):
-            self.assertFalse(check_writable(self.live, {"assets"}, elevated=True))
-        calls = []
-
-        def successful_probe(argv):
-            calls.append(argv)
-            return SimpleNamespace(returncode=0)
-
-        with patch.dict(module, {"run": successful_probe}):
-            self.assertTrue(check_writable(self.live, {"assets"}, elevated=True))
-        self.assertEqual(calls, [
-            ["/usr/bin/sudo", "-n", "-u", "root", "--", "/usr/bin/test", flag, str(path)]
-            for path in (self.live, self.live / "assets") for flag in ("-w", "-x")
-        ])
-        self.assert_tree(self.live, BASELINE)
-
-    def test_untrusted_verifier_and_changed_verifier_fail_closed(self):
-        module = self.publisher_module()
-        with self.assertRaisesRegex(module["Rejection"], "not protected"):
-            module["verify_serving"](self.profile, self.live, BASELINE)
-        approval = self.make_package(BASELINE, self.candidate)
-        self.verifier.write_text(self.verifier.read_text() + "\n")
-        self.result(approval, 2, "host verifier has changed")
-        self.assert_tree(self.live, BASELINE)
-
-    def test_documented_host_verifier_returns_only_the_fixed_read_only_report(self):
-        readme = SOURCE.with_name("README.md").read_text()
-        documented = readme.split("##### Fixed Read-Only Host Verifier", 1)[1]
-        code = documented.split("```python\n", 1)[1].split("\n```", 1)[0]
-        module = {}
-        exec(compile(code, "documented host verifier", "exec"), module)
-        calls = []
-
-        def fixture_docker(*args):
-            calls.append(args)
-            if args[0] == "inspect":
-                self.assertEqual(args, ("inspect", "--type", "container", "a" * 64))
-                return json.dumps([{"Id": "a" * 64, "State": {"Running": True}, "Mounts": [
-                    {"Destination": "/usr/share/nginx/html",
-                     "Type": "bind", "Source": str(self.live)}
-                ]}]).encode()
-            self.assertEqual(len(args), 7)
-            self.assertEqual(args[:6], ("exec", "--user", "101:101", "a" * 64, "/bin/sh", "-c"))
-            read_only = args[6].replace("cd /usr/share/nginx/html && ", "", 1)
-            return subprocess.check_output(["/bin/sh", "-c", read_only], cwd=self.live)
-
-        settings = {"CONTAINER": "a" * 64, "LIVE": str(self.live), "NGINX_USER": "101:101",
-                    "docker": fixture_docker}
-        with patch.dict(module, settings), patch("sys.argv", ["fixed-verifier"]), patch("builtins.print") as printed:
-            self.assertEqual(module["main"](), 0)
-            report = json.loads(printed.call_args.args[0])
-        self.assertEqual(report["container"], "a" * 64)
-        self.assertEqual(report["bind"], str(self.live))
-        self.assertCountEqual(report["readable"], BASELINE)
-        self.assertEqual([args[0] for args in calls], ["inspect", "exec", "inspect"])
-        with patch.dict(module, {**settings, "LIVE": "/wrong"}), patch("sys.argv", ["fixed-verifier"]):
-            with self.assertRaisesRegex(ValueError, "Unexpected website bind"):
-                module["main"]()
-
-    def test_fixed_elevated_route_through_the_actual_command_boundary(self):
-        # The sandbox has no host sudo. Capture the request at the privilege
-        # boundary, then run real test and rsync children against the fixture.
-        prefix = self.work / "fixture-sudo"
-        trace = self.work / "sudo-calls"
-        prefix.write_text(f"""#!/usr/bin/python3
-import json, os, sys
-from pathlib import Path
-args = sys.argv[1:]
-assert args[:4] == ["-n", "-u", "root", "--"]
-assert args[4] in ["/usr/bin/test", {str(self.rsync)!r}]
-assert args[4] != "/usr/bin/test" or (len(args) == 7 and args[5] in ["-w", "-x"])
-with Path({str(trace)!r}).open("a") as log:
-    log.write(json.dumps(args) + "\\n")
-os.execv(args[4], args[4:])
-""")
-        prefix.chmod(0o700)
-        script = self.script.read_text().replace('"/usr/bin/sudo"', repr(str(prefix)))
-        script = script.replace('executable == Path("/usr/bin/rsync") and info.st_uid == 0',
-                                f'executable == Path({str(self.rsync)!r})')
-        self.script.write_text(script)
-        self.profile["copy_identity"] = "root"
-        self.write_private_json(self.profile_path, self.profile)
+            self.assertFalse(PUBLISHER.check_writable(self.live, {"assets"}))
         approval = self.make_package(BASELINE, self.candidate)
         output = self.result(approval, 0, "Publication verified on-host")
         self.assertEqual(output.count("Paste the approved"), 1)
         self.assertEqual(output.count("Type DEPLOY"), 1)
-        calls = [json.loads(line) for line in trace.read_text().splitlines()]
-        probes = [call[4:] for call in calls if call[4] == "/usr/bin/test"]
-        self.assertEqual(probes, [
-            ["/usr/bin/test", flag, str(path)] for _ in range(2)
-            for path in (self.live, *(self.live / name for name in ("assets", "obsolete", "privacy")))
-            for flag in ("-w", "-x")
-        ])
-        transfers = [call[5:] for call in calls if call[4] == str(self.rsync)]
-        self.assertEqual(["--dry-run" in call for call in transfers], [True, True, False])
-        self.assertTrue(all(call[-1] == str(self.live) + "/" for call in transfers))
+        calls = [json.loads(line) for line in self.rsync_log.read_text().splitlines()]
+        self.assertEqual(["--dry-run" in call for call in calls], [True, True, False])
+        self.assertTrue(all(call[-1] == str(self.live) + "/" for call in calls))
+        self.assertTrue(all(call[:4] == ["--recursive", "--checksum", "--perms", "--chmod=D755,F644"]
+                            for call in calls))
         self.assert_tree(self.live, self.candidate)
         state = json.loads(self.state_path.read_text())
         self.assert_tree(self.work / state["backup"] / "site", BASELINE)
 
+    def test_upload_and_code_trust_boundary(self):
+        with self.assertRaisesRegex(PUBLISHER.Rejection, "not administrator-owned"):
+            PUBLISHER.protected_path(self.script)
+        approval = self.make_package(BASELINE, self.candidate)
+        self.archive.chmod(0o644)
+        self.result(approval, 2, "uploaded ZIP must be a private regular file")
+        original = self.archive.with_name("outside.zip")
+        self.archive.rename(original)
+        self.archive.symlink_to(original)
+        self.result(approval, 2, "No public files")
+        self.assert_tree(self.live, BASELINE)
+        command = subprocess.run([str(LAUNCHER), "--arbitrary"], capture_output=True, text=True)
+        self.assertEqual(command.returncode, 2)
+        self.assertIn("without arguments", command.stderr)
+
+    def test_host_verifier_binds_fixed_read_only_docker_operations_and_full_list(self):
+        calls = []
+        profile = self.profile
+        flags = {"nested": False, "read_write": False}
+        actual_run = subprocess.run
+
+        def docker_fixture(argv, **kwargs):
+            self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(argv[:3], ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"])
+            args = argv[3:]
+            calls.append(args)
+            if args[0] == "inspect":
+                self.assertEqual(args, ["inspect", "--type", "container", "a" * 64])
+                mounts = [{"Destination": "/usr/share/nginx/html", "Type": "bind",
+                           "Source": str(self.live), "RW": flags["read_write"]}]
+                if flags["nested"]:
+                    mounts.append({"Destination": "/usr/share/nginx/html/foreign"})
+                return SimpleNamespace(stdout=json.dumps([{"Id": "a" * 64,
+                    "State": {"Running": True}, "Mounts": mounts}]).encode())
+            self.assertEqual(len(args), 7)
+            self.assertEqual(args[:6], ["exec", "--user", "101:101", "a" * 64, "/bin/sh", "-c"])
+            code = args[6].replace("cd /usr/share/nginx/html && ", "", 1)
+            result = actual_run(["/bin/sh", "-c", code], cwd=self.live, capture_output=True, check=True).stdout
+            return SimpleNamespace(stdout=result)
+
+        with patch.object(PUBLISHER.subprocess, "run", side_effect=docker_fixture):
+            report = PUBLISHER.serving_report(profile)
+            self.assertEqual(report["container"], "a" * 64)
+            self.assertEqual(report["bind"], str(self.live))
+            self.assertCountEqual(report["readable"], BASELINE)
+            self.assertEqual([args[0] for args in calls], ["inspect", "exec", "inspect"])
+            for key in flags:
+                flags[key] = True
+                with self.assertRaisesRegex(PUBLISHER.Rejection, "read-only website bind"):
+                    PUBLISHER.serving_report(profile)
+                flags[key] = False
     def test_post_copy_state_failure_preserves_durable_recovery_hold(self):
         # If the state replacement is visible but its sync fails, keep the hold.
         script = self.script.read_text()
@@ -466,6 +454,242 @@ os.execv(args[4], args[4:])
         self.assertEqual(code, -signal.SIGKILL)
         self.assertEqual(json.loads(self.state_path.read_text())["baseline"], digest(manifest(BASELINE)))
         self.result(approval, 5, "prior publication did not finish")
+
+
+class RestrictedSetupTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="caffoot-ownership-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.live = self.root / "public"
+        self.live.mkdir(0o755)
+        self.sibling = self.root / "outside"
+        self.sibling.write_bytes(b"not deployable")
+        self.files = {"index.html": b"home", "privacy/index.html": b"privacy"}
+        for name, content in self.files.items():
+            path = self.live / name
+            path.parent.mkdir(mode=0o755, exist_ok=True)
+            path.write_bytes(content)
+            path.chmod(0o644)
+        self.fd = os.open(self.live, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, self.fd)
+        self.folders = {"privacy"}
+
+    def test_setup_ownership_is_scoped_and_repeats_without_changing_bytes_or_modes(self):
+        original = SETUP.scan_ownership(self.fd, self.files, self.folders)
+        expected = (os.geteuid(), os.getegid())
+        outside = self.sibling.stat()
+        with patch.object(SETUP.os, "fchown", wraps=os.fchown) as chown:
+            SETUP.apply_ownership(self.fd, self.files, self.folders, original, expected)
+            SETUP.apply_ownership(self.fd, self.files, self.folders, original, expected)
+        chown.assert_not_called()
+        self.assertEqual(SETUP.scan_ownership(self.fd, self.files, self.folders), original)
+        self.assertEqual(self.sibling.stat(), outside)
+        self.assertEqual({name: (self.live / name).read_bytes() for name in self.files}, self.files)
+
+    def test_setup_refuses_symlinks_hardlinks_and_mode_drift(self):
+        original = SETUP.scan_ownership(self.fd, self.files, self.folders)
+        target = self.live / "index.html"
+        target.unlink()
+        target.symlink_to(self.sibling)
+        with self.assertRaises(OSError):
+            SETUP.scan_ownership(self.fd, self.files, self.folders)
+        target.unlink()
+        os.link(self.sibling, target)
+        with self.assertRaisesRegex(ValueError, "link count or mode"):
+            SETUP.scan_ownership(self.fd, self.files, self.folders)
+        target.unlink()
+        target.write_bytes(self.files["index.html"])
+        target.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "link count or mode"):
+            SETUP.apply_ownership(self.fd, self.files, self.folders, original, (1, 1))
+        self.assertEqual(self.sibling.read_bytes(), b"not deployable")
+
+    def test_interrupted_setup_uses_original_per_entry_ownership_for_recovery(self):
+        original = SETUP.scan_ownership(self.fd, self.files, self.folders)
+        owner = (1, 1) if os.geteuid() != 1 else (2, 2)
+        metadata = {tuple(record[:2]): list(record[3:]) for record in original.values()}
+        actual_fstat = os.fstat
+        transferred = []
+
+        def mapped_stat(fd):
+            info = actual_fstat(fd)
+            stamp = metadata.get((info.st_dev, info.st_ino))
+            if stamp is None:
+                return info
+            values = list(info)
+            values[4:6] = stamp
+            return os.stat_result(values)
+
+        def chown_fixture(fd, uid, gid):
+            info = actual_fstat(fd)
+            metadata[(info.st_dev, info.st_ino)] = [uid, gid]
+            transferred.append((uid, gid))
+
+        def interrupt_after_first_change(fd, uid, gid):
+            if transferred:
+                raise KeyboardInterrupt()
+            chown_fixture(fd, uid, gid)
+
+        install = self.root / "trusted"
+        install.mkdir()
+        journal = {"ownership": original, "files": sorted(self.files)}
+        with (patch.object(SETUP, "INSTALL", install), patch.object(SETUP.os, "fstat", side_effect=mapped_stat),
+              patch.object(SETUP.os, "fchown", side_effect=lambda fd, uid, gid: None)):
+            SETUP.set_phase(journal, "ownership-pending")
+            with patch.object(SETUP.os, "fchown", side_effect=interrupt_after_first_change):
+                with self.assertRaises(KeyboardInterrupt):
+                    SETUP.apply_ownership(self.fd, self.files, self.folders, original, owner)
+            recorded = json.loads((install / SETUP.JOURNAL).read_bytes())
+            self.assertEqual(recorded["phase"], "ownership-pending")
+            current = SETUP.scan_ownership(self.fd, self.files, self.folders)
+            self.assertEqual(sum(record[3:] == list(owner) for record in current.values()), 1)
+            with patch.object(SETUP.os, "fchown", side_effect=chown_fixture):
+                SETUP.apply_ownership(self.fd, self.files, self.folders, recorded["ownership"], owner, restore=True)
+            SETUP.set_phase(journal, "rolled-back")
+            self.assertEqual(SETUP.scan_ownership(self.fd, self.files, self.folders), original)
+            self.assertEqual(json.loads((install / SETUP.JOURNAL).read_bytes())["phase"], "rolled-back")
+        self.assertEqual({name: (self.live / name).read_bytes() for name in self.files}, self.files)
+
+    def test_repeat_setup_is_rejected_before_plan_or_ownership_changes(self):
+        install = self.root / "trusted"
+        install.mkdir()
+        with patch.object(SETUP, "INSTALL", install):
+            for filename in (SETUP.JOURNAL, SETUP.SETUP_MARKER):
+                record = install / filename
+                record.touch()
+                with self.assertRaisesRegex(ValueError, "already started"):
+                    SETUP.install(install, install / "missing-plan", install / "missing-manifest")
+                record.unlink()
+
+    def test_complete_setup_and_recovery_with_only_system_boundary_simulated(self):
+        install = self.root / "trusted"
+        private = self.root / "state"
+        install.mkdir()
+        key = INDEXNOW_VERIFICATION_FILENAME
+        self.files.update({"404.html": b"missing", "assets/privacy.js": b"no collection",
+                           key: key.removesuffix(".txt").encode()})
+        for name, contents in self.files.items():
+            entry = self.live / name
+            entry.parent.mkdir(mode=0o755, exist_ok=True)
+            entry.write_bytes(contents)
+            entry.chmod(0o644)
+        manifest_path = self.root / "previous.sha256"
+        manifest_path.write_bytes(manifest(self.files))
+        plan_path = self.root / "private-plan.json"
+        owner = SimpleNamespace(pw_uid=os.geteuid(), pw_gid=os.getegid())
+        plan = {"target": "local-fixture", "live": str(self.live), "operator_uid": os.geteuid(),
+                "container": "a" * 64, "nginx_user": "101:101", "mount": mount_identity(self.live),
+                "script_revision": "e" * 40, "launcher_sha256": digest(LAUNCHER.read_bytes()),
+                "publisher_sha256": digest(SOURCE.read_bytes())}
+        plan_path.write_bytes(SETUP.json_bytes(plan))
+        plan_path.chmod(0o600)
+        manifest_path.chmod(0o600)
+        module = PUBLISHER
+        source = WEBSITE
+        still_original = self.sibling.stat()
+        real_writer = SETUP.write_record
+        real_chown = os.fchown
+
+        def local_record(path, raw, uid=0, gid=0, mode=0o600):
+            real_writer(path, raw, os.geteuid(), os.getegid(), mode)
+
+        def local_directory(path, _uid, _gid, mode):
+            path.mkdir(mode=mode, exist_ok=True)
+
+        def trusted_entry(path, directory=False):
+            self.assertTrue(path.is_dir() if directory else path.is_file())
+            return path
+
+        def fixed_serving(profile):
+            return {"container": profile["container"], "bind": str(self.live), "readable": sorted(self.files)}
+
+        folders = PUBLISHER.directories(self.files)
+        initial = SETUP.scan_ownership(self.fd, self.files, folders)
+        with (patch.object(SETUP, "INSTALL", install), patch.object(SETUP, "PRIVATE", private),
+              patch.object(SETUP, "trusted_path", side_effect=trusted_entry),
+              patch.object(SETUP, "ensure_directory", side_effect=local_directory),
+              patch.object(SETUP, "ensure_account", return_value=owner),
+              patch.object(SETUP, "reviewed_publisher", return_value=(module, LAUNCHER.read_bytes(), SOURCE.read_bytes())),
+              patch.object(SETUP, "write_record", side_effect=local_record),
+              patch.object(SETUP, "verify_unprivileged") as unprivileged,
+              patch.object(PUBLISHER, "validate_profile"), patch.object(PUBLISHER, "RSYNC", "/usr/bin/true"),
+              patch.object(PUBLISHER, "DOCKER", "/usr/bin/true"),
+              patch.object(PUBLISHER, "serving_report", side_effect=fixed_serving),
+              patch.object(SETUP.os, "fchown", wraps=real_chown)):
+            SETUP.install(source, plan_path, manifest_path)
+            unprivileged.assert_called_once()
+            installed = json.loads((install / SETUP.JOURNAL).read_bytes())
+            self.assertEqual(installed["phase"], "installed")
+            self.assertEqual(installed["ownership"], initial)
+            self.assertFalse((install / SETUP.SETUP_MARKER).exists())
+            with self.assertRaisesRegex(ValueError, "already started"):
+                SETUP.install(source, plan_path, manifest_path)
+            state_path = private / "work" / "publication-state.json"
+            ready = state_path.read_bytes()
+            state_path.write_bytes(SETUP.json_bytes({**json.loads(ready), "used": ["published"]}))
+            with self.assertRaisesRegex(ValueError, "no longer the setup baseline"):
+                SETUP.recover()
+            state_path.write_bytes(ready)
+            SETUP.recover()
+            self.assertEqual(json.loads((install / SETUP.JOURNAL).read_bytes())["phase"], "rolled-back")
+        self.assertEqual(SETUP.scan_ownership(self.fd, self.files, folders), initial)
+        self.assertEqual(self.sibling.stat(), still_original)
+        self.assertEqual({name: (self.live / name).read_bytes() for name in self.files}, self.files)
+
+    @unittest.skipUnless(Path("/proc/self/status").is_file(), "Linux privilege control is required.")
+    def test_linux_kernel_applies_no_new_privileges_to_children(self):
+        check = r"""
+import runpy, subprocess, sys
+module = runpy.run_path(sys.argv[1])
+module["disable_privilege_gain"]()
+line = subprocess.check_output(["/bin/sh", "-c", "grep '^NoNewPrivs:' /proc/self/status"], text=True)
+assert line.split()[-1] == "1", line
+"""
+        result = subprocess.run(["/usr/bin/python3", "-I", "-c", check, str(SOURCE)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_broker_rejects_caller_commands_and_only_returns_reviewed_data(self):
+        profile = {"fixed": True}
+        report = {"container": "a" * 64, "bind": "/example", "readable": ["index.html"]}
+        with patch.object(PUBLISHER, "serving_report", return_value=report) as serving:
+            server, client = socket.socketpair()
+            with server, client:
+                client.sendall(b"shell args")
+                with self.assertRaisesRegex(PUBLISHER.Rejection, "Unknown"):
+                    PUBLISHER.verify_requests(server, profile, lambda: True)
+                serving.assert_not_called()
+            server, client = socket.socketpair()
+            client.sendall(b"V")
+            client.shutdown(socket.SHUT_WR)
+            with server, client:
+                PUBLISHER.verify_requests(server, profile, lambda: True)
+                self.assertEqual(json.loads(client.recv(65536)), report)
+            serving.assert_called_once_with(profile)
+            serving.reset_mock()
+            server, client = socket.socketpair()
+            client.sendall(b"V")
+            client.shutdown(socket.SHUT_WR)
+            with server, client:
+                PUBLISHER.verify_requests(server, profile, lambda: False)
+                self.assertEqual(json.loads(client.recv(65536)), {})
+            serving.assert_not_called()
+
+    def test_restriction_drops_groups_saved_ids_and_disallows_privilege_gain(self):
+        uid, gid = 1234, 1235
+        trace = []
+        library = SimpleNamespace(prctl=lambda *args: trace.append(args) or int(args[0] == 39))
+        with (patch.object(PUBLISHER.os, "setgroups", side_effect=lambda groups: trace.append(groups)),
+              patch.object(PUBLISHER.os, "setresgid", side_effect=lambda *values: trace.append(values)),
+              patch.object(PUBLISHER.os, "setresuid", side_effect=lambda *values: trace.append(values)),
+              patch.object(PUBLISHER.os, "getgroups", return_value=[]),
+              patch.object(PUBLISHER.os, "getresuid", return_value=(uid, uid, uid)),
+              patch.object(PUBLISHER.os, "getresgid", return_value=(gid, gid, gid)),
+              patch.object(PUBLISHER.ctypes, "CDLL", return_value=library)):
+            PUBLISHER.drop_privileges(uid, gid)
+        self.assertEqual(trace, [[], (gid, gid, gid), (uid, uid, uid), (38, 1, 0, 0, 0), (39, 0, 0, 0, 0)])
+        with self.assertRaisesRegex(PUBLISHER.Rejection, "unprivileged"):
+            PUBLISHER.drop_privileges(0, 0)
 
 
 if __name__ == "__main__":

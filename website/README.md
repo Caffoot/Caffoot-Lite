@@ -107,85 +107,55 @@ Dave supplies **one** private `caffoot-website.zip` containing `site/`, `site.sh
 Dave supplies one copyable, single-line JSON approval alongside the normal review handover, **not inside the ZIP**. Alan verifies the exact package, website and guide revisions, script and target binding, delta and privacy evidence before Steve explicitly approves that line. Its fields are:
 
 - `format` (integer `1`), `approval` (a unique reference), `expires` (UTC Unix time in seconds) and `version` (the public release).
-- `source`, `guides` and `script_revision` (full Git revisions), `script_sha256` (installed script bytes), `target` (approved target alias) and `target_sha256` (exact private target profile bytes).
+- `source`, `guides` and `script_revision` (full Git revisions), `script_sha256` (installed launcher and publisher bundle checksum), `target` (approved target alias) and `target_sha256` (exact private target profile bytes).
 - `zip_sha256`, `site_sha256`, `previous_sha256` and `changes_sha256`. The change digest covers a compact ASCII JSON object with keys `add`, `remove` and `update` in alphabetical order, each containing a sorted list of relative paths.
 - `privacy` (`unchanged` or `mixed-reviewed`) and `privacy_evidence` (SHA-256 of the distinctly reviewed evidence). To select `mixed-reviewed`, verify that intermediate old/new assets remain consent-safe in both directions, including cached startup code, assets and saved preferences, and tie the evidence to the exact pair of manifests. Alan must independently verify this evidence before Steve accepts the line. Keep the approval and evidence private. Never put active analytics settings or production-only wording into public approval records or artefacts. Without that evidence, stop and agree a safe transfer plan. The script allows `unchanged` only for crawl-file-only changes. It checks the operator-approved disposition; it does not run a browser or independently authenticate a claim made by the operator.
+
+The bundle checksum is the SHA-256 of two ASCII checksum lines, in order: the shell file digest, two spaces, the installed shell filename and a line feed; then the Python file digest, two spaces, the installed Python filename and a line feed. Use the checksum verified during one-time setup; no per-release transcription on the host is needed.
 
 Steve copies the line from the independently reviewed, authenticated handover while the approval is current. Do not trust a line supplied by the package, reuse a withdrawn approval or type the JSON at a shell prompt. The offline script cannot check GitHub or detect a remote withdrawal.
 
 #### One-Time Host Setup
 
-Only after separate host-use approval, Steve and Alan independently confirm the fixed bind, effective Nginx worker UID and GID, local host verifier and existing copy identity. The publisher requires Linux, Python 3.11 or newer and local rsync. Run it as the existing non-root operator **without** Docker socket access. Keep the trusted operator directory outside all served paths, owned by the operator with mode `0700`. Verify the installed publisher against the independently reviewed revision and byte checksum. Do not run a script supplied by the ZIP. Create the fixed private `intake/` with mode `0700`. Keep the profile and state records private with mode `0600`.
+Do not run setup without Steve's separate host installation approval. Keep the existing administrator account, Nginx container, read-only bind and proxy configuration unchanged. There is no new service, remote access, sudo policy or Docker access for the publisher. Use the existing supported Linux tools (Python 3.11 or newer, local rsync, Docker CLI and standard account utilities).
 
-- `publication-target.json` fixes the `target` alias, canonical host directory `live`, full `container` ID, `mount` identity, numeric `operator_uid`, canonical path and SHA-256 of the fixed `verifier` (`verifier_sha256`), canonical `rsync` path, `copy_identity` (`operator` or `root`), and full `script_revision`. The mount identity is the host mount point, major:minor device number, filesystem root, filesystem type and source, in that order. Confirm it separately from the container bind. A changed bind, script, verifier, tool or identity requires a fresh independent setup review.
-- Select the existing copy identity once, not per release. `root` requires already-authorised non-interactive access to the fixed local `/usr/bin/rsync` and the fixed read-only write/search checks for the approved destination directories. If any check or command is not already available, stop. Do not add sudo rights, retry under another identity, or accept a password. Even with root copy, hashing, backup, read-back and filesystem sync run as the ordinary publisher; unreadable or unsuitable trees fail safely.
-- Create `publication-state.json` once with `baseline` set to the independently verified previous manifest SHA-256, `phase` to `ready`, `used` to an empty list, and `approval`, `backup` and `receipt` to null. The publisher maintains this state, its lock and an unresolved-copy marker. Never remove the marker or reset the state to bypass a rejection.
+1. Alan independently verifies the three files from the exact reviewed source revision: [permanent command](publish-website.sh), [publisher and fixed verifier](website_publication.py), and [one-time setup](setup-website-publication.py). Keep them together in a protected administrator-owned directory before running setup. Verify the setup script itself against the accepted checksum before invoking it. Do not take executable code from a production ZIP.
+2. In that protected location prepare the private plan and original public manifest as administrator-owned mode 0600 files. The plan must bind the reviewed public tree and running container, not a path or manifest taken from an unverified live directory. Keep the actual configuration and raw checks private. Use the exact original manifest bytes supplied and independently reviewed for the accepted deployment.
+3. Run setup once from an already authorised administrator session:
 
-##### Fixed Read-Only Host Verifier
+   ~~~sh
+   /usr/bin/python3 -I /path/to/reviewed/setup-website-publication.py setup \
+     /path/to/private-plan.json /path/to/previous-site.sha256
+   ~~~
 
-The publisher calls a checksum-pinned, root-owned executable at a canonical path with root-owned, non-writable-by-others ancestors. It passes no arguments, no input and no Docker configuration or socket access. The verifier must be available through an existing independently authorised host boundary under a separate trusted identity. The following is the verifier logic for that boundary. Keep the actual constants and output private. If there is no existing callable boundary, **do not use the publisher on that host**. Do not grant new sudo rights, add the publisher to the Docker group, make the verifier setuid, or create a new service to make it work. Establish availability with Steve and Alan as a separate host-use review.
+   The command checks the complete public tree, mount, read-only container bind and effective Nginx readability. It creates or verifies the locked, non-interactive publisher identity with an exclusive primary group, prepares private state and records every original owner, group, mode and file identity outside the web root. Only then does it transfer ownership of the verified website entries. It does not change their bytes or modes. Setup verifies the actual non-root read, write/search and filesystem sync prerequisites and the full Nginx-readable tree before enabling the permanent command.
+4. Confirm the separately checked operator can invoke the fixed administrator-owned launcher either in an existing administrator session or with their existing non-interactive authorisation. The shell entry point accepts no parameters; if the existing authorisation cannot launch it without another prompt, stop and return to Steve and Alan. Do not change sudo policy or use a password prompt as part of publication. Compare the installed bundle checksum and full private target profile checksum with the independently reviewed handover binding.
 
-```python
-#!/usr/bin/python3 -I
-import json
-import subprocess
-import sys
+The private plan has these fields:
 
-CONTAINER = "<reviewed full container ID>"
-LIVE = "<reviewed canonical host bind>"
-NGINX_USER = "<reviewed worker UID:GID>"
-PUBLIC_ROOT = "/usr/share/nginx/html"
-DOCKER = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
-ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C"}
+| Field | Meaning |
+| --- | --- |
+| `target` | The approved target alias. |
+| `live` | Canonical host directory for the public website content only. |
+| `container` | Full running website container ID. |
+| `mount` | Host mount point, major:minor device number, filesystem root, filesystem type and source, in that order, from the effective Linux mount entry. |
+| `operator_uid` | The existing authorised uploader's numeric UID. |
+| `nginx_user` | The independently verified effective worker UID and GID, as `UID:GID`. |
+| `script_revision` | The full immutable reviewed source commit. |
+| `launcher_sha256`, `publisher_sha256` | Exact byte checksums of the reviewed shell and Python publisher files. |
 
+Setup adds the fixed publisher UID and GID to the installed private profile. The publisher receives only that profile, its private working directory and the private upload location. The administrator-side launcher drops the child to the dedicated account, clears supplementary groups, and disables privilege gain before it can open the ZIP, process the approval, or run ordinary rsync. The separate verifier lasts only as long as the launcher and accepts one fixed read-only request over a private inherited connection, never commands, paths or Docker arguments from the publisher. It runs only fixed inspection and Nginx worker read checks. The publisher checks the exact readable file list against the manifest. No publisher-controlled code runs as root.
 
-def docker(*args):
-    return subprocess.run([*DOCKER, *args], env=ENV, stdin=subprocess.DEVNULL,
-                          capture_output=True, check=True, timeout=20).stdout
+The installed `publish-website.sh` and publisher remain administrator-owned outside the web root. Keep the upload directory private; the existing operator can put files into it and only the dedicated publisher group can read them. Transfer the fixed ZIP with mode 0640 as part of the same upload (for a local file, `install -m 0640` to the fixed intake filename), not as a second approval or configuration step. The dedicated publisher alone owns its mode 0700 work directory and private backups. An upload, a root-owned installer or a passing test does not confer permission to deploy.
 
+##### Interrupted Setup Or Ownership Recovery
 
-def verify_bind():
-    item, = json.loads(docker("inspect", "--type", "container", CONTAINER))
-    mounts = item["Mounts"]
-    bind, = (entry for entry in mounts if entry["Destination"] == PUBLIC_ROOT)
-    if not (item["Id"] == CONTAINER and item["State"]["Running"]
-            and bind["Type"] == "bind" and bind["Source"] == LIVE
-            and not any(entry["Destination"].startswith(PUBLIC_ROOT + "/") for entry in mounts)):
-        raise ValueError("Unexpected website bind.")
-
-
-def main():
-    if len(sys.argv) != 1:
-        return 1
-    verify_bind()
-    readable = docker(
-        "exec", "--user", NGINX_USER, CONTAINER, "/bin/sh", "-c",
-        "cd /usr/share/nginx/html && "
-        "find . -type f -exec /bin/sh -c "
-        "'for f do [ -r \"$f\" ] && printf \"%s\\000\" \"$f\" || exit 1; done' "
-        "verify-public-file {} +",
-    )
-    if not readable.endswith(b"\0"):
-        return 1
-    names = readable[:-1].decode("ascii").split("\0")
-    if not all(name.startswith("./") for name in names):
-        return 1
-    verify_bind()
-    print(json.dumps({"container": CONTAINER, "bind": LIVE,
-                      "readable": [name[2:] for name in names]}))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-The publisher compares this complete readable file list with the independently verified host manifest and rejects mismatches. No Nginx, Docker or proxy configuration changes are part of publication.
+Setup records the original ownership in a private durable journal before touching public ownership. A stopped or interrupted transfer holds publication. Preserve the journal and backups, and establish whether any publication began. Before the first publication only, use the separately reviewed `recover` operation from the same trusted setup script after Steve's approval. It restores only recorded owners and groups of the original website entries and verifies the same file identities, modes, bytes and Nginx readability. If the baseline, bind, file identities or unrelated ownership have changed, stop for independent review instead of forcing restoration. Once publication has begun, use the publication recovery procedure, not setup recovery. Do not reset state, rerun setup over a completed or interrupted installation, or delete the journal to get past a rejection.
 
 #### Publish An Approved Package
 
 1. Put the approved `caffoot-website.zip` in the fixed private `intake/` location.
-2. In the operator directory run `./publish-website.sh`.
+2. In the installed command directory run `./publish-website.sh`.
 3. Paste the **one** approved line from the authenticated handover. Check that the approval is current and has not been withdrawn.
 4. Review the actual dry run. Type `DEPLOY` to authorise the displayed plan. Any other response cancels. The script repeats its critical checks before writing. It verifies public bytes, `0644` files, `0755` directories, and effective Nginx readability before recording a verified publication. The private backup stays outside the web root.
 
