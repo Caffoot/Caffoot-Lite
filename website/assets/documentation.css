@@ -111,7 +111,13 @@ header .navlinks a.navcta{line-height:1.75}
 .documentation-search li a { font-weight: 650; }
 .faq-group details[id] { scroll-margin-top: 110px; }
 .maintenance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.about-page .caffoot-team { margin: 36px 0; }
+.about-page .feature-content-main.prose { display: grid; gap: 50px; max-width: none; }
+.about-page .feature-content-main > :is(.creator-copy, section) > h2 { margin-top: 0; }
+.about-page .feature-content-main > :is(.creator-copy, section) > p { max-width: 780px; }
+.about-page .feature-content-main > :is(.creator-copy, section) > p:last-of-type { margin-bottom: 0; }
+.about-page .about-principle {
+  padding: 24px; background: #fff; border: 1px solid #e5e7e7; border-radius: 17px;
+}
 .about-page .caffoot-team-card {
   min-width: 0; padding: 18px; background: white; border: 1px solid #e5e7e7; border-radius: 17px;
 }
@@ -126,8 +132,14 @@ header .navlinks a.navcta{line-height:1.75}
 .about-page .caffoot-team-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 18px; }
 .about-page .caffoot-team-card { grid-column: span 2; }
 .about-page .caffoot-intro-team .caffoot-team-card:first-child { grid-column: 2 / span 2; }
-.about-page .caffoot-team > h3 { margin: 30px 0 16px; }
+.about-page .caffoot-team > h3 { margin: 30px 0 16px; text-align: center; }
+/* Match the existing portrait frame by trimming side background, not changing the source. */
+.about-page .caffoot-team-portrait img:is(.steve, .colin) {
+  aspect-ratio: 4 / 5; object-fit: cover; object-position: 55% center; border-radius: inherit;
+}
 @media (max-width: 760px) {
+  .about-page .feature-content-main.prose { gap: 36px; }
+  .about-page .about-principle { padding: 19px; }
   .maintenance-cards { grid-template-columns: 1fr; }
   .about-page .caffoot-team-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .about-page .caffoot-team-card,
