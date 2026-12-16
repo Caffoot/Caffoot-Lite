@@ -25,14 +25,14 @@ The renderer prints the decoded meta description character count for each sitema
 
 For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.
 
-Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the actual ZIP filename before handing the command to the owner. Verify the archive layout: the example serves a public-only flat archive; if the prepared website is inside `site/`, use `cd "$REVIEW/site"` instead. Serve only the prepared website, never repository source, review materials or private configuration.
+Use the stable filename `caffoot-website-preview.zip`. This private ZIP contains the prepared `site/` tree and `site.sha256` outside it. Verify the ZIP and manifest before handing it over. Serve only `site/`, never repository source, review materials or private configuration.
 
 ```sh
 (
   set -e
   REVIEW=$(mktemp -d "$HOME/Downloads/caffoot-review.XXXXXX")
-  unzip -q "$HOME/Downloads/EXACT-PREVIEW-FILENAME.zip" -d "$REVIEW"
-  cd "$REVIEW"
+  unzip -q "$HOME/Downloads/caffoot-website-preview.zip" -d "$REVIEW"
+  cd "$REVIEW/site"
   python3 -m http.server 8765 --bind 127.0.0.1
 )
 ```
@@ -98,12 +98,108 @@ Steve reviews the website appearance and explicitly approves deployment of the r
 
 ### 5. Deployment
 
-Dave prepares one complete copy-and-paste deployment command. Steve executes it on the existing hosting server. The command must:
+The [tested publisher](publish-website.sh) uses the same offline command for a full application release and a website-only correction. It does not build or fetch the website, contact GitHub, or submit URLs. Retain the existing TLS, HTTPS redirects, historical redirects and `error_page 404 /404.html;` configuration.
 
-1. Verify the checksum, manifest and actual Nginx public bind mount for `/usr/share/nginx/html`. Before any live copy, verify that the identity running the command can write to the required destination directories, including existing directories that the sync must update. If permission or scope is uncertain, stop; do not apply broad permission changes or silently elevate privileges.
-2. Create and verify a readable last-known-good backup outside the public directory, including the approved live analytics settings and their matching Privacy Notice and preference-panel wording. Record the rollback location and source revision privately. Do not proceed without a usable backup or apply public permissions to that backup.
-3. Show the dry run and stop on unexpected changes. Publish only the approved public files after Steve confirms the dry run. Keep the existing TLS configuration, HTTPS-preserving directory redirects, historical redirects and `error_page 404 /404.html;` directive. Do not replace proxy or collector configuration.
-4. Check the deployed files against the approved manifest. Confirm `0644` for public files and `0755` for public directories as applicable before and after copying, and verify that Nginx can read them. Report any failure and retain the private backup for recovery.
+#### Prepare The Production Package
+
+Dave supplies **one** private `caffoot-website.zip` containing `site/`, `site.sha256` and `previous-site.sha256`. Only `site/` is deployable. Both manifests cover every regular file in their respective trees. Use one line per file: lowercase SHA-256, two spaces, then its path relative to the website root, sorted by path with a final line feed. Use the independently verified previous production manifest; do not regenerate it from unverified live files. The ZIP contains no scripts outside the public tree, source, symlinks, separate active configuration or rollback files. The preview ZIP is not deployable.
+
+Dave supplies one copyable, single-line JSON approval alongside the normal review handover, **not inside the ZIP**. Alan verifies the exact package, website and guide revisions, script and target binding, delta and privacy evidence before Steve explicitly approves that line. Its fields are:
+
+- `format` (integer `1`), `approval` (a unique reference), `expires` (UTC Unix time in seconds) and `version` (the public release).
+- `source`, `guides` and `script_revision` (full Git revisions), `script_sha256` (installed script bytes), `target` (approved target alias) and `target_sha256` (exact private target profile bytes).
+- `zip_sha256`, `site_sha256`, `previous_sha256` and `changes_sha256`. The change digest covers a compact ASCII JSON object with keys `add`, `remove` and `update` in alphabetical order, each containing a sorted list of relative paths.
+- `privacy` (`unchanged` or `mixed-reviewed`) and `privacy_evidence` (SHA-256 of the distinctly reviewed evidence). To select `mixed-reviewed`, verify that intermediate old/new assets remain consent-safe in both directions, including cached startup code, assets and saved preferences, and tie the evidence to the exact pair of manifests. Alan must independently verify this evidence before Steve accepts the line. Keep the approval and evidence private. Never put active analytics settings or production-only wording into public approval records or artefacts. Without that evidence, stop and agree a safe transfer plan. The script allows `unchanged` only for crawl-file-only changes. It checks the operator-approved disposition; it does not run a browser or independently authenticate a claim made by the operator.
+
+Steve copies the line from the independently reviewed, authenticated handover while the approval is current. Do not trust a line supplied by the package, reuse a withdrawn approval or type the JSON at a shell prompt. The offline script cannot check GitHub or detect a remote withdrawal.
+
+#### One-Time Host Setup
+
+Only after separate host-use approval, Steve and Alan independently confirm the fixed bind, effective Nginx worker UID and GID, local host verifier and existing copy identity. The publisher requires Linux, Python 3.11 or newer and local rsync. Run it as the existing non-root operator **without** Docker socket access. Keep the trusted operator directory outside all served paths, owned by the operator with mode `0700`. Verify the installed publisher against the independently reviewed revision and byte checksum. Do not run a script supplied by the ZIP. Create the fixed private `intake/` with mode `0700`. Keep the profile and state records private with mode `0600`.
+
+- `publication-target.json` fixes the `target` alias, canonical host directory `live`, full `container` ID, `mount` identity, numeric `operator_uid`, canonical path and SHA-256 of the fixed `verifier` (`verifier_sha256`), canonical `rsync` path, `copy_identity` (`operator` or `root`), and full `script_revision`. The mount identity is the host mount point, major:minor device number, filesystem root, filesystem type and source, in that order. Confirm it separately from the container bind. A changed bind, script, verifier, tool or identity requires a fresh independent setup review.
+- Select the existing copy identity once, not per release. `root` requires already-authorised non-interactive access to the fixed local `/usr/bin/rsync` and the fixed read-only write/search checks for the approved destination directories. If any check or command is not already available, stop. Do not add sudo rights, retry under another identity, or accept a password. Even with root copy, hashing, backup, read-back and filesystem sync run as the ordinary publisher; unreadable or unsuitable trees fail safely.
+- Create `publication-state.json` once with `baseline` set to the independently verified previous manifest SHA-256, `phase` to `ready`, `used` to an empty list, and `approval`, `backup` and `receipt` to null. The publisher maintains this state, its lock and an unresolved-copy marker. Never remove the marker or reset the state to bypass a rejection.
+
+##### Fixed Read-Only Host Verifier
+
+The publisher calls a checksum-pinned, root-owned executable at a canonical path with root-owned, non-writable-by-others ancestors. It passes no arguments, no input and no Docker configuration or socket access. The verifier must be available through an existing independently authorised host boundary under a separate trusted identity. The following is the verifier logic for that boundary. Keep the actual constants and output private. If there is no existing callable boundary, **do not use the publisher on that host**. Do not grant new sudo rights, add the publisher to the Docker group, make the verifier setuid, or create a new service to make it work. Establish availability with Steve and Alan as a separate host-use review.
+
+```python
+#!/usr/bin/python3 -I
+import json
+import subprocess
+import sys
+
+CONTAINER = "<reviewed full container ID>"
+LIVE = "<reviewed canonical host bind>"
+NGINX_USER = "<reviewed worker UID:GID>"
+PUBLIC_ROOT = "/usr/share/nginx/html"
+DOCKER = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
+ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C"}
+
+
+def docker(*args):
+    return subprocess.run([*DOCKER, *args], env=ENV, stdin=subprocess.DEVNULL,
+                          capture_output=True, check=True, timeout=20).stdout
+
+
+def verify_bind():
+    item, = json.loads(docker("inspect", "--type", "container", CONTAINER))
+    mounts = item["Mounts"]
+    bind, = (entry for entry in mounts if entry["Destination"] == PUBLIC_ROOT)
+    if not (item["Id"] == CONTAINER and item["State"]["Running"]
+            and bind["Type"] == "bind" and bind["Source"] == LIVE
+            and not any(entry["Destination"].startswith(PUBLIC_ROOT + "/") for entry in mounts)):
+        raise ValueError("Unexpected website bind.")
+
+
+def main():
+    if len(sys.argv) != 1:
+        return 1
+    verify_bind()
+    readable = docker(
+        "exec", "--user", NGINX_USER, CONTAINER, "/bin/sh", "-c",
+        "cd /usr/share/nginx/html && "
+        "find . -type f -exec /bin/sh -c "
+        "'for f do [ -r \"$f\" ] && printf \"%s\\000\" \"$f\" || exit 1; done' "
+        "verify-public-file {} +",
+    )
+    if not readable.endswith(b"\0"):
+        return 1
+    names = readable[:-1].decode("ascii").split("\0")
+    if not all(name.startswith("./") for name in names):
+        return 1
+    verify_bind()
+    print(json.dumps({"container": CONTAINER, "bind": LIVE,
+                      "readable": [name[2:] for name in names]}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+The publisher compares this complete readable file list with the independently verified host manifest and rejects mismatches. No Nginx, Docker or proxy configuration changes are part of publication.
+
+#### Publish An Approved Package
+
+1. Put the approved `caffoot-website.zip` in the fixed private `intake/` location.
+2. In the operator directory run `./publish-website.sh`.
+3. Paste the **one** approved line from the authenticated handover. Check that the approval is current and has not been withdrawn.
+4. Review the actual dry run. Type `DEPLOY` to authorise the displayed plan. Any other response cancels. The script repeats its critical checks before writing. It verifies public bytes, `0644` files, `0755` directories, and effective Nginx readability before recording a verified publication. The private backup stays outside the web root.
+
+#### If Publication Stops
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | The host copy and complete read-back passed. Continue with the separate live checks below. |
+| `2` | Rejected before copying, for example stale approval, drift, privilege, ZIP, backup or dry-run failure. |
+| `3` | Cancelled. Check the private state after an interruption. |
+| `4` | Publication failed; the previous website was restored and verified. Record both results. |
+| `5` | Recovery required. Do not run another publication or clear the state or unresolved-copy marker; retain the backup. An interrupted process may not return a code, but its unresolved state still blocks a normal run. |
+
+The bind mount is not a site-wide atomic switch. Restore only against the verified original destination and backup, and only when privacy remains safe. If the target changed, the rollback failed, or consent cannot be assured, stop and use the existing operator-led recovery below. Do not repeat a failed write with the same approval line.
 
 <a id="3-verify-the-live-website-and-analytics"></a>
 
