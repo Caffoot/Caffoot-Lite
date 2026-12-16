@@ -9,6 +9,7 @@ from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 from markdown_it import MarkdownIt
 
@@ -275,6 +276,44 @@ def current_guide_title(guide):
     return re.sub(r'(?<!^)\b(?:And|In|Or|The)\b', lambda word: word[0].lower(), guide['seoTitle'])
 
 
+class PageDescription(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.descriptions = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'meta' and attrs.get('name', '').lower() == 'description':
+            self.descriptions.append((attrs.get('content') or '').strip())
+
+
+def report_description_lengths(output):
+    """Report the editorial target without making character counts a build gate."""
+    try:
+        sitemap = ElementTree.parse(output / 'sitemap.xml')
+    except (OSError, ElementTree.ParseError):
+        print('Description length report unavailable: check sitemap.xml.')
+        return
+
+    print('Canonical description lengths (editorial target: 70–160 characters):')
+    for location in sitemap.findall('.//{*}loc'):
+        url = urlsplit(location.text or '')
+        if url.scheme != 'https' or url.netloc != 'caffoot.co.uk' or not url.path.endswith('/'):
+            continue
+        path = (output / url.path.lstrip('/') / 'index.html').resolve()
+        if not path.is_relative_to(output) or not path.is_file():
+            print(f'  {url.path}: rendered page unavailable')
+            continue
+        page = PageDescription()
+        page.feed(path.read_text(encoding='utf-8'))
+        if len(page.descriptions) != 1:
+            print(f'  {url.path}: expected one description, found {len(page.descriptions)}')
+            continue
+        count = len(page.descriptions[0])
+        review = ' (editorial review)' if not 70 <= count <= 160 else ''
+        print(f'  {url.path}: {count}{review}')
+
+
 def check_public_release_boundary(repo):
     """Require completed public acceptance even when guides have no notices."""
     import sys
@@ -316,9 +355,19 @@ def render(repo, output, *, private_preview=False):
         marker = '<!-- shared-site-header -->'
         if page.count(marker) != 1:
             raise ValueError('Missing or duplicate shared website header')
-        return (page.replace(marker, header, 1)
-                .replace('</head>', '<link rel="stylesheet" href="/assets/site-header.css"/></head>', 1)
-                .replace('</body>', '<script src="/assets/site-header.js" defer></script></body>', 1))
+        # Settle the in-flow mobile invitation and header before the main
+        # content can paint. Keep a marker for the desktop panel's footer order.
+        panel = re.compile(r'(<section id="analytics-panel"\s[^>]*>.*?</section>)\s*'
+                           r'<script src="[^"]*assets/privacy\.js" defer></script>', re.S)
+        matches = list(panel.finditer(page))
+        if len(matches) != 1:
+            raise ValueError('Missing or duplicate website privacy panel')
+        invitation = matches[0].group(1)
+        page = panel.sub(lambda _: '<template id="privacy-panel-position"></template>', page, count=1)
+        early = (header + invitation + '<script src="/assets/site-header.js"></script>'
+                 '<script src="/assets/privacy.js"></script>')
+        return (page.replace(marker, early, 1)
+                .replace('</head>', '<link rel="stylesheet" href="/assets/site-header.css"/></head>', 1))
 
     md = MarkdownIt('commonmark', {'html': False}).enable('table')
     md.validateLink = lambda _: True  # Reject unsafe links explicitly below.
@@ -764,3 +813,4 @@ if __name__ == '__main__':
     if output.is_relative_to(repo) or not output.is_dir():
         parser.error('Choose an existing public output directory outside the repository')
     render(repo, output, private_preview=args.private_preview)
+    report_description_lengths(output)

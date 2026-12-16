@@ -10,24 +10,22 @@
 
   const privacyPanel = document.getElementById('analytics-panel');
   if (privacyPanel) {
-    const footerParent = privacyPanel.parentNode;
-    const footerNext = privacyPanel.nextSibling;
     const inlinePrivacy = window.matchMedia('(max-width: 760px)');
     function placePrivacyPanel() {
       const inline = inlinePrivacy.matches;
-      if ((privacyPanel.getAttribute('data-privacy-layout') === 'inline') === inline) return;
+      const footerPosition = document.getElementById('privacy-panel-position');
+      const position = inline ? header : footerPosition;
       const focused = document.activeElement;
       const restoreFocus = privacyPanel.contains(focused);
-      if (inline) {
-        privacyPanel.setAttribute('data-privacy-layout', 'inline');
-        header.after(privacyPanel);
-      } else {
-        privacyPanel.removeAttribute('data-privacy-layout');
-        footerParent.insertBefore(privacyPanel, footerNext);
+      if (inline) privacyPanel.setAttribute('data-privacy-layout', 'inline');
+      else privacyPanel.removeAttribute('data-privacy-layout');
+      if (position && position.nextElementSibling !== privacyPanel) {
+        position.after(privacyPanel);
+        if (restoreFocus) focused.focus({preventScroll: !inline});
       }
-      if (restoreFocus) focused.focus({preventScroll: !inline});
     }
     placePrivacyPanel();
+    document.addEventListener('DOMContentLoaded', placePrivacyPanel, {once: true});
     inlinePrivacy.addEventListener('change', placePrivacyPanel);
   }
 

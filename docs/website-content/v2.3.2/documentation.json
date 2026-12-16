@@ -291,6 +291,10 @@
       "title": "Staff Members",
       "seoTitle": "Staff Members | Caffoot Lite",
       "description": "Maintain staff records, status and linked accounts.",
+      "seo": {
+        "title": "Staff Members | Caffoot Lite",
+        "description": "Add and update staff records, manage department membership and retain records for people who leave. Create logins only when needed."
+      },
       "categoryId": "people"
     },
     {
@@ -300,6 +304,10 @@
       "title": "Departments And Shared Equipment",
       "seoTitle": "Departments And Shared Equipment | Caffoot Lite",
       "description": "Manage Department membership and shared equipment.",
+      "seo": {
+        "title": "Departments and Shared Equipment | Caffoot Lite",
+        "description": "Set up departments, manage staff membership and assign shared devices so the right employees can find them in My Equipment."
+      },
       "categoryId": "people"
     },
     {
@@ -309,6 +317,10 @@
       "title": "Device Assignments And My Equipment",
       "seoTitle": "Device Assignments And My Equipment | Caffoot Lite",
       "description": "Understand custody and employee equipment visibility.",
+      "seo": {
+        "title": "Device Assignments and My Equipment | Caffoot Lite",
+        "description": "Assign devices to staff or departments, review who holds them and check what employees can see in My Equipment."
+      },
       "categoryId": "people"
     },
     {
@@ -327,6 +339,10 @@
       "title": "Issue, Return And Write Off",
       "seoTitle": "Issue, Return And Write Off | Caffoot Lite",
       "description": "Record issues, returns, preparation and write-offs.",
+      "seo": {
+        "title": "Issue, Return and Write Off | Caffoot Lite",
+        "description": "Issue stock, record returns, prepare equipment for reuse and write off damaged or missing items while retaining their history."
+      },
       "categoryId": "stock"
     },
     {
@@ -336,6 +352,10 @@
       "title": "Device Stock Registration And Reissue",
       "seoTitle": "Device Stock Registration And Reissue | Caffoot Lite",
       "description": "Register computers from stock and retain Device identity.",
+      "seo": {
+        "title": "Device Stock Registration and Reissue | Caffoot Lite",
+        "description": "Register a checked computer from stock as a device, then return and reissue it without creating a duplicate inventory record."
+      },
       "categoryId": "stock"
     },
     {
@@ -345,6 +365,10 @@
       "title": "Associated Equipment And Direct Handovers",
       "seoTitle": "Associated Equipment And Direct Handovers | Caffoot Lite",
       "description": "Associate accessories and record checked handovers.",
+      "seo": {
+        "title": "Associated Equipment and Direct Handovers | Caffoot Lite",
+        "description": "Link accessories to a device, check who holds them and record a direct handover without losing the original issue history."
+      },
       "categoryId": "stock"
     },
     {
@@ -354,6 +378,10 @@
       "title": "Correct Movement",
       "seoTitle": "Correct Movement | Caffoot Lite",
       "description": "Correct eligible movement errors while retaining history.",
+      "seo": {
+        "title": "Correct Movement | Caffoot Lite",
+        "description": "Preview and correct eligible stock movement errors while preserving the original entry and its history."
+      },
       "categoryId": "stock"
     },
     {
@@ -363,6 +391,10 @@
       "title": "IT Assets Overview And Reporting",
       "seoTitle": "IT Assets Overview And Reporting | Caffoot Lite",
       "description": "Read held and ready stock, movement reporting and low-stock warnings.",
+      "seo": {
+        "title": "IT Assets Overview and Reporting | Caffoot Lite",
+        "description": "Read held and ready stock totals, filter movement charts by category and period, and set a minimum stock level for low-stock warnings."
+      },
       "categoryId": "stock"
     },
     {
@@ -372,6 +404,10 @@
       "title": "Supplier Management",
       "seoTitle": "Supplier Management | Caffoot Lite",
       "description": "Manage companies, contacts, categories and notes.",
+      "seo": {
+        "title": "Supplier Management | Caffoot Lite",
+        "description": "Maintain the supplier directory, including company details, locations, contacts, categories and notes. Manage access and archived records."
+      },
       "categoryId": "suppliers"
     },
     {
@@ -381,6 +417,10 @@
       "title": "Supplier Issues And Purchasing",
       "seoTitle": "Supplier Issues And Purchasing | Caffoot Lite",
       "description": "Record supplier issues and contact handovers.",
+      "seo": {
+        "title": "Supplier Issues and Purchasing | Caffoot Lite",
+        "description": "Record supplier issues, link the contacts handling them and use the Purchasing Dashboard to follow progress and handovers."
+      },
       "categoryId": "suppliers"
     },
     {
@@ -390,6 +430,10 @@
       "title": "Equipment Supplier Integration",
       "seoTitle": "Equipment Supplier Integration | Caffoot Lite",
       "description": "Link suppliers to Devices and original stock receipts.",
+      "seo": {
+        "title": "Equipment Supplier Integration | Caffoot Lite",
+        "description": "Link suppliers to devices and stock receipts, correct historical links and review what each company supplied."
+      },
       "categoryId": "suppliers"
     },
     {
@@ -399,6 +443,10 @@
       "title": "Equipment Lifecycle",
       "seoTitle": "Equipment Lifecycle | Caffoot Lite",
       "description": "Review warranty, service dates and replacement warnings.",
+      "seo": {
+        "title": "Equipment Lifecycle | Caffoot Lite",
+        "description": "Record purchase, warranty and service dates, then use the IT Dashboard to review warnings and plan equipment replacements."
+      },
       "categoryId": "lifecycle"
     },
     {
@@ -417,6 +465,10 @@
       "title": "Administer The Service Desk",
       "seoTitle": "Administer The Service Desk | Caffoot Lite",
       "description": "Configure access, working hours, categories and email settings.",
+      "seo": {
+        "title": "Administer the Service Desk | Caffoot Lite",
+        "description": "Set up employee and technician access, working hours, ticket categories and email notifications without exposing private ticket updates."
+      },
       "categoryId": "service-desk"
     },
     {
@@ -426,6 +478,10 @@
       "title": "Set The Service Desk Time Zone",
       "seoTitle": "Set The Service Desk Time Zone | Caffoot Lite",
       "description": "Set or correct the installation time zone.",
+      "seo": {
+        "title": "Set the Service Desk Time Zone | Caffoot Lite",
+        "description": "Set the Service Desk time zone in Portainer or Docker Compose and verify the working-hours preview without changing your data storage."
+      },
       "categoryId": "service-desk"
     },
     {
@@ -435,6 +491,10 @@
       "title": "Roles, Section Permissions And MFA",
       "seoTitle": "Roles, Section Permissions And MFA | Caffoot Lite",
       "description": "Understand roles, overrides, MFA and account recovery.",
+      "seo": {
+        "title": "Roles, Section Permissions and MFA | Caffoot Lite",
+        "description": "Set up sign-in accounts, review inherited permissions and overrides, and use multi-factor authentication and account recovery safely."
+      },
       "categoryId": "security"
     },
     {
@@ -444,6 +504,10 @@
       "title": "Email Templates And Company Branding",
       "seoTitle": "Email Templates And Company Branding | Caffoot Lite",
       "description": "Preview, test and publish email templates and configure branding.",
+      "seo": {
+        "title": "Email Templates and Company Branding | Caffoot Lite",
+        "description": "Edit and preview notification templates, send a test email and apply shared company branding before publishing changes."
+      },
       "categoryId": "email"
     },
     {
@@ -471,6 +535,10 @@
       "title": "Connected Equipment Journey",
       "seoTitle": "Connected Equipment Journey | Caffoot Lite",
       "description": "Follow equipment from receipt through custody, return and reuse.",
+      "seo": {
+        "title": "Connected Equipment Journey | Caffoot Lite",
+        "description": "Follow a worked example from supplier delivery and stock checks through device registration, staff assignment, return and reuse."
+      },
       "categoryId": "examples"
     },
     {
@@ -480,6 +548,10 @@
       "title": "Connected Service Desk Journey",
       "seoTitle": "Connected Service Desk Journey | Caffoot Lite",
       "description": "Follow a fictional employee request and technician response.",
+      "seo": {
+        "title": "Connected Service Desk Journey | Caffoot Lite",
+        "description": "Follow a worked example of an employee reporting a device problem and a technician finding, assigning and updating the support ticket."
+      },
       "categoryId": "examples"
     },
     {
@@ -489,6 +561,10 @@
       "title": "Personal Details In Manage Permissions",
       "seoTitle": "Personal Details In Manage Permissions | Caffoot Lite",
       "description": "Save or discard Personal Details edits in Manage Permissions.",
+      "seo": {
+        "title": "Personal Details in Manage Permissions | Caffoot Lite",
+        "description": "Edit names and email addresses in Manage Permissions, check which details are shared with the staff record, and save or discard edits."
+      },
       "categoryId": "security"
     },
     {

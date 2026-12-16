@@ -13,7 +13,7 @@
   const invitation = document.getElementById('analytics-invitation');
   const preferences = document.getElementById('analytics-details');
   const status = document.getElementById('analytics-status');
-  const footerStatus = document.getElementById('analytics-footer-status');
+  let footerStatus, ready = false;
   let opener = null, expiryTimer = null, generation = 0, pageSent = false, storageFailed = false;
   const pending = new Set();
 
@@ -68,7 +68,8 @@
   function state() {
     const value = read();
     if (storageFailed) {
-      status.textContent = footerStatus.textContent = 'Your choice could not be saved. Analytics remain off.';
+      status.textContent = 'Your choice could not be saved. Analytics remain off.';
+      if (footerStatus) footerStatus.textContent = status.textContent;
       return null;
     }
     let message = !value ? 'No saved analytics preference.' : value.choice === 'allow' ?
@@ -77,7 +78,7 @@
       dnt() ? ' Analytics are off because Do Not Track is enabled.' :
       value && value.choice === 'allow' ? ' Optional website analytics are allowed.' : ' Analytics are off.';
     status.textContent = message;
-    footerStatus.textContent = message;
+    if (footerStatus) footerStatus.textContent = message;
     return value;
   }
   function schedule(value) {
@@ -144,6 +145,7 @@
     } catch (_) { pending.delete(controller); }
   }
   function refresh() {
+    if (!ready) return;
     const value = state();
     schedule(value);
     if (!allowed()) stop();
@@ -164,30 +166,46 @@
       try { window.localStorage.removeItem(KEY); } catch (_) { /* unavailable */ }
       storageFailed = true;
       status.textContent = 'Your choice could not be saved. Analytics remain off.';
-      footerStatus.textContent = status.textContent;
+      if (footerStatus) footerStatus.textContent = status.textContent;
       return;
     }
     storageFailed = false;
     refresh();
     close();
   }
-  document.querySelectorAll('[data-analytics-preferences]').forEach(link => link.addEventListener('click', event => {
-    event.preventDefault(); open(true, link);
-  }));
   document.getElementById('analytics-close').addEventListener('click', close);
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); close(); } });
   document.getElementById('analytics-allow').addEventListener('click', () => choose('allow'));
   document.getElementById('analytics-decline').addEventListener('click', () => choose('decline'));
-  document.addEventListener('click', event => {
-    const link = event.target.closest && event.target.closest('a[data-analytics-event]');
-    if (!link || event.defaultPrevented) return;
-    const name = link.getAttribute('data-analytics-event');
-    if (Object.hasOwn(EVENTS, name) && EVENTS[name].includes(link.href)) send(name);
-  });
-  window.addEventListener('storage', event => { if (event.key === KEY || event.key === null) refresh(); });
-  window.addEventListener('focus', refresh);
-  document.addEventListener('visibilitychange', refresh);
-  const initial = read();
-  refresh();
-  if (!initial) open(false);
+
+  // Use the same validation as transport. Only the narrow invitation needs
+  // to open before the main content paints; the fixed desktop panel can wait.
+  const earlyInvitation = panel.getAttribute('data-privacy-layout') === 'inline' && !read();
+  if (earlyInvitation) open(false);
+
+  function finishInitialisation() {
+    footerStatus = document.getElementById('analytics-footer-status');
+    document.querySelectorAll('[data-analytics-preferences]').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault(); open(true, link);
+    }));
+    document.addEventListener('click', event => {
+      const link = event.target.closest && event.target.closest('a[data-analytics-event]');
+      if (!link || event.defaultPrevented) return;
+      const name = link.getAttribute('data-analytics-event');
+      if (Object.hasOwn(EVENTS, name) && EVENTS[name].includes(link.href)) send(name);
+    });
+    window.addEventListener('storage', event => { if (event.key === KEY || event.key === null) refresh(); });
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const initial = read();
+    ready = true;
+    refresh();
+    if (!initial && !earlyInvitation) open(false);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', finishInitialisation, {once: true});
+  } else {
+    finishInitialisation();
+  }
 })();
