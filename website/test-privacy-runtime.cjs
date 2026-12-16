@@ -200,8 +200,8 @@ test('end-of-month expiry clamps to last day; preference survives reload before 
   assert.equal(reload.elements['analytics-panel'].hidden, true); assert.equal(reload.requests.length, 1);
 });
 test('explicit valid consent plus separately activated fixture emits only minimal Umami fields', () => {
-  const f = fixture({active: true}); f.choose('allow'); f.click(); f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.2');
-  assert.equal(f.requests.length, 3);
+  const f = fixture({active: true}); f.choose('allow'); f.click();
+  assert.equal(f.requests.length, 2);
   for (const {endpoint, options, body} of f.requests) {
     assert.equal(endpoint, 'https://collector.example.test/api/send'); assert.equal(body.type, 'event');
     assert.equal(body.payload.url, '/documentation/devices/'); assert.equal(body.payload.referrer, 'https://referrer.example.test/');
@@ -210,9 +210,12 @@ test('explicit valid consent plus separately activated fixture emits only minima
     assert.equal(options.credentials, 'omit'); assert.equal(options.referrerPolicy, 'no-referrer'); assert.equal(options.cache, 'no-store');
     assert.doesNotMatch(options.body, /private|secret|person|title|ip|id\"|data\"/);
   }
-  assert.equal(f.requests[1].body.payload.name, 'github_repository_click'); assert.equal(f.requests[2].body.payload.name, 'download_link_click');
+  assert.equal(f.requests[0].body.payload.name, undefined);
+  assert.equal(f.requests[1].body.payload.name, 'github_repository_click');
 });
 test('only exact routes and selected event destinations/categories may be collected', () => {
+  const events = JSON.parse(template.match(/const EVENTS = Object\.freeze\((\{[^\n]*\})\);/)[1]);
+  assert.deepEqual(events, {github_repository_click: ['https://github.com/Caffoot/Caffoot-Lite']});
   const f = fixture({active: true}); f.choose('allow');
   for (const [name, href] of [['arbitrary', 'https://github.com/Caffoot/Caffoot-Lite'], ['github_repository_click', 'https://github.com/Caffoot/Caffoot-Lite?private=secret'], ['download_link_click', 'https://evil.example.test/']]) f.click(name, href);
   f.click(undefined, undefined, true); assert.equal(f.requests.length, 1);
@@ -222,8 +225,14 @@ test('only exact routes and selected event destinations/categories may be collec
   f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.1');
   f.click('download_link_click', 'https://caffoot.co.uk/documentation/installation/');
   assert.equal(f.requests.length, 1);
-  f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3');
-  assert.equal(f.requests.length, 2);
+  for (const version of ['1.3.3', '2.3.2']) {
+    const href = 'https://github.com/Caffoot/Caffoot-Lite/releases/tag/v' + version;
+    f.click('download_link_click', href);
+    f.click('github_repository_click', href);
+  }
+  assert.equal(f.requests.length, 1);
+  f.click('download_link_click', 'https://github.com/Caffoot/Caffoot-Lite');
+  assert.equal(f.requests.length, 1);
   for (const route of ['/private/', '/documentation/v2.2/devices/', '/documentation/v2.2.1/installation/']) {
     const unknown = fixture({active: true, initial: preference(), url: 'https://caffoot.co.uk' + route}); unknown.click(); assert.equal(unknown.requests.length, 0);
   }
