@@ -33,7 +33,7 @@ def load_module(path):
 
 
 PUBLISHER = load_module(SOURCE)
-SETUP = load_module(WEBSITE / "setup-website-publication.py")
+SETUP = load_module(WEBSITE / "setup_website_publication.py")
 RSYNC = shutil.which("rsync")
 INDEXNOW_VERIFICATION_FILENAME = "b0da34391b0a4f3b9c82e765c63ac988.txt"
 BASELINE = {

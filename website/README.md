@@ -119,12 +119,12 @@ Steve copies the line from the independently reviewed, authenticated handover wh
 
 Do not run setup without Steve's separate host installation approval. Keep the existing administrator account, Nginx container, read-only bind and proxy configuration unchanged. There is no new service, remote access, sudo policy or Docker access for the publisher. Use the existing supported Linux tools (Python 3.11 or newer, local rsync, Docker CLI and standard account utilities).
 
-1. Alan independently verifies the three files from the exact reviewed source revision: [permanent command](publish-website.sh), [publisher and fixed verifier](website_publication.py), and [one-time setup](setup-website-publication.py). Keep them together in a protected administrator-owned directory before running setup. Verify the setup script itself against the accepted checksum before invoking it. Do not take executable code from a production ZIP.
+1. Alan independently verifies the three files from the exact reviewed source revision: [permanent command](publish-website.sh), [publisher and fixed verifier](website_publication.py), and [one-time setup](setup_website_publication.py). Keep them together in a protected administrator-owned directory before running setup. Verify the setup script itself against the accepted checksum before invoking it. Do not take executable code from a production ZIP.
 2. In that protected location prepare the private plan and original public manifest as administrator-owned mode 0600 files. The plan must bind the reviewed public tree and running container, not a path or manifest taken from an unverified live directory. Keep the actual configuration and raw checks private. Use the exact original manifest bytes supplied and independently reviewed for the accepted deployment.
 3. Run setup once from an already authorised administrator session:
 
    ~~~sh
-   /usr/bin/python3 -I /path/to/reviewed/setup-website-publication.py setup \
+   /usr/bin/python3 -I /path/to/reviewed/setup_website_publication.py setup \
      /path/to/private-plan.json /path/to/previous-site.sha256
    ~~~
 
