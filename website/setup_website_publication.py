@@ -271,6 +271,7 @@ def install(source, plan_path, manifest_path):
     profile = {**plan, "publisher_uid": uid, "publisher_gid": gid}
     module.validate_profile(profile)
     require(account.pw_uid != int(profile["nginx_user"].split(":")[0]), "Publisher and Nginx identities must differ.")
+    trusted_path(PRIVATE.parent, directory=True)
     ensure_directory(PRIVATE, 0, 0, 0o711)
     ensure_directory(PRIVATE / "intake", profile["operator_uid"], gid, 0o2750)
     work = PRIVATE / "work"
@@ -325,6 +326,7 @@ def recover():
     module, _, _ = reviewed_publisher(INSTALL, digest(launcher), digest(program))
     profile = module.read_object(profile_bytes, module.PROFILE_FIELDS)
     live = module.confirm_target(profile, PRIVATE)
+    trusted_path(PRIVATE, directory=True)
     work = PRIVATE / "work"
     require(not os.path.lexists(work / module.COPY_MARKER), "A publication may have started. Do not roll back setup.")
     state_path = work / "publication-state.json"
@@ -362,6 +364,7 @@ def main():
     if not INSTALL.parent.exists():
         trusted_path(INSTALL.parent.parent, directory=True)
         ensure_directory(INSTALL.parent, 0, 0, 0o755)
+    trusted_path(INSTALL.parent, directory=True)
     ensure_directory(INSTALL, 0, 0, 0o755)
     lock_fd = os.open(INSTALL / "setup.lock", os.O_CREAT | os.O_NOFOLLOW | os.O_RDONLY, 0o600)
     with os.fdopen(lock_fd, "rb") as lock:
