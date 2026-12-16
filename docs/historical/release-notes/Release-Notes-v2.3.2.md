@@ -1,6 +1,6 @@
 # Caffoot Lite v2.3.2 — Advanced Networking & Inventory
 
-See [Development Status](../../development-guide/Development-Status.md) for development progress and verification, and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
+See [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. Confirm that both the release and the Docker image for your architecture are available before installing or upgrading.
 
 [What changed](#whats-changed) · [Installation and upgrading](#installation-and-documentation) · [What has and hasn’t been verified](#verification-and-known-limitations)
 
@@ -27,7 +27,7 @@ Network Interface and DHCP/DNS row actions wrap with consistent spacing. Virtual
 - Record new Port Groups under Hardware on a Switch, Layer 3 Switch, Router or Firewall, without entering or moving an IP address. Previously recorded groups on other Device types are retained for review or correction. Record individual cards and ports under Hardware without adding an address. Networking holds address assignment, DHCP, Honeypot Designation and WAN records. VMs offer numbered adapter choices for counts from 1 to 100 and validated number entry above 100. Existing counts are not capped; historical interfaces stay separate.
 - IPAM lists recorded IPv6 addresses, documents DHCP pools and existing DHCP and DNS services in one expandable section and can mark a recorded address as a honeypot without changing its address status ([#319](https://github.com/Caffoot/Caffoot-Lite/issues/319)).
 
-Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active Batch 1 records separately from historical inventory data. The earlier schema 36 Compose lifecycle passed in development. The [schema 37 Compose check](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7688547793) also verified persistence after restart and recreation. Neither is a full matching-image stopped-volume recovery rehearsal. Steve separately removed that rehearsal as a mandatory v2.3.2 check; it was not performed.
+Schema **34** adds the optional Mobile Working location without moving existing equipment. Schema **35** records onboarding completion and adds general ticket identity while preserving existing tickets, conversations, attachments and history. Schema **36** stores active networking records separately from historical inventory data.
 
 Inventory Completeness adds a distinct **Needs Attention** count and contextual reasons in the existing Data Quality, filtered inventory and Device Details views ([#291](https://github.com/Caffoot/Caffoot-Lite/issues/291)). It respects inherited locations and current permissions, excludes retired Devices and keeps optional details optional. It does not change validation or saved operational statuses.
 
@@ -47,4 +47,6 @@ Keep the existing `/data` mount, complete stopped backup, matching image and pri
 
 ## Verification And Known Limitations
 
-[Development Status](../../development-guide/Development-Status.md) and the [v2.3.2 test record](../../development-handovers/v2.3.2-Tests.md) distinguish private application acceptance, earlier scoped verification and remaining release checks. Earlier results remain tied to their tested revisions. Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified release and image availability.
+The [historical acceptance record](../development-handovers/v2.3.2.md) links the verified application, immutable guides and offline website. It distinguishes scoped private ARM64 and browser acceptance from publication and live website verification.
+
+The schema 37 Compose check verified persistence after restart and recreation. A separate full matching-image stopped-volume restore and rollback rehearsal was not performed. This does not change the backup and recovery instructions: check your own backup and matching-image recovery in isolation before changing a live installation.

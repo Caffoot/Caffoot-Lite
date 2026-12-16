@@ -8,9 +8,11 @@ Caffoot Lite aims to be the best free, open-source, self-hosted IT management pl
 
 ## Available Now
 
+Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and confirm Docker image availability for your architecture before installing or upgrading.
+
 **v2.3.1 — IT Infrastructure Consolidation & General Improvements:** improved DHCP pool review, Device hardware records, Rack accessories, equipment identification and Audit Trail presentation. See the [v2.3.1 release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md) and verify the public release and Docker image before installing.
 
-Use the [published v2.3.1 installation guide](docs/how-tos/features-and-instructions/v2.3.1/Installation.md) for Portainer, Docker Compose or Docker CLI. Use [Release History](#release-history) for earlier versions.
+For v2.3.1, use the [published v2.3.1 installation guide](docs/how-tos/features-and-instructions/v2.3.1/Installation.md) for Portainer, Docker Compose or Docker CLI. Use [Release History](#release-history) for earlier versions.
 
 ## In Development
 
@@ -18,9 +20,9 @@ Use the [published v2.3.1 installation guide](docs/how-tos/features-and-instruct
 
 ### v2.3.2 — Advanced Networking & Inventory
 
-This release aims to simplify everyday work and improve network and equipment records. Follow [draft PR #581](https://github.com/Caffoot/Caffoot-Lite/pull/581) and [Development Status](docs/development-guide/Development-Status.md) for actual progress and remaining checks. This is not the published release.
+This release simplifies everyday work and improves network and equipment records. Steve accepted the application, documentation and offline website within the [recorded scope](docs/historical/development-handovers/v2.3.2.md). Follow [PR #581](https://github.com/Caffoot/Caffoot-Lite/pull/581) and [Development Status](docs/development-guide/Development-Status.md) for verification and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
 
-The approved [website and documentation improvement package (#584)](https://github.com/Caffoot/Caffoot-Lite/issues/584) follows completion of the application verification and test-integrity prerequisites. It is a separate work package; website work, publication and deployment remain subject to the existing approval gates. The separate #575 maintenance schedule is unchanged.
+The [website and documentation improvement package (#584)](https://github.com/Caffoot/Caffoot-Lite/issues/584) has offline acceptance. The production website switch and deployment remain separately authorised steps. The separate #575 maintenance schedule is unchanged.
 
 - [#576](https://github.com/Caffoot/Caffoot-Lite/issues/576) (complete the simplicity improvements; First-Run Onboarding and General IT Requests)
 - [#231](https://github.com/Caffoot/Caffoot-Lite/issues/231) (multiple interfaces and addresses)
@@ -30,7 +32,7 @@ The approved [website and documentation improvement package (#584)](https://gith
 - [#289](https://github.com/Caffoot/Caffoot-Lite/issues/289) (multiple-device duplication)
 - [#241](https://github.com/Caffoot/Caffoot-Lite/issues/241) (Personal Saved Inventory Views)
 
-**Earlier planning decisions:** Steve required the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242) as the first substantive application activity, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval. The review and proposed changes were to go to Steve before new features were designed or implemented. First-Run Onboarding and internal General IT Requests were included in the release plan but were outside the original A–D implementation approval; separately approved #576 work followed its own sequence. The original networking and inventory entries recorded product direction, not implementation specifications. The interface and addressing model was to be established before finalising related DHCP/DNS references or the portable data format. See the [corrective implementation checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690648141) and [Alan’s verification record](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690896218) for earlier evidence. The [latest affected checks and remaining gates](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7693918431) are recorded in draft PR #581. These milestones and checkpoints do not replace final approval or release safeguards.
+**Earlier planning decisions:** Steve required the [whole-application simplicity and usability review (#576)](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7580661242) as the first substantive application activity, after repository preparation, Alan’s technical review and Steve’s explicit readiness approval. The review and proposed changes were to go to Steve before new features were designed or implemented. First-Run Onboarding and internal General IT Requests were included in the release plan but were outside the original A–D implementation approval; separately approved #576 work followed its own sequence. The original networking and inventory entries recorded product direction, not implementation specifications. The interface and addressing model was to be established before finalising related DHCP/DNS references or the portable data format. See the [corrective implementation checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690648141) and [Alan’s verification record](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7690896218) for earlier evidence. The [affected checks at that checkpoint](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7693918431) were recorded in PR #581. These milestones and checkpoints do not replace final approval or release safeguards.
 
 <a id="what-comes-next"></a>
 

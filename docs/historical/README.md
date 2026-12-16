@@ -4,7 +4,7 @@ This directory preserves version-specific release material and completed website
 
 ## Archived materials
 
-**Release acceptance records:** Retain version-specific handovers required by published release documentation and release preflight. They are historical records, never permission to restart completed tasks. See the [v2.3.1 acceptance record](development-handovers/v2.3.1.md) and use Git history for other completed development material.
+**Release acceptance records:** Retain version-specific handovers required by published release documentation and release preflight. They are historical records, never permission to restart completed tasks. See the [v2.3.2 acceptance record](development-handovers/v2.3.2.md) and the [v2.3.1 acceptance record](development-handovers/v2.3.1.md). Use Git history for other completed development material.
 
 - [Release notes](release-notes/) — version history, including earlier releases and v2.2.1 preparation notes; the original release-preparation wording is preserved inside the records.
 - [Complete v2.1 feature guides](features-and-instructions/v2.1/README.md) — all eight original guides, with their existing screenshot paths retained.

@@ -74,7 +74,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 - [`compose.yaml`](../../compose.yaml), [`portainer-v2.3.2.yaml`](../../portainer-v2.3.2.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
 - [`app/caffoot-lite.html` at v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html): **published** inventory behaviour to preserve.
 
-Use the [root installation page](../../INSTALLATION.md) for published installation and recovery guidance. Candidate development does not change the production installation instructions.
+Use the [root installation page](../../INSTALLATION.md) for version-specific installation and recovery guidance. Verify public release and image availability before using the examples.
 
 ## Before Making A Change
 
