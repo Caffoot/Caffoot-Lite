@@ -19,6 +19,8 @@ cp ../caffoot-website-public/assets/favicon.ico ../caffoot-website-public/favico
 
 Keep the currently published website and its immutable public guide pin in place while developing the next release. Prepare the localhost preview from the accepted documentation revision. Use `--private-preview` only for localhost review, never for deployment. The renderer rejects a public build while the development boundary or previous guide pin is in place. Switch the public pin only after verifying application publication and obtaining Steve’s separate website switch approval. Update `sitemap.xml`, `llms.txt` and the approved analytics route and event list only as authorised. A new public URL does not authorise new collection. Never serve repository source, templates, build scripts or private configuration. Use the renderer to insert the shared header into the copied pages and generated guides; do not serve the unrendered source.
 
+The renderer prints the decoded meta description character count for each sitemap page. Review entries flagged outside 70–160 characters as editorial advice, not a publication gate. Keep descriptions accurate, unique and consistent across HTML, Open Graph and Twitter/X.
+
 ## Safari Website Preview
 
 For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.

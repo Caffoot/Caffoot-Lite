@@ -1,4 +1,6 @@
 """Protect the public website boundary when development guides have no notices."""
+from contextlib import redirect_stdout
+from io import StringIO
 import tempfile
 import unittest
 from pathlib import Path
@@ -41,6 +43,23 @@ class PublicReleaseBoundaryTests(unittest.TestCase):
         with patch.object(render_guides, 'CURRENT', '2.3.0'):
             with self.assertRaisesRegex(ValueError, 'completed archived acceptance'):
                 render_guides.check_public_release_boundary(self.repo)
+
+
+class DescriptionLengthReportTests(unittest.TestCase):
+    def test_reports_decoded_canonical_length_for_editorial_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / 'sitemap.xml').write_text(
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                '<url><loc>https://caffoot.co.uk/</loc></url></urlset>', encoding='utf-8')
+            (output / 'index.html').write_text(
+                '<meta name="description" content="Stock &amp; devices."/>', encoding='utf-8')
+            (output / '404.html').write_text(
+                '<meta name="description" content="Not listed in the sitemap."/>', encoding='utf-8')
+            report = StringIO()
+            with redirect_stdout(report):
+                render_guides.report_description_lengths(output)
+            self.assertEqual(report.getvalue().splitlines()[1:], ['  /: 16 (editorial review)'])
 
 
 if __name__ == '__main__':

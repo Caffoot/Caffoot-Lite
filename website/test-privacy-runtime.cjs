@@ -21,15 +21,20 @@ class Element {
   getAttribute(name) { return this.attrs[name]; }
   closest() { return this.link ? this : null; }
 }
-function fixture({active = false, initial, shared = new Map(), dnt, failure, config, fetchFailure = false, url = 'https://caffoot.co.uk/documentation/devices/index.html?private=secret#private', referrer = 'https://referrer.example.test/person/private?q=secret#secret'} = {}) {
+function fixture({active = false, early = false, initial, shared = new Map(), dnt, failure, config, fetchFailure = false, url = 'https://caffoot.co.uk/documentation/devices/index.html?private=secret#private', referrer = 'https://referrer.example.test/person/private?q=secret#secret'} = {}) {
   let now = Date.UTC(2026, 10, 30, 12), nextTimer = 0;
   const document = {handlers: {}, activeElement: null, referrer};
   document.addEventListener = Element.prototype.addEventListener;
   document.fire = Element.prototype.fire;
   const elements = Object.fromEntries(['analytics-panel', 'analytics-heading', 'analytics-invitation', 'analytics-details', 'analytics-status', 'analytics-footer-status', 'analytics-close', 'analytics-allow', 'analytics-decline', 'footer', 'brand'].map(id => [id, new Element(id, document)]));
   elements['analytics-panel'].hidden = true;
+  if (early) {
+    document.readyState = 'loading';
+    elements['analytics-panel'].attrs['data-privacy-layout'] = 'inline';
+  }
   elements['analytics-details'].hidden = true;
-  document.getElementById = id => elements[id];
+  document.getElementById = id =>
+    id === 'analytics-footer-status' && document.readyState === 'loading' ? null : elements[id];
   document.querySelectorAll = selector => selector === '[data-analytics-preferences]' ? [elements.footer] : [];
   document.querySelector = selector => selector === '.brand' ? elements.brand : elements.footer;
   document.activeElement = elements.brand;
@@ -51,6 +56,7 @@ function fixture({active = false, initial, shared = new Map(), dnt, failure, con
   if (active || config) source = source.replace("{enabled: false, endpoint: '', websiteId: '', approvedOrigin: ''}", config || ACTIVE);
   vm.runInNewContext(source, context);
   return {elements, window, document, navigator: context.navigator, shared, requests, timers, source, failure,
+    finishParsing() { document.readyState = 'interactive'; document.fire('DOMContentLoaded'); },
     choose(choice) { elements['analytics-' + choice].focus(); elements['analytics-' + choice].fire('click'); },
     fire(type, data = {}) { for (const fn of handlers[type] || []) fn(data); },
     open() { const event = {preventDefault() { this.defaultPrevented = true; }}; elements.footer.fire('click', event); assert.equal(event.defaultPrevented, true); },
@@ -86,6 +92,41 @@ test('default and ignored invitation make no requests and do not steal focus', (
   const f = fixture({active: true}); f.click(); f.fire('focus');
   assert.equal(f.requests.length, 0); assert.equal(f.shared.size, 0);
   assert.equal(f.elements['analytics-panel'].hidden, false); assert.equal(f.document.activeElement.id, 'brand');
+});
+test('inline startup uses saved-choice validation before the footer or transport starts', () => {
+  for (const [initial, invitation, delivered] of [
+    [undefined, true, 0],
+    [preference(), false, 1],
+    [preference('decline'), false, 0],
+    [preference('allow', undefined, undefined, 2), true, 0],
+    [preference('allow', Date.UTC(2025, 0, 1), Date.UTC(2025, 6, 1)), true, 0],
+    ['invalid JSON', true, 0],
+  ]) {
+    const f = fixture({active: true, early: true, initial});
+    assert.equal(f.elements['analytics-panel'].hidden, !invitation);
+    assert.equal(f.document.activeElement.id, 'brand');
+    assert.equal(f.requests.length, 0);
+    f.finishParsing();
+    assert.equal(f.elements['analytics-panel'].hidden, !invitation);
+    assert.equal(f.requests.length, delivered);
+  }
+  const f = fixture({active: true, early: true, failure: {read: true, write: true}});
+  assert.equal(f.elements['analytics-panel'].hidden, false);
+  f.choose('allow');
+  f.finishParsing();
+  assert.equal(f.requests.length, 0);
+  assert.match(f.elements['analytics-footer-status'].textContent, /choice could not be saved/);
+  const closed = fixture({active: true, early: true});
+  closed.elements['analytics-close'].fire('click');
+  closed.finishParsing();
+  assert.equal(closed.elements['analytics-panel'].hidden, true);
+  assert.equal(closed.requests.length, 0);
+  const allowed = fixture({active: true, early: true});
+  allowed.choose('allow');
+  assert.equal(allowed.requests.length, 0);
+  allowed.finishParsing();
+  assert.equal(allowed.requests.length, 1);
+  assert.equal(allowed.elements['analytics-panel'].hidden, true);
 });
 test('dismiss and Escape store no consent; footer opens and restores keyboard focus', () => {
   const f = fixture({active: true}); f.elements['analytics-close'].focus(); f.elements['analytics-close'].fire('click');
