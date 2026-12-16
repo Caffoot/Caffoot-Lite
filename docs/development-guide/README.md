@@ -1,14 +1,12 @@
 # Caffoot Lite — Development Guide
 
-> **v2.3.1:** See [Development Status](Development-Status.md) for scoped verification and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. Use the [v2.3.1 guides](../how-tos/features-and-instructions/v2.3.1/README.md) for this version.
+> **v2.3.2:** See [Development Status](Development-Status.md) for scoped verification and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. Use the [v2.3.2 guides](../how-tos/features-and-instructions/v2.3.2/README.md) for this version.
 
-Welcome. This guide explains **how Caffoot Lite actually works**, from the everyday user experience through to the Python backend, SQLite database and tests. It is written for the product owner, new contributors and maintainers.
+Use this guide to find the right standards, understand the application and locate the code or tests for your change.
 
-**Historical context:** v2.2.1 retained the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](../technical-details/Modular-Interface.md), [v2.2.1 accounts and recovery](../how-tos/features-and-instructions/v2.2.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) and the [historical v2.1 release acceptance record](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
+[Find the standards and technical references](#find-what-you-need) · [Look up the source](#quick-source-map) · [Before changing the application](#before-making-a-change)
 
 ## In Simple Terms
-
-Caffoot Lite brings equipment, staff, stock, suppliers and IT support together. Administrators manage access and choose which optional features to enable. Read the [v2.3.1 release notes](../historical/release-notes/Release-Notes-v2.3.1.md) for changes in this version and the [v2.3.1 historical acceptance record](../historical/development-handovers/v2.3.1.md) for verification and its limits. Agree any new work with the maintainer before starting.
 
 Caffoot Lite helps small IT teams manage infrastructure, people, equipment custody and support work. Devices, IPAM and Network Racks share identities and access checks with the Staff directory, stock, Suppliers, Lifecycle and Service Desk. The earlier HTML release saves its inventory in one browser. The Docker application keeps a **shared inventory** in a central SQLite database so authorised users see the same information.
 
@@ -58,7 +56,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 ### Practical Development And Maintenance
 
 - [Development Status](Development-Status.md): current release and approved work.
-- [v2.3.1 account recovery](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) for v2.3.1; [v2.3.0 guided recovery](../how-tos/features-and-instructions/v2.3.0/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) remains available. [Account Recovery](Account-Recovery.md) is the historical v2.1 procedure only.
+- [v2.3.2 account recovery](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) for the current branch; [v2.3.1 account recovery](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) for v2.3.1; [v2.3.0 guided recovery](../how-tos/features-and-instructions/v2.3.0/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) remains available. [Account Recovery](Account-Recovery.md) is the historical v2.1 procedure only.
 - [Private Raspberry Pi Acceptance](Private-Raspberry-Pi-Acceptance.md): isolated owner testing.
 - [Approved HTML Integration](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/development-guide/Approved-HTML-Integration.md): historical design source and acceptance record.
 - [Upgrade and Restore Rehearsal](https://github.com/Caffoot/Caffoot-Lite/blob/15a8fe8261ff5887eac07efbf05f763f6d7ff390/docs/development-guide/Upgrade-And-Restore-Rehearsal.md): historical Stage 1 procedure and its limits.
@@ -73,15 +71,21 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 - [`backend/schema.py`](../../backend/schema.py): SQLite tables and schema upgrades.
 - [`backend/`](../../backend/): permissions, saves, import and validation modules.
 - [`tests/`](../../tests/): backend and browser compatibility checks.
-- [`compose.yaml`](../../compose.yaml), [`portainer-v2.3.1.yaml`](../../portainer-v2.3.1.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
+- [`compose.yaml`](../../compose.yaml), [`portainer-v2.3.2.yaml`](../../portainer-v2.3.2.yaml) and [`Dockerfile`](../../Dockerfile): deployment configuration.
 - [`app/caffoot-lite.html` at v1.3.3](https://github.com/Caffoot/Caffoot-Lite/blob/v1.3.3/app/caffoot-lite.html): **published** inventory behaviour to preserve.
 
-Use the [root installation page](../../INSTALLATION.md) for published installation and recovery guidance. Candidate development does not change the production installation instructions.
+Use the [root installation page](../../INSTALLATION.md) for version-specific installation and recovery guidance. Verify public release and image availability before using the examples.
 
 ## Before Making A Change
 
 Follow the [release development branch policy and diagram](../standards/Security-Fixes-and-Releases.md#release-development-branch). All approved application development, documentation, testing and release preparation for a version stay on its temporary version-named branch until the consolidated pull request is approved for merge.
 
-Read the approved scope for the proposed change, inspect the exact authorised source revision, review the Function Index and relevant tests, and preserve established inventory behaviour, using tagged earlier releases when a compatibility question arises rather than assumptions. Historical audit findings may already have been fixed. Source renaming for clarity is a welcome, separately approved maintenance activity: update every dependent reference, test and guide. [Future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) are suggestions, not permission to start implementation.
+Agree any new work with Steve before starting. Read the approved scope for the proposed change, inspect the exact authorised source revision, review the Function Index and relevant tests, and preserve established inventory behaviour, using tagged earlier releases when a compatibility question arises rather than assumptions. Historical audit findings may already have been fixed. Source renaming for clarity is a welcome, separately approved maintenance activity: update every dependent reference, test and guide. [Future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) are suggestions, not permission to start implementation.
 
 Earlier development records are available in Git history. The [historical screenshot inventory](https://github.com/Caffoot/Caffoot-Lite/blob/2c85fbf44f3cefcc924ad138eee32cc3303bc284/docs/development-guide/Milestone-01-Batch-7-Image-Inventory.md) records the original review; it is not needed to build the website. The website uses the screenshots linked by the published guides.
+
+## Historical Context
+
+Read the [v2.3.1 release notes](../historical/release-notes/Release-Notes-v2.3.1.md) for changes in the previous release and the [v2.3.1 historical acceptance record](../historical/development-handovers/v2.3.1.md) for verification and its limits.
+
+v2.2.1 retained the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](../technical-details/Modular-Interface.md), [v2.2.1 accounts and recovery](../how-tos/features-and-instructions/v2.2.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) and the [historical v2.1 release acceptance record](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.

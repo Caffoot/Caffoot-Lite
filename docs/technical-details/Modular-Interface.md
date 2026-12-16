@@ -1,6 +1,6 @@
 # Modular Interface
 
-> **v2.3.0 technical reference.** Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
+> **Current reference:** v2.3.2. Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
 
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Presentation-resource access does not grant API access. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
@@ -32,7 +32,7 @@ In [#521](https://github.com/Caffoot/Caffoot-Lite/issues/521) at [v2.3.0 source 
 
 [#304](https://github.com/Caffoot/Caffoot-Lite/issues/304) closed after its planning review; no wider JavaScript restructuring was undertaken. Those two helper changes did not alter the loading order or CSS; later v2.3.0 work separately consolidated shared styling.
 
-Direct listeners, delegated `data-action` handlers, bridge properties, dynamically selected routes and template hooks all invoke functions. The [Function Index](Function-Index.md) distinguishes direct lexical calls, registrations and unresolved references. An absent direct caller is not evidence of an unused callback.
+Direct listeners, delegated `data-action` handlers, bridge properties, dynamically selected routes and template hooks all invoke functions. The [Function Index](Function-Index.md) lists definitions, enclosing functions and classes, supplied callbacks and some same-name calls in the same file. It does not establish if a function is used. Check event handlers, template hooks and calls from other modules before changing a callback.
 
 ## Styles And Source Provenance
 
@@ -48,7 +48,7 @@ In v2.3.0, shared application styles provide component defaults and theme tokens
 
 ### v2.2.1 Rack Stylesheet Amendment
 
-Current Rack CSS includes the approved rail background/border/hover changes and accessory-removal theme/focus rules. The [owner decision](https://github.com/Caffoot/Caffoot-Lite/pull/527#issuecomment-7342915044) identifies the bounded amendment. The manifest still identifies the original design, rather than silently replacing its provenance with the amended stylesheet.
+Current Rack CSS includes the approved rail background/border/hover changes and accessory-removal theme/focus rules. [Steve’s decision](https://github.com/Caffoot/Caffoot-Lite/pull/527#issuecomment-7342915044) identifies which Rack styles changed. The manifest still identifies the original design, rather than silently replacing its provenance with the amended stylesheet.
 
 ## Navigation, Dialogues And Feedback
 
@@ -56,7 +56,7 @@ Current Rack CSS includes the approved rail background/border/hover changes and 
 
 `applyAllowedControls` and `isBlockedAction` control offered actions using current session rights. Read-only Rack representations retain visible equipment while losing drag/edit affordances. These browser checks are presentation only: each server operation rechecks its own rights.
 
-Existing modal open/close helpers are configured into feature modules. The shared form snapshot compares user-entered values, including selected files where applicable, against the initial draft. Domain forms retain their own draft, pending and discard responsibilities. At the candidate checkpoint, stock navigation checks its current form and nested return/correction, while Service Desk keeps its authorised update draft across its internal tabs. A dialog dismiss does not submit an independent account, ticket or stock operation. Account workspace closure uses `userProfileChanged` and `requestUserWorkspaceClose`; `closeUserWorkspace` is its unconditional internal path. Updating account security or roles retains the personal draft and original revision. Role layers and feature dialogues preserve their established focus and Escape handling. A generic modal close is not interchangeable with every domain's reviewed cancellation.
+Existing modal open/close helpers are configured into feature modules. The shared form snapshot compares user-entered values, including selected files where applicable, against the initial draft. Domain forms retain their own draft, pending and discard responsibilities. Stock navigation checks the current form, including return and correction forms. Service Desk keeps an authorised update draft when switching tabs within a ticket. Dismissing a dialogue does not submit a separate account, ticket or stock operation. Account workspace closure uses `userProfileChanged` and `requestUserWorkspaceClose`; `closeUserWorkspace` is its unconditional internal path. Updating account security or roles retains the personal draft and original revision. Role layers and feature dialogues preserve their established focus and Escape handling. A generic modal close is not interchangeable with every domain's reviewed cancellation.
 
 `showNotification` paints shared notifications; `showToast`, Device editor feedback and subnet field errors retain their distinct inline/focus roles. A successful queue admission, request or local calculation must not be labelled external delivery or persistence unless that operation establishes it.
 

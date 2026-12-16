@@ -258,3 +258,68 @@ def validate_ticket_reads(connection):
         raise RuntimeError('Missing Service Desk original-request receipt index')
     if connection.execute("PRAGMA foreign_key_check(service_desk_ticket_reads)").fetchone():
         raise RuntimeError('Invalid Service Desk original-request receipt data')
+
+
+
+def general_ticket_schema():
+    """Extend the original equipment constraints with a separate general kind."""
+    table = next(sql for sql in stock_schema_statements(SERVICE_DESK_SCHEMA)
+                 if sql.startswith('CREATE TABLE service_desk_tickets '))
+    table = table.replace('CREATE TABLE service_desk_tickets', 'CREATE TABLE "service_desk_tickets"', 1)
+    table = table.replace('    CHECK((device_id IS NOT NULL)+(stock_unit_id IS NOT NULL)+(stock_item_id IS NOT NULL)=1),', """
+    affected_software TEXT,
+    ticket_kind TEXT NOT NULL DEFAULT 'equipment' CHECK(ticket_kind IN ('equipment','general')),
+    requester_account_id INTEGER CHECK(requester_account_id IS NULL OR
+        (typeof(requester_account_id)='integer' AND requester_account_id>0)),
+    CHECK((ticket_kind='equipment' AND requester_account_id IS NULL
+           AND (device_id IS NOT NULL)+(stock_unit_id IS NOT NULL)+(stock_item_id IS NOT NULL)=1)
+       OR (ticket_kind='general' AND employee_id IS NOT NULL
+           AND device_id IS NULL AND stock_unit_id IS NULL AND stock_item_id IS NULL
+           AND device_assignment_id IS NULL AND stock_issue_id IS NULL
+           AND stock_movement_at_creation IS NULL AND affected_software IS NULL)),""")
+    return table
+
+
+def general_ticket_identity_guard():
+    """Retain requester snapshots as well as the original equipment identity."""
+    guard = next(sql for sql in stock_schema_statements(SERVICE_DESK_SCHEMA)
+                 if sql.startswith('CREATE TRIGGER service_desk_ticket_identity_update'))
+    return guard.replace('BEFORE UPDATE OF id,', 'BEFORE UPDATE OF ticket_kind,requester_account_id,id,')
+
+
+def migrate_general_requests(connection):
+    """Copy tickets verbatim using the established FK-safe rebuild procedure."""
+    from backend.shared_device_schema import replace_table
+    if not connection.in_transaction or connection.execute('PRAGMA foreign_keys').fetchone()[0]:
+        raise RuntimeError('Schema 35 requires the locked SQLite table rebuild transaction')
+    if connection.execute('PRAGMA foreign_key_check').fetchone():
+        raise RuntimeError('Existing ticket relationships failed verification')
+    objects = [sql for name, sql in connection.execute(
+        "SELECT name,sql FROM sqlite_schema WHERE tbl_name='service_desk_tickets' "
+        "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY name")
+        if name != 'service_desk_ticket_identity_update']
+    objects.append(general_ticket_identity_guard())
+    settings = connection.execute('PRAGMA legacy_alter_table').fetchone()[0]
+    connection.execute('PRAGMA legacy_alter_table=ON')
+    try:
+        replace_table(connection, 'service_desk_tickets', general_ticket_schema(), objects)
+    finally:
+        connection.execute(f'PRAGMA legacy_alter_table={settings}')
+    if not connection.execute("SELECT 1 FROM service_desk_categories WHERE name=? COLLATE NOCASE",
+                              ('General Question',)).fetchone():
+        connection.execute("INSERT INTO service_desk_categories(name) VALUES('General Question')")
+    if connection.execute('PRAGMA foreign_key_check').fetchone() or connection.execute(
+            'PRAGMA integrity_check').fetchall() != [('ok',)]:
+        raise RuntimeError('Ticket upgrade failed integrity verification')
+
+
+def validate_general_requests(connection):
+    """Reject missing kind constraints or immutable identity protection at startup."""
+    from backend.stock_schema import normalise_schema_statement
+    for name, expected in (('service_desk_tickets', general_ticket_schema()),
+                           ('service_desk_ticket_identity_update', general_ticket_identity_guard())):
+        row = connection.execute('SELECT sql FROM sqlite_schema WHERE name=?', (name,)).fetchone()
+        if row is None or normalise_schema_statement(row[0]) != normalise_schema_statement(expected):
+            raise RuntimeError('Invalid general request schema')
+    if connection.execute('PRAGMA foreign_key_check(service_desk_tickets)').fetchone():
+        raise RuntimeError('Invalid general request relationships')

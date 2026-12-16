@@ -1,0 +1,268 @@
+"""Focused schema 36 networking and historical collision regressions."""
+import copy
+import json
+import sqlite3
+import time
+import unittest
+import uuid
+from unittest.mock import patch
+
+from backend import schema
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.advanced_inventory_storage import active_records
+from backend.collection_saves import change_inventory_record
+from backend.device_saves import create_device, save_reserved_device
+from backend.inventory import ImportRejected, reconstruct_inventory, stage_inventory
+from backend.ipam_saves import change_independent_allocation
+from backend.mfa import code_at
+from enabled_inventory import enable_inventory_features
+
+
+def new_id():
+    return 'new-' + uuid.uuid4().hex
+
+
+class Batch1NetworkingTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(':memory:')
+        self.addCleanup(self.db.close)
+        self.db.execute('PRAGMA foreign_keys=ON')
+        with patch.object(schema, 'SCHEMA_VERSION', 35):
+            schema.initialise_database(self.db)
+        enable_inventory_features(self.db)
+        self.actor, secret = bootstrap_first_admin(self.db, 'test-owner', 'Fictional password')
+        confirm_admin_mfa(self.db, self.actor, code_at(secret, time.time()))
+        self.simple = dict(id='router', type='Router', name='Router', mountType='Desktop', location='Unknown',
+                           primaryIp='192.0.2.20')
+        legacy = {**self.simple, 'networkInterfaces': [{'id': 'opaque', 'name': 'Legacy LAN'}],
+                  'wanConnections': 'Historical uplink', 'typeDetails': {'virtualDrives': 'Historical capacity'}}
+        self.db.execute('INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,json(?),0)',
+                        ('router', 'Router', json.dumps(legacy)))
+        self.db.execute("""INSERT INTO inventory_subnets(id,record_json,ordinal) VALUES('v4',
+            '{"id":"v4","name":"IPv4","cidr":"192.0.2.0/24","gateway":"192.0.2.1","purpose":"LAN","gatewayState":"configured"}',0)""")
+        self.db.execute("""INSERT INTO inventory_ip_allocations(ip,record_json) VALUES('192.0.2.20',
+            '{"status":"Assigned","deviceId":"router","hostname":"Router","notes":"Retain","honeypot":true}')""")
+        self.db.commit()
+        schema.initialise_database(self.db)
+        change_inventory_record(self.db, self.actor, 'subnets', 'v6', {
+            'id':'v6', 'name':'IPv6', 'cidr':'fd42::/64', 'gateway':'fd42::1',
+            'gatewayState':'configured', 'purpose':'LAN',
+        }, expected_vlans=[])
+
+    def reserve(self, device_id='router'):
+        revision = self.db.execute('SELECT revision FROM inventory_devices WHERE id=?', (device_id,)).fetchone()[0]
+        self.db.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
+                        (device_id, self.actor, int(time.time()) + 120, revision))
+        self.db.commit()
+        return revision
+
+    def configure(self):
+        v4, v6 = new_id(), new_id()
+        lan, wan = new_id(), new_id()
+        group = new_id()
+        details = {'primaryAddressId': v4, 'portGroups': [dict(id=group, portType='RJ45', count=4)],
+                   'networkInterfaces': [
+                       dict(id=lan, name='LAN', mac='00-11-22-AA-BB-CC', portGroupId=group, addresses=[
+                           dict(id=v4, family=4, address='192.0.2.20', mode='managed', subnetId='v4'),
+                           dict(id=v6, family=6, address='fd42:0:0:0::20', mode='managed', subnetId='v6')]),
+                       dict(id=wan, name='Upstream', dhcpAssigned=True, addresses=[]),
+                   ], 'wanConnections': [dict(id=new_id(), interfaceId=wan, provider='Example', assignment='dynamic')]}
+        rev = self.reserve()
+        save_reserved_device(self.db, self.actor, 'router', rev, self.simple,
+                             networking={'details':details, 'reviews':{}})
+        return reconstruct_inventory(self.db)
+
+    def test_port_groups_do_not_convert_simple_networking(self):
+        original = reconstruct_inventory(self.db)
+        request = {'details':{'portGroups':[dict(id=new_id(), portType='RJ45', count=8)]}, 'reviews':{}}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple, networking=request)
+        saved = reconstruct_inventory(self.db)
+        hardware = active_records(saved, 'devices')['router']
+        self.assertEqual(hardware['portGroups'][0]['count'], 8)
+        self.assertNotIn('networkInterfaces', hardware)
+        self.assertEqual(saved['devices'][0]['primaryIp'], self.simple['primaryIp'])
+        self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+        cleared = {'details':{'portGroups':[]}, 'reviews':{}}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple, networking=cleared)
+        saved = reconstruct_inventory(self.db)
+        self.assertNotIn('router', active_records(saved, 'devices'))
+        self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+        record = {**self.simple, 'id':'no-address', 'name':'No address', 'primaryIp':''}
+        create_device(self.db, self.actor, record, networking=request)
+        saved = reconstruct_inventory(self.db)
+        self.assertEqual(active_records(saved, 'devices')['no-address']['portGroups'][0]['count'], 8)
+        self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+
+    def test_direct_addresses_require_review_to_release_legacy_address(self):
+        primary = new_id()
+        details = {'primaryAddressId': primary, 'networkInterfaces': [
+            dict(id=new_id(), name=None, addresses=[
+                dict(id=primary, family=4, address='192.0.2.21', mode='managed', subnetId='v4'),
+            ]),
+        ]}
+        original = reconstruct_inventory(self.db)
+        with self.assertRaisesRegex(ValueError, 'Review and confirm release'):
+            save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+                                 networking={'details':details, 'reviews':{}})
+        self.assertEqual(reconstruct_inventory(self.db), original)
+        review = {'oldIp':'192.0.2.20', 'newIp':'', 'expectedOld':original['ipAllocations']['192.0.2.20'],
+                  'expectedNew':None, 'confirmed':True}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+                             networking={'details':details, 'reviews':{'192.0.2.20':review}})
+        saved = reconstruct_inventory(self.db)
+        self.assertEqual(saved['devices'][0]['primaryIp'], '192.0.2.21')
+        self.assertEqual(saved['ipAllocations']['192.0.2.20']['status'], 'Available')
+        self.assertEqual(saved['ipAllocations']['192.0.2.20']['notes'], 'Retain')
+        self.assertEqual(saved['ipAllocations']['192.0.2.21']['deviceId'], 'router')
+
+    def test_explicit_vm_adapter_preserves_historical_identity_and_recovers(self):
+        create_device(self.db, self.actor, dict(id='host', type='Server - Physical', name='Fixture Host',
+                      mountType='On A Desk', location='Unknown', typeDetails={
+                          'serverService_Hypervisor':True, 'hypervisorProduct':'KVM'}))
+        vm = dict(id='guest', name='Fixture Guest', type='Server - Virtual', isVirtual=True,
+                  virtualHostId='host', virtualPlatform='KVM', status='Powered Off',
+                  mountType='Not Applicable', location='Unknown', typeDetails={'vmNicCount':'2'})
+        historical, first, second = new_id(), new_id(), new_id()
+        details = {'primaryAddressId':first, 'networkInterfaces':[
+            dict(id=historical, name='Virtual Adapter 2', mac='02:00:00:00:00:22', addresses=[
+                dict(id=first, address='192.0.2.65', family=4, mode='managed', subnetId='v4')]),
+            dict(id=new_id(), name=None, addresses=[
+                dict(id=second, address='192.0.2.66', family=4, mode='managed', subnetId='v4')]),
+        ]}
+        create_device(self.db, self.actor, vm, networking={'details':details, 'reviews':{}})
+        before = reconstruct_inventory(self.db)
+        backup_before = sqlite3.connect(':memory:')
+        self.addCleanup(backup_before.close)
+        self.db.backup(backup_before)
+        previous = active_records(before, 'devices')['guest']
+        legacy, ordinary = previous['networkInterfaces']
+        self.assertNotIn('adapterNumber', legacy)
+
+        updated = copy.deepcopy(previous)
+        moved_address = updated['networkInterfaces'][1]['addresses'].pop()
+        updated['networkInterfaces'].append(dict(id=new_id(), name='Virtual Adapter 2',
+                                                adapterNumber=2, addresses=[moved_address]))
+        vm = next(row for row in before['devices'] if row['id']=='guest')
+        save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), vm,
+                             networking={'details':updated, 'reviews':{}})
+        after = reconstruct_inventory(self.db)
+        current = active_records(after, 'devices')['guest']
+        self.assertEqual(current['networkInterfaces'][0], legacy)
+        self.assertEqual(current['networkInterfaces'][1]['id'], ordinary['id'])
+        self.assertEqual(current['networkInterfaces'][2]['adapterNumber'], 2)
+        self.assertEqual(current['networkInterfaces'][2]['addresses'][0], moved_address)
+        self.assertEqual(before['ipAllocations'], after['ipAllocations'])
+        self.assertEqual(current['primaryAddressId'], previous['primaryAddressId'])
+
+        invalid = dict(vm, typeDetails={'vmNicCount':'1'})
+        with self.assertRaisesRegex(ValueError, 'cannot be fewer'):
+            save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), invalid)
+        forged = copy.deepcopy(current)
+        forged['networkInterfaces'][0]['adapterNumber'] = 2
+        with self.assertRaisesRegex(ValueError, 'cannot be renumbered'):
+            save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), vm,
+                                 networking={'details':forged, 'reviews':{}})
+        self.assertEqual(reconstruct_inventory(self.db), after)
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.db.backup(restored)
+        self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+        self.assertEqual(reconstruct_inventory(restored), after)
+        backup_before.backup(restored)
+        self.assertEqual(reconstruct_inventory(restored), before)
+        self.assertEqual(restored.execute('PRAGMA user_version').fetchone()[0],
+                         self.db.execute('PRAGMA user_version').fetchone()[0])
+
+    def test_direct_addresses_without_named_interfaces(self):
+        primary, secondary = new_id(), new_id()
+        details = {'primaryAddressId': primary, 'networkInterfaces': [
+            dict(id=new_id(), name=None, addresses=[
+                dict(id=primary, family=4, address='192.0.2.20', mode='managed', subnetId='v4'),
+                dict(id=secondary, family=4, address='192.0.2.21', mode='managed', subnetId='v4'),
+            ]),
+        ]}
+        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+                             networking={'details':details, 'reviews':{}})
+        saved = reconstruct_inventory(self.db)
+        active = active_records(saved, 'devices')['router']
+        self.assertIsNone(active['networkInterfaces'][0]['name'])
+        self.assertEqual(saved['devices'][0]['primaryIp'], '192.0.2.20')
+        self.assertEqual(saved['ipAllocations']['192.0.2.20']['notes'], 'Retain')
+        self.assertEqual(saved['ipAllocations']['192.0.2.21']['deviceId'], 'router')
+        self.assertEqual(active_records(saved, 'ipAllocations')['192.0.2.21']['addressId'],
+                         active['networkInterfaces'][0]['addresses'][1]['id'])
+        for invalid in ('hardware', 'wan'):
+            proposed = copy.deepcopy(active)
+            if invalid == 'hardware':
+                proposed['networkInterfaces'][0]['mac'] = '00:11:22:33:44:55'
+            else:
+                proposed['wanConnections'] = [dict(id=new_id(), interfaceId=proposed['networkInterfaces'][0]['id'])]
+            with self.assertRaises(ValueError):
+                save_reserved_device(self.db, self.actor, 'router', self.reserve(), saved['devices'][0],
+                                     networking={'details':proposed, 'reviews':{}})
+            self.assertEqual(reconstruct_inventory(self.db).batch1, saved.batch1)
+
+    def test_upgrade_coexistence_rollback_and_recovery(self):
+        before = reconstruct_inventory(self.db)
+        self.assertEqual(active_records(before, 'devices'), {})
+        self.assertEqual(active_records(before, 'ipAllocations'), {})
+        self.assertEqual(self.db.execute('SELECT max(version) FROM schema_migrations').fetchone(), (schema.SCHEMA_VERSION,))
+        with patch.object(schema, 'SCHEMA_VERSION', 35), self.assertRaisesRegex(RuntimeError, 'newer'):
+            schema.initialise_database(self.db)
+        with self.assertRaisesRegex(ValueError, 'Historical'):
+            create_device(self.db, self.actor, {**self.simple, 'id': 'forged', 'networkInterfaces': []})
+        state = self.configure()
+        device = state['devices'][0]
+        self.assertEqual(device['networkInterfaces'], before['devices'][0]['networkInterfaces'])
+        self.assertEqual(device['wanConnections'], 'Historical uplink')
+        self.assertTrue(state['ipAllocations']['192.0.2.20']['honeypot'])
+        self.assertEqual(state['ipAllocations']['192.0.2.20']['notes'], 'Retain')
+        active = active_records(state, 'devices')['router']
+        lan, wan = active['networkInterfaces']
+        self.assertEqual(lan['mac'], '00:11:22:aa:bb:cc')
+        self.assertTrue(wan['dhcpAssigned'])
+        self.assertEqual(lan['addresses'][1]['address'], 'fd42::20')
+        self.assertEqual(active_records(state, 'ipAllocations')['fd42::20']['addressId'],
+                         lan['addresses'][1]['id'])
+
+        with self.assertRaisesRegex(ImportRejected, 'Legacy replacement'):
+            stage_inventory(self.db, before)
+        with sqlite3.connect(':memory:') as recovered:
+            self.db.backup(recovered)
+            schema.initialise_database(recovered)
+            restored = reconstruct_inventory(recovered)
+            self.assertEqual(restored, state)
+            self.assertEqual(restored.batch1, state.batch1)
+            self.assertEqual(recovered.execute('PRAGMA integrity_check').fetchone(), ('ok',))
+
+        rev = self.reserve()
+        proposed = copy.deepcopy(active)
+        proposed['networkInterfaces'][0]['addresses'].pop()
+        with self.assertRaisesRegex(ValueError, 'Review and confirm release'):
+            save_reserved_device(self.db, self.actor, 'router', rev, {**device, 'notes':'Unsaved'},
+                                 networking={'details':proposed, 'reviews':{}})
+        self.assertEqual(reconstruct_inventory(self.db), state)
+        self.assertEqual(reconstruct_inventory(self.db).batch1, state.batch1)
+        save_reserved_device(self.db, self.actor, 'router', rev, {**device, 'notes':'Saved'})
+        self.assertEqual(reconstruct_inventory(self.db).batch1, state.batch1)
+
+    def test_secondary_address_ownership_and_strict_families(self):
+        state = self.configure()
+        active = active_records(state, 'devices')['router']
+        rev = self.reserve()
+        proposed = copy.deepcopy(active)
+        proposed['networkInterfaces'][0]['addresses'].append(
+            dict(id=new_id(), family=6, address='fd42::0020', mode='managed', subnetId='v6'))
+        with self.assertRaisesRegex(ValueError, 'Duplicate Device address'):
+            save_reserved_device(self.db, self.actor, 'router', rev, state['devices'][0],
+                                 networking={'details':proposed, 'reviews':{}})
+        change = dict(status='Assigned', deviceId='', notes='Forged ownership')
+        with self.assertRaisesRegex(ValueError, 'through the device'):
+            change_independent_allocation(self.db, self.actor, 'fd42::20', change)
+        change_inventory_record(self.db, self.actor, 'subnets', 'new-block', {
+            'id':'new-block', 'kind':'container', 'name':'IPv6 Block', 'cidr':'fd40::/16',
+        }, expected_vlans=[])
+        with self.assertRaisesRegex(ValueError, 'inside parent'):
+            change_inventory_record(self.db, self.actor, 'subnets', 'v4', {
+                **state['subnets'][0], 'parentId':'new-block',
+            }, expected_record=state['subnets'][0], expected_vlans=[])

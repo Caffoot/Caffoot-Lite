@@ -351,3 +351,7 @@
 .linked-filter-context strong{display:block;font-size:12px;margin-bottom:4px}
 .linked-filter-context span{font-weight:700;color:#294761}
 @media(max-width:550px){.linked-filter-context{flex-wrap:wrap}}
+
+/* Documentation reasons wrap within the existing inventory and details shells. */
+#app .intelligence-quality-card .quality-number.quality-needs-attention{color:#b91c1c}
+html.dark #app .intelligence-quality-card .quality-number.quality-needs-attention{color:#fca5a5}

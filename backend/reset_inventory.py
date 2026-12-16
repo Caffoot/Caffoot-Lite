@@ -41,7 +41,8 @@ def _restore_operational_defaults(connection, tables):
     if 'service_desk_categories' in tables:
         connection.executemany(
             'INSERT INTO service_desk_categories(id,name) VALUES(?,?)',
-            enumerate(DEFAULT_TICKET_CATEGORIES, start=1),
+            # Append the current General Requests default without shifting the original IDs.
+            enumerate((*DEFAULT_TICKET_CATEGORIES, 'General Question'), start=1),
         )
     for table, names in (('supplier_categories', INITIAL_CATEGORIES),
                          ('supplier_issue_categories', INITIAL_ISSUE_CATEGORIES)):
@@ -94,6 +95,7 @@ def _clear_operational_records(connection):
 def reset_inventory(connection, account_id, *, session_token):
     """Reset operational data and retain accounts and central Change History."""
     clean = copy.deepcopy(PUBLISHED_DEFAULTS)
+    clean['deviceLocations'].append('Mobile Working')
     clean["managedOptionsCleared"] = True
     clean["stateVersion"] = 3
     errors = validate_detached_application_state(clean)
@@ -114,6 +116,7 @@ def reset_inventory(connection, account_id, *, session_token):
         for key, kind, label_key in (
                 ("devices", "Device", "name"),
                 ("subnets", "Subnet", "cidr"),
+                ("networkGroups", "Network Group", "name"),
                 ("racks", "Rack", "name"),
                 ("vlans", "VLAN", "name")):
             for record in current[key]:

@@ -1,0 +1,357 @@
+"""Check atomic copies, explicit VM status, safe children and permission-aware retries."""
+import copy
+import json
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+import test_devices
+from backend.advanced_inventory_storage import active_records, write_advanced_inventory
+from backend.device_duplication import (preview_duplication, duplicate_devices, DuplicationConflict,
+                                        DuplicationRowError, shared_specifications)
+from backend.inventory import reconstruct_inventory
+
+
+class DeviceDuplicationTests(unittest.TestCase):
+    setUp = test_devices.DeviceTests.setUp
+    device = test_devices.DeviceTests.device
+
+    def preview(self, identity='source'):
+        return preview_duplication(self.database,self.owner,self.token,{'sourceId':identity})
+
+    def request(self, preview=None, count=1, **values):
+        preview = preview or self.preview()
+        return dict({key:preview[key] for key in ('sourceId','sourceRevision','sourceFingerprint')},
+                    operationId=str(uuid4()), rows=[dict(name=f'Copy {i}',serialNumber='',location='Office',**values) for i in range(count)])
+
+    def save(self, payload):
+        return duplicate_devices(self.database,self.owner,self.token,payload)
+
+    def snapshot(self):
+        return list(self.database.iterdump())
+
+    def test_one_fifty_identity_and_source_preservation(self):
+        original=self.device('source',serialNumber='Original serial',notes='Do not copy',status='Maintenance',
+            typeDetails={'processor':'Recorded CPU','windowsLicence':'Private','historical':'Keep',
+                         'softwarePlatform':'Linux','softwareVersion':'1','storage':'999'})
+        raw=self.database.execute("SELECT record_json FROM inventory_devices WHERE id='source'").fetchone()
+        result=self.save(self.request(count=50))
+        self.assertEqual(len(set(result['deviceIds'])),50)
+        state=reconstruct_inventory(self.database)
+        for device in state['devices'][1:]:
+            self.assertEqual(device['status'],'Active')
+            self.assertEqual(device['typeDetails'],{'processor':'Recorded CPU','softwarePlatform':'Linux','softwareVersion':'1'})
+            self.assertEqual(device['serialNumber'],'')
+            self.assertNotIn('notes',device)
+            self.assertNotEqual(device['id'],original['id'])
+        self.assertEqual(self.database.execute("SELECT record_json FROM inventory_devices WHERE id='source'").fetchone(),raw)
+        payload=self.request();payload['rows'][0]['name']='Another copy'
+        self.assertEqual(len(self.save(payload)['deviceIds']),1)
+        for rows in ([],[{}]*51,True,1,1.5):
+            before=self.snapshot()
+            with self.assertRaises(ValueError):self.save(dict(payload,operationId=str(uuid4()),rows=rows))
+            self.assertEqual(before,self.snapshot())
+
+    def test_specialist_current_fields_and_private_exclusions(self):
+        cases=[
+            ('Switch',{'softwarePlatform':'Cisco IOS','softwareVersion':'15.2','portCount':8}),
+            ('Layer 3 Switch',{'softwarePlatform':'ArubaOS-CX','softwareVersion':'10.15','portCount':8}),
+            ('Router',{'softwarePlatform':'OpenWrt','softwareVersion':'24.10'}),
+            ('Firewall',{'softwarePlatform':'OPNsense Community','softwareVersion':'26.1'}),
+            ('NAS',{'softwarePlatform':'Synology DSM','softwareVersion':'7.2','storage':'24',
+                    'storageUnit':'TB','raid':'RAID 6','driveCount':'6','storageType':'SATA HDD'}),
+            ('Tape Drive',{'driveCount':'2'}),
+        ]
+        for index,(kind,expected) in enumerate(cases):
+            with self.subTest(kind=kind):
+                identity='specialist-'+str(index)
+                self.device(identity,type=kind,mountType='On A Desk',serialNumber='Source '+str(index),
+                            notes='Private notes',typeDetails={**expected,'windowsLicence':'Private licence',
+                            'hiddenMetadata':'Private metadata','assetId':'Private identity','vmDiskGb':'999'})
+                original=self.database.execute('SELECT record_json FROM inventory_devices WHERE id=?',(identity,)).fetchone()
+                preview=self.preview(identity)
+                self.assertEqual(preview['specifications']['typeDetails'],expected)
+                payload=self.request(preview);payload['rows'][0]['name']='Specialist copy '+str(index)
+                result=self.save(payload)
+                device=next(row for row in reconstruct_inventory(self.database)['devices'] if row['id']==result['deviceIds'][0])
+                self.assertEqual(device['typeDetails'],expected)
+                self.assertEqual(device['serialNumber'],'');self.assertNotIn('notes',device)
+                self.assertEqual(self.database.execute('SELECT record_json FROM inventory_devices WHERE id=?',(identity,)).fetchone(),original)
+
+    def test_vm_status_is_explicit_and_drives_are_fresh(self):
+        self.device('host',type='Server - Physical',typeDetails={'serverService_Hypervisor':True,'hypervisorProduct':'KVM'})
+        self.device('source',type='Server - Virtual',isVirtual=True,status='Powered Off',mountType='Not Applicable',
+                    virtualHostId='host',virtualPlatform='KVM',typeDetails={'vmVcpu':'2','vmRamGb':'4','vmNicCount':'1','vmDiskGb':'999'})
+        self.database.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.database,'devices','source',{'typeDetails':{'virtualDrives':[
+            {'id':'original-drive','name':'Boot','capacity':2,'unit':'TB'}, {'id':'unknown-drive','purpose':'Data'}]}})
+        self.database.commit()
+        preview=self.preview();payload=self.request(preview,count=2,mountType='Not Applicable')
+        for invalid in ('',None,'Active',True):
+            before=self.snapshot();payload['rows'][0]['status']=invalid
+            with self.assertRaisesRegex(DuplicationRowError,'Powered On or Powered Off'): self.save(payload)
+            self.assertEqual(before,self.snapshot())
+        payload['rows'][0]['status']='Powered On';payload['rows'][1]['status']='Powered Off'
+        result=self.save(payload);state=reconstruct_inventory(self.database)
+        self.assertEqual([d['status'] for d in state['devices'] if d['id'] in result['deviceIds']],['Powered On','Powered Off'])
+        identities=[]
+        for identity in result['deviceIds']:
+            device=next(d for d in state['devices'] if d['id']==identity)
+            self.assertNotIn('vmDiskGb',device['typeDetails'])
+            drives=active_records(state,'devices')[identity]['typeDetails']['virtualDrives']
+            identities.extend(d['id'] for d in drives)
+            self.assertEqual([{k:v for k,v in d.items() if k!='id'} for d in drives],preview['virtualDrives'])
+        self.assertEqual(len(set(identities)),4)
+        self.assertNotIn('original-drive',identities)
+
+    def test_storage_and_interface_children_are_not_shared(self):
+        self.device('source',type='Server - Physical',typeDetails={
+            'zfsPools':[{'id':'pool','name':'Data','vdevs':[{'id':'vdev','layout':'Mirror','driveCount':2,'capacity':1,'unit':'TB','driveType':'SATA SSD'}]}],
+            'bootStorage':{'source':'pool','poolId':'pool'},
+            'additionalStorage':[{'id':'extra','name':'Archive','method':'No RAID','capacity':2,'unit':'TB'}]})
+        self.database.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.database,'devices','source',{'networkInterfaces':[
+            {'id':'interface','name':'LAN','mac':'00:11:22:33:44:55','dhcpAssigned':True,'addresses':[]}],
+            'portGroups':[]})
+        self.database.commit();preview=self.preview();payload=self.request(preview,count=2)
+        result=self.save(payload);state=reconstruct_inventory(self.database)
+        children=[]
+        for device in state['devices'][1:]:
+            details=device['typeDetails'];pool=details['zfsPools'][0]
+            self.assertEqual(details['bootStorage']['poolId'],pool['id'])
+            children.extend([pool['id'],pool['vdevs'][0]['id'],details['additionalStorage'][0]['id']])
+            interface=active_records(state,'devices')[device['id']]['networkInterfaces'][0]
+            children.append(interface['id']);self.assertNotIn('mac',interface);self.assertNotIn('dhcpAssigned',interface)
+            self.assertEqual(interface['addresses'],[])
+        self.assertEqual(len(children),len(set(children)))
+        self.assertTrue(set(children).isdisjoint({'pool','vdev','extra','interface'}))
+
+    def test_hardware_only_port_groups_copy_without_address_conversion(self):
+        self.device('source',type='Switch',mountType='On A Desk')
+        original = {'id':'physical-ports','portType':'RJ45','maxSpeed':'1 Gbit/s','count':8}
+        self.database.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.database,'devices','source',{'portGroups':[original]})
+        self.database.commit()
+        preview = self.preview()
+        self.assertNotIn('networkInterfaces',preview['networking'])
+        payload = self.request(preview,count=2,mountType='On A Desk')
+        for row in payload['rows']:
+            row['networking'] = {'details':copy.deepcopy(preview['networking']),'reviews':{}}
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
+        self.database.commit()
+        payload['rows'][1].update(primaryIp='192.0.2.77')
+        result = self.save(payload)
+        self.assertEqual(self.save(payload),result)
+        self.assertEqual(next(row for row in reconstruct_inventory(self.database)['devices']
+                              if row['id']==result['deviceIds'][1])['primaryIp'],'192.0.2.77')
+        state = reconstruct_inventory(self.database)
+        active = active_records(state,'devices')
+        self.assertEqual(active['source']['portGroups'],[original])
+        ids = []
+        for identity in result['deviceIds']:
+            self.assertNotIn('networkInterfaces',active[identity])
+            group = active[identity]['portGroups'][0]
+            self.assertEqual({k:v for k,v in group.items() if k!='id'},
+                             {k:v for k,v in original.items() if k!='id'})
+            ids.append(group['id'])
+        self.assertEqual(len(set(ids)),2)
+        self.assertNotIn(original['id'],ids)
+        self.assertFalse(state['ipAllocations'])
+
+        # A source without saved interfaces does not lock the new Device's own interfaces.
+        named = self.request(preview,mountType='On A Desk')
+        named['rows'][0]['name'] = 'Copy with its own interface'
+        details = copy.deepcopy(preview['networking'])
+        details['networkInterfaces'] = [
+            {'id':'new-'+str(uuid4()), 'name':'New management interface', 'addresses':[]}
+        ]
+        named['rows'][0]['networking'] = {'details':details,'reviews':{}}
+        result = self.save(named)
+        active = active_records(reconstruct_inventory(self.database),'devices')
+        self.assertEqual(active[result['deviceIds'][0]]['networkInterfaces'][0]['name'],
+                         'New management interface')
+        self.assertEqual(active['source'],{'portGroups':[original]})
+
+    def test_direct_addresses_are_independent_of_shared_named_interfaces(self):
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
+        self.database.commit()
+        for index,source_kind in enumerate(('none','direct','named','both')):
+            with self.subTest(source_kind=source_kind):
+                source_id='address-source-'+source_kind
+                self.device(source_id,type='Switch',mountType='On A Desk')
+                original=[]
+                if source_kind in ('named','both'):
+                    original.append({'id':'existing-named','name':'LAN','addresses':[]})
+                if source_kind in ('direct','both'):
+                    original.append({'id':'existing-direct','name':None,'addresses':[
+                        {'id':'existing-ip','family':4,'address':'192.0.2.'+str(10+index),'mode':'basic'}]})
+                if original:
+                    details={'networkInterfaces':original}
+                    if source_kind in ('direct','both'):
+                        details['primaryAddressId']='existing-ip'
+                    self.database.execute('BEGIN IMMEDIATE')
+                    write_advanced_inventory(self.database,'devices',source_id,details)
+                    self.database.commit()
+                preview=self.preview(source_id)
+                shared=copy.deepcopy(preview['networking'] or {'networkInterfaces':[]})
+                self.assertTrue(all(row['name'] is not None for row in shared['networkInterfaces']))
+                record_id='new-'+str(uuid4())
+                shared['networkInterfaces'].append({'id':'new-'+str(uuid4()),'name':None,'addresses':[
+                    {'id':record_id,'family':4,'address':'198.51.100.'+str(10+index),'mode':'basic'}]})
+                shared['primaryAddressId']=record_id
+                payload=self.request(preview,mountType='On A Desk',
+                                     networking={'details':shared,'reviews':{}})
+                payload['rows'][0]['name']='Copy '+source_kind
+                identity=self.save(payload)['deviceIds'][0]
+                saved=active_records(reconstruct_inventory(self.database),'devices')
+                copied=saved[identity]['networkInterfaces']
+                self.assertEqual([row['name'] for row in copied],['LAN',None] if source_kind in ('named','both') else [None])
+                self.assertEqual(copied[-1]['addresses'][0]['address'],'198.51.100.'+str(10+index))
+                self.assertNotEqual(copied[-1]['addresses'][0]['id'],'existing-ip')
+                self.assertEqual(saved.get(source_id,{}).get('networkInterfaces',[]),original)
+
+    def test_last_row_failure_rolls_back_everything(self):
+        self.device('source',type='Switch',mountType='On A Desk')
+        for field,value in (('name','copy 0'),('serialNumber',' SERIAL '),('location','Unavailable')):
+            payload=self.request(count=2)
+            if field=='serialNumber':payload['rows'][0]['serialNumber']='serial'
+            payload['rows'][1][field]=value
+            before=self.snapshot()
+            with self.assertRaises(ValueError):self.save(payload)
+            self.assertEqual(before,self.snapshot())
+        payload=self.request();payload['rows'][0]['name']=' SOURCE '
+        with self.assertRaises(DuplicationRowError):self.save(payload)
+
+    def test_source_changes_retry_and_revoked_permissions(self):
+        self.device('source')
+        payload=self.request();before=self.snapshot()
+        with self.assertRaises(PermissionError):duplicate_devices(self.database,self.owner,'0'*64,payload)
+        self.assertEqual(before,self.snapshot())
+        changed=copy.deepcopy(payload);changed['sourceFingerprint']='changed'
+        with self.assertRaises(DuplicationConflict):self.save(changed)
+        result=self.save(payload);before=self.snapshot()
+        self.database.execute("DELETE FROM inventory_devices WHERE id='source'");self.database.commit()
+        self.assertEqual(self.save(payload),result)
+        after=self.snapshot();self.assertEqual(len(after),len(before)-1)
+        self.assertEqual(self.save(payload),result);self.assertEqual(after,self.snapshot())
+        with self.assertRaises(DuplicationConflict):self.save(dict(payload,sourceRevision=99))
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'");self.database.commit()
+        before=self.snapshot()
+        with self.assertRaises(PermissionError):self.save(payload)
+        self.assertEqual(before,self.snapshot())
+
+    def test_batch_checks_do_not_copy_arbitrary_input(self):
+        self.device('source')
+        for key,value in (('notes','private'),('id','forged'),('type','Router'),('typeDetails',{})):
+            payload=self.request();payload['rows'][0][key]=value;before=self.snapshot()
+            with self.assertRaises(ValueError):self.save(payload)
+            self.assertEqual(before,self.snapshot())
+        preview=self.preview()
+        self.assertNotIn('notes',json.dumps(preview))
+        self.assertNotIn('serialNumber',preview['specifications'])
+        self.assertNotIn('status',preview['specifications'])
+
+    def test_basic_address_uses_existing_disabled_ipam_path(self):
+        self.device('source')
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'");self.database.commit()
+        payload=self.request();payload['rows'][0]['primaryIp']='192.0.2.40'
+        result=self.save(payload)
+        record=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==result['deviceIds'][0])
+        self.assertEqual(record['primaryIpMode'],'basic')
+        self.assertEqual(record['primaryIp'],'192.0.2.40')
+        self.assertEqual(self.save(payload),result)
+
+    def test_explicit_unmounted_copy_does_not_require_hidden_source_placement(self):
+        rack={'id':'rack','name':'Source Rack','location':'Office','heightU':12}
+        self.database.execute("INSERT INTO inventory_racks(id,record_json,ordinal) VALUES('rack',?,0)",(json.dumps(rack),));self.database.commit()
+        self.device('source',type='Switch',mountType='Rack Mounted',rackId='rack',face='front',rackUStart=1,rackUEnd=2,rackUHeight=2)
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'");self.database.commit()
+        payload=self.request(mountType='On A Desk')
+        result=self.save(payload)
+        record=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==result['deviceIds'][0])
+        self.assertFalse(record.get('rackId'))
+        self.assertNotIn('rackUHeight',record)
+
+    def test_staged_rack_collisions_are_atomic_and_distinct_positions_succeed(self):
+        rack={'id':'rack','name':'Batch Rack','location':'Office','heightU':12}
+        self.database.execute("INSERT INTO inventory_racks(id,record_json,ordinal) VALUES('rack',?,0)",(json.dumps(rack),));self.database.commit()
+        self.device('source',type='Switch',mountType='On A Desk')
+        payload=self.request(count=2,mountType='Rack Mounted',rackId='rack',face='front',rackUStart=1,rackUHeight=1)
+        before=self.snapshot()
+        with self.assertRaises(DuplicationRowError) as error:self.save(payload)
+        self.assertEqual(error.exception.row,1);self.assertEqual(self.snapshot(),before)
+        payload['rows'][1]['rackUStart']=2
+        result=self.save(payload)
+        records=[device for device in reconstruct_inventory(self.database)['devices'] if device['id'] in result['deviceIds']]
+        self.assertEqual([device['rackUStart'] for device in records],[1,2])
+
+    def test_staged_managed_address_collision_rolls_back_allocations_and_receipt(self):
+        self.add_network();self.device('source',type='Switch',mountType='On A Desk')
+        payload=self.request(count=2,primaryIp='192.0.2.31');before=self.snapshot()
+        with self.assertRaises(DuplicationRowError) as error:self.save(payload)
+        self.assertEqual(error.exception.row,1);self.assertEqual(self.snapshot(),before)
+
+    def add_network(self):
+        self.database.execute("INSERT INTO inventory_subnets(id,record_json,ordinal) VALUES('v4',?,0)",
+            (json.dumps({'id':'v4','name':'IPv4','cidr':'192.0.2.0/24','gateway':'192.0.2.1','gatewayState':'configured','purpose':'LAN'}),))
+        self.database.commit()
+
+    def test_retry_revalidates_racks_and_ipam_even_after_success(self):
+        self.add_network()
+        from backend.permissions import create_user
+        from backend.sessions import login_session
+        from backend.mfa import code_at
+        import time
+        self.device('source',type='Switch',mountType='On A Desk')
+        actor=create_user(self.database,self.owner,'duplicate-editor','Fictional-Password')
+        secret=self.database.execute('SELECT mfa_secret FROM accounts WHERE id=?',(self.owner,)).fetchone()[0]
+        self.database.execute('UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?',(secret,actor))
+        self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',[(actor,section,'edit') for section in ('Devices','IPAM','Racks')]);self.database.commit()
+        token=login_session(self.database,'duplicate-editor','Fictional-Password',mfa_code=code_at(secret,time.time()))
+        payload=self.request();payload['rows'][0]['primaryIp']='192.0.2.20'
+        payload['rows'][0]['networking']={'details':{'networkInterfaces':[{'id':'new-'+str(uuid4()),'name':'LAN','addresses':[
+            {'id':'new-'+str(uuid4()),'address':'192.0.2.20','family':4,'mode':'managed','subnetId':'v4'}]}]},'reviews':{}}
+        payload['rows'][0]['networking']['details']['primaryAddressId']=payload['rows'][0]['networking']['details']['networkInterfaces'][0]['addresses'][0]['id']
+        payload['rows'][0].pop('primaryIp')
+        result=duplicate_devices(self.database,actor,token,payload)
+        # A later rack placement makes returning that result conditional on current Racks access.
+        identity=result['deviceIds'][0]
+        raw=json.loads(self.database.execute('SELECT record_json FROM inventory_devices WHERE id=?',(identity,)).fetchone()[0])
+        raw.update(rackId='later-rack',mountType='Rack Mounted')
+        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',(json.dumps(raw),identity));self.database.commit()
+        self.database.execute("UPDATE account_permission_overrides SET level='deny' WHERE account_id=? AND section='Racks'",(actor,));self.database.commit()
+        before=self.snapshot()
+        with self.assertRaises(PermissionError):duplicate_devices(self.database,actor,token,payload)
+        self.assertEqual(before,self.snapshot())
+        self.database.execute("UPDATE account_permission_overrides SET level='edit' WHERE account_id=? AND section='Racks'",(actor,))
+        raw.pop('rackId');raw['mountType']='On A Desk';raw.pop('primaryIpMode',None);raw['primaryIp']='10.0.0.2'
+        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',(json.dumps(raw),identity))
+        self.database.execute("UPDATE account_permission_overrides SET level='deny' WHERE account_id=? AND section='IPAM'",(actor,));self.database.commit()
+        with self.assertRaises(PermissionError):duplicate_devices(self.database,actor,token,payload)
+
+    def test_changed_children_and_malformed_network_are_rejected(self):
+        self.device('source',type='Switch',mountType='On A Desk')
+        payload=self.request()
+        self.database.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.database,'devices','source',{'networkInterfaces':[{'id':'changed','name':'New interface','addresses':[]}]})
+        self.database.commit()
+        with self.assertRaises(DuplicationConflict):self.save(payload)
+        for network in (True,[],{'details':[],'reviews':{}},{'details':{'networkInterfaces':[False]},'reviews':{}}):
+            payload=self.request();payload['rows'][0]['networking']=network;before=self.snapshot()
+            with self.assertRaises(ValueError):self.save(payload)
+            self.assertEqual(before,self.snapshot())
+
+    def test_staged_address_and_audit_roll_back_on_last_row(self):
+        self.add_network()
+        self.device('source',type='Switch',mountType='On A Desk')
+        payload=self.request(count=2)
+        payload['rows'][0]['networking']={'details':{'networkInterfaces':[{'id':'new-'+str(uuid4()),'name':'LAN','addresses':[
+            {'id':'new-'+str(uuid4()),'address':'192.0.2.25','family':4,'mode':'managed','subnetId':'v4'}]}]},'reviews':{}}
+        payload['rows'][0]['networking']['details']['primaryAddressId']=payload['rows'][0]['networking']['details']['networkInterfaces'][0]['addresses'][0]['id']
+        payload['rows'][1]['location']='Unavailable'
+        before=self.snapshot()
+        with self.assertRaises(ValueError):self.save(payload)
+        self.assertEqual(before,self.snapshot())
+
+
+if __name__=='__main__': unittest.main()

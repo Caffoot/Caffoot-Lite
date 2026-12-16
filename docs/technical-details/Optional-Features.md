@@ -1,20 +1,20 @@
 # Optional Features
 
-The published application uses schema 32 and has six live switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk have no organisation feature switch. Availability and effective account permissions remain independent. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
+v2.3.2 has six optional feature switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk have no organisation feature switch. Availability and effective account permissions remain independent. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
 
-See the [administrator guide](../how-tos/features-and-instructions/v2.2/Optional-Features-and-Link-To-IPAM.md) for procedures. Source ownership is [feature_settings.py](../../backend/feature_settings.py), [permissions.py](../../backend/permissions.py), [inventory_projection.py](../../backend/inventory_projection.py) and [application.js](../../interface/application.js).
+See the [administrator guide](../how-tos/features-and-instructions/v2.3.2/Optional-Features-and-Link-To-IPAM.md) for procedures. Source ownership is [feature_settings.py](../../backend/feature_settings.py), [permissions.py](../../backend/permissions.py), [inventory_projection.py](../../backend/inventory_projection.py) and [application.js](../../interface/application.js).
 
 ## Storage And Upgrade
 
 `organisation_features` stores six independent boolean choices, separate from `inventory_settings`: `devices`, `ipam`, `racks`, `suppliers`, `equipment_lifecycle` and `it_assets`. The numbered migrations preserve existing choices and make the supported features available when an installation upgrades. See [IT Assets Foundation](IT-Assets-Foundation.md) for the transaction and stock safeguards.
 
-A database with no application tables before initialisation starts with all optional features off. An existing database upgrading to schema 13 starts with Devices, IPAM and Network Racks on, even if its inventory is empty. Schema 16 preserves those saved choices and always adds IT Assets off. Suppliers and Equipment Lifecycle are added disabled and can then be enabled by an administrator. The migrations seed once, in the existing schema transaction. Restart and later upgrades retain choices.
+A new database starts with the optional features off; in v2.3.2 the first administrator can choose which to enable during onboarding. Historically, schema 13 seeded Devices, IPAM and Network Racks on for existing installations, even when the inventory was empty. Schema 16 preserved those choices and added IT Assets off. Suppliers and Equipment Lifecycle were introduced disabled. The seeds run once within the migration transaction. Current upgrades and restarts retain the saved choices rather than applying the old defaults again.
 
 Inventory imports replace inventory settings. Clean Start also clears operational module data and restores standard catalogues. Both retain the choices in this table. Existing whole-database backup/restore includes it; there is no separate backup mechanism. No toggle changes inventory records, roles, grants or sessions. Successful transitions append attributable history with the previous and new boolean; repeated unchanged values add no event. Existing inventory history retention rules still apply.
 
 ## Administrator API
 
-`GET /api/settings/features` returns `{"features":{"devices":false,"ipam":false,"racks":false,"suppliers":false,"equipment_lifecycle":false,"it_assets":false}}` on a fresh database, with schema 32. It requires a live session for an active administrator with confirmed MFA. Responses use the existing no-store policy. Cross-site requests and any supplied foreign Origin are rejected; ordinary same-origin browser GET requests need no Origin header.
+`GET /api/settings/features` returns `{"features":{"devices":false,"ipam":false,"racks":false,"suppliers":false,"equipment_lifecycle":false,"it_assets":false}}` on a fresh database before feature selection. It requires a live session for an active administrator with confirmed MFA. Responses use the existing no-store policy. Cross-site requests and any supplied foreign Origin are rejected; ordinary same-origin browser GET requests need no Origin header.
 
 `POST /api/settings/features` uses the same identity, plus the existing configured Origin, session cookie and `X-CSRF-Token` checks. Send JSON of at most 4096 bytes:
 
@@ -31,6 +31,12 @@ Every disable request must explicitly confirm the action:
 The interface asks for confirmation every time, including empty inventories; cancellation sends no request. `confirmDisable` is a boolean acknowledgement, not a new security proof. Unknown keys, duplicate JSON fields, non-boolean values, extra fields and unsupported feature choices are rejected. All six supported features can change. Success returns the current `features` object. Missing/invalid GET authentication returns 401; insufficient rights or failed POST authentication/Origin/CSRF returns 403; invalid JSON/shape/size/choice returns 400; non-JSON POST returns 415.
 
 The service owns a write transaction, rechecks session validity and administrator/MFA status after obtaining the database lock, and commits the setting with its audit entry. A failure rolls both back. These endpoints do not depend on inventory section permissions.
+
+## First-Run Onboarding — v2.3.2
+
+Schema 35 stores completion in the database, not the browser. Only genuinely fresh databases are pending; upgrading an existing database preserves choices and marks onboarding complete even if its inventory is empty. `GET /api/settings/onboarding` reads state for an active, MFA-enrolled administrator. `POST` also requires session-bound CSRF and same-origin proof and accepts complete expected/proposed maps containing the six known strict-boolean fields. Duplicate, missing and extra fields are rejected.
+
+The writer rechecks administrator access and the expected choices under the database write lock. Feature choices, per-feature audit records, completion audit and completion itself commit or roll back together. Stale or completed submissions conflict without duplicate changes. Existing individual Settings controls and confirmation on disable are unchanged. Core areas, including Service Desk and linked Staff **My Tickets**, do not require an inventory feature.
 
 ## Effective Access And Response Filtering
 
@@ -68,7 +74,7 @@ With Racks off, Device forms hide Rack-only selectors/actions and retain type-sp
 
 The saved combined snapshot includes `basicIpsOutsideSubnets` only with both effective Devices Read and IPAM Read. It counts nonblank basic addresses outside all configured managed network ranges, including network/broadcast boundaries as inside; containers do not substitute for managed network subnets. The existing IPAM Overview statistic reads this value, without a repair or write.
 
-Device Details → Network shows Link to IPAM only for a nonblank basic address with IPAM enabled and both effective Edit grants. Its chooser lists suitable existing subnets. No candidate gives clear existing-IPAM setup guidance and disables submission. Cancel saves nothing; submission uses the existing revision/address-bound operation. Stale/conflicting requests show validation without silently adopting a new address or revision. No new grants or alternate linking operation are introduced.
+**Device Details → Network** offers **Link To IPAM** for a recorded basic address when IPAM is enabled and you have Devices Edit and IPAM Edit. The chooser lists suitable existing subnets. If none are suitable, it shows setup guidance and disables submission. Cancel saves nothing; submission uses the existing revision/address-bound operation. Stale/conflicting requests show validation without silently adopting a new address or revision. No new grants or alternate linking operation are introduced.
 
 ## Shared Interface And Static Test References
 

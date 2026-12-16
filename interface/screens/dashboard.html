@@ -10,7 +10,7 @@
                     data-rack-id="{{slot:3}}"
                     data-ip="{{slot:4}}"
                     aria-label="{{slot:5}}">
-                    <span><strong>{{slot:6}}</strong><span class="db-muted">Open related inventory section</span></span>
+                    <span><strong>{{slot:6}}</strong><span class="db-muted">Open Related Inventory Section</span></span>
                     <span class="db-badge db-warning">{{slot:7}}</span>
                   </button>
                 </div><!-- /interface-template -->
@@ -71,6 +71,11 @@
 
 <!-- interface-template:dashboard/network-insights-3 --><div class="db-progress-title"><span>{{slot:0}} — {{slot:1}}</span><strong>{{slot:2}} / {{slot:3}}U</strong></div><div class="db-bar"><span style="width:{{slot:4}}%;background:{{slot:5}}"></span></div><!-- /interface-template -->
 
+<!-- interface-template:dashboard/rack-capacity-group --><div class="db-rack-capacity-group">
+    <div class="db-progress-title"><span><strong>{{slot:1}}</strong> · {{slot:2}}U</span><button type="button" data-action="open-rack-details" data-id="{{slot:0}}" class="btn btn-outline" aria-label="Open Rack Details: {{slot:1}}">Open Rack Details</button></div>
+    <div data-dashboard-sections="Devices">{{slot:3}}</div>
+</div><!-- /interface-template -->
+
 <!-- interface-template:dashboard/network-insights-4 --><div class="db-insights-4">
               <div class="card db-card" data-dashboard-sections="IPAM">
                 <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-network"></use></svg></span><div><h3>IP Address Utilisation</h3><p class="sub">Allocated or reserved addresses across managed subnets.</p></div></div>
@@ -92,10 +97,11 @@
                 <div class="divider"></div>
                 {{slot:6}}
               </div>
-              <div class="card db-card" data-dashboard-sections="Devices Racks">
-                <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Capacity by Face</h3><p class="sub">Front and rear U occupancy, including accessories.</p></div></div>
+              <div class="card db-card" data-dashboard-sections="Racks">
+                <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Capacity By Face</h3><p class="sub" data-dashboard-sections="Devices">Front and rear U occupancy, including accessories.</p></div></div>
                 <div class="divider"></div>
                 {{slot:7}}
+                <div class="db-actionrow"><button type="button" data-action="tab-racks" class="btn btn-outline">Open Rack Details</button></div>
               </div>
             </div><!-- /interface-template -->
 
@@ -118,8 +124,8 @@
 <!-- interface-template:dashboard/render-dashboard-html-4 --><p>{{slot:0}}</p><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-5 --><section id="next-dashboard-inventory-health" role="alert" class="card db-card db-callout db-error-card">
-                            <h3>Inventory Health — attention required</h3>
-                            <p>Existing inventory consistency checks found issues in saved records.</p>
+                            <h3>Inventory Health: Attention Required</h3>
+                            <p>Inventory checks found issues in saved records.</p>
                             <div>{{slot:0}}</div>
                         </section><!-- /interface-template -->
 
@@ -132,7 +138,7 @@
                                         <div class="db-bar" role="progressbar" aria-label="{{slot:3}} occupied rack units" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:4}}"><span style="width:{{slot:5}}%;background:{{slot:6}}"></span></div><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-8 --><section class="card db-card db-callout db-error-card" role="alert">
-                        <h3>Integrity issues</h3><p>{{slot:0}} inventory consistency issue(s) detected. Review Inventory Health on Dashboard Overview.</p>
+                        <h3>Integrity Issues</h3><p>{{slot:0}} detected. Review Inventory Health on Dashboard Overview.</p>
                       </section><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-9 --><p class="db-empty-note">Showing {{slot:0}} of {{slot:1}} warnings</p><!-- /interface-template -->
@@ -157,7 +163,7 @@
                         <div class="db-two">
                             <div class="db-stack">
                                 <div class="card db-card">
-                                    <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-grid"></use></svg></span><div><h3>Quick Access</h3><p class="sub">Existing actions, available according to the signed-in user’s permissions.</p></div></div>
+                                    <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-grid"></use></svg></span><div><h3>Quick Access</h3><p class="sub">Actions available with your current permissions.</p></div></div>
                                     <div class="db-actionrow">{{slot:5}}</div>
                                 </div>
                                 <div class="card db-card" data-dashboard-sections="Devices">
@@ -194,36 +200,30 @@
                     </div>
                     <div data-section="insights" id="dashboard-panel-insights" role="tabpanel" aria-labelledby="dashboard-tab-insights" class="account-panel active dashboard-tab-panel space-y-5" {{slot:13}}>
                     {{slot:14}}
-                    <section class="db-section card db-card db-rack-details" data-dashboard-sections="Racks">
-                        <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Rack Details</h3><p class="sub">Open a rack to inspect its equipment and available space.</p></div></div>
-                        <div class="divider"></div>
-                        <div class="db-grid">{{slot:15}}</div>
-                        <div class="db-actionrow"><button type="button" data-action="tab-racks" class="btn btn-outline">Open Rack Details</button></div>
-                    </section>
                     </div>
-                    <div data-section="activity" id="dashboard-panel-activity" role="tabpanel" aria-labelledby="dashboard-tab-activity" class="account-panel active dashboard-tab-panel" {{slot:16}}>
+                    <div data-section="activity" id="dashboard-panel-activity" role="tabpanel" aria-labelledby="dashboard-tab-activity" class="account-panel active dashboard-tab-panel" {{slot:15}}>
                       <div class="db-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))">
                         <div class="card db-card">
                           <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-history"></use></svg></span>
                             <div><h3>Recent Save Events</h3><p class="sub">Saved inventory changes.</p></div></div>
-                          <div class="db-stat-number" style="margin-top:12px">{{slot:17}}</div>
+                          <div class="db-stat-number" style="margin-top:12px">{{slot:16}}</div>
                         </div>
                         <div class="card db-card">
                           <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-alert"></use></svg></span>
-                            <div><h3>Network Warnings</h3><p class="sub">Existing consistency and capacity checks.</p></div></div>
-                          <div class="db-stat-number" style="margin-top:12px">{{slot:18}}</div>
+                            <div><h3>Network Warnings</h3><p class="sub">Check inventory consistency and network capacity.</p></div></div>
+                          <div class="db-stat-number" style="margin-top:12px">{{slot:17}}</div>
                         </div>
                       </div>
-                      {{slot:19}}
+                      {{slot:18}}
                       <div class="db-two">
                         <div class="db-stack">
                           <div class="card db-card">
                             <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-history"></use></svg></span>
-                              <div><h3>Recent Activity</h3><p class="sub">Existing saved-change timeline and filters.</p></div></div>
+                              <div><h3>Recent Activity</h3><p class="sub">Review and filter recorded inventory changes.</p></div></div>
                             <div class="divider"></div>
-                            {{slot:20}}
-                            <div id="activity-results">{{slot:21}}</div>
-                            <p class="db-empty-note" id="activity-empty" {{slot:22}}>No saved changes match this filter.</p>
+                            {{slot:19}}
+                            <div id="activity-results">{{slot:20}}</div>
+                            <p class="db-empty-note" id="activity-empty" {{slot:21}}>No saved changes match this filter.</p>
                             <div class="db-actionrow"><button type="button" class="btn btn-outline" data-action="tab-audit">Full Change History</button></div>
                           </div>
                         </div>
@@ -232,16 +232,16 @@
                             <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-alert"></use></svg></span>
                               <div><h3>Warnings &amp; Attention</h3><p class="sub">IPAM linkage, duplicate IP and rack capacity warnings.</p></div></div>
                             <div class="divider"></div>
-                            {{slot:23}}
-                            <div id="alert-results">{{slot:24}}</div>
-                            <p class="db-empty-note" id="alert-empty" {{slot:25}}>{{slot:26}}</p>
-                            {{slot:27}}
+                            {{slot:22}}
+                            <div id="alert-results">{{slot:23}}</div>
+                            <p class="db-empty-note" id="alert-empty" {{slot:24}}>{{slot:25}}</p>
+                            {{slot:26}}
                           </div>
                         </div>
                       </div>
                       <div class="db-section card db-card">
                         <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-download"></use></svg></span>
-                          <div><h3>Reports &amp; Exports</h3><p class="sub">Preserve all CSV and downloadable reports available in v2.0.1.</p></div></div>
+                          <div><h3>Reports &amp; Exports</h3></div></div>
                         <div class="divider"></div>
                         <p class="db-muted">Download a CSV report for the inventory you can view.</p>
                         <div class="db-report-buttons">
@@ -253,7 +253,7 @@
 
                       </div>
                     </div>
-                {{slot:28}}
+                {{slot:27}}
                 <footer class="footer"><span>Caffoot Lite · Infrastructure, Simplified.</span><span>Dashboard</span></footer></div>
             <!-- /interface-template -->
 
@@ -296,4 +296,29 @@
 <!-- interface-template:dashboard/lifecycle-row -->
 <tr role="row"><td role="cell"><button type="button" class="db-quicklink" data-lifecycle-device="{{slot:0}}">{{slot:1}}</button><span class="db-muted">{{slot:2}}</span></td>
 <td role="cell" data-label="Status">{{slot:3}}</td><td role="cell" data-label="Warranty Expiry">{{slot:4}}</td><td role="cell" data-label="Planned Replacement">{{slot:5}}</td><td role="cell" data-label="Attention">{{slot:6}}</td></tr>
+<!-- /interface-template -->
+
+<!-- interface-template:dashboard/onboarding -->
+<div class="caffoot-dashboard"><section class="card db-card" aria-labelledby="onboarding-heading">
+  <h2 id="onboarding-heading">Welcome / Choose Your Features</h2>
+  <p>Choose the features you need, or leave them all off. Staff Members, Departments and Service Desk are always available with the appropriate permissions. You can change these choices later in Settings &amp; Data.</p>
+  <form id="onboarding-form"><fieldset><legend>Optional Features</legend>{{slot:0}}</fieldset>
+    <p role="status" aria-live="polite">{{slot:1}}</p>
+    <button type="submit" class="btn btn-primary" {{slot:2}}>Save &amp; Continue</button>
+    <button type="button" class="btn btn-outline" data-onboarding-reload>Reload Saved Choices</button>
+  </form>
+</section></div>
+<!-- /interface-template -->
+
+<!-- interface-template:dashboard/core-next-steps -->
+<div class="caffoot-dashboard"><section class="card db-card" aria-labelledby="dashboard-core-heading">
+  <h2 id="dashboard-core-heading">Your Workspace</h2>
+  <p>Start with your Staff Members and Departments, or manage support in Service Desk. Choose optional features whenever you need them in Settings &amp; Data.</p>
+  <div class="db-actionrow">
+    <button type="button" class="btn btn-outline" data-action="tab-staff">Staff Members</button>
+    <button type="button" class="btn btn-outline" data-action="tab-departments">Departments</button>
+    <button type="button" class="btn btn-outline" data-action="tab-service-desk">Service Desk</button>
+    <button type="button" class="btn btn-outline" data-action="tab-settings">Settings &amp; Data</button>
+  </div>
+</section></div>
 <!-- /interface-template -->

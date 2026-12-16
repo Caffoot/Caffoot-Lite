@@ -1,0 +1,80 @@
+// Measure specialist IPAM states without changing the approved network journeys.
+const assert=require('node:assert/strict');
+const {run,state,persisted}=require('../fixtures/browser-session.cjs');
+const {layoutSuite,checkAlignedFields}=require('../fixtures/ui-layout.cjs');
+const one={count:1},action={count:1,title:true,reachable:true};
+async function checkSpecialistForms({page}){
+ const frame=(required,rules)=>({root:'#modal-content.ipam-modal',required,role:'IPAM editor',source:'interface/screens/ipam.html',rules:width=>({'.ipam-modal-head h2':{count:1,title:true},...rules,
+ '.ipam-modal-actions > [type="submit"]':{...action,...(width<=700?{min:{height:44}}:{})}})});
+ const readOnly=(required,rules)=>({...frame(required,rules),rules:()=>({'.ipam-modal-head h2':{count:1,title:true},...rules})});
+ const layout=layoutSuite({
+  group:frame('#network-group-name',{'#network-group-description':one}),
+  'group-invalid':frame('#network-group-name[aria-invalid="true"]:focus',{'.ipam-field-error':{count:1,contrast:true}}),
+  'group-edit':frame('#network-group-delete',{'#network-group-name':one}),
+  block:frame('#sub-name',{'#sub-kind':{count:0,present:1},'#sub-cidr':one,'#sub-purpose':{count:0,present:1}}),
+  'block-invalid':frame('#sub-name[aria-invalid="true"]:focus',{'.ipam-field-error':{count:1,contrast:true}}),
+  'block-edit':frame('[data-action="delete-subnet"]',{'#sub-cidr':one}),
+  'block-delete':readOnly('[data-action="confirm-delete-subnet"]',{'[data-action="confirm-delete-subnet"]':action}),
+  individual:frame('#ip-status',{'#ip-notes':one}),
+  owned:frame('#ip-status:disabled',{'#ip-hostname:disabled':one,'#ip-notes':one}),
+  bulk:frame('#bulk-start',{'#bulk-status':one}),
+  'bulk-review':{...readOnly('[data-action="apply-bulk-ip-assignment"]',{}),rules:width=>({'[data-action="apply-bulk-ip-assignment"]':{...action,...(width<=700?{min:{height:44}}:{})},'.ipam-modal-actions [data-action="return-from-bulk-ip-assignment"]':action})},
+  planning:frame('#subnet-batch-generator details[open]',{'#subnet-batch-parent-name':one,'#subnet-batch-parent-cidr':one}),
+  'planning-existing':frame('#subnet-batch-existing',{'#subnet-batch-parent-name':{count:0,present:1}}),
+  preview:frame('#subnet-batch-preview',{'[data-subnet-row]':{count:2},'#subnet-batch-back':action}),
+  'preview-invalid':frame('#subnet-row-0-name[aria-invalid="true"]',{'.ipam-field-error':{count:6,contrast:true}})
+ });
+ const cancel=()=>page.evaluate(()=>closeModal(true));
+ const submit=selector=>page.locator(selector).evaluate(form=>form.requestSubmit());
+ await page.evaluate(()=>{switchTab('ipam');activeIpamTab='manage';renderContent();});
+ await page.locator('[data-action="create-network-group"]').click();await layout.measure(page,'group');
+ await submit('#network-group-form');await layout.measure(page,'group-invalid');
+ await page.locator('#network-group-name').fill('Specialist Training');await submit('#network-group-form');
+ const grouped=await persisted(page,s=>s.networkGroups.some(g=>g.name==='Specialist Training'),'Specialist group');
+ const group=grouped.networkGroups.find(g=>g.name==='Specialist Training');await page.locator('#modal-container').waitFor({state:'hidden'});
+ await page.locator('[data-action="ipam-group-view"][data-view="groups"]').click();
+ await page.locator('[data-action="edit-network-group"][data-id="'+group.id+'"]').click();await layout.measure(page,'group-edit');await cancel();
+ await page.evaluate(()=>openSubnetModal(null,'container'));await layout.measure(page,'block');
+ await submit('form[data-form-action="subnet"]');await layout.measure(page,'block-invalid');
+ await page.locator('#sub-name').fill('Specialist Block');await page.locator('#sub-cidr').fill('10.120.0.0/16');
+ await submit('form[data-form-action="subnet"]');
+ const blocked=await persisted(page,s=>s.subnets.some(n=>n.name==='Specialist Block'),'Specialist block');
+ const block=blocked.subnets.find(n=>n.name==='Specialist Block');await page.locator('#modal-container').waitFor({state:'hidden'});
+ await page.evaluate(id=>openSubnetModal(id),block.id);await layout.measure(page,'block-edit');
+ await page.locator('[data-action="delete-subnet"]').click();await layout.measure(page,'block-delete');
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.locator('#sub-name').inputValue(),block.name);await cancel();
+ const addressIdentity=[['#ip-status','#ip-hostname']];
+ await page.evaluate(()=>{selectedSubnetId='net-0';openIpModal('10.0.10.40');});
+ await layout.measure(page,'individual');await checkAlignedFields(page,addressIdentity,{boundary:[720,721]});await cancel();
+ await page.evaluate(()=>openIpModal('10.0.10.20'));
+ await layout.measure(page,'owned');await checkAlignedFields(page,addressIdentity,{boundary:[720,721]});await cancel();
+ const before=await state(page);
+ await page.evaluate(()=>openBulkIpModal('net-0'));await layout.measure(page,'bulk');
+ await page.locator('#bulk-start').fill('10.0.10.40');await page.locator('#bulk-end').fill('10.0.10.41');
+ await submit('form[data-form-action="bulk-ip"]');await layout.measure(page,'bulk-review');
+ await page.locator('.ipam-modal-actions [data-action="return-from-bulk-ip-assignment"]').click();
+ assert.equal(await page.locator('#bulk-start').inputValue(),'10.0.10.40');await cancel();assert.deepEqual(await state(page),before);
+ await page.evaluate(()=>openMultipleSubnets());await page.locator('.ipam-optional-planning > summary').click();
+ const essentials=[['#subnet-batch-start','#subnet-batch-prefix'],['#subnet-batch-count','#subnet-batch-convention']];
+ const optional=[['#subnet-batch-pool','#subnet-batch-group']];
+ assert.ok(await page.locator('#subnet-batch-spacing').evaluate(control=>Boolean(
+   control.compareDocumentPosition(document.querySelector('.ipam-optional-planning')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+ await page.locator('#subnet-batch-organisation').selectOption('new');await layout.measure(page,'planning');
+ await checkAlignedFields(page,[...essentials,['#subnet-batch-parent-name','#subnet-batch-parent-cidr'],...optional],{
+   wrapLabel:'label[for="subnet-batch-pool"] > span:first-child'
+ });
+ await page.locator('#subnet-batch-organisation').selectOption('existing');await page.locator('#subnet-batch-existing').selectOption(block.id);
+ await layout.measure(page,'planning-existing');
+ await checkAlignedFields(page,[['#subnet-batch-organisation','#subnet-batch-existing'],...optional]);
+ await page.locator('#subnet-batch-start').fill('10.120.1.0');await page.locator('#subnet-batch-count').fill('2');
+ await submit('#subnet-batch-generator');await layout.measure(page,'preview');
+ await submit('#subnet-batch-preview');await layout.measure(page,'preview-invalid');
+ assert.equal(await page.locator('#subnet-batch-preview [aria-invalid="true"]').count(),6);
+ assert.ok(await page.locator('#subnet-batch-preview [aria-invalid="true"]').evaluateAll(fields=>fields.every(field=>(field.getAttribute('aria-describedby')||'').split(/\s+/).some(id=>document.getElementById(id)?.classList.contains('ipam-field-error'))))); 
+ assert.deepEqual(await state(page),before);
+ await page.locator('#subnet-batch-back').click();assert.equal(await page.locator('#subnet-batch-existing').inputValue(),block.id);
+ assert.equal(await page.locator('#subnet-batch-start').inputValue(),'10.120.1.0');await cancel();assert.deepEqual(await state(page),before);
+ layout.finish();console.log('IPAM specialist forms: all 15 states passed.');
+}
+if(require.main===module)run(checkSpecialistForms).catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkSpecialistForms};

@@ -1,9 +1,9 @@
-<!-- interface-template:shared/browser-storage-warning-1 --><button type="button" data-action="export-backup" class="rounded-lg bg-amber-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"><i class="fa-solid fa-download mr-2" aria-hidden="true"></i>Download JSON backup</button><!-- /interface-template -->
+<!-- interface-template:shared/browser-storage-warning-1 --><button type="button" data-action="export-backup" class="rounded-lg bg-amber-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"><i class="fa-solid fa-download mr-2" aria-hidden="true"></i>Download JSON Backup</button><!-- /interface-template -->
 
-<!-- interface-template:shared/browser-storage-warning-2 --><button type="button" data-action="acknowledge-browser-storage" class="rounded-lg border-2 border-amber-800 px-4 py-2.5 text-sm font-bold hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 dark:border-amber-200 dark:hover:bg-amber-900">I understand — continue</button><!-- /interface-template -->
+<!-- interface-template:shared/browser-storage-warning-2 --><button type="button" data-action="acknowledge-browser-storage" class="rounded-lg border-2 border-amber-800 px-4 py-2.5 text-sm font-bold hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 dark:border-amber-200 dark:hover:bg-amber-900">I Understand — Continue</button><!-- /interface-template -->
 
 <!-- interface-template:shared/browser-storage-warning-3 --><section role="region" aria-label="Important browser storage warning" class="rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 sm:p-5 text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-50 space-y-3">
-                <h3 class="text-lg font-extrabold"><i class="fa-solid fa-triangle-exclamation mr-2" aria-hidden="true"></i>Important: your inventory is stored in this browser</h3>
+                <h3 class="text-lg font-extrabold"><i class="fa-solid fa-triangle-exclamation mr-2" aria-hidden="true"></i>Important: Your Inventory Is Stored In This Browser</h3>
                 <p class="text-sm leading-relaxed"><strong>Your inventory is NOT saved inside Caffoot-Lite.html.</strong> It is stored only in this browser, without automatic cloud backup. Clearing browser data can erase it; changing browser, profile or HTML file location may make it inaccessible.</p>
                 <p class="text-sm font-bold">Keep regular JSON backups outside the browser. Always back up before upgrading, moving, renaming, restoring or resetting Caffoot Lite.</p>
                 <div class="flex flex-wrap gap-3">
@@ -21,7 +21,7 @@
 
 <!-- interface-template:shared/render-section-header-2 --><div class="section-page-header">
                     <div class="header"><div><h1>IP Address Management</h1><p>Explore IP Address Blocks, networks, VLANs and address allocations.</p></div>
-                    <div class="ipam-header-actions"><button type="button" class="btn btn-primary" data-action="open-subnet-modal">Add Single Subnet</button><button type="button" class="btn btn-outline" data-action="open-multiple-subnets">Add Multiple Subnets</button></div></div>
+                    <div class="ipam-header-actions"><button type="button" class="btn btn-primary" data-action="open-subnet-modal">Add Subnet</button><button type="button" class="btn btn-outline" data-action="open-multiple-subnets">Add Multiple Subnets</button></div></div>
                     <nav class="ipam-tabs" role="tablist" aria-label="IPAM Sections">
                     {{slot:0}}
                     </nav></div><!-- /interface-template -->
@@ -50,7 +50,7 @@
 
 <!-- interface-template:shared/render-integrity-repair-preview-html-5 --><button type="button" data-action="apply-inventory-integrity-repairs" class="px-4 py-2.5 rounded-xl bg-emerald-800 text-white font-semibold">Confirm And Apply Safe Repairs</button><!-- /interface-template -->
 
-<!-- interface-template:shared/render-integrity-repair-preview-html-6 --><div class="space-y-3"><p class="font-semibold text-slate-900 dark:text-white">{{slot:0}} proposed safe repair(s) · {{slot:1}} item(s) requiring review</p>
+<!-- interface-template:shared/render-integrity-repair-preview-html-6 --><div class="space-y-3"><p class="font-semibold text-slate-900 dark:text-white">{{slot:0}} · {{slot:1}} requiring review</p>
                     {{slot:2}}
                     {{slot:3}}
                     {{slot:4}}
@@ -135,7 +135,7 @@
 
 <!-- interface-template:shared/confirm-inventory-deletion-1 --><div class="ipam-field"><span>VLAN ID</span><strong>{{slot:0}}</strong></div><!-- /interface-template -->
 
-<!-- interface-template:shared/confirm-inventory-deletion-2 --><section class="ipam-modal-explain warn" style="margin-top:16px"><strong>Move {{slot:0}} Device(s) to Unassigned</strong><p>Device inventory, rack and hardware details remain. Primary IP allocations shown below will be released.</p><ul class="max-h-44 overflow-y-auto">{{slot:1}}</ul></section><!-- /interface-template -->
+<!-- interface-template:shared/confirm-inventory-deletion-2 --><section class="ipam-modal-explain warn" style="margin-top:16px"><strong>Move {{slot:0}} To Unassigned</strong><p>Device inventory, rack and hardware details remain. Primary IP allocations shown below will be released.</p><ul class="max-h-44 overflow-y-auto">{{slot:1}}</ul></section><!-- /interface-template -->
 
 <!-- interface-template:shared/confirm-inventory-deletion-3 -->
       <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>Confirm {{slot:0}} Deletion</h2></div><button type="button" class="ipam-modal-close app-modal-close" data-action="close-modal" aria-label="Close dialog">Close ×</button></div>
@@ -166,5 +166,5 @@
                     <li>Use Settings &amp; Data → Choose backup file if your inventory is missing or out of date. Review the import summary carefully: restoring replaces the inventory visible in that file.</li>
                     <li>Check your devices, IPAM, subnets and racks before continuing. Keep the old HTML and backup until you are satisfied.</li>
                 </ol><p class="text-sm text-slate-700 dark:text-slate-200">Updates are manual. The application works offline; only checking for releases and downloading a newer file need internet access. A backup from a newer schema may require a newer application.</p>
-                <div class="flex flex-wrap gap-3"><button type="button" data-action="close-modal" class="settings-action" aria-label="Close safe update guide">Close</button><button type="button" data-action="export-backup" class="settings-action">Download JSON backup</button>
+                <div class="flex flex-wrap gap-3"><button type="button" data-action="close-modal" class="settings-action" aria-label="Close safe update guide">Close</button><button type="button" data-action="export-backup" class="settings-action">Download JSON Backup</button>
                 <a href="https://github.com/caffoot/Caffoot-Lite/releases" target="_blank" rel="noopener noreferrer" class="settings-action">Official releases</a></div></div><!-- /interface-template -->

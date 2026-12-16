@@ -17,7 +17,11 @@ window.caffootEmailTemplates = (() => {
             } : {})
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Email Templates is temporarily unavailable.');
+        if (!response.ok) {
+            const error = new Error(result.error || 'Email Templates is temporarily unavailable.');
+            error.status = response.status;
+            throw error;
+        }
         return result;
     }
 
@@ -115,6 +119,64 @@ window.caffootEmailTemplates = (() => {
         let previewRequest;
         let brandingTimer;
         let brandingRequest;
+        const validation = new Map();
+
+        function clearEmailValidation(scope) {
+            const previous = validation.get(scope);
+            if (!previous) return;
+            previous.hint.remove();
+            for (const [field, invalid, description] of previous.attributes) {
+                if (invalid === null) field.removeAttribute('aria-invalid'); else field.setAttribute('aria-invalid', invalid);
+                if (description === null) field.removeAttribute('aria-describedby'); else field.setAttribute('aria-describedby', description);
+            }
+            validation.delete(scope);
+        }
+
+        function showEmailValidation(scope, fields, message, focus = true, source = 'action') {
+            if (!panel.isConnected || !fields.length) return false;
+            if (source === 'preview' && validation.get(scope)?.source === 'action') return true;
+            clearEmailValidation(scope);
+            const hint = emailElement('p', 'email-field-feedback', message);
+            hint.id = 'email-' + scope + '-validation';
+            hint.setAttribute('role', 'alert');
+            const attributes = fields.map(field => [field, field.getAttribute('aria-invalid'), field.getAttribute('aria-describedby')]);
+            for (const [field,,description] of attributes) {
+                field.setAttribute('aria-invalid', 'true');
+                field.setAttribute('aria-describedby', [description, hint.id].filter(Boolean).join(' '));
+            }
+            const last = fields.at(-1);
+            const anchor = fields.length > 1 && scope === 'branding' ? last.closest('.brand-row') : last;
+            anchor.after(hint);
+            validation.set(scope, {hint, attributes, source});
+            if (focus) fields[0].focus();
+            return true;
+        }
+
+        function clearEditedEmailValidation(field) {
+            for (const [scope, previous] of validation) {
+                if (previous.attributes.some(([control]) => control === field)) clearEmailValidation(scope);
+            }
+        }
+
+        function wordingValidationFields(error) {
+            if (error.status !== 400) return [];
+            const message = error.message;
+            if (message === 'Enter an email subject of up to 240 characters on one line.') return [subject];
+            if (/^(Enter an email body of up to 30,000 characters\.|Use a valid HTTPS link or the secure ticket link when available\.|Apply formatting to the whole placeholder, including both pairs of braces\.)$/.test(message)) return [editor];
+            if (message === 'This template does not support one or more placeholders.') return [subject, editor];
+            if (message === 'Enter an email subject and body before publishing or sending a test.')
+                return [subject, editor].filter(field => !(field === subject ? subject.value : editor.textContent).trim());
+            return [];
+        }
+
+        function brandingValidationFields(error) {
+            if (error.status !== 400) return [];
+            if (error.message === 'Enter a Company Name of up to 80 characters.') return [brandingFields.name];
+            if (error.message === 'Choose a valid Primary Colour and Accent Colour.') return [brandingFields.primary, brandingFields.accent];
+            if (error.message === 'Enter an Email Footer of up to 2,000 characters.') return [brandingFields.footer];
+            if (/^(Upload a PNG or JPEG logo up to 2 MB\.|The selected logo is not a valid PNG or JPEG\.|Choose a logo up to 2 MB\.|The logo has too many pixels\. Resize the image and try again\.|The selected logo contains invalid PNG image data\.)$/.test(error.message)) return [logoButton];
+            return [];
+        }
 
         function currentWording() {
             return {subject: subject.value, body: editor.innerHTML};
@@ -217,7 +279,8 @@ window.caffootEmailTemplates = (() => {
                 subject.focus();
                 const {selectionStart, selectionEnd} = subject;
                 if (subject.value.length - (selectionEnd - selectionStart) + token.length > subject.maxLength) {
-                    setEmailFeedback(editorFeedback, 'The subject can contain up to 240 characters.', true);
+                    setEmailFeedback(editorFeedback);
+                    showEmailValidation('wording', [subject], 'The subject can contain up to 240 characters.');
                     return;
                 }
                 subject.setRangeText(token, selectionStart, selectionEnd, 'end');
@@ -271,6 +334,8 @@ window.caffootEmailTemplates = (() => {
         function chooseEmailTemplate(template, fromList = false) {
             if (templateBusy || sending || (fromList && template.id === selected.id)) return;
             if (fromList && templateEdited() && !window.confirm('Discard unsaved changes to this template?')) return;
+            clearEmailValidation('wording');
+            clearEmailValidation('recipient');
             selected = template;
             const wording = selected.draft || selected.published;
             subject.value = wording.subject;
@@ -311,10 +376,14 @@ window.caffootEmailTemplates = (() => {
                     }
                     byId('preview-subject').textContent = result.subject;
                     renderEmailPreview(byId('preview-email'), result, savedBranding.logo, savedBranding.name);
+                    if (validation.get('wording')?.source === 'preview') clearEmailValidation('wording');
                     setEmailFeedback(previewFeedback);
                 } catch (error) {
-                    if (request.signal.aborted) return;
-                    setEmailFeedback(previewFeedback, error.message, true);
+                    if (request.signal.aborted || !panel.isConnected) return;
+                    const fields = wordingValidationFields(error);
+                    if (showEmailValidation('wording', fields, error.message, false, 'preview')) {
+                        setEmailFeedback(previewFeedback);
+                    } else setEmailFeedback(previewFeedback, error.message, true);
                 }
             }, 160);
         }
@@ -333,13 +402,17 @@ window.caffootEmailTemplates = (() => {
                     const result = await requestEmailSettings(csrf, {action: 'branding-preview', ...values}, request.signal);
                     if (request.signal.aborted || !panel.isConnected) return;
                     renderEmailPreview(byId('branding-preview-email'), result, logo, values.name);
+                    if (validation.get('branding')?.source === 'preview') clearEmailValidation('branding');
                 } catch (error) {
-                    if (!request.signal.aborted) setEmailFeedback(brandFeedback, error.message, true);
+                    if (request.signal.aborted || !panel.isConnected) return;
+                    if (!showEmailValidation('branding', brandingValidationFields(error), error.message, false, 'preview'))
+                        setEmailFeedback(brandFeedback, error.message, true);
                 }
             }, 160);
         }
 
-        function editEmailWording() {
+        function editEmailWording(field = lastField) {
+            clearEditedEmailValidation(field);
             syncTemplateStatus();
             updateEmailPreview();
             setEmailFeedback(editorFeedback);
@@ -348,6 +421,8 @@ window.caffootEmailTemplates = (() => {
         async function changeEmailTemplate(action) {
             if (templateBusy) return;
             if (action === 'restore' && !window.confirm('Load the original wording for ' + selected.name + '?')) return;
+            clearEmailValidation('wording');
+            setEmailFeedback(previewFeedback);
             const originalWording = currentWording();
             const payload = {action, id: selected.id};
             if (action !== 'restore') payload.revision = selected.revision;
@@ -377,10 +452,13 @@ window.caffootEmailTemplates = (() => {
                 setEmailFeedback(editorFeedback, {
                     draft: 'Draft saved. The published email is unchanged.',
                     publish: 'Template published.',
-                    restore: 'Default wording loaded. Save as Draft and Publish to use it.'
+                    restore: 'Default wording loaded. Save As Draft and Publish to use it.'
                 }[action]);
             } catch (error) {
-                setEmailFeedback(editorFeedback, error.message, true);
+                if (showEmailValidation('wording', wordingValidationFields(error), error.message)) {
+                    setEmailFeedback(editorFeedback);
+                    setEmailFeedback(previewFeedback);
+                } else setEmailFeedback(editorFeedback, error.message, true);
             } finally {
                 templateBusy = false;
                 syncTemplateStatus();
@@ -389,7 +467,13 @@ window.caffootEmailTemplates = (() => {
 
         async function sendTemplateTest() {
             const recipient = byId('test-email-address');
-            if (sending || !recipient.reportValidity()) return;
+            if (sending) return;
+            clearEmailValidation('recipient');
+            if (!recipient.validity.valid) {
+                setEmailFeedback(testResult);
+                showEmailValidation('recipient', [recipient], recipient.validationMessage);
+                return;
+            }
             sending = true;
             syncTemplateStatus();
             setEmailFeedback(testResult, 'Sending test email…');
@@ -399,7 +483,15 @@ window.caffootEmailTemplates = (() => {
                 });
                 setEmailFeedback(testResult, 'Test email sent. Check the recipient’s inbox.');
             } catch (error) {
-                setEmailFeedback(testResult, error.message, true);
+                const fields = wordingValidationFields(error);
+                if (showEmailValidation('wording', fields, error.message)) {
+                    setEmailFeedback(testResult);
+                    setEmailFeedback(editorFeedback);
+                    setEmailFeedback(previewFeedback);
+                } else if (error.status === 400 && /^(Invalid recipient address|Enter a valid recipient address|recipient address is required)$/.test(error.message)) {
+                    setEmailFeedback(testResult);
+                    showEmailValidation('recipient', [recipient], error.message);
+                } else setEmailFeedback(testResult, error.message, true);
             } finally {
                 sending = false;
                 syncTemplateStatus();
@@ -417,8 +509,10 @@ window.caffootEmailTemplates = (() => {
             const file = fileInput.files[0];
             if (!file) return;
             fileInput.value = '';
+            clearEditedEmailValidation(logoButton);
             if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > maximumLogoBytes) {
-                setEmailFeedback(brandFeedback, 'Choose a PNG or JPEG logo up to 2 MB.', true);
+                setEmailFeedback(brandFeedback);
+                showEmailValidation('branding', [logoButton], 'Choose a PNG or JPEG logo up to 2 MB.');
                 return;
             }
             const reading = ++logoRequest;
@@ -431,7 +525,12 @@ window.caffootEmailTemplates = (() => {
                 setEmailFeedback(brandFeedback, 'Logo added to the preview. Save Company Branding to use it.');
                 updateBrandingPreview();
             } catch (error) {
-                if (reading === logoRequest) setEmailFeedback(brandFeedback, error.message, true);
+                if (reading === logoRequest) {
+                    loadingLogo = false;
+                    syncBrandingControls();
+                    setEmailFeedback(brandFeedback);
+                    showEmailValidation('branding', [logoButton], error.message);
+                }
             } finally {
                 if (reading === logoRequest) {
                     loadingLogo = false;
@@ -442,6 +541,7 @@ window.caffootEmailTemplates = (() => {
 
         async function saveCompanyBranding() {
             if (brandingBusy || loadingLogo) return;
+            clearEmailValidation('branding');
             brandingBusy = true;
             const fields = readBrandingFields();
             const previousLogo = pendingLogo;
@@ -461,7 +561,10 @@ window.caffootEmailTemplates = (() => {
                 updateBrandingPreview();
                 updateEmailPreview();
             } catch (error) {
-                setEmailFeedback(brandFeedback, error.message, true);
+                brandingBusy = false;
+                syncBrandingControls();
+                if (showEmailValidation('branding', brandingValidationFields(error), error.message)) setEmailFeedback(brandFeedback);
+                else setEmailFeedback(brandFeedback, error.message, true);
             } finally {
                 brandingBusy = false;
                 syncBrandingControls();
@@ -492,7 +595,11 @@ window.caffootEmailTemplates = (() => {
                 } catch { /* The address is invalid. */ }
             }
             if (!ticketLink && !secureAddress) {
-                setEmailFeedback(byId('email-link-feedback'), 'Enter a valid HTTPS link.', true);
+                const feedback = byId('email-link-feedback');
+                setEmailFeedback(feedback, 'Enter a valid HTTPS link.', true);
+                linkAddress.setAttribute('aria-invalid', 'true');
+                linkAddress.setAttribute('aria-describedby', feedback.id);
+                linkAddress.focus();
                 return;
             }
             linkDialog.close('insert');
@@ -510,15 +617,15 @@ window.caffootEmailTemplates = (() => {
                 range.selectNodeContents(anchor);
             }
             rememberEmailCaret();
-            editEmailWording();
+            editEmailWording(editor);
         }
 
         for (const event of ['focus', 'input', 'keyup', 'pointerup']) {
             editor.addEventListener(event, rememberEmailCaret);
             subject.addEventListener(event, rememberEmailCaret);
         }
-        subject.addEventListener('input', editEmailWording);
-        editor.addEventListener('input', editEmailWording);
+        subject.addEventListener('input', () => editEmailWording(subject));
+        editor.addEventListener('input', () => editEmailWording(editor));
         // Keep pasted or dragged HTML out of the live editor. Formatting is applied in the toolbar.
         editor.addEventListener('paste', event => {
             event.preventDefault();
@@ -535,7 +642,7 @@ window.caffootEmailTemplates = (() => {
                 document.execCommand('styleWithCSS', false, 'false');
                 document.execCommand(button.dataset.format, false, null);
                 rememberEmailCaret();
-                editEmailWording();
+                editEmailWording(editor);
             });
         }
         const insertMenu = byId('insert-menu');
@@ -547,6 +654,8 @@ window.caffootEmailTemplates = (() => {
             linkDialog.returnValue = '';
             linkAddress.value = '';
             setEmailFeedback(byId('email-link-feedback'));
+            linkAddress.removeAttribute('aria-invalid');
+            linkAddress.removeAttribute('aria-describedby');
             linkDialog.showModal();
             linkAddress.focus();
         });
@@ -555,6 +664,12 @@ window.caffootEmailTemplates = (() => {
         });
         byId('email-link-cancel').addEventListener('click', () => linkDialog.close());
         byId('email-link-confirm').addEventListener('click', insertEmailLink);
+        linkAddress.addEventListener('input', () => {
+            setEmailFeedback(byId('email-link-feedback'));
+            linkAddress.removeAttribute('aria-invalid');
+            linkAddress.removeAttribute('aria-describedby');
+        });
+        byId('test-email-address').addEventListener('input', event => clearEditedEmailValidation(event.target));
         linkAddress.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
@@ -577,12 +692,14 @@ window.caffootEmailTemplates = (() => {
             });
         }
         Object.values(brandingFields).forEach(input => input.addEventListener('input', () => {
+            clearEditedEmailValidation(input);
             syncBrandingControls();
             updateBrandingPreview();
         }));
         logoButton.addEventListener('click', () => fileInput.click());
         fileInput.addEventListener('change', () => void chooseCompanyLogo());
         removeButton.addEventListener('click', () => {
+            clearEditedEmailValidation(logoButton);
             ++logoRequest;
             loadingLogo = false;
             pendingLogo = null;

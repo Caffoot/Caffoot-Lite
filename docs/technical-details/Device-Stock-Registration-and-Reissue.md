@@ -1,10 +1,10 @@
 # Device Stock Registration And Reissue
 
-[device_stock.py](../../backend/device_stock.py) connects the physical stock journal to the canonical Device record. Registration, initial allocation, physical return, reissue and direct handover are different operations. None infers physical possession from operational Device Status. The published application uses schema 32; these operations reuse the existing tables rather than adding another Device store.
+[device_stock.py](../../backend/device_stock.py) connects the physical stock journal to the canonical Device record. Registration, initial allocation, physical return, reissue and direct handover are different operations. None infers physical possession from operational Device Status. These operations reuse the existing tables rather than adding another Device store.
 
 ## Registration
 
-`device_stock_sources` serves `GET /api/it-assets/device-sources` only with both Devices Edit and IT Assets Edit and both feature gates. Sources are quantity-tracked Desktop, Laptop or physical Server items (Desktop is the stored type shown as **Workstation PC** in the v2.3.0 candidate) with positive unregistered Ready balance and an available category. Common Manufacturer, Model and shared computer specifications can prefill the existing Add Device form; name, serial number, addresses, location, rack and assignment are not copied. `storageMedium` becomes Device `storageType`.
+`device_stock_sources` serves `GET /api/it-assets/device-sources` only with both Devices Edit and IT Assets Edit and both feature gates. Sources are quantity-tracked Desktop, Laptop or physical Server items (Desktop is the stored type shown as **Workstation PC** in the Device editor) with positive unregistered Ready balance and an available category. Common Manufacturer, Model and shared computer specifications can prefill the existing Add Device form; name, serial number, addresses, location, rack and assignment are not copied. `storageMedium` becomes Device `storageType`.
 
 `POST /api/it-assets/register-device` calls `register_stock_device`. Its exact fields are `operationId`, `stockItemId`, `version` and `record`. Inside `BEGIN IMMEDIATE`, it rechecks live session and both editing rights, replay digest, current stock version, compatible physical Device type, nonblank unique Device name and optional unique serial number. It then calls `create_device_in_transaction` from [device_saves.py](../../backend/device_saves.py).
 

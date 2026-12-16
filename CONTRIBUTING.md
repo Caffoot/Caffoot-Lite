@@ -22,7 +22,7 @@ Read this section before reviewing a feature request, agreeing a design or start
 
 ## Start With An Agreed Scope
 
-For v2.3.1 release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
+For v2.3.2 release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 
@@ -57,6 +57,8 @@ Choose names that explain what something is or does, not the development phase i
 - Interface labels: Title Case for headings, navigation, tabs, controls, form and table labels and short statuses; preserve acronyms such as IPAM and MFA. Use sentence case for prose.
 
 Avoid names such as `phase3Handler` and `tempFix`. Improve unclear historical names only within approved work, updating affected references and tests.
+
+For applicable website work, follow the [Website Design and SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md).
 
 ## Source Comments Are Public-Facing Documentation
 

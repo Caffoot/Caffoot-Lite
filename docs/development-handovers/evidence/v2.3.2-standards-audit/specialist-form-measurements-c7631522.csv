@@ -1,0 +1,115 @@
+Source runtime,State,Viewport CSS px,Theme,Measured form/root width CSS px,Page overflow CSS px,Measured root padding,Measured root border,Visible headings,Visible action captions and heights CSS px
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Rack Shelf,320,dark,268,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Rack Shelf,320,light,268,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Rack Shelf,390,dark,338,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Rack Shelf,390,light,338,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Rack Shelf,1440,dark,532,0,0px,0px,,U1: 42.00; Cancel: 40.00; Place Accessory: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Add Rack Shelf,1440,light,532,0,0px,0px,,U1: 42.00; Cancel: 40.00; Place Accessory: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk IP confirmation,320,dark,284,0,0px,1px,Confirm Bulk Reservation,Close ×: 35.00; Back To Editing: 44.00; Apply 1 Changes: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk IP confirmation,320,light,284,0,0px,1px,Confirm Bulk Reservation,Close ×: 35.00; Back To Editing: 44.00; Apply 1 Changes: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk IP confirmation,390,dark,354,0,0px,1px,Confirm Bulk Reservation,Close ×: 35.00; Back To Editing: 44.00; Apply 1 Changes: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk IP confirmation,390,light,354,0,0px,1px,Confirm Bulk Reservation,Close ×: 35.00; Back To Editing: 44.00; Apply 1 Changes: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk IP confirmation,1440,dark,575,0,0px,1px,Confirm Bulk Reservation,Close ×: 35.00; Back To Editing: 40.00; Apply 1 Changes: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Bulk IP confirmation,1440,light,575,0,0px,1px,Confirm Bulk Reservation,Close ×: 35.00; Back To Editing: 40.00; Apply 1 Changes: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email branding,320,dark,223,0,22px 0px 0px,0px,Company Branding; Organisation Identity; Shared Branding Preview,Upload Logo: 40.00; Remove Logo: 40.00; Save Company Branding: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email branding,320,light,223,0,22px 0px 0px,0px,Company Branding; Organisation Identity; Shared Branding Preview,Upload Logo: 40.00; Remove Logo: 40.00; Save Company Branding: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email branding,390,dark,293,0,22px 0px 0px,0px,Company Branding; Organisation Identity; Shared Branding Preview,Upload Logo: 40.00; Remove Logo: 40.00; Save Company Branding: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email branding,390,light,293,0,22px 0px 0px,0px,Company Branding; Organisation Identity; Shared Branding Preview,Upload Logo: 40.00; Remove Logo: 40.00; Save Company Branding: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email branding,1440,dark,1138.62,0,22px 0px 0px,0px,Company Branding; Organisation Identity; Shared Branding Preview,Upload Logo: 40.00; Remove Logo: 40.00; Save Company Branding: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Email branding,1440,light,1138.62,0,22px 0px 0px,0px,Company Branding; Organisation Identity; Shared Branding Preview,Upload Logo: 40.00; Remove Logo: 40.00; Save Company Branding: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Horizontal Patch Panel,320,dark,268,0,0px,0px,,Patch Panel: 42.00; U3: 42.00; Cancel: 44.00; Place Equipment: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Horizontal Patch Panel,320,light,268,0,0px,0px,,Patch Panel: 42.00; U3: 42.00; Cancel: 44.00; Place Equipment: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Horizontal Patch Panel,390,dark,338,0,0px,0px,,Patch Panel: 42.00; U3: 42.00; Cancel: 44.00; Place Equipment: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Horizontal Patch Panel,390,light,338,0,0px,0px,,Patch Panel: 42.00; U3: 42.00; Cancel: 44.00; Place Equipment: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Horizontal Patch Panel,1440,dark,532,0,0px,0px,,Patch Panel: 42.00; U3: 42.00; Cancel: 40.00; Place Equipment: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Horizontal Patch Panel,1440,light,532,0,0px,0px,,Patch Panel: 42.00; U3: 42.00; Cancel: 40.00; Place Equipment: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM address block,320,dark,284,0,0px,1px,Create IP Address Block,Close ×: 35.00; Cancel: 44.00; Save IP Address Block: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM address block,320,light,284,0,0px,1px,Create IP Address Block,Close ×: 35.00; Cancel: 44.00; Save IP Address Block: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM address block,390,dark,354,0,0px,1px,Create IP Address Block,Close ×: 35.00; Cancel: 44.00; Save IP Address Block: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM address block,390,light,354,0,0px,1px,Create IP Address Block,Close ×: 35.00; Cancel: 44.00; Save IP Address Block: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM address block,1440,dark,575,0,0px,1px,Create IP Address Block,Close ×: 35.00; Cancel: 40.00; Save IP Address Block: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM address block,1440,light,575,0,0px,1px,Create IP Address Block,Close ×: 35.00; Cancel: 40.00; Save IP Address Block: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated preview invalid,320,dark,282,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated preview invalid,320,light,282,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated preview invalid,390,dark,352,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated preview invalid,390,light,352,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated preview invalid,1440,dark,1022,0,0px,0px,,Back: 40.00; Cancel: 40.00; Save 2 Subnets: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated preview invalid,1440,light,1022,0,0px,0px,,Back: 40.00; Cancel: 40.00; Save 2 Subnets: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated subnet preview,320,dark,282,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated subnet preview,320,light,282,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated subnet preview,390,dark,352,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated subnet preview,390,light,352,0,0px,0px,,Back: 40.00; Cancel: 44.00; Save 2 Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated subnet preview,1440,dark,1022,0,0px,0px,,Back: 40.00; Cancel: 40.00; Save 2 Subnets: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM generated subnet preview,1440,light,1022,0,0px,0px,,Back: 40.00; Cancel: 40.00; Save 2 Subnets: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM new organisation plan,320,dark,282,0,0px,0px,Create Your Subnets,Cancel: 44.00; Preview Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM new organisation plan,320,light,282,0,0px,0px,Create Your Subnets,Cancel: 44.00; Preview Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM new organisation plan,390,dark,352,0,0px,0px,Create Your Subnets,Cancel: 44.00; Preview Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM new organisation plan,390,light,352,0,0px,0px,Create Your Subnets,Cancel: 44.00; Preview Subnets: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM new organisation plan,1440,dark,573,0,0px,0px,Create Your Subnets,Cancel: 40.00; Preview Subnets: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,IPAM new organisation plan,1440,light,573,0,0px,0px,Create Your Subnets,Cancel: 40.00; Preview Subnets: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Review Rack Shelf Removal,320,dark,268,0,0px,0px,,+ Add Rack Shelf: 40.00; Cancel: 44.00; Confirm Shelf Removal: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Review Rack Shelf Removal,320,light,268,0,0px,0px,,+ Add Rack Shelf: 40.00; Cancel: 44.00; Confirm Shelf Removal: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Review Rack Shelf Removal,390,dark,338,0,0px,0px,,+ Add Rack Shelf: 40.00; Cancel: 44.00; Confirm Shelf Removal: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Review Rack Shelf Removal,390,light,338,0,0px,0px,,+ Add Rack Shelf: 40.00; Cancel: 44.00; Confirm Shelf Removal: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Review Rack Shelf Removal,1440,dark,532,0,0px,0px,,+ Add Rack Shelf: 40.00; Cancel: 40.00; Confirm Shelf Removal: 23.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Review Rack Shelf Removal,1440,light,532,0,0px,0px,,+ Add Rack Shelf: 40.00; Cancel: 40.00; Confirm Shelf Removal: 23.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role definition,320,dark,262,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role definition,320,light,262,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role definition,390,dark,332,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role definition,390,light,332,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role definition,1440,dark,978,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role definition,1440,light,978,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role required name error,320,dark,262,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role required name error,320,light,262,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role required name error,390,dark,332,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role required name error,390,light,332,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role required name error,1440,dark,978,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Role required name error,1440,light,978,0,0px,0px,,
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Contact,320,dark,242,0,0px,0px,Contact Scope,Cancel: 44.00; Add Contact: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Contact,320,light,242,0,0px,0px,Contact Scope,Cancel: 44.00; Add Contact: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Contact,390,dark,312,0,0px,0px,Contact Scope,Cancel: 44.00; Add Contact: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Contact,390,light,312,0,0px,0px,Contact Scope,Cancel: 44.00; Add Contact: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Contact,1440,dark,978,0,0px,0px,Contact Scope,Cancel: 40.00; Add Contact: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Contact,1440,light,978,0,0px,0px,Contact Scope,Cancel: 40.00; Add Contact: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Edit,320,dark,242,0,0px,0px,Main Office Address (Optional); Supplier Categories (Optional),Cancel: 44.00; Save Supplier: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Edit,320,light,242,0,0px,0px,Main Office Address (Optional); Supplier Categories (Optional),Cancel: 44.00; Save Supplier: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Edit,390,dark,312,0,0px,0px,Main Office Address (Optional); Supplier Categories (Optional),Cancel: 44.00; Save Supplier: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Edit,390,light,312,0,0px,0px,Main Office Address (Optional); Supplier Categories (Optional),Cancel: 44.00; Save Supplier: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Edit,1440,dark,978,0,0px,0px,Main Office Address (Optional); Supplier Categories (Optional),Cancel: 40.00; Save Supplier: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Edit,1440,light,978,0,0px,0px,Main Office Address (Optional); Supplier Categories (Optional),Cancel: 40.00; Save Supplier: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Location,320,dark,242,0,0px,0px,,Cancel: 44.00; Add Location: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Location,320,light,242,0,0px,0px,,Cancel: 44.00; Add Location: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Location,390,dark,312,0,0px,0px,,Cancel: 44.00; Add Location: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Location,390,light,312,0,0px,0px,,Cancel: 44.00; Add Location: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Location,1440,dark,978,0,0px,0px,,Cancel: 40.00; Add Location: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Supplier Location,1440,light,978,0,0px,0px,,Cancel: 40.00; Add Location: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category add,320,dark,187,0,0px,0px,,Add Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category add,320,light,187,0,0px,0px,,Add Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category add,390,dark,257,0,0px,0px,,Add Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category add,390,light,257,0,0px,0px,,Add Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category add,1440,dark,1092.62,0,0px,0px,,Add Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category add,1440,light,1092.62,0,0px,0px,,Add Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category rename,320,dark,286,0,17px,1px,Rename Category,Cancel: 40.00; Save Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category rename,320,light,286,0,17px,1px,Rename Category,Cancel: 40.00; Save Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category rename,390,dark,356,0,17px,1px,Rename Category,Cancel: 40.00; Save Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category rename,390,light,356,0,17px,1px,Rename Category,Cancel: 40.00; Save Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category rename,1440,dark,464,0,22px,1px,Rename Category,Cancel: 40.00; Save Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support category rename,1440,light,464,0,22px,1px,Rename Category,Cancel: 40.00; Save Category: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support excluded date,320,dark,187,0,0px,0px,,Choose Date from calendar: 34.00; Add Excluded Date: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support excluded date,320,light,187,0,0px,0px,,Choose Date from calendar: 34.00; Add Excluded Date: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support excluded date,390,dark,257,0,0px,0px,,Choose Date from calendar: 34.00; Add Excluded Date: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support excluded date,390,light,257,0,0px,0px,,Choose Date from calendar: 34.00; Add Excluded Date: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support excluded date,1440,dark,1092.62,0,0px,0px,,Choose Date from calendar: 34.00; Add Excluded Date: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Support excluded date,1440,light,1092.62,0,0px,0px,,Choose Date from calendar: 34.00; Add Excluded Date: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical Cable Management,320,dark,256,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical Cable Management,320,light,256,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical Cable Management,390,dark,326,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical Cable Management,390,light,326,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical Cable Management,1440,dark,532,0,0px,0px,,U1: 42.00; Cancel: 40.00; Place Accessory: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical Cable Management,1440,light,532,0,0px,0px,,U1: 42.00; Cancel: 40.00; Place Accessory: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical PDU,320,dark,256,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical PDU,320,light,256,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical PDU,390,dark,326,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical PDU,390,light,326,0,0px,0px,,U1: 42.00; Cancel: 44.00; Place Accessory: 44.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical PDU,1440,dark,532,0,0px,0px,,U1: 42.00; Cancel: 40.00; Place Accessory: 40.00
+c7631522c4019dc2a5b628d3c4e71c8ffecc8fe6,Vertical PDU,1440,light,532,0,0px,0px,,U1: 42.00; Cancel: 40.00; Place Accessory: 40.00

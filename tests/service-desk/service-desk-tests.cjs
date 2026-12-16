@@ -1,26 +1,75 @@
 // Check ticket form rendering, safe text and keyboard navigation in the real workspace.
+const {checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
+
+const {layoutSuite,ticketState,createState,action,one,absent} = require('../fixtures/ticket-layout.cjs');
 
 async function checkServiceDesk({page, context, address, browser, errors}) {
+  const layout=layoutSuite({
+    queue:{root:'#ticket-queue-filters',role:'IT editor',source:'interface/screens/service-desk.html',
+      required:'#service-desk-search',rules:()=>({'select':{count:4},'[type="reset"]':{text:'Clear Filters'}})},
+    equipment:createState('IT editor',false,false,true),
+    'missing-equipment':createState('IT editor',false,true),
+    'subject-rejected':createState('IT editor',false,true),
+    overview:ticketState('IT editor','[data-ticket-start="assign"]',{},'it-details'),
+    priority:ticketState('IT editor','[data-ticket-form="priority"] select'),
+    category:ticketState('IT editor','[data-ticket-form="category"] select'),
+    assign:action('assign'),close:action('close'),reopen:action('reopen'),
+    updates:ticketState('IT editor','[data-ticket-form="messages"] textarea',{'[name="attachments"]':one},'it-details'),
+    'invalid-update':ticketState('IT editor','.service-desk-field-error',{'[data-ticket-form="messages"] textarea':one}),
+    'read-only':ticketState('IT reader','[data-ticket-tabs]',{'[data-ticket-save-close],[data-ticket-start]':absent}),
+    missing:ticketState('IT editor','[data-ticket-error]',{'[data-ticket-save-close],[data-ticket-start]':absent}),
+    'linked-equipment':createState('employee',false),
+    reply:ticketState('employee','[data-ticket-form="messages"] textarea',{'[type="submit"]':{text:'Send Reply'}})
+  });
   const photoSession=await(await context.request.get(address+'/api/session')).json();
   const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGPc4i3JwMDAwMDAxAADCBYAH7MBHuT2+zkAAAAASUVORK5CYII=','base64');
   const uploaded=await context.request.post(address+'/api/account/photo',{
     headers:{Origin:address,'X-CSRF-Token':photoSession.csrf_token,'Content-Type':'image/png'},data:photo});
   assert.equal(uploaded.status(),200,await uploaded.text());
   await page.evaluate(() => switchTab('service-desk'));
+  await page.locator('#service-desk-search').waitFor();
+  await layout.measure(page,'queue');
   await page.locator('[data-ticket-create]').click();
   const form = page.locator('#service-desk-create-form');
   await form.waitFor();
+  await layout.measure(page,'equipment');
+  await page.locator('button[form="service-desk-create-form"]').click();
+  await form.locator('.service-desk-field-error').waitFor();
+  assert.equal(await form.locator('[name="equipment"]').getAttribute('aria-invalid'), 'true');
+  assert.equal(await form.locator('[name="equipment"]').evaluate(field => field === document.activeElement), true);
   await form.locator('[name="subject"]').fill('Unsaved ticket');
+  assert.equal(await form.locator('.service-desk-field-error').count(), 1);
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
+  await layout.measure(page,'missing-equipment');
+  await checkAlignedFields(page,[['[name="ticketKind"]','[name="categoryId"]']]);
   await page.getByRole('button', {name: 'Cancel', exact: true}).click();
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await form.locator('[name="subject"]').inputValue(), 'Unsaved ticket');
   await form.locator('[name="equipment"]').selectOption('0');
+  assert.equal(await form.locator('.service-desk-field-error').count(), 0);
   await form.locator('[name="categoryId"]').selectOption({index: 1});
   await form.locator('[name="subject"]').fill('Fictional <img src=x> fault');
   await form.locator('[name="description"]').fill('Original fault description');
   await form.locator('[name="attachments"]').setInputFiles({name: 'original.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional original file')});
+  const createRoute = '**/api/service-desk/it/tickets';
+  await page.route(createRoute, route => route.request().method() === 'POST'
+    ? route.fulfill({status: 400, json: {error: 'Subject is required.'}}) : route.continue());
+  await page.locator('button[form="service-desk-create-form"]').click();
+  await form.locator('.service-desk-field-error').filter({hasText:'Subject is required.'}).waitFor();
+  assert.equal(await form.locator('[name="subject"]').getAttribute('aria-invalid'), 'true');
+  assert.equal(await form.locator('[name="subject"]').evaluate(field => field === document.activeElement), true);
+  await layout.measure(page,'subject-rejected');
+  assert.equal(await form.locator('[name="description"]').inputValue(), 'Original fault description');
+  assert.equal(await form.locator('[name="attachments"]').evaluate(field => field.files[0].name), 'original.txt');
+  await form.locator('[name="description"]').fill('Temporary unrelated edit');
+  assert.equal(await form.locator('.service-desk-field-error').count(), 1);
+  await form.locator('[name="description"]').fill('Original fault description');
+  await form.locator('[name="subject"]').fill('Corrected subject');
+  assert.equal(await form.locator('.service-desk-field-error').count(), 0);
+  await form.locator('[name="subject"]').fill('Fictional <img src=x> fault');
+  await page.unroute(createRoute);
   const created = page.waitForResponse(r => r.url().endsWith('/api/service-desk/it/tickets') && r.request().method() === 'POST');
   await page.locator('button[form="service-desk-create-form"]').click();
   const response = await created;
@@ -37,16 +86,27 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   assert.ok((await creator.getAttribute('src')).endsWith(ticketPath+'/creatorphoto'));
   assert.equal(await creator.getAttribute('alt'),'');
   assert.match(await page.locator('.service-desk-dialog').innerText(),/Created By/);
+  await checkResponsiveTabStrip(page,page.locator('[data-ticket-tabs]'),{narrowRows:1,footer:page.locator('[data-ticket-footer]')});
   const tabs = page.locator('[data-ticket-tabs] [role="tab"]');
   await tabs.first().focus();
   await page.keyboard.press('End');
   assert.equal(await tabs.last().getAttribute('aria-selected'), 'true');
   await page.keyboard.press('Home');
   assert.equal(await tabs.first().getAttribute('aria-selected'), 'true');
+  await layout.measure(page,'overview');
+  for (const field of ['priority','category']) {
+    const edit=page.locator('[data-ticket-edit-field="'+field+'"]');
+    await edit.click();
+    await page.locator('[data-ticket-form="'+field+'"] select').waitFor();
+    await layout.measure(page,field);
+    await page.locator('[data-ticket-cancel-field="'+field+'"]').click();
+    assert.ok(await edit.evaluate(el=>el===document.activeElement));
+  }
   // The assignment form requires an eligible technician and changes the ticket status.
   await page.locator('[data-ticket-start="assign"]').click();
   const assign = page.locator('[data-ticket-form="assign"]');
   await assign.waitFor();
+  await layout.measure(page,'assign');
   assert.ok(await assign.locator('[type="submit"]').isDisabled());
   await assign.locator('[name="technicianId"]').selectOption({index: 1});
   await assign.locator('[type="submit"]').click();
@@ -63,12 +123,33 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   assert.equal(download.suggestedFilename(), 'original.txt');
   assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8'), 'Fictional original file');
   const update = page.locator('[data-ticket-form="messages"]');
+  await layout.measure(page,'updates');
   const messageRoute = detailsRoute + '/messages';
   let posts = 0;
   page.on('request', request => {
     if (request.url().endsWith('/it/tickets/' + ticket.id + '/messages') && request.method() === 'POST') posts++;
   });
+  const plainClose = page.getByRole('button', {name: 'Close Window', exact: true});
+  const saveClose = page.getByRole('button', {name: 'Save & Close Window', exact: true});
+  await update.locator('[name="body"]').fill('   ');
+  await plainClose.click();
+  await update.locator('.service-desk-field-error').filter({hasText:'Enter an update before saving.'}).waitFor();
+  await layout.measure(page,'invalid-update');
+  assert.equal(posts, 0);
+  await update.locator('[name="body"]').fill('  ');
+  assert.equal(await update.locator('.service-desk-field-error').count(), 1);
   await update.locator('[name="body"]').fill('Reverted update');
+  await saveClose.waitFor();
+  await update.locator('[name="attachments"]').setInputFiles({name:'empty.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)});
+  await page.locator('[data-ticket-tab="History"]').click();
+  await plainClose.click();
+  await update.locator('.service-desk-field-error').filter({hasText:'Each attachment must be between 1 byte and 10 MB.'}).waitFor();
+  assert.equal(await update.locator('[name="attachments"]').getAttribute('aria-invalid'),'true');
+  assert.equal(await update.locator('[name="body"]').inputValue(),'Reverted update');
+  assert.equal(posts, 0);
+  await update.locator('[name="attachments"]').setInputFiles([]);
+  assert.equal(await update.locator('.service-desk-field-error').count(),0);
+  await saveClose.waitFor();
   await update.locator('[name="body"]').clear();
   await page.getByRole('button', {name: 'Close Window', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
@@ -81,11 +162,18 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await update.locator('[name="employeeVisible"]').check();
   await update.locator('[name="attachments"]').setInputFiles({name: 'steps.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional steps')});
   await page.locator('[data-ticket-tab="History"]').click();
-  const closeWindow = page.getByRole('button', {name: 'Close Window', exact: true});
-  await closeWindow.click();
-  await page.getByText('Enter an update before saving.', {exact: true}).waitFor();
+  await page.getByRole('button', {name: 'Close Window', exact: true}).click();
+  const closeWindow = page.getByRole('button', {name: 'Save & Close Window', exact: true});
+  await update.locator('.service-desk-field-error').filter({hasText:'Enter an update before saving.'}).waitFor();
+  assert.equal(await update.locator('[name="body"]').getAttribute('aria-invalid'), 'true');
+  assert.equal(await update.locator('[name="body"]').evaluate(field => field === document.activeElement), true);
+  await page.locator('[data-ticket-tab="History"]').click();
+  await page.locator('[data-ticket-tab="Updates"]').click();
+  await update.locator('.service-desk-field-error').waitFor();
   assert.equal(posts, 0);
   await update.locator('[name="body"]').fill('Fictional progress update');
+  assert.equal(await update.locator('.service-desk-field-error').count(), 0);
+  await closeWindow.waitFor();
   await page.keyboard.press('Escape');
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await update.locator('[name="body"]').inputValue(), 'Fictional progress update');
@@ -136,9 +224,11 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.locator('[data-ticket-tab="Overview"]').click();
   await page.locator('[data-ticket-start="close"]').click();
   await page.locator('[data-ticket-form="close"] [name="resolutionNote"]').fill('Fictional resolution');
+  await layout.measure(page,'close');
   await page.locator('[data-ticket-form="close"] button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('[data-ticket-start="reopen"]'));
   await page.locator('[data-ticket-start="reopen"]').click();
+  await layout.measure(page,'reopen');
   await page.locator('[data-ticket-form="reopen"] button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('[data-ticket-start="close"]'));
   await page.getByRole('button', {name: 'Close Window', exact: true}).click();
@@ -169,12 +259,13 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     assert.equal(await page.locator('[data-ticket-save-close],[data-ticket-start]').count(), 0);
     assert.equal(await page.getByText('Fictional progress update', {exact: true}).count(), 0);
     assert.equal(conversationReads, status === 403 ? 1 : 0);
+    await layout.measure(page,status===403?'read-only':'missing');
     if (status === 404) {
       assert.ok(await page.locator('[data-ticket-tabs]').isHidden());
       assert.equal(await page.getByText('Original fault description', {exact: true}).count(), 0);
       assert.doesNotMatch(await page.locator('.service-desk-dialog h2').innerText(), /Fictional/);
     }
-    await closeWindow.click();
+    await page.getByRole('button',{name:'Close Window',exact:true}).click();
     await page.locator('#modal-container').waitFor({state: 'hidden'});
     await page.unroute(messageRoute);
     await page.unroute(detailsRoute);
@@ -204,6 +295,35 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     myTickets.on('pageerror', error => errors.push(error.message));
     myTickets.setDefaultTimeout(15000);
     await myTickets.goto(address + '/account#my-tickets');
+    await myTickets.locator('#app[aria-busy="false"]').waitFor();
+    await myTickets.evaluate(()=>switchTab('equipment'));
+    const equipmentRow=myTickets.locator('.my-equipment tbody tr').filter({has:myTickets.locator('[data-my-equipment-detail="visual-device-4"]')});
+    await myTickets.setViewportSize({width:1440,height:950});
+    await equipmentRow.locator('.my-equipment-actions-cell [data-my-equipment-detail]').waitFor();
+    await myTickets.setViewportSize({width:390,height:844});
+    const details=equipmentRow.locator('[data-equipment-name-actions] [data-my-equipment-detail]');
+    const report=equipmentRow.locator('[data-equipment-name-actions] [data-ticket-report-equipment]');
+    await details.waitFor();
+    await report.waitFor();
+    assert.equal(await equipmentRow.locator('[data-my-equipment-detail]').count(),1);
+    assert.equal(await equipmentRow.locator('[data-ticket-report-equipment]').count(),1);
+    assert.ok(await report.evaluate(button=>{
+      const bounds=button.getBoundingClientRect(),table=button.closest('.device-table-scroll').getBoundingClientRect();
+      return bounds.left>=table.left&&bounds.right<=table.right;
+    }));
+    await details.click();
+    await myTickets.locator('.my-equipment-details[open] .my-equipment-facts').waitFor();
+    await myTickets.keyboard.press('Escape');
+    assert.ok(await details.evaluate(button=>button===document.activeElement));
+    await report.click();
+    await myTickets.locator('#service-desk-create-form [name="equipment"]').waitFor();
+    assert.notEqual(await myTickets.locator('#service-desk-create-form [name="equipment"]').inputValue(),'');
+    await layout.measure(myTickets,'linked-equipment');
+    await myTickets.getByRole('button',{name:'Cancel',exact:true}).click();
+    await myTickets.locator('#modal-container').waitFor({state:'hidden'});
+    await myTickets.setViewportSize({width:1440,height:950});
+    await equipmentRow.locator('.my-equipment-actions-cell [data-my-equipment-detail]').waitFor();
+    await myTickets.evaluate(()=>switchTab('my-tickets'));
     await myTickets.locator('[data-employee-ticket-create]').click();
     const create = myTickets.locator('#service-desk-create-form');
     await create.locator('[name="equipment"]').selectOption('0');
@@ -222,6 +342,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     await myTickets.locator('[data-ticket-reply]').click();
     const reply = myTickets.locator('[data-ticket-form="messages"]');
     await reply.locator('textarea').fill('Fictional employee reply');
+    await layout.measure(myTickets,'reply');
     await myTickets.locator('[data-ticket-tab="History"]').click();
     await myTickets.getByRole('button', {name: 'Close Window', exact: true}).click();
     await myTickets.getByRole('button', {name: 'Keep Editing', exact: true}).click();
@@ -244,6 +365,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     await myTickets.getByRole('button', {name: 'Close Window', exact: true}).click();
     const messages = await employee.request.get(address + replyPath + '/messages');
     assert.equal((await messages.json()).messages.filter(message => message.body === 'Reply committed before refresh failure').length, 1);
+    layout.finish();
   } finally {
     await employee.close();
   }

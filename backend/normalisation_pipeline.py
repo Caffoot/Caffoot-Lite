@@ -58,7 +58,7 @@ def validate_normalisation_subnets(candidate):
         vlan = subnet.get("vlan")
         if vlan not in (None, "") and (not _integer(vlan) or not 1 <= _number(vlan) <= 4094):
             raise ValueError(f"Invalid VLAN ID on subnet {subnet['name']}.")
-        if subnet.get("purpose") == "VPN" and subnet.get("gateway") in (None, ""):
+        if (subnet.get("purpose") == "VPN" or subnet.get("gatewayState") in ("none", "unknown")) and subnet.get("gateway") in (None, ""):
             continue
         if not _valid_ipv4(subnet.get("gateway")):
             raise ValueError(f"Invalid gateway on subnet {subnet['name']}.")
@@ -92,6 +92,7 @@ def normalise_detached_v133_state(raw):
     state = normalise_published_fields(
         state, PUBLISHED_DEFAULTS["deviceTypes"], PUBLISHED_DEFAULTS["deviceLocations"]
     )
+    state["networkGroups"] = []
     validate_normalisation_subnets(state)
     validate_normalisation_vlans(state)
     validate_normalisation_devices(state)

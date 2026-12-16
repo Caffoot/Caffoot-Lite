@@ -137,3 +137,34 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f4
 :is(.section:not(.dark),.feature-page,.body-content) :is(a,button,summary):focus-visible:not(:where(.feature-bottom *,.install-code *,.install-code-head *)),
 .section:not(.dark) .btn.secondary:focus-visible{outline-color:#9a4410}
 @media(max-width:760px){.section,.section.v21-feature-section{padding:36px 0}}
+
+/* Current public templates use the approved tablet and phone reading gutters. */
+.body-content.wrap { padding-inline: 26px; }
+.feature-current-shot img { display: block; width: 100%; height: auto; }
+.feature-benefits section + section { margin-top: 28px; }
+.feature-benefits p { max-width: 788px; }
+.feature-bookmark { display: block; scroll-margin-top: 110px; }
+.prose .install-primary {
+  display: inline-flex; align-items: center; padding: 10px 17px; min-height: 44px;
+  background: #f47b20; color: #172331; border-radius: 11px; font-weight: 750;
+}
+@media (max-width: 760px) { .body-content.wrap { padding-inline: 20px; } }
+@media (max-width: 380px) { .body-content.wrap { padding-inline: 16px; } }
+
+@media (min-width: 1193px) {
+  body:not(.documentation-page) .body-content.wrap { padding-inline: 0; }
+}
+
+/* Equal-height actions reuse the approved primary and outlined button treatments. */
+.website-action-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 24px;
+}
+.website-action-row .btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 50px; max-width: 100%; padding: 15px 22px; border: 1px solid transparent;
+  border-radius: 11px; font-weight: 750; line-height: 1.25; text-align: center; text-decoration: none;
+}
+.website-action-row .primary { background: #f47b20; color: #172331; }
+.website-action-row .secondary { background: #fff; color: #172635; border-color: #647181; }
+.website-action-row .secondary:hover { background: #edf1f4; border-color: #172635; }
+.website-action-row .btn:is(:hover,:focus-visible) { text-decoration: underline; }

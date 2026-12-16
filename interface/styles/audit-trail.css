@@ -48,7 +48,7 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 .audit-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:20px 0 22px}
 .audit-stat{padding:19px 20px;display:flex;flex-direction:column;gap:9px}.audit-stat .value{font-size:30px;color:#213b53;font-weight:820;letter-spacing:-1px}.audit-stat .label{color:#758b9c;font-weight:760;font-size:11px}.audit-stat .hint{font-size:10.5px;color:#9aabba}
 .audit-tabs{display:flex;gap:27px;border-bottom:1px solid #dce6ed;margin:22px 0 0;overflow:auto}.audit-tab{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:13px 3px 15px;color:#788da0;font-size:12px;font-weight:740;white-space:nowrap}.audit-tab.active{color:#233f58;border-bottom-color:var(--orange)}
-.audit-pane[hidden]{display:none!important}.audit-pane{padding-top:20px}.audit-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:18px;margin:0 0 16px}.audit-toolbar .field{flex:1 1 145px}.audit-toolbar .field.search{flex:2 1 250px;max-width:none}.audit-toolbar .field.short{flex:0 1 145px}
+.audit-pane[hidden]{display:none!important}.audit-pane{padding-top:20px}.audit-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:18px;margin:0 0 16px}.audit-toolbar .field{flex:1 1 145px}.audit-toolbar .field.search{flex:2 1 250px;min-width:min(220px,100%);max-width:none}.audit-toolbar .field.short{flex:0 1 145px}
 .audit-table-wrap{width:100%;overflow-x:auto}.audit-table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}.audit-table th{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#8295a6;font-weight:780;padding:15px 16px;border-bottom:1px solid #e5edf2}.audit-table td{padding:15px 16px;border-bottom:1px solid #edf2f5;vertical-align:middle;color:#526c81;font-size:11.5px}.audit-table tr:last-child td{border-bottom:0}.audit-table tbody tr:hover{background:#fbfcfe}.audit-table .time{font-weight:720;color:#395771;white-space:nowrap}.audit-table .secondary{font-size:10px;color:#90a0ad;margin-top:4px}.audit-table .event-name{color:#263f55;font-weight:790;font-size:12px}.audit-table .subject{color:#38556d;font-weight:720}.audit-table .event-note{color:#8297a7;font-size:10.5px;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}.audit-table .act-badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:8px;font-size:10px;font-weight:800;white-space:nowrap}.act-badge.updated{background:#eaf1fb;color:#426e9c}.act-badge.created{background:#e8f4ed;color:#377d5a}.act-badge.deleted{background:#fcebe8;color:#a9524e}.act-badge.security{background:#fff2e4;color:#a46b31}.act-badge.system{background:#edf0f6;color:#586e82}
 .audit-row-button{border:1px solid #dbe6ef;background:white;color:#3b6585;padding:7px 11px;border-radius:8px;font-size:10.5px;font-weight:790}.audit-row-button:hover{background:#eef5fb;border-color:#bad1e3}.audit-footer{padding:15px 18px;border-top:1px solid #e8edf2;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#869aac;font-size:11px}.audit-empty{padding:42px 20px;text-align:center;color:#8fa1ad}
 .audit-overview-note{display:flex;gap:10px;align-items:flex-start;background:#f4f8fb;border:1px solid #e4edf4;border-radius:11px;padding:13px 16px;color:#55748c;font-size:11.5px;line-height:1.6;margin-top:17px}.audit-overview-note strong{color:#365a79}
@@ -109,4 +109,13 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 @media(max-width:730px){
   .audit-screen #pane-assets .asset-layout {grid-template-columns:minmax(0,1fr);}
   .audit-screen #pane-assets .timeline-entry {flex-direction:column;align-items:flex-start;gap:10px;}
+}
+
+html:not(.dark) .audit-modal :is(.detail-meta small, .detail-description, .diff-head, .diff-row .dim) {
+    color:#395771;
+}
+@media(max-width:730px) {
+    .audit-screen .header {flex-wrap:wrap}
+    .audit-screen .header > div {min-width:0;max-width:100%}
+    .audit-screen [data-action="export-audit"] {white-space:normal;max-width:100%}
 }

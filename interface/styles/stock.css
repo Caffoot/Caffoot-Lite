@@ -34,6 +34,12 @@
 .stock-live #stock-panel #stock-receipt-form .record-details-actions[role="group"] {
   margin-bottom: 20px
 }
+.stock-live #stock-panel #stock-receipt-form .record-details-actions .btn {
+  max-width:100%;
+  white-space:normal;
+  height:auto;
+  overflow-wrap:anywhere
+}
 .stock-live #stock-panel #stock-receipt-form #stock-computer-fields,
 .stock-live #stock-panel #stock-receipt-form #stock-individual-fields{margin-top:20px}
 .stock-live #stock-panel #stock-return-form #stock-original-issue{margin:14px 0 18px;line-height:1.6}
@@ -96,3 +102,4 @@
 .stock-live .stock-report-legend i{width:10px;height:10px;border-radius:3px}
 @media(max-width:1100px){.stock-live .stock-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stock-live .stock-report-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.stock-live .stock-report-controls>.sub{grid-column:1/-1}}
 @media(max-width:720px){.stock-live .stock-report-grid,.stock-live .stock-report-controls{grid-template-columns:minmax(0,1fr)}.stock-live .stock-report-metrics{gap:12px}.stock-live .stock-report-metric{padding:14px}.stock-live .stock-report-metric .statnum{font-size:26px}.stock-live .stock-readiness{justify-content:center}.stock-live .stock-movement-chart{gap:8px}.stock-live .stock-movement-bars{gap:3px}.stock-live .stock-chart-table .small-table{min-width:460px}}
+.stock-live .stock-field-error { display: block; color: var(--theme-danger-text, #892020); font-size: 12px; line-height: 1.5; }

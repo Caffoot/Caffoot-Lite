@@ -1,8 +1,8 @@
 # Staff Members And Departments Foundation
 
-The published application uses schema 32. Staff identity is separate from login identity, security roles and equipment custody.
+Staff identity is separate from login identity, security roles and equipment custody.
 
-The [Staff APIs](Staff-Directory-APIs.md) provide account and directory operations using the existing records. Staff Members and Departments are core; IT Assets remains independently optional. See the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for current procedures.
+The [Staff APIs](Staff-Directory-APIs.md) provide account and directory operations using the existing records. Staff Members and Departments are core; IT Assets remains independently optional. See the [v2.3.2 Staff guide](../how-tos/features-and-instructions/v2.3.2/Staff-Members.md) for procedures.
 
 ## Records And Upgrade
 

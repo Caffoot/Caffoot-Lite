@@ -67,7 +67,8 @@ def ticket_scope_filter(connection, actor_id, scope, *, edit=False):
         if not policy.allows(SERVICE_DESK_SECTION, edit=edit):
             raise PermissionError('Service Desk permission required.')
         return (
-            '((ticket.device_id IS NOT NULL AND ?) OR (ticket.device_id IS NULL AND ?))',
+            "(ticket.ticket_kind='general' OR (ticket.ticket_kind='equipment' AND "
+            "((ticket.device_id IS NOT NULL AND ?) OR (ticket.device_id IS NULL AND ?))))",
             tuple(policy.allows(section) and feature_enabled(connection, section)
                   for section in ('Devices', 'IT Assets')),
         )
@@ -76,11 +77,14 @@ def ticket_scope_filter(connection, actor_id, scope, *, edit=False):
     staff = linked_ticket_staff(connection, actor_id)
     if staff is None or (scope == 'department' and staff[1] is None):
         return '0', ()
+    general = ("(ticket.ticket_kind='general' AND ticket.employee_id=? AND ticket.requester_account_id=?) OR "
+               if scope == 'personal' else '')
+    general_values = (staff[0], actor_id) if scope == 'personal' else ()
     recipient = 'staff_id' if scope == 'personal' else 'department_id'
     identity = staff[0] if scope == 'personal' else staff[1]
     assets = feature_enabled(connection, 'IT Assets')
     return (
-        f"""(
+        f"""({general}(ticket.ticket_kind='equipment' AND (
             (? AND EXISTS(SELECT 1 FROM device_assignments a
                            WHERE a.id={TICKET_CUSTODY} AND a.ended_at IS NULL
                              AND {device_recipient_filter(scope)})
@@ -90,8 +94,8 @@ def ticket_scope_filter(connection, actor_id, scope, *, edit=False):
                                AND NOT EXISTS(SELECT 1 FROM device_equipment_associations link
                                               WHERE link.issue_entry_id=issue.id))
                   AND {STOCK_ASSIGNMENT_CONTINUES})
-        )""",
-        (feature_enabled(connection, 'Devices'), identity, assets, assets, identity),
+        )))""",
+        (*general_values, feature_enabled(connection, 'Devices'), identity, assets, assets, identity),
     )
 
 

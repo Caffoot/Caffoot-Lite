@@ -41,6 +41,15 @@ def ip_belongs_to_subnet(ip, cidr):
     return address == network and network + 1 <= target <= network + size - 2
 
 
+def live_ip_belongs_to_subnet(ip, cidr):
+    if not isinstance(cidr, str) or ':' not in cidr:
+        return ip_belongs_to_subnet(ip, cidr)
+    from .network_interfaces import canonical_ip, ipv6_network
+    network = ipv6_network(cidr)
+    address = canonical_ip(ip)
+    return bool(network and address and address.version == 6 and address in network)
+
+
 def inspect_ipam_integrity(candidate):
     """Return source-worded IPAM findings in published device/allocation order.
 

@@ -16,7 +16,7 @@ from backend.audit_events import record_actor_event, record_credential_observati
 from backend.authentication import authenticate
 from backend.role_policy import evaluate_role_policy
 
-APPLICATION_RELEASE = "v2.3.1"
+APPLICATION_RELEASE = "v2.3.2"
 SESSION_SECONDS = 12 * 60 * 60
 PASSWORD_CHANGE_SECONDS = 5 * 60
 

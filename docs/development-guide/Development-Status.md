@@ -6,13 +6,21 @@
 
 <a id="v222-candidate"></a>
 
-## Current Boundary — v2.3.1
+## Current Boundary — v2.3.2
 
-Caffoot Lite v2.3.1 consolidates the existing IT platform and keeps database schema 32. Steve accepted the scoped application, documentation and offline website evidence. See the [release notes](../historical/release-notes/Release-Notes-v2.3.1.md), [historical acceptance record](../historical/development-handovers/v2.3.1.md) and [roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan).
+Caffoot Lite v2.3.2 improves everyday IT workflows, networking and inventory, and uses database schema 37. Steve accepted the application, immutable guides and offline website within the [historical acceptance record](../historical/development-handovers/v2.3.2.md). See the [release notes](../historical/release-notes/Release-Notes-v2.3.2.md) and [roadmap](../../ROADMAP.md#provisional-milestone-02-release-plan) for scope.
 
-Verify the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases) and Docker image availability for your architecture before installation or promotion. Preparation and acceptance do not establish publication or live website verification. The release and website switch require separate approvals.
+Steve [authorised final repository verification](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7767422444). See the [single release test record](../development-handovers/v2.3.2-Tests.md#stage-5-final-repository-verification) and [PR #581](https://github.com/Caffoot/Caffoot-Lite/pull/581) for exact results, limits and Alan’s review. Verify the [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases) and public image for your architecture before installation or promotion. Application publication and the production website switch require separate approvals; neither follows from this acceptance. The website’s public guide revision is unchanged.
 
-The [development evidence at the accepted documentation revision](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/development-guide/Development-Status.md#current-boundary--v231) retains the detailed checkpoints. Sales & CRM remains scheduled for v2.4.0. Wider inventory research is not implementation scope.
+<a id="earlier-v232-checkpoints"></a>
+
+The [dated development checkpoints](https://github.com/Caffoot/Caffoot-Lite/blob/681da8c122ffba86e38bc508f2ba530bca29a0c1/docs/development-guide/Development-Status.md#earlier-v232-checkpoints) retain their original evidence and status. [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment with no release number; [#558](https://github.com/Caffoot/Caffoot-Lite/issues/558) is deferred and unscheduled. [#575](https://github.com/Caffoot/Caffoot-Lite/issues/575) remains separate website maintenance, and [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) remains research only.
+
+<a id="current-boundary--v231"></a>
+
+## v2.3.1 Published Record
+
+The [published v2.3.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.1) was built from [`ff3b9cf`](https://github.com/Caffoot/Caffoot-Lite/commit/ff3b9cfc35b1cc1ff7bb3580ed5aefc1e903043f). All nine [publication jobs](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) passed, including anonymous registry access and AMD64/ARM64 availability. See the [historical acceptance record](../historical/development-handovers/v2.3.1.md) for the accepted scope and limits and [#566](https://github.com/Caffoot/Caffoot-Lite/issues/566#issuecomment-7592445526) for Steve’s separately accepted website verification and limitations. Help & Guides remains pinned in the published application to [the accepted v2.3.1 snapshot](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md). The [accepted development evidence](https://github.com/Caffoot/Caffoot-Lite/blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/development-guide/Development-Status.md#current-boundary--v231) remains available at its original checkpoint.
 
 <a id="current-boundary--v230"></a>
 

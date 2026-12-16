@@ -283,10 +283,14 @@ def save_staff_member(connection, actor_id, session_token, payload, *, staff_id=
             if columns:
                 connection.execute('UPDATE staff_members SET ' + ','.join(column+'=?' for column in columns) + ' WHERE id=?', (*columns.values(), staff_id))
             after = _staff_record(connection, staff_id)
+            display_name = ' '.join(filter(None, (after['firstName'], after['lastName'])))
+            # Count UTF-16 units so the audit screen can also display the bounded name.
+            if len(display_name.encode('utf-16-le')) > 320:
+                display_name = display_name.encode('utf-16-le')[:318].decode('utf-16-le', errors='ignore').rstrip() + '…'
             record_actor_event(connection, actor_id, kind='Staff Member',
                 action='Created' if creating else 'Updated', label=staff_id,
                 reason='Staff directory updated', fields=list(columns),
-                subject=('Staff Member', staff_id, ' '.join(filter(None, (after['firstName'], after['lastName'])))),
+                subject=('Staff Member', staff_id, display_name),
                 before={'Department': before.get('departmentId'), 'Active': before.get('active')},
                 after={'Department': after['departmentId'], 'Active': bool(after['active'])})
             if 'login' in payload:

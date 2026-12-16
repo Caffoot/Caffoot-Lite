@@ -4,7 +4,7 @@
 
 <a id="current-development--section-permissions"></a>
 
-The published implementation uses schema 32. Its eight section names are
+The eight permission sections are
 Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service
 Desk, defined in [`role_policy.py`](../../backend/role_policy.py). Section access,
 organisation feature choices and employee equipment access are separate decisions.
@@ -19,6 +19,8 @@ Devices, IPAM, Racks, IT Assets and Suppliers have independent choices. Equipmen
 Lifecycle is an optional feature projected through authorised Device operations.
 See [Optional Features](Optional-Features.md) and
 [Service Desk](Service-Desk-Foundation.md).
+
+In v2.3.2, general request access for technicians uses the existing Service Desk Read/Edit permission without an equipment feature or grant. IT on-behalf creation requires Edit. The personal audience follows [the saved Staff/account pair](Service-Desk-Foundation.md#general-it-requests-and-requester-identity); Department membership alone grants no access.
 
 ## Account Naming And Access — v2.3.1
 
@@ -196,12 +198,13 @@ session-expiry handling.
 
 ## Backup And Rollback
 
-Use the [complete-installation recovery instructions](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md)
-and [Account Recovery](../development-guide/Account-Recovery.md). Backups must
-retain SQLite and its supporting SMTP, proof-key and TLS files with the matching
-application image. Rolling back a v2.2 upgrade requires the complete pre-upgrade
-directory and matching earlier image; an earlier application must not open an
-upgraded database. Inventory JSON cannot restore account/security state.
+Use the [v2.3.2 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
+or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+if only the administrator sign-in needs recovery. Backups must retain SQLite and
+its supporting SMTP, proof-key and TLS files with the matching application image.
+Rollback requires the complete pre-upgrade directory and matching earlier image.
+An earlier application must not open an upgraded database. Inventory JSON cannot
+restore accounts or their security settings.
 
 ## Existing Checks
 

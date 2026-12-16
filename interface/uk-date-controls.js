@@ -176,8 +176,9 @@
     popup.style.left = Math.max(8,Math.min(button.left, window.innerWidth - width - 8)) + 'px';
     const height = popup.getBoundingClientRect().height;
     const below = window.innerHeight - button.bottom;
-    popup.style.top = Math.max(8, below >= height + 8
-      ? button.bottom + 5 : button.top - height - 5) + 'px';
+    // A resize can move the trigger below the viewport while the picker has focus.
+    const top = below >= height + 8 ? button.bottom + 5 : button.top - height - 5;
+    popup.style.top = Math.max(8, Math.min(top, window.innerHeight - height - 8)) + 'px';
   }
 
   function calendarLabel(iso) {
@@ -202,7 +203,7 @@
     previous.type = 'button';
     previous.className = 'caffoot-uk-date-nav';
     previous.textContent = '‹';
-    previous.setAttribute('aria-label','Previous month');
+    previous.setAttribute('aria-label','Previous Month');
     const heading = document.createElement('strong');
     heading.id = state.headingId;
     heading.textContent = MONTHS[state.month] + ' ' + state.year;
@@ -210,7 +211,7 @@
     next.type = 'button';
     next.className = 'caffoot-uk-date-nav';
     next.textContent = '›';
-    next.setAttribute('aria-label','Next month');
+    next.setAttribute('aria-label','Next Month');
     previous.disabled = state.year === 1 && state.month === 0;
     next.disabled = state.year === 9999 && state.month === 11;
     function stepMonth(delta) {

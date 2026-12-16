@@ -88,8 +88,9 @@ def basic_address_errors(device, state):
         return ['Invalid basic IPv4 address or reservation flag']
     if device.get('type') not in ('Firewall','Router','Layer 3 Switch') and any(_ip_number(subnet.get('gateway')) == number for subnet in state['subnets']):
         return ['Basic IPv4 conflicts with a protected subnet gateway']
-    if any(other.get('id') != device.get('id') and other.get('primaryIp')
-           and _ip_number(other['primaryIp']) == number for other in state['devices']):
+    from .network_interfaces import owning_addresses
+    if any(other.get('id') != device.get('id') and _ip_number(row['address']) == number
+           for other in state['devices'] for row in owning_addresses(other, state)):
         return ['Duplicate device IPv4 address']
     for allocated_ip, allocation in state['ipAllocations'].items():
         if _ip_number(allocated_ip) == number and (

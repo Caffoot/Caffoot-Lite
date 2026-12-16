@@ -77,7 +77,7 @@ def lifecycle_configuration(connection):
 
 
 def display_type(name):
-    return 'Server' if name == 'Server - Physical' else name
+    return {'Server - Physical': 'Server', 'Desktop': 'Workstation PC'}.get(name, name)
 
 
 def lifecycle_types(connection):

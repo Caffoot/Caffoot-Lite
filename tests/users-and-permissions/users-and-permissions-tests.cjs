@@ -1,6 +1,6 @@
 // Check native role choices and the separate preview/confirmation interface.
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
 
 // Open the linked Staff account through the existing directory controls.
 async function openStaffAccount(page,username,tab='personal') {
@@ -35,7 +35,12 @@ async function checkNativePermissions({page}) {
   await page.locator('[data-role-command="create"]').click();
   const form = page.locator('#role-definition-form');
   await form.waitFor();
+  await page.locator('button[form="role-definition-form"]').click();
+  await form.locator('.account-form-feedback').waitFor();
+  assert.ok(await page.locator('#role-name').evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
   await page.locator('#role-name').fill('Fictional Readers');
+  assert.equal(await form.locator('.account-form-feedback').count(),0);
   await form.locator('select[name="Devices"]').selectOption('read');
   assert.equal(await form.locator('select[name="Devices"]').inputValue(), 'read');
   await page.keyboard.press('Escape');
@@ -43,28 +48,111 @@ async function checkNativePermissions({page}) {
   assert.ok(await page.locator('[data-role-command="create"]').evaluate(button => button === document.activeElement));
 }
 
+const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const action={count:1,reachable:true,title:true}, one={count:1};
+function userLayouts() {
+  const frame=(root,required,rules,source='interface/screens/users.html')=>({
+    role:'administrator',source,root,required,rules:width=>typeof rules==='function'?rules(width):rules
+  });
+  const self=(root,required,rules)=>frame(root,required,rules,'interface/screens/my-account.html');
+  const personal=extra=>self('#personal-details-form','#profile-username[readonly]',width=>({
+    '.personal-field-grid':{css:width<=600?{rowGap:'10px',columnGap:'10px'}:{rowGap:'12px',columnGap:'14px'}},
+    'label.personal-field':{count:4,title:true,direct:true,contrast:true},
+    'label[for="account-photo-input"]':action,'[type="submit"]':action,...extra
+  }));
+  const role=(required,rules)=>({...frame('[data-role-layer]:not([inert]) [role="dialog"]',required,rules,
+    'interface/application.js'),cap:1030});
+  const account=(tab,extra)=>({...frame('[data-staff-account-modal] [role="dialog"]',
+    '[data-account-tab="'+tab+'"][aria-selected="true"]',{
+      '[data-account-tab]':{count:4,reachable:true},'[data-action="users-done-editor"]':action,
+      ['#account-panel-'+tab]:one,...extra
+    }),stable:'manage-account',cap:1030});
+  const invalid={count:1,contrast:true};
+  return layoutSuite({
+    profile:personal({'#photo-remove':{count:0,present:1}}),
+    reserved:personal({'[name="displayName"][aria-invalid="true"]:focus':one,'#personal-details-form-validation-error':invalid}),
+    email:personal({'[name="email"][aria-invalid="true"]:focus':one,'#personal-details-form-validation-error':invalid}),
+    password:self('.card:has(#my-account-password-change-form)','[name="confirmPassword"][aria-invalid="true"]',{
+      '[type="password"]':{count:3},'button[form="my-account-password-change-form"]':action,'.account-form-feedback':invalid
+    }),
+    role:role('#role-name',{'select[name="Devices"]':one,'button[form="role-definition-form"]':action}),
+    'role-rejected':role('#role-name[aria-invalid="true"]',{'#role-definition-form .account-form-feedback':invalid}),
+    impact:role('[data-role-command="confirm"]',{'[data-role-command="confirm"]':action}),
+    personal:account('personal',{'#user-display-name':one,'#user-email':one}),
+    'personal-invalid':account('personal',{'#user-display-name:focus':one,'[data-profile-error]':invalid}),
+    permissions:account('permissions',{'#user-display-name':{present:1,count:0}}),
+    controls:account('controls',{'[data-user-editor-operation="active"]':action,'[data-user-editor-operation="admin"]:disabled':one}),
+    roles:account('roles',{'[data-role-membership]':{reachable:true}}),
+    pending:account('personal',{'[data-action="users-done-editor"]:disabled':one}),
+    restricted:{...frame('.device-review-dialog','#device-details-tab-assigned',{
+      '[data-action="edit-device-from-details"],[data-action="delete-device-from-details"],[data-action="duplicate-device-from-details"]':{count:0}
+    },'interface/screens/devices.html'),role:'Devices read only',cap:1030}
+  });
+}
+
 async function checkUsersAndPermissions(session) {
+  const layout=userLayouts();
   const {page, context, address} = session;
   await page.evaluate(()=>switchTab('account'));
   const ownForm=page.locator('#personal-details-form');
   await ownForm.waitFor();
+  await layout.measure(page,'profile');
+  await checkResponsiveTabStrip(page,page.getByRole('tablist',{name:'My Account Sections'}),{narrowRows:2});
   await ownForm.locator('[name="displayName"]').fill('Support');
   await ownForm.locator('button[type="submit"]').click();
-  await page.waitForFunction(()=>document.getElementById('toast-message').textContent==='This name is reserved. Please choose another.');
-  assert.ok(await ownForm.locator('[name="displayName"]').evaluate(el=>el===document.activeElement));
+  await ownForm.locator('#personal-details-form-validation-error').filter({hasText:'This name is reserved. Please choose another.'}).waitFor();
+  assert.ok(await ownForm.locator('[name="displayName"]').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
+  await layout.measure(page,'reserved');
   assert.equal((await (await context.request.get(address+'/api/account/profile')).json()).displayName,'');
   await ownForm.locator('[name="displayName"]').fill('support.person');
   const ownSaved=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
   await ownForm.locator('button[type="submit"]').click();
   assert.equal((await ownSaved).status(),200);
   await page.waitForFunction(()=>document.getElementById('toast-message').textContent==='Personal details saved.');
+  await ownForm.locator('[name="email"]').fill('invalid-email');
+  await ownForm.locator('button[type="submit"]').click();
+  await ownForm.locator('#personal-details-form-validation-error').waitFor();
+  assert.ok(await ownForm.locator('[name="email"]').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
+  await layout.measure(page,'email');
+  await ownForm.locator('[name="email"]').clear();
+  assert.equal(await ownForm.locator('#personal-details-form-validation-error').count(),0);
+  await page.getByRole('tab',{name:'Security',exact:true}).click();
+  const passwordForm=page.locator('#my-account-password-change-form');
+  await passwordForm.locator('[name="currentPassword"]').fill('Fictional input');
+  await passwordForm.locator('[name="newPassword"]').fill('Fictional new input');
+  await passwordForm.locator('[name="confirmPassword"]').fill('Different input');
+  let passwordPosts=0;
+  await page.route('**/api/account/password',route=>{passwordPosts++;return route.fulfill({status:400,json:{error:'Unexpected request'}});});
+  await page.locator('button[form="my-account-password-change-form"]').click();
+  await passwordForm.locator('.account-form-feedback').filter({hasText:'The new passwords do not match.'}).waitFor();
+  assert.ok(await passwordForm.locator('[name="confirmPassword"]').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
+  assert.equal(passwordPosts,0);
+  await layout.measure(page,'password');
+  await passwordForm.locator('[name="confirmPassword"]').fill('Fictional new input');
+  assert.equal(await passwordForm.locator('.account-form-feedback').count(),0);
+  await passwordForm.evaluate(form=>form.reset());
+  await page.unroute('**/api/account/password');
   await checkNativePermissions(session);
   await page.locator('[data-role-command="create"]').click();
   await page.locator('#role-name').fill('Fictional Readers');
+  await layout.measure(page,'role');
   await page.locator('#role-definition-form select[name="Devices"]').selectOption('read');
+  await page.route('**/api/users/roles/preview',route=>route.fulfill({status:400,json:{error:'A role name must contain 1 to 80 printable characters'}}));
+  await page.locator('button[form="role-definition-form"]').click();
+  await page.locator('#role-definition-form .account-form-feedback').waitFor();
+  await layout.measure(page,'role-rejected');
+  assert.ok(await page.locator('#role-name').evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  assert.equal(await page.locator('#role-definition-form select[name="Devices"]').inputValue(),'read');
+  await page.locator('#role-name').fill('Corrected role');
+  await page.locator('#role-name').fill('Fictional Readers');
+  await page.unroute('**/api/users/roles/preview');
   await page.locator('button[form="role-definition-form"]').click();
   await page.locator('[data-role-command="confirm"]').waitFor();
   assert.match(await page.locator('[data-role-layer]').last().innerText(), /Affected Accounts/);
+  await layout.measure(page,'impact');
+  assert.match(await page.locator('[data-role-layer]').last().innerText(), /Before: No role/);
+  assert.match(await page.locator('[data-role-layer]').last().innerText(), /Review what will change before confirming\./);
   const before = await (await context.request.get(address + '/api/users')).json();
   assert.ok(!JSON.stringify(before).includes('Fictional Readers'));
   await page.locator('[data-role-command="confirm"]').click();
@@ -86,24 +174,38 @@ async function checkUsersAndPermissions(session) {
   await openStaffAccount(page, 'morgan.reader');
   const modal = page.locator('[data-staff-account-modal]');
   const done = modal.locator('[data-action="users-done-editor"]');
+  assert.equal(await done.innerText(),'Close Window');
   const close = modal.locator('[data-action="users-close-editor"]').first();
   assert.deepEqual(await modal.getByRole('tab').allTextContents(), ['Personal Details', 'Roles', 'Permissions', 'Account Controls']);
+  await checkResponsiveTabStrip(page,modal.getByRole('tablist',{name:'Manage Permissions'}),{naturalWrap:true,footer:done});
+  await layout.measure(page,'personal');
   await page.locator('#user-display-name').fill('  AdMiN  ');
   await done.click();
   const reservedFeedback=modal.locator('[data-profile-error]');
   await reservedFeedback.waitFor();
+  await layout.measure(page,'personal-invalid');
   assert.equal(await reservedFeedback.innerText(),'This name is reserved. Please choose another.');
-  assert.ok(await reservedFeedback.evaluate(el=>el===document.activeElement));
+  assert.ok(await modal.locator('#user-display-name').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
+  assert.equal(await done.innerText(),'Save Personal Details & Close Window');
   assert.equal(await page.locator('#user-display-name').inputValue(),'  AdMiN  ');
   assert.equal((await profile()).displayName,'');
   await page.locator('#user-display-name').fill('Unsaved reader');
+  await modal.locator('#user-email').fill('invalid-email');
+  await modal.locator('[data-account-tab="permissions"]').click();
+  await layout.measure(page,'permissions');
+  await done.click();
+  assert.equal(await modal.locator('[data-account-tab="personal"]').getAttribute('aria-selected'),'true');
+  assert.ok(await modal.locator('#user-email').evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
+  await modal.locator('#user-email').clear();
   await modal.locator('[data-account-tab="controls"]').click();
   const active = modal.locator('[data-user-editor-operation="active"]');
   await active.click();
   await page.getByRole('button', {name: 'Enable Login', exact: true}).waitFor();
+  await layout.measure(page,'controls');
   await active.click();
   await page.getByRole('button', {name: 'Disable Login', exact: true}).waitFor();
-  assert.ok(await modal.locator('[data-user-editor-operation="admin"]').isDisabled());
+  assert.ok(await modal.getByRole('button',{name:'Make Administrator',exact:true}).isDisabled());
+  assert.equal(await modal.locator('.danger-zone strong').textContent(),'Delete User');
   assert.ok(await modal.locator('[data-user-editor-operation="delete"]').isEnabled());
   await modal.locator('[data-account-tab="personal"]').click();
   assert.equal(await page.locator('#user-display-name').inputValue(), 'Unsaved reader');
@@ -132,6 +234,7 @@ async function checkUsersAndPermissions(session) {
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   await modal.waitFor({state: 'detached'});
   await openStaffAccount(page, 'morgan.reader', 'roles');
+  await layout.measure(page,'roles');
   const role = (await catalogue()).roles.find(item => item.name === 'Fictional Readers');
   await modal.locator('[data-role-membership="' + role.id + '"]').click();
   await page.locator('[data-role-command="confirm"]').click();
@@ -158,6 +261,7 @@ with sqlite3.connect(sys.argv[1]) as db:
     assert.equal(await restricted.locator('[data-action="open-device-modal"]:visible, [data-select-device-supplier]:visible').count(), 0);
     await device.click();
     await restricted.locator('#device-details-tab-assigned').waitFor();
+    await layout.measure(restricted,'restricted');
     assert.equal(await restricted.locator('[data-action="edit-device-from-details"]:visible, [data-action="delete-device-from-details"]:visible, [data-action="duplicate-device-from-details"]:visible').count(), 0);
     assert.equal(await restricted.locator('#sidebar [data-tab="users"]:visible').count(), 0);
     assert.equal((await reader.request.get(address + '/api/users')).status(), 403);
@@ -182,6 +286,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   try {
     assert.ok(await done.isDisabled());
     assert.ok(await close.isDisabled());
+    await layout.measure(page,'pending');
     await page.keyboard.press('Escape');
     // The outer workspace wrapper has no visible box of its own.
     await modal.getByRole('dialog').waitFor({state: 'visible'});
@@ -197,6 +302,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   }
   await page.waitForURL('**/setup*');
   assert.equal(await modal.count(), 0);
+  layout.finish();
 }
 
 module.exports.runNative = () => run(checkNativePermissions);

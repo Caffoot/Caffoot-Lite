@@ -36,7 +36,7 @@
   }
 
   function bindEditor(form, saved, today, type, admin, restored) {
-    const anchor = form.querySelector('[data-action="hardware-catalog-manage"]')?.closest('.device-review-catalogue-actions');
+    const anchor = form.querySelector('#details-section');
     if (!anchor) return;
     anchor.insertAdjacentHTML('afterend',renderInterfaceTemplate('device-details/lifecycle-editor',[
       dates.map(([key,label,help])=>renderInterfaceTemplate('device-details/lifecycle-field',[

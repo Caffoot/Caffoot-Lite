@@ -7,9 +7,9 @@
 .install-methods [data-method]{min-width:0}
 .install-methods [data-method] :is(h3,a[id],code[id]){scroll-margin-top:110px}
 .install-methods [data-method] a[id]{display:block}
-.install-methods .installation-copy-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:8px 8px 0 0;background:#192838;color:#fff}
-.install-methods .installation-copy-bar button{padding:4px 11px}
-.install-methods .installation-copy-bar + pre{margin-top:0;border-radius:0 0 8px 8px}
+.installation-copy-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:8px 8px 0 0;background:#192838;color:#fff}
+.installation-copy-bar button{padding:4px 11px}
+.installation-copy-bar + pre{margin-top:0;border-radius:0 0 8px 8px}
 .install-methods [data-method] pre{box-sizing:border-box;padding:15px;margin-bottom:16px;max-width:100%;overflow:auto;white-space:pre;overflow-wrap:normal;background:#142232;color:#f8f6f0;font:13px/1.6 ui-monospace,monospace}
 .install-methods [data-method] pre code{font:inherit;color:inherit}
 .install-methods [data-method] pre[tabindex]:focus-visible{outline:3px solid #9a4410;outline-offset:3px}
@@ -17,3 +17,31 @@
   .install-methods [role=tab]{background:#142232;color:#fff;border-color:#67798b}
   .install-methods [role=tab][aria-selected=true]{background:#fff;color:#142232;border-color:#67798b}
 }
+
+/* Keep the selected method and its tabs below the sticky site header. */
+.install-methods [role="tablist"], .installation-bookmarks span { scroll-margin-top: 106px; }
+.installation-bookmarks span { display: block; height: 0; }
+
+.installation-copy-bar button {
+  min-height: 44px; border: 1px solid #67798b; border-radius: 8px;
+  background: white; color: #142232; font: inherit; font-weight: 700; cursor: pointer;
+}
+.installation-copy-bar button:focus-visible { outline: 3px solid #ffb779; outline-offset: 3px; }
+[data-recovery-code] { max-width: 100%; overflow-x: auto; white-space: pre; }
+.maintenance-code pre.install-code { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.maintenance-code pre.install-code:focus-visible { outline: 3px solid #9a4410; outline-offset: 3px; }
+.maintenance-code button[data-copy-target] { min-height: 44px; }
+
+/* Keep the command as plain text, with enough contrast to read comments. */
+.installation-code-comment { color: #bdcfdf; }
+:is(.install-methods, .maintenance-code, .guide-body) pre[data-installation-code] {
+  font-size: 14px; line-height: 1.65; white-space: pre; overflow-wrap: normal;
+  overflow-x: auto; scrollbar-color: #8299af #142232;
+}
+.installation-scroll-hint {
+  padding: 8px 12px; color: #142232; background: #edf1f5;
+  font-size: 14px; line-height: 1.5;
+}
+p.installation-scroll-hint,
+.prose p.installation-scroll-hint { margin: 0; }
+.installation-scroll-hint:not([hidden]) + pre { margin-block-start: 0; border-radius: 0 0 8px 8px; }

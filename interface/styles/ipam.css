@@ -257,7 +257,7 @@
 @media(max-width:420px){.ipam-range{gap:5px}.ipam-range button{font-size:11px;padding:7px 8px}.ipam-address-card{padding:10px}.ipam-address-card .address{font-size:11px}.ipam-modal-actions .btn{flex:1}}
 @media(prefers-reduced-motion:reduce){.ipam-address-card:hover{transform:none}}
 
-.ipam-dhcp-fields{border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}.ipam-dhcp-fields legend{font-size:12px;font-weight:730;padding:0 5px}.ipam-dhcp-fields #sub-dhcp-controls:not([hidden]){display:grid;gap:10px;margin-top:10px}.ipam-dhcp-fields #sub-dhcp-range[hidden]{display:none}
+.ipam-dhcp-fields{margin:0 0 14px;min-width:0}.ipam-dhcp-fields #sub-dhcp-controls:not([hidden]){display:grid;gap:10px;margin-top:10px}.ipam-dhcp-fields #sub-dhcp-range[hidden]{display:none}
 @media(max-width:480px){.ipam-util-numbers:has(.ipam-pool-count){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Steve-approved #572 status palette. Text accompanies every colour. */
@@ -311,3 +311,33 @@ html.dark .ipam-address-card.dhcp-reservation,html.dark .ipam-legend .dhcp-reser
 
 /* System-generated address descriptions must remain readable on narrow cards. */
 .ipam-address-card .ipam-owner.ipam-owner-label{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+
+/* A designation is independent of allocation colours. */
+.ipam-honeypot-shield {
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-inline-start: 0.25em;
+    color: #6b21a8;
+    vertical-align: -0.05em;
+}
+.dark .ipam-honeypot-shield {
+    color: #e9d5ff;
+}
+.ipam-honeypot-legend {
+    white-space: nowrap;
+}
+
+.ipv6-records {overflow-wrap:anywhere}
+.ipv6-addresses {list-style:none;padding:0}
+.ipv6-records form, .ipv6-addresses li {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+.ipv6-records form {align-items:end}
+.ipv6-addresses .btn {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+.ipam-address-identity { --field-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.ipam-batch-row:not(:has(> [data-existing-parent]:not([hidden]))) > label[for="subnet-batch-organisation"] {
+    grid-column: 1 / -1;
+}
+.ipam-batch-new-block:not(:has(> :not([hidden]))) { display: none; }
+#subnet-batch-generator .ipam-optional-planning { margin-top: 14px; }
+.ipam-field-control > small { display: block; margin-top: 6px; }

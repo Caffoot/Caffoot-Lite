@@ -6,7 +6,8 @@
   min-width: 0;
   box-sizing: border-box;
 }
-.caffoot-uk-date-wrap > input.caffoot-uk-date-text {
+.caffoot-uk-date-wrap > input.caffoot-uk-date-text,
+#support-add-date-form .caffoot-uk-date-wrap > input.caffoot-uk-date-text {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

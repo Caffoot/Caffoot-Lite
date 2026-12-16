@@ -11,12 +11,16 @@ Use this procedure for each explicitly authorised private acceptance build. Alan
 
 Confirm the approved branch, full 40-character commit SHA, expected schema and affected acceptance checks. Use the agreed ARM64 Raspberry Pi and existing checkout `~/caffoot-stage2-bda35d`; verify the path before reuse. `main` remains the sole permanent branch. Use the exact approved branch for this build, normally the temporary release development branch. Do not invent a new checkout or deployment route.
 
-From the Pi SSH session, batch these read-only checks. If production is present, record its image and mount for step 5; do not assume a fixed production version. If the owner confirms production is intentionally absent and the container listing agrees, record that and skip the production inspection.
+From the Pi SSH session, run this read-only batch to list the containers and inspect the test mount.
 
 ```sh
 docker ps -a --filter name=caffoot --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}'
 docker inspect caffoot-test --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
-# Only if the container listing shows production is present:
+```
+
+Only if the listing shows production is present, run the read-only inspection below. Record its image from the listing and its mount from the inspection for step 5; do not assume a fixed production version. If Steve confirms production is intentionally absent and the listing agrees, record that and skip this command.
+
+```sh
 docker inspect caffoot-lite --format '{{.Name}}{{range .Mounts}}{{printf "\n  %s: %s -> %s" .Type .Source .Destination}}{{end}}'
 ```
 
@@ -24,7 +28,7 @@ Expect the private Portainer stack and container `caffoot-test` on HTTPS port 84
 
 ## 2. Back Up Test Data Where Required
 
-Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.1/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
+Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
 
 <a id="2-the-four-familiar-ssh-commands"></a>
 
@@ -36,7 +40,7 @@ In the existing SSH session, check the checkout and branch before pulling. Repla
 cd ~/caffoot-stage2-bda35d && git status --short --branch
 ```
 
-Continue only when the checkout is clean and on the approved branch.
+Continue only when the checkout is clean and on the approved branch. If the reused checkout tracks only an earlier branch, stop before pulling or building. See the [recorded branch-tracking remedy](https://github.com/Caffoot/Caffoot-Lite/pull/581#issuecomment-7697458358); Alan must confirm the appropriate additive tracking change for the approved branch before you proceed. Recheck the clean checkout and approved branch afterwards. Do not reset or force-pull.
 
 ```sh
 git pull --ff-only origin APPROVED_BRANCH && git rev-parse HEAD && git status --short --branch
@@ -84,6 +88,8 @@ Use the agreed native browser and test account against the verified test endpoin
 Check the approved changed journeys and representative existing test records. Use fictional or sanitised data and verify that retained records still behave as expected, including after a reload where persistence matters. Reuse accepted results where they cover the approved revision or unchanged behaviour; do not rerun unrelated successful tests. Stop on an unexpected result and record what happened. Do not improvise a fix, broaden the scope or rehearse recovery.
 
 <a id="5-acceptance-and-evidence"></a>
+
+When onboarding or general requests are in scope, verify a fresh installation separately from the restored-data path. Leave all six features off on the fresh copy; check **Your Workspace**, personal requests and an IT on-behalf request using fictional Staff identities. Check the existing requester and Department visibility rules. For a restored existing copy, check onboarding is not re-offered and existing choices, tickets and attachments remain available to the correct accounts. Reuse accepted test evidence. The full matching-image stopped-volume rehearsal remains a separate release gate.
 
 ## 8. Record Results, Tidy Up And Finish
 

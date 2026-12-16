@@ -1,6 +1,6 @@
 # Frontend, Backend And API
 
-> **v2.3.0 technical reference.** The source links use [`31414de`](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe). The indexed checkpoint is not publication evidence. Database schema remains 32. See [Development Status](../development-guide/Development-Status.md) for release evidence and verification limits.
+> **Current reference:** v2.3.2 uses [database schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
 
 ## In Simple Terms
 
@@ -122,6 +122,16 @@ The live route list is defined by the conditions in `Handler.do_GET` and `Handle
 v2.2 integrates mandatory enrolment and eligible MFA removal into the existing sign-in and My Account screens. See the [exact fields and security contract](Role-Permissions.md#existing-account-mfa-operations). Authenticated `/account` serves the existing interface for own-account operations without inventory grants; `/api/session` reports server-derived `mfa_removal_eligible`. Static interface resources contain templates/code only; inventory and administrator data still require their established API permissions. The [administrator role contract](Role-Permissions.md#administrator-role-operations) covers server-computed previews and atomic confirmation. The old direct-permission route returns HTTP 410 and cannot mutate access. These routes use the same HTTPS server, not a second service. The backend derives the user from the validated session rather than trusting a browser-supplied user ID. The exact JSON request/response fields should always be read from the handler and its matching UI caller.
 
 The IPAM batch save compares each original record and the relevant VLANs. Pool review reads the affected addresses through `/api/ipam/pools/review`; `/api/ipam/subnets/save` rechecks and applies the explicit choices within the existing transaction. See [DHCP pool review and static guidance](Function-and-Code-Reference.md#dhcp-pool-review-and-static-guidance--v231). Subnet deletion also compares the reviewed subnet, VLAN and allocations under the write lock. A changed review returns HTTP 409 so the editor can retain its context and the user can review the current records.
+
+## Onboarding And General Requests — v2.3.2
+
+The Dashboard mounts the one-time organisation form for an eligible administrator and refreshes the workspace after saving through `/api/settings/onboarding`. The stored completion state is authoritative. Personal **My Tickets** remains separate from equipment navigation. The shared ticket form and queue distinguish general and equipment ticket kinds; equipment fields and Department visibility do not apply to general requests. The backend enforces each audience on reads and writes. See [optional features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity).
+
+## Advanced Networking And Virtual Drives — v2.3.2
+
+The Device editor retains its simple address controls and offers optional interface entry on General. The VM editor and Details Overview group drive rows with allocated virtual hardware. The IPAM editor stores network documentation separately from DHCP pool ranges and renders IPv6 as recorded rows, not an enumerated grid. A honeypot designation is a label, independent of allocation status.
+
+The browser displays authorised active data from the inventory projection. The server validates identity, ownership and permissions before committing changes; matching historical fields are not active data. See [Database](Database.md#advanced-networking-and-virtual-drives--schema-36) and the [code reference](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives).
 
 ## Example: Editing A Device
 

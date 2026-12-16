@@ -1,4 +1,5 @@
 """Check directory records, linked personal details and employment safeguards."""
+import json
 import sqlite3
 import time
 import unittest
@@ -58,6 +59,16 @@ class StaffTests(unittest.TestCase):
                                   dict(jobTitle='Engineer', revision=linked['revision']), staff_id=person['id'])
         self.assertEqual(saved['username'], 'support')
         self.assertEqual(read_personal_details(self.database, saved['accountId'])['displayName'], 'Support')
+
+    def test_audit_display_name_is_bounded_without_altering_the_directory(self):
+        first, last = 'A' * 100, 'B' * 100
+        person = save_staff_member(self.database, self.owner, self.token,
+                                   dict(firstName=first, lastName=last))
+        raw, = self.database.execute('SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()
+        subject = json.loads(raw)['changes'][0]['recordSubject']
+        self.assertEqual(subject['id'], person['id'])
+        self.assertEqual(subject['name'], first + ' ' + 'B' * 58 + '…')
+        self.assertEqual((person['firstName'], person['lastName']), (first, last))
 
     def test_staff_creation_optional_login_and_atomic_duplicate_rejection(self):
         department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})

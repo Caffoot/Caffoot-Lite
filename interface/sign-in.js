@@ -82,14 +82,14 @@ function display(){
  $('change-password-fields').hidden=!changingPassword;
  $('new-password').required=$('confirm-new-password').required=changingPassword;
  $('back-to-login').hidden=!['login-mfa','required-enrol','change-password'].includes(mode);
- $('auth-heading').textContent=welcomeIsVisible?'Welcome to Caffoot Lite':
+ $('auth-heading').textContent=welcomeIsVisible?'Welcome To Caffoot Lite':
    mode==='setup'?'Create Your Administrator':
    enrolling?'Secure Your Account':
    mode==='resume'?'Finish Administrator Setup':
    changingPassword?'Change Your Password':
    mode==='login-mfa'?'Verify Your Identity':'Welcome Back';
  $('auth-eyebrow').textContent=mode==='setup'?'First-Time Setup':
-   enrolling||mode==='login-mfa'||changingPassword?'Account Security':'Welcome to Caffoot Lite';
+   enrolling||mode==='login-mfa'||changingPassword?'Account Security':'Welcome To Caffoot Lite';
  $('message').textContent='';
  $('message').classList.remove('good');
  $('enrolment').hidden=!enrolling;
@@ -230,7 +230,7 @@ function resetRecoveryFlow(){
  }
  $('recovery-confirm-form').hidden=true;$('recovery-reset-fields').disabled=true;
  $('recovery-request-form').hidden=false;$('recovery-resend').hidden=true;$('recovery-resend').disabled=false;
- $('recovery-heading').textContent='Request a Recovery Code';
+ $('recovery-heading').textContent='Request A Recovery Code';
  $('recovery-guidance').hidden=false;$('recovery-reset-guidance').hidden=true;
  $('recovery-message').classList.remove('status');$('recovery-message').textContent='';
 }

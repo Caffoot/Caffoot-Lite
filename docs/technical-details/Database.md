@@ -1,6 +1,8 @@
 # SQLite Database
 
-> **Caffoot Lite v2.3.0 uses database schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 37](#device-duplication-and-personal-inventory-views--schema-37) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -10,6 +12,40 @@ accepted together or rolled back together. The database survives container
 replacement only when the installation retains its persistent `/data` mount.
 
 The published [v2.2.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.2) uses schema 32, as did [v2.2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1). [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531), merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), changes backend behaviour but does not change the schema. A matching schema number does not establish image compatibility, a successful upgrade or recovery.
+
+## Network Organisation And Gateway Compatibility — v2.3.2
+
+Steve approved the [consolidated IPAM implementation](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597243879). Migration 33 adds only `inventory_network_groups` with stable text `id`, JSON `record_json` and unique `ordinal`. It starts empty, runs within the existing upgrade transaction and does not rewrite subnet, Device, allocation, VLAN or history rows. Startup refuses a pre-existing inventory setting named `networkGroups` rather than replacing ambiguous legacy data. Repeated startup checks the new table without regrouping any records.
+
+A group has a trimmed nonblank name (maximum 120 characters, unique by Unicode case folding) and optional description (maximum 500). An addressable subnet may reference one real group through optional `networkGroupId`; omission means ungrouped. Containers, reserved ranges and loopbacks cannot have memberships. Existing `parentId` still means CIDR containment and determines the VLAN domain independently.
+
+New addressable subnets require `gatewayState`: `configured`, `none` or `unknown`. Configured requires a usable IPv4 gateway; the other states omit `gateway`. Existing records without the state retain their stored bytes: a valid gateway reads as configured and an older permitted blank VPN gateway reads as unknown. Invalid legacy data still fails integrity checks. Saving an explicit edit can record the state; rendering and migration do not bulk-convert it.
+
+Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
+
+Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Device Duplication And Personal Inventory Views — Schema 37
+
+Schema 37 adds two account-owned tables without rewriting migrations 1–36 or existing inventory records. `device_duplication_operations` stores an account/operation identifier, request digest, created Device identifiers and creation time. A successful receipt is inserted in the same transaction as every new Device, child, allocation and audit event. Retries revalidate current session and conditional permissions before reconciling a completed operation, even if its source has since changed or been deleted. Receipt identifiers do not grant access to records. No automatic receipt cleanup is added.
+
+`device_inventory_view_preferences` stores one row per account after its first explicit preference change, with a non-negative revision, nullable selected view identifier and a JSON list of personal saved filters. Both tables reference account identity with deletion cascades; deleting and recreating a username does not transfer preferences or receipts. Neither table is added to the legacy inventory import/export format. The final recovery fixture seeds both tables for two different accounts through supported save paths. Its local SQLite backup check verifies exact rows, restored selected filters and exact receipt replay without new Devices or audit records. The matching-image stopped-volume driver repeats those functional checks after restore, restart and recreation; fixture preparation is not a recovery pass. The existing account/security lifecycle and recovery safeguards remain in force. Migration failure rolls back both tables and its version marker; repeat initialisation preserves existing rows.
+
+## Advanced Networking And Virtual Drives — Schema 36
+
+Schema 36 adds `inventory_batch1_devices`, `inventory_batch1_subnets` and `inventory_batch1_allocations`. Their identities reference existing Device, subnet and IP allocation rows. Active interface, port group, WAN, virtual drive, network-service and honeypot details are stored separately from the old records. An absent active row means no active Batch 1 details. Migration and legacy import never infer activation from historical JSON. Historical values can coexist with active fields of the same name.
+
+Domain saves validate relationships and write active details within the inventory transaction. Hardware-only Port Groups reuse the existing Device side record without adding a Network Interfaces key or changing the simple Primary IP or DHCP path. Saving named interfaces continues to validate group references alongside addresses. A VM’s `typeDetails.vmNicCount` bounds explicitly numbered adapter assignments; it neither creates interface rows nor limits historical named interfaces without an adapter number. Deletion safeguards protect linked records; storage integrity checks also detect orphaned rows. See [Inventory and Migration](Inventory-and-Migration.md) for the recovery boundary.
+
+A Device can record extra addresses without naming an interface. The existing Device side record stores these addresses in one row whose interface name is null; the row is not a physical or virtual adapter. It cannot store interface hardware, link-local or WAN upstream addresses. A WAN connection must refer to a named interface on a Router or Firewall. Addresses moved between interfaces on the same Device retain their address IDs. Moving a managed address still requires IPAM Edit. An explicitly assigned VM adapter uses an optional `adapterNumber` in the existing networking JSON; it does not change schema 37. Historical interfaces without that field retain their IDs, names, MACs and address relationships. Numbering is never inferred from names or created from the count alone. Restore a matching pre-update backup when rolling back to an earlier application image; do not write new record shapes through an older image.
+
+## First-Run Onboarding And General IT Requests — Schema 35
+
+Schema 34 adds the optional Mobile Working location once without rewriting existing equipment. Schema 35 adds the checked singleton `organisation_onboarding`. Freshness is decided before database creation: fresh installations start pending with six optional features off, while existing databases start complete and keep their choices. Completion and feature changes are saved in one transaction.
+
+The migration rebuilds `service_desk_tickets` with immutable `ticket_kind` and `requester_account_id`. Existing tickets migrate as equipment tickets without changing IDs, attribution, categories, dependent messages/attachments/closures/read receipts or the AUTOINCREMENT high-water mark. Equipment still requires exactly one canonical equipment reference; general requests require a Staff requester and prohibit equipment, custody and affected-software references. The historical account snapshot does not add a live-account foreign key. The rebuild retains the established foreign-key-safe transaction, post-copy foreign-key/integrity checks and rollback on failure. The **General Question** category is added only if no case-insensitive match exists; existing IDs and custom or hidden matches remain unchanged.
+
+See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
 
 ## Current Tables And Responsibilities
 
@@ -23,7 +59,7 @@ BLOB means stored bytes, such as an image or attachment.
 | --- | --- | --- |
 | `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
 | `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
-| `inventory_subnets`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
+| `inventory_subnets`, `inventory_network_groups`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
 | `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. For a vertical PDU accessory, the JSON may include `pduOutletCount`; an absent or null value means not recorded. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
 | `inventory_ip_allocations` | IP address primary key and JSON allocation record. | [schema.py](../../backend/schema.py) |
 | `inventory_settings` | Setting `key` and JSON `value_json`; includes managed lists and compatible optional inventory fields. | [schema.py](../../backend/schema.py) |
@@ -56,7 +92,7 @@ BLOB means stored bytes, such as an image or attachment.
 | `supplier_issue_contacts`, `supplier_issue_updates` | Company-scoped Issue/contact links and retained attributed updates. | [supplier_issue_schema.py](../../backend/supplier_issue_schema.py) |
 | `device_suppliers`, `receipt_suppliers` | Explicit canonical company links outside original Device/receipt facts. Device links may instead retain non-empty free text; receipt links carry a revision. Triggers retain supply history. | [equipment_supplier_schema.py](../../backend/equipment_supplier_schema.py) |
 | `equipment_lifecycle_settings`, `equipment_lifecycle_types`, `device_lifecycle` | Singleton warning periods/revision; lifespan catalogue; optional per-Device purchase, original service, warranty and replacement-override dates. | [equipment_lifecycle_schema.py](../../backend/equipment_lifecycle_schema.py) |
-| `service_desk_categories`, `service_desk_tickets` | Category catalogue and ticket identity. Each ticket references exactly one canonical Device, individual unit or quantity item, retaining its original custody/issue context. Includes status/hold state, priority, actors, technician, timestamps and optional affected-software label. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
+| `service_desk_categories`, `service_desk_tickets` | Category catalogue and ticket identity. An equipment ticket references exactly one canonical Device, individual unit or quantity item and retains its original custody or issue context. A General IT Request has no equipment reference and retains its original Staff and eligible requester account identity. Includes status/hold state, priority, actors, technician, timestamps and optional affected-software label. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
 | `service_desk_events`, `service_desk_messages` | Attributed ticket events and Reply/IT Update/Resolution Note messages; employee visibility is explicit. Public/private event detail objects are separate. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
 | `service_desk_attachments` | Filename and bounded bytes tied to the same ticket/message through a composite foreign key. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
 | `service_desk_closures` | Original close event, resolution message, optional reopen event and retained working-time measurement. A partial unique index permits one current closure. | [service_desk_schema.py](../../backend/service_desk_schema.py) |
@@ -167,7 +203,7 @@ clears operational dependencies in order, restores catalogue defaults and
 retains accounts and central Change History. Linked Staff identities remain,
 with directory fields rebuilt from account profiles; unlinked Staff and
 Departments are cleared. Ticket dependants and read receipts cascade from ticket
-deletion. Service Desk calendars/report preferences, organisation feature choices
+deletion. Clean Start restores **General Question** at category ID 13 without changing the original default category IDs. Service Desk calendars/report preferences, organisation feature choices
 and account/email configuration are outside its operational deletion list.
 
 The operation temporarily removes only its explicitly named operational deletion
@@ -187,8 +223,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [v2.3.0 installation instructions](../how-tos/features-and-instructions/v2.3.0/Installation.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.2 installation instructions](../how-tos/features-and-instructions/v2.3.2/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks

@@ -2,10 +2,47 @@
 const assert = require('node:assert/strict');
 const {run, mfaCode} = require('../fixtures/browser-session.cjs');
 
+const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const one={count:1}, action={count:1,reachable:true,title:true};
+const label={direct:true,title:true,contrast:true};
+const error={'#message[role="alert"]':{count:1,contrast:true}};
+function screen(root,required,rules,role='visitor') {
+  return {source:'setup.html',root,required,role,rules:()=>rules};
+}
+function entry(required,rules,role) {
+  return screen('#form',required,{'label.field':label,'#submit':action,...rules},role);
+}
+
 async function checkAuthentication({page, address, python, tmp}) {
+  const owner='first administrator', staff='temporary password holder';
+  const mfa={'#code':one,'#credentials':{present:1,count:0}};
+  const change={'#new-password':one,'#confirm-new-password':one,'.show-password':{count:2},'#back-to-login':action};
+  const recovery={'label.field':label,'button[type="submit"]':action};
+  const layout=layoutSuite({
+    welcome:screen('#welcome-flow','#get-started',{'#get-started':action},owner),
+    setup:entry('#username',{'#confirm-password':one,'.show-password':{count:2},'#back-to-welcome':action},owner),
+    reserved:entry('#username:focus',error,owner),
+    reveal:entry('#password[type="text"]',{'[data-reveal="password"]:focus':{text:'Hide'}},owner),
+    mismatch:entry('#confirm-password',error,owner),
+    enrol:entry('#enrolment details[open]',{...mfa,'#setup-qr':one},owner),
+    complete:screen('#setup-complete','#setup-continue-sign-in',{'#setup-continue-sign-in':action},owner),
+    login:{...entry('#username',{'#confirm-password':{count:0,present:1},'.show-password':one,
+      'input':{count:2,size:{height:46},css:{fontSize:'13px',fontWeight:'550'}},
+      'label.field':{...label,css:{fontSize:'11px',fontWeight:'750',gap:'8px'}},
+      '#submit':{...action,size:{height:46}}}),gutter:21},
+    challenge:entry('#code:focus',{...mfa,'#back-to-login':action}),
+    denied:entry('#password:focus',error),expired:entry('#username',error),
+    request:screen('#recovery-request-form','[name="username"]',recovery),
+    confirm:screen('#recovery-confirm-form','[name="token"]',{...recovery,'[name="mfa_code"]':one,'input[type="password"]':{count:2}}),
+    temporary:entry('#new-password',change,staff),
+    'temporary-invalid':entry('#confirm-new-password',{...change,...error},staff),
+    required:entry('#enrolment details[open]',{...mfa,'#setup-qr':one,'#back-to-login':action},staff)
+  });
   const database = require('node:path').join(tmp, 'inventory.sqlite3');
   await page.goto(address + '/setup');
+  await layout.measure(page,'welcome');
   await page.locator('#get-started').click();
+  await layout.measure(page,'setup');
   assert.ok(await page.locator('#username').evaluate(input => input === document.activeElement));
   // Every reserved name uses the existing alert and returns focus without creating an account.
   await page.locator('#password').fill('Fictional setup password!');
@@ -24,6 +61,7 @@ async function checkAuthentication({page, address, python, tmp}) {
 with sqlite3.connect(sys.argv[1]) as db:
     print(db.execute("SELECT count(*) FROM accounts").fetchone()[0])`, [database]), '0');
   // The server also rejects creation when browser validation is bypassed.
+  await layout.measure(page,'reserved');
   const rejected = await page.request.post(address+'/api/setup', {headers:{Origin:address},
     data:{username:' Admin ',password:'Fictional setup password!'}});
   assert.equal(rejected.status(),400);
@@ -32,29 +70,37 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#password').fill('Fictional setup password!');
   await page.locator('[data-reveal="password"]').click();
   assert.equal(await page.locator('#password').getAttribute('type'), 'text');
+  await layout.measure(page,'reveal');
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#password').getAttribute('type'),'password');
   await page.locator('#confirm-password').fill('Mismatch');
   await page.locator('#submit').click();
   assert.match(await page.locator('#message').innerText(), /passwords do not match/);
+  await layout.measure(page,'mismatch');
   await page.locator('#confirm-password').fill('Fictional setup password!');
   await page.locator('#submit').click();
   await page.locator('#enrolment details.key > summary').click();
   await page.locator('#secret').filter({hasText: /[A-Z2-7]{32}/}).waitFor();
   const secret = await page.locator('#secret').innerText();
+  await layout.measure(page,'enrol');
   assert.ok(await page.getByRole('img', {name: 'Authenticator setup QR code', exact: true}).isVisible());
   await page.locator('#code').fill(mfaCode(secret));
   await page.locator('#submit').click();
   await page.locator('#setup-complete').waitFor();
+  await layout.measure(page,'complete');
   assert.equal(await page.locator('#secret').innerText(), '');
   python(`import sqlite3,sys
 with sqlite3.connect(sys.argv[1]) as db:
     db.execute("UPDATE accounts SET username='admin' WHERE username='owner'")`, [database]);
   await page.locator('#setup-continue-sign-in').click();
+  await layout.measure(page,'login');
   await page.locator('#username').fill('admin');
   await page.locator('#password').fill('Fictional setup password!');
   await page.locator('#submit').click();
   await page.locator('#code-field').waitFor();
   assert.equal(await page.locator('#password').inputValue(), '');
   assert.ok(await page.locator('#code').evaluate(input => input === document.activeElement));
+  await layout.measure(page,'challenge');
   // Leaving the second sign-in step clears both the pending password and code.
   await page.locator('#back-to-login').click();
   assert.equal(await page.locator('#password').inputValue(), '');
@@ -62,6 +108,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#submit').click();
   await page.waitForFunction(() => document.getElementById('message').textContent.includes('Unable to sign in'));
   assert.ok(await page.locator('#password').evaluate(input => input === document.activeElement));
+  await layout.measure(page,'denied');
   await page.locator('#password').fill('Fictional setup password!');
   await page.locator('#submit').click();
   await page.locator('#code-field').waitFor();
@@ -75,13 +122,16 @@ with sqlite3.connect(sys.argv[1]) as db:
 `, [database]);
   await page.evaluate(() => { void fetch('/api/inventory/state', {cache: 'no-store'}).catch(() => {}); });
   await page.locator('#message').getByText('Your Session Has Ended').waitFor();
+  await layout.measure(page,'expired');
   assert.equal(new URL(page.url()).pathname, '/setup');
   assert.equal(new URL(page.url()).hash, '');
   await page.locator('#password-recovery > summary').click();
+  await layout.measure(page,'request');
   await page.locator('#recovery-request-form [name="username"]').fill('unknown-person');
   await page.locator('#recovery-request-form button[type="submit"]').click();
   await page.locator('#recovery-confirm-form').waitFor();
   assert.match(await page.locator('#recovery-message').innerText(), /If recovery is available/);
+  await layout.measure(page,'confirm');
   await page.locator('#recovery-back').click();
   assert.ok(await page.locator('#recovery-confirm-form').isHidden());
   assert.equal(await page.locator('#recovery-confirm-form [name="token"]').inputValue(), '');
@@ -95,11 +145,13 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#password').fill('Fictional temporary password');
   await page.locator('#submit').click();
   await page.locator('#change-password-fields').waitFor();
+  await layout.measure(page,'temporary');
   assert.equal(await page.locator('#password').inputValue(), '');
   await page.locator('#new-password').fill('Fictional replacement password');
   await page.locator('#confirm-new-password').fill('Mismatch');
   await page.locator('#submit').click();
   assert.match(await page.locator('#message').innerText(), /passwords do not match/);
+  await layout.measure(page,'temporary-invalid');
   await page.locator('#confirm-new-password').fill('Fictional replacement password');
   await page.locator('#submit').click();
   await page.waitForFunction(() => document.getElementById('message').textContent.includes('Password changed successfully'));
@@ -115,6 +167,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#enrolment details.key > summary').click();
   await page.locator('#secret').filter({hasText: /[A-Z2-7]{32}/}).waitFor();
   const requiredSecret = await page.locator('#secret').innerText();
+  await layout.measure(page,'required');
   await page.locator('#code').fill(mfaCode(requiredSecret));
   await page.locator('#submit').click();
   await page.waitForFunction(() => document.getElementById('message').textContent.includes('MFA enrolled'));
@@ -124,6 +177,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#code-field').waitFor();
   await page.locator('#code').fill(mfaCode(requiredSecret));
   await page.waitForURL('**/inventory');
+  layout.finish();
 }
 
 if (require.main === module) run(checkAuthentication, {fresh: true}).catch(error => {console.error(error); process.exitCode = 1;});

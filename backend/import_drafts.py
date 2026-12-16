@@ -59,6 +59,7 @@ class ImportDrafts:
                 "raw": bytes(raw_bytes), "session": self._identity(cookie_header),
                 "expires": current + self._ttl, "choices": None,
                 "ready": not preview["requiresAccessPointMountReview"],
+                "groups": preview.get("affectedNetworkGroups"),
             }
             return draft_id, preview
 
@@ -81,6 +82,7 @@ class ImportDrafts:
                 raise ValueError("All Access Point mounting choices are required")
             draft["choices"] = list(choices)
             draft["ready"] = True
+            draft["groups"] = preview.get("affectedNetworkGroups")
             return preview
 
     def confirm(self, connection, draft_id, *, cookie_header, origin,
@@ -108,7 +110,7 @@ class ImportDrafts:
                 origin=origin, allowed_origin=allowed_origin,
                 csrf_header=csrf_header, access_point_choices=draft["choices"],
                 legacy_mount_approved=legacy_mount_approved,
-                replacement_confirmed=True,
+                replacement_confirmed=True, expected_groups=draft["groups"],
                 now=now,
             )
 

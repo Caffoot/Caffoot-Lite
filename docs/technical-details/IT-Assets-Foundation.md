@@ -1,6 +1,6 @@
 # IT Assets Data Model
 
-IT Assets records physical stock separately from the canonical Device inventory. The published application uses schema 32. Existing Devices do not acquire stock merely because they were imported, created or assigned. See [Database](Database.md) for the complete schema and migration mechanism, [Stock Intake](IT-Assets-Stock-Intake.md) for receipts and [Circulation](IT-Assets-Issue-Return-and-Write-Off.md) for subsequent movements.
+IT Assets records physical stock separately from the canonical Device inventory. Existing Devices do not acquire stock merely because they were imported, created or assigned. See [Database](Database.md) for the complete schema and migration mechanism, [Stock Intake](IT-Assets-Stock-Intake.md) for receipts and [Circulation](IT-Assets-Issue-Return-and-Write-Off.md) for subsequent movements.
 
 ## Tables And Identity
 

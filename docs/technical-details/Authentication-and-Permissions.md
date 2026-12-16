@@ -1,6 +1,6 @@
 # Authentication, MFA And Permissions
 
-> **The v2.3.1 preparation branch starts from the published v2.3.0 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 
@@ -78,6 +78,12 @@ Only administrators can manage other users. The code prevents administrators fro
 
 Administrator role lifecycle, membership and individual override requests now use [`roles.py`](../../backend/roles.py). A server-computed before/after preview is required; confirmation repeats authorisation and checks dependencies under the SQLite write lock before atomically applying values, audit and affected revocation. Membership assignment/removal always revokes that account's sessions; other role/override changes revoke only where effective rights or MFA requirements change. Staff Member and separate Administrator safeguards remain protected. Notification work happens after commit and cannot undo access changes. See the [endpoint and security contract](Role-Permissions.md#administrator-role-operations). The old direct-permission HTTP write is retired.
 
+## Onboarding And General Request Access — v2.3.2
+
+First-run feature selection uses an active administrator session with confirmed MFA, origin and session-bound CSRF checks. The Settings writer revalidates the session and administrator role in the transaction; neither dashboard visibility nor browser controls grant access. See [Optional Features](Optional-Features.md#first-run-onboarding--v232).
+
+Personal **My Tickets** authorisation is independent of equipment navigation. General request access follows the original account and its current active Staff link, not Department membership or ownership of a new login. Equipment-linked access and **My Equipment** retain their own gates. See [general requester identity](Service-Desk-Foundation.md#general-it-requests-and-requester-identity).
+
 ## My Account, Users And Settings
 
 Individual account controls are in Staff Details → Manage Permissions; shared
@@ -86,7 +92,7 @@ administration require an active, MFA-confirmed administrator. My Account holds
 the signed-in person's profile, photo, security, appearance and Help/About
 controls. Sign-in, live sessions and MFA operations reuse the shared policy.
 See the [route contract](Role-Permissions.md#existing-account-mfa-operations) and
-[user procedures](../how-tos/features-and-instructions/v2.2/Roles-Section-Permissions-and-MFA.md).
+[v2.3.2 account, permissions and MFA procedures](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md).
 
 ### Browser Sign-In And Temporary Passwords
 
@@ -108,8 +114,6 @@ and a password different from the temporary one. It changes the hash, clears the
 mandatory-change flag, revokes existing proofs/sessions and records the change
 atomically. It does not sign the user in. The browser clears the proof and asks
 for a fresh sign-in.
-
-<a id="application-release-changes--v230-candidate"></a>
 
 <a id="application-release-changes--v230-candidate"></a>
 
@@ -139,7 +143,7 @@ the original archive during a test rehearsal. Verify normal password and require
 MFA sign-in after starting the restored copy. The accepted ARM64 rehearsal covered
 a restored v2.2.1 copy upgraded to v2.3.0; additional manual revocation on the older
 restored database and off-host verification were not completed. Follow the
-[recovery limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits).
+[recovery limits for your installation](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits). See the [v2.3.0 evidence and limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the earlier rehearsal.
 
 ### Email Proofs And Optional Delivery
 
@@ -163,9 +167,9 @@ The local-host-only [`recover_admin.py`](../../backend/recover_admin.py) is a
 separate recovery command. It has no HTTP endpoint and requires the exact sole
 active administrator identity and the matching schema build. Its transaction
 retains identity/data, replaces credentials, revokes sessions/reservations/email
-proofs and requires fresh authenticator enrolment. Follow the existing
-[recovery instructions](../development-guide/Account-Recovery.md); this source
-description is not a verified recovery rehearsal.
+proofs and requires fresh authenticator enrolment. Follow [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+for v2.3.2, or the guide for the installed release. The [original v2.1 recovery instructions](../development-guide/Account-Recovery.md)
+are retained for historical reference. This source description is not a verified recovery rehearsal.
 
 ## Administrator Audit History
 
@@ -190,7 +194,7 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover your password from Sign In](../how-tos/features-and-instructions/v2.3.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover Your Password From Sign-In](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
 
 ### Related Reading
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> **The v2.3.1 preparation branch starts from the published v2.3.0 schema 32 baseline.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -10,15 +10,19 @@ Shared role tables, permission policy and MFA govern account access. Optional fe
 
 The Docker version of Caffoot Lite is a small web application, not a collection of separate services. A browser opens the application's HTTPS page; the Python server serves that page and processes its requests; SQLite stores the shared inventory and account details. A Portainer stack or Docker Compose configuration starts the same application.
 
+## IPAM Organisation — v2.3.2
+
+The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#issuecomment-7597176050) keep the existing HTML/CSS/JavaScript, Python and SQLite architecture. [Network Groups](../../backend/network_groups.py) provides bounded transactional organisational metadata; CIDR parentage and VLAN ownership remain in the existing subnet writers. The two Organise Networks views show the same saved subnet records. [Database](Database.md#network-organisation-and-gateway-compatibility--v232) describes schema 33, gateway compatibility, permissions, import and recovery boundaries. That schema 33 change preceded Device interfaces, IPv6, WAN connections and DNS documentation. v2.3.2 does not import network configuration files or provide portable JSON export and import.
+
 ## The Implemented Pieces
 
-The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). Production guidance below applies to the published v2.2.2 release.
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). That earlier production guidance applied to v2.2.2. For v2.3.2, follow the [installation](../how-tos/features-and-instructions/v2.3.2/Installation.md) and [recovery](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md) guides.
 
 | Part | Source | Responsibility |
 | --- | --- | --- |
 | Container image | [`Dockerfile`](../../Dockerfile) | Python 3.12 Alpine image, copies the backend, browser pages and selected assets; runs as UID/GID 10001 |
 | Local build/Compose | [`compose.yaml`](../../compose.yaml) | Builds the application, maps a configurable host port and mounts persistent `/data` |
-| Portainer installation example | [`portainer-v2.3.1.yaml`](../../portainer-v2.3.1.yaml) | Uses the v2.3.1 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. The [v2.3.0 example](../historical/portainer/portainer-v2.3.0.yaml) and the [v2.2.1 example](../historical/portainer/portainer-v2.2.1.yaml) are retained historically. |
+| Portainer installation example | [`portainer-v2.3.2.yaml`](../../portainer-v2.3.2.yaml) | Uses the v2.3.2 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. [Previous Portainer examples](../historical/portainer/) remain available, including [v2.3.1](../historical/portainer/portainer-v2.3.1.yaml). |
 | HTTP/HTTPS server | [`backend/server.py`](../../backend/server.py) | Python standard-library `ThreadingHTTPServer`, route dispatch, SQLite connections |
 | Pages | [`setup.html`](../../setup.html) and [`inventory.html`](../../inventory.html) | Account setup/sign-in and familiar inventory screens |
 | Backend domain modules | [`backend/`](../../backend/) | Authentication, authorisation, inventory operations, validation and import |
@@ -78,7 +82,7 @@ The browser still maintains temporary display/form state and personal appearance
 - `CAFFOOT_PORT` defaults to 8080 for the host-published port; the container remains on port 8080.
 - A first-start self-signed certificate is generated and persisted; installers must verify its identity/fingerprint and establish trust. A reverse proxy must also connect to the backend over HTTPS, with upstream certificate trust handled explicitly.
 
-For production see the [v2.3.1 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.1/Installation.md).
+See the [v2.3.2 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.2/Installation.md); for v2.3.1 use the [published v2.3.1 guide](../how-tos/features-and-instructions/v2.3.1/Installation.md).
 
 ## Boundaries Worth Preserving
 

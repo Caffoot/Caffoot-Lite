@@ -1,0 +1,402 @@
+// Exercise the real multi-copy review and retained single-copy journey.
+const assert=require('node:assert/strict');
+const {run,state,persisted}=require('../fixtures/browser-session.cjs');
+const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+async function checkDuplication({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const create=async record=>{const r=await context.request.post(address+'/api/devices/create',{headers,data:{record}});assert.equal(r.status(),200,await r.text());};
+  await create({id:'duplicate-source',name:'Fictional Source With A Long Descriptive Name',type:'Switch',status:'Maintenance',location:'Office',mountType:'On A Desk',primaryIp:'',notes:'Private notes',serialNumber:'Original serial',typeDetails:{portCount:8,networkConnection:'Ethernet'}});
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');activeDeviceDetailsTab='inventory';renderContent();});
+  const before=await state(page),original=before.devices.find(row=>row.id==='duplicate-source');
+  const layout=layoutSuite({
+    number:{root:'.device-duplication-dialog',required:'#duplicate-count-count',role:'Devices editor',source:'interface/application.js',cap:1320},
+    rows:{root:'.device-duplication-dialog',required:'#duplicate-0-name',role:'Devices editor',source:'interface/application.js',cap:1320},
+    error:{root:'.device-duplication-dialog',required:'#duplicate-0-name-error',role:'Devices editor',source:'interface/application.js',cap:1320},
+    confirmation:{root:'.device-duplication-dialog',required:'button[type="submit"]',role:'Devices editor',source:'interface/application.js',cap:1320}
+  });
+  const open=async(id='duplicate-source')=>{await page.evaluate(id=>openDeviceDetailView(id),id);await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').waitFor();};
+  await page.evaluate(()=>duplicateDevice('duplicate-source'));
+  const singleStatus=await page.locator('#dev-status').inputValue();
+  await page.evaluate(()=>closeModal(true));
+  await page.evaluate(()=>openDeviceDetailView('duplicate-source'));
+  const duplicate=page.locator('summary[data-action="duplicate-device-from-details"]');
+  await duplicate.focus();await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#device-duplication-form').count(),0);
+  await page.keyboard.press('Escape');
+  assert.equal(await duplicate.evaluate(element=>element===document.activeElement && !element.parentElement.open),true);
+  assert.equal(await page.locator('.device-details-dialog').isVisible(),true);
+  await duplicate.click();await page.getByRole('button',{name:'Single Device',exact:true}).click();
+  assert.equal(await page.locator('#dev-name').inputValue(),'');assert.equal(await page.locator('#dev-serial').inputValue(),'');
+  assert.equal(await page.locator('#dev-status').inputValue(),singleStatus);
+  await page.evaluate(()=>closeModal(true));
+  await open();await layout.measure(page,'number');
+  await page.locator('#duplicate-count-count').fill('0');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await page.locator('#duplicate-count-count').getAttribute('aria-invalid'),'true');
+  await page.locator('#duplicate-count-count').fill('2');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await layout.measure(page,'rows');
+  assert.equal(await page.locator('#modal-content [data-action="create-subnet-from-device"]').count(),0);
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),'true');await layout.measure(page,'error');
+  await page.locator('#duplicate-0-name').fill('Fictional Batch Copy A');await page.locator('#duplicate-1-name').fill('Fictional Batch Copy B');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal((await state(page)).devices.length,before.devices.length);
+  await layout.measure(page,'confirmation');
+  await page.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional Batch Copy A');
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();await page.locator('#discard-dialog').waitFor();
+  await page.locator('#discard-dialog [data-action="keep-editing"]').click();assert.equal(await page.locator('#duplicate-1-name').inputValue(),'Fictional Batch Copy B');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.route('**/api/devices/duplicate',route=>route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'Choose a different Device name.',row:1,field:'name'})}));
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#duplicate-1-name-error').waitFor({state:'visible'});
+  assert.equal(await page.locator('#duplicate-1-name').inputValue(),'Fictional Batch Copy B');
+  assert.equal(await page.locator('#duplicate-1-name').evaluate(e=>e===document.activeElement),true);
+  await page.unroute('**/api/devices/duplicate');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const after=await state(page),copies=after.devices.filter(row=>row.name.startsWith('Fictional Batch Copy'));
+  assert.equal(copies.length,2);assert.ok(copies.every(row=>row.status==='Active'&&!row.serialNumber&&!row.primaryIp&&!row.notes));
+  assert.deepEqual(after.devices.find(row=>row.id==='duplicate-source'),original);
+  // The transport uses the retained Origin/CSRF and duplicate-key guards.
+  const denied=await context.request.post(address+'/api/devices/duplicate/preview',{headers:{Origin:address},data:{sourceId:'duplicate-source'}});assert.equal(denied.status(),403);
+  const repeated=await context.request.post(address+'/api/devices/duplicate/preview',{headers:{...headers,'Content-Type':'application/json'},data:'{"sourceId":"duplicate-source","sourceId":"duplicate-source"}'});assert.equal(repeated.status(),400);
+  layout.finish();
+  console.log('Batch duplication chooser, single-copy preservation, number/rows/errors/review, drafts, confirmation, atomic persistence, CSRF/duplicate JSON and six layout combinations passed.');
+}
+if(require.main===module)run(checkDuplication).then(()=>run(checkVmAndRetry)).then(()=>run(checkSharedInterfaces)).then(()=>run(checkStaleNetworkDrafts)).then(()=>run(checkIndependentDuplicationAddresses)).then(()=>run(checkPendingRackAndAddressChoices)).then(()=>run(checkSimpleDuplicationAddresses)).catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkDuplication};
+
+async function checkVmAndRetry({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const create=async(record,extra={})=>{const r=await context.request.post(address+'/api/devices/create',{headers,data:{record,...extra}});assert.equal(r.status(),200,await r.text());};
+  await create({id:'batch-host',name:'Fictional Batch Host',type:'Server - Physical',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{serverService_Hypervisor:true,hypervisorProduct:'KVM'}});
+  await create({id:'batch-vm',name:'Fictional Source VM',type:'Server - Virtual',isVirtual:true,status:'Powered Off',location:'Office',mountType:'Not Applicable',primaryIp:'',virtualHostId:'batch-host',virtualPlatform:'KVM',typeDetails:{vmVcpu:'2',vmRamGb:'4'}},
+    {virtualDrives:[{id:'new-'+crypto.randomUUID(),name:'Data',capacity:2,unit:'TB'}]});
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('batch-vm');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  for(const index of [0,1]){await page.locator('#duplicate-'+index+'-name').fill('Fictional Explicit VM '+index);assert.equal(await page.locator('#duplicate-'+index+'-status').inputValue(),'');}
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await page.locator('#duplicate-0-status').getAttribute('aria-invalid'),'true');
+  const layout=layoutSuite({vm:{root:'.device-duplication-dialog',required:'#duplicate-0-status-error',role:'Devices editor VM status',source:'interface/application.js',cap:1320}});
+  await layout.measure(page,'vm');layout.finish();
+  await page.locator('#duplicate-0-status').selectOption('Powered On');await page.locator('[data-duplicate-details="1"] > summary').click();
+  await page.locator('#duplicate-1-status').selectOption('Powered Off');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  let sent=[];
+  await page.route('**/api/devices/duplicate',async route=>{sent.push(route.request().postDataJSON());if(sent.length===1){const response=await route.fetch();assert.equal(response.status(),200,await response.text());await route.abort('failed');}else await route.continue();});
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.locator('#duplication-error').waitFor({state:'visible'});
+  assert.match(await page.locator('#duplication-error').innerText(),/Completion is uncertain/);
+  assert.ok(await page.getByRole('button',{name:'Back',exact:true}).isDisabled());
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.unroute('**/api/devices/duplicate');assert.equal(sent.length,2);assert.deepEqual(sent[0],sent[1]);
+  let saved=await state(page),copies=saved.devices.filter(row=>row.name.startsWith('Fictional Explicit VM'));
+  assert.equal(copies.length,2);assert.deepEqual(copies.map(row=>row.status),['Powered On','Powered Off']);
+  const drives=copies.map(row=>saved.batch1.devices[row.id].typeDetails.virtualDrives[0]);assert.equal(drives[0].capacity,2);assert.equal(drives[0].unit,'TB');assert.notEqual(drives[0].id,drives[1].id);
+  // A source change cannot silently rebase a reviewed operation.
+  await page.evaluate(()=>openDeviceDetailView('batch-host'));await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.locator('#duplicate-0-name').fill('Fictional Reloaded Copy');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host'}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
+  const source=saved.devices.find(row=>row.id==='batch-host');
+  r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:reservation.revision,record:{...source,notes:'Changed after review'}}});assert.equal(r.status(),200,await r.text());
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).waitFor();
+  assert.ok(await page.getByRole('button',{name:'Create Devices',exact:true}).isDisabled());
+  await page.getByRole('button',{name:'Reload Source',exact:true}).click();assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional Reloaded Copy');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});saved=await state(page);
+  assert.equal(saved.devices.filter(row=>row.name==='Fictional Reloaded Copy').length,1);
+  console.log('Explicit VM status/host/drive persistence, uncertain completed-operation reconciliation and stale-source explicit reload with drafts passed.');
+}
+module.exports.checkVmAndRetry=checkVmAndRetry;
+
+async function checkSharedInterfaces({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const details={networkInterfaces:[{id:'new-'+crypto.randomUUID(),name:'Shared LAN',portType:'RJ45',maxSpeed:'1 Gbps',dhcpAssigned:true,mac:'00:11:22:33:44:55',addresses:[]}]};
+  const response=await context.request.post(address+'/api/devices/create',{headers,data:{record:{id:'batch-network',name:'Fictional Network Source',type:'Switch',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{}},networking:{details,reviews:{}}}});
+  assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('batch-network');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name').fill('Fictional New Network Device');await page.locator('[data-duplicate-details="0"] > summary').click();
+  const row=page.locator('#device-interface-editor [data-network-interface]');
+  assert.equal(await row.locator('[data-field="name"]').inputValue(),'Shared LAN');assert.ok(await row.locator('[data-field="name"]').isDisabled());
+  assert.equal(await row.locator('[data-field="mac"]').inputValue(),'');assert.ok(!(await row.locator(':scope > label input[type="checkbox"]').isChecked()));
+  await row.locator(':scope > label input[type="checkbox"]').check();
+  const suite=layoutSuite({network:{root:'.device-duplication-dialog',required:'[data-network-interface]',role:'Devices editor shared interfaces',source:'interface/application.js',cap:1320}});
+  await suite.measure(page,'network');suite.finish();
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.locator('#modal-container').waitFor({state:'hidden'});
+  const saved=await state(page),device=saved.devices.find(row=>row.name==='Fictional New Network Device'),source=saved.batch1.devices['batch-network'].networkInterfaces[0],copy=saved.batch1.devices[device.id].networkInterfaces[0];
+  assert.notEqual(source.id,copy.id);assert.equal(copy.name,'Shared LAN');assert.equal(copy.dhcpAssigned,true);assert.ok(!copy.mac);assert.equal(source.mac,'00:11:22:33:44:55');
+  console.log('Shared interface specs stay read-only; per-row DHCP is deliberate, MAC/identities are fresh and six expanded-network layout combinations passed.');
+}
+module.exports.checkSharedInterfaces=checkSharedInterfaces;
+
+
+async function checkStaleNetworkDrafts({page,context,address}){
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const sourceId='stale-network-source',record={id:sourceId,name:'Fictional Stale Network Source',type:'Router',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{}};
+  const details={networkInterfaces:[0,1].map(index=>({id:'new-'+crypto.randomUUID(),name:'LAN '+index,portType:'RJ45',maxSpeed:'1 Gbps',addresses:[]}))};
+  let response=await context.request.post(address+'/api/devices/create',{headers,data:{record,networking:{details,reviews:{}}}});assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},sourceId);
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const expand=async index=>{await page.locator('[data-duplicate-details="'+index+'"] > summary').click();await page.locator('[data-duplicate-network-row="'+index+'"]').waitFor();};
+  for(const index of [0,1]){
+    await page.locator('#duplicate-'+index+'-name').fill('Fictional Retained Network Copy '+index);await expand(index);
+    const interfaces=page.locator('#device-interface-editor [data-network-interface]');
+    await interfaces.nth(0).locator('[data-field="mac"]').fill('02:11:22:33:44:0'+index);
+    await interfaces.nth(0).locator('[data-network-edit="add-address"]').click();
+    await interfaces.nth(0).locator('[data-field="subnetId"]').selectOption('net-0');await interfaces.nth(0).locator('[data-field="address"]').fill('10.0.10.'+(70+index));
+    await interfaces.nth(0).locator('input[name="interface-primary-ip"]').check();
+    await interfaces.nth(1).locator(':scope > label input[type="checkbox"]').check();
+    const interfaceId=await interfaces.nth(1).getAttribute('data-network-interface');
+    await page.locator('[data-network-edit="add-wan"]').click();const wan=page.locator('[data-network-wan]');
+    await wan.locator('[data-field="interfaceId"]').selectOption(interfaceId);await wan.locator('[data-field="provider"]').fill('Fictional New Provider '+index);
+  }
+  const drafts=await page.evaluate(()=>duplicationRequestRows());
+  const changeSource=async change=>{
+    let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:sourceId}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
+    const current=await state(page),source=current.devices.find(row=>row.id===sourceId),network=structuredClone(current.batch1.devices[sourceId]);
+    if(change)network.networkInterfaces[0].maxSpeed='10 Gbps';
+    r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:sourceId,revision:reservation.revision,record:{...source,notes:change?'Specifications changed':'Notes changed'},networking:{details:network,reviews:{}}}});assert.equal(r.status(),200,await r.text());
+  };
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();await changeSource(false);
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).click();await page.locator('#duplicate-0-name').waitFor();
+  const retained=await page.evaluate(()=>duplicationRequestRows());
+  for(const index of [0,1]){
+    const before=drafts[index].networking.details,after=retained[index].networking.details;
+    assert.deepEqual(after.networkInterfaces.map(row=>({mac:row.mac,dhcpAssigned:row.dhcpAssigned,addresses:row.addresses})),before.networkInterfaces.map(row=>({mac:row.mac,dhcpAssigned:row.dhcpAssigned,addresses:row.addresses})));
+    assert.equal(after.primaryAddressId,before.primaryAddressId);assert.equal(after.wanConnections[0].provider,before.wanConnections[0].provider);assert.equal(after.wanConnections[0].interfaceId,after.networkInterfaces[1].id);
+  }
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();await changeSource(true);
+  let posts=0;await page.route('**/api/devices/duplicate',async route=>{posts++;await route.continue();});
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Back',exact:true}).isDisabled(),true);
+  await page.evaluate(()=>{document.querySelector('[data-duplicate-back]').dispatchEvent(new MouseEvent('click',{bubbles:true}));document.getElementById('device-duplication-form').requestSubmit();});
+  assert.equal(await page.evaluate(()=>deviceDuplicationDraft.step),'confirm');assert.equal(posts,1);
+  await page.getByRole('button',{name:'Reload Source',exact:true}).click();await page.locator('#duplicate-0-name').waitFor();
+  for(const index of [0,1]){
+    const current=await page.evaluate(index=>deviceDuplicationDraft.rows[index]._network,index);
+    assert.equal(current.networkInterfaces[0].maxSpeed,'10 Gbps');assert.equal(current.networkInterfaces[0].mac,undefined);assert.deepEqual(current.networkInterfaces[0].addresses,[]);
+    assert.equal(current.networkInterfaces[1].dhcpAssigned,true);assert.equal(current.wanConnections[0].provider,'Fictional New Provider '+index);assert.equal(current.wanConnections[0].interfaceId,current.networkInterfaces[1].id);assert.equal(current.primaryAddressId,undefined);
+    const message=await page.locator('[data-duplicate-network-review="'+index+'"]').innerText();assert.match(message,/not been applied/);assert.ok(message.includes('10.0.10.'+(70+index)));assert.ok(message.includes('02:11:22:33:44:0'+index));
+    await expand(index);
+    const first=page.locator('#device-interface-editor [data-network-interface]').nth(0);
+    await first.locator('[data-field="mac"]').fill('02:11:22:33:44:0'+index);await first.locator('[data-network-edit="add-address"]').click();await first.locator('[data-field="subnetId"]').selectOption('net-0');await first.locator('[data-field="address"]').fill('10.0.10.'+(70+index));await first.locator('input[name="interface-primary-ip"]').check();
+  }
+  const sourceBefore=await state(page);await page.getByRole('button',{name:'Review Devices',exact:true}).click();assert.equal(posts,1);
+  const completed=page.waitForResponse(response=>response.url()===address+'/api/devices/duplicate');await page.getByRole('button',{name:'Create Devices',exact:true}).click();const result=await completed;assert.equal(result.status(),200,await result.text());await page.locator('#modal-container').waitFor({state:'hidden'});assert.equal(posts,2);
+  const saved=await state(page);assert.deepEqual(saved.devices.find(row=>row.id===sourceId),sourceBefore.devices.find(row=>row.id===sourceId));assert.deepEqual(saved.batch1.devices[sourceId],sourceBefore.batch1.devices[sourceId]);
+  for(const index of [0,1]){const copy=saved.devices.find(row=>row.name==='Fictional Retained Network Copy '+index);assert.ok(copy);const network=saved.batch1.devices[copy.id];assert.equal(network.networkInterfaces[0].mac,'02:11:22:33:44:0'+index);assert.equal(network.networkInterfaces[1].dhcpAssigned,true);assert.equal(network.networkInterfaces[0].addresses[0].address,'10.0.10.'+(70+index));}
+  await page.unroute('**/api/devices/duplicate');
+  console.log('Two-row advanced drafts survive unchanged specs; changed interfaces retain reviewable inputs, compatible DHCP stays, stale Back/submit stay blocked and explicit confirmation preserves the source.');
+}
+module.exports.checkStaleNetworkDrafts=checkStaleNetworkDrafts;
+
+async function checkIndependentDuplicationAddresses({page,context,address}) {
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async(path,data)=>{const response=await context.request.post(address+path,{headers,data});assert.equal(response.status(),200,await response.text());};
+  await post('/api/settings/features',{feature:'ipam',enabled:false,confirmDisable:true});
+  const identity=()=> 'new-'+crypto.randomUUID();
+  for(const sourceKind of ['none','direct','named','both','hardware']){
+    const sourceId='independent-'+sourceKind;
+    const record={id:sourceId,name:'Fictional Source '+sourceKind,type:'Switch',status:'Active',location:'Office',mountType:'On A Desk',typeDetails:{}};
+    const details={};
+    if(sourceKind==='hardware')details.portGroups=[{id:identity(),portType:'RJ45',count:8}];
+    if(['named','both'].includes(sourceKind))details.networkInterfaces=[{id:identity(),name:'Main LAN',addresses:[]}];
+    if(['direct','both'].includes(sourceKind)){
+      details.primaryAddressId=identity();
+      (details.networkInterfaces??=[]).push({id:identity(),name:null,addresses:[
+        {id:details.primaryAddressId,address:sourceKind==='direct'?'192.0.2.11':'192.0.2.12',family:4,mode:'basic'}]});
+    }
+    await post('/api/devices/create',{record,...(Object.keys(details).length?{networking:{details,reviews:{}}}:{})});
+  }
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  const before=await state(page);
+  const open=async(sourceKind,mode)=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},'independent-'+sourceKind);
+    await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+    await page.getByRole('button',{name:mode,exact:true}).click();
+  };
+  for(const [index,sourceKind] of ['none','direct','named','both','hardware'].entries()){
+    await open(sourceKind,'Multiple Devices');
+    await page.locator('#duplicate-count-count').fill('2');
+    await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    const base='Fictional Multiple '+sourceKind;
+    await page.locator('#duplicate-0-name').fill(base+' with address');
+    await page.locator('#duplicate-1-name').fill(base+' without address');
+    await page.locator('[data-duplicate-details="0"] > summary').click();
+    const ip='198.51.100.'+(20+index);
+    if(sourceKind==='hardware'){
+      await page.locator('#dev-ip').fill(ip);
+    }else{
+      const direct=page.locator('#device-address-editor');
+      await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+      await direct.locator('[data-field="address"]').fill(ip);
+    }
+    await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    assert.match(await page.locator('#device-duplication-form ol').innerText(),new RegExp(ip.replaceAll('.','\\.')));
+    await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+    const saved=await persisted(page,s=>s.devices.some(row=>row.name===base+' with address'),'Independent duplicate address');
+    const copies=saved.devices.filter(row=>row.name.startsWith(base));
+    assert.equal(copies.length,2);
+    const recorded=copies.find(row=>row.name.endsWith('with address')&&!row.name.endsWith('without address'));
+    assert.equal(recorded.primaryIp,ip);
+    const blank=copies.find(row=>row!==recorded);
+    assert.ok(!blank.primaryIp);
+    if(sourceKind==='hardware'){
+      for(const copy of copies){assert.equal(saved.batch1.devices[copy.id].portGroups[0].count,8);assert.ok(!saved.batch1.devices[copy.id].networkInterfaces);}
+      assert.notEqual(saved.batch1.devices[copies[0].id].portGroups[0].id,saved.batch1.devices[copies[1].id].portGroups[0].id);
+    }else{
+      const network=saved.batch1.devices[recorded.id].networkInterfaces;
+      assert.equal(network.filter(row=>row.name===null).length,1);
+      assert.deepEqual(network.filter(row=>row.name!==null).map(row=>row.name),['named','both'].includes(sourceKind)?['Main LAN']:[]);
+    }
+    assert.deepEqual(saved.batch1.devices['independent-'+sourceKind],before.batch1.devices['independent-'+sourceKind]);
+    await open(sourceKind,'Single Device');
+    await page.locator('#device-form-tab-networking').click();
+    assert.equal(await page.locator('#device-address-editor [data-network-address]').count(),0);
+    await page.locator('#device-address-editor').getByRole('button',{name:'Add IP Address',exact:true}).click();
+    const singleAddress=page.locator('#device-address-editor [data-field="address"]');
+    assert.equal(await singleAddress.inputValue(),'');
+    const singleIp='198.51.100.'+(40+index),singleName='Fictional Single '+sourceKind;
+    await singleAddress.fill(singleIp);
+    await page.locator('#device-form-tab-general').click();
+    await page.locator('#dev-name').fill(singleName);
+    await page.getByRole('button',{name:'Save Device',exact:true}).click();
+    const singleSaved=await persisted(page,s=>s.devices.some(row=>row.name===singleName),'Single copy with independent address');
+    const single=singleSaved.devices.find(row=>row.name===singleName);
+    assert.equal(single.primaryIp,singleIp);
+    assert.deepEqual(singleSaved.batch1.devices['independent-'+sourceKind],before.batch1.devices['independent-'+sourceKind]);
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  }
+}
+module.exports.checkIndependentDuplicationAddresses=checkIndependentDuplicationAddresses;
+
+async function checkPendingRackAndAddressChoices({page}) {
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-2');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.locator('#duplicate-count-count').fill('2');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const open=async index=>{
+    const details=page.locator('[data-duplicate-details="'+index+'"]');
+    if (!await details.evaluate(element=>element.open)) await details.locator('summary').click();
+  };
+  const rack=async index=>{
+    await open(index);
+    await page.locator('#duplicate-'+index+'-rackId').selectOption('rack-0');
+    await page.locator('#duplicate-'+index+'-face').selectOption('front');
+  };
+  await rack(0);
+  const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
+  assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
+  await first.selectOption('3');
+  await rack(1);
+  assert.equal(await second.locator('option[value="3"]').count(),0,'The first pending copy occupies U3');
+  await second.selectOption('4');
+  await open(0);
+  await page.locator('#duplicate-0-rackUHeight').fill('2');
+  await page.locator('#duplicate-0-rackUHeight').press('Tab');
+  assert.equal(await first.inputValue(),'');
+  assert.equal(await second.inputValue(),'4');
+  assert.match(await page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]').textContent(),/Choose another Start U/);
+  const addressRow=async index=>{
+    await open(index);
+    const direct=page.locator('[data-duplicate-network-row="'+index+'"] #device-address-editor');
+    await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+    const row=direct.locator('[data-network-address]');
+    await row.getByLabel('Managed Subnet').selectOption('net-0');
+    return row;
+  };
+  const firstAddress=await addressRow(0);
+  const choices=firstAddress.locator('[data-available-address]');
+  const ip=await choices.locator('option').nth(1).getAttribute('value');
+  assert.ok(ip && !['10.0.10.1','10.0.10.2'].includes(ip));
+  await choices.selectOption(ip);
+  const secondAddress=await addressRow(1);
+  assert.equal(await secondAddress.locator('[data-available-address] option').evaluateAll((options,ip)=>
+    options.some(option=>option.value===ip),ip),false);
+  await secondAddress.getByLabel('IP Address',{exact:true}).fill('10.0.10.120');
+  assert.equal(await secondAddress.locator('[data-available-address]').isDisabled(),true);
+  assert.equal(await secondAddress.getByLabel('IP Address',{exact:true}).inputValue(),'10.0.10.120');
+  assert.equal(await page.evaluate(()=>deviceDuplicationDraft.rows[0]._network.networkInterfaces
+    .flatMap(row=>row.addresses)[0].address),ip);
+}
+module.exports.checkPendingRackAndAddressChoices=checkPendingRackAndAddressChoices;
+
+async function checkSimpleDuplicationAddresses({page}) {
+  const before=await state(page);
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-2');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.locator('#duplicate-count-count').fill('2');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const names=['Fictional Address Copy A','Fictional Address Copy B'];
+  for (const [index,name] of names.entries()) await page.locator('#duplicate-'+index+'-name').fill(name);
+  const open=async index=>{
+    const details=page.locator('[data-duplicate-details="'+index+'"]');
+    if (!await details.evaluate(node=>node.open)) await details.locator('summary').click();
+    const panel=details.locator('[data-duplicate-network-row]');
+    await panel.waitFor();
+    assert.equal(await page.locator('[data-duplicate-details][open]').count(),1);
+    return panel;
+  };
+  const first=await open(0);
+  const available=first.locator('[data-duplicate-available-ip]');
+  const input=first.getByLabel('Primary IP',{exact:true});
+  assert.ok(await available.isDisabled());
+  await first.getByLabel('Subnet',{exact:true}).selectOption('net-0');
+  const choices=locator=>locator.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(Boolean));
+  const candidates=await choices(available);
+  assert.ok(candidates.length>0);
+  for(const occupied of ['10.0.10.1','10.0.10.2','10.0.10.20']) assert.ok(!candidates.includes(occupied),occupied);
+  const selected=candidates[0];
+  assert.equal(await input.inputValue(),'');
+  const trigger=first.getByRole('button',{name:'Choose An Available IP Address',exact:true});
+  await trigger.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await trigger.press('Enter');
+  const search=page.getByRole('searchbox',{name:'Search Choose An Available IP Address'});
+  await search.fill(selected);
+  await search.press('Enter');
+  assert.equal(await input.inputValue(),selected);
+  assert.equal(await input.evaluate(node=>node===document.activeElement),true);
+  assert.ok(await available.isDisabled());
+  const second=await open(1);
+  await second.getByLabel('Subnet',{exact:true}).selectOption('net-0');
+  assert.ok(!(await choices(second.locator('[data-duplicate-available-ip]'))).includes(selected));
+  await second.getByRole('button',{name:'Add IP Address',exact:true}).click();
+  const address=second.locator('#device-address-editor [data-network-address]');
+  await address.getByLabel('Managed Subnet').selectOption('net-0');
+  const repeatable=address.getByLabel('Choose An Available IP Address');
+  const remaining=await choices(repeatable);
+  assert.ok(remaining.length>0 && !remaining.includes(selected));
+  await repeatable.selectOption(remaining[0]);
+  await open(0);
+  assert.equal(await first.getByLabel('Subnet',{exact:true}).inputValue(),'net-0');
+  await input.fill('');
+  assert.ok(!(await choices(available)).includes(remaining[0]));
+  await input.fill(selected);
+  for (const [index,start] of [[0,'3'],[1,'5']]) {
+    await open(index);
+    await page.locator('#duplicate-'+index+'-rackId').selectOption('rack-0');
+    await page.locator('#duplicate-'+index+'-face').selectOption('front');
+    await page.locator('#duplicate-'+index+'-rackUStart').selectOption(start);
+  }
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal((await state(page)).devices.length,before.devices.length);
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await open(0);
+  assert.equal(await input.inputValue(),selected);
+  assert.equal(await first.getByLabel('Subnet',{exact:true}).inputValue(),'net-0');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  const saved=await persisted(page,s=>names.every(name=>s.devices.some(row=>row.name===name)),'Simple and repeatable copy addresses');
+  for (const [index,ip] of [selected,remaining[0]].entries()) {
+    const copy=saved.devices.find(row=>row.name===names[index]);
+    assert.equal(copy.primaryIp,ip);
+    assert.equal(saved.ipAllocations[ip].deviceId,copy.id);
+  }
+  assert.deepEqual(saved.devices.find(row=>row.id==='visual-device-2'),before.devices.find(row=>row.id==='visual-device-2'));
+  console.log('Simple duplication address eligibility, cross-copy exclusions, manual input, reviewed save and source preservation passed.');
+}
+module.exports.checkSimpleDuplicationAddresses=checkSimpleDuplicationAddresses;

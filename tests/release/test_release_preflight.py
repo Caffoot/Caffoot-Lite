@@ -1,10 +1,14 @@
 """Focused checks for the safe, reusable release preflight."""
 
+import hashlib
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
@@ -17,6 +21,7 @@ from verify_release import (  # noqa: E402
     LEGACY_GUIDE_ANCHORS,
     normalise_version,
     _check_publication_links,
+    _heading_version,
 )
 
 
@@ -737,6 +742,123 @@ class PreparedDevelopmentTests(unittest.TestCase):
                 (self.root / name).write_text(original)
 
 
+def _screenshot_naming_errors(paths, version):
+    """Find nonconforming image paths in the current version's screenshot folder."""
+    release = version.removeprefix("v")
+    separated = r"[.-]".join(map(re.escape, release.split(".")))
+    release_number = re.compile(
+        rf"(?<![a-z0-9])(?:v?{separated}|v{release.replace('.', '')}|"
+        r"v[0-9]+(?:[.-][0-9]+){1,2}|v[0-9]{3,})(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+    development_label = re.compile(
+        r"(?:^|-)(?:batch|phase|stage|milestone)-?[0-9]+[a-z]?(?:-|$)",
+        re.IGNORECASE,
+    )
+    descriptive_name = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+    errors = []
+    for path in sorted(paths):
+        parts = (*path.parts[:-1], path.stem)
+        if any(not descriptive_name.fullmatch(part) for part in parts) or path.suffix != path.suffix.lower():
+            errors.append(f"{path}: use lowercase hyphen-separated names")
+        if any(release_number.search(part) for part in parts):
+            errors.append(f"{path}: omit redundant release numbers")
+        if any(development_label.search(part) for part in parts):
+            errors.append(f"{path}: use feature names rather than development batch or stage labels")
+    return errors
+
+
+def _maintained_path(path, version):
+    """Keep published compatibility paths and historical evidence out of active checks."""
+    parts = path.parts
+    if parts[:2] in (("docs", "historical"), ("docs", "development-handovers"),
+                     ("docs", "screenshots"), ("docs", "How To's")):
+        return False
+    for prefix in (("docs", "how-tos", "features-and-instructions"),
+                   ("docs", "website-content"), ("website", "assets")):
+        if parts[:len(prefix)] == prefix and len(parts) > len(prefix):
+            release = parts[len(prefix)]
+            if re.fullmatch(r"v\d+(?:\.\d+){1,2}", release) and release != version:
+                return False
+    return True
+
+
+def _repository_path_findings(paths, version):
+    """Check objective path conventions; report temporary-looking source names for review."""
+    errors, review = [], []
+    kebab = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+    temporary = re.compile(r"(?:^|[-_])(?:batch|phase|stage|milestone|temp|tmp)[-_]?\d+[a-z]?(?:[-_]|$)", re.I)
+    for path in sorted(paths):
+        if not _maintained_path(path, version):
+            continue
+        parts = path.parts
+        for part in parts[:-1]:
+            if part in (".github", "ISSUE_TEMPLATE") or re.fullmatch(r"v\d+(?:\.\d+){1,2}", part):
+                continue
+            if not kebab.fullmatch(part):
+                errors.append(f"{path}: directory {part!r} must be lowercase and hyphen-separated")
+            if temporary.search(part):
+                errors.append(f"{path}: use a feature directory, not a temporary development label")
+        if path.name in (".DS_Store", "Thumbs.db") or path.suffix.lower() in (".tmp", ".bak", ".orig", ".rej", ".swp", ".pyc") or any(p in ("__pycache__", "node_modules") for p in parts):
+            errors.append(f"{path}: temporary or generated local file must not be tracked")
+        if parts[0] not in ("backend", "interface", "scripts", "tests", "website", ".github"):
+            continue
+        if parts[:2] == (".github", "ISSUE_TEMPLATE"):
+            continue  # Established GitHub issue template paths.
+        suffix = path.suffix.lower()
+        if suffix in (".py", ".html", ".css", ".js", ".cjs", ".yml", ".yaml") and path.suffix != suffix:
+            errors.append(f"{path}: source extension must be lowercase")
+        if suffix == ".py" and not re.fullmatch(r"[a-z][a-z0-9_]*", path.stem):
+            errors.append(f"{path}: Python filenames must use snake_case")
+        if suffix in (".html", ".css", ".js", ".cjs", ".yml", ".yaml") and not kebab.fullmatch(path.stem):
+            errors.append(f"{path}: source filename must be lowercase and hyphen-separated")
+        if temporary.search(path.stem):
+            review.append(f"{path}: development-labelled source name; check compatibility before renaming")
+    return errors, review
+
+
+def _guide_image_findings(root, guides, screenshots):
+    """Validate active inline image references; inventory unused and duplicate captures."""
+    errors, review, referenced = [], [], set()
+    images = {path.resolve() for path in screenshots.rglob("*")
+              if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif", ".bmp", ".tif", ".tiff"}}
+    for guide in sorted(guides.rglob("*.md")):
+        text = guide.read_text(encoding="utf-8")
+        # The existing link checker covers local links and anchors. Treat
+        # fenced examples as code, not displayed screenshots or prose.
+        prose = re.sub(r"(?ms)^\s*[\x60~]{3,}[^\n]*\n.*?^\s*[\x60~]{3,}\s*$", "", text)
+        for match in re.finditer(r"(?<!\\)!\[([^\]\n]*)\]\(([^)\n]+)\)", prose):
+            alt, target = match.groups()
+            line = prose.count("\n", 0, match.start()) + 1
+            label = f"{guide.relative_to(root)}:{line}"
+            if not alt.strip():
+                errors.append(f"{label}: screenshot needs descriptive alt text")
+            if re.match(r"[a-z]+:|/", target, re.I):
+                review.append(f"{label}: external image; verify version and provenance")
+                continue
+            destination = (guide.parent / unquote(target.split("#", 1)[0])).resolve()
+            if not destination.is_file():
+                errors.append(f"{label}: missing image {target}")
+            referenced.add(destination)
+        # Keep ordinary links to historical captures valid as well.
+        for target in re.findall(r"\]\(([^)\n]+)\)", prose):
+            if not re.match(r"[a-z]+:|/", target, re.I):
+                referenced.add((guide.parent / unquote(target.split("#", 1)[0])).resolve())
+        for number, line in enumerate(prose.splitlines(), 1):
+            if re.search(r"\b(?:prototype|temporary development|(?:batch|phase|stage|milestone)\s+\d+[a-z]?)\b", line, re.I):
+                review.append(f"{guide.relative_to(root)}:{number}: development wording; distinguish current instructions from historical evidence")
+    hashes = {}
+    for image in sorted(images):
+        digest = hashlib.sha256(image.read_bytes()).hexdigest()
+        if digest in hashes:
+            review.append(f"{image.relative_to(root)}: identical image to {hashes[digest].relative_to(root)}; verify references before removal")
+        else:
+            hashes[digest] = image
+        if image not in referenced:
+            review.append(f"{image.relative_to(root)}: no direct current guide reference; verify other consumers and historical provenance before removal")
+    return errors, review
+
+
 class RepositoryStandardsTests(unittest.TestCase):
     """Check objective parts of the existing standards, not writing quality."""
 
@@ -751,8 +873,75 @@ class RepositoryStandardsTests(unittest.TestCase):
                 self.assertTrue(text.startswith('# '), 'Document needs a clear title')
                 _check_publication_links(root, str(document.relative_to(root)), text)
 
+        # Check the current release's screenshot tree, including unreferenced
+        # images. Published older guide trees and historical evidence retain
+        # their original names and links.
+        version = _heading_version((root / "INSTALLATION.md").read_text(encoding="utf-8"),
+                                   "INSTALLATION.md")
+        screenshots = root / "docs/how-tos/features-and-instructions" / version / "screenshots"
+        image_suffixes = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif", ".bmp", ".tif", ".tiff"}
+        paths = [path.relative_to(screenshots) for path in screenshots.rglob("*")
+                 if path.is_file() and path.suffix.lower() in image_suffixes]
+
+        # Exercise both accepted and rejected names so the rule cannot silently
+        # stop detecting the original defects.
+        for name in ("device-editor/network-interfaces-desktop-light.png",
+                     "ipv6-honeypot.png", "10-gbit-ports.png", "snmp-v3.png"):
+            with self.subTest(accepted=name):
+                self.assertEqual(_screenshot_naming_errors([Path(name)], "v2.3.2"), [])
+        for name in ("batch-1/network-interfaces.png", "phase-2a/device.png",
+                     "milestone-01/device.png", "stage3/device.png",
+                     "role-impact-v232-desktop-light.png", "recovery-v2.3.2.png",
+                     "recovery-v2-3-2.png", "recovery-2-3-2.png",
+                     "device-v2.3.1.png", "device-v231.png",
+                     "Device Editor.png", "device_editor.png", "device.PNG"):
+            with self.subTest(rejected=name):
+                self.assertTrue(_screenshot_naming_errors([Path(name)], "v2.3.2"), name)
+        self.assertTrue(_screenshot_naming_errors([Path("device-v241.png")], "v2.4.1"))
+        errors = _screenshot_naming_errors(paths, version)
+        self.assertFalse(errors, "Screenshot naming violations:\n" + "\n".join(errors))
+
+        guides = screenshots.parent
+        for guide in sorted(guides.rglob("*.md")):
+            with self.subTest(guide=guide.relative_to(root)):
+                _check_publication_links(root, str(guide.relative_to(root)), guide.read_text(encoding="utf-8"))
+        errors, review = _guide_image_findings(root, guides, screenshots)
+        for finding in review:
+            print("REVIEW (not a pass):", finding)
+        self.assertFalse(errors, "\n".join(errors))
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = Path(folder)
+            captures = fixture / "screenshots"
+            captures.mkdir()
+            (captures / "device.png").write_bytes(b"fixture")
+            (fixture / "Devices.md").write_text("![Device editor](screenshots/device.png)\n", encoding="utf-8")
+            self.assertEqual(_guide_image_findings(fixture, fixture, captures), ([], []))
+            (fixture / "Devices.md").write_text("![](screenshots/device.png)\n![Missing](screenshots/missing.png)\n", encoding="utf-8")
+            faults, _ = _guide_image_findings(fixture, fixture, captures)
+            self.assertEqual(len(faults), 2)
+            self.assertTrue(any("alt text" in fault for fault in faults))
+            self.assertTrue(any("missing image" in fault for fault in faults))
+
     def test_coding_standards(self):
         root = Path(__file__).resolve().parents[2]
+        version = _heading_version((root / "INSTALLATION.md").read_text(encoding="utf-8"), "INSTALLATION.md")
+        tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
+        errors, review = _repository_path_findings([Path(name) for name in tracked if name], version)
+        for finding in review:
+            print("REVIEW (not a pass):", finding)
+        self.assertFalse(errors, "\n".join(errors))
+        good = ["backend/device_saves.py", "interface/screens/device-editor.html",
+                "interface/styles/device-editor.css", "scripts/verify_release.py",
+                ".github/workflows/release-documentation.yml",
+                "docs/how-tos/features-and-instructions/v2.2/screenshots/batch-1/Old.png"]
+        self.assertEqual(_repository_path_findings(list(map(Path, good)), "v2.3.2"), ([], []))
+        bad = ["interface/Bad Folder/editor.js", "interface/screens/device_editor.html",
+               "interface/styles/Device.css", "scripts/Bad.py",
+               ".github/workflows/temp-2/check.yml", "website/editor.bak",
+               "website/test_example.cjs", "interface/editor.JS"]
+        for name in bad:
+            with self.subTest(path=name):
+                self.assertTrue(_repository_path_findings([Path(name)], "v2.3.2")[0])
         # Check maintained source and test filenames; preserve published legacy paths.
         for folder in ('docs/standards', 'docs/technical-details', 'docs/development-guide'):
             self.assertTrue((root / folder).is_dir(), folder)
@@ -786,6 +975,18 @@ class RepositoryStandardsTests(unittest.TestCase):
         self.assertEqual(native_test_files(['stock', 'racks', 'dashboard']),
                          ['racks/rack-tests.cjs', 'dashboard/dashboard-tests.cjs'])
         root = Path(__file__).resolve().parents[2]
+        # Cross-check the release selection independently. Enumerating just
+        # APPLICATION_GROUPS would also pass if a whole group went missing.
+        tests = root / 'tests'
+        browser_files = [path for path in tests.glob('*/*.cjs') if path.parent.name != 'fixtures']
+        backend_files = list(tests.glob('*/test_*.py'))
+        self.assertCountEqual(select_test_groups('', release_verification=True),
+                              {path.parent.name for path in browser_files})
+        self.assertCountEqual(select_test_groups('', release_verification=True, backend=True),
+                              {path.parent.name for path in backend_files})
+        exported = [path.relative_to(tests).as_posix() for path in browser_files
+                    if 'module.exports.runNative' in path.read_text(encoding='utf-8')]
+        self.assertCountEqual(native_test_files(APPLICATION_GROUPS), exported)
         for group in APPLICATION_GROUPS:
             self.assertTrue(list((root / 'tests' / group).glob('*.cjs')), group)
         for group in select_test_groups('', release_verification=True, backend=True):

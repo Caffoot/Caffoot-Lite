@@ -34,32 +34,8 @@ html.dark .email-template-settings {
     --email-teal: var(--theme-good-text);
 }
 
-.email-template-settings .email-tabs {
-    display: flex;
-    align-items: center;
-    gap: 26px;
+.email-template-settings .outlined-subnav {
     margin-top: 14px;
-    border-bottom: 1px solid var(--email-line);
-}
-
-.email-template-settings .email-tab {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    appearance: none;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: transparent;
-    color: var(--email-muted);
-    font-size: 12px;
-    font-weight: 800;
-    padding: 14px 4px;
-    cursor: pointer;
-}
-
-.email-template-settings .email-tab[aria-selected=true] {
-    border-bottom-color: var(--email-orange);
-    color: var(--email-heading);
 }
 
 .email-template-settings .email-pane[hidden] {
@@ -768,9 +744,6 @@ html.dark .email-template-settings .test-result.error {
     .email-template-settings .editor-and-preview {
         grid-template-columns: 1fr;
     }
-    .email-template-settings .email-tabs {
-        gap: 17px;
-    }
     .email-template-settings .brand-layout {
         grid-template-columns: 1fr;
     }
@@ -827,12 +800,6 @@ html.dark .email-template-settings .test-result.error {
     }
     .email-template-settings .mail-mandatory div {
         grid-template-columns: 65px 1fr;
-    }
-    .email-template-settings .email-tabs {
-        justify-content: space-between;
-    }
-    .email-template-settings .email-tab {
-        font-size: 11px;
     }
 }
 .email-template-settings [hidden] {
@@ -961,3 +928,6 @@ html.dark .email-template-settings .test-result.error {
         max-width: none;
     }
 }
+
+.email-template-settings .email-field-feedback{display:block;color:#912d28;font-size:12px;font-weight:650;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
+html.dark .email-template-settings .email-field-feedback{color:#ffb4b4}
