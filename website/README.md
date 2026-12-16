@@ -79,7 +79,7 @@ Dave performs the technical checks, using his browser where it can provide the e
 
 ### 1. Preparation
 
-Dave generates the website from the accepted immutable documentation revision. Update the approved release references, sitemap, SEO metadata and crawl files. Preserve permanent URLs, approved historical redirects, screenshots and privacy safeguards. Keep active analytics settings out of source. Where analytics are already authorised in production, preserve the verified active settings and matching Privacy Notice and preference-panel wording for private packaging. Apply the settings to the current script, not an old copy of its route, event or consent logic. Stop if the verified settings and matching wording are unavailable.
+Dave generates the website from the accepted immutable documentation revision. Update the approved release references, sitemap, SEO metadata and crawl files. Preserve permanent URLs, approved historical redirects, screenshots and privacy safeguards. Keep active analytics settings out of source. Where analytics are already authorised in production, preserve the verified active settings and matching Privacy Notice and preference-panel wording for private packaging. Apply the settings to the current script, not an old copy of its route, event or consent logic. Keep the current Privacy Notice’s description of what is collected when pairing it with active production wording. Stop if the verified settings and matching wording are unavailable.
 
 ### 2. Verification
 
@@ -117,7 +117,7 @@ Dave checks the website from outside the hosting network:
 
 ### 7. Analytics Verification
 
-Dave verifies the live Privacy Notice, preferences and authorised collection, using valid previous evidence for unchanged behaviour. Retain worldwide explicit opt-in, valid Declines, renewal where a previous Allow is invalid, six-month choices, Do Not Track and cross-tab withdrawal. Verify no collection before consent, after Decline or withdrawal, or with Do Not Track enabled even after Allow. Verify an opted-in page view and the approved release-click event in the correct Umami site. Record GMT timestamps and restore Decline after testing.
+Dave verifies the live Privacy Notice, preferences and authorised collection, using valid previous evidence for unchanged behaviour. Retain worldwide explicit opt-in, valid Declines, renewal where a previous Allow is invalid, six-month choices, Do Not Track and cross-tab withdrawal. Verify no collection before consent, after Decline or withdrawal, or with Do Not Track enabled even after Allow. Verify an opted-in page view in the correct Umami site. If the website has a repository link already marked for tracking, verify the approved GitHub repository click there as well. Release and download links are not tracked. Record GMT timestamps and restore Decline after testing.
 
 Separately verify recognised-bot exclusion, restricted administration and the manual process for clearing individual records within 90 days. Distinguish observed live behaviour from settings, approved policy and Steve’s confirmation. An offline test or a successful navigation alone is not proof of live collection, suppression or retention. Keep production settings and private evidence out of public records.
 

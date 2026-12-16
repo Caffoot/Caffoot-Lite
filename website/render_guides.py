@@ -423,9 +423,7 @@ def render(repo, output, *, private_preview=False):
         parsed[source], anchors[source], headings[source] = tokens, ids, hs
 
     def link(destination, label, current=False):
-        href = destination
-        event = ' data-analytics-event="download_link_click"' if href in {GITHUB+'releases/tag/v1.3.3', GITHUB+'releases/tag/v'+CURRENT} else ''
-        return f'<a href="{escape(href)}"' + (' aria-current="page"' if current else '') + event + f'>{escape(label)}</a>'
+        return f'<a href="{escape(destination)}"' + (' aria-current="page"' if current else '') + f'>{escape(label)}</a>'
 
     def write(name, content):
         target = output / name.lstrip('/')
@@ -529,8 +527,6 @@ def render(repo, output, *, private_preview=False):
                 if not private_preview and page == '/documentation/installation/' and value == GITHUB+'releases':
                     value = GITHUB+'releases/tag/v'+CURRENT
                     t.attrSet(attr, value)
-                if value in {GITHUB+'releases/tag/v1.3.3', GITHUB+'releases/tag/v'+CURRENT}:
-                    t.attrSet('data-analytics-event', 'download_link_click')
                 continue
             target = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(u.path))) if u.path else source
             if target.startswith(('../', '/')) or u.query or '\\' in target:
