@@ -81,17 +81,9 @@ Complete the repository setup before any application development begins.
 
 ### 7. Website Deployment
 
-After verified application publication and Steve’s separate deployment approval, follow the [three-step website deployment procedure](../../website/README.md#publishing-updates):
+Use the single [website release procedure](../../website/README.md#publishing-updates) for all website releases. It is authoritative for preparation, package verification, Alan’s technical review, Steve’s visual and deployment approval, deployment, live verification, analytics verification, search engine notification and final acceptance.
 
-1. Back up the existing website privately, including its matching approved analytics settings and privacy wording.
-2. Verify the approved production package and publish it using the existing Nginx public mount. Combine the checks, backup and any dry run into one practical command where safe. Carry forward the verified active analytics and privacy wording together; new activation requires separate approval.
-3. Verify the live website and analytics externally. Record the results and limitations; use the documented rollback if a required check fails, keeping analytics inactive if consent cannot be assured.
-
-Reuse existing acceptance evidence for unchanged output. Do not add a staging server, repeat Safari acceptance or require a separate handover or inactive fallback ZIP.
-
-For IndexNow, compare the previous and new verified website versions. Identify new, updated, redirected and removed public URLs, and record the exact affected list in the current release test record. Use the original affected URL for a redirect or removal. Exclude unchanged URLs, preview URLs and the key file.
-
-Verify the deployed website and the exact public HTTPS key file against the [Website Design and SEO Standards](Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain explicit Product Owner approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the current release test record. An accepted submission is not confirmation of indexing. Google Search Console remains a separate process.
+Prepare offline, but do not switch the live site until application publication and public image availability have been verified and Steve has explicitly approved deployment. Dave prepares the guarded deployment command and Steve executes it. Reuse valid evidence, record results and limitations in the existing release test record, and stop on failed checks. Preserve the existing recovery, privacy and separate approval safeguards, including explicit Product Owner approval before IndexNow submission through OpenSEO. Google Search Console remains separate. Alan completes technical review and Steve gives final acceptance.
 
 ### 8. Release Completion
 
