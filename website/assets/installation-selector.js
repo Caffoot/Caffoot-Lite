@@ -85,8 +85,19 @@
     const list = document.createElement('div');
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', 'Installation methods');
+    // Keep the browser's own fragment jump aligned with the tabs.
+    const bookmarks = document.createElement('div');
+    bookmarks.className = 'installation-bookmarks';
     const tabs = panels.map((panel, i) => {
       const key = panel.dataset.method;
+      const heading = panel.querySelector('h3[id="' + key + '"]');
+      if (heading) {
+        const bookmark = document.createElement('span');
+        bookmark.id = heading.id;
+        bookmark.setAttribute('aria-hidden', 'true');
+        heading.removeAttribute('id');
+        bookmarks.append(bookmark);
+      }
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.id = 'installation-tab-' + key;
@@ -114,12 +125,14 @@
     }
     function selectHash(scroll = false) {
       const elem = document.getElementById(location.hash.slice(1));
-      const n = panels.findIndex(panel => elem && (panel === elem || panel.contains(elem)));
+      const isMethodBookmark = elem && bookmarks.contains(elem);
+      const n = panels.findIndex(panel => elem && (isMethodBookmark ? panel.dataset.method === elem.id :
+        panel === elem || panel.contains(elem)));
       if (n < 0) return;
       const disclosure = root.closest('details');
       if (disclosure) disclosure.open = true;
       select(n);
-      if (scroll) (elem.id === panels[n].dataset.method ? list : elem).scrollIntoView();
+      if (scroll) (isMethodBookmark ? list : elem).scrollIntoView();
     }
     tabs.forEach((tab, i) => {
       tab.addEventListener('click', () => select(i));
@@ -131,7 +144,7 @@
         select(keys[event.key], true);
       });
     });
-    root.prepend(list);
+    root.prepend(bookmarks, list);
     select(0);
     selectHash(true);
     window.addEventListener('hashchange', () => selectHash(true));

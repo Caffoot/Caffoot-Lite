@@ -19,7 +19,8 @@
 }
 
 /* Keep the selected method and its tabs below the sticky site header. */
-.install-methods [role="tablist"] { scroll-margin-top: 106px; }
+.install-methods [role="tablist"], .installation-bookmarks span { scroll-margin-top: 106px; }
+.installation-bookmarks span { display: block; height: 0; }
 
 .installation-copy-bar button {
   min-height: 44px; border: 1px solid #67798b; border-radius: 8px;

@@ -87,7 +87,11 @@
   function close() {
     const containedFocus = panel.contains(document.activeElement);
     panel.hidden = true;
-    if (containedFocus) (opener || document.querySelector('.brand')).focus({preventScroll: true});
+    if (containedFocus) {
+      (opener || document.querySelector('.brand')).focus({
+        preventScroll: panel.getAttribute('data-privacy-layout') !== 'inline'
+      });
+    }
     opener = null;
   }
   function open(preferenceMode, trigger) {

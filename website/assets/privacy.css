@@ -30,3 +30,10 @@
 #about .creator-attribution strong,#about .creator-attribution span{display:block}
 @media(max-width:440px){.privacy-actions{flex-direction:column}.privacy-panel-body{padding:16px}}
 @media(prefers-reduced-motion:reduce){.privacy-panel,.privacy-panel *{scroll-behavior:auto;animation:none;transition:none}}
+
+/* On narrow screens the existing panel must not cover page controls. */
+.privacy-panel[data-privacy-layout="inline"] {
+  position: static; width: min(420px, calc(100% - 32px)); max-height: none;
+  margin: 16px auto; overflow: visible;
+}
+[data-privacy-layout="inline"] :is(a, button, h2) { scroll-margin-top: 110px; }
