@@ -262,7 +262,17 @@ with sqlite3.connect(sys.argv[1]) as db:
     await device.click();
     await restricted.locator('#device-details-tab-assigned').waitFor();
     await layout.measure(restricted,'restricted');
-    assert.equal(await restricted.locator('[data-action="edit-device-from-details"]:visible, [data-action="delete-device-from-details"]:visible, [data-action="duplicate-device-from-details"]:visible').count(), 0);
+    for(const action of ['edit-device-from-details','delete-device-from-details','duplicate-device-from-details',
+      'duplicate-device-single','duplicate-device-multiple']){
+      assert.equal(await restricted.locator('[data-action="'+action+'"]:visible').count(),0,action);
+    }
+    const duplicate=restricted.locator('.device-details-action-footer details.device-menu');
+    assert.equal(await duplicate.count(),1);
+    assert.ok(await duplicate.evaluate(disclosure=>{
+      const summary=disclosure.querySelector('summary');
+      summary.focus();
+      return disclosure.hidden&&document.activeElement!==summary;
+    }),'The hidden Duplicate disclosure must not accept focus');
     assert.equal(await restricted.locator('#sidebar [data-tab="users"]:visible').count(), 0);
     assert.equal((await reader.request.get(address + '/api/users')).status(), 403);
   } finally {

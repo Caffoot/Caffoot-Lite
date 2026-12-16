@@ -256,6 +256,36 @@ async function checkDeviceTypeFilterOrdering({page}) {
   assert.deepEqual(options[0],['','All Types']);
   const displayed=options.slice(1).map(([,name])=>name);
   assert.deepEqual(displayed,[...displayed].sort((a,b)=>a.localeCompare(b,'en-GB',{sensitivity:'base'})));
+  const trigger=inventory.locator('#device-type-filter + .caffoot-select-host .caffoot-search-trigger');
+  const popup=page.locator('.caffoot-search-popup:not([hidden])');
+  const search=popup.getByRole('searchbox');
+  const viewportPosition=()=>page.evaluate(()=>({x:scrollX,y:scrollY}));
+  const openPicker=async()=>{
+    // Complete toolbar scrolling before opening the fixed popup, which closes on scroll.
+    await trigger.evaluate(button=>{
+      button.scrollIntoView({block:'nearest',behavior:'instant'});
+      button.focus({preventScroll:true});
+    });
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const before=await viewportPosition();
+    await page.keyboard.press('Enter');
+    await search.waitFor();
+    assert.ok(await search.evaluate(input=>input===document.activeElement),'Picker search receives focus');
+    return before;
+  };
+
+  await openPicker();
+  await search.press('ArrowDown');
+  assert.ok(await popup.getByRole('option').first().evaluate(option=>option===document.activeElement));
+  await page.keyboard.press('Escape');
+  await popup.waitFor({state:'hidden'});
+  assert.ok(await trigger.evaluate(button=>button===document.activeElement));
+  const beforeScroll=await openPicker();
+  await page.evaluate(()=>scrollTo({top:scrollY>0?0:64,behavior:'instant'}));
+  await popup.waitFor({state:'hidden'});
+  assert.notEqual((await viewportPosition()).y,beforeScroll.y,'Deliberate page scrolling dismisses the picker');
+  assert.equal(await filter.inputValue(),'');
+
   for(const [key,label,matching] of [
     ['Desktop','Workstation PC',['Reception-PC']],
     ['Server - Virtual','Virtual Machine',['App-VM-01']],
@@ -263,12 +293,10 @@ async function checkDeviceTypeFilterOrdering({page}) {
     ['Zebra Device','Zebra Device',['Fictional Zebra']]
   ]){
     assert.deepEqual(options.find(([value])=>value===key),[key,label]);
-    const trigger=inventory.locator('#device-type-filter + .caffoot-select-host .caffoot-search-trigger');
-    await trigger.click();
-    const popup=page.locator('.caffoot-search-popup:not([hidden])');
-    const search=popup.getByRole('searchbox');
+    const before=await openPicker();
     await search.fill(label);
     assert.equal(await popup.getByRole('option').first().textContent(),label);
+    assert.deepEqual(await viewportPosition(),before,'Search focus must not move the viewport');
     await search.press('Enter');
     await page.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('[data-device-panel="inventory"] button.device-name')].map(button=>button.textContent))===JSON.stringify(expected),matching);
     assert.deepEqual(await names.allTextContents(),matching);
@@ -1882,7 +1910,7 @@ async function prepareSwitchMovements(session) {
   session.python(require('node:fs').readFileSync(path.join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
 }
 
-module.exports.runNative = () => run(checkNativeDevices);
+module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
 if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;

@@ -13617,15 +13617,15 @@ void (async () => {
         );
         if(blocked || unsupportedSubmit){
           button.disabled=true;
-          // Hide unavailable modifying actions for read-only users, while
-          // retaining existing backend safeguards and editor behaviour.
-          if(!sessionIsAdmin) button.hidden=true;
+          if(!sessionIsAdmin){
+            button.hidden=true;
+            button.closest('details.device-menu.device-details-secondary-action')?.setAttribute('hidden','');
+          }
         }
       });
     }
   }
-  // The original native select remains authoritative for validation and
-  // dependent inventory handlers. Only longer lists receive a searchable view.
+  // The native select remains authoritative; only longer lists get a searchable view.
   let openSearchPopup=null;
   const popupSources=new Map();
   function enhanceLongSelects(){
@@ -13729,7 +13729,7 @@ void (async () => {
           Math.min(window.innerHeight-height-8,rect.bottom+4):
           Math.max(8,rect.top-height-4))+'px';
         popup.hidden=false;trigger.setAttribute('aria-expanded','true');
-        openSearchPopup=close;search.value='';search.focus();
+        openSearchPopup=close;search.value='';search.focus({preventScroll:true});
       }
       trigger.addEventListener('click',()=>popup.hidden?open():close());
       if(label)label.addEventListener('click',e=>{e.preventDefault();open();});
