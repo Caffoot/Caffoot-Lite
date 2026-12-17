@@ -11438,8 +11438,8 @@ function openIpModal(ip) {
                     themeChoice('system','Use System Setting','fa-desktop','Follow your device appearance') +
                     '</div></section>';
             } else if (section === 'help') {
-                // Open the v2.3.2 user guides at their accepted immutable revision.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/';
+                // Open the v2.3.3 user guides at their immutable documentation revision.
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/4caa711cd4a6f90225c4eeda325f39f556143aed/docs/how-tos/features-and-instructions/v2.3.3/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -16220,7 +16220,7 @@ void (async () => {
         .then(()=>showToast('Example command copied. Verify your actual data mount.'))
         .catch(()=>showToast('Clipboard unavailable. Select and copy the command manually.','error'));
     }else if(action==='settings-screen-guidance'){
-      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
+      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/4caa711cd4a6f90225c4eeda325f39f556143aed/docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
     }else if(action==='reset-smtp-settings'){
       if(document.querySelector('#smtp-settings-form[data-saving="true"]'))return;
       renderContent(true);
