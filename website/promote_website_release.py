@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 import subprocess
 import tempfile
+from zipfile import BadZipFile
 
 from website_package import extract_package, read_website_version, sha256, website_release_title
 
@@ -105,42 +106,61 @@ def package_manifest(path, revision=None):
         return extract_package(path, Path(directory), revision)
 
 
-def sync_title(github, release, manifest):
+def require_title(github, release, manifest):
+    if github.title(release) != website_release_title(manifest):
+        raise ValueError('Website release title did not match the verified canonical asset.')
+
+
+def expose_canonical(github, release, asset, manifest):
+    # Both promotion and restoration change the title only in the name gap.
+    if CANONICAL in indexed(github, release):
+        raise ValueError('Canonical website asset must be absent before changing its title.')
     title = website_release_title(manifest)
     if github.title(release) != title:
         github.set_title(release, title)
-    if github.title(release) != title:
-        raise ValueError('Website release title did not match the verified canonical asset.')
+    require_title(github, release, manifest)
+    github.rename(asset, CANONICAL)
+
+
+def verify_canonical(github, release, asset, scratch, *, public, expected=None):
+    manifest = verified(github, asset, scratch, expected=expected, public=public)
+    require_title(github, release, manifest)
+
+
+def restore_previous(github, release, assets, scratch):
+    old = assets[PREVIOUS]
+    original = verified(github, old, scratch)
+    if CANONICAL in assets:
+        if NEXT in assets:
+            raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
+        github.rename(assets[CANONICAL], NEXT)
+    expose_canonical(github, release, old, original)
+    verify_canonical(github, release, old, scratch, public=not release['draft'])
 
 
 def recover(github, release, scratch, app):
     assets = indexed(github, release)
     old, canonical = assets.get(PREVIOUS), assets.get(CANONICAL)
     if old:
-        original = verified(github, old, scratch)
-        if canonical:
+        if canonical and NEXT in assets:
+            raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
+        # A candidate on a draft cannot pass anonymous verification. Restore
+        # the previous package before attempting a normal promotion.
+        if not canonical or release['draft']:
+            restore_previous(github, release, assets, scratch)
+        else:
             try:
-                manifest = verified(github, canonical, scratch, public=not release['draft'])
-            except (ValueError, subprocess.SubprocessError):
-                if NEXT in assets:
-                    raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
-                github.rename(canonical, NEXT)
-                sync_title(github, release, original)
-                github.rename(old, CANONICAL)
-                verified(github, old, scratch, public=not release['draft'])
+                verify_canonical(github, release, canonical, scratch, public=True)
+            except (ValueError, OSError, BadZipFile, subprocess.SubprocessError):
+                restore_previous(github, release, assets, scratch)
             else:
-                # The new bytes and their title must agree before retiring the old ZIP.
-                sync_title(github, release, manifest)
                 if github.latest() != app:
                     raise ValueError('Latest application release changed during website recovery.')
                 github.delete(old)
-        else:
-            sync_title(github, release, original)
-            github.rename(old, CANONICAL)
-            verified(github, old, scratch, public=not release['draft'])
     elif canonical:
-        manifest = verified(github, canonical, scratch, public=not release['draft'])
-        sync_title(github, release, manifest)
+        # This includes interruption after restoring the canonical name.
+        # Validate before discarding the staged ZIP; do not retitle in place.
+        verify_canonical(github, release, canonical, scratch, public=not release['draft'])
     assets = indexed(github, release)
     if NEXT in assets:
         github.delete(assets[NEXT])
@@ -166,25 +186,19 @@ def promote(github, archive, revision, scratch, *, approved_version=None):
     try:
         if old:
             github.rename(old, PREVIOUS)
-        # During the already approved name gap, change the title before the
-        # new canonical asset can become visible, even on an interrupted run.
-        sync_title(github, release, planned)
-        github.rename(candidate, CANONICAL)
+        expose_canonical(github, release, candidate, planned)
         if release['draft']:
             github.undraft(release)
-        manifest = verified(github, candidate, scratch, expected=expected, public=True)
-        sync_title(github, release, manifest)
+        verify_canonical(github, release, candidate, scratch, expected=expected, public=True)
         if github.latest() != app:
             raise ValueError('Latest application release changed during website publication.')
     except Exception:
         # Query by ID/name again. A lost response may still have applied the rename or title.
         assets = indexed(github, release)
-        if old and PREVIOUS in assets:
-            if CANONICAL in assets and assets[CANONICAL]['id'] == candidate['id']:
-                github.rename(candidate, NEXT)
-            sync_title(github, release, verified(github, old, scratch))
-            github.rename(old, CANONICAL)
-            verified(github, old, scratch, public=not release['draft'])
+        if old and PREVIOUS in assets and assets[PREVIOUS]['id'] == old['id']:
+            if CANONICAL in assets and assets[CANONICAL]['id'] != candidate['id']:
+                raise ValueError('Unexpected canonical website asset; retain all assets.')
+            restore_previous(github, release, assets, scratch)
         elif not old and CANONICAL in assets and assets[CANONICAL]['id'] == candidate['id']:
             github.rename(candidate, NEXT)
         raise

@@ -13,7 +13,7 @@ from zipfile import BadZipFile, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'website'))
 
-from promote_website_release import CANONICAL, NEXT, PREVIOUS, TAG, promote
+from promote_website_release import CANONICAL, NEXT, PREVIOUS, TAG, promote, recover
 from publish_website import DOWNLOAD, RELEASE, UNBOUND_REVISION, WebsiteTarget, download, operate
 from website_package import ROOT_FILES, extract_package, inventory, public_path, sha256, website_release_title, write_package
 
@@ -108,7 +108,7 @@ class FakeGitHub:
             assert not self.release_info['draft']
             assert self.records[asset['id']]['name'] == CANONICAL
             self.log.append(('public read-back', asset['id']))
-            if self.fault == 'public read-back':
+            if self.fault == ('public read-back', asset['id']):
                 self.fault = None
                 destination.write_bytes(b'wrong bytes')
                 return
@@ -185,7 +185,7 @@ class PublicationTests(unittest.TestCase):
     def test_bad_public_read_back_restores_old_asset(self):
         api = FakeGitHub()
         promote(api, self.a, 'a' * 40, self.root / 'read-back')
-        api.fault = 'public read-back'
+        api.fault = ('public read-back', api.next_id)
         with self.assertRaises(ValueError):
             promote(api, self.b, 'b' * 40, self.root / 'read-back')
         self.assertEqual(api.canonical(), self.a.read_bytes())
@@ -228,7 +228,7 @@ class PublicationTests(unittest.TestCase):
             with self.subTest(fault=fault):
                 api = FakeGitHub()
                 promote(api, older, 'a' * 40, scratch)
-                api.fault = fault
+                api.fault = ('public read-back', api.next_id) if fault == 'public read-back' else fault
                 with self.assertRaises((OSError, ValueError)):
                     promote(api, newer, 'b' * 40, scratch)
                 self.assertEqual(api.title(None), 'Caffoot Lite Website Package v1.0.0')
@@ -238,6 +238,153 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'approved website version'):
             promote(api, newer, 'b' * 40, scratch, approved_version='v1.0.0')
         self.assertFalse(api.log)
+
+    def assert_release_state(self, api, packages, title):
+        self.assertEqual(api.title(None), title)
+        self.assertEqual({asset['name']: api.data[asset['id']] for asset in api.records.values()},
+                         {name: path.read_bytes() for name, path in packages.items()})
+        self.assertEqual(api.latest(), 1)
+
+    def test_interruption_before_and_after_forward_transitions(self):
+        scratch = self.root / 'read-back'
+        older = self.versioned('forward-older.zip', 'a', 'v1.0.0')
+        newer = self.versioned('forward-newer.zip', 'b', 'v1.0.1')
+        old_title = 'Caffoot Lite Website Package v1.0.0'
+        new_title = 'Caffoot Lite Website Package v1.0.1'
+        states = [
+            ('rename', PREVIOUS, {CANONICAL: older, NEXT: newer}, old_title,
+             {PREVIOUS: older, NEXT: newer}, old_title),
+            ('set_title', new_title, {PREVIOUS: older, NEXT: newer}, old_title,
+             {PREVIOUS: older, NEXT: newer}, new_title),
+            ('rename', CANONICAL, {PREVIOUS: older, NEXT: newer}, new_title,
+             {PREVIOUS: older, CANONICAL: newer}, new_title),
+            ('download', 'public', {PREVIOUS: older, CANONICAL: newer}, new_title,
+             {PREVIOUS: older, CANONICAL: newer}, new_title),
+        ]
+        for method, target, before, title_before, after, title_after in states:
+            for timing in ('before', 'after'):
+                with self.subTest(method=method, target=target, timing=timing):
+                    api = FakeGitHub()
+                    promote(api, older, 'a' * 40, scratch)
+                    old_id = next(iter(api.records))
+                    original = getattr(api, method)
+
+                    def interrupt(*args, **kwargs):
+                        if method == 'download':
+                            matches = kwargs.get('public') and args[0]['id'] != old_id
+                        else:
+                            matches = args[1] == target
+                        if matches:
+                            if timing == 'after':
+                                original(*args, **kwargs)
+                            raise Interrupted()
+                        return original(*args, **kwargs)
+
+                    with patch.object(api, method, side_effect=interrupt), self.assertRaises(Interrupted):
+                        promote(api, newer, 'b' * 40, scratch)
+                    packages, title = (before, title_before) if timing == 'before' else (after, title_after)
+                    self.assert_release_state(api, packages, title)
+                    self.assertIn(old_id, api.records)
+
+                    checkpoint = len(api.log)
+                    promote(api, newer, 'b' * 40, scratch)
+                    self.assert_release_state(api, {CANONICAL: newer}, new_title)
+                    new_id = next(iter(api.records))
+                    self.assertLess(api.log.index(('public read-back', new_id), checkpoint),
+                                    api.log.index(('delete', old_id), checkpoint))
+
+    def test_interrupted_restoration_preserves_previous_zip_and_title(self):
+        scratch = self.root / 'read-back'
+        older = self.versioned('restored-older.zip', 'a', 'v1.0.0')
+        newer = self.versioned('rejected-newer.zip', 'b', 'v1.0.1')
+        old_title = 'Caffoot Lite Website Package v1.0.0'
+        new_title = 'Caffoot Lite Website Package v1.0.1'
+        for from_retry in (False, True):
+            for step in (NEXT, 'title', CANONICAL, 'verification'):
+                with self.subTest(from_retry=from_retry, step=step):
+                    api = FakeGitHub()
+                    promote(api, older, 'a' * 40, scratch)
+                    old_id = next(iter(api.records))
+                    candidate_id = api.next_id
+                    if from_retry:
+                        api.fault = CANONICAL
+                        with self.assertRaises(Interrupted):
+                            promote(api, newer, 'b' * 40, scratch)
+                    api.fault = ('public read-back', candidate_id)
+                    rename, set_title, download_asset = api.rename, api.set_title, api.download
+
+                    def interrupted_rename(asset, name):
+                        rename(asset, name)
+                        if name == step and (name == NEXT or asset['id'] == old_id):
+                            raise Interrupted()
+
+                    def interrupted_title(release, title):
+                        set_title(release, title)
+                        if step == 'title' and title == old_title:
+                            raise Interrupted()
+
+                    def interrupted_verification(asset, destination, *, public=False):
+                        download_asset(asset, destination, public=public)
+                        if (step == 'verification' and public and asset['id'] == old_id
+                                and api.records.get(candidate_id, {}).get('name') == NEXT):
+                            raise Interrupted()
+
+                    release = api.release(None)
+                    with (patch.object(api, 'rename', side_effect=interrupted_rename),
+                          patch.object(api, 'set_title', side_effect=interrupted_title),
+                          patch.object(api, 'download', side_effect=interrupted_verification),
+                          self.assertRaises(Interrupted)):
+                        if from_retry:
+                            recover(api, release, scratch, 1)
+                        else:
+                            promote(api, newer, 'b' * 40, scratch)
+                    old_name = CANONICAL if step in (CANONICAL, 'verification') else PREVIOUS
+                    title = new_title if step == NEXT else old_title
+                    self.assert_release_state(api, {old_name: older, NEXT: newer}, title)
+                    self.assertIn(old_id, api.records)
+                    recover(api, release, scratch, 1)
+                    self.assert_release_state(api, {CANONICAL: older}, old_title)
+                    self.assertIn(old_id, api.records)
+
+    def test_recovery_does_not_retire_prior_package_on_draft_or_title_mismatch(self):
+        scratch = self.root / 'read-back'
+        older = self.versioned('prior.zip', 'a', 'v1.0.0')
+        newer = self.versioned('unverified.zip', 'b', 'v1.0.1')
+        old_title = 'Caffoot Lite Website Package v1.0.0'
+        for state in ('draft', 'mismatched title'):
+            with self.subTest(state=state):
+                api = FakeGitHub()
+                promote(api, older, 'a' * 40, scratch)
+                old_id = next(iter(api.records))
+                api.fault = CANONICAL
+                with self.assertRaises(Interrupted):
+                    promote(api, newer, 'b' * 40, scratch)
+                if state == 'draft':
+                    api.release_info['draft'] = True
+                else:
+                    api.release_info['name'] = old_title
+                recover(api, api.release(None), scratch, 1)
+                self.assert_release_state(api, {CANONICAL: older}, old_title)
+                self.assertIn(old_id, api.records)
+                self.assertNotIn(('delete', old_id), api.log)
+
+    def test_failed_restoration_read_back_does_not_clean_up_staging(self):
+        scratch = self.root / 'read-back'
+        older = self.versioned('unconfirmed-restore.zip', 'a', 'v1.0.0')
+        newer = self.versioned('staged-replacement.zip', 'b', 'v1.0.1')
+        old_title = 'Caffoot Lite Website Package v1.0.0'
+        api = FakeGitHub()
+        promote(api, older, 'a' * 40, scratch)
+        old_id = next(iter(api.records))
+        api.fault = 'title'
+        with self.assertRaises(Interrupted):
+            promote(api, newer, 'b' * 40, scratch)
+        api.fault = ('public read-back', old_id)
+        with self.assertRaisesRegex(ValueError, 'read-back does not match'):
+            recover(api, api.release(None), scratch, 1)
+        self.assert_release_state(api, {CANONICAL: older, NEXT: newer}, old_title)
+        recover(api, api.release(None), scratch, 1)
+        self.assert_release_state(api, {CANONICAL: older}, old_title)
 
     def test_downloader_checks_format_two_title_without_rejecting_legacy(self):
         modern = self.versioned('modern.zip', 'b', 'v1.0.0')
