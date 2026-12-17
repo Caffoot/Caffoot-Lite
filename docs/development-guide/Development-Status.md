@@ -8,9 +8,91 @@
 
 ## Current Boundary — v2.3.3
 
-Steve approved repository preparation for v2.3.3 (Connected Infrastructure). v2.3.2 remains the published application and website baseline; the independent website version is v1.0.0. The v2.3.3 image and release are not yet available. Verify both before promoting or using the installation examples.
+Steve approved repository preparation for v2.3.3 (Connected Infrastructure) and [accepted repository readiness](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7813011538). v2.3.2 remains the published application and website baseline; the independent website version is v1.0.0. The v2.3.3 image and release are not yet available. Verify both before promoting or using the installation examples.
 
-The branch starts from protected main at [`da13c00`](https://github.com/Caffoot/Caffoot-Lite/commit/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3) and retains schema 37. The [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md) starts empty. Repository preparation does not approve any application changes from [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235), [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315), [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314) or [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313); these require separate design and scope review after Alan's technical review and Steve's explicit repository readiness acceptance. Final documentation acceptance, the accepted immutable release Help pin, image verification and separate publication and deployment approval remain required.
+The branch starts from protected main at [`da13c00`](https://github.com/Caffoot/Caffoot-Lite/commit/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3) and retains schema 37. The [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md) starts empty. The [consolidated design](#v233-design--connected-infrastructure) records decisions for Alan’s review and Steve’s final approval. Application development still requires explicit approval. Update this status to published only once v2.3.3 publication has been verified. Final documentation acceptance, the accepted immutable release Help pin, image verification and separate publication and deployment approval remain required.
+
+## v2.3.3 Design — Connected Infrastructure
+
+This is the release development specification for [#235], [#315], [#314] and [#313]. It consolidates Steve’s recorded design decisions. The work is not implemented or accepted, and this document does not authorise coding. The [technical feasibility review](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814427186) and [Visio proof](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815512530) are evidence, not extra requirements.
+
+### Shared Topology
+
+- Add **Topology** under **IT**, immediately below **Network Racks**. Use one shared, read-only view for IT staff with existing applicable read access, with **Network**, **Dependencies** and **Power** views. Selecting a Device opens its existing Device Details. Editing, deleting and saving take place only in existing authorised record workflows, never in Topology.
+- Draw diagrams automatically from permitted saved records: subnets, addresses, VLAN membership, port/interface and patch-panel connections, equipment dependencies and power feeds. Keep logical membership, physical paths, dependencies and power distinguishable. No scanning, live status, inferred links, manual drawing or duplicate records.
+- Retain both themes, existing icons and applicable optional feature settings. Provide pan, zoom, trace, exports and relevant Location, Network and VLAN filters. Use network overview and port detail, and power overview and outlet detail, from the same records. Show where information is not recorded rather than filling gaps. Respect the same source permissions in each view, detail, trace, summary and export.
+- Decisions: [shared view and navigation](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7813265125), [read-only boundary](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815007745) and [overview and detail](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7814063044).
+
+### Equipment Visuals And Physical Connections
+
+- Hardware defines physical ports. Reuse existing Port Groups, named physical interfaces and rack patch-panel records; save physical network connections through **Networking** or the appropriate existing equipment editor. Generate schematic previews as hardware port groups are entered during Device creation, using documented quantities and confirmed numbering. When editing, selecting a numbered port opens the shared connection and VLAN form with saved details prefilled. Apply the equivalent design to applicable network equipment, patch panel front/rear ports and UPS/PDU outlets. Use one schematic where practical across Hardware, Networking/Power and detailed Topology, with the Topology instance read-only. Provide a keyboard/list alternative. Schematics are not photographs, manufacturer-exact views or live status displays.
+- Record each cable once and show it from both ends. Trace documented paths, including distinct patch-panel front and rear endpoints. Do not infer a missing hop or connection. A disconnect removes the connection, not Devices, addresses or VLAN assignments. Equipment with no detailed port documentation remains usable.
+- Generate choices from confirmed hardware numbering schemes with durable identities behind the scenes. Existing quantities can supply the schematic without mandatory review, re-entry or a migration wizard. Keep existing named interfaces and IP assignments without guessing socket mappings. A count correction preserves retained endpoints, removes only unreferenced surplus and requires resolution of referenced surplus before saving. No separate Remove Port workflow.
+- Moving equipment within the same rack preserves connections without review. Moving it to another rack retains connections and presents them for review; it never disconnects them automatically.
+- Decisions: [physical connections](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7813395519), [interactive equipment](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814781195) and [count and rack movement](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815237368).
+
+### VLAN Management And Membership
+
+- Manage VLANs independently in existing **IPAM**, with or without a subnet and with multiple subnet associations where appropriate. Allow repeated VLAN numbers in independent scopes. Preserve subnet-led creation and protect referenced VLANs when subnets change or are removed. Keep IPAM’s logical membership separate from documented port configuration: neither automatically changes the other.
+- A port may have multiple tagged VLANs and at most one untagged/native VLAN, including mixed membership. Keep documentation optional and **Not A Member** distinct from **Not Recorded**. Do not require manufacturer-specific modes.
+- The membership view shows authorised Devices and relevant interfaces/ports, with collapsed Device groups, expandable documented port memberships, Device search, **All**, **Tagged** and **Untagged** filters, labelled states not reliant on colour, and permission-scoped counts. Where an authorised editor is reached from this view, reuse the agreed port details form; do not add a second editor or enable editing from Topology.
+- Decisions: [per-port membership](https://github.com/Caffoot/Caffoot-Lite/issues/315#issuecomment-7813603029), [independent VLAN management](https://github.com/Caffoot/Caffoot-Lite/issues/315#issuecomment-7814870862) and [membership layout](https://github.com/Caffoot/Caffoot-Lite/issues/315#issuecomment-7814893521).
+
+### Infrastructure Dependencies
+
+- Show each explicit directional relationship once in storage and from both ends as **Depends On** and **Used By**. Reuse existing hypervisor/VM hosting automatically. Do not duplicate network cables or power feeds or infer a dependency from other records.
+- Dependency Device Types: Server, Virtual Machine, NAS, Switch, Layer 3 Switch, Router, Firewall, Access Point and Wireless LAN Controller. Ordinary Workstation PCs, Laptops, Printers, Scanners, Tablets and Mobile Phones are excluded. UPS/PDU relationships belong in Power.
+- Use the approved **Depends On**, **Dependency Type** and optional **Notes** fields. Approved types: **Storage**, **Network Infrastructure**, **DNS Service**, **DHCP Service**, **Authentication**, **Application Service** and **Other**.
+- Decisions: [direction and reuse](https://github.com/Caffoot/Caffoot-Lite/issues/314#issuecomment-7813804107) and [eligibility and fields](https://github.com/Caffoot/Caffoot-Lite/issues/314#issuecomment-7814968945).
+
+### Power Connections
+
+- Hardware defines the equipment; **Power** records feeds. Reuse existing UPS/PDU Devices and rack PDU accessories. Eligible equipment is the physical Device Types listed for Dependencies (excluding Virtual Machine), plus UPS and PDU. Offer a direct **Wall Socket** without creating a Device. Outlet identification is optional. Document multiple feeds and power supplies separately, recording each feed once and showing both ends. Use **Outlet Not Recorded** where appropriate. These are recorded relationships, not live power state, outage estimates or redundancy guarantees.
+- Reuse the network connection for explicitly recorded PoE using optional **Provides PoE Power**. Reflect that link in Power Topology without entering it again; do not infer PoE from hardware capabilities. Keep compatible conventional feeds separate.
+- Decisions: [power sources and feeds](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7813967019), [outlet detail](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7814063044), [PoE](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7814954302) and [eligible equipment](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7814969835).
+
+### Exports And Data Protection
+
+- **Required baseline:** local editable Draw.io (`.drawio`) and a direct downloadable Topology PDF. Exports are independent snapshots of the authorised view, filters and detail; they do not write back. Use a shared diagram representation. No paid generation tools, external services or stored integration credentials. Native editable Visio (`.vsdx`) is the approved direction subject to actual Microsoft Visio feasibility; no flattened substitute or automatic deferral.
+- Download the existing Rack diagram directly as a PDF, without a print dialogue or extra tab. Preserve its content, permissions and other behaviour; this is not a Rack redesign.
+- Apply existing permissions and data protection throughout, with no new Topology permission or separate backup, migration or reset workflow. Extend existing backup, restore, import, Clean Start, audit and upgrade safeguards to the new relationships without losing existing data. Block deletion of referenced equipment, VLANs or power sources until dependencies are explicitly resolved; validation must not expose restricted details. Prevent duplicate physical socket occupancy, multiple untagged memberships on a port, self-dependencies and circular power feeds. Permit redundant network paths, multiple tagged VLANs, dual supplies and valid incomplete records.
+- Decisions: [exports](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814203621), [direct Topology PDF](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814634122), [direct Rack PDF](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814650602), [data protection](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815347388) and [export verification](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815385446).
+
+### Verification And Acceptance
+
+Use the existing [testing standard](../standards/Testing-and-Maintenance.md) and [single release test record](../development-handovers/v2.3.3-Tests.md) when development is authorised. Reuse valid evidence. The following checks cover this design; no application result is claimed here.
+
+- Verify saved and re-opened equipment, connections, patch-panel paths, open ends, redundant paths, disconnects, count changes and both rack move cases. Confirm existing interfaces, addresses and unrelated records survive unchanged.
+- Verify standalone and multiple-subnet VLANs, reused numbers across independent scopes, tagged/untagged combinations, labelled membership states, filtering and source-versus-logical membership. Verify authorised source edits and that restricted rows and counts are not disclosed.
+- Verify both ends of new dependencies and reused VM hosting, eligible types, self-link rejection, conventional and PoE feeds, wall sockets, known/unknown outlets, dual supplies and circular power rejection.
+- Verify read-only Topology, source restrictions including exports, recorded-only views, filtering, trace, Device Details navigation, and keyboard/list access in both themes and the established desktop/mobile layouts. Cover actual permission and validation outcomes on the server, not only visible controls.
+- Verify existing installations upgrade without lost or inferred records. Check backup and matching-image restore, rollback, import protections, Clean Start and audit against the existing release requirements and approved recovery procedure. Record the exact tested revision and limitations.
+- Open and edit the Draw.io file in the existing Nextcloud diagramming environment. Open downloaded Topology and Rack PDFs with a standard reader and check legibility, content, scope and direct download. For Visio, independently open the generated file in Microsoft Visio without repair, move labelled shapes with attached connectors, edit and reconnect, save and reopen. If genuine verification is unavailable, return to Steve for an explicit decision. A structural check or opening it in another editor is not a Visio pass.
+
+### Technical Decisions Still Open
+
+Alan to reconcile the exact interactive layouts, rack-move review interaction and any approved visual references not recoverable from GitHub. Confirm field placement and conventions against the approved designs before implementation; do not infer missing mock-up details.
+
+The outstanding technical choices are endpoint identity/numbering and named-interface mapping; recorded patch-panel pairings; VLAN placement and scope mapping; type identifier, custom and retired-record handling; dependency cycles beyond self-links; wall socket/PSU identifiers, horizontal-PDU outlets and PoE direction, patch paths and injectors; cross-section authorisation, schema constraints, destructive imports and upgrade/recovery implementation; and a local direct-PDF generator. The [technical assessment](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814427186) proposes routes, not approved solutions. Genuine Microsoft Visio validation is still outstanding. Any material deviation or deferral goes to Steve before implementation.
+
+### Approved Website Wording
+
+Keep this [approved copy](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814251645) for separate website work after the functionality is verified and released. It does not authorise a website edit or publication.
+
+**You document it. Caffoot Lite draws it.**
+
+Automatically turn your documented infrastructure into clear, interactive network, equipment dependency and power topology diagrams.
+
+Understand how your infrastructure connects, identify dependencies and export diagrams for your own documentation.
+
+No manual drawing. No duplicate data entry. No network scanning.
+
+**Your infrastructure. Your users. Your data.**
+
+[#235]: https://github.com/Caffoot/Caffoot-Lite/issues/235
+[#315]: https://github.com/Caffoot/Caffoot-Lite/issues/315
+[#314]: https://github.com/Caffoot/Caffoot-Lite/issues/314
+[#313]: https://github.com/Caffoot/Caffoot-Lite/issues/313
 
 <a id="current-boundary--v232"></a>
 
