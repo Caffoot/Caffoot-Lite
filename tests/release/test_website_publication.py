@@ -14,7 +14,7 @@ from zipfile import BadZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'website'))
 
 from promote_website_release import CANONICAL, NEXT, PREVIOUS, TAG, promote
-from publish_website import WebsiteTarget, operate
+from publish_website import UNBOUND_REVISION, WebsiteTarget, operate
 from website_package import ROOT_FILES, extract_package, inventory, public_path, sha256, write_package
 
 
@@ -192,6 +192,66 @@ class PublicationTests(unittest.TestCase):
             extract_package(self.b, self.root / 'invalid', 'c' * 40)
         for name in ('../index.html', 'site/private.json', '/index.html', 'assets/.hidden'):
             self.assertFalse(public_path(name))
+
+    def test_first_publication_backs_up_actual_live_tree_without_retained_zips(self):
+        self.assertIsNotNone(shutil.which('rsync'), 'Isolated publication tests require rsync.')
+        home, live = self.root / 'first-home', self.root / 'first-live'
+        home.mkdir()
+        make_site(live, 'already live before the publisher was installed')
+        prior_only = live / 'assets/original-only.txt'
+        prior_only.write_text('This file exists only on the live site.')
+        prior_only.chmod(0o644)
+        original_files = inventory(live, modes=True)
+        self.assertEqual(list(home.rglob('*.zip')), [])
+
+        operate(LocalTarget(live), home, acquire=lambda path: shutil.copyfile(self.a, path))
+
+        current = home / 'Caffoot Live Website' / 'caffoot-website.zip'
+        previous = home / 'Caffoot Website Backups' / 'caffoot-website-backup.zip'
+        self.assertEqual(sha256(current), sha256(self.a))
+        self.assertFalse(prior_only.exists())
+        backup = self.root / 'verified-first-backup'
+        self.assertEqual(extract_package(previous, backup, UNBOUND_REVISION)['files'], original_files)
+        self.assertEqual((backup / 'assets/original-only.txt').read_text(), 'This file exists only on the live site.')
+        self.assertEqual((backup / 'index.html').read_text(), 'already live before the publisher was installed')
+        self.assertEqual(inventory(live, modes=True), inventory(self.root / 'a', modes=True))
+
+    def test_post_copy_verification_requires_exact_modes_and_privacy_bytes(self):
+        self.assertIsNotNone(shutil.which('rsync'), 'Isolated publication tests require rsync.')
+        home, live = self.root / 'modes-home', self.root / 'modes-live'
+        home.mkdir()
+        make_site(live, 'original')
+        candidate = self.root / 'a'
+        # Only the downloaded ZIP is trusted. Source filesystem modes cannot
+        # cause the live rsync to preserve private or executable modes.
+        (candidate / 'assets').chmod(0o700)
+        (candidate / 'assets/privacy.js').chmod(0o700)
+        archive = self.root / 'source-permissions.zip'
+        write_package(candidate, archive, 'a' * 40)
+        target = LocalTarget(live)
+        operate(target, home, acquire=lambda path: shutil.copyfile(archive, path))
+
+        manifest = {'files': inventory(candidate)}
+        self.assertEqual(live.stat().st_mode & 0o7777, 0o755)
+        for path in live.rglob('*'):
+            self.assertEqual(path.stat().st_mode & 0o7777, 0o755 if path.is_dir() else 0o644, path.name)
+        self.assertEqual((live / 'assets/privacy.js').read_bytes(), (candidate / 'assets/privacy.js').read_bytes())
+        for relative, bad_mode, good_mode, failure in (
+            ('assets', 0o700, 0o755, 'directory permissions'),
+            ('assets/privacy.js', 0o755, 0o644, 'file permissions'),
+        ):
+            with self.subTest(relative=relative):
+                path = live / relative
+                path.chmod(bad_mode)
+                try:
+                    with self.assertRaisesRegex(ValueError, failure):
+                        target.verify(manifest)
+                finally:
+                    path.chmod(good_mode)
+        original = live / 'assets/privacy.js'
+        original.write_text('Changed after the copy, without a permissions change.')
+        with self.assertRaisesRegex(ValueError, 'does not match the verified package'):
+            target.verify(manifest)
 
     def test_local_publication_failures_and_rollback(self):
         self.assertIsNotNone(shutil.which('rsync'), 'Isolated publication tests require rsync.')
