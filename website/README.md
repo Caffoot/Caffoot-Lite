@@ -84,7 +84,22 @@ Use this procedure for every website release. Merge, GitHub package publication,
 1. Dave prepares the website from the accepted immutable guides and reviews the generated site, visual layout, standards, links, metadata, screenshots and privacy behaviour. Compare the old and new versions for new, changed, redirected and removed URLs. Review editorial metadata warnings without treating character counts as gates.
 2. Alan reviews the exact revision and evidence; Steve accepts the offline Safari preview. Do not repeat accepted checks without a relevant change. Keep source limited to the already approved browser-public analytics configuration and matching active wording; no deployment-time substitutions, credentials or private host settings.
 3. After an authorised merge, Steve dispatches **Website Publish** from protected `main` with the full accepted revision. This is approval to replace the downloadable ZIP only. The workflow checks the exact revision, builds and verifies only the public tree, runs the existing security gate and reads back the uploaded bytes before promotion. Preserve the required repository checks and do not run unrelated application suites.
-4. The permanent download is [caffoot-website.zip](https://github.com/Caffoot/Caffoot-Lite/releases/download/website/caffoot-website.zip). The `website` release is marked non-latest; it is not an application release. The workflow retains the previous approved asset through verification. GitHub does not offer an atomic filename swap: the URL may briefly be unavailable. An interrupted promotion retains recoverable state; review the failed run and use a fresh Steve-approved dispatch for the exact revision. Never use `--clobber` or weaken immutable-release policy to make the publication work.
+4. The permanent download is [caffoot-website.zip](https://github.com/Caffoot/Caffoot-Lite/releases/download/website/caffoot-website.zip). The `website` release is marked non-latest; it is not an application release. Confirm both [website publication gates](#website-publication-gates) before asking Steve to approve deployment. Never use `--clobber` or weaken immutable-release policy.
+
+### Website Publication Gates
+
+- **Publication verified:** After promotion the workflow reads the canonical ZIP through the authenticated GitHub API by exact asset ID. It verifies the approved checksum, size, manifest, revision and release title, and confirms that the latest application release has not changed.
+- **Public download ready:** The anonymous permanent URL must serve that exact ZIP. If it still serves the exact verified outgoing package, the workflow reports **Published, download pending** and retains both packages. Unrecognised bytes, HTTP errors or ambiguous metadata are not ready. Do not rerun publication or change assets to wait out caching. A successful workflow reporting pending is not approval to deploy.
+
+For a pending publication, Dave or Alan can run this read-only check from the reviewed checkout, away from the Pi, with existing GitHub read access. Copy the full revision, numeric asset ID, SHA-256 without the `sha256:` prefix and website version from the logged **Publication verified** result:
+
+```text
+python3 website/promote_website_release.py REVISION --check-ready ASSET_ID SHA256 WEBSITE_VERSION
+```
+
+Exit status 0 means ready, 2 means pending, and other non-zero results mean stop and review. Record the exact identity checked. Only Steve can authorise deployment after the matching public download passes. The Pi still verifies what it receives before touching the site; it cannot identify an entirely stale metadata-and-download pair on its own.
+
+GitHub cannot atomically swap the filename and title, so the permanent URL may briefly be unavailable. A valid authenticated canonical package is not renamed or rolled back because anonymous delivery is stale. Retain the previous package and block any new publication until the current canonical ZIP passes public readiness. The read-only command does not remove assets; an authorised publication removes the superseded backup only after public verification. If the canonical name is missing after an interruption, the approved recovery restores the verified previous asset and its title. If the authenticated state is ambiguous, stop and retain the recoverable assets for Alan.
 
 ### Website Version
 
