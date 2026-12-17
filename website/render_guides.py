@@ -13,6 +13,8 @@ from xml.etree import ElementTree
 
 from markdown_it import MarkdownIt
 
+from website_package import read_website_version
+
 CURRENT = '2.3.2'
 VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', '2.3.1', CURRENT)
 # The preview uses the accepted guide snapshot. Set the public pin only after
@@ -351,7 +353,25 @@ def render(repo, output, *, private_preview=False):
 
     template = (Path(__file__).parent / 'guide.html').read_text(encoding='utf-8')
     header = source_file('website/site-header.html').read_text(encoding='utf-8').strip()
-    def shared_header(page):
+    footer = source_file('website/site-footer.html').read_text(encoding='utf-8').strip()
+    version = read_website_version(source_file('website/website-version.txt').parent)
+
+    def application_facts(text):
+        return text.replace('@@APPLICATION_VERSION@@', CURRENT)
+
+    def shared_footer(page, *, homepage):
+        marker = '<!-- shared-site-footer -->'
+        if page.count(marker) != 1 or '<footer' in page:
+            raise ValueError('Missing or duplicate shared website footer')
+        year = '<span id="year">2026</span>' if homepage else '2026'
+        fragment = footer.replace('@@WEBSITE_VERSION@@', version).replace('@@COPYRIGHT_YEAR@@', year)
+        page = application_facts(page.replace(marker, fragment, 1))
+        if re.search(r'@@[A-Z_]+@@', page):
+            raise ValueError('Unresolved website substitution')
+        return page
+
+
+    def shared_header(page, *, homepage=False):
         marker = '<!-- shared-site-header -->'
         if page.count(marker) != 1:
             raise ValueError('Missing or duplicate shared website header')
@@ -366,8 +386,8 @@ def render(repo, output, *, private_preview=False):
         page = panel.sub(lambda _: '<template id="privacy-panel-position"></template>', page, count=1)
         early = (header + invitation + '<script src="/assets/site-header.js"></script>'
                  '<script src="/assets/privacy.js"></script>')
-        return (page.replace(marker, early, 1)
-                .replace('</head>', '<link rel="stylesheet" href="/assets/site-header.css"/></head>', 1))
+        page = page.replace(marker, early, 1).replace('</head>', '<link rel="stylesheet" href="/assets/site-header.css"/></head>', 1)
+        return shared_footer(page, homepage=homepage)
 
     md = MarkdownIt('commonmark', {'html': False}).enable('table')
     md.validateLink = lambda _: True  # Reject unsafe links explicitly below.
@@ -757,7 +777,7 @@ def render(repo, output, *, private_preview=False):
     if home_installation is None or home.count(marker) != 1:
         raise ValueError('Missing homepage installation selector')
     home = installation_assets(home.replace(marker, home_installation, 1).replace('<pre>', '<pre tabindex="0">'))
-    write('index.html', preview_destinations(shared_header(home)).encode())
+    write('index.html', preview_destinations(shared_header(home, homepage=True)).encode())
     for name in ('about', 'documentation', 'faq', 'install', 'privacy', *(f'features/{path.name}'
                  for path in sorted((repo / 'website/features').iterdir()) if path.is_dir())):
         path = output / name / 'index.html'
@@ -791,10 +811,11 @@ def render(repo, output, *, private_preview=False):
         if final != original:
             not_found.write_bytes(final)
     machine_guide = output / 'llms.txt'
-    if private_preview and machine_guide.is_file():
-        text = machine_guide.read_text(encoding='utf-8')
-        notes = '/docs/historical/release-notes/Release-Notes-v' + CURRENT + '.md'
-        text = text.replace(GITHUB + 'blob/v' + CURRENT + notes, GITHUB + 'blob/' + guide_revision + notes)
+    if machine_guide.is_file():
+        text = application_facts(machine_guide.read_text(encoding='utf-8'))
+        if private_preview:
+            notes = '/docs/historical/release-notes/Release-Notes-v' + CURRENT + '.md'
+            text = text.replace(GITHUB + 'blob/v' + CURRENT + notes, GITHUB + 'blob/' + guide_revision + notes)
         machine_guide.write_text(text, encoding='utf-8')
     print(f'Rendered {len(metadata[CURRENT]["guides"]) + 1} current guide pages.')
 

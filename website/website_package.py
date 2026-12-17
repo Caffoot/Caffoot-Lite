@@ -16,7 +16,9 @@ COUNT = 5000
 ROOT_FILES = {'index.html', '404.html', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'llms.txt'}
 PUBLIC_DIRS = {'about', 'assets', 'documentation', 'faq', 'features', 'install', 'privacy'}
 EXTENSIONS = {'.html', '.css', '.js', '.json', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff2', '.txt', '.xml'}
+UNBOUND_REVISION = '0' * 40  # A verified live tree without a bound source package.
 IDENTITY = re.compile(r'[0-9a-f]{40}')
+WEBSITE_VERSION = re.compile(r'v(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
 PUBLIC_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*')
 
 
@@ -72,11 +74,30 @@ def raise_error(error):
     raise error
 
 
-def write_package(directory, output, revision):
+def validate_website_version(value):
+    if not isinstance(value, str) or not WEBSITE_VERSION.fullmatch(value):
+        raise ValueError('Expected a stable website version such as v1.0.0.')
+    return value
+
+
+def website_release_title(manifest):
+    version = manifest.get('website_version')
+    return 'Caffoot Lite Website Package' + (f' {validate_website_version(version)}' if version is not None else '')
+
+
+def read_website_version(source):
+    return validate_website_version((source / 'website-version.txt').read_text(encoding='ascii').removesuffix('\n'))
+
+
+def write_package(directory, output, revision, *, website_version=None):
     if not IDENTITY.fullmatch(revision):
         raise ValueError('Expected a complete source revision.')
     files = inventory(directory)
     manifest = {'format': 1, 'revision': revision, 'files': files}
+    if website_version is not None:
+        if revision == UNBOUND_REVISION:
+            raise ValueError('An unbound website snapshot cannot carry a version.')
+        manifest.update(format=2, website_version=validate_website_version(website_version))
     with ZipFile(output, 'x', compression=ZIP_DEFLATED) as archive:
         archive.writestr(ZipInfo(MANIFEST), json.dumps(manifest, sort_keys=True), compress_type=ZIP_DEFLATED)
         for name in sorted(files):
@@ -110,12 +131,20 @@ def extract_package(archive_path, output, expected_revision=None):
             ):
                 raise ValueError('Unexpected ZIP path.')
         manifest = json.loads(archive.read(MANIFEST), object_pairs_hook=unique_keys)
-        if (not isinstance(manifest, dict) or set(manifest) != {'format', 'revision', 'files'}
-                or type(manifest['format']) is not int or manifest['format'] != 1):
+        keys = {'format', 'revision', 'files'}
+        if not isinstance(manifest, dict) or type(manifest.get('format')) is not int:
             raise ValueError('Invalid website manifest.')
+        if manifest['format'] == 2:
+            keys.add('website_version')
+        if manifest['format'] not in (1, 2) or set(manifest) != keys:
+            raise ValueError('Invalid website manifest.')
+        if manifest['format'] == 2:
+            validate_website_version(manifest['website_version'])
         revision, files = manifest['revision'], manifest['files']
         if not isinstance(revision, str) or not IDENTITY.fullmatch(revision) or (expected_revision and revision != expected_revision):
             raise ValueError('Website revision mismatch.')
+        if manifest['format'] == 2 and revision == UNBOUND_REVISION:
+            raise ValueError('An unbound website snapshot cannot carry a version.')
         if not isinstance(files, dict) or names != {MANIFEST} | {'site/' + name for name in files}:
             raise ValueError('Manifest file list mismatch.')
         if not ROOT_FILES <= files.keys():
@@ -139,12 +168,13 @@ def main():
     parser.add_argument('archive', type=Path)
     parser.add_argument('revision')
     args = parser.parse_args()
-    before = write_package(args.site, args.archive, args.revision)
+    version = read_website_version(Path(__file__).resolve().parent)
+    before = write_package(args.site, args.archive, args.revision, website_version=version)
     with tempfile.TemporaryDirectory() as directory:
         after = extract_package(args.archive, Path(directory), args.revision)
     if before != after:
         raise ValueError('Website package read-back mismatch.')
-    print(f"Verified {len(after['files'])} public files; ZIP SHA-256: {sha256(args.archive)}")
+    print(f"Verified website {version}, {len(after['files'])} public files; ZIP SHA-256: {sha256(args.archive)}")
 
 
 if __name__ == '__main__':

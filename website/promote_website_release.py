@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from website_package import sha256
+from website_package import extract_package, read_website_version, sha256, website_release_title
 
 REPOSITORY = 'Caffoot/Caffoot-Lite'
 TAG = 'website'
@@ -39,6 +39,12 @@ class GitHub:
             API, '-X', 'POST', '-f', f'tag_name={TAG}', '-f', f'target_commitish={revision}',
             '-f', 'name=Caffoot Lite Website Package', '-F', 'draft=true',
             '-F', 'prerelease=true', '-f', 'make_latest=false'))
+
+    def title(self, release):
+        return json.loads(self.api(f'{API}/{release["id"]}'))['name']
+
+    def set_title(self, release, title):
+        self.api(f'{API}/{release["id"]}', '-X', 'PATCH', '-f', f'name={title}', '-f', 'make_latest=false')
 
     def assets(self, release):
         return [asset for page in json.loads(self.api(
@@ -91,61 +97,92 @@ def verified(github, asset, path, *, expected=None, public=False):
     github.download(asset, path, public=public)
     if digest != 'sha256:' + sha256(path) or path.stat().st_size != asset['size'] or (expected and digest != 'sha256:' + expected):
         raise ValueError('Website asset read-back does not match verified bytes.')
+    return package_manifest(path)
 
 
-def recover(github, release, scratch):
+def package_manifest(path, revision=None):
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        return extract_package(path, Path(directory), revision)
+
+
+def sync_title(github, release, manifest):
+    title = website_release_title(manifest)
+    if github.title(release) != title:
+        github.set_title(release, title)
+    if github.title(release) != title:
+        raise ValueError('Website release title did not match the verified canonical asset.')
+
+
+def recover(github, release, scratch, app):
     assets = indexed(github, release)
-    old = assets.get(PREVIOUS)
+    old, canonical = assets.get(PREVIOUS), assets.get(CANONICAL)
     if old:
-        verified(github, old, scratch)
-        # A rename interrupted on either side is reversible using the retained asset ID.
-        if CANONICAL in assets:
+        original = verified(github, old, scratch)
+        if canonical:
             try:
-                verified(github, assets[CANONICAL], scratch, public=not release['draft'])
+                manifest = verified(github, canonical, scratch, public=not release['draft'])
             except (ValueError, subprocess.SubprocessError):
                 if NEXT in assets:
                     raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
-                github.rename(assets[CANONICAL], NEXT)
+                github.rename(canonical, NEXT)
+                sync_title(github, release, original)
                 github.rename(old, CANONICAL)
                 verified(github, old, scratch, public=not release['draft'])
             else:
+                # The new bytes and their title must agree before retiring the old ZIP.
+                sync_title(github, release, manifest)
+                if github.latest() != app:
+                    raise ValueError('Latest application release changed during website recovery.')
                 github.delete(old)
         else:
+            sync_title(github, release, original)
             github.rename(old, CANONICAL)
             verified(github, old, scratch, public=not release['draft'])
+    elif canonical:
+        manifest = verified(github, canonical, scratch, public=not release['draft'])
+        sync_title(github, release, manifest)
     assets = indexed(github, release)
     if NEXT in assets:
         github.delete(assets[NEXT])
     return indexed(github, release).get(CANONICAL)
 
 
-def promote(github, archive, revision, scratch):
+def promote(github, archive, revision, scratch, *, approved_version=None):
+    planned = package_manifest(archive, revision)
+    if approved_version is not None and planned.get('website_version') != approved_version:
+        raise ValueError('Website package does not carry the approved website version.')
     app = github.latest()
     release = github.release(revision)
     if release['tag_name'] != TAG or release.get('immutable') is not False or not release['prerelease']:
         raise ValueError('The dedicated release is not a mutable, non-latest release.')
-    old = recover(github, release, scratch)
+    old = recover(github, release, scratch, app)
     expected = sha256(archive)
     if old and old.get('digest') == 'sha256:' + expected and not release['draft']:
-        verified(github, old, scratch, expected=expected, public=True)
-        return
+        if github.latest() != app:
+            raise ValueError('Latest application release changed during website publication.')
+        return  # Recovery already verified both the canonical bytes and title.
     candidate = github.upload(release, archive)
     verified(github, candidate, scratch, expected=expected)
     try:
         if old:
             github.rename(old, PREVIOUS)
+        # During the already approved name gap, change the title before the
+        # new canonical asset can become visible, even on an interrupted run.
+        sync_title(github, release, planned)
         github.rename(candidate, CANONICAL)
         if release['draft']:
             github.undraft(release)
-        verified(github, candidate, scratch, expected=expected, public=True)
+        manifest = verified(github, candidate, scratch, expected=expected, public=True)
+        sync_title(github, release, manifest)
         if github.latest() != app:
             raise ValueError('Latest application release changed during website publication.')
     except Exception:
-        # Query by ID/name again. A lost response may still have applied the rename.
+        # Query by ID/name again. A lost response may still have applied the rename or title.
         assets = indexed(github, release)
         if old and PREVIOUS in assets:
             if CANONICAL in assets and assets[CANONICAL]['id'] == candidate['id']:
                 github.rename(candidate, NEXT)
+            sync_title(github, release, verified(github, old, scratch))
             github.rename(old, CANONICAL)
             verified(github, old, scratch, public=not release['draft'])
         elif not old and CANONICAL in assets and assets[CANONICAL]['id'] == candidate['id']:
@@ -166,7 +203,8 @@ def main():
             or os.environ.get('GITHUB_TRIGGERING_ACTOR') != 'sdelnevo' or os.environ.get('GITHUB_SHA') != args.revision):
         raise SystemExit('Publication requires Steve’s dispatch for the exact protected main revision.')
     with tempfile.TemporaryDirectory() as temporary:
-        promote(GitHub(), args.package, args.revision, Path(temporary) / 'read-back.zip')
+        promote(GitHub(), args.package, args.revision, Path(temporary) / 'read-back.zip',
+                approved_version=read_website_version(Path(__file__).resolve().parent))
 
 
 if __name__ == '__main__':

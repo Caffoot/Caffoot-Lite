@@ -9,13 +9,13 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'website'))
 
 from promote_website_release import CANONICAL, NEXT, PREVIOUS, TAG, promote
-from publish_website import UNBOUND_REVISION, WebsiteTarget, operate
-from website_package import ROOT_FILES, extract_package, inventory, public_path, sha256, write_package
+from publish_website import DOWNLOAD, RELEASE, UNBOUND_REVISION, WebsiteTarget, download, operate
+from website_package import ROOT_FILES, extract_package, inventory, public_path, sha256, website_release_title, write_package
 
 
 class Interrupted(BaseException):
@@ -48,6 +48,7 @@ class LocalTarget(WebsiteTarget):
 class FakeGitHub:
     def __init__(self):
         self.release_info = {'id': 2, 'tag_name': TAG, 'prerelease': True, 'draft': True, 'immutable': False}
+        self.release_info['name'] = 'Caffoot Lite Website Package'
         self.records = {}
         self.data = {}
         self.next_id = 3
@@ -60,6 +61,18 @@ class FakeGitHub:
 
     def release(self, revision):
         return dict(self.release_info)
+
+    def title(self, release):
+        return self.release_info['name']
+
+    def set_title(self, release, title):
+        self.release_info['name'] = title
+        self.log.append(('title', title))
+        if self.fault in {'title', 'title error'}:
+            error, self.fault = self.fault, None
+            if error == 'title':
+                raise Interrupted()
+            raise OSError('Simulated lost title update response')
 
     def assets(self, release):
         return [dict(asset) for asset in self.records.values()]
@@ -176,6 +189,129 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             promote(api, self.b, 'b' * 40, self.root / 'read-back')
         self.assertEqual(api.canonical(), self.a.read_bytes())
+
+    def versioned(self, name, text, version):
+        package = self.root / name
+        write_package(self.root / text, package, text * 40, website_version=version)
+        return package
+
+    def test_versioned_promotion_recovers_title_and_asset_together(self):
+        versioned = self.versioned('versioned-b.zip', 'b', 'v1.0.0')
+        later = self.versioned('versioned-c.zip', 'c', 'v1.0.1')
+        scratch = self.root / 'read-back'
+        for interruption in (PREVIOUS, 'title', CANONICAL):
+            with self.subTest(interruption=interruption):
+                api = FakeGitHub()
+                promote(api, self.a, 'a' * 40, scratch)
+                api.fault = interruption
+                with self.assertRaises(Interrupted):
+                    promote(api, versioned, 'b' * 40, scratch, approved_version='v1.0.0')
+                canonical = [a for a in api.records.values() if a['name'] == CANONICAL]
+                if canonical:
+                    self.assertEqual(api.title(None), 'Caffoot Lite Website Package v1.0.0')
+                    self.assertEqual(api.canonical(), versioned.read_bytes())
+                self.assertIn(self.a.read_bytes(), api.data.values())
+                promote(api, later, 'c' * 40, scratch, approved_version='v1.0.1')
+                self.assertEqual(api.title(None), 'Caffoot Lite Website Package v1.0.1')
+                self.assertEqual(api.canonical(), later.read_bytes())
+                self.assertEqual(len(api.records), 1)
+                self.assertEqual(api.latest(), 1)
+                log = list(api.log)
+                promote(api, later, 'c' * 40, scratch, approved_version='v1.0.1')
+                self.assertFalse(any(event[0] in {'title', 'upload', 'delete'} for event in api.log[len(log):]))
+
+    def test_failed_versioned_promotion_restores_existing_title_and_zip(self):
+        scratch = self.root / 'read-back'
+        older = self.versioned('older.zip', 'a', 'v1.0.0')
+        newer = self.versioned('newer.zip', 'b', 'v1.0.1')
+        for fault in ('title error', 'public read-back'):
+            with self.subTest(fault=fault):
+                api = FakeGitHub()
+                promote(api, older, 'a' * 40, scratch)
+                api.fault = fault
+                with self.assertRaises((OSError, ValueError)):
+                    promote(api, newer, 'b' * 40, scratch)
+                self.assertEqual(api.title(None), 'Caffoot Lite Website Package v1.0.0')
+                self.assertEqual(api.canonical(), older.read_bytes())
+                self.assertEqual(api.latest(), 1)
+        api = FakeGitHub()
+        with self.assertRaisesRegex(ValueError, 'approved website version'):
+            promote(api, newer, 'b' * 40, scratch, approved_version='v1.0.0')
+        self.assertFalse(api.log)
+
+    def test_downloader_checks_format_two_title_without_rejecting_legacy(self):
+        modern = self.versioned('modern.zip', 'b', 'v1.0.0')
+        destination = self.root / 'downloaded.zip'
+
+        def fetch(url, path, limit):
+            if url == RELEASE:
+                path.write_text(json.dumps({
+                    'name': title, 'tag_name': TAG, 'draft': False, 'prerelease': True,
+                    'assets': [{'name': CANONICAL, 'id': 4, 'state': 'uploaded',
+                                'browser_download_url': DOWNLOAD, 'size': package.stat().st_size,
+                                'digest': 'sha256:' + sha256(package)}],
+                }))
+            else:
+                self.assertEqual(url, DOWNLOAD)
+                shutil.copyfile(package, path)
+
+        with patch('publish_website.fetch', side_effect=fetch):
+            for package, title in ((self.a, 'Caffoot Lite Website Package'),
+                                   (modern, 'Caffoot Lite Website Package v1.0.0')):
+                download(destination)
+                self.assertEqual(sha256(destination), sha256(package))
+            title = 'Caffoot Lite Website Package v1.0.1'
+            with self.assertRaisesRegex(ValueError, 'title does not match'):
+                download(destination)
+
+    def test_manifest_formats_are_strict(self):
+        modern = self.versioned('versioned.zip', 'b', 'v1.0.0')
+        out = self.root / 'modern'
+        out.mkdir()
+        record = extract_package(modern, out, 'b' * 40)
+        self.assertEqual(record['format'], 2)
+        self.assertEqual(website_release_title(record), 'Caffoot Lite Website Package v1.0.0')
+        cases = ({'format': True}, {'format': 3}, {'format': 1}, {'format': 2, 'website_version': None},
+                 {'website_version': 'v01.0.0'}, {'website_version': 'v1.0.0-beta'},
+                 {'revision': UNBOUND_REVISION}, {'unexpected': 0})
+        for i, mutation in enumerate(cases):
+            with self.subTest(mutation=mutation):
+                broken = self.root / f'bad-{i}.zip'
+                with ZipFile(modern) as original, ZipFile(broken, 'w') as candidate:
+                    for entry in original.infolist():
+                        data = json.dumps(dict(record, **mutation)) if entry.filename == 'manifest.json' else original.read(entry)
+                        candidate.writestr(entry, data)
+                with self.assertRaises(ValueError):
+                    extract_package(broken, self.root / 'not-extracted')
+                self.assertFalse((self.root / 'not-extracted').exists())
+
+    def test_versioned_backups_preserve_binding_and_rollback_to_legacy(self):
+        home, live = self.root / 'version-home', self.root / 'version-live'
+        home.mkdir()
+        make_site(live, 'original')
+        target = LocalTarget(live)
+        current = home / 'Caffoot Live Website' / 'caffoot-website.zip'
+        previous = home / 'Caffoot Website Backups' / 'caffoot-website-backup.zip'
+        older = self.versioned('version-one.zip', 'b', 'v1.0.0')
+        newer = self.versioned('version-two.zip', 'c', 'v1.0.1')
+        for package in (self.a, older):
+            operate(target, home, acquire=lambda path: shutil.copyfile(package, path))
+        operate(target, home, rollback=True)
+        self.assertEqual(sha256(current), sha256(self.a))
+        operate(target, home, acquire=lambda path: shutil.copyfile(older, path))
+        operate(target, home, acquire=lambda path: shutil.copyfile(newer, path))
+        expected = self.root / 'versioned-backup'
+        expected.mkdir()
+        self.assertEqual(extract_package(previous, expected, 'b' * 40)['website_version'], 'v1.0.0')
+        before = (sha256(current), sha256(previous))
+        target.fail = 'interrupt'
+        with self.assertRaises(Interrupted):
+            operate(target, home, acquire=lambda path: shutil.copyfile(older, path))
+        operate(target, home, acquire=lambda _: self.fail('Recovery downloaded another ZIP'))
+        self.assertEqual((sha256(current), sha256(previous)), before)
+        operate(target, home, rollback=True)
+        self.assertEqual(sha256(current), before[1])
+        self.assertEqual(sha256(previous), before[0])
 
     def test_immutable_website_release_stops_before_upload(self):
         api = FakeGitHub()
