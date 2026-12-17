@@ -33,6 +33,10 @@ Diagnostic goals: approximately 80 kB logo, 180 kB per portrait at common sizes,
 ## Feature Page Layout
 Use the existing feature layout for all nine feature pages. Put the genuine overview screenshot below the introduction, then a second genuine screenshot next to the section it illustrates. Use the shared Get Caffoot Lite and View Documentation actions and descriptive links to the relevant guides. Use approved typography, spacing and responsive behaviour. Capture the accepted application with fictional data and record the exact source and capture conditions. Use the same rack for its front and rear views. Check all public-facing images including responsive sources, not just feature pages.
 
+## Shared Components And Release Metadata
+
+Reuse the renderer's shared header and footer and the existing local responsive scripts and styles. Keep component order, focus behaviour, no-JavaScript navigation, privacy controls and the standalone 404 unchanged when consolidating equivalent code. Generate current application release facts from the renderer's accepted release input; do not derive them from a development target. Use the [independent website version](../../website/README.md#website-version) for the footer, verified package and dedicated website release title. Keep historical links, guide pins and screenshot provenance independent of both version inputs.
+
 ## Permanent URLs And Documentation
 Use descriptive, version-independent public URLs and trailing slashes. Render only the current release on the website and link to historical version-specific documentation on GitHub from Previous Versions. Keep the Documentation Centre at `/documentation/` as the canonical destination. Keep `/documentation/guides/` as a compatibility page that points canonically to the Documentation Centre. Keep it out of the sitemap and machine-readable canonical list. Preserve published links, old fragments and application Help destinations; keep ordinary links usable without JavaScript. Check coverage of all guides, old fragments and compatibility destinations against the current and historical package.
 

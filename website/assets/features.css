@@ -27,25 +27,6 @@
 .screenshot-viewport>a{display:block;width:100%;overflow:hidden}
 .screenshot-viewport img{display:block;width:100%;height:auto;border:0;border-radius:0;box-shadow:none;clip-path:inset(2.8% 0 0 0);margin-bottom:-2.8%}
 .screenshot figcaption{margin-top:9px}
-/* Same full-width footer on the homepage and all four dedicated pages. */
-.site-footer-v21{background:#142232;color:#d6e0e9;padding:58px 0 26px}
-.site-footer-v21-top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(170px,.8fr) minmax(170px,.8fr);gap:clamp(26px,5vw,90px)}
-.site-footer-v21-name{display:flex;align-items:center;gap:14px}
-.site-footer-v21-name img{border-radius:12px;object-fit:contain}
-.site-footer-v21-name div{display:grid;gap:0}
-.site-footer-v21-name strong{font-size:25px;color:#fff;line-height:1.4}
-.site-footer-v21-name span{color:#ffb779;font-size:13px;font-weight:750}
-.site-footer-v21-brand p{max-width:380px;color:#cad7e2;font-size:14px;line-height:1.8;margin:18px 0 0}
-.site-footer-v21-links{display:grid;align-content:start;gap:12px}
-.site-footer-v21-links h2{font-size:16px;color:#fff;margin:4px 0 8px}
-.site-footer-v21-links a{font-size:14px;color:#cbd5df;text-decoration:none;line-height:1.5}
-.site-footer-v21-links a:hover{text-decoration:underline;color:#ffb779}
-.site-footer-v21-bottom{border-top:1px solid #405062;margin-top:42px;padding-top:21px;display:flex;justify-content:space-between;gap:14px;align-items:center;font-size:13px;color:#c6d3df}
-.site-footer-v21-bottom strong{font-size:13px;color:#ffb779}
-.site-footer-v21 a:focus-visible{outline:3px solid #ffb779;outline-offset:4px}
-@media(max-width:780px){.site-footer-v21-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.site-footer-v21-top{grid-template-columns:1fr}.site-footer-v21-bottom{flex-direction:column;align-items:flex-start}}
-
 /* Display crop: hide browser tabs at top without altering original release captures. */
 .screenshot-viewport>a{height:100%}
 .screenshot-viewport img{height:100%;width:100%;object-fit:cover;object-position:center bottom;clip-path:none;margin-bottom:0}

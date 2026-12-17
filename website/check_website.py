@@ -11,7 +11,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
 
 import render_guides
-from website_package import PUBLIC_DIRS, inventory
+from website_package import PUBLIC_DIRS, inventory, read_website_version
 
 ORIGIN = 'https://caffoot.co.uk'
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
@@ -181,6 +181,16 @@ def verify(repo, output):
     llms_urls = re.findall(r'https://caffoot\.co\.uk/[^)\s]*', llms)
     if {url.rstrip('.,') for url in llms_urls} != canonicals:
         raise ValueError('llms.txt does not match the approved public routes.')
+    app = render_guides.CURRENT
+    version = read_website_version(repo / 'website')
+    notes = render_guides.GITHUB + f'blob/v{app}/docs/historical/release-notes/Release-Notes-v{app}.md'
+    if not llms.startswith(f'# Caffoot Lite v{app}\n') or llms.count(notes) != 1 or '@@' in llms:
+        raise ValueError('Machine-readable release facts do not match the published application.')
+    tagged_stack = render_guides.GITHUB + f'blob/v{app}/portainer-v{app}.yaml'
+    tagged_release = render_guides.GITHUB + f'releases/tag/v{app}'
+    if (any(tagged_stack not in pages[path].links for path in ('/', '/documentation/installation/'))
+            or tagged_release not in pages['/documentation/installation/'].links):
+        raise ValueError('Installation links do not match the published application.')
     historical = set(re.findall(r'\b(/[A-Za-z0-9/_\-.]+)\b',
                                   (repo / 'website/npm-advanced.conf').read_text()))
     if pages['/documentation/guides/'].canonical != [ORIGIN + '/documentation/']:
@@ -208,6 +218,14 @@ def verify(repo, output):
             descriptions.add(description)
         if path != '/404.html':
             text = page.file.read_text()
+            footer_label = f'Application: v{app} · Website: {version}'
+            if (page.tags['footer'] != 1 or text.count(footer_label) != 1
+                    or text.count('data-analytics-preferences') != 1 or 'analytics-footer-status' not in page.ids
+                    or ('year' in page.ids) != (path == '/') or '<!-- shared-site-footer -->' in text
+                    or re.search(r'@@[A-Z_]+@@', text)):
+                failures.append(f'{path}: unresolved or inconsistent shared footer')
+            if re.search(r'data-analytics-event\s*=', text):
+                failures.append(f'{path}: unexpected analytics tracking hook')
             if ('analytics-panel' not in page.ids or 'Website analytics are currently disabled' in text
                     or '/assets/privacy.js' not in page.links
                     or 'Analytics are off unless you choose to allow them.' not in text):

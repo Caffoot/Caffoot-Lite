@@ -11,14 +11,13 @@ import subprocess
 import tempfile
 from zipfile import BadZipFile
 
-from website_package import LIMIT, extract_package, inventory, sha256, write_package
+from website_package import LIMIT, UNBOUND_REVISION, extract_package, inventory, sha256, website_release_title, write_package
 
 # Do not import the GitHub write client on the host.
 REPOSITORY = 'Caffoot/Caffoot-Lite'
 RELEASE = f'https://api.github.com/repos/{REPOSITORY}/releases/tags/website'
 DOWNLOAD = f'https://github.com/{REPOSITORY}/releases/download/website/caffoot-website.zip'
 CAPTIONS = ('current.zip', 'previous.zip')
-UNBOUND_REVISION = '0' * 40  # A snapshot of a verified live tree, not an application revision.
 
 
 def sync_directory(directory):
@@ -72,16 +71,20 @@ def release_asset(directory):
             or not 0 < asset['size'] <= LIMIT or not isinstance(asset['digest'], str)
             or not asset['digest'].startswith('sha256:')):
         raise ValueError('Unverified website release metadata.')
-    return asset
+    return asset, release['name']
 
 
 def download(destination):
-    asset = release_asset(destination.parent)
+    asset, title = release_asset(destination.parent)
     fetch(DOWNLOAD, destination, LIMIT)
-    after = release_asset(destination.parent)
-    if (asset['id'] != after['id'] or asset['digest'] != after['digest']
+    after, after_title = release_asset(destination.parent)
+    if (asset['id'] != after['id'] or asset['digest'] != after['digest'] or title != after_title
             or destination.stat().st_size != asset['size'] or 'sha256:' + sha256(destination) != asset['digest']):
         raise ValueError('ZIP did not match the approved GitHub asset.')
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
+        manifest = extract_package(destination, Path(temporary))
+    if title != website_release_title(manifest):
+        raise ValueError('Website release title does not match the verified package.')
 
 
 class WebsiteTarget:
@@ -166,14 +169,14 @@ class WebsiteTarget:
                        text=True, stdout=subprocess.DEVNULL, check=True)
 
 
-def snapshot_revision(current, live):
+def snapshot_identity(current, live):
     if current.exists():
         regular_owned(current)
         with tempfile.TemporaryDirectory(dir=current.parent) as temporary:
             manifest = extract_package(current, Path(temporary))
         if manifest['files'] == live:
-            return manifest['revision']
-    return UNBOUND_REVISION
+            return manifest['revision'], manifest.get('website_version')
+    return UNBOUND_REVISION, None
 
 
 def restore_copies(transaction, destinations):
@@ -221,7 +224,8 @@ def checked_swap(target, candidate, baseline_path, state, destinations, *, rollb
                 print('The approved website package is already live.')
                 return
         target.preflight(next_site)
-        baseline = write_package(target.path, baseline_path, snapshot_revision(current, live))
+        revision, version = snapshot_identity(current, live)
+        baseline = write_package(target.path, baseline_path, revision, website_version=version)
         with tempfile.TemporaryDirectory(dir=state) as verify:
             if extract_package(baseline_path, Path(verify)) != baseline or baseline['files'] != live:
                 raise ValueError('Original website backup did not verify.')

@@ -1,6 +1,6 @@
-# Caffoot Lite v2.3.2
+# Caffoot Lite v@@APPLICATION_VERSION@@
 
-[GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v2.3.2/docs/historical/release-notes/Release-Notes-v2.3.2.md).
+[GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v@@APPLICATION_VERSION@@/docs/historical/release-notes/Release-Notes-v@@APPLICATION_VERSION@@.md).
 
 Free, open-source, self-hosted IT management software for small businesses, IT teams and homelabs. Keep infrastructure, people, equipment and support work together.
 
@@ -61,7 +61,7 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 
 ## Installation, Upgrade And Recovery Boundaries
 
-Verify the v2.3.2 release and image availability for your server architecture before deployment. Follow the new-installation or upgrade guidance for your situation.
+Verify the v@@APPLICATION_VERSION@@ release and image availability for your server architecture before deployment. Follow the new-installation or upgrade guidance for your situation.
 
 Choose the correct server address, an unused host port and an appropriate IANA time zone.
 For a new installation, use a persistent data mount and establish HTTPS trust before creating the first administrator and enrolling MFA.
