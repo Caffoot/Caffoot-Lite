@@ -344,9 +344,25 @@ class PublicationTests(unittest.TestCase):
         plan.chmod(0o600)
         fixed = (sha256(plan), sha256(launch))
         env = dict(os.environ, HOME=str(home))
-        for source in (self.a, self.b):
+        original_files = None
+        for revision in ('a', 'b'):
+            fixture = self.root / revision
+            script = f'/* Fixture wording revision {revision}; no collection. */\n'
+            notice = f'<p>Privacy wording for fixture {revision}.</p>\n'
+            (fixture / 'assets/privacy.js').write_text(script)
+            (fixture / 'privacy').mkdir()
+            (fixture / 'privacy/index.html').write_text(notice)
+            source = self.root / f'{revision}-complete.zip'
+            manifest = write_package(fixture, source, revision * 40)
             subprocess.run(['./publish-website.sh'], cwd=home, env=dict(env, FIXTURE_RELEASE=str(source)), check=True)
             self.assertEqual(sha256(home / 'Caffoot Live Website' / 'caffoot-website.zip'), sha256(source))
             self.assertEqual(fixed, (sha256(plan), sha256(launch)))
+            self.assertEqual(inventory(live, modes=True), manifest['files'])
+            self.assertEqual((live / 'assets/privacy.js').read_text(), script)
+            self.assertEqual((live / 'privacy/index.html').read_text(), notice)
+            if revision == 'a':
+                original_files = manifest['files']
         subprocess.run(['./publish-website.sh', '--rollback'], cwd=home, env=env, check=True)
         self.assertEqual((live / 'index.html').read_text(), 'a')
+        self.assertEqual(inventory(live, modes=True), original_files)
+        self.assertEqual((live / 'privacy/index.html').read_text(), '<p>Privacy wording for fixture a.</p>\n')

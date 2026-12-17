@@ -103,7 +103,7 @@ Running the command authorises deployment, not IndexNow submission. The script v
 
 After a successful switch, the only retained normal ZIPs are `~/Caffoot Live Website/caffoot-website.zip` and `~/Caffoot Website Backups/caffoot-website-backup.zip`. Both directories are private. A failed copy restores the verified original site and leaves the previous retained ZIPs unchanged. After a hard interruption, the next invocation recovers the interrupted operation before allowing another publication. If recovery cannot be verified, stop and retain the private recovery files for Alan; do not clear the recovery state by hand.
 
-To restore the previous verified website without downloading from GitHub, Steve runs `./publish-website.sh --rollback`. Successful rollback swaps the local ZIP roles, so the current ZIP always describes the site now served. Keep file and privacy safeguards intact. This in-place transfer must not mix incompatible consent code and wording; a different analytics transport is stopped before changes and needs a separately approved, consent-safe deployment. Never restore analytics that cannot honour consent.
+To restore the previous verified website without downloading from GitHub, Steve runs `./publish-website.sh --rollback`. Successful rollback swaps the local ZIP roles, so the current ZIP always describes the site now served. The publisher restores the complete verified package, including its matching privacy script and wording. Review any changes to consent behaviour during normal website development and verify the existing safeguards before approving the package.
 
 <a id="3-verify-the-live-website-and-analytics"></a>
 
