@@ -6,13 +6,21 @@
 
 <a id="v222-candidate"></a>
 
-## Current Boundary — v2.3.2
+## Current Boundary — v2.3.3
+
+Steve approved repository preparation for v2.3.3 (Connected Infrastructure). v2.3.2 remains the published application and website baseline; the independent website version is v1.0.0. The v2.3.3 image and release are not yet available. Verify both before promoting or using the installation examples.
+
+The branch starts from protected main at [`da13c00`](https://github.com/Caffoot/Caffoot-Lite/commit/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3) and retains schema 37. The [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md) starts empty. Repository preparation does not approve any application changes from [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235), [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315), [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314) or [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313); these require separate design and scope review after Alan's technical review and Steve's explicit repository readiness acceptance. Final documentation acceptance, the accepted immutable release Help pin, image verification and separate publication and deployment approval remain required.
+
+<a id="current-boundary--v232"></a>
+
+## v2.3.2 Published Record
 
 [Caffoot Lite v2.3.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.2) was published on 16 December 2026 at [`a5d5db3`](https://github.com/Caffoot/Caffoot-Lite/commit/a5d5db34b6451a40c68344d48e0662c042280677) and uses database schema 37. [Publish Release](https://github.com/Caffoot/Caffoot-Lite/actions/runs/49789019029) passed, and the public registry image is available for AMD64 and ARM64. See the [release notes](../historical/release-notes/Release-Notes-v2.3.2.md), [roadmap](../../ROADMAP.md#available-now) and [installation guide](../how-tos/features-and-instructions/v2.3.2/Installation.md).
 
 Help & Guides and the public website use [the accepted immutable documentation revision](https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/README.md). The website now has its own version, v1.0.0. Its [GitHub download was verified](https://github.com/Caffoot/Caffoot-Lite/issues/575#issuecomment-7809750157), and [Steve reported deployment](https://github.com/Caffoot/Caffoot-Lite/issues/575#issuecomment-7810175577). [#575](https://github.com/Caffoot/Caffoot-Lite/issues/575) tracks separate live verification and acceptance, not application development.
 
-The [release test record](../development-handovers/v2.3.2-Tests.md) and [historical acceptance record](../historical/development-handovers/v2.3.2.md) retain their exact evidence and limitations. The successful publication does not establish a separate full matching-image stopped-volume restore and rollback rehearsal.
+The [release test record](https://github.com/Caffoot/Caffoot-Lite/blob/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3/docs/development-handovers/v2.3.2-Tests.md) and [historical acceptance record](../historical/development-handovers/v2.3.2.md) retain their exact evidence and limitations. The successful publication does not establish a separate full matching-image stopped-volume restore and rollback rehearsal.
 
 <a id="earlier-v232-checkpoints"></a>
 

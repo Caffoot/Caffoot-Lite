@@ -1,6 +1,6 @@
 # Inventory Behaviour And v1.3.3 Migration
 
-The v2.3.2 database uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.2 backup.
+The v2.3.3 database continues to use [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.3 backup.
 
 ## Network Organisation Compatibility — v2.3.2
 
@@ -8,7 +8,7 @@ The v2.3.2 database uses [schema 37](Database.md#device-duplication-and-personal
 
 The supported one-way v1.3.3 import does not accept `networkGroups`, `networkGroupId` or `gatewayState` fields, and does not promise a new JSON export/import format. Its full replacement review discloses existing groups that will be removed. Server-held group snapshots are checked again inside the final transaction; changed or unreviewed groups reject the replacement. Explicitly confirmed replacement clears those reviewed groups and memberships with the replaced subnets, retaining historical events and adding group-removal events. Existing protected Device and DHCP restrictions still apply. Use a complete stopped-volume backup with its matching image. Do not run an older image against an upgraded database.
 
-General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 
 ## In Simple Terms
 
@@ -61,7 +61,7 @@ In **v2.3.0**, the importer rejects an unsupported address-allocation status and
 
 There is **no application-managed ongoing backup/export and restore scheme** for the Docker version. Back up the deployed SQLite data and supporting persistent files with an existing external container/volume backup tool. Do not add pre-import snapshots, browser recovery keys or reverse-export machinery without express approval.
 
-For Docker backup and recovery, follow the [v2.3.2 stopped-volume procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) or use the guide for the release you run. Check [which recovery paths have been verified](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) and read the [session safeguards for rollback](Authentication-and-Permissions.md#application-release-changes--v230-candidate) before restoring.
+For Docker backup and recovery, follow the [v2.3.3 stopped-volume procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) or use the guide for the release you run. Check [which recovery paths have been verified](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) and read the [session safeguards for rollback](Authentication-and-Permissions.md#application-release-changes--v230-candidate) before restoring.
 
 ## Draft Lifetime And Failure Behaviour
 

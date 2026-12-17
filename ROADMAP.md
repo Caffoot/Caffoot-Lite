@@ -28,7 +28,7 @@ The [website and documentation improvements (#584)](https://github.com/Caffoot/C
 
 ## In Development
 
-No new application release is in development. The work below remains provisional until separately approved.
+See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v233) for the current development boundary. The proposals below require separate design and implementation approval.
 
 <a id="what-comes-next"></a>
 
