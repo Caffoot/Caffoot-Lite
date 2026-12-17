@@ -37,7 +37,7 @@ Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the
 )
 ```
 
-Retain the fresh temporary directory and bind only to `127.0.0.1`. Serve only the prepared website files and never deploy or publicly expose the offline preview. Analytics remain disabled in public GitHub source. A privately prepared localhost preview may retain the verified production analytics configuration and matching Privacy Notice and preference-panel wording together. The existing HTTPS and production-hostname checks prevent collection on localhost. Before handing over such a preview, select Allow Analytics on localhost and verify that navigation and an eligible link send no analytics requests. Keep the preview and any production settings private.
+Retain the fresh temporary directory and bind only to `127.0.0.1`. Serve only the prepared website files and never deploy or publicly expose the offline preview. The approved production analytics configuration and its matching wording are in source; there is nothing to activate when preparing the website. The HTTPS, exact production hostname and standard port checks prevent ordinary localhost and preview collection. Before handover, select Allow Analytics on localhost and verify that navigation and an eligible link send no analytics requests. Keep private previews and non-public hosting, administration and collector settings private.
 
 For v2.3.0 and subsequent releases, a Safari preview served only on localhost uses the normal production indexing configuration: do not add temporary `noindex` directives or a disallow-all `robots.txt`. The existing website acceptance, public indexing checks and separate deployment approval still apply.
 
@@ -73,37 +73,37 @@ Umami runs without published host ports. Keep its administration interface restr
 
 ## Publishing Updates
 
-Use this procedure for every website release. Prepare and review offline where possible. Verify the published application release and public image before switching the site. Approval to merge, approval to deploy and approval to activate analytics are separate. Do not disable and re-enable an already approved analytics configuration just to deploy.
+Use this procedure for every website release. Merge, GitHub package publication, installation of the publisher and production deployment are separate approvals. The application release workflow, image and public guide-pin rules remain unchanged.
 
-Dave performs the technical checks, using his browser where it can provide the evidence. Reuse valid existing verification and involve Steve only for acceptance, execution on the hosting server or evidence that requires his access. Keep results and limitations in the existing release test record; do not create a parallel checklist or require a new staging server, repeat Safari acceptance or another handover for an unchanged, accepted build.
+### Prepare And Approve The Website
 
-### 1. Preparation
+1. Dave prepares the website from the accepted immutable guides and reviews the generated site, visual layout, standards, links, metadata, screenshots and privacy behaviour. Compare the old and new versions for new, changed, redirected and removed URLs. Review editorial metadata warnings without treating character counts as gates.
+2. Alan reviews the exact revision and evidence; Steve accepts the offline Safari preview. Do not repeat accepted checks without a relevant change. Keep source limited to the already approved browser-public analytics configuration and matching active wording; no deployment-time substitutions, credentials or private host settings.
+3. After an authorised merge, Steve dispatches **Website Publish** from protected `main` with the full accepted revision. This is approval to replace the downloadable ZIP only. The workflow checks the exact revision, builds and verifies only the public tree, runs the existing security gate and reads back the uploaded bytes before promotion. Preserve the required repository checks and do not run unrelated application suites.
+4. The permanent download is [caffoot-website.zip](https://github.com/Caffoot/Caffoot-Lite/releases/download/website/caffoot-website.zip). The `website` release is marked non-latest; it is not an application release. The workflow retains the previous approved asset through verification. GitHub does not offer an atomic filename swap: the URL may briefly be unavailable. An interrupted promotion retains recoverable state; review the failed run and use a fresh Steve-approved dispatch for the exact revision. Never use `--clobber` or weaken immutable-release policy to make the publication work.
 
-Dave generates the website from the accepted immutable documentation revision. Update the approved release references, sitemap, SEO metadata and crawl files. Preserve permanent URLs, approved historical redirects, screenshots and privacy safeguards. Keep active analytics settings out of source. Where analytics are already authorised in production, preserve the verified active settings and matching Privacy Notice and preference-panel wording for private packaging. Apply the settings to the current script, not an old copy of its route, event or consent logic. Keep the current Privacy Notice’s description of what is collected when pairing it with active production wording. Stop if the verified settings and matching wording are unavailable.
+### One-Time Setup
 
-### 2. Verification
+Only after Steve explicitly approves installation, verify the reviewed revision and exact file checksums from GitHub. Put `publish-website.sh` in the existing administrator’s home directory, executable only by that account. Copy the reviewed `publish_website.py` and `website_package.py` into `~/.caffoot-website-tools/`, protected from other users. Set up `~/.caffoot-website-target.json` privately (mode `0600`), with `public_directory` (canonical existing host directory), `website_container` (existing Nginx container) and `website_worker` (verified numeric Nginx worker UID:GID). Do not guess the values or commit the file.
 
-Dave verifies the package against the accepted preview. Check links, installation destinations, screenshots, responsive presentation, crawl files and privacy behaviour. Verify the ZIP checksum and public file manifest, and check that only deployable site files will be copied to the public directory. Do not include source, private backups or old hosted documentation. Confirm that the approved IndexNow key has the exact filename and bytes in the build. Keep offline checks distinct from live results.
-
-### 3. Technical Review
-
-Alan independently reviews the exact package, verification evidence and any limitations. Resolve discrepancies before presenting the package for acceptance.
-
-### 4. Acceptance
-
-Steve reviews the website appearance and explicitly approves deployment of the reviewed package. A merge, an earlier approval or a passing check does not authorise deployment. Do not repeat an accepted visual check unless the affected output has changed.
+Verify the existing Docker read-only bind, Nginx worker identity and readability, existing administrator access including non-interactive access where needed, the host’s existing Python 3.12 or 3.13 (verified with Python 3.13.5), curl and rsync with `--fsync`, free space for staging and backup, and the supported HTTPS download path. Use the existing authorised access only. Do not change account privileges, file ownership rules, Docker, Nginx, TLS, proxy redirects or collector configuration. If any prerequisite fails, stop; do not loosen permissions or fall back to a different target.
 
 <a id="1-back-up-the-live-website-privately"></a>
 <a id="2-verify-and-publish-the-approved-package"></a>
 
-### 5. Deployment
+### Deploy The Approved Package
 
-Dave prepares one complete copy-and-paste deployment command. Steve executes it on the existing hosting server. The command must:
+From the existing account’s home directory, Steve runs:
 
-1. Verify the checksum, manifest and actual Nginx public bind mount for `/usr/share/nginx/html`. Before any live copy, verify that the identity running the command can write to the required destination directories, including existing directories that the sync must update. If permission or scope is uncertain, stop; do not apply broad permission changes or silently elevate privileges.
-2. Create and verify a readable last-known-good backup outside the public directory, including the approved live analytics settings and their matching Privacy Notice and preference-panel wording. Record the rollback location and source revision privately. Do not proceed without a usable backup or apply public permissions to that backup.
-3. Show the dry run and stop on unexpected changes. Publish only the approved public files after Steve confirms the dry run. Keep the existing TLS configuration, HTTPS-preserving directory redirects, historical redirects and `error_page 404 /404.html;` directive. Do not replace proxy or collector configuration.
-4. Check the deployed files against the approved manifest. Confirm `0644` for public files and `0755` for public directories as applicable before and after copying, and verify that Nginx can read them. Report any failure and retain the private backup for recovery.
+```sh
+./publish-website.sh
+```
+
+Running the command authorises deployment, not IndexNow submission. The script verifies the fixed target and the ZIP digest from GitHub, validates its exact manifest and safe paths, verifies a private backup of the actual current site, performs a non-interactive dry run, copies the verified files, and checks the public bytes, modes and Nginx readability. It stops before copying on download, package, permission or backup failure. No ZIP transfer, per-release edit, approval paste or additional prompt is needed.
+
+After a successful switch, the only retained normal ZIPs are `~/Caffoot Live Website/caffoot-website.zip` and `~/Caffoot Website Backups/caffoot-website-backup.zip`. Both directories are private. A failed copy restores the verified original site and leaves the previous retained ZIPs unchanged. After a hard interruption, the next invocation recovers the interrupted operation before allowing another publication. If recovery cannot be verified, stop and retain the private recovery files for Alan; do not clear the recovery state by hand.
+
+To restore the previous verified website without downloading from GitHub, Steve runs `./publish-website.sh --rollback`. Successful rollback swaps the local ZIP roles, so the current ZIP always describes the site now served. The publisher restores the complete verified package, including its matching privacy script and wording. Review any changes to consent behaviour during normal website development and verify the existing safeguards before approving the package.
 
 <a id="3-verify-the-live-website-and-analytics"></a>
 
@@ -119,16 +119,16 @@ Dave checks the website from outside the hosting network:
 
 Dave verifies the live Privacy Notice, preferences and authorised collection, using valid previous evidence for unchanged behaviour. Retain worldwide explicit opt-in, valid Declines, renewal where a previous Allow is invalid, six-month choices, Do Not Track and cross-tab withdrawal. Verify no collection before consent, after Decline or withdrawal, or with Do Not Track enabled even after Allow. Verify an opted-in page view in the correct Umami site. If the website has a repository link already marked for tracking, verify the approved GitHub repository click there as well. Release and download links are not tracked. Record GMT timestamps and restore Decline after testing.
 
-Separately verify recognised-bot exclusion, restricted administration and the manual process for clearing individual records within 90 days. Distinguish observed live behaviour from settings, approved policy and Steve’s confirmation. An offline test or a successful navigation alone is not proof of live collection, suppression or retention. Keep production settings and private evidence out of public records.
+Separately verify recognised-bot exclusion, restricted administration and the manual process for clearing individual records within 90 days. Distinguish observed live behaviour from settings, approved policy and Steve’s confirmation. An offline test or a successful navigation alone is not proof of live collection, suppression or retention. Keep non-public hosting and analytics administration settings, credentials and private evidence out of public records.
 
 ### 8. Search Engine Notification
 
-Dave verifies the deployed sitemap, and handles Google Search Console resubmission where appropriate as a separate process. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
+Dave verifies the deployed sitemap, and handles Google Search Console resubmission where appropriate as a separate process. Review the live OpenSEO audit and add only eligible new priority URLs to its existing curated key pages after checking for duplicates. Sitemap discovery does not automatically add a monitored key page; monitoring is not proof of indexing. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
 
-Verify the deployed website and the exact public HTTPS key as described in the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain explicit Product Owner approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not add an automated publishing or submission workflow as part of this procedure.
+Verify the deployed website and the exact public HTTPS key as described in the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain explicit Product Owner approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not trigger IndexNow submission from Website Publish.
 
 ### 9. Completion
 
 Dave consolidates actual results and any unresolved limitations in the existing release test record. Alan completes technical review and Steve gives final acceptance. Do not record a required check as passed without the evidence.
 
-If a required check fails, stop progression, record the failure and follow the approved recovery procedure. For a failed or unsafe live switch, restore the previous public files and their matching approved analytics settings and privacy wording together. If analytics verification fails or consent cannot be assured, use the existing approved inactive script and matching Privacy Notice and preference wording, then verify that no analytics requests are sent. Do not restore an active configuration that could compromise consent. No separate fallback ZIP is needed. Do not change the proxy or collector during rollback.
+If a required check fails, stop progression, record the failure and follow the approved recovery procedure. For a failed or unsafe live switch, restore the previous public files and their matching approved analytics settings and privacy wording together. If analytics verification fails or consent cannot be assured, use the existing approved inactive script and matching Privacy Notice and preference wording, then verify that no analytics requests are sent. Do not restore an active configuration that could compromise consent. Do not create extra permanent ZIPs or change the proxy or collector during rollback.
