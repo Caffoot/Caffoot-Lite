@@ -9,7 +9,7 @@ import tempfile
 import time
 from zipfile import BadZipFile
 
-from website_package import extract_package, read_website_version, sha256, website_release_title
+from website_package import extract_package, read_website_version, sha256, validate_website_version, website_release_title
 
 REPOSITORY = 'Caffoot/Caffoot-Lite'
 TAG = 'website'
@@ -20,6 +20,14 @@ API = f'repos/{REPOSITORY}/releases'
 URL = f'https://github.com/{REPOSITORY}/releases/download/{TAG}/{CANONICAL}'
 PUBLIC_READ_TIMEOUT = 120
 PUBLIC_RETRY_DELAYS = (2, 4, 8)
+
+
+class PreviousWebsiteBytes(ValueError):
+    """The public URL still serves the verified outgoing package."""
+
+
+class AmbiguousPublication(ValueError):
+    """Stop without changing assets when the release identity is uncertain."""
 
 
 class GitHub:
@@ -33,13 +41,16 @@ class GitHub:
             raise ValueError('Latest application release is not isolated.')
         return result['id']
 
-    def release(self, revision):
+    def find_release(self):
         # Include a draft from an interrupted first publication.
         pages = json.loads(self.api(f'{API}?per_page=100', '--paginate', '--slurp'))
         releases = [r for page in pages for r in page if r['tag_name'] == TAG]
         if len(releases) > 1:
             raise ValueError('Ambiguous website release.')
-        return releases[0] if releases else json.loads(self.api(
+        return releases[0] if releases else None
+
+    def release(self, revision):
+        return self.find_release() or json.loads(self.api(
             API, '-X', 'POST', '-f', f'tag_name={TAG}', '-f', f'target_commitish={revision}',
             '-f', 'name=Caffoot Lite Website Package', '-F', 'draft=true',
             '-F', 'prerelease=true', '-f', 'make_latest=false'))
@@ -155,7 +166,7 @@ def verify_public_bytes(github, asset, path, outgoing):
         if delay is None or time.monotonic() + delay >= deadline:
             break
         time.sleep(delay)
-    raise ValueError('Previous website bytes persisted beyond the public verification retry limit.')
+    raise PreviousWebsiteBytes('Previous website bytes persisted beyond the public verification retry limit.')
 
 
 def verified(github, asset, path, *, expected=None, public=False, outgoing=None):
@@ -204,52 +215,112 @@ def expose_canonical(github, release, asset, manifest):
     github.rename(asset, CANONICAL)
 
 
-def verify_canonical(github, release, asset, scratch, *, public, expected=None, outgoing=None):
-    manifest = verified(github, asset, scratch, expected=expected, public=public, outgoing=outgoing)
+def check_release(release):
+    if not release or release['tag_name'] != TAG or release.get('immutable') is not False or not release['prerelease']:
+        raise AmbiguousPublication('The dedicated release is not a mutable, non-latest release.')
+
+
+def require_asset(github, release, asset):
+    assets = indexed(github, release)
+    current = assets.get(CANONICAL)
+    if (not current or current['id'] != asset['id'] or current['state'] != 'uploaded'
+            or identity(current) != identity(asset) or (PREVIOUS in assets and NEXT in assets)):
+        raise AmbiguousPublication('Canonical website asset identity changed; retain all assets.')
+
+
+def verify_canonical(github, release, asset, scratch, *, expected=None):
+    require_asset(github, release, asset)
+    manifest = verified(github, asset, scratch, expected=expected)
     require_title(github, release, manifest)
+    require_asset(github, release, asset)
+    return manifest
+
+
+def report(status, asset, manifest):
+    print(json.dumps({'status': status, 'asset_id': asset['id'], 'digest': asset['digest'],
+                      'size': asset['size'], 'revision': manifest['revision'],
+                      'website_version': manifest.get('website_version')}), flush=True)
+
+
+def public_ready(github, release, asset, manifest, scratch, app, *, outgoing=None):
+    if release['draft'] or github.latest() != app:
+        raise AmbiguousPublication('Website release is a draft or latest application release changed.')
+    report('Publication verified', asset, manifest)
+    try:
+        observed = verified(github, asset, scratch, public=True, outgoing=outgoing)
+        if observed != manifest:
+            raise ValueError('Public website manifest does not match the verified asset.')
+    except PreviousWebsiteBytes:
+        ready = False
+    except (ValueError, OSError, BadZipFile, subprocess.SubprocessError):
+        report('Published, download not ready', asset, manifest)
+        raise
+    else:
+        ready = True
+    require_asset(github, release, asset)
+    require_title(github, release, manifest)
+    current = github.find_release()
+    if not current or current['id'] != release['id'] or current['draft'] or github.latest() != app:
+        raise AmbiguousPublication('Website or latest application release changed during readiness checking.')
+    check_release(current)
+    report('Public download ready' if ready else 'Published, download pending', asset, manifest)
+    return ready
 
 
 def restore_previous(github, release, assets, scratch):
     old = assets[PREVIOUS]
     original = verified(github, old, scratch)
-    outgoing = verified_outgoing(github, assets.get(CANONICAL) or assets.get(NEXT), scratch)
     if CANONICAL in assets:
         if NEXT in assets:
-            raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
+            raise AmbiguousPublication('Ambiguous interrupted website promotion; retain all assets.')
         github.rename(assets[CANONICAL], NEXT)
     expose_canonical(github, release, old, original)
-    verify_canonical(github, release, old, scratch, public=not release['draft'], outgoing=outgoing)
+    return old, verify_canonical(github, release, old, scratch)
 
 
 def recover(github, release, scratch, app):
     assets = indexed(github, release)
     old, canonical = assets.get(PREVIOUS), assets.get(CANONICAL)
-    if old:
-        if canonical and NEXT in assets:
-            raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
-        # A candidate on a draft cannot pass anonymous verification. Restore
-        # the previous package before attempting a normal promotion.
-        if not canonical or release['draft']:
-            restore_previous(github, release, assets, scratch)
-        else:
-            try:
-                verify_canonical(github, release, canonical, scratch, public=True,
-                                 outgoing=verified_outgoing(github, old, scratch))
-            except (ValueError, OSError, BadZipFile, subprocess.SubprocessError):
-                restore_previous(github, release, assets, scratch)
-            else:
-                if github.latest() != app:
-                    raise ValueError('Latest application release changed during website recovery.')
-                github.delete(old)
+    if old and canonical and NEXT in assets:
+        raise AmbiguousPublication('Ambiguous interrupted website promotion; retain all assets.')
+    if old and (not canonical or release['draft']):
+        canonical, manifest = restore_previous(github, release, assets, scratch)
     elif canonical:
-        # This includes interruption after restoring the canonical name.
-        # Validate before discarding the staged ZIP; do not retitle in place.
-        verify_canonical(github, release, canonical, scratch, public=not release['draft'],
-                         outgoing=verified_outgoing(github, assets.get(NEXT), scratch))
+        try:
+            manifest = verify_canonical(github, release, canonical, scratch)
+        except AmbiguousPublication:
+            raise
+        except (ValueError, OSError, BadZipFile, subprocess.SubprocessError):
+            if not old:
+                raise
+            canonical, manifest = restore_previous(github, release, assets, scratch)
     assets = indexed(github, release)
-    if NEXT in assets:
+    if canonical and not release['draft']:
+        outgoing = verified_outgoing(github, assets.get(PREVIOUS) or assets.get(NEXT), scratch)
+        if not public_ready(github, release, canonical, manifest, scratch, app, outgoing=outgoing):
+            return canonical, False
+        for name in (PREVIOUS, NEXT):
+            if name in assets:
+                github.delete(assets[name])
+    elif NEXT in assets:
         github.delete(assets[NEXT])
-    return indexed(github, release).get(CANONICAL)
+    return canonical, True
+
+
+def check_ready(github, scratch, *, asset_id, expected, revision, version):
+    app = github.latest()
+    release = github.find_release()  # This mode cannot create or change a release.
+    check_release(release)
+    assets = indexed(github, release)
+    canonical = assets.get(CANONICAL)
+    if (release['draft'] or not canonical or canonical['id'] != asset_id
+            or (PREVIOUS in assets and NEXT in assets)):
+        raise AmbiguousPublication('Expected a published and unambiguous canonical website asset.')
+    manifest = verify_canonical(github, release, canonical, scratch, expected=expected)
+    if manifest['revision'] != revision or manifest.get('website_version') != version:
+        raise ValueError('Website revision or version does not match the approved publication.')
+    outgoing = verified_outgoing(github, assets.get(PREVIOUS) or assets.get(NEXT), scratch)
+    return public_ready(github, release, canonical, manifest, scratch, app, outgoing=outgoing)
 
 
 def promote(github, archive, revision, scratch, *, approved_version=None):
@@ -258,14 +329,13 @@ def promote(github, archive, revision, scratch, *, approved_version=None):
         raise ValueError('Website package does not carry the approved website version.')
     app = github.latest()
     release = github.release(revision)
-    if release['tag_name'] != TAG or release.get('immutable') is not False or not release['prerelease']:
-        raise ValueError('The dedicated release is not a mutable, non-latest release.')
-    old = recover(github, release, scratch, app)
+    check_release(release)
     expected = sha256(archive)
+    old, ready = recover(github, release, scratch, app)
     if old and old.get('digest') == 'sha256:' + expected and not release['draft']:
-        if github.latest() != app:
-            raise ValueError('Latest application release changed during website publication.')
-        return  # Recovery already verified both the canonical bytes and title.
+        return ready  # A pending publication is not renamed, replaced or cleaned up.
+    if not ready:
+        raise ValueError('Existing website download is pending; retain both packages and do not publish another.')
     candidate = github.upload(release, archive)
     verified(github, candidate, scratch, expected=expected)
     try:
@@ -274,29 +344,57 @@ def promote(github, archive, revision, scratch, *, approved_version=None):
         expose_canonical(github, release, candidate, planned)
         if release['draft']:
             github.undraft(release)
-        verify_canonical(github, release, candidate, scratch, expected=expected, public=True,
-                         outgoing=identity(old) if old else None)
-        if github.latest() != app:
-            raise ValueError('Latest application release changed during website publication.')
+        published = github.find_release()
+        check_release(published)
+        if published['id'] != release['id'] or published['draft']:
+            raise AmbiguousPublication('Expected the same published website release; retain all assets.')
+        manifest = verify_canonical(github, published, candidate, scratch, expected=expected)
+        if manifest != planned or github.latest() != app:
+            raise ValueError('Verified manifest or latest application release changed during publication.')
+    except AmbiguousPublication:
+        raise
     except Exception:
-        # Query by ID/name again. A lost response may still have applied the rename or title.
+        # A lost response may have applied the rename or title. Recover the
+        # verified asset by ID; public readiness is not part of this rollback.
         assets = indexed(github, release)
         if old and PREVIOUS in assets and assets[PREVIOUS]['id'] == old['id']:
             if CANONICAL in assets and assets[CANONICAL]['id'] != candidate['id']:
-                raise ValueError('Unexpected canonical website asset; retain all assets.')
-            restore_previous(github, release, assets, scratch)
+                raise AmbiguousPublication('Unexpected canonical website asset; retain all assets.')
+            restored, manifest = restore_previous(github, release, assets, scratch)
+            current = github.find_release()
+            check_release(current)
+            if current['id'] != release['id']:
+                raise AmbiguousPublication('Website release changed during restoration.')
+            if not current['draft']:
+                public_ready(github, current, restored, manifest, scratch, app, outgoing=identity(candidate))
         elif not old and CANONICAL in assets and assets[CANONICAL]['id'] == candidate['id']:
             github.rename(candidate, NEXT)
         raise
-    if old:
+    ready = public_ready(github, published, candidate, manifest, scratch, app,
+                         outgoing=identity(old) if old else None)
+    if ready and old:
         github.delete(old)
+    return ready
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('package', type=Path)
+    parser.add_argument('package', type=Path, nargs='?')
     parser.add_argument('revision')
+    parser.add_argument('--check-ready', nargs=3, metavar=('ASSET_ID', 'SHA256', 'VERSION'),
+                        help='Verify the exact publication without changing release assets.')
     args = parser.parse_args()
+    if args.check_ready:
+        asset_id, expected, version = args.check_ready
+        if (args.package is not None or not re.fullmatch(r'[1-9][0-9]*', asset_id)
+                or not re.fullmatch(r'[a-f0-9]{64}', expected) or not re.fullmatch(r'[a-f0-9]{40}', args.revision)):
+            parser.error('Readiness requires the exact asset ID, SHA-256, version and revision.')
+        with tempfile.TemporaryDirectory() as temporary:
+            ready = check_ready(GitHub(), Path(temporary) / 'read-back.zip', asset_id=int(asset_id),
+                                expected=expected, revision=args.revision, version=validate_website_version(version))
+        return 0 if ready else 2
+    if args.package is None:
+        parser.error('Publication requires the approved ZIP.')
     if (os.environ.get('GITHUB_REPOSITORY') != REPOSITORY or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
             or os.environ.get('GITHUB_REF') != 'refs/heads/main'
             or os.environ.get('GITHUB_ACTOR') != 'sdelnevo' or os.environ.get('GITHUB_ACTOR_ID') != '23073374'
@@ -308,4 +406,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
