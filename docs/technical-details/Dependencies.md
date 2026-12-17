@@ -4,7 +4,9 @@ Caffoot Lite is released under the [MIT licence](../../LICENSE). This page expla
 
 ## Application Runtime
 
-The [published v2.3.1 build](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) verified anonymous access and AMD64 and ARM64 availability for image index `sha256:afe5e94b5618be9a559653207b51f14d88417fb404f7f551193a50f698518ff3`. The build logged OpenSSL 3.5.10-r0 and 39 Alpine packages on each architecture; that is not a complete runtime inspection, package inventory or SBOM. The v2.3.2 examples identify the intended tag, not verified runtime versions.
+The [published v2.3.2 build](https://github.com/Caffoot/Caffoot-Lite/actions/runs/49789019029) produced [image index](https://github.com/Caffoot/Caffoot-Lite/pkgs/container/caffoot-lite) `sha256:6f7be7affec5a006ca23222cae8a1ff73c430e80526f60cc999a07648b05cfba` with Linux AMD64 and ARM64 images. Anonymous registry access to the index was verified on 17 December 2026. The index confirms availability and platform metadata, not exact runtime package versions or a complete inventory.
+
+The [published v2.3.1 build](https://github.com/Caffoot/Caffoot-Lite/actions/runs/48577444037) verified anonymous access and AMD64 and ARM64 availability for image index `sha256:afe5e94b5618be9a559653207b51f14d88417fb404f7f551193a50f698518ff3`. The build logged OpenSSL 3.5.10-r0 and 39 Alpine packages on each architecture; that is not a complete runtime inspection, package inventory or SBOM.
 
 The v2.3.0 published-image digest, platform-specific runtime versions and package inventory must be recorded from the exact published images when verified. The measurements below apply only to the versions named.
 
@@ -57,11 +59,11 @@ The Font Awesome and Inter requests go to external browser resource providers. T
 
 ## Installation And Optional Services
 
-Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For v2.3.1, follow the [installation guide](../how-tos/features-and-instructions/v2.3.1/Installation.md) after verifying the release image is available for your host. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
+Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For v2.3.2, follow the [installation guide](../how-tos/features-and-instructions/v2.3.2/Installation.md) after verifying the release image is available for your host. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
 
 An administrator may configure an external SMTP mail service for verification, account security messages and Service Desk notifications. The application uses Python's standard-library SMTP and TLS support, not an installed third-party mail package. The selected mail service has its own configuration, version and terms.
 
-The public website optionally uses a separately operated self-hosted Umami analytics service. It is not an application dependency. Website analytics are disabled in source and only operate with separately authorised live configuration and valid visitor consent; the deployed service version is not established by this repository. See the [website maintenance instructions](../../website/README.md) and [privacy notice](https://caffoot.co.uk/privacy/).
+The public website optionally uses a separately operated self-hosted Umami analytics service. It is not an application dependency. The website source includes the approved production analytics configuration. Collection requires valid opt-in consent and the approved production origin; the deployed service version is not established by this repository. See the [website maintenance instructions](../../website/README.md) and [privacy notice](https://caffoot.co.uk/privacy/).
 
 ## Build, Test And Maintenance Tools
 
