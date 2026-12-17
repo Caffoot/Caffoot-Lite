@@ -99,6 +99,8 @@ Features should earn their place by making the product more useful, not by makin
 
 ## v2.2 — Everyday IT Management
 
+This section describes the historical Milestone 01 baseline. See [Available Now](../../ROADMAP.md#available-now) for the published release.
+
 Caffoot Lite v2.2.1 builds on v2.2 with improvements to saving personal details, temporary sign-in messages and network rack controls. Read the [v2.2.1 guides](../how-tos/features-and-instructions/v2.2.1/README.md) and [release notes](../historical/release-notes/Release-Notes-v2.2.1.md).
 
 See the [roadmap](../../ROADMAP.md) for maintenance scope. Broader product proposals are not part of the maintenance release.
@@ -115,7 +117,7 @@ Caffoot Lite provides self-hosted device inventory, subnet-first IPv4 IPAM, rack
 
 ## From Vision To Work
 
-Milestone 01 delivers v2.2, with delivered functionality and accepted verification limits described in the [v2.2 release notes](../historical/release-notes/Release-Notes-v2.2.md). [Development Status](../development-guide/Development-Status.md) identifies the published baseline. This does not change the long-term vision or make future capabilities published features.
+Milestone 01 delivered v2.2. Its functionality and accepted verification limits are described in the [v2.2 release notes](../historical/release-notes/Release-Notes-v2.2.md). [Development Status](../development-guide/Development-Status.md) identifies the published baseline. This does not change the long-term vision or make future capabilities published features.
 
 [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) group possible future work into understandable outcomes. The groupings do not authorise development, assign release numbers or promise dates. The [original feature brainstorm](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/FEATURE-BRAINSTORM.md) and [original milestone planning](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/PROPOSED-MILESTONES.md) remain available as historical context, not current requirements.
 

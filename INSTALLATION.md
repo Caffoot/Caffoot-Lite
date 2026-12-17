@@ -1,6 +1,6 @@
 # Caffoot Lite v2.3.2 — Docker / SQLite Installation
 
-Before installing or upgrading, confirm that both the [v2.3.2 release on GitHub](https://github.com/Caffoot/Caffoot-Lite/releases) and its Docker image for your host architecture are available. If either is unavailable, keep your existing installation or use the [published v2.3.1 installation guide](docs/how-tos/features-and-instructions/v2.3.1/Installation.md).
+The [published v2.3.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.2) provides a Docker image for AMD64 and ARM64. Confirm your host architecture and check that the image can be pulled before changing an existing installation. Use the earlier guides below for older releases.
 
 - **New installation:** choose [Portainer](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#portainer), [Docker Compose](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#docker-compose) or [Docker CLI (`docker run`)](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#docker-cli). All three use the same Docker image and share the storage, trusted HTTPS, first-administrator and backup instructions. GitHub source archives are not needed.
 - **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.

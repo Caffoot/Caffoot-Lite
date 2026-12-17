@@ -33,7 +33,7 @@ This is the authoritative sequence for application releases from v2.3.1 onwards,
 
 ### 1. Repository Preparation
 
-Complete the repository setup before any application development begins.
+Complete the repository setup before any application development begins. Prepare the target documentation as intended live release content, maintain it throughout development and verify it at final acceptance. Record actual publication and public image availability only after verification.
 
 - Agree the target version and milestone scope. Create the version-specific development branch from published `main` and open one consolidated draft PR.
 - Dave prepares the entire repository for the target version: README, installation and recovery instructions, root and versioned Portainer YAML files, Docker Compose and Docker CLI installation instructions, development and private testing configurations, user and administrator guides, technical documentation, documentation indexes, release-note structure, About screens, Help & Guides references and relevant website preparation.
@@ -57,6 +57,23 @@ Complete the repository setup before any application development begins.
 - Complete the required functional, security and accessibility verification, private Raspberry Pi and browser acceptance, and applicable backup, upgrade and recovery testing. Use the existing [private Pi acceptance runbook](../development-guide/Private-Raspberry-Pi-Acceptance.md).
 - Dave reviews the affected documentation against the tested application using the full review requirements in [AGENTS.md](../../AGENTS.md#documentation). Alan technically reviews the documentation and records evidence and limitations in the existing release PR.
 - Steve accepts the application and documentation before website preparation. Do not repeat accepted testing without a genuine technical reason.
+
+#### Mandatory Documentation Checks For Every Release
+
+These checks apply to every release, not only the next version. They are a required part of the whole-repository audit, not a limit on its coverage. Prepare the documents at branch creation, maintain them alongside the work and verify them together against the exact release revision and approved decisions at final acceptance.
+
+| Area | Verify |
+| --- | --- |
+| README | Target version, intended audience and functionality match the accepted application. |
+| Roadmap | Current release positioning, future scope, dependencies, provisional work and links reflect approved decisions. |
+| Development Status | Current boundary, verification, acceptance and outstanding limits are accurate. Dated checkpoints are clearly historical. |
+| Installation and recovery | Portainer, Docker Compose and Docker CLI examples use the same target image. Check commands, configuration, prerequisites, upgrade, backup and recovery against the approved procedures. |
+| Release notes | The complete approved scope and known limitations are accurate and link to the appropriate instructions. |
+| Technical documentation | Schema, permissions, configuration, interface and behaviour match the tested application. |
+| Website | Intended public release, documentation pin, installation and release links, and version labels match the accepted website package. Validate the prepared website separately before publication or deployment. |
+| Historical documentation | Earlier guides, evidence, version pins, screenshots and compatibility links remain accurate for their own releases and accessible. |
+
+Record the exact revision, coverage, discrepancies, corrections, actual checks and limits in the existing release PR. Distinguish intended live wording from evidence of publication. Recheck GitHub Releases and public image availability after authorised publication before claiming either is available. Keep the existing technical review, Steve’s acceptance and separate publication and deployment approvals.
 
 ### 4. Website Preparation And Acceptance
 
