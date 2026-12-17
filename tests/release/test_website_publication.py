@@ -1,5 +1,7 @@
 """Isolated tests: local public trees and a fake GitHub release API only."""
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -13,7 +15,9 @@ from zipfile import BadZipFile, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'website'))
 
-from promote_website_release import CANONICAL, NEXT, PREVIOUS, TAG, promote, recover
+from promote_website_release import (
+    CANONICAL, NEXT, PREVIOUS, TAG, URL, GitHub, promote, recover, verified,
+)
 from publish_website import DOWNLOAD, RELEASE, UNBOUND_REVISION, WebsiteTarget, download, operate
 from website_package import ROOT_FILES, extract_package, inventory, public_path, sha256, website_release_title, write_package
 
@@ -55,6 +59,7 @@ class FakeGitHub:
         self.fault = None
         self.current_app = 1
         self.log = []
+        self.public_responses = {}
 
     def latest(self):
         return self.current_app
@@ -103,16 +108,20 @@ class FakeGitHub:
         self.log.append(('delete', asset['id']))
         del self.records[asset['id']]
 
-    def download(self, asset, destination, *, public=False):
+    def download(self, asset, destination, *, public=False, timeout=None):
+        returned = self.data[asset['id']]
         if public:
             assert not self.release_info['draft']
             assert self.records[asset['id']]['name'] == CANONICAL
             self.log.append(('public read-back', asset['id']))
+            responses = self.public_responses.get(asset['id'])
+            if responses:
+                returned = responses.pop(0)
             if self.fault == ('public read-back', asset['id']):
                 self.fault = None
-                destination.write_bytes(b'wrong bytes')
-                return
-        destination.write_bytes(self.data[asset['id']])
+                returned = b'wrong bytes'
+        destination.write_bytes(returned)
+        return {'status': 200, 'curl': 0, 'responses': []} if public else None
 
     def undraft(self, release):
         self.release_info['draft'] = False
@@ -323,11 +332,12 @@ class PublicationTests(unittest.TestCase):
                         if step == 'title' and title == old_title:
                             raise Interrupted()
 
-                    def interrupted_verification(asset, destination, *, public=False):
-                        download_asset(asset, destination, public=public)
+                    def interrupted_verification(asset, destination, *, public=False, timeout=None):
+                        result = download_asset(asset, destination, public=public, timeout=timeout)
                         if (step == 'verification' and public and asset['id'] == old_id
                                 and api.records.get(candidate_id, {}).get('name') == NEXT):
                             raise Interrupted()
+                        return result
 
                     release = api.release(None)
                     with (patch.object(api, 'rename', side_effect=interrupted_rename),
@@ -385,6 +395,157 @@ class PublicationTests(unittest.TestCase):
         self.assert_release_state(api, {CANONICAL: older, NEXT: newer}, old_title)
         recover(api, api.release(None), scratch, 1)
         self.assert_release_state(api, {CANONICAL: older}, old_title)
+
+    def test_public_read_back_retries_only_the_verified_outgoing_zip(self):
+        scratch = self.root / 'read-back'
+        newer = self.versioned('retry-new.zip', 'b', 'v1.0.0')
+        older_versioned = self.versioned('retry-versioned-old.zip', 'a', 'v0.9.0')
+        for older in (self.a, older_versioned):
+            for case in ('transient', 'persistent', 'unknown', 'truncated'):
+                with self.subTest(older=older.name, case=case):
+                    api = FakeGitHub()
+                    promote(api, older, 'a' * 40, scratch)
+                    old_id = next(iter(api.records))
+                    candidate_id = api.next_id
+                    outgoing = older.read_bytes()
+                    responses = {'transient': [outgoing], 'persistent': [outgoing] * 4,
+                                 'unknown': [self.c.read_bytes()], 'truncated': [outgoing[:-1]]}
+                    api.public_responses[candidate_id] = responses[case]
+                    with patch('promote_website_release.time.sleep') as sleep:
+                        if case == 'transient':
+                            promote(api, newer, 'b' * 40, scratch)
+                            self.assertEqual(api.canonical(), newer.read_bytes())
+                            self.assertEqual(api.title(None), 'Caffoot Lite Website Package v1.0.0')
+                            self.assertEqual(api.log.count(('public read-back', candidate_id)), 2)
+                            self.assertLess(max(i for i, event in enumerate(api.log)
+                                                if event == ('public read-back', candidate_id)),
+                                            api.log.index(('delete', old_id)))
+                            sleep.assert_called_once_with(2)
+                        else:
+                            error = 'retry limit' if case == 'persistent' else 'does not match'
+                            with self.assertRaisesRegex(ValueError, error):
+                                promote(api, newer, 'b' * 40, scratch)
+                            self.assertEqual(api.canonical(), outgoing)
+                            self.assertEqual(api.records[candidate_id]['name'], NEXT)
+                            self.assertNotIn(('delete', old_id), api.log)
+                            self.assertEqual(api.log.count(('public read-back', candidate_id)),
+                                             4 if case == 'persistent' else 1)
+                            self.assertEqual([call.args[0] for call in sleep.call_args_list],
+                                             [2, 4, 8] if case == 'persistent' else [])
+
+    def test_delayed_restoration_can_resume_without_losing_the_verified_old_zip(self):
+        scratch = self.root / 'read-back'
+        newer = self.versioned('restore-delay.zip', 'b', 'v1.0.0')
+        older = self.versioned('restore-delay-old.zip', 'a', 'v0.9.0')
+        for interrupt in (False, True):
+            with self.subTest(interrupt=interrupt):
+                api = FakeGitHub()
+                promote(api, older, 'a' * 40, scratch)
+                old_id = next(iter(api.records))
+                api.fault = ('public read-back', api.next_id)
+                original = api.download
+
+                def stale_on_restoration(asset, path, *, public=False, timeout=None):
+                    if public and asset['id'] == old_id:
+                        staged = any(record['name'] == NEXT for record in api.records.values())
+                        if staged:
+                            api.public_responses.setdefault(old_id, [newer.read_bytes()])
+                    return original(asset, path, public=public, timeout=timeout)
+
+                error = Interrupted() if interrupt else None
+                with (patch.object(api, 'download', side_effect=stale_on_restoration),
+                      patch('promote_website_release.time.sleep', side_effect=error) as sleep,
+                      self.assertRaises(Interrupted if interrupt else ValueError)):
+                    promote(api, newer, 'b' * 40, scratch)
+                sleep.assert_called_once_with(2)
+                self.assert_release_state(api, {CANONICAL: older, NEXT: newer},
+                                          'Caffoot Lite Website Package v0.9.0')
+                if interrupt:
+                    api.public_responses[old_id] = [newer.read_bytes()]
+                with patch('promote_website_release.time.sleep') as retry_sleep:
+                    recover(api, api.release(None), scratch, 1)
+                self.assertEqual(retry_sleep.call_count, int(interrupt))
+                self.assert_release_state(api, {CANONICAL: older}, 'Caffoot Lite Website Package v0.9.0')
+                self.assertIn(old_id, api.records)
+
+    def test_retry_deadline_stops_before_waiting_when_no_time_remains(self):
+        api = FakeGitHub()
+        scratch = self.root / 'read-back'
+        candidate = api.upload(api.release(None), self.b)
+        api.rename(candidate, CANONICAL)
+        api.undraft(api.release(None))
+        api.public_responses[candidate['id']] = [self.a.read_bytes()]
+        with (patch('promote_website_release.time.monotonic', side_effect=(0, 0, 119)),
+              patch('promote_website_release.time.sleep') as sleep,
+              self.assertRaisesRegex(ValueError, 'retry limit')):
+            verified(api, candidate, scratch, public=True,
+                     outgoing=('sha256:' + sha256(self.a), self.a.stat().st_size))
+        sleep.assert_not_called()
+        self.assertEqual(api.log.count(('public read-back', candidate['id'])), 1)
+
+    def test_transport_error_does_not_retry_even_with_known_outgoing_bytes(self):
+        api = FakeGitHub()
+        scratch = self.root / 'read-back'
+        candidate = api.upload(api.release(None), self.b)
+        outgoing = ('sha256:' + sha256(self.a), self.a.stat().st_size)
+        for status, curl_result in ((404, 22), (200, 18), (None, 'timeout')):
+            with self.subTest(status=status, curl_result=curl_result):
+                def fail(asset, path, **options):
+                    shutil.copyfile(self.a, path)
+                    return {'status': status, 'curl': curl_result, 'responses': []}
+                with (patch.object(api, 'download', side_effect=fail) as download_attempt,
+                      patch('promote_website_release.time.sleep') as sleep,
+                      self.assertRaisesRegex(ValueError, 'download failed')):
+                    verified(api, candidate, scratch, public=True, outgoing=outgoing)
+                download_attempt.assert_called_once()
+                sleep.assert_not_called()
+
+    def test_interrupted_promotion_retries_verified_previous_bytes_before_cleanup(self):
+        api = FakeGitHub()
+        scratch = self.root / 'read-back'
+        newer = self.versioned('restart-newer.zip', 'b', 'v1.0.0')
+        promote(api, self.a, 'a' * 40, scratch)
+        old_id = next(iter(api.records))
+        candidate_id = api.next_id
+        api.fault = CANONICAL
+        with self.assertRaises(Interrupted):
+            promote(api, newer, 'b' * 40, scratch)
+        api.public_responses[candidate_id] = [self.a.read_bytes()]
+        with patch('promote_website_release.time.sleep') as sleep:
+            recover(api, api.release(None), scratch, 1)
+        sleep.assert_called_once_with(2)
+        self.assert_release_state(api, {CANONICAL: newer}, 'Caffoot Lite Website Package v1.0.0')
+        self.assertLess(max(i for i, event in enumerate(api.log) if event == ('public read-back', candidate_id)),
+                        api.log.index(('delete', old_id)))
+
+    def test_anonymous_diagnostics_allow_only_safe_fields(self):
+        def curl(command, **options):
+            self.assertEqual(command[-1], URL)
+            self.assertEqual(command[:2], ['curl', '-q'])
+            self.assertNotIn('--header', command)
+            self.assertEqual(options['timeout'], float(command[command.index('--max-time') + 1]))
+            Path(command[command.index('--dump-header') + 1]).write_text(
+                'HTTP/2 302\nLocation: https://release-assets.githubusercontent.com/a?sig=fixture-secret\n'
+                'Set-Cookie: fixture-secret\nCache-Control: no-cache\n\n'
+                'HTTP/2 200\nAge: 3\nX-Cache: HIT, MISS, fixture-secret\n'
+                'Authorization: fixture-secret\n')
+            shutil.copyfile(self.b, command[command.index('--output') + 1])
+            return subprocess.CompletedProcess(command, 0)
+
+        scratch = self.root / 'read-back'
+        asset = {'id': 7, 'digest': 'sha256:' + sha256(self.b), 'size': self.b.stat().st_size, 'state': 'uploaded'}
+        captured = io.StringIO()
+        with redirect_stdout(captured), patch('promote_website_release.subprocess.run', side_effect=curl):
+            verified(GitHub(), asset, scratch, public=True)
+        self.assertNotIn('fixture-secret', captured.getvalue())
+        diagnostic = json.loads(captured.getvalue())
+        self.assertEqual(diagnostic['sha256'], asset['digest'])
+        self.assertEqual(diagnostic['size'], asset['size'])
+        self.assertEqual(diagnostic['status'], 200)
+        self.assertEqual(diagnostic['responses'], [
+            {'status': 302, 'redirect_host': 'release-assets.githubusercontent.com', 'cache-control': ['no-cache']},
+            {'status': 200, 'age': 3, 'x-cache': ['hit', 'miss']},
+        ])
 
     def test_downloader_checks_format_two_title_without_rejecting_legacy(self):
         modern = self.versioned('modern.zip', 'b', 'v1.0.0')
