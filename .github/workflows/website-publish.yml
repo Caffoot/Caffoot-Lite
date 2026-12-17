@@ -1,0 +1,93 @@
+name: Website Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact accepted main commit (this dispatch approves website package publication)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caffoot-website-publication
+  cancel-in-progress: false
+
+jobs:
+  website:
+    name: Verify approved website
+    runs-on: ubuntu-24.04
+    outputs:
+      checksum: ${{ steps.package.outputs.checksum }}
+    steps:
+      - name: Require explicit approval for protected main
+        env:
+          APPROVED_REVISION: ${{ inputs.revision }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == Caffoot/Caffoot-Lite &&
+             "$GITHUB_EVENT_NAME" == workflow_dispatch &&
+             "$GITHUB_REF" == refs/heads/main &&
+             "$GITHUB_ACTOR" == sdelnevo && "$GITHUB_ACTOR_ID" == 23073374 &&
+             "$TRIGGERING_ACTOR" == sdelnevo &&
+             "$APPROVED_REVISION" =~ ^[a-f0-9]{40}$ &&
+             "$APPROVED_REVISION" == "$GITHUB_SHA" ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and package only the generated website
+        id: package
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/website-venv"
+          source "$RUNNER_TEMP/website-venv/bin/activate"
+          pip install --require-hashes -r website/requirements.txt
+          python -m unittest discover -s website -p 'test_render_guides.py' -v
+          node --test website/test-privacy-runtime.cjs
+          python -m unittest discover -s tests/release -p 'test_website_publication.py' -v
+          python website/check_website.py "$RUNNER_TEMP/public-site"
+          python website/website_package.py "$RUNNER_TEMP/public-site" "$RUNNER_TEMP/caffoot-website.zip" "$GITHUB_SHA"
+          printf 'checksum=%s\n' "$(sha256sum "$RUNNER_TEMP/caffoot-website.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-website
+          path: ${{ runner.temp }}/caffoot-website.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  history_scan:
+    name: Existing repository security checks
+    needs: website
+    uses: ./.github/workflows/git-history-secrets.yml
+
+  publish:
+    name: Promote verified website asset
+    needs: [website, history_scan]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-website
+          path: ${{ runner.temp }}/approved
+      - name: Verify artifact and promote only the dedicated website release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          EXPECTED_CHECKSUM: ${{ needs.website.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          package="$RUNNER_TEMP/approved/caffoot-website.zip"
+          printf '%s  %s\n' "$EXPECTED_CHECKSUM" "$package" | sha256sum --check
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+          python3 website/promote_website_release.py "$package" "$GITHUB_SHA"

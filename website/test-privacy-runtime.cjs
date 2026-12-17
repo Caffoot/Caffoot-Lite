@@ -8,7 +8,9 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const path = require('node:path');
 const template = fs.readFileSync(path.join(__dirname, 'assets', 'privacy.js'), 'utf8');
-const SOURCE = template;
+const PRODUCTION = template.match(/const CONFIG = Object\.freeze\(([^\n]+)\);/)[1];
+const INACTIVE = "{enabled: false, endpoint: '', websiteId: '', approvedOrigin: ''}";
+const SOURCE = template.replace(PRODUCTION, INACTIVE);
 const KEY = 'caffoot.analytics-preference.v1';
 const ACTIVE = "{enabled: true, endpoint: 'https://collector.example.test/api/send', websiteId: '00000000-0000-4000-8000-000000000001', approvedOrigin: 'https://collector.example.test'}";
 
@@ -21,7 +23,7 @@ class Element {
   getAttribute(name) { return this.attrs[name]; }
   closest() { return this.link ? this : null; }
 }
-function fixture({active = false, early = false, initial, shared = new Map(), dnt, failure, config, fetchFailure = false, url = 'https://caffoot.co.uk/documentation/devices/index.html?private=secret#private', referrer = 'https://referrer.example.test/person/private?q=secret#secret'} = {}) {
+function fixture({production = false, active = false, early = false, initial, shared = new Map(), dnt, failure, config, fetchFailure = false, url = 'https://caffoot.co.uk/documentation/devices/index.html?private=secret#private', referrer = 'https://referrer.example.test/person/private?q=secret#secret'} = {}) {
   let now = Date.UTC(2026, 10, 30, 12), nextTimer = 0;
   const document = {handlers: {}, activeElement: null, referrer};
   document.addEventListener = Element.prototype.addEventListener;
@@ -52,8 +54,8 @@ function fixture({active = false, early = false, initial, shared = new Map(), dn
     fetch(endpoint, options) { requests.push({endpoint, options, body: JSON.parse(options.body)}); return fetchFailure ? Promise.reject(Error('offline endpoint failure')) : new Promise(() => {}); }
   };
   const context = {window, document, navigator: {language: 'en-GB', doNotTrack: dnt}, URL, Date: Clock, AbortController};
-  let source = SOURCE;
-  if (active || config) source = source.replace("{enabled: false, endpoint: '', websiteId: '', approvedOrigin: ''}", config || ACTIVE);
+  let source = production ? template : SOURCE;
+  if (active || config) source = source.replace(INACTIVE, config || ACTIVE);
   vm.runInNewContext(source, context);
   return {elements, window, document, navigator: context.navigator, shared, requests, timers, source, failure,
     finishParsing() { document.readyState = 'interactive'; document.fire('DOMContentLoaded'); },
@@ -295,4 +297,34 @@ test('current guide route stays offline and uses only its approved normalised pa
   assert.equal(active.requests.length, 1);
   assert.equal(active.requests[0].body.payload.url, '/documentation/personal-details/');
   assert.equal(JSON.stringify(active.requests).includes('secret'), false);
+});
+
+test('approved production configuration remains consent-gated and local previews never collect', () => {
+  const config = vm.runInNewContext('(' + PRODUCTION + ')');
+  const endpoint = new URL(config.endpoint);
+  assert.deepEqual(Object.keys(config).sort(), ['approvedOrigin', 'enabled', 'endpoint', 'websiteId']);
+  assert.equal(config.enabled, true);
+  assert.equal(config.approvedOrigin, endpoint.origin);
+  assert.equal(endpoint.protocol, 'https:');
+  assert.equal(endpoint.username + endpoint.password + endpoint.search + endpoint.hash + endpoint.port, '');
+  for (const url of ['http://localhost:8765/', 'https://localhost/', 'http://127.0.0.1:8765/',
+    'https://preview.caffoot.co.uk/', 'https://www.caffoot.co.uk/', 'https://caffoot.co.uk:444/',
+    'http://caffoot.co.uk/']) {
+    const preview = fixture({production: true, url});
+    preview.choose('allow');
+    preview.click();
+    assert.equal(preview.requests.length, 0, url);
+  }
+  const live = fixture({production: true, url: 'https://caffoot.co.uk/'});
+  assert.equal(live.requests.length, 0);
+  live.choose('allow');
+  assert.equal(live.requests.length, 1);
+  live.open();
+  live.choose('decline');
+  assert.equal(live.requests[0].options.signal.aborted, true);
+  live.click();
+  assert.equal(live.requests.length, 1);
+  const dnt = fixture({production: true, dnt: '1', url: 'https://caffoot.co.uk/'});
+  dnt.choose('allow');
+  assert.equal(dnt.requests.length, 0);
 });
