@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 from zipfile import BadZipFile
 
 from website_package import extract_package, read_website_version, sha256, website_release_title
@@ -17,6 +18,8 @@ NEXT = 'caffoot-website-next.zip'
 PREVIOUS = 'caffoot-website-previous.zip'
 API = f'repos/{REPOSITORY}/releases'
 URL = f'https://github.com/{REPOSITORY}/releases/download/{TAG}/{CANONICAL}'
+PUBLIC_READ_TIMEOUT = 120
+PUBLIC_RETRY_DELAYS = (2, 4, 8)
 
 
 class GitHub:
@@ -64,17 +67,26 @@ class GitHub:
     def delete(self, asset):
         self.api(f'{API}/assets/{asset["id"]}', '-X', 'DELETE')
 
-    def download(self, asset, destination, *, public=False):
-        endpoint = URL if public else f'https://api.github.com/{API}/assets/{asset["id"]}'
-        cmd = ['curl', '--fail', '--silent', '--show-error', '--location', '--max-time', '120',
-               '--proto', '=https', '--proto-redir', '=https', '--output', str(destination)]
+    def download(self, asset, destination, *, public=False, timeout=PUBLIC_READ_TIMEOUT):
         if not public:
+            endpoint = f'https://api.github.com/{API}/assets/{asset["id"]}'
             # The GitHub CLI sends its workflow token only to the GitHub API.
             with destination.open('wb') as stream:
                 subprocess.run(['gh', 'api', '-H', 'Accept: application/octet-stream', endpoint],
                                stdout=stream, check=True)
-            return
-        subprocess.run(cmd + [endpoint], check=True)
+            return None
+        with tempfile.TemporaryDirectory(dir=destination.parent) as directory:
+            headers = Path(directory) / 'headers'
+            command = ['curl', '-q', '--fail', '--silent', '--location', '--max-time', str(timeout),
+                       '--proto', '=https', '--proto-redir', '=https', '--dump-header', str(headers),
+                       '--output', str(destination), URL]
+            try:
+                result = subprocess.run(command, stderr=subprocess.DEVNULL, timeout=timeout)
+                curl_status = result.returncode
+            except subprocess.TimeoutExpired:
+                curl_status = 'timeout'
+            summary = public_headers(headers.read_text(encoding='latin-1') if headers.exists() else '')
+            return dict(summary, curl=curl_status)
 
     def undraft(self, release):
         self.api(f'{API}/{release["id"]}', '-X', 'PATCH', '-F', 'draft=false',
@@ -91,14 +103,84 @@ def indexed(github, release):
     return result
 
 
-def verified(github, asset, path, *, expected=None, public=False):
+def public_headers(headers):
+    # Keep only bounded, recognised fields. Never log raw headers or URLs.
+    blocks = []
+    for line in headers.splitlines():
+        status = re.match(r'HTTP/[0-9.]+ ([0-9]{3})(?: |$)', line)
+        if status:
+            blocks.append({'status': int(status[1])})
+        if not blocks:
+            continue
+        key, _, value = line.partition(':')
+        key, value = key.lower(), value.strip().lower()
+        if key == 'age' and re.fullmatch(r'[0-9]{1,10}', value):
+            blocks[-1][key] = int(value)
+        elif key in {'x-cache', 'cache-control'}:
+            known = re.findall(r'(?<![a-z0-9_-])(?:hit|miss|no-cache|no-store|max-age=[0-9]{1,10})(?![a-z0-9_-])', value)
+            if known:
+                blocks[-1][key] = known[:4]
+        elif key == 'location':
+            host = re.match(r'https://(github\.com|release-assets\.githubusercontent\.com|objects\.githubusercontent\.com)(?:/|$)', value)
+            if host:
+                blocks[-1]['redirect_host'] = host[1]
+    return {'status': blocks[-1]['status'] if blocks else None, 'responses': blocks[-8:]}
+
+
+def identity(asset):
+    return asset['digest'], asset['size']
+
+
+def downloaded_identity(path):
+    return ('sha256:' + sha256(path), path.stat().st_size) if path.is_file() else (None, 0)
+
+
+def verify_public_bytes(github, asset, path, outgoing):
+    deadline = time.monotonic() + PUBLIC_READ_TIMEOUT
+    for attempt, delay in enumerate((*PUBLIC_RETRY_DELAYS, None), start=1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        path.unlink(missing_ok=True)
+        response = github.download(asset, path, public=True, timeout=remaining)
+        observed = downloaded_identity(path)
+        print(json.dumps(dict(response, attempt=attempt, expected_asset=asset['id'],
+                              sha256=observed[0], size=observed[1])), flush=True)
+        if response['curl'] != 0 or response['status'] != 200:
+            raise ValueError('Anonymous website asset download failed.')
+        if observed == identity(asset):
+            return
+        if observed != outgoing:
+            raise ValueError('Website asset read-back does not match verified bytes.')
+        if delay is None or time.monotonic() + delay >= deadline:
+            break
+        time.sleep(delay)
+    raise ValueError('Previous website bytes persisted beyond the public verification retry limit.')
+
+
+def verified(github, asset, path, *, expected=None, public=False, outgoing=None):
     digest = asset.get('digest', '')
     if asset['state'] != 'uploaded' or not isinstance(digest, str) or not digest.startswith('sha256:'):
         raise ValueError('GitHub did not provide a completed asset with a digest.')
-    github.download(asset, path, public=public)
-    if digest != 'sha256:' + sha256(path) or path.stat().st_size != asset['size'] or (expected and digest != 'sha256:' + expected):
+    if expected and digest != 'sha256:' + expected:
         raise ValueError('Website asset read-back does not match verified bytes.')
+    if public:
+        verify_public_bytes(github, asset, path, outgoing)
+    else:
+        github.download(asset, path)
+        if downloaded_identity(path) != identity(asset):
+            raise ValueError('Website asset read-back does not match verified bytes.')
     return package_manifest(path)
+
+
+def verified_outgoing(github, asset, scratch):
+    if asset:
+        try:
+            verified(github, asset, scratch)
+        except (ValueError, OSError, BadZipFile, subprocess.SubprocessError):
+            return None  # Restoration still proceeds, but these bytes cannot justify a retry.
+        return identity(asset)
+    return None
 
 
 def package_manifest(path, revision=None):
@@ -122,20 +204,21 @@ def expose_canonical(github, release, asset, manifest):
     github.rename(asset, CANONICAL)
 
 
-def verify_canonical(github, release, asset, scratch, *, public, expected=None):
-    manifest = verified(github, asset, scratch, expected=expected, public=public)
+def verify_canonical(github, release, asset, scratch, *, public, expected=None, outgoing=None):
+    manifest = verified(github, asset, scratch, expected=expected, public=public, outgoing=outgoing)
     require_title(github, release, manifest)
 
 
 def restore_previous(github, release, assets, scratch):
     old = assets[PREVIOUS]
     original = verified(github, old, scratch)
+    outgoing = verified_outgoing(github, assets.get(CANONICAL) or assets.get(NEXT), scratch)
     if CANONICAL in assets:
         if NEXT in assets:
             raise ValueError('Ambiguous interrupted website promotion; retain all assets.')
         github.rename(assets[CANONICAL], NEXT)
     expose_canonical(github, release, old, original)
-    verify_canonical(github, release, old, scratch, public=not release['draft'])
+    verify_canonical(github, release, old, scratch, public=not release['draft'], outgoing=outgoing)
 
 
 def recover(github, release, scratch, app):
@@ -150,7 +233,8 @@ def recover(github, release, scratch, app):
             restore_previous(github, release, assets, scratch)
         else:
             try:
-                verify_canonical(github, release, canonical, scratch, public=True)
+                verify_canonical(github, release, canonical, scratch, public=True,
+                                 outgoing=verified_outgoing(github, old, scratch))
             except (ValueError, OSError, BadZipFile, subprocess.SubprocessError):
                 restore_previous(github, release, assets, scratch)
             else:
@@ -160,7 +244,8 @@ def recover(github, release, scratch, app):
     elif canonical:
         # This includes interruption after restoring the canonical name.
         # Validate before discarding the staged ZIP; do not retitle in place.
-        verify_canonical(github, release, canonical, scratch, public=not release['draft'])
+        verify_canonical(github, release, canonical, scratch, public=not release['draft'],
+                         outgoing=verified_outgoing(github, assets.get(NEXT), scratch))
     assets = indexed(github, release)
     if NEXT in assets:
         github.delete(assets[NEXT])
@@ -189,7 +274,8 @@ def promote(github, archive, revision, scratch, *, approved_version=None):
         expose_canonical(github, release, candidate, planned)
         if release['draft']:
             github.undraft(release)
-        verify_canonical(github, release, candidate, scratch, expected=expected, public=True)
+        verify_canonical(github, release, candidate, scratch, expected=expected, public=True,
+                         outgoing=identity(old) if old else None)
         if github.latest() != app:
             raise ValueError('Latest application release changed during website publication.')
     except Exception:
